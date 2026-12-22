@@ -124,6 +124,7 @@ class LinuxDesktop(unittest.TestCase):
         self.enterContext(patch.object(gnome, '_command', side_effect=AssertionError('unexpected command')))
         self.switch = sp.Switch(self.folder, *runtime.native())
         self.ops = self.switch.operations
+        self.bindings.reset_mock()
 
     def session(self, **kw):
         self.switch.run(PORT, stop=Stop(), probe=lambda p: HEALTHY, confirmed=True, **kw)
@@ -152,7 +153,97 @@ class LinuxDesktop(unittest.TestCase):
         with patch.object(self.ids, 'geteuid', return_value=0):
             self.assertFalse(self.ops.write_supported)
         self.bindings.side_effect = ImportError
-        self.assertFalse(runtime.configured(None).status()['available'])
+        with patch.object(gnome, '_command', side_effect=sp.ProxyError('gsettings_unavailable')):
+            self.assertFalse(runtime.configured(None).status()['available'])
+
+    def commands(self):
+        """The programs of the system over the same store, in place of the bindings that an AppImage does not have."""
+        self.bindings.side_effect = ImportError
+        login, profile = self.home / 'login', self.home / 'Workbench.AppImage.profile/data/home'
+        database = login / '.config/dconf/user'
+        database.parent.mkdir(parents=True)
+        database.write_bytes(b'0')
+        self.asked, self.published = [], []
+        defaults = DEFAULTS | {'use-same-proxy': True}
+
+        def command(action, key, *args, env):
+            self.asked.append(key)
+            self.assertEqual((env['HOME'], 'XDG_CONFIG_HOME' in env, 'TMPDIR' in env), (str(login), False, False))
+            self.assertNotIn('authentication-', key)
+            if action == 'writable':
+                return str(key not in self.store.locked).lower()
+            value = self.store.user.get(key, defaults[key])
+            return str(value).lower() if type(value) is bool else str(value) if type(value) is int else f"'{value}'"
+
+        def publish(changes, env):
+            self.published.append(changes)
+            keys = {path.removeprefix('/system/proxy/').replace('/', '.'): value for path, value in changes.items()}
+            for key, value in keys.items():
+                self.store.user.pop(key, None)
+                self.store.user.update({} if value is None else {key: value})
+            if self.store.partial:
+                self.store.user.pop('https.host', None)
+            database.write_bytes(b'0' * (len(self.published) + 1))
+        self.enterContext(patch.dict(os.environ, {'HOME': str(profile), 'XDG_CONFIG_HOME': str(profile / '.config'),
+                                                  'TMPDIR': str(profile / 'tmp')}))
+        self.enterContext(patch.object(gnome, '_command', command))
+        self.enterContext(patch.object(gnome, '_publish', publish))
+        self.enterContext(patch.object(gnome.shutil, 'which', lambda name: '/usr/bin/' + name))
+        self.enterContext(patch('pwd.getpwuid', return_value=SimpleNamespace(pw_dir=str(login))))
+        self.ids.stat = os.stat
+        self.switch = sp.Switch(self.folder, *runtime.native())
+        self.ops = self.switch.operations
+
+    @unittest.skipIf(os.name == 'nt', 'accounts of a POSIX system')
+    def test_an_appimage_without_the_bindings_asks_the_programs_of_the_system(self):
+        """The first release image could not switch the proxy of any GNOME: it has no PyGObject and a HOME of its own."""
+        self.commands()
+        self.assertIsInstance(self.ops, gnome.CommandOperations)
+        self.assertTrue(self.ops.write_supported)
+        self.assertEqual(self.ops.read().fields, {'http.host': 'office.invalid'})
+        self.session()
+        self.assertEqual([len(changes) for changes in self.published], [6, 6], 'one step there and one step back')
+        self.assertEqual(self.published[0]['/system/proxy/mode'], 'manual')
+        self.assertEqual(self.published[1], {
+            '/system/proxy/mode': None, '/system/proxy/http/host': 'office.invalid', '/system/proxy/http/port': None,
+            '/system/proxy/https/host': None, '/system/proxy/https/port': None, '/system/proxy/use-same-proxy': None})
+        self.assertEqual(self.store.user, {'http.host': 'office.invalid', 'ignore-hosts': ['keep.invalid']})
+        self.assertFalse(self.switch.journal.exists())
+        # Once a second somebody looks. Nobody has written, so no program is started for that.
+        self.ops.read()
+        self.asked.clear()
+        for _ in range(5):
+            self.ops.read()
+        self.assertEqual(self.asked, [])
+
+    @unittest.skipIf(os.name == 'nt', 'accounts of a POSIX system')
+    def test_the_programs_of_the_system_refuse_what_the_bindings_refuse(self):
+        self.commands()
+        for key, value in (('mode', 'auto'), ('mode', 'manual'), ('autoconfig-url', 'pac.invalid'),
+                           ('http.use-authentication', True), ('ftp.host', 'foreign'), ('socks.host', 'foreign')):
+            with self.subTest(key=key), self.assertRaises(sp.ProxyError):
+                self.store.user, self.ops._seen = self.initial | {key: value}, None
+                self.session()
+        self.store.user = {}
+        for key in ('mode', 'https.port'):
+            self.store.locked, self.ops._seen = {key}, None
+            with self.assertRaises(sp.ProxyError):
+                self.session()
+        self.store.locked.clear()
+        self.assertEqual(self.published, [])
+        with patch.dict(os.environ, XDG_CONFIG_HOME='/elsewhere'):
+            self.assertFalse(self.ops.write_supported)
+        self.store.partial = True
+        with self.assertRaises(sp.ProxyError):
+            self.session()
+        self.assertTrue(self.switch.journal.exists())
+
+    def test_a_changeset_is_packed_as_glib_packs_it(self):
+        """Compared with `GLib.Variant('a{smv}', ...)` on a real system in packaging/newcomer/probe.py."""
+        self.assertEqual(gnome._changeset({'/a': 'x'}).hex(), '2f6100000000000078000073000' + '30e')
+        self.assertEqual(gnome._changeset({'/a': None}).hex(), '2f610000000000000309')
+        self.assertEqual(gnome._changeset({'/a': True, '/b': 8080}).hex(),
+                         '2f610000000000000100620003000000' + '2f62000000000000901f000000690003' + '0d20')
 
     def test_personal_only_and_exact_group_restore(self):
         with self.assertRaises(sp.ProxyError):

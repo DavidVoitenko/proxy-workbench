@@ -351,7 +351,8 @@ class DesktopOperations:
         _desktop_scope()
         return _desktop_snapshot(_settings(_bindings()))
 
-    def compare_exchange(self, expected, replacement):
+    def _may_write(self, expected, replacement):
+        """Only between a proxy that is off and exactly our route, and only while nothing else has changed."""
         if type(expected) is not Snapshot or any(flag is not False for flag in (
                 expected.managed, expected.pac, expected.auto_detect, expected.authenticated)):
             return False
@@ -359,10 +360,13 @@ class DesktopOperations:
         DesktopGNOME.validate(replacement)
         before, after = expected.fields, replacement
         off, route = (before, after) if after.get('mode') == 'manual' else (after, before)
-        if (off.get('mode', 'none') != 'none' or off.get('use-same-proxy') is True or route.get('mode') != 'manual'
-                or route != DesktopGNOME.target(route['http.port']) or self.read() != expected):
-            return False
+        return not (off.get('mode', 'none') != 'none' or off.get('use-same-proxy') is True or route.get('mode') != 'manual'
+                    or route != DesktopGNOME.target(route['http.port']) or self.read() != expected)
 
+    def compare_exchange(self, expected, replacement):
+        if not self._may_write(expected, replacement):
+            return False
+        before, after = expected.fields, replacement
         gio = _bindings()
         tree = _settings(gio, delay=True)
         root = tree['']
@@ -394,3 +398,149 @@ class DesktopOperations:
         if self.read() != Snapshot(expected.scope, after, False, False, False, False):
             raise ProxyError('write_failed')
         return True
+
+
+#: The values of a GNOME that nobody has touched. `gsettings` does not tell a default from the same value set by hand.
+_STOCK = {'mode': 'none', 'http.host': '', 'http.port': 8080, 'https.host': '', 'https.port': 0, 'use-same-proxy': True}
+
+
+class CommandOperations(DesktopOperations):
+    """The same switch through `gsettings` and `gdbus` of the system, for a copy without PyGObject.
+
+    The AppImage of a release has no such bindings, and its own HOME leads to an empty settings database. The commands
+    run with the environment of the login instead.
+    """
+
+    _seen = None
+
+    @staticmethod
+    def _environment():
+        import pwd
+        from . import portable_profile
+        from .self_update_install import clean_environment
+        home = pwd.getpwuid(os.getuid()).pw_dir
+        # The HOME of an AppImage is the one of its profile, also in the process that restores after a crash.
+        ours = os.environ.get('XDG_CONFIG_HOME')
+        given = portable_profile.login['XDG_CONFIG_HOME'] if 'XDG_CONFIG_HOME' in portable_profile.login else ours
+        if given not in (None, '', home + '/.config', str(Path.home() / '.config')):
+            raise ProxyError('gnome_unavailable')
+        env = clean_environment()
+        for name in ('XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'TMPDIR', 'GIO_MODULE_DIR',
+                     'GI_TYPELIB_PATH'):
+            env.pop(name, None)
+        env.update(HOME=home, LC_ALL='C.UTF-8')
+        return env, f'gnome-dconf:{os.getuid()}:{home}'
+
+    @property
+    def write_supported(self):
+        try:
+            _desktop_scope()
+            env, _ = self._environment()
+            # Without its schemas or its database `gsettings` complains, and `_command` takes no answer with a complaint.
+            _command('get', 'mode', env=env)
+            return bool(shutil.which('gdbus'))
+        except (ProxyError, ImportError, KeyError, ValueError, OSError, AttributeError):
+            return False
+
+    def read(self):
+        """A session asks once a second. The commands run again only when the database has been written since."""
+        _desktop_scope()
+        env, scope = self._environment()
+        try:
+            info = os.stat(env['HOME'] + '/.config/dconf/user')
+            mark = info.st_ino, info.st_mtime_ns, info.st_size
+        except OSError:
+            mark = None
+        if self._seen is None or mark is None or self._seen[0] != mark:
+            self._seen = mark, self._ask(env)
+        return Snapshot(scope, dict(self._seen[1]), False, False, False, False)
+
+    @staticmethod
+    def _ask(env):
+        def get(key):
+            value = _command('get', key, env=env)
+            return re.sub('^u?int32 ', '', value)
+        if any(get(key) != "''" for key in ('autoconfig-url', 'ftp.host', 'socks.host')):
+            raise ProxyError('unsupported_settings')
+        if get('http.use-authentication') != 'false':
+            raise ProxyError('unsupported_settings')
+        found = {}
+        for key, stock in _STOCK.items():
+            if _command('writable', key, env=env) != 'true':
+                raise ProxyError('unsupported_settings')
+            text = get(key)
+            if type(stock) is bool and text in ('true', 'false'):
+                value = text == 'true'
+            elif type(stock) is int and re.fullmatch('[0-9]{1,5}', text):
+                value = int(text)
+            elif type(stock) is str and re.fullmatch("'[a-zA-Z0-9.-]*'", text):
+                value = text[1:-1]
+            else:
+                raise ProxyError('unsupported_settings')
+            found[key] = value
+        # While a proxy is on, every value counts. Otherwise a stock value is one that nobody has set.
+        fields = found if found['mode'] != 'none' else {key: value for key, value in found.items() if value != _STOCK[key]}
+        DesktopGNOME.validate(fields)
+        if fields.get('mode', 'none') != 'none' and fields != DesktopGNOME.target(fields['http.port']):
+            raise ProxyError('unsupported_settings')
+        return fields
+
+    def compare_exchange(self, expected, replacement):
+        self._seen = None                   # Two writes within one tick of the clock look like one.
+        if not self._may_write(expected, replacement):
+            return False
+        before, after = expected.fields, replacement
+        env, _ = self._environment()
+        _publish({'/system/proxy/' + key.replace('.', '/'): after.get(key) for key in _STOCK
+                  if before.get(key) != after.get(key)}, env)
+        self._seen = None
+        if self.read() != Snapshot(expected.scope, after, False, False, False, False):
+            raise ProxyError('write_failed')
+        return True
+
+
+def _packed(children, last_ends):
+    """A container of GVariant: the children, each at a multiple of eight, and the places where they end."""
+    body, ends = b'', []
+    for child in children:
+        body += bytes(-len(body) % 8) + child
+        ends.append(len(body))
+    ends = ends if last_ends else ends[:-1]
+    size = next(size for size in (1, 2, 4) if len(body) + size * len(ends) < 256 ** size)
+    return body + b''.join(end.to_bytes(size, 'little') for end in ends)
+
+
+def _changeset(changes):
+    """`a{smv}` as the service of dconf reads it: a path with its new value, or with nothing to forget the old one."""
+    def value(item):
+        if item is None:
+            return b''
+        kind, raw = (('b', bytes([item])) if type(item) is bool else ('i', item.to_bytes(4, 'little')) if type(item) is int
+                     else ('s', item.encode() + b'\0'))
+        return raw + b'\0' + kind.encode() + b'\0'        # A variant, and the mark that there is one.
+    return _packed([_packed([path.encode() + b'\0', value(item)], False) for path, item in sorted(changes.items())], True)
+
+
+def _publish(changes, env):
+    """All keys in one step of the service that owns the database. Command by command they would be seen half done."""
+    executable = shutil.which('gdbus')
+    if not executable or sys.byteorder != 'little':
+        raise ProxyError('gsettings_unavailable')
+    data = '[' + ', '.join(f'byte {item}' for item in _changeset(changes)) + ']'
+    try:
+        done = subprocess.run([executable, 'call', '--session', '--timeout', '10', '--dest', 'ca.desrt.dconf',
+                               '--object-path', '/ca/desrt/dconf/Writer/user', '--method', 'ca.desrt.dconf.Writer.Change',
+                               data], env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        raise ProxyError('write_failed') from None
+    if done.returncode:
+        raise ProxyError('write_failed')
+
+
+def desktop_operations():
+    """With the bindings where there are any, else with the commands that every GNOME has."""
+    try:
+        _bindings()
+    except (ImportError, ValueError, AttributeError):
+        return CommandOperations()
+    return DesktopOperations()
