@@ -286,6 +286,9 @@ class PublicationMixin:
                                 min_anonymity=str((status or {}).get('min_anonymity') or 'any'),
                                 strict=bool(((status or {}).get('reputation') or {}).get('strict')),
                                 protocol=protocol if protocol in core.PROTOCOLS else None,
+                                # Rows name their protocol in the address only. Without a filter
+                                # nothing needs it, and the compact check stays available.
+                                protocol_of=core.proxy_protocol if protocol in core.PROTOCOLS and protocol != 'all' else None,
                                 countries=countries,
                                 country_criterion=_snapshot_country_filter(status or {}),
                                 exclude_hosting=bool(scope.get('exclude_hosting')),

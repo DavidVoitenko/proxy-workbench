@@ -158,10 +158,18 @@ class GatewayMixin:
                 # attention instead of an endless restart loop.
                 self._gateway_notice('failed', runner.port)
                 return
-            try:
-                self._open_gateway()
-            except ValueError:
-                return  # The bind failure already carries the attempted port.
+            deadline = time.monotonic() + gateway_recovery.REBIND_SECONDS
+            while True:
+                try:
+                    self._open_gateway()
+                    break
+                except ValueError:
+                    # The bind failure already carries the attempted port. This port was ours a
+                    # moment ago, and a process that is just starting can still hold a copy of it.
+                    notice = getattr(self, '_gateway_recovery', None) or {}
+                    if notice.get('code') != 'occupied' or time.monotonic() >= deadline:
+                        return
+                    time.sleep(gateway_recovery.REBIND_STEP)
             self._gateway_restarted = time.time()
             self._gateway_notice(reason, self.gateway.port)
 

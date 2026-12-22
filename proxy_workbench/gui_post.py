@@ -18,6 +18,7 @@ from .gui_panels import _OWNER_JSON_LIMITS
 from .gui_settings import SettingsImportChanged
 from .gui_strict_post import _ENCRYPTED_VIEWS, _MARK_ROUTES, _SELECTION_ROUTES
 from .gui_views import ViewManagementError, ViewsImportChanged, _MISSING
+from .maintenance import DataBusy
 
 
 class PostRoutesMixin:
@@ -296,6 +297,9 @@ class PostRoutesMixin:
                 RecursionError, OverflowError) as exc:
             message = str(exc) if isinstance(exc, ValueError) and not isinstance(exc, json.JSONDecodeError) else 'Проверьте поля настроек.'
             self.respond(400, dict(error=message))
+        except DataBusy as exc:
+            # A schedule or a finishing check holds the folder for a moment.
+            self.respond(409, dict(error=str(exc)))
         except (importer.ImportProblem, apikeys.ApiKeyError, schema.DbError) as exc:
             # The modules speak in stable codes; the page needs the sentence,
             # not the code, but it must never see a bare exception class.

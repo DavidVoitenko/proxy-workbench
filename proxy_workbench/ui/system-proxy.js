@@ -107,7 +107,7 @@
     recover.disabled = busy || !available || banner.hidden || recover.hidden;
     warning.textContent = [label('recovery'), personalOnly && !available && label('gnomeRestore'),
       plan && describe(), error && explain(error)].filter(Boolean).join(' · ');
-    const summary = !snapshot ? '' : idle && !available ? label(personalOnly ? 'gnomeUnavailable' : 'unavailable') : label(phase, {port:snapshot.port});
+    const summary = !snapshot ? '' : idle && !available ? label(snapshot.code === 'session_busy' ? 'sessionBusy' : personalOnly ? 'gnomeUnavailable' : 'unavailable') : label(phase, {port:snapshot.port});
     status.textContent = [summary, error && explain(error)].filter((s, i, all) => s && all.indexOf(s) === i).join(' · ');
   }
   function accept(value) {

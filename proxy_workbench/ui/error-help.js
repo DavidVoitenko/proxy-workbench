@@ -118,6 +118,8 @@
   function record(path, value, status=0, retryAt=0, line=0) {
     const known = typeof value === 'string' && value.length <= 64 &&
       (Object.hasOwn(aliases, value) || catalogCode(value) || serverCodeText(value));
+    // The open internet page explains its refusals next to the button, and this panel has no words for them.
+    if (!known && value && path === '/api/unblock') return;
     const code = known ? value : 'UNCLASSIFIED';
     const area = areaOf(path);
     if (!Number.isInteger(status) || status < 100 || status > 599) status = 0;

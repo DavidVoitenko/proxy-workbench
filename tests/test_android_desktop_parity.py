@@ -102,7 +102,7 @@ class SharedConstants(unittest.TestCase):
 class FilesOfThePhone(unittest.TestCase):
     def test_protected_keys_open_on_the_desktop(self):
         tools = Path(os.environ['JAVA_HOME'], 'bin')
-        names = ('Json', 'Pool', 'PoolFile', 'OpenNodes', 'OpenLinks', 'SiteCheck', 'EntryTask', 'QrSeries', 'Handoff', 'Updates',
+        names = ('Json', 'Pool', 'PoolFile', 'OpenNodes', 'OpenLinks', 'WireGuardFile', 'SiteCheck', 'EntryTask', 'QrSeries', 'Handoff', 'Updates',
                  'FieldReport', 'PublicLists', 'Incoming', 'LocalPage', 'Health', 'Recovery')
         with tempfile.TemporaryDirectory() as work:
             sealed = Path(work, 'keys.pwb')

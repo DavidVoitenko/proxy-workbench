@@ -395,7 +395,9 @@ class Address(Case):
                 self.assertEqual(step['state'], state)
                 if state == 'address_rejected':
                     self.assertIs(step['data']['certain'], alive is True)
-                    self.assertEqual(step['button']['label'], 'another_address')
+                    # A server that may be off is looked at again before another one is paid for.
+                    unsure = code == 'address_silent' and alive is None
+                    self.assertEqual(step['button']['label'], 'check_by_computer' if unsure else 'another_address')
 
     async def test_a_refusal_made_by_the_network_is_not_an_answer(self):
         self.world.refuses = True
@@ -413,7 +415,8 @@ class Address(Case):
             self.assertNotRegex(name, 'bank|gosuslugi')
 
     async def test_tries_are_counted_with_the_money_and_lead_to_another_provider(self):
-        step = await self.to_passed('no_tcp')
+        self.world.addresses.update(dict.fromkeys((SECOND, THIRD, FOURTH), 'tls_reset'))
+        step = await self.to_passed('tls_reset')
         self.assertEqual(step['data']['tries'], dict(count=1, spent='120', without_price=0))
         self.assertEqual([step['button']['action'], step['more'][0]['label']], ['set_address', 'another_hosting'])
         await self.act('check_address')                         # the same address again is not another payment
@@ -439,6 +442,9 @@ class Address(Case):
         cheap = ['check_server_in_panel', 'open_port_in_panel']
         step = await self.to_passed('no_tcp')
         self.assertEqual((step['data']['certain'], step['todo']), (False, [*cheap, 'get_new_before_delete']))
+        self.assertEqual([item['label'] for item in (step['button'], *step['more'])],
+                         ['check_by_computer', 'check_by_phone', 'check_by_friend', 'another_address', 'another_hosting'])
+        self.assertEqual((await self.press(step))['code'], 'address_silent')
         self.world.addresses[ADDRESS] = {'*': 'tls_reset'}      # its port is open, so the panel cannot help
         step = await self.act('check_address', 'greeting_lost')
         self.assertEqual(step['todo'], ['get_new_before_delete'])

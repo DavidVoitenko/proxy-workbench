@@ -10,6 +10,8 @@ import time
 CHECK_INTERVAL = 2
 COALESCE_SECONDS = 5
 LAN_GAP_SECONDS = 8
+REBIND_SECONDS = 2
+REBIND_STEP = .1
 
 
 def lan_current(runner):

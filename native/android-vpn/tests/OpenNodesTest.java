@@ -475,8 +475,8 @@ public final class OpenNodesTest {
         OpenNodes state = with(all).add(OpenNodes.parse(CONF)).details("Mine.example", "");
         String request = body(state.choose(OpenNodes.Mode.PICKED, state.nodes.get(7).key)
             .request(false, Arrays.asList("192.168.1.1", "2001:db8::53")));
-        // engine/main_test.go feeds this exact text to the core.
-        Path source = Paths.get("engine/main_test.go");
+        // engine/policy_test.go feeds this exact text to the core.
+        Path source = Paths.get("engine/policy_test.go");
         if (Files.exists(source)) {
             Matcher golden = Pattern.compile("const phoneRequest = `([^`]+)`").matcher(new String(Files.readAllBytes(source), StandardCharsets.UTF_8));
             expect(golden.find());

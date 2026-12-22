@@ -26,6 +26,8 @@ final class Health {
         STOPPED         // Android or a changed app ended the session
     }
 
+    /** Ask for the state again after this time, when no network has come yet. */
+    static final long FIRST_MS = 1_500;
     /** The order of siteURLs in engine/policy.go. */
     static final String[] SITES = {"YouTube", "Discord", "Instagram"};
     static final Health OFF = new Health(State.OFF, null, false, 0, false, true, Collections.emptyList(), 0);
@@ -65,7 +67,9 @@ final class Health {
         String server = null;
         boolean stranger = false;
         List<String> sites = new ArrayList<>();
-        if (phase == Recovery.Phase.WAITING) state = State.NO_NETWORK;
+        // Android names the network a moment after the start, so the first words are not "no network".
+        if (phase == Recovery.Phase.WAITING) state = before.state == State.OFF || before.state == State.STOPPED
+            || before.state == State.STARTING && now - before.since < FIRST_MS ? State.STARTING : State.NO_NETWORK;
         else if (phase == Recovery.Phase.HELD || phase == Recovery.Phase.HALTED) state = State.STOPPED;
         else if (phase == Recovery.Phase.SETTLING || phase == Recovery.Phase.CHECKING)
             state = !alone && (before.good() || before.state == State.SEARCHING) ? State.SEARCHING : State.STARTING;

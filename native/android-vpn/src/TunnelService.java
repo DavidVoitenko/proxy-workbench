@@ -191,6 +191,7 @@ public final class TunnelService extends VpnService {
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
+            main.postDelayed(() -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); }, Health.FIRST_MS);
         } catch (Exception ex) {
             stopped = request.open ? "VPN не запущен. Проверьте разрешение и список узлов" : request.split
                 ? "VPN не запущен. Проверьте приложения, пул и разрешение. Трафик идёт как обычно"

@@ -28,6 +28,11 @@ public final class HealthTest {
 
     public static void main(String[] args) throws Exception {
         Recovery.Phase works = Recovery.Phase.WORKS, checking = Recovery.Phase.CHECKING;
+        // The first moment has no network yet. If none comes, the screen says so.
+        clock = 1000;
+        same(step(AUTO, Recovery.Phase.WAITING, null), "STARTING");
+        clock += Health.FIRST_MS;
+        same(step(AUTO, Recovery.Phase.WAITING, null), "NO_NETWORK");
         // A started service, an open TUN and a node that answered a test are not a connection.
         same(step(AUTO, checking, null), "STARTING");
         same(step(AUTO, checking, "{\"now\":0,\"rows\":[[0,90],[1,120]]}"), "STARTING");
