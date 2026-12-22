@@ -53,7 +53,9 @@ final class SpeedTest {
 
     /** "48", "4,2" or "0,3" in the language of the app. */
     static String digits(double megabits) {
-        return String.format(Locale.forLanguageTag(Lang.t("language_code")), megabits >= 9.95 ? "%.0f" : "%.1f", megabits);
+        String code = Lang.t("language_code");
+        Locale words = code.equals("ar") ? Locale.ROOT : Locale.forLanguageTag(code); // as in Rate
+        return Lang.number(String.format(words, megabits >= 9.95 ? "%.0f" : "%.1f", megabits));
     }
 
     static String text(double megabits) { return Lang.t("rate_mbit", digits(megabits)).replace(' ', '\u00A0'); }

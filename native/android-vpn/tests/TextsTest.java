@@ -18,7 +18,8 @@ public final class TextsTest {
         CYRILLIC = Pattern.compile("[А-Яа-яЁёІіЇїЄєҐґ]");
     private static final Pattern HELPER = Pattern.compile("(?<![\\w.])(?:main|more|also|row|choice)\\(\"(\\w+)\"");
     /** A person knows a server. Only the private pool has a key, which encrypts its file. */
-    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ(?!ен|а?ть|и(?:те|ть|л))|(?<!ver)schlüssel|\\bclaves?\\b|\\bclés?\\b|\\bchiav[ei]\\b|キー|klucz|\\bchaves?\\b|anahtar|密钥");
+    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ(?!ен|а?ть|и(?:те|ть|л))|(?<!ver)schlüssel|\\bclaves?\\b|\\bclés?\\b|\\bchiav[ei]\\b|キー|klucz|\\bchaves?\\b|anahtar|密钥"
+        + "|کلید|مفتاح|مفاتيح|कुंजी|\\bkunci\\b|(?<!로)키(?!보드|워드|백)|\\bkhóa\\b");
     private static final Pattern DU = Pattern.compile("(?U)\\b(?:[Dd]u|[Dd]ein\\w*|[Dd]ich|[Dd]ir|Schalte|Prüfe|Gib|Öffne|Tippe|Wähle|Starte|Versuche|Füge)\\b");
     /** The pool and the USB proxy are for people who know keys. The rest belongs to the main page and to the notification, which still have them. */
     private static final String OLD_WORDS = "(?:pool|usb|health|home|fail|way|route)_.*";
@@ -170,7 +171,26 @@ public final class TextsTest {
         }
     }
 
+    /** What the scripts of other languages need: digits, the side from which a text is read, and letters that hold hands. */
+    private static void scripts() throws Exception {
+        Map<String, String> fa = Texts.load("fa"), ar = Texts.load("ar"), ru = Texts.load("ru");
+        Lang.use(fa::get);
+        expect(Lang.number(1470).equals("۱۴۷۰") && Lang.number("12:47").equals("۱۲:۴۷"), "Persian digits");
+        expect(Lang.t("face_progress", 37, 214).contains("۳۷") && !Lang.t("face_progress", 37, 214).matches(".*[0-9].*"), "Digits of a count");
+        expect(Lang.t("update_now", "4.1.0").contains("4.1.0"), "A version keeps its digits");
+        expect(fa.get("face_off").startsWith("VPN") && Lang.t("face_off").equals("\u200F" + fa.get("face_off")), "A sentence that begins with a Latin word");
+        expect(Lang.t("face_home").equals(fa.get("face_home")) && Lang.t("language_code").equals("fa"), "No mark where none is needed");
+        expect(Lang.spacing(-.02f) == 0, "Letters that hold hands");
+        Lang.use(ar::get);
+        expect(Lang.number(1470).equals("1470") && Lang.spacing(-.02f) == 0, "Arabic");
+        Lang.use(ru::get);
+        expect(Lang.number(1470).equals("1470") && Lang.spacing(-.02f) == -.02f && Lang.t("face_off").equals(ru.get("face_off")), "Russian");
+        expect(Lang.latin("۴۸۲۱-٧٧٣٠").equals("4821-7730") && Lang.latin("пароль 7").equals("пароль 7"), "Typed digits");
+        Lang.use(name -> null);
+    }
+
     public static void main(String[] args) throws Exception {
+        scripts();
         Map<String, String> english = Texts.load("en");
         code(english);
         parts(english);
@@ -187,6 +207,9 @@ public final class TextsTest {
                 expect(!text.contains("{") && !text.contains("  "), "Unfinished text in " + language + " " + row.getKey());
                 boolean cyrillic = language.equals("ru") || language.equals("uk");
                 expect(cyrillic || !CYRILLIC.matcher(text).find(), "Russian words in " + language + " " + row.getKey());
+                // The same shape and another letter: a search or a screen reader would not know the word.
+                expect(!language.equals("fa") || !text.matches("(?s).*[يكة٠-٩].*"), "Arabic letters in fa " + row.getKey());
+                expect(!language.equals("ar") || !text.matches("(?s).*[یکپگچژ۰-۹].*"), "Persian letters in ar " + row.getKey());
                 expect(!language.equals("uk") || !text.matches("(?s).*[ыэъёЫЭЪЁ].*"), "Russian letters in uk " + row.getKey());
                 if (text.equals(original) && text.length() > 12) same++;
                 expect(!language.equals("uk") || text.length() < 25 || !text.equals(russian.get(row.getKey())), "Russian text in uk " + row.getKey());
@@ -194,7 +217,7 @@ public final class TextsTest {
             expect(language.equals("en") || same < 12, "Not translated in " + language + ": " + same);
             expect(texts.get("language_code").equals(language), "Wrong language code in " + language);
             // The way to the scanner is told with names of other texts. Another word there leads nowhere.
-            for (String name : new String[]{"more", "help_own_server"}) expect(Pattern.compile("[“„«「]\\s?" + Pattern.quote(texts.get(name)) + "\\s?[”“»」]")
+            for (String name : new String[]{"more", "help_own_server"}) expect(Pattern.compile("[“„«「‘]\\s?" + Pattern.quote(texts.get(name)) + "\\s?[”“»」’]")
                 .matcher(texts.get("give_codes_hint")).find(), "No page has the name in " + language + " give_codes_hint");
         }
         for (String name : new String[]{"health_off", "health_starting", "health_connected", "health_bypass", "health_bypass_fails", "health_searching",

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">홈</string>
+    <string name="face_countries">국가</string>
+    <string name="face_welcome">차단된 사이트 열기</string>
+    <string name="face_free">무료예요. 가입이나 설정이 필요 없어요.</string>
+    <string name="face_tap">한 번만 탭하세요</string>
+    <string name="face_auto">자동 서버 검색</string>
+    <string name="face_switch">서버가 끊기면 자동으로 바꿔요</string>
+    <string name="face_start">시작하기</string>
+    <string name="face_off">VPN 꺼짐</string>
+    <string name="face_fastest">가장 빠름</string>
+    <string name="face_country">국가</string>
+    <string name="face_home_connecting">서버 찾는 중</string>
+    <string name="face_progress">%1$s/%2$s</string>
+    <string name="face_way_title">무료 서버</string>
+    <string name="face_risk">다른 사람이 운영하는 서버예요. 사이트와 동영상 이용에 쓰세요. 비밀번호나 은행 앱은 피하세요.</string>
+    <string name="face_way_fast">알겠어요, 연결</string>
+    <string name="face_way_own">다른 사람 서버 없이</string>
+    <string name="face_download">다운로드</string>
+    <string name="face_upload">업로드</string>
+    <string name="face_exit">사이트에는 내 주소 대신 %1$s가 보여요</string>
+    <string name="face_home_weak">연결이 약해요. 다시 연결하는 중</string>
+    <string name="face_home_stopped">아직 연결하지 못했어요</string>
+    <string name="face_home_own">내 서버</string>
+    <string name="face_cut">이 네트워크에서는 긴 다운로드가 끊겨요.</string>
+    <string name="face_find">국가 찾기</string>
+    <string name="face_empty">서버가 아직 없어요</string>
+    <string name="face_discover">서버 찾기</string>
+    <string name="face_nothing">일치하는 국가가 없어요</string>
+    <string name="face_route_all">모든 사이트가 서버를 통해 연결돼요.</string>
+    <string name="face_route_blocked">차단된 사이트만 서버를 통해 연결돼요.</string>
+    <string name="face_unknown">출구 주소를 확인하지 못했어요</string>
+</resources>

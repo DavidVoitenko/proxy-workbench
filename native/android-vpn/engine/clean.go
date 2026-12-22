@@ -361,10 +361,10 @@ func neighbours(a, b netip.Addr) bool {
 	return err == nil && a.Is4() == b.Is4() && net.Contains(b)
 }
 
-type asking func(context.Context, *dns.Msg) (*dns.Msg, error)
+type inquirer func(context.Context, *dns.Msg) (*dns.Msg, error)
 
 // plainly asks the resolver of the network that the phone is in, as every app does without a VPN.
-func plainly(server string) asking {
+func plainly(server string) inquirer {
 	return func(ctx context.Context, question *dns.Msg) (*dns.Msg, error) {
 		if host, _, err := net.SplitHostPort(server); err == nil {
 			server = net.JoinHostPort(host, systemPort)
@@ -376,7 +376,7 @@ func plainly(server string) asking {
 }
 
 // whoAsked returns the resolvers that the owners of the test names have seen.
-func whoAsked(ctx context.Context, ask asking) (list []netip.Addr) {
+func whoAsked(ctx context.Context, ask inquirer) (list []netip.Addr) {
 	for _, name := range resolverNames {
 		attempt, cancel := context.WithTimeout(ctx, cleanWait)
 		answer, err := ask(attempt, new(dns.Msg).SetQuestion(name, dns.TypeTXT))

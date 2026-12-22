@@ -118,7 +118,7 @@ final class AddressCheck {
             line(text, "check_six", state(six));
             line(text, "check_names", state(names));
             if (routes != null) line(text, "check_routes", Lang.t(routes ? "check_yes" : "check_no"));
-            if (apart > 0) line(text, "check_apart", String.valueOf(apart));
+            if (apart > 0) line(text, "check_apart", Lang.number(apart));
             return text.toString();
         }
 
