@@ -144,7 +144,7 @@ jobs:
 
   installer:
     name: Windows installer
-    if: contains(github.event.head_commit.message, '[walk]')
+    if: contains(github.event.head_commit.message, '[walk]') || contains(github.event.head_commit.message, '[leave]')
     runs-on: windows-2022
     timeout-minutes: 40
     steps:
@@ -171,6 +171,7 @@ jobs:
   installed:
     name: Windows, installed and removed
     needs: installer
+    if: contains(github.event.head_commit.message, '[walk]')
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -196,6 +197,82 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: newcomer-windows-installed
+          path: ${{ runner.temp }}/newcomer
+
+  # "Remove everything from this computer", the command line for it, and the uninstaller with and without its question.
+  leave-windows:
+    name: Everything away, Windows
+    needs: installer
+    if: contains(github.event.head_commit.message, '[leave]')
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install what the walk needs
+        run: python -m pip install playwright==1.66.0 psutil==7.2.2 Pillow==13.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: installer
+          path: installer
+      - name: Leave
+        shell: pwsh
+        run: python packaging/newcomer/leave.py --out "${{ runner.temp }}/newcomer" --setup (Get-ChildItem installer -Recurse -Filter *-setup.exe | Select-Object -First 1).FullName
+      - name: Keep the pictures and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: leave-windows
+          path: ${{ runner.temp }}/newcomer
+
+  leave:
+    name: Everything away, ${{ matrix.os }}
+    if: contains(github.event.head_commit.message, '[leave]')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15-intel]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        if: runner.os != 'Linux'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Leave
+        if: runner.os != 'Linux'
+        run: |
+          python -m pip install --quiet --requirement requirements.txt pystray==0.19.5 Pillow==13.0.0 playwright==1.66.0 psutil==7.2.2
+          python packaging/newcomer/leave.py --out "$RUNNER_TEMP/newcomer"
+      - name: Leave a GNOME session
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -qy --no-install-recommends dbus-user-session dconf-gsettings-backend dconf-cli dconf-service \
+            gsettings-desktop-schemas python3-gi python3-venv gir1.2-glib-2.0 glib-networking xvfb >/dev/null
+          sudo loginctl enable-linger "$USER"
+          for _ in $(seq 20); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep 1; done
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/python" -m pip install --quiet --requirement requirements.txt playwright==1.66.0 psutil==7.2.2
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)" XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=x11
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          xvfb-run -a "$RUNNER_TEMP/python/bin/python" packaging/newcomer/leave.py --out "$RUNNER_TEMP/newcomer"
+      - name: Keep the pictures and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: leave-${{ matrix.os }}
           path: ${{ runner.temp }}/newcomer
 
   look:
