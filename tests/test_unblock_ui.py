@@ -2035,7 +2035,10 @@ class Desktop(unittest.TestCase):
         area.get_by_role('button', name='Netherlands').click()
         self.until("!document.querySelector('#ob-panel').open")
         self.assertEqual((self.last('save_options')['country'], self.last('save_options')['strategy']), ('NL', 'auto'))
-        self.assertIn('auto.start', self.stub.actions())
+        deadline = time.monotonic() + 8         # The answer to the first request comes before the second one.
+        while 'auto.start' not in self.stub.actions():
+            self.assertLess(time.monotonic(), deadline)
+            self.page.wait_for_timeout(50)
         # Without a working server there the way out is the fastest country.
         self.stub.state['options']['country'] = 'NL'
         self.stub.state['auto'].update(code='nothing_worked')

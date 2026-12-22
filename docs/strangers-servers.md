@@ -12,7 +12,7 @@ The owner of a stranger’s server could read and change everything that is not 
 
 Your browser shows an explanation instead of the page, with the button **Open with encryption**. If the site has no secure version, press **Open until I disconnect** in the app. That opens only this site with its subdomains, and only until the connection ends. The owner of the server can then read and change it.
 
-If mail is not sent, choose port 465 or 993 in your mail program: encryption is on there from the start. Everything passes through your own server as before.
+If mail stops working, choose port 465 for sending and 993 for receiving in your mail program: encryption is on there from the start. Everything passes through your own server as before.
 
 ## Forged sites
 

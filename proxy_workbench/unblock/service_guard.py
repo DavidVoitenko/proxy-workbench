@@ -214,21 +214,20 @@ class Guard:
         """Ask two well-known sites through the running connection whether their certificates arrive untouched."""
         service, ident = self._service, node.key[:16]
         connection = service.connection
-        network, forged = service.sites.network(connection.session.port), []
+        network, forged, good = service.sites.network(connection.session.port), [], 0
         for name in secrets.SystemRandom().sample(self.known, min(4, len(self.known))):
             tls = (await network.visit(name, 443, name, fetch=False, timeout=PATIENCE)).tls
-            if tls == 'ok':
-                self.note('sites', not forged, ident)
-                if forged:                      # One of two. Its country may close that site this way.
-                    self._due = time.monotonic() + AGAIN
-                return
+            good += tls == 'ok'
             if tls in FORGED:
                 forged.append(name)
-                if len(forged) == 2:
-                    break
-        else:                                   # Silence is no proof, and neither is an expired certificate.
-            self._due = time.monotonic() + AGAIN
-            return self.note('sites', None, ident)
+            if 2 in (good, len(forged)):
+                break
+        if len(forged) < 2:
+            # One forged site: its country may close it this way. Silence is no proof, nor is an expired certificate.
+            self.note('sites', None if not good and not forged else not forged, ident)
+            if forged or not good:
+                self._due = time.monotonic() + AGAIN
+            return None
         self.note('sites', False, ident)
         if node.source == 'personal':           # A filter of the owner's own company is possible. He decides.
             return service.event('own_server_forges', node.name)

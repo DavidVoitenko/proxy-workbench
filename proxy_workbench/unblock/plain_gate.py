@@ -20,9 +20,8 @@ from .profile import LOOPBACK, PAGE_PORTS
 
 KINDS = {21: 'files', 25: 'mail', 110: 'mail', 143: 'mail', 587: 'mail', **dict.fromkeys(PAGE_PORTS, 'page')}
 #: Systems and browsers ask these pages whether there is internet. A page of ours would look like a login to a Wi-Fi.
-QUESTIONS = frozenset('''captive.apple.com www.msftconnecttest.com www.msftncsi.com ipv6.msftconnecttest.com
-detectportal.firefox.com connectivitycheck.gstatic.com connectivitycheck.android.com clients3.google.com
-connectivity-check.ubuntu.com nmcheck.gnome.org network-test.debian.org networkcheck.kde.org ping.archlinux.org'''.split())
+QUESTION = re.compile(r'(?:^|\.)(?:captive|detectportal|connectivity-?check|network-?(?:check|test)|nmcheck|ping)\.|'
+                      r'(?:^|\.)msft(?:ncsi|connecttest)\.')
 _NAME = re.compile(r'[A-Za-z0-9_-]{1,63}(?:\.[A-Za-z0-9_-]{1,63})*')
 _PATH = re.compile(r'/[!-~]{0,2000}')
 _TEXTS = dict(
@@ -45,7 +44,7 @@ def answer(head, host):
     """The page for a browser that opens a site, or None for a program that would only misread it."""
     lines = head.decode('latin-1').split('\r\n')
     fields = {name.strip().lower(): value.strip() for name, _, value in (line.partition(':') for line in lines[1:])}
-    if fields.get('upgrade-insecure-requests') != '1' or host in QUESTIONS:
+    if fields.get('upgrade-insecure-requests') != '1' or QUESTION.search(host):
         return None                             # Every browser says this when a person opens a page, and nobody else.
     parts, lang = lines[0].split(' '), 'ru' if fields.get('accept-language', '').lower().startswith('ru') else 'en'
     path = parts[1] if len(parts) == 3 and _PATH.fullmatch(parts[1]) else '/'
@@ -94,7 +93,7 @@ class Gate:
             del self._expected[name]
 
     def _note(self, host, port, opened):
-        if host in QUESTIONS:
+        if QUESTION.search(host):
             return
         kind, now = KINDS.get(port, 'other'), int(time.time())
         if kind == 'page' and not opened:
