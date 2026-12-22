@@ -630,3 +630,43 @@ func TestLookProcess(t *testing.T) {
 		t.Fatal(result)
 	}
 }
+
+// Some filters count only what comes back. A sample made of requests alone passed them, and then no page opened.
+func TestSampleCountsWhatComesBack(t *testing.T) {
+	for name, limit := range map[string]int{"whole": 1 << 30, "stops": 16 << 10} {
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		go func() {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			input, sent := bufio.NewReader(conn), 0
+			for {
+				if _, err := http.ReadRequest(input); err != nil {
+					return
+				}
+				answer := "HTTP/1.1 404 Not Found\r\nContent-Length: 1500\r\n\r\n" + strings.Repeat("x", 1500)
+				if sent += len(answer); sent > limit {
+					continue // The bytes of the client still arrive, and nothing goes back any more.
+				}
+				io.WriteString(conn, answer)
+			}
+		}()
+		conn, err := net.Dial("tcp", listener.Addr().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := &meter{Conn: conn}
+		m.expect(300 * time.Millisecond)
+		found, _ := request(m, m, "a.example", "/", true)
+		if frozen(visit{HTTP: found}) != (name == "stops") || found.Status != 404 {
+			t.Fatalf("%s: %+v, %d came back", name, found, m.got)
+		}
+		conn.Close()
+		listener.Close()
+	}
+}

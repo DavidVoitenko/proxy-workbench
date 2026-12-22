@@ -41,7 +41,7 @@ const (
 	// Bytes in both directions that show a connection outlived the 16-20 KiB freeze.
 	enough    = 40 << 10
 	maxHeader = 24 << 10
-	padding   = 4096
+	together  = 8 // requests in one write
 )
 
 // service is a public DNS over HTTPS server. Its certificate covers the literal
@@ -195,6 +195,7 @@ func (l live) systemDNS(name string) answers {
 type meter struct {
 	net.Conn
 	total int
+	got   int // of them what came back
 	first []byte
 	idle  time.Duration
 	end   time.Time
@@ -230,6 +231,7 @@ func (m *meter) Read(b []byte) (int, error) {
 	stalled := m.limit(m.SetReadDeadline)
 	n, err := m.Conn.Read(b)
 	m.total += n
+	m.got += n
 	if len(m.first) < 2 {
 		m.first = append(m.first, b[:min(n, 2-len(m.first))]...)
 	}
@@ -516,7 +518,7 @@ func request(conn net.Conn, m *meter, authority, path string, secure bool) (resu
 func (e *exchange) read(r *http.Response, framed bool) (body []byte, outcome string) {
 	block := make([]byte, 8192)
 	for {
-		if e.meter.total >= enough && r.ContentLength != 0 {
+		if e.meter.got >= enough && r.ContentLength != 0 {
 			return body, "sample"
 		}
 		n, err := r.Body.Read(block)
@@ -532,18 +534,31 @@ func (e *exchange) read(r *http.Response, framed bool) (body []byte, outcome str
 	}
 }
 
-// fill brings a short response up to the sample, since a freeze counts bytes in both directions.
+// fill brings a short response up to the sample. What comes back decides: a filter that stops downloads may not count
+// what is sent, and then a sample of requests alone passes where no page does. So the page is asked for again and again,
+// a few times at once, because a public server may be far away.
 func (e *exchange) fill(authority string) string {
-	noise := make([]byte, padding/2)
+	noise := make([]byte, 64)
 	rand.Read(noise)
-	text := head("HEAD", "/", authority, "X-Padding: "+hex.EncodeToString(noise)+"\r\n")
-	for e.meter.total < enough {
+	text := strings.Repeat(head("GET", "/", authority, "X-Padding: "+hex.EncodeToString(noise)+"\r\n"), together)
+	for asked := 0; e.meter.got < enough && asked < 12*together; asked += together {
 		if _, err := io.WriteString(e.conn, text); err != nil {
 			return e.broken(err)
 		}
-		response, failed := e.reply("HEAD")
-		if failed != "" || !persistent(response) {
-			return failed
+		for range together {
+			response, failed := e.reply("GET")
+			if failed != "" {
+				return failed
+			}
+			if _, err := io.Copy(io.Discard, response.Body); err != nil {
+				return e.broken(err)
+			}
+			if !persistent(response) {
+				return ""
+			}
+			if e.meter.got >= enough {
+				return ""
+			}
 		}
 	}
 	return ""
