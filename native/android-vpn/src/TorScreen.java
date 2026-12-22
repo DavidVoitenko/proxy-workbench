@@ -20,7 +20,7 @@ final class TorScreen extends Screen {
         p.text(allow, t("tor_allow"), "");
         p.toggle(allow, Tor.on(app), on -> {
             Tor.on(app, on);
-            if (!on) AutoRun.withdrawn();
+            if (!on) AutoRun.withdrawn(app);
             return true;
         });
         p.main(page, t("tor_now"), () -> Model.first(app, AutoWay.Way.TOR));

@@ -20,6 +20,7 @@ final class WarpScreen extends Screen {
                 Warp.accept(app);
                 Model.first(app, AutoWay.Way.WARP);
             });
+            if (Warp.left(app)) p.danger(page, t("warp_delete"), this::giveBack);
         } else {
             p.hint(page, "check", t("warp_on"), Parts.GREEN);
             p.main(page, t("warp_now"), () -> Model.first(app, AutoWay.Way.WARP));
@@ -31,7 +32,8 @@ final class WarpScreen extends Screen {
     private void giveBack() {
         OpenNodes state = app.state();
         Look.Download network = new Look.Download(app, state, 60_000, null);
-        if (state.warp()) Model.leave(app);
+        Warp.refuse(app);
+        AutoRun.withdrawn(app); // nothing goes on through it, whatever the service answers
         run(() -> {
             Warp.forget(app, state, network);
             return true;

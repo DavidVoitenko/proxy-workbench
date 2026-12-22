@@ -121,12 +121,6 @@ final class Model extends Moment {
         AutoRun.first(app, way);
     }
 
-    /** WARP is given back, so nothing may go on through it. */
-    static void leave(MainActivity app) {
-        app.save(app.state().choose(app.state().nodes.isEmpty() ? OpenNodes.Mode.ALONE : OpenNodes.Mode.AUTO, null));
-        if (!app.idle()) app.disconnect();
-    }
-
     // ---- The only question ----
 
     /** Whether the person has answered if servers of other people may be used. */

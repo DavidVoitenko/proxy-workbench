@@ -31,6 +31,12 @@ final class Warp {
 
     static void accept(Context context) { memory(context).edit().putBoolean("warp", true).apply(); }
 
+    /** From this moment on no search uses it. The registration is deleted by forget(). */
+    static void refuse(Context context) { memory(context).edit().remove("warp").apply(); }
+
+    /** A registration that the service could not delete is still here. */
+    static boolean left(Context context) { return memory(context).getBoolean("warp_left", false); }
+
     private static List<String> good(Context context) {
         String saved = memory(context).getString("warp_good", "");
         return saved.isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(saved.split(" ")));
@@ -72,6 +78,7 @@ final class Warp {
                 failed(answer);
                 account = Json.object(answer.get("account"));
                 OpenStore.secret(context, FILE, Json.text(account));
+                memory(context).edit().putBoolean("warp_left", true).apply();
             }
             Map<String, Object> task = task("find", account);
             task.put("Good", new ArrayList<Object>(good(context)));
@@ -107,5 +114,5 @@ final class Warp {
         cleared(context);
     }
 
-    static void cleared(Context context) { memory(context).edit().remove("warp").remove("warp_good").apply(); }
+    static void cleared(Context context) { memory(context).edit().remove("warp").remove("warp_good").remove("warp_left").apply(); }
 }

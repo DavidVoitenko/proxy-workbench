@@ -98,10 +98,19 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         }
     }
 
-    /** WARP or Tor is not wanted any more. A session or a search that uses it ends. */
-    static void withdrawn() {
-        if (!RUN.active()) return;
-        RUN.search.refused();
+    /** WARP or Tor is not wanted any more. A session or a search that uses it ends, and it does not start again by itself. */
+    static void withdrawn(MainActivity app) {
+        RUN.window = new WeakReference<>(app);
+        if (RUN.active()) RUN.search.refused();
+        OpenNodes state = app.state();
+        if (state.service != null && !(state.tor() ? Tor.on(app) : Warp.accepted(app))) {
+            // The service closes the session, and must not go on with the next choice meanwhile.
+            if (TunnelService.openSession()) app.disconnect();
+            try {
+                app.store = OpenStore.save(app, app.store, state.choose(state.nodes.isEmpty() ? OpenNodes.Mode.ALONE : OpenNodes.Mode.AUTO, null));
+                if (RUN.saved != null) RUN.saved = app.store;
+            } catch (Exception full) { /* TunnelService.again() does not start it either */ }
+        }
         RUN.refresh();
     }
 
@@ -187,6 +196,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         Way last = learned.way;
         if (last == null) try { last = Way.valueOf(prefs(context).getString("last_way", "")); }
         catch (IllegalArgumentException unknown) { /* first search */ }
+        // In a network that nobody here knows these two are no better than any other way, and Tor is slow.
+        if (learned.way == null && (last == Way.TOR || last == Way.WARP)) last = null;
         search = new AutoWay(this, last).first(wish);
         origin = null;
         missed = null;
@@ -1031,6 +1042,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                 if (checking != mine[0]) return;
                 checking = null;
                 if (run != search || run.current() != Way.TOR) return;
+                run.moves(); // the session opens the same way again, and faster
                 if (result == Pool.Check.PASSED) apply(choice);
                 else run.fail(Trouble.code(why[0]));
                 changed();

@@ -30,7 +30,8 @@ def packed(folder):
 #: The pictures of the source tree under the names that aapt2 gives them. Texts and colours are in resources.arsc.
 PICTURES = {f'res/{packed(path.parent.name)}/{path.name}': path for path in (HERE.parent / 'res').glob('*/*')
             if not path.parent.name.startswith('values') and not path.name.startswith('.')}
-PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'resources.arsc', 'assets/LICENSE',
+PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'lib/arm64-v8a/libtor.so', 'resources.arsc',
+           'assets/LICENSE', 'assets/licenses-tor.txt',
            'assets/public_sources.json', 'assets/whitelist_data.json', 'assets/seed_servers.json'} | set(PICTURES)
 
 

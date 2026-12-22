@@ -637,6 +637,7 @@
     <string name="warp_on">You have accepted the terms. A search tries WARP when no server answers.</string>
     <string name="warp_now">Connect through WARP</string>
     <string name="warp_off">Stop using WARP</string>
+    <string name="warp_delete">Delete the registration</string>
     <string name="warp_gone">The registration is deleted.</string>
     <string name="warp_kept">Cloudflare does not answer now, so the registration is still there. Try again later.</string>
     <string name="warp_address">Sites of Cloudflare may learn your address</string>

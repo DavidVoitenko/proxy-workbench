@@ -637,6 +637,7 @@
     <string name="warp_on">Вы приняли условия. Поиск попробует WARP, когда серверы не ответят.</string>
     <string name="warp_now">Подключиться через WARP</string>
     <string name="warp_off">Отказаться от WARP</string>
+    <string name="warp_delete">Удалить регистрацию</string>
     <string name="warp_gone">Регистрация удалена.</string>
     <string name="warp_kept">Cloudflare сейчас не отвечает, поэтому регистрация осталась. Попробуйте позже.</string>
     <string name="warp_address">Сайты Cloudflare могут узнать ваш адрес</string>

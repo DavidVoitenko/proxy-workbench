@@ -251,6 +251,11 @@ public final class TunnelService extends VpnService {
         if (killed && "vpn".equals(Look.link(this))) return null;
         try {
             OpenStore saved = OpenStore.load(this);
+            // The consent to WARP or to Tor may be gone since the last session.
+            if (saved.state.tor() && !Tor.on(this) || saved.state.warp() && !Warp.accepted(this)) {
+                stopped = new String[]{"note_not_started", "home_no_keys"};
+                return null;
+            }
             // Without keys only a person who has already done so goes on without a server: sites see their address.
             if (saved.state.nodes.isEmpty() && saved.state.service == null && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
