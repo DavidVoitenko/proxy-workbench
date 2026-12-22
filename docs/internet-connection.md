@@ -55,6 +55,18 @@ The list is Steven Black's (MIT licence), published by the [AdGuard Hostlists Re
 
 For your own lists and the personal gateway there is a separate [tool for domain lists](domain-blocklist.md).
 
+## Leave out some countries
+
+**Don’t connect through…** stands at the end of the window **Countries**. Mark the countries where you do not want to be, for example your own, and press **Done**. The automatic choice then skips servers there: your own ones, free servers, free proxies and the reserve.
+
+- A running connection in such a country moves to another server at once.
+- The name of a server can be wrong. If the country becomes known only after connecting, the app switches at once. A server whose country nobody knows yet may be tried.
+- With two servers in a row the pair you have chosen stays.
+- What you pick by hand wins. A country that you choose under **Countries** leaves the list, and a server that you pick yourself is used.
+- If nothing is left, the page says so and offers **Change countries**. A connection that works is not ended for it.
+
+The way without a server shows your own address, so this list says nothing about it. Turn on **Always hide my address** if you do not want that way.
+
 ## The icon next to the clock
 
 With the page closed only the icon is left. Its shape changes with the connection:

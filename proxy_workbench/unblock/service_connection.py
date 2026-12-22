@@ -20,7 +20,8 @@ from .service_jobs import Reported, blocking, code_of
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], block_ads=False)
+               auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], block_ads=False,
+               avoid_countries=[])
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -113,8 +114,10 @@ class Connection:
         return not self._whole(settings) or not is_local(node.server) or bool(self._apart(node))
 
     def _allowed(self, settings):
-        return self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
-                                    only=settings.get('only'), country=settings.get('country', ''))
+        from .service_rules import allowed
+        return allowed(self._service, self._service.usable(
+            settings['allow_public'], ordered=settings['strategy'] == 'fallback', only=settings.get('only'),
+            country=settings.get('country', '')), settings)
 
     def candidates(self, settings):
         """Every node that these settings allow, whether it opens the sites or not."""
@@ -147,6 +150,8 @@ class Connection:
                                else 'no_free_proxies')
         if not nodes and settings.get('country') and self._service.usable(settings['allow_public'], country=''):
             raise UnblockError('no_server_there')
+        if not nodes and self._service.options()['avoid_countries'] and self._service.usable(settings['allow_public']):
+            raise UnblockError('countries_avoided')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
         if not nodes and not without:

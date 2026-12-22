@@ -33,6 +33,7 @@ from .model import UnblockError
 from .service_connection import broken_promise
 from .service_countries import clean
 from .service_jobs import Reported, blocking, code_of, job, report
+from .service_rules import allowed, avoided
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .service_tools import agreed, given
 
@@ -471,7 +472,8 @@ class Auto(Steps):
 
     def _usable(self, public, **options):
         """The servers of the country that this search looks for, saved or not."""
-        return self._service.usable(public, country=self._settings and self._settings['country'], **options)
+        return allowed(self._service, self._service.usable(
+            public, country=self._settings and self._settings['country'], **options))
 
     def _keys(self):
         return list(self._usable(False, only='keys'))
@@ -566,7 +568,9 @@ class Auto(Steps):
         if switched and settings['chain'] and any(
                 (await self._service.sites.live(self._service.sites.ours(settings), connection.session.port)).values()):
             raise UnblockError('sites_not_open')    # Two servers can only be tried together. A start does it itself.
-        if settings['hide_address'] and await self._measure() is False:
+        away = way != 'without_server' and self._service.options()['avoid_countries']
+        hidden = await self._measure() if settings['hide_address'] or away else None
+        if settings['hide_address'] and hidden is False:
             ident = self._exit[0]               # It works, but not for what the person has asked for.
             await (connection.without(ident, before, nodes) if switched else connection.stop())
             raise UnblockError('address_visible', ident)
@@ -614,7 +618,8 @@ class Auto(Steps):
     def _elsewhere(self):
         """Whether the sites see the present server in another country than the chosen one."""
         wanted = self._settings['country']
-        return bool(self._exit[0] is not None and wanted and self._country not in (None, wanted))
+        return self._exit[0] is not None and (bool(wanted) and self._country not in (None, wanted)
+                                              or avoided(self._service, self._exit[0], self._country))
 
     def hidden(self, ident):
         """What was measured for this node, or None."""

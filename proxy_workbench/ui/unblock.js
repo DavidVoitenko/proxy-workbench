@@ -202,7 +202,7 @@
       'address_lost_after_switch old_address_gone address_attached plan_outdated',
     hours: 'both_hours', limits: 'invalid_settings',
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
-    lost: 'job_lost job_missing', cancelled: 'cancelled'
+    lost: 'job_lost job_missing', cancelled: 'cancelled', avoided: 'countries_avoided'
   };
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   // These have a better message elsewhere on the page.
@@ -285,6 +285,7 @@
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
       'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
+      'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]]
     }[key] || [];
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
@@ -3317,6 +3318,7 @@
     const previous = sheet, switched = inWays !== ways;
     if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
     if (previous === 'phone' && previous !== id) leavePhone();
+    if (previous === 'avoid' && previous !== id) leaveAvoid();
     if (previous === 'handoff' && previous !== id) forgetHandoff();
     inWays = ways;
     sheet = id;
@@ -3346,6 +3348,7 @@
       if (previous && returnTo?.isConnected && returnTo.checkVisibility()) returnTo.focus({preventScroll: true});
       else if (switched || previous) (ways ? el('ways-title') : el('connect')).focus({preventScroll: true});
     }
+    if (id === 'avoid') renderAvoid();
     placeMainMessage();
     if (id === 'why' && !focus) el('host').focus({preventScroll: true});
     syncLens();
@@ -4803,6 +4806,50 @@
     if (working.has('ads')) return;
     adsAsked = view?.options?.block_ads !== true;
     return work('ads', () => task('ads.block', {enabled: adsAsked}));
+  }
+
+  // ---- Countries that the automatic choice leaves out ------------------------------
+
+  let avoiding = null;                    // What is marked in the open window. It is saved on the way out.
+  const avoided = () => list(view?.options?.avoid_countries);
+  function renderAvoid() {
+    el('avoid').hidden = el('avoid-open').hidden = !(view?.options && 'avoid_countries' in view.options);
+    el('avoid-count').hidden = !avoided().length;
+    write(el('avoid-count'), String(avoided().length));
+    if (sheet !== 'avoid') return;
+    avoiding ??= new Set(avoided());
+    const typed = el('avoid-find').value.trim().toLocaleLowerCase(lang), box = el('avoid-list');
+    const signature = JSON.stringify([lang, typed, [...avoiding]]);
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    const codes = [...new Set([...COUNTRIES_LIST.map(item => item.code), ...list(places?.countries).map(item => item.country), ...avoiding])];
+    const rows = codes.map(code => ({code, title: countryName(code)})).filter(item => !typed || item.title.toLocaleLowerCase(lang).includes(typed));
+    // The marked ones of the last time stand on top. A row must not jump away under the finger.
+    rows.sort((a, b) => avoided().includes(b.code) - avoided().includes(a.code) || a.title.localeCompare(b.title, lang));
+    const focused = document.activeElement?.closest('#ob-avoid-list button')?.dataset.code;
+    box.replaceChildren(...rows.map(({code, title}) => {
+      const row = node('button', 'ob-line'), flag = node('span', 'ob-flag'), text = node('span', 'ob-line-text');
+      row.type = 'button';
+      row.dataset.code = code;
+      putFlag(flag, code);
+      text.append(node('b', '', title));
+      row.append(flag, text, ...(avoiding.has(code) ? [node('i', 'ob-check')] : []));
+      row.setAttribute('aria-pressed', String(avoiding.has(code)));
+      row.addEventListener('click', () => {
+        if (!avoiding.delete(code)) avoiding.add(code);
+        renderAvoid();
+      });
+      return row;
+    }));
+    if (focused) [...box.children].find(row => row.dataset.code === focused)?.focus({preventScroll: true});
+    el('avoid-none').hidden = rows.length > 0;
+  }
+  function leaveAvoid() {
+    const now = [...avoiding || []].sort();
+    const same = !avoiding || JSON.stringify(now) === JSON.stringify([...avoided()].sort());
+    avoiding = null;
+    el('avoid-find').value = '';
+    if (!same) work('countries', () => act('save_options', {avoid_countries: now}));
   }
 
   // ---- My keys ----------------------------------------------------------------
@@ -6602,6 +6649,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderJobs();
     renderRoutes();
     renderRules();
+    renderAvoid();
     renderKeys();
     renderTools();
     renderPrograms();
@@ -6755,6 +6803,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   submit('routes-form', saveRoutes);
   click('programs-add', addProgram);
   click('ads', switchAds);
+  click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
+  el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', () => {
     routesDirty = true;
     notice('routes');

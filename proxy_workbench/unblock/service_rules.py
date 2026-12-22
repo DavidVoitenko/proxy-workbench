@@ -64,6 +64,38 @@ def programs(options):
             for path in options['direct_apps']]
 
 
+# Countries that the automatic choice leaves out ----------------------------------
+
+def clean_countries(codes):
+    from .service_countries import clean
+    return sorted({code for code in map(clean, codes) if code})
+
+
+def one_wish(options, changes):
+    """A country cannot be chosen and left out at once: the last word of the person counts."""
+    if changes.get('country') in options['avoid_countries'] and 'avoid_countries' not in changes:
+        return dict(changes, avoid_countries=[code for code in options['avoid_countries'] if code != changes['country']])
+    if options['country'] in changes.get('avoid_countries', ()) and not changes.get('country'):
+        return dict(changes, country='')
+    return changes
+
+
+def allowed(service, nodes, settings=None):
+    """Without the servers of the countries to avoid. One with an unknown place may be tried, and what the person
+    has picked by hand stays: a server, or two in a row."""
+    away = service.options()['avoid_countries']
+    if not away or settings and settings.get('chain'):
+        return nodes
+    from .service_countries import of
+    chosen = service.private.get('selected')
+    return [node for node in nodes if node.key[:16] == chosen or of(service, node) not in away]
+
+
+def avoided(service, ident, country):
+    """Whether sites see this server in a country that the person does not want."""
+    return country in service.options()['avoid_countries'] and ident != service.private.get('selected')
+
+
 # Ads and trackers ---------------------------------------------------------------
 
 class Names:

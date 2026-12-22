@@ -77,6 +77,30 @@ class ExtraTests(Browser):
         switch.click()
         expect(switch).to_have_attribute('aria-checked', 'false')
 
+    def test_countries_to_avoid_are_marked_and_saved_on_the_way_out(self):
+        from playwright.sync_api import expect
+        self.stub.replies['countries'] = dict(ok=True, countries=[], usual=['NL'], chosen='')
+        self.stub.replies['save_options'] = lambda body: self.stub.state['options'].update(body) or dict(ok=True)
+        self.open_routes(avoid_countries=['FR'])
+        self.page.goto(self.url + '?ob=countries#unblock')
+        row = self.page.locator('#ob-avoid-open')
+        expect(row.locator('.badge')).to_have_text('1')
+        row.click()
+        rows = self.page.locator('#ob-avoid-list button')
+        expect(rows.first).to_contain_text('France')
+        expect(rows.first).to_have_attribute('aria-pressed', 'true')
+        self.page.locator('#ob-avoid-find').fill('nether')
+        expect(rows).to_have_count(1)
+        rows.click()
+        expect(rows).to_have_attribute('aria-pressed', 'true')
+        self.page.locator('#ob-avoid-find').fill('no such place')
+        expect(self.page.locator('#ob-avoid-none')).to_be_visible()
+        self.assertNotIn('save_options', self.stub.actions())       # One change, not one for each mark.
+        self.page.locator('#ob-avoid-done').click()
+        expect(self.page.locator('#ob-panel-title')).to_have_text('Countries')
+        expect(row.locator('.badge')).to_have_text('2')
+        self.assertEqual(self.last('save_options'), dict(action='save_options', avoid_countries=['FR', 'NL']))
+
 
 for name in [name for name in dir(Browser) if name.startswith('test_')]:
     setattr(ExtraTests, name, None)         # Only the tests of this file.

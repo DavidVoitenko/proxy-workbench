@@ -741,6 +741,9 @@ class Service:
             changes = dict(changes, country=clean(changes['country']))
         if 'direct_apps' in changes:
             changes = dict(changes, direct_apps=service_rules.clean_programs(changes['direct_apps']))
+        if 'avoid_countries' in changes:
+            changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
+        changes = service_rules.one_wish(self.options(), changes)
         self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 

@@ -524,6 +524,18 @@
         <div class="ob-job" data-ob-job="countries" hidden></div>
         <div id="ob-countries-message" role="status"></div>
         <div id="ob-country-lists"></div>
+        <button type="button" class="ob-row" id="ob-avoid-open" data-ob-open="avoid" hidden><span data-i18n="workspace.unblock.avoid.title">Don’t connect through…</span><span class="badge subtle" id="ob-avoid-count" hidden></span></button>
+      </details>
+
+      <details class="card ob-group" id="ob-avoid" hidden>
+        <summary><span><b data-i18n="workspace.unblock.avoid.title">Don’t connect through…</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.avoid.lead">The automatic choice will skip servers in these countries.</p>
+        <label class="ob-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.8 15.8 5 5"/></svg><span class="ob-sr" data-i18n="workspace.unblock.countries.find">Find a country</span><input id="ob-avoid-find" type="search" maxlength="60" spellcheck="false" autocomplete="off" data-i18n-placeholder="workspace.unblock.countries.find" placeholder="Find a country"></label>
+        <div id="ob-avoid-list" class="ob-lines" role="group"></div>
+        <p class="hint" id="ob-avoid-none" hidden data-i18n="workspace.unblock.countries.none">Nothing found by this name.</p>
+        <p class="hint" data-i18n="workspace.unblock.avoid.hint">If the country becomes known only after connecting, the app switches at once.</p>
+        <button type="button" class="ob-go" id="ob-avoid-done" data-i18n="workspace.unblock.avoid.done">Done</button>
+        <div id="ob-avoid-message" role="status"></div>
       </details>
 
       <details class="card ob-group" id="ob-ai" hidden>

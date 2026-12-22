@@ -188,7 +188,7 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
                  hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
-                 direct_apps=(list, None))
+                 direct_apps=(list, None), avoid_countries=(list, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), **_SETTINGS)
@@ -239,6 +239,9 @@ def save_options(service, **changes):
     now = service.options()
     if wishes := {name: now[name] for name in KEPT if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
+    if now['avoid_countries'] != before['avoid_countries'] and service.connection.steady() and (
+            service.connection.view()['way'] in ('key', 'public')):
+        service.loop.submit(service.connection.replace())       # Away from there at once.
 
 
 @action('ai.services')

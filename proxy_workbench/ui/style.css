@@ -25427,6 +25427,12 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 #ob-ads[aria-busy="true"] .pw-switch { opacity: .6; }
 #page-unblock #ob-ads-switch[aria-checked="true"] { border-color: var(--pw-accent); background: linear-gradient(135deg, var(--pw-accent-strong), var(--pw-accent)); }
 
+/* Countries that the automatic choice leaves out. */
+#ob-avoid-open { margin-top: 18px; }
+#ob-avoid .ob-line { min-height: 60px; }
+#ob-avoid .hint { margin: 14px 0; }
+#page-unblock #ob-avoid-done { position: sticky; bottom: 12px; z-index: 2; width: 100%; }
+
 /* ==========================================================================
    The shared shell fits every language from 320 px up: controls wrap or turn
    into icons with a name, and nothing leaves the window or lies under the menu.
