@@ -336,9 +336,13 @@ def install_core(service, job, path=None):
     def guard(pin):
         if job.stopped():
             raise UnblockError('cancelled')
+
+    def progress(done, total):
+        guard(None)             # A cancelled download ends at the next piece of it.
+        job.progress(done, total)
     guard(None)                 # A job that was cancelled before it began contacts nobody.
     if path is None:
-        result = vpn_distribution.install(service.data, guard=guard, download=True)
+        result = vpn_distribution.install(service.data, guard=guard, download=True, progress=progress)
     else:
         service.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='core-', dir=service.folder) as folder:
@@ -346,6 +350,8 @@ def install_core(service, job, path=None):
             result = vpn_distribution.install(service.data, guard=guard, archive=source.resolve(), cpu=cpu)
     if not result['ok']:
         raise UnblockError(result['code'])
+    if job.action != 'core.install':
+        job.done, job.total = 0, None       # The bytes are not the progress of what comes after them.
     return result['version']
 
 

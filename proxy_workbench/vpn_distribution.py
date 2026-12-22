@@ -18,7 +18,7 @@ import stat
 import sys
 import tempfile
 import threading
-from time import monotonic
+from time import monotonic, sleep
 from urllib.parse import urlsplit
 import zipfile
 import zlib
@@ -33,6 +33,8 @@ _VERSION = re.compile(r'v[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}')
 _ASSET_HOSTS = ('release-assets.githubusercontent.com', 'objects.githubusercontent.com')
 _BUCKET_HOSTS = {'gcs': 'storage.googleapis.com', 's3': 's3.amazonaws.com'}
 _DOWNLOAD_SECONDS = 120
+#: With somebody watching the bytes a slow network may take its time. A silent one still ends after 20 seconds.
+_PATIENT_SECONDS, _CUTS = 1800, 3
 _BUCKET = re.compile(r'[a-z0-9][a-z0-9-]{1,61}[a-z0-9]')
 _ASSET_PATH = re.compile(r'/github-production-release-asset/[0-9]{1,20}/[A-Za-z0-9_-]{1,128}')
 
@@ -317,7 +319,34 @@ def _response(host, path, deadline, *, offset=0, if_range=None):
             watchdog.cancel()
 
 
-def _fetch(pin, source, deadline):
+class _Part:
+    """What has arrived so far. A connection that was cut goes on from here, and the whole is verified at the end."""
+
+    def __init__(self, pin, progress):
+        self.pin, self.raw, self._progress = pin, io.BytesIO(), progress
+        progress(0, pin.archive_size)
+
+    @property
+    def size(self):
+        return self.raw.tell()
+
+    def take(self, response):
+        total = self.pin.archive_size
+        if response.status == 200:
+            self.raw = io.BytesIO()             # The server does not continue, it begins again.
+        elif response.getheader('Content-Range') != f'bytes {self.size}-{total - 1}/{total}':
+            raise VpnError('archive_mismatch')
+        while self.size < total:
+            block = response.read(min(_CHUNK, total - self.size))
+            if not block:
+                raise VpnError('download_failed')
+            self.raw.write(block)
+            self._progress(self.size, total)
+        self.raw.seek(0)
+        return _archive_bytes(self.raw, self.pin)
+
+
+def _fetch(pin, source, deadline, part=None):
     if source == 'github':
         host = 'github.com'
         path = f'/MetaCubeX/mihomo/releases/download/{pin.version}/{pin.archive}'
@@ -327,14 +356,16 @@ def _fetch(pin, source, deadline):
         path = f'/{bucket}/mihomo/{pin.version}/{pin.archive}'
     try:
         for attempt in range(2):
-            with _response(host, path, deadline) as response:
-                if response.status == 200:
+            offset = part.size if part else 0
+            with _response(host, path, deadline, offset=offset) as response:
+                if response.status == 200 or response.status == 206 and offset:
                     size = response.getheader('Content-Length')
-                    if (size is not None and size != str(pin.archive_size)
+                    whole = pin.archive_size - (offset if response.status == 206 else 0)
+                    if (size is not None and size != str(whole)
                             or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
                         raise VpnError('archive_mismatch')
                     try:
-                        verified = _archive_bytes(response, pin)
+                        verified = part.take(response) if part else _archive_bytes(response, pin)
                     except VpnError:
                         # Shutdown at the deadline can look like a short body.
                         _remaining(deadline)
@@ -381,6 +412,21 @@ def _download(pin, mirrors=None):
             _remaining(deadline)
             if left == 1:
                 raise
+
+
+def _watched(pin, progress):
+    """The archive from GitHub for a person who waits: `progress(bytes, total)`, and an exception in it ends the wait."""
+    part, deadline, cuts = _Part(pin, progress), monotonic() + _PATIENT_SECONDS, 0
+    while True:
+        before = part.size
+        try:
+            return _fetch(pin, 'github', deadline, part)
+        except VpnError as exc:
+            cuts = 1 if part.size > before else cuts + 1
+            if exc.code != 'download_failed' or cuts >= _CUTS:
+                raise
+        sleep(cuts)
+        progress(part.size, pin.archive_size)
 
 
 def _unpack(archive, pin, output):
@@ -756,7 +802,8 @@ def cpu_inventory(data):
 
 
 def install(data: Path, *, archive: Path | None = None, download: bool = False,
-            mirrors: tuple[str, ...] | list[str] | None = None, cpu: str | None = None, guard=None) -> dict:
+            mirrors: tuple[str, ...] | list[str] | None = None, cpu: str | None = None, guard=None,
+            progress=None) -> dict:
     if cpu not in (None, 'standard', 'compatible'):
         raise VpnError('invalid_arguments')
     if type(download) is not bool or (archive is None) != download:
@@ -780,7 +827,8 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False,
         variant = baseline if cpu == 'compatible' else selected.target if selected and cpu is None else target
         pin = next(iter((_pins(variant) if variant != target else pins).values()))
         if download:
-            verified = _download(pin) if mirrors is None else _download(pin, mirrors)
+            verified = (_download(pin, mirrors) if mirrors is not None else
+                        _watched(pin, progress) if progress is not None else _download(pin))
         else:
             verified = _local_archive(archive, pin)
         # A download can take minutes. Recheck the directory before writing
