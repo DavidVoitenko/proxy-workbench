@@ -1,48 +1,89 @@
 ---
 layout: guide
 lang: en
-title: "How to set a Scrapy proxy and verify the downloader middleware"
-description: "Use a single permitted test URL to distinguish a broken Scrapy callback from a gateway configuration problem."
+title: Scrapy rotating proxies with a free, self-checking pool
+description: Send Scrapy requests through one local rotating proxy. Set it up in one middleware, keep one proxy for a session, and choose which errors to retry.
 ---
 
-# How to set a Scrapy proxy and verify the downloader middleware
+# Scrapy rotating proxies with a free, self-checking pool
 
-Use a single permitted test URL to distinguish a broken Scrapy callback from a gateway configuration problem.
+Scrapy sends a request through a proxy when you set `request.meta["proxy"]`. It doesn't come with a proxy list, and it doesn't know which addresses are dead.
 
-Start with a saved HTML fixture and run the parser without a network request. Confirm that a known element produces the expected item. If the parser fails, changing the proxy cannot fix it.
+Here the list lives outside the spider. [Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/) finds free proxies, checks them against the site you crawl and serves the working ones behind `127.0.0.1:8899`. The spider needs one setting.
 
-For a live integration check, allow only your own staging host and use one approved private upstream. Disable retries for this smoke test. Verify that the spider received the expected marker exactly once. An empty item list alone doesn't tell you whether the parser or the transport failed.
+Crawl only sites that allow it, and keep `ROBOTSTXT_OBEY = True`.
 
-Stop on a refusal, rate limit or challenge. Do not use a proxy pool to continue denied requests. The [client reference](clients.md) describes the Workbench helper and its optional dependencies.
+## 1. Start the pool
 
-## Wire the Workbench middleware into Scrapy
+```sh
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3
+proxy-workbench run --url https://example.com/ --check-as-collected --want 20 --watch 30
+```
 
-Use the same Python environment for Scrapy and Workbench. After the private listener is running, append this to the test project's `settings.py`:
+In a second terminal:
+
+```sh
+proxy-workbench gateway
+```
+
+## 2. Point Scrapy at it
+
+Add a small middleware to `middlewares.py`:
+
+```python
+class LocalGatewayMiddleware:
+    def process_request(self, request, spider=None):
+        request.meta.setdefault("proxy", "http://127.0.0.1:8899")
+```
+
+Enable it in `settings.py`. A number below 750 runs it before Scrapy's own proxy middleware, which reads the address:
 
 ```python
 DOWNLOADER_MIDDLEWARES = {
-    **globals().get("DOWNLOADER_MIDDLEWARES", {}),
-    "proxy_workbench.clients.ScrapyGatewayMiddleware": 760,
+    "myproject.middlewares.LocalGatewayMiddleware": 740,
 }
-RETRY_ENABLED = False
-REDIRECT_ENABLED = False
-CONCURRENT_REQUESTS = 1
+
+ROBOTSTXT_OBEY = True
+DOWNLOAD_TIMEOUT = 30
+CONCURRENT_REQUESTS_PER_DOMAIN = 4
+RETRY_TIMES = 1
+RETRY_HTTP_CODES = [502, 503, 504]
 ```
 
-Check the effective settings from the Scrapy project directory, without running a crawl:
+Replace `myproject` with your project name. To send only some requests through proxies, skip the middleware and set `meta={"proxy": "http://127.0.0.1:8899"}` on those requests.
 
-```sh
-scrapy settings --get DOWNLOADER_MIDDLEWARES
+## 3. Keep one proxy per session
+
+The gateway picks a proxy for each new connection, and Scrapy may reuse open ones. If your spider uses cookies, its pages should come from one address. Put a session name into the proxy user name in the middleware:
+
+```python
+request.meta.setdefault("proxy", "http://session-crawl1:x@127.0.0.1:8899")
 ```
 
-Look for the Workbench middleware at 760. For a live smoke test, use one start URL on your own staging host and a callback that reads one marker and yields no follow-up requests. Do not log request headers: they may carry local gateway authentication.
+A session keeps its proxy for 10 minutes after the last use. If that proxy dies, the session moves to another one, so the address can still change. Names can contain letters, digits and underscores, but no dashes.
 
-## Check the callback on the non-forwarding fixture
+Scrapy turns the user name and password into a header for the proxy. The site never sees it.
 
-For the fixture used by `python -m tests.local_clients`, use one start URL, `http://workbench.invalid/local-only`, and assert `response.css("title::text").get() == "ok-fixture"`. The fixture implements the response itself; the hostname is not resolved publicly. For a real staging check, replace both the URL and the marker with values approved by the owner. Do not follow links from the response or retry a refusal. A single observed request and one expected item are stronger evidence than a crawler that exits without an error.
+## 4. Choose what to retry
 
-Unlike a spider that carries a local proxy list around, Workbench's supported middleware connects the spider to one configured local gateway. This lets you check an approved upstream against a target marker before the crawl and inspect a single fixture callback afterward. Its documented middleware disables downloader retries for the request. Keep cookies, headers and serialized request objects out of logs. If a workflow requires a stable authorized path, use one private upstream; a cookie jar maintains application state, not IP identity.
+The gateway already tries up to four proxies when one can't connect, so Scrapy needs few retries of its own:
 
-The supplied middleware owns its proxy settings. When testing an existing, separately configured Scrapy client that already sets `request.meta["proxy"]`, the same **fixed** standard desktop/CLI proxy username `session-smoke` can identify its approved test flow. Use either configuration mechanism, not both; never serialize a credential-bearing request. Keep the fixture, upstream and test name unchanged across callbacks.
+- **`RETRY_TIMES = 1`** gives a failed request one more chance.
+- **502 means the gateway found no working proxy.** On `https://` pages it appears as `TunnelError`. If it repeats, check that `run --watch` is still working.
+- **403 and 429 are left out of `RETRY_HTTP_CODES`.** Scrapy retries 429 by default. The site is refusing or asking you to slow down, so stop, then lower `CONCURRENT_REQUESTS_PER_DOMAIN` or turn on `AUTOTHROTTLE_ENABLED`.
+- **`DOWNLOAD_TIMEOUT = 30`** stops slow proxies from holding slots. The default is 180 seconds.
 
-[All guides](guides.md) · [Privacy and responsible use](privacy.md)
+If you already have your own list and want rotation inside the spider, look at the [scrapy-rotating-proxies](https://github.com/TeamHG-Memex/scrapy-rotating-proxies) middleware.
+
+## Good to know
+
+- Over plain `http://`, the gateway removes `Cookie` and `Authorization` headers, because a free proxy could read them. Crawl over `https://`.
+- Use the HTTP address in Scrapy. Its built-in handlers mostly don't support SOCKS proxies.
+- There is also a [ready-made middleware](clients.md#5-connect-an-existing-scrapy-project). It handles a gateway password and turns Scrapy retries off.
+- When the pool is empty, requests fail with 502 and never go out directly.
+
+## Next
+
+- [Check proxies against your site first](check-proxies-against-website.md)
+- [Rotating proxies in Python requests](python-requests-rotating-proxy.md)
+- [What each proxy error means](free-proxies-not-working.md)

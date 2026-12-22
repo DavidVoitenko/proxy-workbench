@@ -1,48 +1,129 @@
 ---
 layout: guide
 lang: en
-title: "How to set an n8n HTTP Request proxy in Docker or on desktop"
-description: "Check the response from your own staging service before connecting an n8n workflow to a proxy."
+title: Rotating proxy for the n8n HTTP Request node, free and self-hosted
+description: Add a rotating proxy to the n8n HTTP Request node. Working proxy URLs for desktop and Docker, plus fixes for ECONNREFUSED, 407 and a proxy that seems ignored.
 ---
 
-# How to set an n8n HTTP Request proxy in Docker or on desktop
+# Rotating proxy for the n8n HTTP Request node, free and self-hosted
 
-Check the response from your own staging service before connecting an n8n workflow to a proxy.
+The HTTP Request node has a **Proxy** option that takes one address. It can't rotate a list or skip dead proxies.
 
-Use a manual workflow with a single **HTTP Request** node. Select GET and a credential-free endpoint you control. Leave scheduling off. Run once without a proxy and check the response status and a known field in the response.
+If that one address is a local rotating gateway, the node doesn't need to. [Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/) finds free proxies, checks them against your site and serves the working ones behind a single address. It runs next to self-hosted n8n. n8n Cloud can't reach a program on your computer.
 
-Repeat with a private gateway approved for this workflow. If n8n is containerized, its loopback address names the n8n container, not the host. Ask the administrator for the internal address reachable from the container; do not expose the gateway to the public internet.
+Request only sites you are allowed to.
 
-Compare the response with the direct result. A 403, 429 or challenge is a stop condition. Do not send API keys or personal data through public proxies. See [Docker deployment](docker.md) for the supported network setup.
+## The short version
 
-## Set up one manual request
+1. In the HTTP Request node choose **Add option → Proxy**.
+2. Enter the full address, including `http://`:
 
-| Node setting | Value for a smoke test |
+| Where n8n runs | Proxy value |
 | --- | --- |
-| Trigger | Manual only |
-| Method | GET |
-| URL | Your fixture's credential-free health URL |
-| Authentication | None |
-| Proxy | The private listener address reachable from the n8n process |
-| Retry on failure | Off |
+| Same computer, no Docker | `http://127.0.0.1:8899` |
+| Docker Desktop on Windows or Mac, gateway on the host | `http://host.docker.internal:8899` |
+| Docker on Linux, gateway in Compose | `http://workbench:PASSWORD@gateway:8899` |
 
-When both programs run directly on the same host, the listener URL has the form `http://127.0.0.1:PORT`; replace `PORT` with the displayed private port. This address is **not** valid for reaching the host from inside a separate container. Do not publish a private listener to solve that mismatch. Use a gateway your network administrator has specifically configured for the container, or run the smoke test locally instead.
+Leave the `http://` in place even when the page you request is `https://`. It describes how to talk to the proxy, not to the site. A missing scheme is a known reason for n8n to [show your real IP instead of the proxy's](https://community.n8n.io/t/http-request-node-proxy-not-working/229560).
 
-For a fixture that returns `{"ok":true}`, check both HTTP 200 and the boolean field. A login page with status 200 is a failure, even if n8n marks the request as executed.
+## Without Docker, or with Docker Desktop
 
-## Which address belongs in the Proxy field?
+Install on the computer where n8n runs:
 
-| n8n location | Which address to use |
-| --- | --- |
-| Same host as the private Desktop listener | `http://127.0.0.1:PORT` with that listener's displayed port. |
-| Same private Compose network as the Workbench **gateway** service | `http://gateway:8899` names the service inside the network. The complete proxy URL template is `http://workbench:GATEWAY_PASSWORD@gateway:8899`. Replace the placeholder privately with the URL-encoded **gateway** password, not the API token. Use secret-backed configuration; do not save credentials in a shareable workflow. Do not copy a live password into a shared workflow. |
-| Docker Desktop with an approved **host-accessible** listener | `host.docker.internal` names the host, not a particular service. A listener restricted to the host's loopback may be unreachable. Verify the approved network path; don't widen its bind address. |
-| Unrelated Linux container | Neither its own loopback nor another network's Compose service name points to the host gateway. Use an administrator-provided internal service or test from the host. |
+```sh
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3
+proxy-workbench run --url https://example.com/ --check-as-collected --want 20 --watch 30
+```
 
-In 3.3.3 the provided Compose file publishes port 8899 on host loopback by default. This is not a reason to use the container gateway for sensitive accounts or tokens. An immediate connection refusal is a transport problem; a 407 is gateway authentication. Neither calls for repeating the workflow. Disable **Retry On Fail**: it cannot distinguish every transport failure from a refusal. A target 403 means stop; on 429 stop the workflow and respect the service’s retry instructions.
+Use the site your workflow requests. Leave this running and start the gateway in a second terminal:
 
-For a single smoke test use one item, a bounded timeout (for example 30,000 milliseconds) and no automatic repeats. Keep **Ignore SSL Issues** disabled. A gateway 502 is not the same as a target 403 or 429: inspect the gateway's pool and private upstream configuration for 502; stop on denial or throttling rather than repeating the workflow.
+```sh
+proxy-workbench gateway
+```
 
-For a same-host workflow using the standard authenticated desktop/CLI pool, the fixed test address template is `http://session-smoke:GATEWAY_PASSWORD@127.0.0.1:8899`. Inject a URL-encoded gateway secret privately; do not share the expanded workflow. Keep one name for the test. On Compose use the documented `workbench` login instead. Never substitute a different session after an access refusal.
+Test it before you open n8n:
 
-[All guides](guides.md) · [Privacy and responsible use](privacy.md)
+```sh
+curl -x http://127.0.0.1:8899 -I https://example.com/
+```
+
+If you use the desktop app instead, start **Rotating Gateway** and copy the address from there. It includes a password.
+
+## With Docker on Linux
+
+Inside a container, `127.0.0.1` is the container itself, and a gateway that listens only on the host's loopback can't be reached from outside. Run the gateway in Docker as well and put both on one network.
+
+```sh
+git clone --branch v3.3.3 https://github.com/DavidVoitenko/proxy-workbench.git
+cd proxy-workbench
+```
+
+Create `.env` with two different random strings:
+
+```text
+PROXY_WORKBENCH_API_TOKEN=first-long-random-string
+PROXY_WORKBENCH_GATEWAY_TOKEN=second-long-random-string
+```
+
+Tell the checker which site to test in `compose.override.yml`:
+
+```yaml
+services:
+  check:
+    command: ["run", "--url", "https://example.com/", "--want", "20", "--watch", "30"]
+```
+
+Start it and connect your n8n container, here called `n8n`:
+
+```sh
+chmod 600 .env
+docker compose up -d --build
+docker network connect proxy-workbench_default n8n
+```
+
+Repeat the last command if you recreate the n8n container.
+
+The proxy value in n8n is `http://workbench:PASSWORD@gateway:8899`, where `PASSWORD` is the gateway string from `.env`. If it contains characters such as `@`, `:` or `/`, encode them or choose letters and digits only.
+
+In version 3.3.3 the Compose gateway doesn't have the built-in block list for banking and sign-in domains. Don't send logins or payments through it.
+
+[Full Docker guide](docker.md)
+
+## Keep one IP for several nodes
+
+By default each new connection gets the next proxy. For steps that belong together, put a session name in the user name:
+
+```text
+http://session-run1:x@127.0.0.1:8899
+```
+
+A fixed session name on the standard desktop/CLI pool associates eligible connections with one upstream. Its default idle lifetime is 600 seconds and is renewed by reuse, but expiry or upstream failure can change the route. Use the documented `workbench` login for the 3.3.3 Compose gateway; don't rely on named-session behavior there.
+
+## Settings that help
+
+Free proxies are slower and fail more often, so change two things on the node:
+
+- **Options → Timeout:** 30000 ms.
+- **Options → Batching:** 1 to 5 items per batch with a pause, so the site isn't flooded.
+
+Leave **Settings → Retry On Fail** off. The gateway already tries up to four proxies when one can't connect. n8n's own retry repeats after any error, including a 403 or 429, where you should stop.
+
+Leave **Ignore SSL Issues** off. A certificate error through a free proxy can mean someone is reading the traffic.
+
+## Common errors
+
+| Error | Likely cause | Fix |
+| --- | --- | --- |
+| `ECONNREFUSED 127.0.0.1:8899` | n8n is in Docker and looks inside its own container, or the gateway is stopped | Use the address from the table above |
+| `ECONNREFUSED 127.0.0.1:80` | The proxy value has no usable host and port | Enter the full `http://host:port` |
+| 407 | Wrong or missing gateway password | Use `workbench` and the gateway password |
+| 502 | No working proxy right now | Check that the checker is running and has found matches |
+| 403 at once, on a bank or sign-in page | The desktop app and the `gateway` command keep those domains out of the public pool | Use a direct connection or your own proxy |
+| 403 from the site itself | The site refused the request | Stop and check that you are allowed to request it |
+| 429 | The site is limiting you | Stop, wait, then slow down with Batching |
+
+## Next
+
+- [n8n community nodes for monitoring the gateway and checking your own proxies](n8n.md)
+- [Check which proxies open your site](check-proxies-against-website.md)
+- [What each proxy error means](free-proxies-not-working.md)

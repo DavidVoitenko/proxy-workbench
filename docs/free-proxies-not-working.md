@@ -1,48 +1,84 @@
 ---
 layout: guide
 lang: en
-title: "Why free proxies fail: 407, 403, 429, timeouts and wrong content"
-description: "Recognize the difference between a connection failure, a target refusal and an unexpected response."
+title: Free proxies not working? What each error means
+description: Why most free proxies fail and what timeout, connection refused, 407, 403, 429, certificate and wrong-content errors mean, with a fix for each one.
 ---
 
-# Why free proxies fail: 407, 403, 429, timeouts and wrong content
+# Free proxies not working? What each error means
 
-Recognize the difference between a connection failure, a target refusal and an unexpected response.
+If you copied a free proxy list and nothing loads, the list is probably not broken in any special way. This is how public lists normally behave.
 
-| Result | What to check |
-| --- | --- |
-| Timeout | Check that your own fixture is listening and the proxy operator allows the connection. A timeout alone does not identify which hop failed. |
-| 407 | The proxy requires authentication. Configure only a proxy you own or are authorized to use. Never submit credentials to a public proxy. |
-| 403 or a challenge page | Stop. Confirm the intended access with the service owner. |
-| 429 | Stop the run and respect the service's retry instructions. |
-| Certificate error | Verify the test hostname and certificate chain. Do not disable TLS verification. |
-| 200 but wrong content | Check the marker against your fixture directly. Do not count this result as a pass. |
+- A [30-month study of 640,600 free proxies](https://arxiv.org/html/2403.02445v1) found that 34.5% were active at least once, and that on average only 3.36% worked in a given test run.
+- [ScrapeOps tested 78 free proxies](https://scrapeops.io/web-scraping-playbook/free-proxies-tested/) from four public lists in 2025. Two connected.
 
-Use a timestamp and an anonymized error message when asking for help. Leave out tokens, request bodies and full proxy URLs.
+So the useful question is which few addresses work for your site right now, and what the other errors tell you.
 
-## Establish a direct baseline
+## Quick reference
 
-This standalone exercise uses only loopback, not a public proxy. In an empty temporary directory on macOS/Linux, start a fixture in one terminal:
+| What you see | What happened | What to do |
+| --- | --- | --- |
+| `ConnectError`, connection refused | Nothing listens on that port any more | Drop the address |
+| Timeout | The proxy is dead, overloaded or very slow | Drop it. Raise the timeout only if you accept slow proxies |
+| `HTTP_407` | The proxy wants a login | Drop it, unless it is your paid proxy and the password is wrong |
+| `HTTP_403` | The site or the proxy refused the request | Stop. Check that you are allowed to request this page and what the site expects. Switching addresses to get past a refusal is not a fix |
+| `HTTP_429` | Too many requests | Slow down and wait. Switching proxies to push past a limit is not a fix |
+| `TLS_CERT_INVALID` | The certificate doesn't match the site | Drop it. Never turn certificate checks off to make a proxy "work" |
+| `CONTENT_MISMATCH` | A page arrived, but not the right one | Drop it. Typical causes are captchas, adverts and block pages |
+| `RemoteProtocolError` | The answer made no sense | You may be using HTTP with a SOCKS proxy or the other way round |
+
+The names in the first column are the ones [Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/) prints. Other tools word them differently, but the causes are the same.
+
+## Wrong proxy type
+
+Lists often give `ip:port` with no type. An address that is really SOCKS5 fails every HTTP test. Try all types before you drop it:
 
 ```sh
-printf 'workbench-fixture-ready\n' > health.txt
-python3 -m http.server 8760 --bind 127.0.0.1
+proxy-workbench test --input list.txt --detect-protocols --url https://example.com/
 ```
 
-In another terminal run:
+With curl, the type goes into the scheme:
 
 ```sh
-curl --noproxy '*' --max-time 3 -i http://127.0.0.1:8760/health.txt
+curl -x http://203.0.113.10:8080 https://example.com/
+curl -x socks5h://203.0.113.11:1080 https://example.com/
 ```
 
-Expect HTTP 200 and your marker. Request `/missing.txt` instead: expect 404 and no marker. Stop the fixture with Ctrl+C. This proves that the checks distinguish the two responses; it does not prove a remote proxy can reach your laptop.
+`socks5h` lets the proxy resolve the host name. With plain `socks5`, your own computer does the lookup.
 
-## When the protocol is wrong
+An `https://` page does not need an `https://` proxy. Most proxies labelled "HTTPS" in public lists are plain HTTP proxies that support `CONNECT`, so write them as `http://ip:port`.
 
-HTTP and SOCKS5 describe different proxy protocols, not just different port numbers. Match the scheme to the specification from your approved proxy operator. Do not infer the protocol from a port or disable verification because a TLS handshake failed. If the same entry passed yesterday, check the last measurement time and repeat a single authorized health check before relying on it today.
+## It works in a checker but not on my site
 
-## A proxy can be reachable and still fail the test
+The checker probably tested a different site. Sites block data-centre ranges and addresses with a bad history, and free proxies have both. Test against the page you need and check its text as well. [How to check a proxy against a specific website](check-proxies-against-website.md).
 
-If the target returns a login page or challenge with HTTP 200, record a content mismatch, not a pass. A certificate error is not proof of interception on its own: a wrong hostname, clock, certificate chain or proxy configuration can also explain it. Stop rather than disabling verification. When yesterday's entry fails, compare timestamps and inspect the same approved upstream against the same fixture before assuming the site changed.
+## It worked an hour ago
 
-[All guides](guides.md) · [Privacy and responsible use](privacy.md)
+That is common. Free proxies are often misconfigured servers or home routers, and they vanish when someone fixes or restarts them. Checking once in the morning isn't enough. Recheck on a schedule:
+
+```sh
+proxy-workbench run --url https://example.com/ --want 20 --watch 30
+```
+
+This looks for 20 working proxies and rechecks them every 30 minutes. In a second terminal, start one local address that skips the dead ones:
+
+```sh
+proxy-workbench gateway
+curl -x http://127.0.0.1:8899 https://example.com/
+```
+
+If an address stops answering, the gateway tries the next one and rests the failed one for five minutes.
+
+## When free proxies are the wrong tool
+
+- **Logins, payments, email.** You don't know who runs the proxy. The gateway refuses many banking, email and sign-in domains through its public pool for this reason.
+- **Steady jobs with a deadline.** Use a paid provider or your own server. You can [import those proxies](personal.md) and check them the same way.
+- **UDP traffic.** Voice calls and most online games won't work through HTTP proxies or this gateway.
+
+Free proxies suit learning, testing how your own site opens from other places, and small jobs that can wait and retry.
+
+## Next
+
+- [Check a list against your own site](check-proxies-against-website.md)
+- [Rotate working proxies in Python](python-requests-rotating-proxy.md)
+- [Install Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/#install)

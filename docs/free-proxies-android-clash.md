@@ -1,39 +1,81 @@
 ---
 layout: guide
 lang: en
-title: "How to import a checked proxy list into Clash or Mihomo on Android"
-description: "Check the selected proxies and app scope before turning on a client on your phone."
+title: Use free HTTP and SOCKS5 proxies on Android with a Clash config
+description: Turn a list of working free proxies into a Clash YAML file, import it into FlClash on Android and route only the apps you choose. With limits and safety notes.
 ---
 
-# How to import a checked proxy list into Clash or Mihomo on Android
+# Use free HTTP and SOCKS5 proxies on Android with a Clash config
 
-Check the selected proxies and app scope before turning on a client on your phone.
+Android has a proxy field in its Wi-Fi settings, but it takes one HTTP proxy, works only on that network, and many apps ignore it. SOCKS5 isn't supported there at all.
 
-Workbench exports a Clash YAML profile alongside its other client formats. For a live Android test, use only proxy servers you control or have permission to use. Inspect the exported profile before import; do not upload it to a public conversion service.
+A Clash client solves this. It creates a local VPN on the phone, sends app traffic into it and picks the fastest proxy from a list. You need two things: the app and a config file with proxies that work today.
 
-Import the file locally into a compatible client. If the client supports per-app routing, select only a disposable test app. If you cannot verify which apps will use the profile, leave it disconnected. Open only your own credential-free test endpoint, then disconnect and confirm normal connectivity returns.
+[Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/) makes that file on your computer. It collects free proxies, checks them against a site you choose and exports up to 200 of the best as Clash YAML.
 
-A client showing Android's VPN indicator does not turn a public proxy into your own VPN server. Workbench VPN for Android is a separate workflow for a privately managed server. Do not use an unknown public exit for accounts, messages or payment traffic.
+The operator of a free proxy is unknown. Use a disposable test app, an approved upstream and a credential-free fixture. Do not send daily browser traffic, logins, banking, email or work accounts through the test profile.
 
-## From checked results to a local profile
+## 1. Find working proxies
 
-1. In Desktop, finish a check against an authorized, credential-free target. Confirm the results you intend to export.
-2. Open **Mobile & Clients** and download the **Clash / Mihomo** configuration. A scan's data directory also contains `exports/clash.yaml`.
-3. Open the file locally as text. Check that the selected servers belong to your test infrastructure. Treat profiles as potentially sensitive; never paste one into a public issue.
-4. Copy it privately to your Android device, use your compatible client's local-file import, and restrict routing to the test app before enabling it.
+**Desktop app.** [Install it](https://davidvoitenko.github.io/proxy-workbench/#install), open **Scan**, set the site you want to open and start a check. Then open **Mobile & Clients → Clash / Mihomo → Download File**.
 
-| Observation | What it establishes |
+**Command line.**
+
+```sh
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3
+proxy-workbench run --data ./phone --url https://example.com/ --check-as-collected --want 50 --cancel-on-goal
+```
+
+The config is saved as `phone/exports/clash.yaml`. It contains an `auto` group that measures all proxies every five minutes and uses the fastest one.
+
+Only HTTP and SOCKS5 proxies fit into this format. SOCKS4 addresses are left out.
+
+## 2. Copy the file to the phone
+
+Use a USB cable, a cloud drive or a message to yourself. The file is `clash.yaml`.
+
+## 3. Import it
+
+These steps use [FlClash](https://github.com/concord-net/FlClash/releases), a free open-source client. Menu names can differ slightly between versions.
+
+1. Install FlClash and open it.
+2. Go to **Profiles**, add a profile and choose **File**.
+3. Select `clash.yaml`.
+4. Leave the client disconnected. In access control, allow only a disposable test app or browser with a new, unsigned-in profile. Confirm other apps are excluded. If isolation is not available, do not enable the profile.
+
+After checking the scope, start the VPN interface and open only the credential-free fixture you own. Disconnect after the test.
+
+Other apps based on the Mihomo (Clash Meta) core read the same file. [Hiddify](https://github.com/hiddify/hiddify-app) also lists Clash among its supported formats.
+
+## 4. Route only the apps you need
+
+Keep the disposable test app as the only allowed app. Do not select your everyday browser, your email client or a messenger.
+
+Verify the per-app rule before activation and again after importing a replacement profile. The desktop gateway’s sensitive-domain protection is not part of the exported file; the phone connects to its configured upstream directly.
+
+## If something doesn't work
+
+| Problem | Reason and fix |
 | --- | --- |
-| Client imports the YAML | It recognized the profile format; connectivity is still unproven. |
-| Your authorized fixture receives the expected request | The selected route worked for this test. |
-| VPN indicator is present | Android has a local VPN interface, not proof of your exit identity or an encrypted end-to-end tunnel. |
+| Worked yesterday, not today | Free proxies die quickly. Run the check again and import the new file |
+| Proxies show a delay but the site doesn't open | The app tests a Google address, not your site. Pick another proxy in the `auto` group or run a new check with your URL |
+| Everything is slow | Export fewer, faster proxies: add `--max-latency 1500` to `run` |
+| Calls and games fail | They use UDP, which most free HTTP and SOCKS5 proxies don't carry |
+| No internet with the VPN on | Every proxy in the file is dead. The config blocks traffic then and does not go around the proxy |
 
-## If the imported profile appears empty
+To choose countries, run `proxy-workbench update-geoip` once and add `--country DE,NL` to `run`.
 
-Check the date of the export and whether the checked results include HTTP or SOCKS5 entries supported by the Clash export. A list made up only of SOCKS4 entries is not a meaningful Clash test. Re-open the **local** YAML and compare the server names with your approved inventory before importing again. If the client accepts the file but your fixture does not respond, disconnect before troubleshooting; keep other apps off the test route.
+## What about sing-box?
 
-## Clash versus sing-box exports
+Workbench also exports `singbox.json`. That file opens a local proxy port and has no TUN section, so in the official Android app it won't capture traffic from other apps by itself. For a whole-phone setup, the Clash file is the easier choice.
 
-A Clash/Mihomo profile and a sing-box profile are different formats. Choose the export your installed client actually accepts. Importing JSON into a client is not evidence that other apps are using it. Verify routing only from your test app, and disconnect afterward. TCP success does not establish that UDP calls or games will work. An endpoint working yesterday may no longer be reachable today; remeasure against your authorized fixture, and check the new export timestamp before importing.
+## Is this a VPN?
 
-[All guides](guides.md) · [Privacy and responsible use](privacy.md)
+Only on the phone's side. The app uses Android's VPN feature to collect traffic, but between the phone and the proxy there is no extra encryption. Sites on `https://` stay encrypted end to end. Plain `http://` pages can be read by the proxy owner.
+
+If you have your own server, [Workbench VPN for Android](personal-vpn-android.md) is a separate app for that. It works with your own Trojan/TLS servers and doesn't use public proxies.
+
+## Next
+
+- [How to check a proxy against a specific website](check-proxies-against-website.md)
+- [Why free proxies stop working](free-proxies-not-working.md)
