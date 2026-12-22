@@ -203,9 +203,11 @@ def start(service, remember, without_server, only, **changes):
         without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
-        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains})
+        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains,
+                                  'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
-    service.connection.start({**service.options(), **changes, 'only': only}, changes if remember else None)
+    service.connection.start({**service.options(), **changes, 'only': only, 'once': not remember},
+                             changes if remember else None)
 
 
 @action('save_options', **_SETTINGS)
@@ -225,6 +227,7 @@ def stop(service):
 async def _stopped(service):
     await service.auto.leave()
     await service.connection.stop()
+    service.private.set(resume=None)        # After the end: a start that was in progress may have noted itself.
     return True
 
 

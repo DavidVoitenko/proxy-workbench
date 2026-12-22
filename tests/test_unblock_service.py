@@ -788,6 +788,79 @@ class OwnerTests(Case):
         self.assertEqual(self.act('state')['code'], 'disabled')
 
 
+class ReturnTests(Case):
+    """The application was closed, or the computer restarted, while connected."""
+
+    def again(self):
+        """Another start of the desktop application over the same folder."""
+        self.service.close()
+        self.sessions.clear()
+        self.service = self.make()
+        self.service.returns, self.service.application = (0, 0, 0), SimpleNamespace()
+        self.service.network = lambda: 'home'
+        self.addCleanup(self.service.close)
+        waiting = self.service.waiting()
+        if waiting:
+            self.service.open()                 # What `Panel` does at the start of the application.
+        return waiting
+
+    def connected(self):
+        return self.ok('state')['session']['phase'] == 'connected'
+
+    def connect(self, **fields):
+        self.ok('add', text=link('One'))
+        self.ok('start', system_proxy=True, **fields)
+        until(self.connected)
+
+    def test_it_connects_again_with_the_settings_of_the_computer(self):
+        self.connect()
+        until(lambda: self.adapter.fields)
+        self.assertTrue(self.again())
+        until(self.connected)
+        self.assertTrue(until(lambda: self.adapter.fields))
+
+    def test_not_after_a_stop_and_not_what_was_for_one_time(self):
+        self.connect()
+        self.ok('stop')
+        until(lambda: self.ok('state')['session']['phase'] == 'stopped' and not self.service.private.get('resume'))
+        self.assertFalse(self.again())
+        self.ok('start', remember=False)
+        until(self.connected)
+        self.assertFalse(self.again())
+
+    def test_a_terminal_and_a_card_that_asks_for_a_password_do_not(self):
+        self.connect()
+        self.again()
+        self.service.application = None
+        self.assertFalse(self.service.waiting())
+        self.service.application = SimpleNamespace()
+        self.assertTrue(self.service.waiting())
+        self.service.private.set(options=dict(device=True))
+        self.assertFalse(self.service.waiting())
+
+    def test_a_network_that_appears_later(self):
+        self.connect()
+        Session.alive, Session.answer = set(), 'timeout'
+        self.assertTrue(self.again())
+        until(lambda: self.sessions)
+        Session.alive = {'One'}
+        until(self.connected)
+
+    def test_a_stop_ends_the_attempts(self):
+        self.connect()
+        Session.alive, Session.answer = set(), 'timeout'
+        self.service.close()
+        self.service = self.make()
+        self.service.returns, self.service.application = (0, .3), SimpleNamespace()
+        self.addCleanup(self.service.close)
+        self.service.open()
+        until(lambda: self.ok('state')['session']['code'] == 'no_working_node')
+        self.ok('stop')
+        count = len(self.sessions)
+        time.sleep(.6)
+        self.assertEqual(len(self.sessions), count)
+
+
 class ToolTests(Case):
     def test_desync(self):
         reply = self.ok('desync.start')
