@@ -319,6 +319,12 @@ jobs:
           python packaging/build_windows.py --dist dist/4.0.1 --no-verify
       - name: Update at login
         run: python packaging/newcomer/update.py --kind portable --only login --builds dist --out "${{ runner.temp }}/newcomer"
+      - name: Keep the pictures and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: login
+          path: ${{ runner.temp }}/newcomer
 
   # The tests beside the changes of this branch, where nobody's computer is busy with them.
   tests:
