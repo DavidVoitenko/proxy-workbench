@@ -18,7 +18,7 @@ Thanks for helping. Bug reports, new public proxy sources, translations, documen
 3. Make the change and run the tests named in the issue, for example `python -m unittest tests.test_feature_map`. Before opening the pull request, run the whole suite with `python packaging/run_tests.py` if you can.
 4. Open a pull request that says what a user sees before and after, and mention the issue number (`Fixes #123`).
 
-Questions are welcome in the issue itself. Russian or English is fine.
+Questions are welcome in the issue itself or in [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions). Russian or English is fine.
 
 ## Maintaining the sponsor link
 

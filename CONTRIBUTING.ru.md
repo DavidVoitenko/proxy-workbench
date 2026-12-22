@@ -9,6 +9,7 @@
 - **Сообщить об ошибке.** Откройте [issue](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) и укажите систему, версию приложения и что вы ожидали увидеть.
 - **Предложить источник.** Добавьте его в [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) с адресом и форматом списка.
 - **Улучшить перевод.** Следуйте [инструкции по переводу](docs/translating.md).
+- **Задать вопрос или предложить идею.** Пишите в [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 - **Взять задачу.** Ищите issue с метками [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) и [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted).
 
 ## Первый pull request

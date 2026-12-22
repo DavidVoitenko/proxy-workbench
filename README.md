@@ -42,6 +42,15 @@ macOS · `shasum -a 256 'FILE'`
 2. Set the site and expected response, then start a check. Open a row in **Results → Fresh** to see each attempt.
 3. Export the matches or start the [local gateway](docs/manual.en.md#gateway) and enter its address in your app.
 
+## Use it from AI agents, n8n and scripts
+
+- **MCP server for AI agents.** 18 tools: pool and gateway status, job progress, and, with your explicit opt-in, a private check or one approved run. Read-only by default, with per-agent request budgets. It talks only to a Proxy Workbench running on `127.0.0.1`.
+  Client setup, tools and limits: [MCP guide](docs/mcp-status.md)
+- **n8n community nodes.** Install `n8n-nodes-proxy-workbench` in self-hosted n8n (Settings → Community nodes): gateway monitor, trigger, checks and run status. [n8n guide](docs/n8n.md)
+- **Any app or script.** Point it at the rotating gateway `127.0.0.1:8899` (HTTP and SOCKS5 on one port), or use the [local API](docs/api.md) and [Docker image](docs/docker.md).
+
+<!-- mcp-name: io.github.DavidVoitenko/proxy-workbench -->
+
 ## New in 3.3.3
 
 - **VPN for Android.** Select your own Trojan/TLS servers in Desktop and transfer them to your phone in one file. Desktop encrypts the list by default. [Set up Workbench VPN](docs/personal-vpn-android.md)
@@ -60,5 +69,13 @@ Of 196 requests, **129 have been verified** and **24 are implemented and awaitin
 | **[All 196 requests](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** | **[129](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified)** | **[24](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review)** | **[14](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)** | **[1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open)** | **[5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred)** | **[23](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited)** |
 
 **VPN and devices.** Workbench VPN for Android 10+ ARM64 requires your own servers. No servers are included. System-wide tunnels on desktop require separate services. [Personal connections](docs/vpn-personal.md) · [Device profiles](docs/vpn-devices.md) · [31 VPN requests · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+
+## Contributing
+
+New here? Pick a [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). Each one lists the files involved and how to check the result. Questions and ideas are welcome in [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), in English or Russian. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Thanks to everyone who has helped:
+
+[![Contributors](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
 
 [All guides](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Privacy](docs/privacy.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
