@@ -1,6 +1,6 @@
 # Proxy Workbench user guide
 
-[Home](../README.md) · [Русский](guide.ru.md) · [All guides](README.md)
+[Home](https://davidvoitenko.github.io/proxy-workbench/) · [Русский](guide.ru.md) · [Free proxy guides](guides.md) · [All guides](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/README.md)
 
 [Release 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [Quick start](#-quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
 
