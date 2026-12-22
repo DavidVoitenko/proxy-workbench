@@ -5,9 +5,11 @@ data folder it creates none. A tick is printed only for a step that a second loo
 """
 from __future__ import annotations
 
+import base64
 from contextlib import nullcontext, redirect_stdout
 import io
 import json
+from pathlib import Path
 
 from ..i18n import tr
 from .service_terminal import Client, Failed, agree, say
@@ -15,8 +17,9 @@ from .service_texts import TEXT
 
 
 def add_parsers(command, group):
-    command('move', 'собрать один файл для своего другого компьютера: серверы, подписки, настройки, имена',
-            'make one file for your other computer: servers, subscriptions, choices, names')
+    item = command('move', 'собрать один файл для своего другого компьютера: серверы, подписки, настройки, имена',
+                   'make one file for your other computer: servers, subscriptions, choices, names')
+    item.add_argument('--output', metavar='FILE', help=tr('куда сохранить. Иначе в текущую папку', 'where to save it. Else into the current folder'))
     item = command('undo', 'вернуть компьютер в прежнее состояние перед удалением приложения',
                    'put the computer back as it was before you remove the application')
     item.add_argument('--everything', action='store_true', help=tr(
@@ -33,10 +36,13 @@ _LEFT = dict(
 
 
 def _move(args):
+    from . import handoff
     with Client(args) as client:
         reply = client.act('moving.create')
-        client.show({name: value for name, value in reply.items() if name != 'ok'},
-                    reply['path'],
+        made = reply.pop('file')
+        path = str(handoff.save_bundle(base64.b64decode(made['content']), Path(args.output or made['name']).expanduser().absolute()))
+        client.show({name: value for name, value in dict(reply, path=path).items() if name != 'ok'},
+                    path,
                     tr(f'Серверов: {reply["servers"]}, подписок: {reply["subscriptions"]}, прокси: {reply["proxies"]}.',
                        f'Servers: {reply["servers"]}, subscriptions: {reply["subscriptions"]}, proxies: {reply["proxies"]}.'),
                     *([tr('«Мои прокси» закрыты паролем и не попали в файл.',

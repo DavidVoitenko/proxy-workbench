@@ -1,10 +1,10 @@
 """Actions of "Move to another computer": what goes along, the sealed file, and taking it on the new computer."""
 from __future__ import annotations
 
+import base64
 from contextlib import suppress
 import json
 import os
-import secrets
 import time
 
 from . import moving
@@ -107,6 +107,7 @@ async def moving_look(service, job):
 async def moving_create(service, job):
     """One sealed file with everything that another computer of the same person can use. The password is only here."""
     from . import handoff, share
+    from .profile import is_local
     password = handoff.new_password()
 
     def make():
@@ -116,23 +117,17 @@ async def moving_create(service, job):
         except UnblockError:
             locked = True                       # A locked vault: the rest goes along, and the page says so.
         part = _part(service, lines)
-        nodes = moving.own_nodes(service.store)
-        nodes = [node for node in nodes if not _local(node)][:handoff.MAX_NODES]
+        nodes = [node for node in moving.own_nodes(service.store) if not is_local(node.server)][:handoff.MAX_NODES]
         extra = share.File(handoff.SETTINGS, handoff.MIME, moving.pack(part, password))
         data = handoff.bundle(nodes, [extra], password=password)
-        folder = service.folder / 'handoff'
-        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-        path = folder / f'workbench-{time.strftime("%Y-%m-%d")}-{secrets.token_hex(2)}{handoff.SUFFIX}'
-        return dict(moving.summary(part), path=str(handoff.save_bundle(data, path)), size=len(data),
-                    proxies=len(lines), proxies_locked=locked or count > len(lines), left=_left(service))
-    result = await blocking(make)
-    job.answer = dict(password=password)
+        return data, dict(moving.summary(part), size=len(data), proxies=len(lines),
+                          proxies_locked=locked or count > len(lines), left=_left(service))
+    data, result = await blocking(make)
+    # Not into the data folder: whoever removes everything here next would remove this file too.
+    job.answer = dict(password=password, file=dict(
+        name=f'workbench-{time.strftime("%Y-%m-%d")}{handoff.SUFFIX}', encoding='base64',
+        content=base64.b64encode(data).decode('ascii')))
     return result
-
-
-def _local(node):
-    from .profile import is_local
-    return is_local(node.server)
 
 
 # Taking it --------------------------------------------------------------------

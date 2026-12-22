@@ -51,6 +51,13 @@ class MovingTests(Case):
         self.data = first
         return second
 
+    def made(self):
+        """The file as the browser saves it."""
+        reply = self.ok('moving.create')
+        path = self.home / f'{len(list(self.home.iterdir()))}.pwopen'
+        path.write_bytes(base.base64.b64decode(reply['file']['content']))
+        return dict(reply, path=str(path))
+
     def fill(self):
         self.ok('add', text='\n'.join((base.link('One'), base.link('Two', 444), base.link('Three', 445))))
         self.ok('rename', id=self.ident('One'), name='Home server')
@@ -66,7 +73,7 @@ class MovingTests(Case):
 
     def test_everything_of_one_person_arrives(self):
         ids = self.fill()
-        made = self.ok('moving.create')
+        made = self.made()
         self.assertEqual((made['servers'], made['subscriptions'], made['left']), (3, 1, ['results']))
         raw = Path(made['path']).read_bytes()
         for secret in (base.PASSWORD, 'private-token', 'Home server', 'bank.example'):
@@ -94,21 +101,21 @@ class MovingTests(Case):
 
     def test_somebody_elses_computer_gets_only_servers(self):
         self.fill()
-        made, second = self.ok('moving.create'), self.other()
+        made, second = self.made(), self.other()
         reply = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True))
         self.assertEqual((reply['added'], 'moved' in reply, reply['saved']), (3, False, []))
         self.assertEqual((second.store.subscriptions(), second.private.get('options', {})), ((), {}))
 
     def test_an_empty_application_still_moves_its_choices(self):
         self.ok('save_options', must_open=['example.org'])
-        made, second = self.ok('moving.create'), self.other()
+        made, second = self.made(), self.other()
         reply = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True))
         self.assertTrue(reply['ok'], reply)
         self.assertEqual(second.options()['must_open'], ['example.org'])
 
     def test_an_older_version_and_the_phone_read_the_servers(self):
         self.fill()
-        made = self.ok('moving.create')
+        made = self.made()
         with mock.patch.object(handoff, 'SETTINGS', 'unknown'):
             found = handoff.open_bundle(made['path'], made['password'])
         self.assertEqual((len(found.nodes), found.moving), (3, None))
@@ -154,7 +161,7 @@ class MovingTests(Case):
                      host_key='ssh-ed25519 ' + key, domain=None)
         server.save_plan(self.service.folder / 'server.json', plan)
         self.service.private.set(server=saved)
-        made, second = self.ok('moving.create'), self.other()
+        made, second = self.made(), self.other()
         self.assertIn('ssh_key', made['left'])
         reply = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True))
         self.assertEqual((reply['moving']['rented'], reply['moved']['kept']), (True, []))
@@ -184,7 +191,7 @@ class MovingTests(Case):
         self.service.application = SimpleNamespace(personal=old)
         (self.data / 'personal.sqlite3').write_bytes(b'')
         self.assertEqual(self.ok('moving.look')['proxies'], 2)
-        made = self.ok('moving.create')
+        made = self.made()
         self.assertEqual((made['proxies'], made['proxies_locked']), (2, False))
         for system, wanted in ((True, (2, 0)), (False, (0, 2))):
             second = self.other()
@@ -201,12 +208,12 @@ class MovingTests(Case):
         (self.data / 'personal.sqlite3').write_bytes(b'')
         with mock.patch.object(service_moving, '_accounts', side_effect=UnblockError('vault_locked')):
             self.assertTrue(self.ok('moving.look')['proxies_locked'])
-            made = self.ok('moving.create')
+            made = self.made()
         self.assertEqual((made['proxies_locked'], made['servers']), (True, 3))
 
     def test_settings_of_the_proxy_part_only_fill_an_empty_place(self):
         (self.data / 'denylist.txt').write_text('192.0.2.1\n')
-        made, second, third = self.ok('moving.create'), self.other(), self.other()
+        made, second, third = self.made(), self.other(), self.other()
         third.data.joinpath('denylist.txt').write_text('mine\n')
         for found in (second, third):
             self.assertTrue(found.act(dict(action='handoff.open', path=made['path'], password=made['password'],
@@ -497,7 +504,7 @@ class EraseTests(UndoCase):
 
 
 class CommandTests(UndoCase):
-    def run_undo(self, *argv):
+    def run_undo(self, *argv, command='undo'):
         import io
         from contextlib import redirect_stdout
         from proxy_workbench.unblock import cli
@@ -511,8 +518,15 @@ class CommandTests(UndoCase):
             return found
         with mock.patch('proxy_workbench.unblock.service_terminal.Service', client), redirect_stdout(out), \
                 mock.patch.object(service_leave, '_quit') as quit_app:
-            code = cli.main(['undo', '--data', str(self.data), '--json', *argv])
+            code = cli.main([command, '--data', str(self.data), '--json', *argv])
         return code, json.loads(out.getvalue()), quit_app
+
+    def test_the_file_for_another_computer_from_a_terminal(self):
+        self.ok('add', text=base.link('One'))
+        target = self.home / 'mine.pwopen'
+        code, reply, _ = self.run_undo(f'--output={target}', command='move')
+        self.assertEqual((code, reply['path'], reply['servers'], 'file' in reply), (0, str(target), 1, False))
+        self.assertEqual(handoff.open_bundle(target, reply['password']).moving['store']['nodes'][0]['name'], 'One')
 
     def test_the_uninstaller_leaves_the_data_without_a_wish(self):
         self.ok('add', text=base.link('One'))
