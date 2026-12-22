@@ -9,9 +9,9 @@ on:
 permissions:
   contents: read
 
+# A machine is worth a long wait, so a push does not end the walk before it. What runs is in the message of the commit.
 concurrency:
-  group: newcomer
-  cancel-in-progress: true
+  group: newcomer-${{ github.sha }}
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
@@ -20,8 +20,39 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
+  probe:
+    name: Probe
+    if: contains(github.event.head_commit.message, '[probe]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up another Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: The Python of setup-python
+        run: python packaging/newcomer/probe.py
+      - name: The Python of the system, in a GNOME session
+        run: |
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -qy --no-install-recommends dbus-user-session dconf-gsettings-backend dconf-cli dconf-service \
+            gsettings-desktop-schemas python3-gi python3-venv gir1.2-glib-2.0 glib-networking >/dev/null
+          sudo loginctl enable-linger "$USER"
+          for _ in $(seq 20); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep 1; done
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/python" -m pip install -q --requirement requirements.txt
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)" XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=x11
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          "$RUNNER_TEMP/python/bin/python" packaging/newcomer/probe.py --gnome
+          curl -s -o /dev/null -w 'CURL %{http_code}\n' -A 'Mozilla/5.0' https://www.wikipedia.org/
+
   walk:
     name: ${{ matrix.os }}
+    if: contains(github.event.head_commit.message, '[walk]')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -79,6 +110,7 @@ jobs:
 
   installer:
     name: Windows installer
+    if: contains(github.event.head_commit.message, '[walk]')
     runs-on: windows-2022
     timeout-minutes: 40
     steps:

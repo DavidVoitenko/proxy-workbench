@@ -334,9 +334,9 @@ class Page:
         self.page.goto(self.app.url)
         self.page.wait_for_timeout(1500)
 
-    def connected(self, name, seconds=300, tries=3):
+    def connected(self, name, seconds=300, tries=3, until=('connected', 'trouble')):
         for attempt in range(tries):
-            state, took = self.watch(seconds)
+            state, took = self.watch(seconds, until)
             if state == 'connected':
                 break
             self.shot(f'{name}-not-yet-{attempt + 1}')
@@ -345,6 +345,8 @@ class Page:
             if attempt + 1 < tries and self.page.locator('#ob-again').is_visible():
                 self.click('#ob-again')
         self.shot(name)
+        if state == 'connected' and not self.state.get('session', {}).get('system_proxy'):
+            self.explain()
         return check(f'{name}: connected', state == 'connected', f'{took:.1f} s, attempt {attempt + 1}: {self.card()[:260]}')
 
     def explain(self):
@@ -360,6 +362,7 @@ class Page:
             code = 'never' if not node.get('last') else node['last'].get('code') or 'works'
             codes[code] = codes.get(code, 0) + 1
         say('       servers', codes)
+        say('       events', [(row['code'], row.get('reason')) for row in state.get('events', [])][-8:])
 
     def off(self):
         begun = time.time()
@@ -561,7 +564,8 @@ def cut(app, page):
     page.open()
     page.shot('after-power-cut-at-once')
     say('       at once:', page.card()[:300])
-    if page.connected('after-power-cut', 90, 1):
+    # For five seconds the application waits for its watcher, then it restores the settings itself and connects again.
+    if page.connected('after-power-cut', 90, 1, ('connected',)):
         programs(lambda pair: pair[0] == HOME[0], 'connected again after the power cut')
     page.off()
     restored('after the power cut and "Disconnect" the settings are as before', 15)
