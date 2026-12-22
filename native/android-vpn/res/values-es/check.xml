@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">Velocidad y dirección</string>
     <string name="check_first">Conéctese primero. Después, con un toque verá la velocidad, qué dirección ven los sitios y si algo evita la VPN.</string>
     <string name="check_start">Comprobar</string>
     <string name="check_stop">Detener</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">Parece una VPN</string>
     <string name="check_clean_seen_more">ChatGPT y algunas tiendas podrían pedirle que demuestre que no es un robot.</string>
     <string name="check_clean_listed_more">Algunos sitios podrían no dejarle entrar.</string>
-    <string name="check_clean_unknown">No se pudo averiguar</string>
     <string name="check_clean_unknown_more">Los servicios no respondieron o no coinciden. Vuelva a comprobarlo más tarde.</string>
     <string name="check_clean_own">Esta es su propia dirección</string>
     <string name="check_clean_own_more">Los sitios ven su teléfono. Para ocultarlo, elija un servidor.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">Lo eligió en «Qué sitios usan la VPN». Los demás sitios ven su dirección.</string>
     <string name="check_leaks_open">Hay una fuga</string>
     <string name="check_leaks_open_more">Algo evita la VPN. Vuelva a conectarse.</string>
-    <string name="check_leaks_unknown">No se pudo averiguar</string>
     <string name="check_leaks_unknown_more">No se respondieron todas las preguntas. Vuelva a comprobarlo más tarde.</string>
     <string name="check_leaks_own">Su dirección no está oculta</string>
     <string name="check_leaks_own_more">Los sitios se abren, pero ven su dirección.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">bloqueada; no sale nada</string>
     <string name="check_state_visible">visible</string>
     <string name="check_asked">La aplicación consultó a Cloudflare o CacheFly sobre la velocidad, y a proxycheck.io, IPQuery, Tor Project y tres listas negras sobre la dirección del servidor. No se nos envía nada.</string>
-    <string name="check_title">Comprobar la conexión</string>
-    <string name="check_clean_listed">Mala reputación</string>
+    <string name="check_title">Velocidad y dirección</string>
+    <string name="check_clean_listed">En una lista negra</string>
 </resources>

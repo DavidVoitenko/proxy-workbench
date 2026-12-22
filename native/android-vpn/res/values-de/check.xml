@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">Geschwindigkeit und Adresse</string>
     <string name="check_first">Verbinden Sie sich zuerst. Danach zeigt ein Tipp die Geschwindigkeit, wie Websites Ihre Adresse sehen und ob etwas am VPN vorbeigeht.</string>
     <string name="check_start">Prüfen</string>
     <string name="check_stop">Stopp</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">Sieht nach VPN aus</string>
     <string name="check_clean_seen_more">ChatGPT und Shops verlangen möglicherweise einen Nachweis, dass Sie kein Roboter sind.</string>
     <string name="check_clean_listed_more">Manche Websites lassen Sie möglicherweise nicht rein.</string>
-    <string name="check_clean_unknown">Nicht ermittelbar</string>
     <string name="check_clean_unknown_more">Die Dienste haben nicht geantwortet oder sind uneinig. Prüfen Sie es später erneut.</string>
     <string name="check_clean_own">Das ist Ihre eigene Adresse</string>
     <string name="check_clean_own_more">Websites sehen Ihr Telefon selbst. Wählen Sie einen Server, um es zu verbergen.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">Das haben Sie unter „Welche Websites nutzen das VPN“ ausgewählt. Andere Websites sehen Ihre Adresse.</string>
     <string name="check_leaks_open">Es gibt ein Datenleck</string>
     <string name="check_leaks_open_more">Etwas geht am VPN vorbei. Verbinden Sie sich erneut.</string>
-    <string name="check_leaks_unknown">Nicht ermittelbar</string>
     <string name="check_leaks_unknown_more">Nicht alle Fragen wurden beantwortet. Prüfen Sie es später erneut.</string>
     <string name="check_leaks_own">Ihre Adresse ist nicht verborgen</string>
     <string name="check_leaks_own_more">Websites lassen sich öffnen, sehen aber Ihre Adresse.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">geschlossen, nichts geht nach außen</string>
     <string name="check_state_visible">sichtbar</string>
     <string name="check_asked">Die App hat Cloudflare oder CacheFly zur Geschwindigkeit und proxycheck.io, IPQuery, das Tor Project sowie drei schwarze Listen zur Adresse des Servers befragt. Es wird nichts an uns gesendet.</string>
-    <string name="check_title">Verbindung prüfen</string>
-    <string name="check_clean_listed">Schlechter Ruf</string>
+    <string name="check_title">Geschwindigkeit und Adresse</string>
+    <string name="check_clean_listed">Auf einer Sperrliste</string>
 </resources>

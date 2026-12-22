@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">Velocità e indirizzo</string>
     <string name="check_first">Connettiti prima. Poi, con un tocco, puoi vedere la velocità, come appare il tuo indirizzo ai siti e se qualcosa passa fuori dalla VPN.</string>
     <string name="check_start">Verifica</string>
     <string name="check_stop">Interrompi</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">Sembra una VPN</string>
     <string name="check_clean_seen_more">ChatGPT e i negozi potrebbero chiederti di dimostrare che non sei un robot.</string>
     <string name="check_clean_listed_more">Alcuni siti potrebbero non accettarlo.</string>
-    <string name="check_clean_unknown">Impossibile stabilirlo</string>
     <string name="check_clean_unknown_more">I servizi non hanno risposto o non concordano. Riprova più tardi.</string>
     <string name="check_clean_own">Questo è il tuo indirizzo</string>
     <string name="check_clean_own_more">I siti vedono direttamente il tuo telefono. Per nasconderlo, scegli un server.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">Hai scelto questa opzione in «Quali siti usano la VPN». Gli altri siti vedono il tuo indirizzo.</string>
     <string name="check_leaks_open">C’è una perdita</string>
     <string name="check_leaks_open_more">Qualcosa passa fuori dalla VPN. Connettiti di nuovo.</string>
-    <string name="check_leaks_unknown">Impossibile stabilirlo</string>
     <string name="check_leaks_unknown_more">Non abbiamo ricevuto tutte le risposte. Riprova più tardi.</string>
     <string name="check_leaks_own">Il tuo indirizzo non è nascosto</string>
     <string name="check_leaks_own_more">I siti si aprono, ma vedono il tuo indirizzo.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">bloccato, non esce nulla</string>
     <string name="check_state_visible">visibile</string>
     <string name="check_asked">Per la velocità, l’app ha chiesto a Cloudflare o CacheFly; per l’indirizzo del server, a proxycheck.io, IPQuery, Tor Project e tre liste nere. Non ci viene inviato nulla.</string>
-    <string name="check_title">Verifica la connessione</string>
-    <string name="check_clean_listed">Cattiva reputazione</string>
+    <string name="check_title">Velocità e indirizzo</string>
+    <string name="check_clean_listed">In una lista nera</string>
 </resources>

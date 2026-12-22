@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_title">Check the connection</string>
-    <string name="check_home">Speed and address</string>
+    <string name="check_title">Speed and address</string>
     <string name="check_first">Connect first. Then one press shows the speed, how sites see your address, and whether anything goes past the VPN.</string>
     <string name="check_start">Check</string>
     <string name="check_stop">Stop</string>
@@ -38,9 +37,8 @@
     <string name="check_clean_quiet_more">It is not on black lists, and nobody calls it a VPN.</string>
     <string name="check_clean_seen">Looks like a VPN</string>
     <string name="check_clean_seen_more">ChatGPT and shops may ask you to prove that you are not a robot.</string>
-    <string name="check_clean_listed">Bad reputation</string>
+    <string name="check_clean_listed">On a blacklist</string>
     <string name="check_clean_listed_more">Some sites may not let you in.</string>
-    <string name="check_clean_unknown">Could not find out</string>
     <string name="check_clean_unknown_more">The services did not answer or do not agree. Check again later.</string>
     <string name="check_clean_own">This is your own address</string>
     <string name="check_clean_own_more">Sites see your phone itself. To hide it, choose a server.</string>
@@ -52,7 +50,6 @@
     <string name="check_leaks_part_more">You chose this in “Which sites use the VPN”. Other sites see your address.</string>
     <string name="check_leaks_open">There is a leak</string>
     <string name="check_leaks_open_more">Something goes past the VPN. Connect again.</string>
-    <string name="check_leaks_unknown">Could not find out</string>
     <string name="check_leaks_unknown_more">Not every question got an answer. Check again later.</string>
     <string name="check_leaks_own">Your address is not hidden</string>
     <string name="check_leaks_own_more">Sites open, but they see your address.</string>

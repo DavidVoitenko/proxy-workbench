@@ -42,9 +42,9 @@ final class CountryScreen extends Screen {
         p.head(title(), true, true);
         LinearLayout flag = new LinearLayout(app);
         flag.setGravity(Gravity.CENTER);
-        flag.setPadding(0, p.dp(12), 0, p.dp(10));
+        flag.setPadding(0, p.dp(14), 0, p.dp(20));
         page.addView(flag, Ui.wide(0));
-        p.flag(flag, code, p.flat() ? 56 : 88);
+        p.flag(flag, code, p.flat() ? 56 : 104);
         state = part();
         list = p.column(page);
         shape = rows = null;

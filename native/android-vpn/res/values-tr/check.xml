@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">Hız ve adres</string>
     <string name="check_first">Önce bağlanın. Sonra tek dokunuşla hızı, sitelerin adresinizi nasıl gördüğünü ve VPN dışına bir şey çıkıp çıkmadığını görebilirsiniz.</string>
     <string name="check_start">Denetle</string>
     <string name="check_stop">Durdur</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">VPN gibi görünüyor</string>
     <string name="check_clean_seen_more">ChatGPT ve mağazalar robot olmadığınızı kanıtlamanızı isteyebilir.</string>
     <string name="check_clean_listed_more">Bazı siteler erişim vermeyebilir.</string>
-    <string name="check_clean_unknown">Öğrenilemedi</string>
     <string name="check_clean_unknown_more">Hizmetler yanıt vermedi veya aynı fikirde değil. Daha sonra yeniden deneyin.</string>
     <string name="check_clean_own">Bu sizin kendi adresiniz</string>
     <string name="check_clean_own_more">Siteler telefonunuzun kendi adresini görüyor. Gizlemek için bir sunucu seçin.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">Bunu “VPN’i hangi siteler kullanıyor” bölümünde seçtiniz. Diğer siteler adresinizi görüyor.</string>
     <string name="check_leaks_open">Sızıntı var</string>
     <string name="check_leaks_open_more">Bir şey VPN dışına çıkıyor. Yeniden bağlanın.</string>
-    <string name="check_leaks_unknown">Öğrenilemedi</string>
     <string name="check_leaks_unknown_more">Her soruya yanıt alınamadı. Daha sonra yeniden deneyin.</string>
     <string name="check_leaks_own">Adresiniz gizli değil</string>
     <string name="check_leaks_own_more">Siteler açılıyor ama adresinizi görüyor.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">kapalı, dışarı hiçbir şey çıkmıyor</string>
     <string name="check_state_visible">görünür</string>
     <string name="check_asked">Uygulama hız için Cloudflare veya CacheFly’e; sunucu adresi için proxycheck.io, IPQuery, Tor Project ve üç kara listeye sordu. Bize hiçbir şey gönderilmez.</string>
-    <string name="check_title">Bağlantıyı denetle</string>
-    <string name="check_clean_listed">Kötü itibar</string>
+    <string name="check_title">Hız ve adres</string>
+    <string name="check_clean_listed">Kara listede</string>
 </resources>

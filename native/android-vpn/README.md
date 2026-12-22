@@ -473,7 +473,7 @@ A root that somebody installed on the phone is therefore noticed.
 
 ### Questions about the connection
 
-The page "Check the connection" asks the core of the running session, with `Q`, a length and `{"ID","Kind"}`. The answers have the same letter,
+The page "Speed and address" asks the core of the running session, with `Q`, a length and `{"ID","Kind"}`. The answers have the same letter,
 a 16-bit length and the number of the question. A new question ends the one before. `speed.go` and `clean.go` answer:
 
 * **`speed`** takes at most 10 seconds and 25 MB: a delay, four downloads, four uploads. It reports every 200 ms. An upload counts after the

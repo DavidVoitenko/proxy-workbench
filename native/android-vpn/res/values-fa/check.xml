@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">سرعت و آدرس</string>
     <string name="check_first">اول وصل شوید. بعد با یک لمس سرعت، آدرسی را که سایت‌ها می‌بینند و عبور ترافیک از مسیر خارج از VPN را بررسی کنید.</string>
     <string name="check_start">بررسی</string>
     <string name="check_stop">توقف</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">شبیه VPN است</string>
     <string name="check_clean_seen_more">ChatGPT و فروشگاه‌ها ممکن است از شما بخواهند ثابت کنید ربات نیستید.</string>
     <string name="check_clean_listed_more">ممکن است بعضی سایت‌ها اجازهٔ ورود ندهند.</string>
-    <string name="check_clean_unknown">مشخص نشد</string>
     <string name="check_clean_unknown_more">سرویس‌ها پاسخ ندادند یا نظرشان یکی نبود. بعداً دوباره بررسی کنید.</string>
     <string name="check_clean_own">این آدرس خود شماست</string>
     <string name="check_clean_own_more">سایت‌ها خود گوشی شما را می‌بینند. برای پنهان کردنش، سروری انتخاب کنید.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">این گزینه را در «کدام سایت‌ها از VPN استفاده کنند» انتخاب کرده‌اید. سایت‌های دیگر آدرس شما را می‌بینند.</string>
     <string name="check_leaks_open">نشت اطلاعات وجود دارد</string>
     <string name="check_leaks_open_more">بخشی از ترافیک از VPN عبور نمی‌کند. دوباره وصل شوید.</string>
-    <string name="check_leaks_unknown">مشخص نشد</string>
     <string name="check_leaks_unknown_more">به همهٔ پرسش‌ها پاسخ داده نشد. بعداً دوباره بررسی کنید.</string>
     <string name="check_leaks_own">آدرس شما پنهان نیست</string>
     <string name="check_leaks_own_more">سایت‌ها باز می‌شوند، اما آدرس شما را می‌بینند.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">بسته؛ چیزی خارج نمی‌شود</string>
     <string name="check_state_visible">قابل مشاهده</string>
     <string name="check_asked">برنامه دربارهٔ سرعت از Cloudflare یا CacheFly و دربارهٔ آدرس سرور از proxycheck.io، IPQuery، Tor Project و سه فهرست سیاه پرسید. هیچ‌چیزی برای ما فرستاده نمی‌شود.</string>
-    <string name="check_title">بررسی اتصال</string>
-    <string name="check_clean_listed">اعتبار نامناسب</string>
+    <string name="check_title">سرعت و آدرس</string>
+    <string name="check_clean_listed">در فهرست سیاه</string>
 </resources>

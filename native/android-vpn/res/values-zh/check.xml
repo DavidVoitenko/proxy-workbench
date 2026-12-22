@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">速度和地址</string>
     <string name="check_first">请先连接。然后点按一次即可查看速度、网站看到的地址，以及是否有流量绕过 VPN。</string>
     <string name="check_start">检查</string>
     <string name="check_stop">停止</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">看起来像 VPN</string>
     <string name="check_clean_seen_more">ChatGPT 和网店可能会要求您证明自己不是机器人。</string>
     <string name="check_clean_listed_more">有些网站可能不让您访问。</string>
-    <string name="check_clean_unknown">无法确定</string>
     <string name="check_clean_unknown_more">各项服务没有响应或结果不一致。请稍后再检查。</string>
     <string name="check_clean_own">这是您自己的地址</string>
     <string name="check_clean_own_more">网站看到的是您手机本身的地址。要隐藏它，请选择服务器。</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">您在“哪些网站使用 VPN”中选择了此设置。其他网站会看到您的地址。</string>
     <string name="check_leaks_open">存在泄漏</string>
     <string name="check_leaks_open_more">有流量绕过了 VPN。请重新连接。</string>
-    <string name="check_leaks_unknown">无法确定</string>
     <string name="check_leaks_unknown_more">部分问题尚未得到答复。请稍后再检查。</string>
     <string name="check_leaks_own">您的地址未隐藏</string>
     <string name="check_leaks_own_more">网站可以打开，但会看到您的地址。</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">已关闭，没有流量流出</string>
     <string name="check_state_visible">可见</string>
     <string name="check_asked">应用向 Cloudflare 或 CacheFly 查询速度，并向 proxycheck.io、IPQuery、Tor Project 和三个黑名单查询服务器地址。我们不会收到任何信息。</string>
-    <string name="check_title">检查连接</string>
-    <string name="check_clean_listed">信誉不佳</string>
+    <string name="check_title">网速和地址</string>
+    <string name="check_clean_listed">已列入黑名单</string>
 </resources>

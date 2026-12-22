@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">Szybkość i adres</string>
     <string name="check_first">Najpierw się połącz. Potem jedno naciśnięcie pokaże szybkość, adres widoczny dla stron i to, czy coś omija VPN.</string>
     <string name="check_start">Sprawdź</string>
     <string name="check_stop">Zatrzymaj</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">Wygląda na VPN</string>
     <string name="check_clean_seen_more">ChatGPT i sklepy mogą poprosić o potwierdzenie, że nie jesteś robotem.</string>
     <string name="check_clean_listed_more">Niektóre strony mogą Cię nie wpuścić.</string>
-    <string name="check_clean_unknown">Nie udało się ustalić</string>
     <string name="check_clean_unknown_more">Usługi nie odpowiedziały lub nie są zgodne. Sprawdź ponownie później.</string>
     <string name="check_clean_own">To Twój własny adres</string>
     <string name="check_clean_own_more">Strony widzą bezpośrednio Twój telefon. Wybierz serwer, aby ukryć adres.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">Tak ustawiono w opcji „Które strony korzystają z VPN”. Pozostałe strony widzą Twój adres.</string>
     <string name="check_leaks_open">Wyciek danych</string>
     <string name="check_leaks_open_more">Coś omija VPN. Połącz się ponownie.</string>
-    <string name="check_leaks_unknown">Nie udało się ustalić</string>
     <string name="check_leaks_unknown_more">Nie na każde pytanie przyszła odpowiedź. Sprawdź ponownie później.</string>
     <string name="check_leaks_own">Twój adres nie jest ukryty</string>
     <string name="check_leaks_own_more">Strony się otwierają, ale widzą Twój adres.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">zablokowane, nic nie wychodzi</string>
     <string name="check_state_visible">widoczny</string>
     <string name="check_asked">Aplikacja zapytała Cloudflare lub CacheFly o szybkość, a proxycheck.io, IPQuery, The Tor Project i trzy czarne listy o adres serwera. Nic do nas nie wysłano.</string>
-    <string name="check_title">Sprawdź połączenie</string>
-    <string name="check_clean_listed">Zła reputacja</string>
+    <string name="check_title">Szybkość i adres</string>
+    <string name="check_clean_listed">Na czarnej liście</string>
 </resources>

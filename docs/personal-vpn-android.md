@@ -142,7 +142,7 @@ casting to a TV may stop working. The private pool never starts this way.
 
 ### Check speed, address and leaks
 
-While you are connected, tap **Speed and address** on the main page, or **More → Check the connection**, and then **Check**.
+While you are connected, tap **Speed and address** on the main page or in **More**, and then **Check**.
 Three cards fill one after another. It takes about half a minute and up to 25 MB, and on mobile data the app asks first.
 
 | Card | What it measures |
@@ -399,7 +399,7 @@ phone, and every control has a name for TalkBack.
 
 * **Сайт не открывается?** — выберите сайт или введите адрес и нажмите **Проверить**. Приложение
   ответит одной фразой и предложит одну кнопку. Причина — в **Подробнее**.
-* **Проверить подключение** (или **Скорость и чистота** на главной) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
+* **Скорость и чистота** (на главной и в **Ещё**) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
   скорость и на что её хватит; каким сайты видят адрес сервера, известен ли он как VPN и есть ли в чёрных списках; не идёт ли
   что-то мимо VPN. Оценок в баллах нет: если службы молчат или говорят разное, приложение так и пишет — **Не удалось узнать**.
   «Похоже на VPN» для бесплатного сервера обычно. Если карточка плохая, нажмите **Другой сервер**. Утечку внутри браузера
