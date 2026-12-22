@@ -142,6 +142,11 @@ class _PageReader:
         finally:
             self.lock.release()
 
+    def forget(self):
+        """Let go of the file. The next page opens it again."""
+        with self.lock:
+            self._drop()
+
     def close(self):
         with self.lock:
             self.closed = True

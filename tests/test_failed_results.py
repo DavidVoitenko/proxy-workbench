@@ -135,6 +135,22 @@ class FailedRows(unittest.TestCase):
                 conn.execute('DELETE FROM results WHERE proxy=?', (DEAD,))
             self.assertEqual(self.table()['counts']['failed'], 1501)
 
+    def test_a_cleanup_closes_the_table_before_it_deletes_the_file(self):
+        """Windows does not delete a file that is still open."""
+        with patch.object(self.app._failure_pages, 'minimum', 1):
+            self.table()
+        reader, delete = self.app._failure_pages, pages.schema.cleanup
+        self.assertIsNotNone(reader.conn)
+
+        def cleanup(*args, **options):
+            self.assertIsNone(reader.conn)
+            return delete(*args, **options)
+        with patch.object(pages.schema, 'cleanup', cleanup):
+            reply = self.client.post('/api/maintenance/cleanup', json={})
+        self.assertEqual(reply.status_code, 200, reply.text)
+        self.assertIn('proxies.sqlite3', reply.json()['removed'])
+        self.assertEqual(self.table()['rows'], [])
+
     def test_a_failure_of_another_list_stays_out(self):
         with closing(sqlite3.connect(self.home / 'proxies.sqlite3')) as conn, conn:
             conn.execute("UPDATE results SET payload=json_set(payload,'$.collection_id','other') WHERE proxy=?", (DEAD,))
