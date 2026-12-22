@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: android-device
-  cancel-in-progress: true
-
 jobs:
   device:
     name: Android / API ${{ matrix.api }}
@@ -73,10 +69,26 @@ jobs:
             -gpu swiftshader_indirect -camera-back emulated -memory 3072 -cores 4 > "$OUT_DIR/emulator.log" 2>&1 &
           timeout 240 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
-      - name: Use the app as a person does
+      - name: Open every page and connect
+        run: |
+          python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/test.apk" "$OUT_DIR/first" \
+            --adb "$ANDROID_HOME/platform-tools/adb" --api "${{ matrix.api }}" --scenes install,pages,connect,countries
+      - name: Keep the first pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: first-${{ matrix.api }}
+          path: |
+            ${{ env.OUT_DIR }}/first
+            ${{ env.OUT_DIR }}/newer-than-10.txt
+            ${{ env.OUT_DIR }}/test.apk
+          retention-days: 5
+          if-no-files-found: ignore
+      - name: Use the app for longer
+        if: always()
         run: |
           python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/test.apk" "$OUT_DIR/walk" \
-            --adb "$ANDROID_HOME/platform-tools/adb" --api "${{ matrix.api }}"
+            --adb "$ANDROID_HOME/platform-tools/adb" --api "${{ matrix.api }}" --scenes proxies,everything,life,outside,monkey
       - name: Keep the pictures and the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -85,7 +97,5 @@ jobs:
           path: |
             ${{ env.OUT_DIR }}/walk
             ${{ env.OUT_DIR }}/emulator.log
-            ${{ env.OUT_DIR }}/newer-than-10.txt
-            ${{ env.OUT_DIR }}/test.apk
           retention-days: 5
           if-no-files-found: ignore

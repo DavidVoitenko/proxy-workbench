@@ -512,6 +512,8 @@ class Walk:
             self.steps.append({'step': len(self.steps) + 1, 'name': name, 'walk': repr(broken)})
 
     def finish(self):
+        if not self.crashes:
+            print('no crash')
         self.stream.terminate()
         self.save()
         for name, command in (('exit-info', f'dumpsys activity exit-info {APP}'), ('meminfo', f'dumpsys meminfo {APP}'),
@@ -535,17 +537,14 @@ def main():
     parser.add_argument('--api', default='')
     parser.add_argument('--crawl', type=int, default=600, help='seconds for pressing everything')
     parser.add_argument('--events', type=int, default=2500, help='random events for every seed')
+    parser.add_argument('--scenes', default='', help='only these, with commas between them')
     args = parser.parse_args()
     walk = Walk(args.apk, args.out.resolve(), args.adb, args.api)
-    walk.scene('install', walk.install)
-    walk.scene('pages', walk.pages)
-    walk.scene('connect', walk.connect)
-    walk.scene('countries', walk.countries)
-    walk.scene('own proxy', walk.proxies)
-    walk.scene('everything', walk.crawl, args.crawl)
-    walk.scene('life', walk.life)
-    walk.scene('from outside', walk.outside)
-    walk.scene('monkey', walk.monkey, (11, 42, 2026), args.events)
+    scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,),
+              'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
+              'outside': (walk.outside,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
+    for name in args.scenes.split(',') if args.scenes else scenes:
+        walk.scene(name, *scenes[name])
     raise SystemExit(walk.finish())
 
 
