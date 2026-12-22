@@ -327,6 +327,45 @@ class GroupTests(base.Case):
         until(lambda: 'proxies_running_low' in self.codes())
         self.assertTrue(self.ok('state')['tools']['proxies']['low'])
 
+    def test_no_warning_right_after_the_connection(self):
+        self.job('proxies.use', consent=True)
+        base.Session.alive = {'NL · 1.1.1.4'}
+        base.Session.answer = 'timeout'
+
+        def quiet(session):                                     # Only one node of the session has a result so far.
+            found = real(session)
+            for row in found['nodes']:
+                row['code'] = None if row['name'] in session.alive else 'not_checked'
+            return found
+        real = base.Session.state
+        with mock.patch.object(base.Session, 'state', quiet):
+            self.ok('start', only='found', allow_public=True, system_proxy=False)
+            self.phase('connected')
+            self.service.proxies._followed = 0
+            base.time.sleep(.3)
+            self.assertNotIn('proxies_running_low', self.codes())
+            self.assertFalse(self.ok('state')['tools']['proxies']['low'])
+
+    def test_the_warning_counts_what_passed_the_sites(self):
+        self.job('proxies.use', consent=True)
+        nodes = [entry.node for entry, _ in self.service.entries()]
+        base.Session.alive = {node.name for node in nodes}
+        opened = [set(node.key for node in nodes)]
+
+        def look(found, given, sites, options, stopped, want):
+            for node in given:
+                found.keep(node, dict.fromkeys(sites, None if node.key in opened[0] else 'throttled'))
+            return [node for node in given if node.key in opened[0]]
+        with mock.patch.object(service_sites.Sites, '_look', look):
+            self.ok('start', only='found', allow_public=True, system_proxy=False, must_open=[SITE])
+            self.phase('connected')
+            self.service.proxies._followed = 0
+            base.time.sleep(.2)
+            self.assertNotIn('proxies_running_low', self.codes())
+            self.service.sites.keep(nodes[0], {SITE: 'throttled'})      # It answers, but the site has closed there.
+            self.service.proxies._followed = 0
+            until(lambda: 'proxies_running_low' in self.codes())
+
     def test_own_proxies_come_with_a_consent(self):
         asked = []
         content = json.dumps(dict(proxies=[dict(name='personal-1', type='socks5', server='192.0.2.9', port=1080,

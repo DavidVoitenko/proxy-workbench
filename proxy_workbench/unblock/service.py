@@ -99,7 +99,7 @@ class Service:
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = None
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -134,6 +134,7 @@ class Service:
         self.uploads.sweep()
         if self._want_control:
             self.loop.submit(self._look_at_dns())
+            self.loop.submit(self.reserve.keep())
         return self
 
     async def _look_at_dns(self):
@@ -159,7 +160,7 @@ class Service:
 
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
-        return self.left_behind() or (self.folder / 'volunteer.json').exists()
+        return self.left_behind() or (self.folder / 'volunteer.json').exists() or self.reserve_wanted()
 
     def _listen(self):
         from ..desktop_control import ControlServer
@@ -253,6 +254,8 @@ class Service:
                 self._lock = None
 
     async def _shut(self):
+        with suppress(Exception):
+            await self.auto.leave()
         with suppress(Exception):
             await self.connection.stop()
         await asyncio.gather(*(self.drop(name) for name in list(self.tools)), return_exceptions=True)
@@ -369,16 +372,44 @@ class Service:
             self._approved = whitelist.Lists()
         return [row.node for row in whitelist.rank(nodes, self._approved)]
 
+    @property
+    def auto(self):
+        with self._life:
+            if self._auto is None:
+                from .service_auto import Auto
+                self._auto = Auto(self)
+            return self._auto
+
+    @property
+    def reserve(self):
+        with self._life:
+            if self._reserve is None:
+                from .service_auto import Reserve
+                self._reserve = Reserve(self)
+            return self._reserve
+
+    def reserve_wanted(self):
+        """Whether the reserve is renewed by itself: only while the consent to public servers stands."""
+        return self.options()['allow_public'] and bool(
+            self.private.get('auto_asked') or (self.folder / 'reserve.json').exists())
+
     def usable(self, public, *, ordered=True, only=None):
         """Enabled nodes for a session. `ordered` keeps the person's order, otherwise the best come first.
 
-        `only` is a group of the store: `found` or `own`.
+        `only` is one group: `found`, `own` or `public` of the store, `keys` for everything of the person,
+        `reserve`, or `tor` for the running Tor.
         """
-        entries = [entry for entry, _ in self.entries() if entry.enabled and (only is None or only in entry.groups)]
+        if only == 'reserve':
+            return self.reserve.nodes() if public else []
+        if only == 'tor':
+            return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
+        entries = [entry for entry, _ in self.entries() if entry.enabled and (
+            only is None or only in entry.groups or only == 'keys' and entry.node.source == 'personal')]
         if not ordered:
             entries.sort(key=lambda entry: 1 if entry.check is None else 0 if entry.check['ok'] else 2)
         nodes = [entry.node for entry in entries] + [
-            tool.node for tool in list(self.tools.values()) if tool.node and only is None]
+            tool.node for name, tool in list(self.tools.items())
+            if tool.node and (only is None or only == 'keys' and name != 'tor')]
         if not public:
             nodes = [node for node in nodes if node.source == 'personal']
         if not ordered and (found := self.recent()) is not None:
@@ -389,7 +420,8 @@ class Service:
     def find(self, ident):
         """One node by its public id, whether it is saved or belongs to a running tool."""
         tools = [tool.node for tool in list(self.tools.values()) if tool.node]
-        for node in (*(entry.node for entry, _ in self.entries()), *tools):
+        reserve = self.reserve.nodes() if self.connection.settings.get('only') == 'reserve' else ()
+        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve):
             if node.key[:16] == ident:
                 return node
         raise UnblockError('unknown_node')
@@ -536,6 +568,7 @@ class Service:
             try:
                 await self.connection.tick()
                 self.sites.tick()
+                self.auto.tick()
                 await self.proxies.tick()
                 if time.monotonic() >= due:
                     due = time.monotonic() + 600
@@ -543,7 +576,8 @@ class Service:
             except Exception as exc:
                 report(exc, 'watch')
             with self._life:
-                if not self.tools and self.connection.session is None and not self.connection.starting:
+                if (not self.tools and self.connection.session is None and not self.connection.starting
+                        and not self.auto.active):
                     self._watching = False
                     return
 
@@ -613,7 +647,8 @@ class Service:
             if row is not None:
                 last = dict(ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time()))
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
-                               last=last, group=next(iter(entry.groups), None), country=countries.get(public['id']),
+                               last=last, group=next((item for item in entry.groups if item != 'public'), None),
+                               country=countries.get(public['id']),
                                checks=self.sites.about(entry.node)))
         for tool in list(self.tools.values()):
             if tool.node is not None:
@@ -648,6 +683,7 @@ class Service:
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
+                    auto=self.auto.view(), reserve=self.reserve.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {}))),
                     recovery=bool(self.marks.get('system_proxy')) and self.connection.unsettled(),

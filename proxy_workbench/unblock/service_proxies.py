@@ -71,6 +71,17 @@ class Found:
         used = sum('found' in entry.groups for entry, _ in service.entries())
         return dict(self._counts, used=used, finding=self.finding, low=self.low and bool(used))
 
+    def _left(self, mine):
+        """How many found proxies have passed their check and have not failed since.
+
+        A session names only a few nodes, and at its start hardly any of them has a result, so it cannot be asked alone.
+        """
+        service, needed = self._service, self._service.sites.wanted(self._service.connection.settings)
+        failed = {ident for ident, row in service.connection.health().items() if row['code'] is not None}
+        return sum(ident not in failed and entry.enabled and (
+            service.sites.passed(entry.node) if needed else bool(entry.check and entry.check['ok']))
+            for ident, entry in mine.items())
+
     async def _quietly(self):
         with suppress(Exception):
             await blocking(self.rows)
@@ -80,14 +91,13 @@ class Found:
         service = self._service
         view, now = service.connection.view(), time.monotonic()
         current = view['current'] and view['current']['id']
-        mine = {public['id'] for entry, public in service.entries() if 'found' in entry.groups}
+        mine = {public['id']: entry for entry, public in service.entries() if 'found' in entry.groups}
         if view['phase'] not in ('connected', 'reconnecting') or not mine or now < self._followed:
             return
         self._followed = now + _FOLLOW
-        health = {ident: row for ident, row in service.connection.health().items() if ident in mine}
         if view['phase'] == 'connected' and current not in mine:
             return
-        if sum(row['code'] is None for row in health.values()) >= FEW:
+        if self._left(mine) >= FEW:
             self.low = False
             return
         _, _, generation = await blocking(self.rows)
@@ -158,12 +168,15 @@ async def _test(service, nodes, job):
                           cancelled=None if job is None else job.stopped, **url)
 
 
-async def take(service, job, limit):
-    """Replace the group of found proxies by the newest working rows."""
+async def take(service, job, limit, tested=True):
+    """Replace the group of found proxies by the newest working rows. Without `tested` somebody else tests them."""
     rows, usable, generation = await blocking(service.proxies.rows)
     nodes, countries, skipped = _nodes([row for row in rows if row['protocol'] not in KINDS] + usable[:limit])
     if not nodes:
         raise UnblockError('no_free_proxies')
+    if not tested:
+        await blocking(service.store.save_group, 'found', nodes)
+        return service.private.set(countries=countries, found=generation)
     results = await _test(service, nodes, job)
     if job is not None and job.stopped():
         raise UnblockError('cancelled')
@@ -196,7 +209,7 @@ def _application(service):
         found.close()
 
 
-def _begin(app, sites, country, want):
+def _begin(app, sites, country, want, seconds=180):
     from ..maintenance import exclusive_lock
     from . import controller
     if app.running():
@@ -213,41 +226,38 @@ def _begin(app, sites, country, want):
     settings.update(QUICK, targets=targets, countries=country or '', want=want, top=want,
                     source_timeout=min(15, settings['source_timeout']))
     try:
-        return app.start(dict(action='run', settings=settings, quick_start=True))['id']
+        return app.start(dict(action='run', settings=settings, quick_start=True, quick_deadline=seconds))['id']
     except ValueError:
         raise UnblockError('busy' if app.running() else 'no_sources') from None
 
 
-@job('proxies.find', key='proxies', consent=(bool, False), site=(str, None), country=(str, None), want=(int, 20))
-async def proxies_find(service, job, consent, site, country, want):
-    """The quick search and check of the application, against the very sites the person needs."""
+async def search(service, sites, country, want, stopped, progress=lambda done, total: None, seconds=180):
+    """Run the quick search to its end and return how many proxies can be used. Ends early when `stopped()`.
+
+    After `seconds` it publishes what it has found by then.
+    """
     from ..gui_documents import read_json
-    agreed(consent)
-    if not 1 <= want <= 200 or country is not None and not re.fullmatch('[A-Za-z]{2}', country):
-        raise UnblockError('invalid_request')
-    sites = service.sites.clean([site]) if site else service.options()['must_open']
 
     def work():
         with _application(service) as app:
-            ident = _begin(app, sites, country and country.upper(), want)
-            job.progress(0, 0)
-            asked = 0.0
-            while app.running():
-                if job.stopped() and not asked:
+            ident, asked = _begin(app, sites, country, want, seconds), False
+            progress(0, 0)
+            going = True
+            while going:
+                going = app.running()           # Asked before the numbers are read, so the last ones are seen too.
+                if stopped() and not asked:
                     app.stop()
-                    asked = time.monotonic()
-                progress = read_json(app.progress_path, {})
-                checked = progress.get('checked') or 0
+                    asked = True
+                found = read_json(app.progress_path, {})
+                checked = found.get('checked') or 0
                 if checked:                     # Until then the lists are still being read.
-                    job.progress(checked, max(checked, progress.get('candidates') or 0))
-                time.sleep(.25)
+                    progress(checked, max(checked, found.get('candidates') or 0))
+                time.sleep(.25 if going else 0)
             done = app.job if app.job.get('id') == ident else {}
             return done.get('exit_code')
     service.proxies.finding = True
     try:
         code = await blocking(work)
-    except asyncio.CancelledError:
-        raise
     finally:
         service.proxies.finding = False
     if code:
@@ -255,7 +265,17 @@ async def proxies_find(service, job, consent, site, country, want):
     _, usable, _ = await blocking(service.proxies.rows)
     if not usable:
         raise UnblockError('no_free_proxies')
-    return dict(found=len(usable))
+    return len(usable)
+
+
+@job('proxies.find', key='proxies', consent=(bool, False), site=(str, None), country=(str, None), want=(int, 20))
+async def proxies_find(service, job, consent, site, country, want):
+    """The quick search and check of the application, against the very sites the person needs."""
+    agreed(consent)
+    if not 1 <= want <= 200 or country is not None and not re.fullmatch('[A-Za-z]{2}', country):
+        raise UnblockError('invalid_request')
+    sites = service.sites.clean([site]) if site else service.options()['must_open']
+    return dict(found=await search(service, sites, country and country.upper(), want, job.stopped, job.progress))
 
 
 # Using ------------------------------------------------------------------------

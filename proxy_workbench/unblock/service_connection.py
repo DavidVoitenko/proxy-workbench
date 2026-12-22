@@ -17,7 +17,8 @@ from .service_jobs import Reported, blocking, code_of
 # The page connects the whole computer unless the person has chosen otherwise: "connected" with a browser
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
-               kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False)
+               kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
+               auto=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -97,7 +98,8 @@ class Connection:
         if before['strategy'] == 'manual' != settings['strategy'] and not settings.get('without_server'):
             self._service.private.set(selected=None)
         self._service.save_options(changes or {})
-        self._service.sites.forget(self._service.sites.wanted(settings))    # A click asks for a fresh look.
+        if not settings.get('ladder'):          # The ladder has just looked. A click asks for a fresh look.
+            self._service.sites.forget(self._service.sites.wanted(settings))
         self.code = self.reason = None
         self._refused = False
         if self.session is None:
@@ -130,6 +132,8 @@ class Connection:
         if self.session is None or self.stopping:
             return False
         settings = dict(self.settings)
+        if settings.get('ladder') and settings.get('without_server'):
+            return False                        # `service_auto` decides what comes after it.
         if settings.get('without_server'):
             saved = self._service.options()
             if self._keys(saved) <= self._used:
@@ -158,9 +162,9 @@ class Connection:
         return self._helper and self._helper[1]
 
     def _keys(self, settings):
-        """Saved nodes that a normal connection may use now."""
+        """Saved keys of the person. A stranger's server never takes over from a way without a server."""
         return frozenset(entry.node.key for entry, _ in self._service.entries()
-                         if entry.enabled and (settings['allow_public'] or entry.node.source == 'personal'))
+                         if entry.enabled and entry.node.source == 'personal')
 
     # Steps on the loop
 
@@ -171,7 +175,7 @@ class Connection:
             first, before = self.session is None, self.settings
             fallback = not first and before.get('without_server') and not settings.get('without_server')
             try:
-                port = await self._bypass(settings['use_desync'])
+                port = await self._bypass(settings['use_desync'], settings.get('plain'))
                 nodes, options = await blocking(self.prepare, settings, port)
                 self.settings, self._why = settings, None
                 self._used = frozenset(node.key for node in nodes) or self._keys(settings)
@@ -277,11 +281,14 @@ class Connection:
         if state['selected'] != chosen:
             await blocking(session.select, chosen)
 
-    async def _bypass(self, wanted):
-        """The local helper that opens sites without a server. It lives as long as the session."""
+    async def _bypass(self, wanted, plain=False):
+        """The local helper that opens sites without a server. It lives as long as the session.
+
+        `plain` sends everything unchanged: the names are still asked over encrypted DNS.
+        """
         if wanted and self._helper is None:
             from . import desync
-            proxy = desync.Proxy(self._service.strategy())
+            proxy = desync.Proxy(None if plain else self._service.strategy())
             self._helper = proxy, await proxy.start()
         return self._helper[1] if wanted else None
 
@@ -411,7 +418,9 @@ class Connection:
         session = self.session
         row = session.state() if session is not None else None
         if row is None or row['state'] == 'off' and not self.stopping:
-            phase = ('checking' if self._service.sites.busy else 'starting') if self.starting else 'stopped'
+            looking = self._service.auto.running
+            phase = 'checking' if looking or self.starting and self._service.sites.busy else (
+                'starting' if self.starting else 'stopped')
         elif row['state'] == 'starting' or self.starting and row['state'] in ('no_node', 'offline'):
             phase = 'checking' if row['nodes'] else 'starting'
         else:

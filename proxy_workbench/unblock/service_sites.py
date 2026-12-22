@@ -161,6 +161,7 @@ class Sites:
         self._service, self._lock = service, threading.Lock()
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
         self._rows, self.busy = {}, False       # What the page shows: {site: [ok, code]}
+        self.done = self.total = 0
         self._due, self._task = 0.0, None
 
     # Rows for the page
@@ -183,6 +184,25 @@ class Sites:
         self._known = {key: row for key, row in list(self._known.items()) if not any(row[1].values())}
         self.reset(sites)
 
+    def clear(self):
+        """Forget everything: another network, or a way that has just died."""
+        self._known = {}
+
+    def drop(self, nodes):
+        """These nodes have passed and do not work any more."""
+        for node in nodes:
+            if (found := self._recent(node)) is not None and not any(found.values()):
+                self.keep(node, dict.fromkeys(self._sites, 'site_unreachable'))
+
+    def show(self, sites, found):
+        """Rows of a way that has no node."""
+        with self._lock:
+            self._rows = {site: (found[site] is None, found[site]) for site in sites}
+
+    def soon(self, seconds):
+        """Look at the running connection after that time and not in five minutes."""
+        self._due = time.monotonic() + seconds
+
     def _show(self, found):
         """Show the best candidate so far: the one that opened most of the sites."""
         with self._lock:
@@ -203,16 +223,22 @@ class Sites:
             del self._known[next(iter(self._known))]
 
     def wanted(self, settings):
+        if settings.get('ladder'):              # `service_auto` also watches a way without a server.
+            return tuple(settings['needed'])
         return () if settings.get('without_server') else tuple(settings.get('must_open') or ())
 
-    def refused(self, node):
-        found = self._recent(node)
-        return found is not None and any(found.values())
+    def passed(self, node):
+        """Whether every site opened through the node at its last look in this network, however long ago."""
+        _, found = self._known.get((self._service.network(), node.key), (0.0, None))
+        return found is not None and not any(found.values())
 
     # Before a start
 
-    def choose(self, nodes, settings, options, stopped, *, first=True):
-        """The nodes through which every site opens. Blocks. Raises `sites_not_open` when there is none."""
+    def choose(self, nodes, settings, options, stopped, *, first=True, budget=None, want=WANT):
+        """The nodes through which every site opens. Blocks. Raises `sites_not_open` when there is none.
+
+        `budget` is a time limit in seconds: what has passed by then is enough.
+        """
         self._sites = sites = self.wanted(settings)
         chosen = self._service.private.get('selected')
         nodes = self._service.ranked(nodes, settings)
@@ -220,18 +246,24 @@ class Sites:
         good = [node for node in nodes if (found := self._recent(node)) is not None and not any(found.values())]
         rest = [node for node in nodes if self._recent(node) is None]
         if chosen and rest and rest[0].key[:16] == chosen:
-            need = max(1, WANT - len(good))
+            need = max(1, want - len(good))
         else:
-            need = WANT - len(good)
+            need = want - len(good)
+        if settings.get('ladder') and good and budget is None:
+            need = 0                            # The ladder has just tested them. More are looked for later.
         if first or not good:
             self.reset(sites)
         for node in good[:1]:
             self._show(self._recent(node))
         # Temporary cores inside a whole-computer VPN would measure that VPN and not the node.
-        if need > 0 and rest and not (self._service.connection.captured() and not first):
+        captured = self._service.connection.captured() and not first
+        if captured and not good and settings.get('ladder'):
+            good = rest[:20]                    # Nothing can be tested beside this VPN. The look through it follows.
+        if need > 0 and rest and not captured:
             self.busy = True
             try:
-                good += self._look(rest, sites, options, stopped, need)
+                end = None if budget is None else time.monotonic() + budget
+                good += self._look(rest, sites, options, lambda: stopped() or end and time.monotonic() > end, need)
             finally:
                 self.busy = False
         if stopped():
@@ -255,12 +287,14 @@ class Sites:
                 self._show(found)
 
         def done(row):
+            self.done += 1
             if isinstance(row, Seen):
                 self.keep(row.node, row.sites)
             else:                               # The core itself did not take the key.
                 self.keep(row.node, dict.fromkeys(sites, row.code or 'invalid'))
 
         dns, good = None, []
+        self.done, self.total = 0, len(nodes)
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
         with controller.Cores(self._service.data) as cores:
@@ -269,7 +303,8 @@ class Sites:
                 rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
                                         cores=cores, **url)
                 self._service.remember(rows)
-                nodes = [row.node for row in rows if row.ok]
+                nodes = [row.node for row in controller.rank(rows)]
+                self.done, self.total = 0, len(nodes)
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network)
             for start in range(0, len(nodes), 48):
@@ -327,6 +362,10 @@ class Sites:
             await asyncio.sleep(1)
             found = await self.live(sites, view['port'])
         now = connection.view()
+        if settings.get('without_server'):
+            if any(found.values()):
+                self._service.auto.lost()
+            return self.rows()
         if current is None or not now['current'] or now['current']['id'] != current['id']:
             return self.rows()                  # Another node has taken over during the look.
         with suppress(UnblockError):

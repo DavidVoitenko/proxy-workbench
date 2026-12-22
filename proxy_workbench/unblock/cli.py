@@ -67,6 +67,7 @@ def _parser():
     add('--direct', action='append', metavar='HOST', help=tr('сайт напрямую для режима except', 'a direct site for the except mode'))
     add('--chain', metavar='ID,ID', help=tr('два или больше серверов подряд', 'two or more servers in a row'))
     add('--system-proxy', action=argparse.BooleanOptionalAction, help=tr('включить для всего компьютера', 'use for the whole computer'))
+    add('--auto', action='store_true', help=tr('найти способ самому, даже без ключа', 'find a way by itself, even without a key'))
     add('--found', action='store_true', help=tr('через найденные прокси и только через них', 'through the found proxies and only them'))
     add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
     add('--must-open', action='append', metavar='SITE', help=tr(
@@ -296,7 +297,7 @@ def _up(args):
         options.update(only='found', allow_public=True)
     with Client(args, control=True) as client:
         nodes = client.act('state')['nodes']
-        if not nodes and not args.desync and not args.found:
+        if not nodes and not args.desync and not args.found and not args.auto:
             raise Failed('no_nodes')
         _component(client, args)
         if args.found:
@@ -306,8 +307,16 @@ def _up(args):
         if args.node:
             client.act('select', id=args.node)
         before = frozenset(json.dumps(row) for row in client.act('state')['events'])
-        seen, shown, whole = set(before), None, False
-        client.act('start', **options)
+        seen, shown, whole, climbed = set(before), None, False, []
+        if args.auto:
+            if not args.agree and not client.json and sys.stdin.isatty():
+                with suppress(Failed):          # A no leaves the ways without strangers.
+                    service_commands.stranger(client, args)
+                    args.agree = True
+            wanted = ('system_proxy', 'must_open', 'device', 'kill_switch', 'remember')
+            client.act('auto.start', allow_public=args.agree, **{name: options[name] for name in wanted})
+        else:
+            client.act('start', **options)
 
         def computer(session):
             """Say what has just changed in the settings of the computer."""
@@ -323,9 +332,18 @@ def _up(args):
                       tr('Прежние настройки прокси компьютера возвращены.',
                          'The previous proxy settings of the computer are back.'), flush=True)
 
+        def alive(state):
+            return state['session']['running'] or any(
+                row['action'] == 'auto.start' and row['state'] == 'running' for row in state['jobs'])
+
         def tick(state):
-            nonlocal shown
+            nonlocal shown, climbed
             session = state['session']
+            steps = [(row['way'], row['state'], row['code']) for row in state['auto']['steps']]
+            for way, status, code in steps:
+                if (way, status, code) not in climbed and status != 'waiting' and not client.json:
+                    print('  ' + service_commands.step(way, status, code), flush=True)
+            climbed = steps
             now = session['phase'], (session['current'] or {}).get('id'), bool(session['system_proxy']), session['code']
             for row in state['events']:
                 if json.dumps(row) not in seen:
@@ -355,7 +373,7 @@ def _up(args):
             client.show(dict(session=session), *lines)
             computer(session)
 
-        state = hold(client, lambda state: state['session']['running'], lambda: _off(client), tick)
+        state = hold(client, alive, lambda: _off(client), tick)
         if state is not None:
             if code := state['session']['code']:
                 events = [row for row in state['events'] if row['code'] == code]

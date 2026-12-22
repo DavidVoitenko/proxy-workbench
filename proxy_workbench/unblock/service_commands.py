@@ -30,6 +30,9 @@ def add_parsers(command, group):
     command('own', 'показать «Мои прокси»', 'show "My proxies"', sub)
     command('clear', 'убрать найденные прокси из списка', 'take the found proxies out of the list', sub).add_argument(
         '--own', action='store_true', help=tr('убрать свои', 'take out your own'))
+    command('reserve', 'серверы на день, когда откроются только разрешённые сайты',
+            'servers for the day when only approved sites open').add_argument(
+        '--refresh', action='store_true', help=tr('обновить сейчас', 'renew them now'))
     command('recheck', 'проверить нужные сайты через текущее соединение', 'check the needed sites through the current connection')
 
     sub = group('address', 'сменить адрес мобильного прокси ссылкой провайдера', 'change the address of a mobile proxy by the provider\'s link')
@@ -179,6 +182,31 @@ def _proxies(args):
         client.show(result, tr(f'Проверено: {result["tested"]}, работает: {result["working"]}. Подключиться: unblock up --found',
                                f'Checked: {result["tested"]}, working: {result["working"]}. Connect: unblock up --found'))
         return 0 if result['working'] else 1
+
+
+_WAYS = {
+    'own': ('ваши ключи', 'your own keys'), 'without_server': ('без сервера', 'without a server'),
+    'public': ('публичные серверы', 'public servers'), 'proxies': ('бесплатные прокси', 'free proxies'),
+    'reserve': ('резерв для сетей с белым списком', 'the reserve for networks with an approved list'), 'tor': ('Tor', 'Tor'),
+}
+_STATES = {'trying': ('проверяю', 'trying'), 'failed': ('не подошло', 'did not work'), 'chosen': ('подошло', 'works'),
+           'skipped': ('пропущено', 'skipped')}
+
+
+def step(way, state, code):
+    """One line about a step of the automatic search."""
+    return f'{tr(*_WAYS[way])}: {tr(*_STATES[state])}' + (f' ({say(TEXT, code)})' if code else '')
+
+
+def _reserve(args):
+    with Client(args) as client:
+        if args.refresh:
+            client.job('reserve.refresh')
+        found = client.act('state')['reserve']
+        client.show(dict(reserve=found), tr('Резерв пуст.', 'The reserve is empty.') if found is None else tr(
+            f'В резерве серверов: {found["count"]}. Проверено, что они живы. Откроются ли они в сети с белым списком, станет '
+            'известно только там.', f'Servers in the reserve: {found["count"]}. They were seen alive. Whether they open in a '
+            'network with an approved list can only be found out there.'))
 
 
 def checks(rows):
@@ -400,5 +428,5 @@ def _volunteer(args):
         hold(client, lambda state: 'volunteer' in state['tools'], lambda: None)     # Closing stops the bridge.
 
 
-COMMANDS = dict(proxies=_proxies, recheck=_recheck, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
+COMMANDS = dict(reserve=_reserve, proxies=_proxies, recheck=_recheck, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
                 volunteer=_volunteer)

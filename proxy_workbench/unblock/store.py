@@ -146,7 +146,7 @@ class Entry:
     subscriptions: tuple
     added: int
     check: dict | None
-    groups: tuple = ()              # FOUND and OWN
+    groups: tuple = ()              # PUBLIC, FOUND and OWN
 
     def public(self):
         return dict(self.node.public(), enabled=self.enabled, manual=self.manual,
@@ -470,7 +470,7 @@ class Store:
                     continue
                 result.append(Entry(node, active, MANUAL in owners,
                                     tuple(o for o in owners if o not in GROUPS), record.added,
-                                    _view(record.checks, network), tuple(o for o in owners if o in (FOUND, OWN))))
+                                    _view(record.checks, network), tuple(o for o in owners if o in GROUPS - {MANUAL})))
         return tuple(sorted(result, key=_rank) if order == 'best' else result)
 
     def nodes(self, *, enabled=True, source=None, subscription=None, network=None, order='added'):

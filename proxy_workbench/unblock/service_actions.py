@@ -15,8 +15,8 @@ from __future__ import annotations
 import asyncio
 import threading
 
-from . import (service_files, service_network, service_programs, service_proxies,   # noqa: F401  (they register more)
-               service_servers, service_sites)
+from . import (service_auto, service_files, service_network, service_programs,      # noqa: F401  (they register more)
+               service_proxies, service_servers, service_sites)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import WITHOUT_SERVER
@@ -157,7 +157,7 @@ async def test(service, job, ids):
 
 _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), direct_domains=(list, None),
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
-                 use_desync=(bool, None), must_open=(list, None), device=(bool, None))
+                 use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), **_SETTINGS)
@@ -178,6 +178,13 @@ def start(service, remember, without_server, only, **changes):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
+    service.loop.run(service.auto.leave())
+    asked = {**service.options(), **changes}
+    if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False)):
+        if remember:
+            service.save_options(changes)
+        service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')
+        return
     if not without_server and changes.get('mode') == 'blocked' and changes.get('use_desync'):
         without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
@@ -199,6 +206,7 @@ def stop(service):
 
 
 async def _stopped(service):
+    await service.auto.leave()
     await service.connection.stop()
     return True
 

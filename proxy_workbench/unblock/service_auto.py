@@ -1,0 +1,651 @@
+"""One button without a key: find a way by itself, step by step, and go on when it dies.
+
+The ladder goes from what a person owns to the servers of strangers. A step counts only when every needed site
+opens through it, tested before anything is switched on; while one step is tested the next one gets ready.
+Strangers' servers take one literal consent. What worked is remembered per network, as a salted hash.
+
+A network that lets only approved sites through cannot download anything. The reserve is for that day: public
+servers at approved addresses, collected while the network is still open. There they can only be seen alive.
+"""
+from __future__ import annotations
+
+import asyncio
+from contextlib import suppress
+import hashlib
+import hmac
+import ipaddress
+import json
+import secrets
+import time
+
+from .model import MAX_NODES, Node, UnblockError
+from .service_connection import WITHOUT_SERVER
+from .service_jobs import Reported, blocking, code_of, job, report
+from .service_tools import agreed, given
+
+
+WAYS = ('own', 'without_server', 'public', 'proxies', 'reserve', 'tor')
+#: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
+BUDGET = dict(own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=25.0, tor=60.0)
+#: Often blocked, and open to an address of a data centre. The last one is the check address of the core.
+SITES = ('www.wikipedia.org', 'www.youtube.com', 'telegram.org', 'www.bbc.com', 'www.gstatic.com')
+#: Without a server only listed names take the bypass, and these sites do not work without their other names.
+COMPANIONS = {
+    'youtube.com': ('googlevideo.com', 'ytimg.com', 'ggpht.com', 'youtu.be', 'youtube-nocookie.com'),
+    'instagram.com': ('cdninstagram.com', 'fbcdn.net'), 'facebook.com': ('fbcdn.net', 'facebook.net'),
+    'x.com': ('twitter.com', 'twimg.com', 't.co'), 'twitter.com': ('x.com', 'twimg.com', 't.co'),
+    'discord.com': ('discord.gg', 'discordapp.com', 'discordapp.net', 'discord.media'),
+    'wikipedia.org': ('wikimedia.org',), 'telegram.org': ('t.me', 'telegram.me', 'cdn-telegram.org'),
+    'bbc.com': ('bbci.co.uk', 'bbc.co.uk'), 'signal.org': ('whispersystems.org',),
+}
+RESERVE_SOURCES = ('igareck-ru-whitelist', 'zieng2-ru-whitelist', 'igareck-ru-mobile')
+RESERVE_SIZE, DAY = 200, 86400
+#: Seconds of a search for proxies. What has been found by then is used.
+SEARCH = 45
+PATIENCE, PAUSE = 10.0, (60.0, 180.0, 600.0)
+_NETWORKS = 20
+
+
+def domains(sites):
+    """The names that have to take the bypass so that the listed sites work."""
+    found = {}
+    for site in sites:
+        base = site.removeprefix('www.')
+        for name in (base, *COMPANIONS.get('.'.join(base.split('.')[-2:]), ())):
+            found[name] = None
+    return list(found)
+
+
+class Reserve:
+    """Public servers at approved addresses, kept for a network that lets nothing else through."""
+
+    def __init__(self, service):
+        self._service, self.path, self._cache = service, service.folder / 'reserve.json', (None, ({}, ()))
+        self._due = 0.0
+
+    def _read(self):
+        try:
+            info = self.path.stat()
+            stamp = info.st_mtime_ns, info.st_size
+        except OSError:
+            return {}, ()
+        if self._cache[0] != stamp:
+            body, nodes = {}, []
+            with suppress(OSError, ValueError, KeyError, TypeError):
+                body = json.loads(self.path.read_text('utf-8'))
+                for row in body['nodes'][:MAX_NODES]:
+                    with suppress(UnblockError):
+                        nodes.append(Node.build(row['options'], row['name'], 'public'))
+            self._cache = stamp, (body if type(body) is dict else {}, tuple(nodes))
+        return self._cache[1]
+
+    def nodes(self):
+        return list(self._read()[1])
+
+    def view(self):
+        body, nodes = self._read()
+        at = body.get('checked_at')
+        return dict(count=len(nodes), checked_at=at if type(at) is int else None) if nodes else None
+
+    def save(self, nodes, at):
+        from .portmap import save_private
+        self._service.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        save_private(self.path, dict(checked_at=int(at), nodes=[
+            dict(name=node.name, options=node.options) for node in nodes[:RESERVE_SIZE]]))
+
+    def merge(self, nodes, at):
+        """Take servers from a hand-off file. What is here already stays. Returns the number of new ones."""
+        body, mine = self._read()
+        known = {node.key for node in mine}
+        fresh = [node for node in nodes if node.source == 'public' and node.key not in known]
+        if fresh:
+            self.save([*mine, *fresh], body.get('checked_at') or at)
+        return len(fresh)
+
+    async def refresh(self, job=None):
+        """Collect the lists made for such networks. Raises, and keeps the old reserve, when that is impossible."""
+        from . import controller, public_nodes, whitelist
+        service = self._service
+        if service.limits():
+            raise UnblockError('whitelist_only')        # Nothing can be downloaded or judged in this network.
+        found = await public_nodes.collect(service.fetch(), consent=True, sources=RESERVE_SOURCES)
+
+        def listed():
+            lists, result = whitelist.Lists(), []
+            for node in found.nodes:
+                with suppress(ValueError):              # A name says nothing about the address it will have.
+                    opened, closed = lists.find_address(ipaddress.ip_address(node.server))
+                    if opened and not closed:
+                        result.append(node)
+            return result[:2 * RESERVE_SIZE]
+        nodes = await blocking(listed)
+        if not nodes:
+            raise UnblockError('public_sources_unavailable')
+        if job is not None:
+            job.progress(0, len(nodes))
+        url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
+        rows = await blocking(controller.check, service.data, nodes, timeout=5.0,
+                              on_result=None if job is None else lambda row: job.progress(job.done + 1),
+                              cancelled=None if job is None else job.stopped, **url)
+        if job is not None and job.stopped():
+            raise UnblockError('cancelled')
+        rows.sort(key=lambda row: (not row.ok, row.delay or 0))
+        await blocking(self.save, [row.node for row in rows], time.time())
+        return dict(count=min(len(rows), RESERVE_SIZE))
+
+    def due(self):
+        """Whether a day has passed and the person still agrees."""
+        service, now = self._service, time.time()
+        if not service.reserve_wanted() or service.auto.running or time.monotonic() < self._due:
+            return False
+        at = (self.view() or {}).get('checked_at')
+        return at is None or not 0 <= now - at < DAY
+
+    async def keep(self):
+        """The daily refresh of a running application. A failure is not an event: the old reserve is still there."""
+        while True:
+            await asyncio.sleep(60)
+            if self.due() and not self._service.connection.captured():
+                self._due = time.monotonic() + 3600
+                with suppress(UnblockError):
+                    await self.refresh()
+
+
+class _Skip(Exception):
+    """This step cannot be tried here. The argument says why."""
+
+
+class Auto:
+    """The ladder of one service, and the watch over the way that it has chosen."""
+
+    def __init__(self, service):
+        self._service = service
+        self.running, self.way, self.network, self.code = False, None, None, None
+        self.steps, self._settings, self._consent, self._job = [], None, False, None
+        self._task, self._ready, self._generation = None, {}, 0
+        self._dead, self._again, self._failures, self._note = 0.0, 0.0, 0, None
+        self._own, self._place = frozenset(), None
+
+    # What the page shows
+
+    def view(self):
+        steps = [dict(row) for row in self.steps]
+        if self.running and self._service.sites.busy:
+            for row in steps:
+                if row['state'] == 'trying':    # An honest count: how many servers have been looked at.
+                    row.update(done=self._service.sites.done, total=self._service.sites.total)
+        return dict(asked=bool(self._service.private.get('auto_asked')), running=self.running, steps=steps,
+                    code=self.code, network=self.network)
+
+    @property
+    def active(self):
+        return self.running or self.way is not None
+
+    def _mark(self, way, state, code=None):
+        for row in self.steps:
+            if row['way'] == way:
+                row.update(state=state, code=code)
+
+    # Commands
+
+    async def work(self, job, settings):
+        """The job behind the button: from the press to a connection. Raises why there is none."""
+        from .service_files import install_core
+        service, connection = self._service, self._service.connection
+        settings = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
+        settings['needed'] = list(settings['must_open'] or SITES)
+        connection.options(settings)            # Refuses what the core would refuse later.
+        connection.code = connection.reason = self.code = None
+        service.sites.clear()
+        self._job, self.running, self.way, self.steps = job, True, None, _rows()
+        self._settings, self._consent, self._failures = settings, settings['allow_public'], 0
+        service.wake()
+        try:
+            if not service.core()['installed']:
+                await blocking(install_core, service, job)
+            await self._launch()
+            await asyncio.shield(self._task)
+        except asyncio.CancelledError:
+            await self._stop_task()
+            self.running = False
+            if self.way is None:
+                await connection.stop()         # A connection that was just being made.
+            raise
+        except UnblockError as exc:
+            self.running, self.code = False, code_of(exc, 'auto')[0]
+            raise
+        finally:
+            self._job = None
+        if self.code:
+            raise Reported(self.code, connection.reason)
+        return dict(way=self.way)
+
+    async def _launch(self, first=None):
+        await self._stop_task()
+        self.running, self._again, self._dead, self.code, self.steps = True, 0.0, 0.0, None, _rows()
+        self.network = None
+        self._task = asyncio.ensure_future(self._run(first))
+
+    async def _stop_task(self):
+        self._generation += 1
+        task, self._task = self._task, None
+        for item in [*self._ready.values(), *([task] if task else [])]:
+            item.cancel()
+        self._ready = {}
+        if task is not None and task is not asyncio.current_task():
+            with suppress(asyncio.CancelledError, Exception):
+                await task
+
+    async def leave(self):
+        """The person has stopped the connection or started another one."""
+        job, self._job = self._job, None
+        if job is not None:
+            with suppress(UnblockError):
+                self._service.jobs.cancel(job.id)
+        self.running, self.way, self._again = False, None, 0.0
+        await self._stop_task()
+        self.running, self.steps, self.code = False, [], None
+
+    # The ladder
+
+    async def _run(self, first):
+        generation = self._generation
+        try:
+            code, reason = await self._climb(first)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            report(exc, 'auto')
+            code, reason = code_of(exc, 'auto')
+        finally:
+            for item in self._ready.values():
+                item.cancel()
+            self._ready = {}
+            if generation == self._generation:
+                self.running = False
+        connection = self._service.connection
+        if code is None:
+            self._failures = 0
+            return
+        self.code = connection.code = code
+        connection.reason = reason
+        if code == 'nothing_worked':
+            self._service.sites.reset()         # The rows of a server that died would say that all is well.
+        self._service.event(code, reason=reason)
+        if connection.session is not None:      # An old way is still held. It may come back, or another may appear.
+            self._again = time.monotonic() + PAUSE[min(self._failures, len(PAUSE) - 1)]
+            self._failures += 1
+
+    async def _climb(self, first):
+        """Returns (None, None) after a connection, else why there is none."""
+        service = self._service
+        look = asyncio.ensure_future(self._look())
+        self._ready['network'] = look
+        remembered, left = self._remembered(), list(WAYS)
+        own = [node for node in service.usable(False, only='keys')]
+        self._own = frozenset(node.key for node in own)
+        fresh = not own or self._promising(own)
+        if remembered in left and not (own and fresh):
+            left.remove(remembered)             # It worked here last time, and nothing of the person's own is new.
+            left.insert(0, remembered)
+        if first in left:
+            left.remove(first)
+            left.insert(0, first)
+        self._prepare(left)
+        while left:
+            if self.network is None and (look.done() or left[0] not in ('own', remembered)):
+                self.network = await look
+                if self.network == 'limited' and 'reserve' in left:
+                    left.remove('reserve')      # Whatever else is on the list has to be reached from abroad.
+                    left.insert(1 if left[:1] == ['own'] else 0, 'reserve')
+            way = left.pop(0)
+            self._mark(way, 'trying')
+            self._note = None
+            self._prepare(left)
+            try:
+                await self._try(way)
+            except _Skip as exc:
+                self._mark(way, 'skipped', str(exc))
+            except UnblockError as exc:
+                code = code_of(exc, 'auto')[0]
+                self._mark(way, 'failed', code)
+                if code in ('core_missing', 'core_crashed', 'device_refused', 'other_vpn'):
+                    return code, None           # Another way has the same trouble.
+            else:
+                self._mark(way, 'chosen', self._note)
+                for item in left:
+                    self._mark(item, 'skipped')
+                self.way, self._place = way, service.network()
+                self._remember(way)
+                service.sites.soon(20)          # More nodes for the day when the first ones stop.
+                return None, None
+        self.network = self.network or await look
+        if self.network == 'limited':
+            return 'entry_needed', None
+        failed = {row['code'] for row in self.steps if row['state'] == 'failed'}
+        if self.network != 'offline' and self._settings['must_open'] and 'sites_not_open' in failed:
+            return 'sites_not_open', None       # Servers answer, and the sites of the person do not open there.
+        return 'nothing_worked', 'offline' if self.network == 'offline' else None
+
+    async def _try(self, way):
+        """One step up to a connection. A stranger's server can die right after its test: then take the next ones."""
+        end = time.monotonic() + BUDGET[way]
+        while True:
+            extra = await getattr(self, '_step_' + way)()
+            try:
+                return await self._connect(way, extra)
+            except UnblockError as exc:
+                if exc.code not in ('no_working_node', 'auth', 'sites_not_open') or not extra.get('only') or (
+                        time.monotonic() > end):
+                    raise
+                self._service.sites.drop(self._service.usable(True, only=extra['only']))
+
+    def _promising(self, nodes):
+        """Whether a key of the person has not failed here at its last test."""
+        checks = {entry.node.key: entry.check for entry, _ in self._service.entries()}
+        return any(not (check := checks.get(node.key)) or check['ok'] for node in nodes)
+
+    def _prepare(self, ways):
+        """Get the coming steps ready, if the person has agreed to them and the network is not known to forbid it."""
+        jobs = dict(public=self._collect, proxies=self._search)
+        # A search for proxies is work for others too, so it begins only when it is the very next step.
+        for way in ways[:1] + [way for way in ways[1:2] if way == 'public']:
+            if way in jobs and self._consent and way not in self._ready and self.network not in ('limited', 'offline'):
+                self._ready[way] = asyncio.ensure_future(jobs[way]())
+                self._ready[way].add_done_callback(lambda task: task.cancelled() or task.exception())
+
+    async def _look(self):
+        """What kind of network this is: `open`, `limited` to approved sites, `offline` or `unknown`."""
+        from . import diagnose
+        if self._service.limits() is None:
+            try:
+                async with asyncio.timeout(15):
+                    found = await diagnose.whitelist()
+            except (TimeoutError, UnblockError):
+                return 'unknown'
+            if found.active is not None:
+                self._service.found(found)
+            elif not found.names and not found.addresses:
+                return 'offline'
+        limits = self._service.limits()
+        return {True: 'limited', False: 'open'}.get(limits, 'unknown')
+
+    async def _test(self, only, budget, *, allow_public=False):
+        """The nodes of one group that open every site. Those that worked here before come first."""
+        service, generation = self._service, self._generation
+        settings = {**self._settings, 'only': only, 'allow_public': allow_public}
+        nodes = service.usable(allow_public, ordered=False, only=only)
+        if not nodes:
+            raise UnblockError('no_nodes')
+        last = self._memory().get('node')
+        checks = {entry.node.key: entry.check for entry, _ in service.entries()}
+        nodes.sort(key=lambda node: node.key[:16] != last)
+        head = [node for node in nodes if node.key[:16] == last or (checks.get(node.key) or {}).get('ok')][:12]
+        options, end = service.connection.options(settings), time.monotonic() + budget
+        first = service.connection.session is None
+
+        def stopped():
+            return generation != self._generation
+        if head and len(nodes) > len(head):
+            with suppress(UnblockError):
+                await blocking(service.sites.choose, head, settings, options, stopped, first=first,
+                               budget=budget / 3, want=2)
+                return dict(only=only, allow_public=allow_public)
+        await blocking(service.sites.choose, nodes, settings, options, stopped, first=first,
+                       budget=max(5.0, end - time.monotonic()), want=3)
+        return dict(only=only, allow_public=allow_public)
+
+    # The steps. Each returns the settings of its connection, or raises why it has none.
+
+    async def _step_own(self):
+        if not self._service.usable(False, only='keys'):
+            raise _Skip('no_nodes')
+        return await self._test('keys', BUDGET['own'])
+
+    async def _step_without_server(self):
+        """The bypass, if it opens every needed site. A site that opens as it is needs nothing more."""
+        from .desync import DEFAULTS
+        if self.network == 'limited':
+            raise _Skip('whitelist_only')
+        needed, service = self._settings['needed'], self._service
+        saved = service.strategy()
+        order = [saved, *(item for item in DEFAULTS if item != saved)]
+        settings, chosen, found = {**WITHOUT_SERVER, 'domains': domains(needed)}, None, {}
+        plain = asyncio.ensure_future(self.probe(None, needed))
+        self._ready['plain'] = plain            # Cancelled together with everything else.
+        with suppress(TimeoutError):
+            async with asyncio.timeout(BUDGET['without_server']):
+                await asyncio.wait({plain}, timeout=3)      # A blocked site is silent for longer than that.
+                for start in range(0, len(order), 4):
+                    if plain.done() and not any(plain.result().values()):
+                        break
+                    part = order[start:start + 4]
+                    rows = await asyncio.gather(*(self.probe(item, needed) for item in part))
+                    found = found or rows[0]
+                    chosen = next((item for item, row in zip(part, rows, strict=True) if not any(row.values())), None)
+                    if chosen is not None:
+                        break
+        if plain.done() and not plain.cancelled() and not any(plain.result().values()):
+            self._note = 'already_open'         # Nothing is closed here. No stranger has to see anything.
+            service.sites.show(needed, dict.fromkeys(needed))
+            return {**settings, 'plain': True}
+        plain.cancel()
+        if chosen is None:
+            service.sites.show(needed, found or dict.fromkeys(needed, 'site_unreachable'))
+            raise UnblockError('sites_not_open')
+        service.sites.show(needed, dict.fromkeys(needed))
+        service.private.set(desync=chosen.to_dict())
+        return settings
+
+    async def probe(self, strategy, sites):
+        """The sites through a bypass of its own: {site: None or code}. None as the strategy changes nothing."""
+        from . import desync
+        from .service_sites import visits
+        proxy = desync.Proxy(strategy)
+        port = await proxy.start()
+        try:
+            return await visits(self._service.sites.network(port), sites, 5.0)
+        finally:
+            await proxy.close()
+
+    def _agreed(self):
+        if not self._consent:
+            raise _Skip('consent_required')
+
+    async def _step_public(self):
+        """Public servers that are saved already, then those that were downloaded meanwhile."""
+        self._agreed()
+        self._prepare(['public'])
+        if self._service.usable(True, only='public'):
+            with suppress(UnblockError):
+                return await self._test('public', BUDGET['public'] / 2, allow_public=True)
+        await self._wait('public', 20)
+        return await self._test('public', BUDGET['public'], allow_public=True)
+
+    async def _collect(self):
+        from . import public_nodes
+        store = self._service.store
+        away = await blocking(store.unwanted)
+        found = await public_nodes.collect(self._service.fetch(), consent=True, limit=600, exclude=away)
+        await blocking(store.save_public, found.nodes, replace=found.complete)
+
+    async def _step_proxies(self):
+        self._agreed()
+        self._prepare(['proxies'])
+        if self._service.usable(True, only='found'):
+            with suppress(UnblockError):
+                return await self._test('found', BUDGET['proxies'] / 5, allow_public=True)
+        await self._wait('proxies', BUDGET['proxies'])
+        return await self._test('found', BUDGET['proxies'] / 3, allow_public=True)
+
+    async def _search(self):
+        """The found proxies of a fresh publication, or of a new quick search."""
+        from . import service_proxies
+        service, generation = self._service, self._generation
+        _, usable, _ = await blocking(service.proxies.rows)
+        if not usable:
+            sites = self._settings['must_open'] or list(SITES[:1])
+            await service_proxies.search(service, sites, '', 10, lambda: generation != self._generation, seconds=SEARCH)
+        await service_proxies.take(service, None, 60, tested=False)
+
+    async def _wait(self, way, seconds):
+        """Wait for what `_prepare` has begun. In a limited network nothing was begun."""
+        task = self._ready.get(way)
+        if task is None:
+            raise UnblockError('whitelist_only' if self.network == 'limited' else 'no_nodes')
+        try:
+            async with asyncio.timeout(seconds):
+                await asyncio.shield(task)
+        except TimeoutError:
+            raise UnblockError('timeout') from None
+
+    async def _step_reserve(self):
+        self._agreed()
+        if self.network not in ('limited', 'unknown'):
+            raise _Skip('not_needed')
+        if not self._service.reserve.nodes():
+            raise UnblockError('reserve_empty')
+        return await self._test('reserve', BUDGET['reserve'], allow_public=True)
+
+    async def _step_tor(self):
+        """The installed Tor. It is not started in advance: a connection to Tor can be noticed."""
+        from .service_programs import tor_start
+        service = self._service
+        if not service.tor_available():
+            raise _Skip('tor_missing')
+        mine = 'tor' not in service.tools
+        if mine:
+            await blocking(tor_start, service, country=None, path=None, approve=False,
+                           bridges='saved' if service.private.get('bridges') else None)
+        try:
+            async with asyncio.timeout(BUDGET['tor']):
+                while (tool := service.tools.get('tor')) is not None and tool.node is None:
+                    await asyncio.sleep(.2)
+            if tool is None:
+                raise UnblockError('tor_failed')
+            return await self._test('tor', 30.0)
+        except (UnblockError, TimeoutError) as exc:
+            if mine:
+                await service.drop('tor')
+            if isinstance(exc, TimeoutError):
+                raise UnblockError('tor_bootstrap_timeout') from None
+            raise
+
+    async def _connect(self, way, extra):
+        """Switch the connection on, or over to the new way. Until now nothing has been changed."""
+        connection = self._service.connection
+        settings = {**self._settings, 'without_server': False, **extra}
+        if way == 'without_server' and connection._helper is not None:
+            connection._helper[0].use(None if extra.get('plain') else self._service.strategy())
+        await blocking(connection.start, settings)
+        while connection.starting or connection._turn.locked():
+            await asyncio.sleep(.05)
+        if connection.code or connection.session is None:
+            code, connection.code = connection.code or 'no_working_node', None
+            raise UnblockError(code)
+
+    # Memory of networks
+
+    def _hash(self):
+        salt = self._service.private.get('auto_salt')
+        if not salt:
+            salt = secrets.token_hex(16)
+            self._service.private.set(auto_salt=salt)
+        return hmac.new(salt.encode(), self._service.network().encode(), hashlib.sha256).hexdigest()[:32]
+
+    def _memory(self):
+        return self._service.private.get('auto_ways', {}).get(self._hash(), {})
+
+    def _remembered(self):
+        way = self._memory().get('way')
+        return way if way in WAYS else None
+
+    def _remember(self, way):
+        current = self._service.connection.view()['current']
+        rows = {**self._service.private.get('auto_ways', {}),
+                self._hash(): dict(way=way, at=int(time.time()), node=current and current['id'])}
+        keep = sorted(rows, key=lambda name: rows[name]['at'])[-_NETWORKS:]
+        self._service.private.set(auto_ways={name: rows[name] for name in keep})
+
+    # The watch
+
+    def lost(self):
+        """The bypass no longer opens a needed site."""
+        self._dead = self._dead or time.monotonic() - PATIENCE
+
+    def tick(self):
+        """Once a second. Goes on with the ladder when the chosen way has died."""
+        connection, now = self._service.connection, time.monotonic()
+        if self.running or not self.active and not self._again:
+            return
+        if self._again:
+            if now >= self._again:
+                self._again = 0.0
+                self._resume()
+            return
+        if connection.starting or connection.stopping or connection._turn.locked():
+            return
+        state = connection.session.state()['state'] if connection.session is not None else 'off'
+        if state == 'offline':                  # Without any network every way looks dead.
+            self._dead = 0.0
+            return
+        if self._place != (place := self._service.network()):
+            self._place = place                 # Another network: what opened there may be closed here.
+            self._service.sites.clear()
+            self._service.sites.soon(3)
+        dead = state in ('off', 'no_node') or connection.code in ('sites_not_open', 'no_working_node', 'auth')
+        if state == 'on' and not dead and self._dead > now - PATIENCE:
+            self._dead = 0.0
+        elif dead and not self._dead:
+            self._dead = now
+        if self._dead and now - self._dead >= PATIENCE:
+            return self._resume()
+        own = frozenset(node.key for node in self._service.usable(False, only='keys'))
+        if own - self._own and self.way != 'own' and (self._task is None or self._task.done()):
+            self._own = own
+            self._task = asyncio.ensure_future(self._prefer_own())
+
+    def _resume(self):
+        self._service.sites.clear()             # What passed before may be exactly what has died.
+        self.running, self._dead = True, 0.0
+        self._service.connection.code = None
+        self._service.event('looking_for_another_way')
+        self._service.loop.submit(self._launch(self.way))
+
+    async def _prefer_own(self):
+        """A key of the person has appeared. It takes over from a stranger's server if it opens everything."""
+        with suppress(UnblockError):
+            await self._connect('own', await self._test('keys', BUDGET['own']))
+            self.way = 'own'
+            self.steps = [dict(way=way, state='chosen' if way == 'own' else 'skipped', code=None) for way in WAYS]
+            self._remember('own')
+        self._service.connection.code = None
+
+
+def _rows():
+    return [dict(way=way, state='waiting', code=None) for way in WAYS]
+
+
+@job('auto.start', key='auto', allow_public=(bool, None), remember=(bool, True), must_open=(list, None),
+     system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None))
+async def auto_start(service, job, remember, **changes):
+    """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
+
+    The component is installed when it is missing: the button says its size.
+    """
+    changes = given(changes)
+    if 'must_open' in changes:
+        changes['must_open'] = service.sites.clean(changes['must_open'])
+    if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
+        changes['system_proxy'] = False
+    if remember:
+        await blocking(service.save_options, {**changes, 'auto': True})
+        service.private.set(auto_asked=True)
+    return await service.auto.work(job, {**service.options(), **changes})
+
+
+@job('reserve.refresh', key='reserve')
+async def reserve_refresh(service, job):
+    """Public servers at approved addresses, for a day when nothing else opens. Alive is all that is known of them."""
+    agreed(service.options()['allow_public'])
+    return await service.reserve.refresh(job)
