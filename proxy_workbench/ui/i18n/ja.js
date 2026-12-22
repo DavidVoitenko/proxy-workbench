@@ -9730,6 +9730,8 @@
     'workspace.unblock.ways.w.invite': "身近な人のインターネット",
     'workspace.unblock.ways.w.help': "インターネットを共有",
     'workspace.unblock.ways.w.tunnel': "強い制限のあるネットワーク向けトンネル",
+    'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
+    'workspace.unblock.home.allowFree': "Allow free servers",
     'tray.unreadable': "background: the state could not be read",
     'tray.stopping': "stopping…",
     'tray.scanning': "checking proxies",

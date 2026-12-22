@@ -9730,6 +9730,8 @@
     'workspace.unblock.ways.w.invite': "Internet de alguém próximo",
     'workspace.unblock.ways.w.help': "Compartilhar minha internet",
     'workspace.unblock.ways.w.tunnel': "Túneis para redes muito restritas",
+    'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
+    'workspace.unblock.home.allowFree': "Allow free servers",
     'tray.unreadable': "background: the state could not be read",
     'tray.stopping': "stopping…",
     'tray.scanning': "checking proxies",
