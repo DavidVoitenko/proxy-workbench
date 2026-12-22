@@ -33,6 +33,7 @@ from walk import WIN, check, run, say
 FIRST, NEXT, BROKEN, STUCK = ALL = '4.0.0', '4.0.1', '4.0.2', '4.0.3'
 NAMES = {'setup': 'proxy-workbench-{}-windows-x64-setup.exe', 'portable': 'proxy-workbench-{}-windows-x64-portable.zip',
          'appimage': 'proxy-workbench-{}-linux-x86_64.AppImage'}
+STARTED = []
 UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C0B2F1E-6C3B-4E3E-9E2B-7C7B1D0E5A21}_is1'
 
 
@@ -92,7 +93,7 @@ class Copy(w.App):
     """One installed copy of the application."""
 
     def __init__(self, kind, files, folder):
-        self.kind, self.files = kind, {version: next(path for path in files if version in path.name) for version in ALL}
+        self.kind, self.files = kind, {version: next(path for path in files if version in path.name) for version in ALL if any(version in path.name for path in files)}
         self.folder = folder
         if kind == 'setup':
             self.program, self.cli = folder / 'proxy-workbench-gui.exe', folder / 'proxy-workbench-cli.exe'
@@ -140,7 +141,11 @@ class Copy(w.App):
 
     def gone(self, seconds):
         begun = time.time()
+        for item in STARTED:                    # One that has ended waits here for its parent.
+            item.poll()
         while (left := self.family()) and time.time() - begun < seconds:
+            for item in STARTED:
+                item.poll()
             time.sleep(.3)
         rows = []
         for item in left:
@@ -151,8 +156,10 @@ class Copy(w.App):
     def quit(self, name):
         begun = time.time()
         code, text, error = run(*self.command, '--quit', timeout=300, env=self.env)
-        left, _ = self.gone(200)
-        check(f'{name}: the application ends', not left, f'{code}, {time.time() - begun:.1f} s, left {left}')
+        left, _ = self.gone(100)
+        if not check(f'{name}: the application ends', not left, f'{code}, {time.time() - begun:.1f} s, left {left}'):
+            for pid, *_ in left:
+                print(run('py-spy', 'dump', '--pid', pid)[1:], flush=True)
 
 
 class Page(w.Page):
@@ -398,6 +405,7 @@ def quits(copy, github):
     begun = time.time()
     for attempt in range(1, 6):
         process = subprocess.Popen([str(copy.program), '--no-browser'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=copy.env)
+        STARTED.append(process)
         copy.process, up, once = process, None, time.time()
         while time.time() - once < 60 and not (up := instance(copy.url)):
             time.sleep(.25)
@@ -431,7 +439,7 @@ def login(copy, github):
     check('login: downloaded', took is not None, page.own)
     w.power_cut(copy)
     begun, before = time.time(), copy.url
-    subprocess.Popen([str(copy.program), '--background', '--no-browser'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=copy.env)
+    STARTED.append(subprocess.Popen([str(copy.program), '--background', '--no-browser'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=copy.env))
     up = page.until(lambda: instance(before), 300)
     check('login: the new version starts instead of the old one', up is not None and copy.version() == NEXT, f'{time.time() - begun:.1f} s, {copy.version()}')
     page.open()
@@ -449,12 +457,14 @@ if __name__ == '__main__':
     parser.add_argument('--kind', choices=NAMES, required=True)
     parser.add_argument('--builds', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--only', choices=('presses', 'quits', 'login'), help='one of the three people')
     args = parser.parse_args()
     if os.environ.get('GITHUB_ACTIONS') != 'true':
         parser.error('This changes the proxy settings of the user. Only for disposable GitHub machines.')
     w.OUT = args.out.resolve()
     w.OUT.mkdir(parents=True, exist_ok=True)
-    files = [next(args.builds.resolve().rglob(NAMES[args.kind].format(version))) for version in ALL]
+    found = {version: next(args.builds.resolve().rglob(NAMES[args.kind].format(version)), None) for version in ALL}
+    files = [found[version] or found[NEXT] for version in ALL] if args.only else list(found.values())
     say('builds', [(path.name, path.stat().st_size) for path in files])
     w.system = (w.Windows if WIN else w.Linux)()
     w.BEFORE, w.SELLER = w.system.read(), w.Seller()
@@ -465,10 +475,11 @@ if __name__ == '__main__':
         w.playwright = playwright
         w.HOME = w.direct()
         copy = Copy(args.kind, files, home / 'Proxy Workbench')
-        page = presses(copy, github)
-        if page is not None:
+        if args.only in (None, 'presses') and (page := presses(copy, github)) is not None:
             leave(copy, page)
         for index, story in enumerate((quits, login)):
+            if args.only not in (None, story.__name__):
+                continue
             for item in copy.family():
                 with contextlib.suppress(psutil.Error):
                     item.kill()

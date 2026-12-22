@@ -52,13 +52,13 @@ jobs:
 
   walk:
     name: ${{ matrix.os }}
-    if: contains(github.event.head_commit.message, '[walk]')
+    if: contains(github.event.head_commit.message, '[walk]') || contains(github.event.head_commit.message, '[cuts]')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15, ubuntu-latest]
+        os: ${{ fromJSON(contains(github.event.head_commit.message, '[cuts]') && '["ubuntu-latest"]' || '["windows-latest", "macos-15", "ubuntu-latest"]') }}
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -96,9 +96,12 @@ jobs:
       - name: Walk in the GNOME session
         if: runner.os == 'Linux'
         timeout-minutes: 30
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           export XDG_RUNTIME_DIR="/run/user/$(id -u)" XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=x11
           export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          case "$MESSAGE" in *'[cuts]'*) export PWB_CUTS=1;; esac
           xvfb-run -a "$RUNNER_TEMP/python/bin/python" packaging/newcomer/walk.py --out "$RUNNER_TEMP/newcomer"
 
       - name: Keep the pictures and logs
@@ -213,6 +216,32 @@ jobs:
         run: python -m pip install --requirement requirements.txt pystray==0.19.5 Pillow==13.0.0 playwright==1.66.0 psutil==7.2.2 py-spy
       - name: Look
         run: python packaging/newcomer/look.py "${{ runner.temp }}/newcomer"
+
+  login:
+    name: One person on Windows
+    if: contains(github.event.head_commit.message, '[login]')
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0 playwright==1.66.0 psutil==7.2.2 py-spy
+      - name: Build two versions
+        shell: bash
+        run: |
+          python packaging/newcomer/imitate.py 4.0.0
+          python packaging/build_windows.py --dist dist/4.0.0 --no-verify
+          python packaging/newcomer/imitate.py 4.0.1
+          python packaging/build_windows.py --dist dist/4.0.1 --no-verify
+      - name: Update at login
+        run: python packaging/newcomer/update.py --kind portable --only login --builds dist --out "${{ runner.temp }}/newcomer"
 
   # The tests beside the changes of this branch, where nobody's computer is busy with them.
   tests:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
+import functools
 import json
 import os
 from pathlib import Path
@@ -426,6 +427,7 @@ class Seller(threading.Thread):
 
 def stage(name):
     def wrap(work):
+        @functools.wraps(work)
         def go(*args):
             say('=====', name)
             try:
@@ -558,6 +560,17 @@ def second(app, page):
     check('the first copy stays connected', page.lens() == 'connected' and system.port(system.read()), page.card()[:160])
 
 
+def notes(app):
+    """What the application has written down for its next start."""
+    found = {}
+    for name in ('private.json', 'marks.json'):
+        for path in app.data.rglob(name):
+            with contextlib.suppress(OSError, ValueError):
+                row = json.loads(path.read_text('utf-8'))
+                found[name] = {key: row.get(key) for key in ('resume', 'system_proxy', 'port') if key in row}
+    return found
+
+
 def power_cut(app):
     """Everything of the application ends in one moment, also its watcher."""
     members = app.family()
@@ -570,6 +583,7 @@ def power_cut(app):
     psutil.wait_procs(members, 20)
     app.process.wait(20)
     time.sleep(2)
+    say('       written down for the next start', notes(app))
 
 
 @stage('A power cut: the application and its watcher end together')
@@ -585,6 +599,22 @@ def cut(app, page):
         programs(at_home, 'connected again after the power cut')
     page.off()
     restored('after the power cut and "Disconnect" the settings are as before', 15)
+
+
+@stage('Five power cuts, one after the other')
+def cuts(app, page):
+    if not page.connected('before the cuts', 5, 1, ('connected',)):
+        page.click('#ob-connect', .5)
+        page.connected('before the cuts, by hand', 90, 1)
+    for number in range(1, 6):
+        power_cut(app)
+        app.start('--no-browser')
+        page.open()
+        if not page.connected(f'cut {number}', 60, 1, ('connected',)):
+            say('       written down now', notes(app))
+            page.click('#ob-connect', .5)
+            page.connected(f'cut {number}, by hand', 60, 1)
+        page.page.wait_for_timeout(number * 900)
 
 
 @stage('The application quits while connected')
@@ -610,6 +640,9 @@ def walk(app):
         again(app, page)
         second(app, page)
         cut(app, page)
+        if os.environ.get('PWB_CUTS'):
+            cuts(app, page)
+            page.off()
         leave(app, page)
     finally:
         page.chrome.close()
