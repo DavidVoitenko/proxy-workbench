@@ -10,6 +10,7 @@ import time
 import unittest
 
 from tests import test_personal_browser as personal, test_unblock_ui as internet
+from tests.gateway_support import write_export
 
 RESULTS = re.compile(r'/api/(results|result-detail)(?:/query)?(?:\?.*)?$')
 CHROME = unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
@@ -154,6 +155,81 @@ class ProxyCard(unittest.TestCase):
                     expect(card).to_contain_text(words)
                 else:
                     expect(card).not_to_contain_text('Sites see')
+
+
+@CHROME
+class GatewayAndSources(unittest.TestCase):
+    setUp = personal.PersonalBrowser.setUp
+    # What a person sees of the card in one moment.
+    CARD = """() => {
+        const word = [...document.querySelectorAll('#shell-gateway-state .pw-state-layer')].filter(item => item.style.opacity !== '0').map(item => item.textContent);
+        const button = document.querySelector('#shell-gateway-switch-row .pw-switch');
+        const knob = button?.querySelector('.pw-switch-thumb'), track = button?.querySelector('.pw-switch-track');
+        return {waiting: document.querySelector('#shell-gateway').classList.contains('waiting'), word: word.join('|'),
+                hint: document.querySelector('#shell-gateway-hint').textContent, on: button?.getAttribute('aria-checked') || null,
+                right: button ? knob.getBoundingClientRect().left - track.getBoundingClientRect().left > 12 : null};
+    }"""
+
+    def show(self, tab):
+        self.page.evaluate("localStorage.setItem('proxy-workbench-advanced-v1', 'no')")
+        self.page.goto('about:blank')
+        self.page.goto(f'http://127.0.0.1:{self.server.server.server_port}/#{tab}')
+
+    def test_switches_have_no_plate_of_their_own(self):
+        for tab in ('gateway', 'sources'):
+            with self.subTest(tab=tab):
+                self.show(tab)
+                switches = self.page.locator(f'#shell-{tab} .pw-switch')
+                switches.first.wait_for()
+                for look in switches.evaluate_all("""items => items.map(item => {
+                        const style = getComputedStyle(item), track = item.querySelector('.pw-switch-track');
+                        return [style.backgroundColor, style.backgroundImage, track.offsetWidth, track.offsetHeight];
+                    })"""):
+                    self.assertEqual(look, ['rgba(0, 0, 0, 0)', 'none', 50, 28])
+
+    def test_the_gateway_card_says_nothing_until_it_knows_and_then_one_thing(self):
+        write_export(self.home, ['http://192.0.2.1:80'])
+        self.server.app.gateway_bind = dict(host='127.0.0.1', port=0)
+        self.server.client.post('/api/gateway/start', json={}).raise_for_status()
+        held, open_now = [], []
+        states = re.compile(r'/api/state(/stream)?(\?.*)?$')
+        self.page.route(states, lambda route: route.continue_() if open_now else held.append(route))
+        self.show('gateway')
+        self.page.locator('#shell-gateway.waiting').wait_for()
+        seen = self.page.evaluate(self.CARD)
+        self.assertEqual((seen['waiting'], seen['on'], seen['word']), (True, None, ''))
+        self.page.wait_for_timeout(600)
+        open_now.append(True)
+        for route in held:
+            route.continue_()
+        self.page.locator('#shell-gateway:not(.waiting)').wait_for()
+        ready = dict(waiting=False, word='On', hint='Ready for apps and browsers', on='true', right=True)
+        for _ in range(8):                       # The first answer is final: nothing moves to it.
+            self.assertEqual(self.page.evaluate(self.CARD), ready)
+            self.page.wait_for_timeout(100)
+
+    def test_the_groups_of_lists_add_up_to_the_number_in_the_headline(self):
+        from playwright.sync_api import expect
+        numbers = """() => ({total: parseInt(document.querySelector('#shell-sources-summary').textContent),
+            rows: [...document.querySelectorAll('.shell-group-copy small')].map(item => item.textContent.match(/\\d+/g).map(Number))})"""
+        self.show('sources')
+        self.page.locator('.shell-group-row').nth(3).wait_for()
+        rows = self.server.client.get('/api/source-catalog?limit=500').json()['sources']
+        active = [row for row in rows if row['collectable'] and row['selected'] and not row['download_disabled']]
+        seen = self.page.evaluate(numbers)
+        whole, *groups = seen['rows']
+        self.assertEqual(seen['total'], len(active))
+        self.assertEqual(whole, [len(active), sum(row['collectable'] for row in rows)])
+        self.assertEqual([sum(column) for column in zip(*groups)], whole)
+        self.assertIn('\u00a0', self.page.locator('#shell-sources-summary').text_content())
+        # A group is switched as a whole and leaves the other groups alone.
+        self.page.locator('.shell-group-row .pw-switch').nth(1).click()
+        off = groups[0][0]
+        expect(self.page.locator('#shell-sources-summary')).to_have_text(f'{len(active) - off}\u00a0lists on')
+        after = self.page.evaluate(numbers)['rows'][1:]
+        self.assertEqual(after, [[0, groups[0][1]], *groups[1:]])
+        self.page.locator('.shell-group-row .pw-switch').nth(1).click()
+        expect(self.page.locator('#shell-sources-summary')).to_have_text(f'{len(active) - off + groups[0][1]}\u00a0lists on')
 
 
 if __name__ == '__main__':

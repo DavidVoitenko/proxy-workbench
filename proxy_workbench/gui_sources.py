@@ -252,7 +252,13 @@ class SourceCatalogMixin:
                     disabled=saved['source_selection']['download_disabled_ids'])
 
     def toggle_source(self, payload):
-        """One source: pause or resume its download.  Never changes the set."""
+        """One source: pause or resume its download.  Never changes the set.
+
+        `ids` instead of `id` is a whole group, saved once: pausing leaves the set as it is,
+        resuming also takes the missing ones into it.
+        """
+        if 'ids' in (payload or {}):
+            return self._toggle_group(payload)
         source_id, disabled = _source_id_flag(payload, 'disabled')
         settings = self.settings()
         if not _known_source(self.source_document(), settings, source_id):
@@ -261,6 +267,24 @@ class SourceCatalogMixin:
         saved = self._save_selection(result)
         return dict(settings=saved, id=source_id, download_disabled=disabled,
                     in_set=source_id in saved['source_selection']['selected_ids'])
+
+    def _toggle_group(self, payload):
+        ids, disabled = payload['ids'], payload.get('disabled')
+        if (not isinstance(ids, list) or not 0 < len(ids) <= source_management.MAX_ROWS
+                or not all(isinstance(item, str) and item for item in ids) or 'id' in payload):
+            raise ValueError('Укажите источники.')
+        if not isinstance(disabled, bool):
+            raise ValueError('Укажите, что делать с источниками: disabled=true или disabled=false.')
+        settings, document = self.settings(), self.source_document()
+        if not all(_known_source(document, settings, item) for item in ids):
+            raise ValueError('Такого источника нет в каталоге.')
+        ids = list(dict.fromkeys(ids))
+        if disabled:
+            chosen = set((settings.get('source_selection') or {}).get('selected_ids') or ())
+            result = source_management.set_downloads(settings, [item for item in ids if item in chosen], True, document)
+        else:
+            result = source_management.select_ids(settings, ids, document)
+        return dict(settings=self._save_selection(result), ids=ids, download_disabled=disabled)
 
     def select_source(self, payload):
         source_id, selected = _source_id_flag(payload, 'selected')

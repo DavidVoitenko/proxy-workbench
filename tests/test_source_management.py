@@ -313,6 +313,24 @@ class SourceGuiTests(unittest.TestCase):
         (self.home / 'source-catalog.json').write_text(json.dumps(catalog), encoding='utf-8')
         return catalog
 
+    def test_a_group_is_switched_with_one_call(self):
+        def group(ids, disabled):
+            return self.client.post('/api/sources/toggle', json={'ids': ids, 'disabled': disabled})
+
+        def states():
+            rows = self.client.get('/api/source-catalog?limit=500').json()['sources']
+            return {row['id']: (row['selected'], row['download_disabled']) for row in rows}
+
+        self.assertEqual(self.client.post('/api/sources/select', json={'id': 'cur-04', 'selected': False}).status_code, 200)
+        before = states()
+        self.assertEqual(group(['cur-01', 'cur-02', 'cur-04'], True).status_code, 200)
+        # Pausing does not take a list into the set, and the others stay as they were.
+        self.assertEqual(states(), before | {'cur-01': (True, True), 'cur-02': (True, True)})
+        self.assertEqual(group(['cur-01', 'cur-02', 'cur-04'], False).status_code, 200)
+        self.assertEqual(states(), before | {'cur-01': (True, False), 'cur-02': (True, False), 'cur-04': (True, False)})
+        for ids, disabled in (([], True), ('cur-01', True), (['cur-01', 5], True), (['cur-01', 'unknown'], True), (['cur-01'], 'yes')):
+            self.assertEqual(group(ids, disabled).status_code, 400, (ids, disabled))
+
     def test_catalog_control_plane_requires_the_gui_token(self):
         for path in ('/api/source-catalog', '/api/source-catalog/cur-01', '/api/sources/scope'):
             self.assertEqual(self.client.get(path, headers={'X-Workbench-Token': ''}).status_code, 403)
