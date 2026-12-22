@@ -9,7 +9,7 @@ jobs:
 nav:
   skip: "跳到正文"
   main: "主菜单"
-  features: "All functions"
+  features: "全部功能"
   guides: "使用指南"
   download: "下载"
   language: "语言"
@@ -32,12 +32,12 @@ common:
   see: "您会看到"
 
 home:
-  title: "Free VPN and free proxies in one app · Proxy Workbench"
-  description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
-  try: "Try the demo"
-  more: "Search all functions"
+  title: "一款应用，免费 VPN 和免费代理 · Proxy Workbench"
+  description: "适用于 Windows、Mac、Linux 和 Android 的免费开源应用。一个按钮即可打开被屏蔽的网站，无需注册账号，还能查找并检测免费代理。"
+  try: "试用演示"
+  more: "搜索全部功能"
   phones:
-    heading: "On your phone"
+    heading: "在手机上"
   shot:
     alt: "结果表：每个代理的响应时间、成功率和国家"
     caption: "通过检测的代理。图中是示例数据。"
@@ -62,51 +62,51 @@ home:
     more: "全部文档"
 
 open:
-  title: "Free VPN: open blocked websites on a computer and a phone · Proxy Workbench"
-  description: "Press one button and the app looks for a way that works. No account. Also for your own server or proxy, a phone, Telegram, AI services and a relative."
-  heading: "A free VPN with one button"
-  lead: "Press **Connect**, and the app looks for a way that opens your sites. It moves to the next one when this one stops. You need no account and no server of your own."
+  title: "免费 VPN：在电脑和手机上打开被屏蔽的网站 · Proxy Workbench"
+  description: "按下一个按钮，应用就会寻找可用的方式。无需账号。也支持您自己的服务器或代理、手机、Telegram、AI 服务，还能帮助家人。"
+  heading: "一个按钮的免费 VPN"
+  lead: "按下**连接**，应用就会寻找能打开您所需网站的方式。当前方式失效时，它会自动换到下一个。无需账号，也无需自己的服务器。"
   download: "下载应用"
   steps:
-    heading: "How it goes"
+    heading: "使用过程"
     notes:
-      - "Free servers belong to strangers, and the owner sees which sites you open. Sites and video are fine. Passwords and the bank are better without them."
+      - "免费服务器属于陌生人，服务器的主人能看到您打开了哪些网站。浏览网站和看视频没有问题，但最好不要通过它们输入密码或使用网上银行。"
       - "应用崩溃或停电以后，什么都打不开了？请重新启动应用，点击 **恢复设置**。"
     more: "同样的步骤，详细到每一次点击，以及不成功时怎么办"
   ways:
-    heading: "For your case"
+    heading: "按您的情况选择"
     items:
       - id: own
-        title: "You have a VPN or a proxy of your own"
-        text: "Paste the link from your VPN service or a friend, or what the seller of a proxy sent you. The app checks it and connects. Several at once are fine: it takes the fastest."
+        title: "您已经有 VPN 或代理"
+        text: "粘贴 VPN 服务商或朋友给您的链接，或者代理卖家发来的内容。应用会检测并连接。可以同时添加多个，应用会选用最快的一个。"
         path: start/i-have-a-key
       - id: ai
-        title: "An AI service does not let you in"
-        text: "Tick ChatGPT, Claude, Gemini or another one. The app asks each service whether it accepts your address and looks for one that it does."
+        title: "AI 服务不让您使用"
+        text: "勾选 ChatGPT、Claude、Gemini 或其他服务。应用会逐个询问它们是否接受您的地址，并寻找它们接受的地址。"
         path: start/ai-services
       - id: telegram
         title: "只有 Telegram 被屏蔽"
-        text: "The app brings Telegram messages back on this computer while it is running, without a server. If your network blocks the Telegram website too, this way may not work: then press **Connect**."
+        text: "应用运行期间，无需服务器即可在这台电脑上恢复 Telegram 消息。如果您的网络连 Telegram 网站也屏蔽了，此方式可能无效，这时请按**连接**。"
         path: start/telegram
       - id: whole
-        title: "Every program, not only the browser"
-        text: "One switch, **Entire computer**. You can also choose only some sites, or leave your bank outside."
+        title: "所有程序，而不只是浏览器"
+        text: "只需一个开关：**整台电脑**。您也可以只选择部分网站，或让银行网站不经过 VPN。"
         path: start/whole-computer
       - id: own-server
         title: "您愿意花钱租一台小服务器"
-        text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
+        text: "在国外租一台 Debian 或 Ubuntu 服务器。应用会显示每一项更改并完成设置。没有陌生人与您共用。只需使用一次终端。"
         path: start/own-server
       - id: free-proxies
-        title: "You want free proxies as a VPN"
-        text: "The app finds them, checks that your sites open through them and only then connects."
+        title: "您想把免费代理当作 VPN 使用"
+        text: "应用会找到代理，检测您需要的网站能否通过它们打开，确认之后才会连接。"
         path: start/free-proxies-vpn
       - id: allowlist
         title: "只能打开少数获准的网站"
-        text: "First check that this is really so: there is a button for it. Another network often helps. The app also keeps a reserve of servers for such a day, but nobody can promise that they get through."
+        text: "请先确认情况确实如此，应用里有专门的按钮。换一个网络往往有用。应用还会为这种情况预存一批服务器，但没有人能保证它们一定可用。"
         path: start/allowed-sites-only
       - id: phone
         title: "要在手机上用"
-        text: "Android has its own app with the same button. For an iPhone there are three ways: with your own server, without one, and without any app over the same Wi-Fi. Nobody has tried them on real phones yet."
+        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用自己的服务器、不使用自己的服务器，以及不装任何应用、通过同一 Wi-Fi。目前还没有人在真实手机上试过。"
         path: start/phone-android
         also: start/phone-iphone
       - id: help
@@ -115,7 +115,7 @@ open:
         path: start/help-relatives
       - id: offline
         title: "对方什么都下载不了"
-        text: "Give them the app over Wi-Fi without internet, or carry it on a USB stick. Working servers can go along under a password."
+        text: "无需互联网，通过 Wi-Fi 把应用传给对方，或用 U 盘带过去。可用的服务器也可以加上密码一起交给对方。"
         path: start/without-internet
   why:
     heading: "查明网站为什么打不开"
@@ -126,11 +126,11 @@ open:
       - found: "网络给出了这个网站的虚假地址"
         helps: "通过受保护的通道查询地址。点一个按钮就能开启。"
       - found: "网络根据名称认出了网站，并切断了连接"
-        helps: "Opening it without a server, or any working server"
+        helps: "不用服务器直接打开，或使用任意可用的服务器"
       - found: "网络屏蔽了网站的地址"
-        helps: "A server in another country"
+        helps: "其他国家/地区的服务器"
       - found: "这里只能打开获准的网站"
-        helps: "Another network or the saved reserve"
+        helps: "换一个网络，或使用预存的服务器"
       - found: "网络没有问题，是网站拒绝了您"
         helps: "换一个 IP 地址"
     more: "怎样进行这项检查"
@@ -143,14 +143,14 @@ open:
     hides: "网站能看到您的 IP 地址吗？"
     price: "费用"
     items:
-      - way: "Free servers and proxies"
+      - way: "免费服务器和代理"
         sees: "陌生人。请不要输入密码，也不要打开网上银行。"
         hides: "看不到，网站看到的是服务器的地址"
         price: "免费"
-      - way: "A VPN or proxy you pay for"
-        sees: "The seller"
+      - way: "付费 VPN 或代理"
+        sees: "卖家"
         hides: "看不到，网站看到的是服务器的地址"
-        price: "What the seller asks"
+        price: "由卖家定价"
       - way: "您自己的服务器"
         sees: "您自己。出租服务器的公司知道是谁租的，也能看到它的流量去了哪里。"
         hides: "看不到，网站看到的是服务器的地址"
@@ -171,7 +171,7 @@ open:
         sees: "您的运营商，和以前一样"
         hides: "能看到"
         price: "免费"
-    note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
+    note: "IP 地址是您网络连接的编号。它会显示您的运营商和大致所在城市，但不会显示您的街道或住址。"
   stuck:
     heading: "还是不行？"
     text: "找到应用显示的那条提示，看看该点哪里。"
@@ -179,9 +179,9 @@ open:
     path: start/it-does-not-work
 
 proxies:
-  title: "Free proxies: find and check HTTP and SOCKS5 · Proxy Workbench"
+  title: "免费代理：查找并检测 HTTP 和 SOCKS5 · Proxy Workbench"
   description: "从 {sources} 个公开列表收集免费代理，或粘贴您自己的代理。用您需要的网站检测它们，然后导出列表，或者只用一个本地地址。"
-  heading: "Free proxies that work with the site you need"
+  heading: "能打开您所需网站的免费代理"
   lead: "从 {sources} 个公开列表收集免费代理，或者粘贴您自己的代理。应用会通过它们向您的网站发送真实请求，留下能带回正确页面的代理。"
   download: "下载应用"
   demo: "试用在线演示"
@@ -236,12 +236,12 @@ proxies:
       - "只检测您自己的网站，或者您获准测试的网站。"
       - "代理不会让您匿名。"
   guides: "分步说明"
-  vpn: "You only want blocked sites to open? Take the free VPN: it is one button."
+  vpn: "只想打开被屏蔽的网站？请使用免费 VPN，只需一个按钮。"
 
 features:
-  title: "All functions: free VPN, free proxies, automation · Proxy Workbench"
-  description: "Everything Proxy Workbench can do, line by line: VPN on a computer and a phone, AI services, free and own proxies, one local address, export, API, MCP, n8n."
-  lead: "Every line is one function and leads to its guide."
+  title: "全部功能：免费 VPN、免费代理、自动化 · Proxy Workbench"
+  description: "Proxy Workbench 的全部功能：电脑和手机上的 VPN、AI 服务、免费和自有代理、统一的本地地址、导出、API、MCP 和 n8n。"
+  lead: "每一行是一项功能，并链接到对应的指南。"
   filter: "显示"
   all: "全部"
   search: "搜索功能"
@@ -255,7 +255,7 @@ download:
   title: "下载 Proxy Workbench：Windows、Mac、Linux 和 Android 版"
   description: "免费下载 Proxy Workbench {version}：Windows 安装程序，适用于 Apple 芯片和 Intel Mac 的 DMG，还有 Linux、Android 和 Docker。附文件核对方法。"
   heading: "下载 Proxy Workbench {version}"
-  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app takes one more part of its own from GitHub, about 20 MB."
+  lead: "免费。在 Windows 和 Mac 上只需安装一个文件。首次按下**连接**时，应用会从 GitHub 再下载一个自己的组件，约 20 MB。"
   recommended: "适合这台设备"
   notice: "**{version} 的 Windows 版和 Mac 版没有发布者签名**，所以系统会显示警告。这是正常的。请先核对文件，再打开它。这两步本页都会帮您。"
   notice_link: "核对文件"
@@ -282,15 +282,15 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. Nobody has tried it on a real phone yet. The file is signed with the key of this project."
+    text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。目前还没有人在真实手机上试过。文件使用本项目的密钥签名。"
     permission: "Android 会问是否允许浏览器安装应用。请允许，安装完再收回这个权限。"
     apk: "APK"
     sum: "SHA-256"
-    setup: "How to install it, step by step"
+    setup: "分步安装说明"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone 和 iPad"
-    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with your own server, without one, and without any app over the same Wi-Fi."
+    text: "我们没有自己的 iPhone 应用。一切由您的电脑准备好，iPhone 只需扫描一个二维码。有三种方式：使用自己的服务器、不使用自己的服务器，以及不装任何应用、通过同一 Wi-Fi。"
     setup: "怎样连接 iPhone"
     setup_path: start/phone-iphone
   docker:
@@ -337,10 +337,10 @@ try:
   description: "不用安装，就能试用 Proxy Workbench 的结果页面。筛选、排序和比较示例代理的检测结果。演示不会发出任何网络请求。"
 
 guides:
-  title: "Guides: free VPN, phone, own server, free proxies · Proxy Workbench"
-  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own server or proxy, Telegram, AI services, free proxies."
+  title: "指南：免费 VPN、手机、自己的服务器、免费代理 · Proxy Workbench"
+  description: "简短的分步指南，每页解决一个需求：一键打开网站、连接手机、使用自己的服务器或代理、Telegram、AI 服务和免费代理。"
   heading: "使用指南"
-  lead: "One wish per page, at most seven steps."
+  lead: "每页解决一个需求，最多七步。"
   both: "出问题时"
   reference: "参考资料"
   reference_text: "篇幅较长的文档，适合已经在使用这款应用的人。"

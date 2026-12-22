@@ -9,7 +9,7 @@ jobs:
 nav:
   skip: "Перейти до змісту"
   main: "Головне меню"
-  features: "All functions"
+  features: "Усі можливості"
   guides: "Інструкції"
   download: "Завантажити"
   language: "Мова"
@@ -32,12 +32,12 @@ common:
   see: "Ви побачите"
 
 home:
-  title: "Free VPN and free proxies in one app · Proxy Workbench"
-  description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
-  try: "Try the demo"
-  more: "Search all functions"
+  title: "Безкоштовний VPN і проксі в одному застосунку · Proxy Workbench"
+  description: "Безкоштовний застосунок із відкритим кодом для Windows, Mac, Linux і Android. Одна кнопка відкриває заблоковані сайти, без реєстрації. Також шукає та перевіряє проксі."
+  try: "Спробувати демо"
+  more: "Знайти потрібну можливість"
   phones:
-    heading: "On your phone"
+    heading: "На телефоні"
   shot:
     alt: "Таблиця результатів: для кожного проксі вказано час відповіді, частку успішних спроб і країну"
     caption: "Проксі, які пройшли перевірку. Дані наведено для прикладу."
@@ -62,51 +62,51 @@ home:
     more: "Уся документація"
 
 open:
-  title: "Free VPN: open blocked websites on a computer and a phone · Proxy Workbench"
-  description: "Press one button and the app looks for a way that works. No account. Also for your own server or proxy, a phone, Telegram, AI services and a relative."
-  heading: "A free VPN with one button"
-  lead: "Press **Connect**, and the app looks for a way that opens your sites. It moves to the next one when this one stops. You need no account and no server of your own."
+  title: "Безкоштовний VPN: заблоковані сайти на комп’ютері й телефоні · Proxy Workbench"
+  description: "Натисніть одну кнопку, і застосунок шукатиме робочий спосіб. Без реєстрації. Також для власного сервера чи проксі, телефона, Telegram, ШІ-сервісів і рідних."
+  heading: "Безкоштовний VPN з однією кнопкою"
+  lead: "Натисніть **Підключити**, і застосунок знайде спосіб відкрити ваші сайти. Якщо він перестане працювати, застосунок перейде до наступного. Обліковий запис і власний сервер не потрібні."
   download: "Завантажити застосунок"
   steps:
-    heading: "How it goes"
+    heading: "Як це відбувається"
     notes:
-      - "Free servers belong to strangers, and the owner sees which sites you open. Sites and video are fine. Passwords and the bank are better without them."
+      - "Безкоштовні сервери належать незнайомим людям, і власник бачить, які сайти ви відкриваєте. Переглядати сайти й відео можна. Паролі та банк краще без них."
       - "Після збою або вимкнення світла нічого не відкривається? Запустіть застосунок знову й натисніть **Повернути налаштування**."
     more: "Те саме докладно, клік за кліком, і що робити, якщо не вийшло"
   ways:
-    heading: "For your case"
+    heading: "Для вашого випадку"
     items:
       - id: own
-        title: "You have a VPN or a proxy of your own"
-        text: "Paste the link from your VPN service or a friend, or what the seller of a proxy sent you. The app checks it and connects. Several at once are fine: it takes the fastest."
+        title: "У вас уже є VPN або проксі"
+        text: "Вставте посилання від VPN-сервісу чи знайомого або те, що надіслав продавець проксі. Застосунок перевірить і підключиться. Можна додати кілька: він вибере найшвидший."
         path: start/i-have-a-key
       - id: ai
-        title: "An AI service does not let you in"
-        text: "Tick ChatGPT, Claude, Gemini or another one. The app asks each service whether it accepts your address and looks for one that it does."
+        title: "ШІ-сервіс вас не пускає"
+        text: "Позначте ChatGPT, Claude, Gemini чи інший. Застосунок запитає кожен сервіс, чи приймає він вашу адресу, і знайде ту, яку приймає."
         path: start/ai-services
       - id: telegram
         title: "Заблоковано лише Telegram"
-        text: "The app brings Telegram messages back on this computer while it is running, without a server. If your network blocks the Telegram website too, this way may not work: then press **Connect**."
+        text: "Застосунок повертає повідомлення Telegram на цьому комп’ютері, доки він запущений, без сервера. Якщо ваша мережа блокує і сайт Telegram, цей спосіб може не спрацювати: тоді натисніть **Підключити**."
         path: start/telegram
       - id: whole
-        title: "Every program, not only the browser"
-        text: "One switch, **Entire computer**. You can also choose only some sites, or leave your bank outside."
+        title: "Усі програми, а не лише браузер"
+        text: "Один перемикач, **Увесь комп’ютер**. Можна також вибрати лише деякі сайти або залишити банк поза VPN."
         path: start/whole-computer
       - id: own-server
         title: "Ви можете платити за невеликий сервер"
-        text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
+        text: "Орендуйте сервер за кордоном із Debian або Ubuntu. Застосунок покаже кожну зміну й налаштує його. Чужі люди ним не користуються. Термінал знадобиться один раз."
         path: start/own-server
       - id: free-proxies
-        title: "You want free proxies as a VPN"
-        text: "The app finds them, checks that your sites open through them and only then connects."
+        title: "Ви хочете користуватися безкоштовними проксі як VPN"
+        text: "Застосунок знаходить їх, перевіряє, що ваші сайти через них відкриваються, і лише тоді підключається."
         path: start/free-proxies-vpn
       - id: allowlist
         title: "Відкриваються лише кілька дозволених сайтів"
-        text: "First check that this is really so: there is a button for it. Another network often helps. The app also keeps a reserve of servers for such a day, but nobody can promise that they get through."
+        text: "Спочатку перевірте, чи це справді так: для цього є кнопка. Часто допомагає інша мережа. Застосунок також тримає запас серверів на такий день, але ніхто не може пообіцяти, що вони спрацюють."
         path: start/allowed-sites-only
       - id: phone
         title: "Потрібно на телефоні"
-        text: "Android has its own app with the same button. For an iPhone there are three ways: with your own server, without one, and without any app over the same Wi-Fi. Nobody has tried them on real phones yet."
+        text: "Для Android є окремий застосунок із такою самою кнопкою. Для iPhone є три способи: з власним сервером, без нього і зовсім без застосунків через ту саму мережу Wi-Fi. На справжніх телефонах їх ще ніхто не пробував."
         path: start/phone-android
         also: start/phone-iphone
       - id: help
@@ -115,7 +115,7 @@ open:
         path: start/help-relatives
       - id: offline
         title: "Людина не може нічого завантажити"
-        text: "Give them the app over Wi-Fi without internet, or carry it on a USB stick. Working servers can go along under a password."
+        text: "Передайте застосунок через Wi-Fi без інтернету або на флешці. Разом із ним можна передати робочі сервери під паролем."
         path: start/without-internet
   why:
     heading: "Дізнайтеся, чому сайт не відкривається"
@@ -126,11 +126,11 @@ open:
       - found: "Мережа дає хибну адресу сайту"
         helps: "Дізнаватися адресу захищеним каналом. Він вмикається однією кнопкою."
       - found: "Мережа впізнає сайт за іменем і обриває з’єднання"
-        helps: "Opening it without a server, or any working server"
+        helps: "Відкрити без сервера або будь-який робочий сервер"
       - found: "Мережа блокує адресу сайту"
-        helps: "A server in another country"
+        helps: "Сервер в іншій країні"
       - found: "Тут відкриваються лише дозволені сайти"
-        helps: "Another network or the saved reserve"
+        helps: "Інша мережа або збережений запас"
       - found: "З мережею все гаразд, вас не пускає сам сайт"
         helps: "Інша IP-адреса"
     more: "Як запустити цю перевірку"
@@ -143,14 +143,14 @@ open:
     hides: "Чи бачать сайти вашу IP-адресу?"
     price: "Ціна"
     items:
-      - way: "Free servers and proxies"
+      - way: "Безкоштовні сервери та проксі"
         sees: "Незнайома людина. Не вводьте паролів і не відкривайте онлайн-банк."
         hides: "Ні, вони бачать адресу сервера"
         price: "Безкоштовно"
-      - way: "A VPN or proxy you pay for"
-        sees: "The seller"
+      - way: "Платний VPN або проксі"
+        sees: "Продавець"
         hides: "Ні, вони бачать адресу сервера"
-        price: "What the seller asks"
+        price: "Скільки просить продавець"
       - way: "Ваш власний сервер"
         sees: "Ви. Хостинг знає, хто орендує сервер, і бачить, куди йде його трафік."
         hides: "Ні, вони бачать адресу сервера"
@@ -171,7 +171,7 @@ open:
         sees: "Ваш провайдер, як і раніше"
         hides: "Так"
         price: "Безкоштовно"
-    note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
+    note: "IP-адреса — це номер вашого підключення. Вона показує провайдера й приблизно місто, але не вулицю і не дім."
   stuck:
     heading: "Не працює?"
     text: "Знайдіть повідомлення, яке показує застосунок, і подивіться, що натиснути."
@@ -179,9 +179,9 @@ open:
     path: start/it-does-not-work
 
 proxies:
-  title: "Free proxies: find and check HTTP and SOCKS5 · Proxy Workbench"
+  title: "Безкоштовні проксі: знайти й перевірити HTTP і SOCKS5 · Proxy Workbench"
   description: "Зберіть безкоштовні проксі з {sources} публічних списків або вставте свої. Перевірте їх на потрібному сайті, збережіть список або візьміть одну локальну адресу."
-  heading: "Free proxies that work with the site you need"
+  heading: "Безкоштовні проксі, які працюють із потрібним вам сайтом"
   lead: "Зберіть безкоштовні проксі з {sources} публічних списків або вставте свої. Застосунок надсилає через них справжні запити до вашого сайту й залишає ті, що повертають правильну сторінку."
   download: "Завантажити застосунок"
   demo: "Спробувати демо"
@@ -236,12 +236,12 @@ proxies:
       - "Перевіряйте лише ті сайти, які належать вам або які вам дозволено перевіряти."
       - "Проксі не робить вас анонімними."
   guides: "Крок за кроком"
-  vpn: "You only want blocked sites to open? Take the free VPN: it is one button."
+  vpn: "Хочете лише відкрити заблоковані сайти? Скористайтеся безкоштовним VPN: це одна кнопка."
 
 features:
-  title: "All functions: free VPN, free proxies, automation · Proxy Workbench"
-  description: "Everything Proxy Workbench can do, line by line: VPN on a computer and a phone, AI services, free and own proxies, one local address, export, API, MCP, n8n."
-  lead: "Every line is one function and leads to its guide."
+  title: "Усі можливості: безкоштовний VPN, проксі, автоматизація · Proxy Workbench"
+  description: "Усе, що вміє Proxy Workbench: VPN на комп’ютері й телефоні, ШІ-сервіси, безкоштовні та власні проксі, одна локальна адреса, експорт, API, MCP, n8n."
+  lead: "Кожен рядок — одна можливість із посиланням на інструкцію."
   filter: "Показати"
   all: "Усе"
   search: "Знайти функцію"
@@ -255,7 +255,7 @@ download:
   title: "Завантажити Proxy Workbench для Windows, Mac, Linux і Android"
   description: "Завантажте безкоштовно Proxy Workbench {version}: інсталятор для Windows, DMG для Mac з Apple Silicon та Intel, Linux, Android, Docker. Як перевірити файл."
   heading: "Завантажити Proxy Workbench {version}"
-  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app takes one more part of its own from GitHub, about 20 MB."
+  lead: "Безкоштовно. На Windows і Mac потрібен лише один файл. Коли ви вперше натиснете **Підключити**, застосунок завантажить із GitHub ще одну свою частину, приблизно 20 МБ."
   recommended: "Для цього пристрою"
   notice: "**Збірки {version} для Windows і Mac не мають підпису видавця**, тому система покаже попередження. Так і має бути. Спершу перевірте файл, а потім відкривайте: ця сторінка допоможе з обома кроками."
   notice_link: "Перевірити файл"
@@ -282,15 +282,15 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. Nobody has tried it on a real phone yet. The file is signed with the key of this project."
+    text: "Окремий застосунок Workbench VPN із такою самою кнопкою. Для Android 10 і новіших на ARM64, тобто для більшості телефонів. На справжньому телефоні його ще ніхто не пробував. Файл підписано ключем цього проєкту."
     permission: "Android запитає, чи можна браузеру встановлювати застосунки. Дозвольте, а після встановлення заберіть цей дозвіл."
     apk: "APK"
     sum: "SHA-256"
-    setup: "How to install it, step by step"
+    setup: "Як установити, крок за кроком"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone та iPad"
-    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with your own server, without one, and without any app over the same Wi-Fi."
+    text: "Власного застосунку для iPhone у нас немає. Усе готує ваш комп’ютер, а iPhone сканує один код. Є три способи: з власним сервером, без нього і зовсім без застосунків через ту саму мережу Wi-Fi."
     setup: "Як підключити iPhone"
     setup_path: start/phone-iphone
   docker:
@@ -337,10 +337,10 @@ try:
   description: "Спробуйте сторінку результатів Proxy Workbench, нічого не встановлюючи. Фільтруйте, сортуйте й порівнюйте приклади перевірок проксі. Демо не надсилає запитів у мережу."
 
 guides:
-  title: "Guides: free VPN, phone, own server, free proxies · Proxy Workbench"
-  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own server or proxy, Telegram, AI services, free proxies."
+  title: "Інструкції: VPN, телефон, власний сервер, проксі · Proxy Workbench"
+  description: "Короткі покрокові інструкції: відкрити сайти однією кнопкою, підключити телефон, власний сервер або проксі, Telegram, ШІ-сервіси, безкоштовні проксі."
   heading: "Інструкції"
-  lead: "One wish per page, at most seven steps."
+  lead: "Одне бажання на сторінку, не більше семи кроків."
   both: "Коли щось пішло не так"
   reference: "Довідка"
   reference_text: "Довші документи для тих, хто вже користується застосунком."
