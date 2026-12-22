@@ -255,6 +255,9 @@
     <string name="license">GPL-3.0 무료 소프트웨어. 코어: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s분</string>
     <string name="more">더보기</string>
+    <string name="more_check">Check</string>
+    <string name="more_connection">Connection</string>
+    <string name="more_phone">Phone</string>
     <string name="ms">%1$sms</string>
     <string name="next">다음</string>
     <string name="next_code">다음 코드</string>
