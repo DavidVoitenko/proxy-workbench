@@ -186,6 +186,29 @@ class GatewayQuarantine(unittest.TestCase):
             self.pool.refresh()
             self.assertEqual(read.call_count, 3)
 
+    def test_a_pause_returns_after_a_failed_read_of_another_publication(self):
+        self.database()
+        self.publish(A, B)
+        self.save(A)
+        self.assertEqual(self.pool.refresh(), [B])
+        cache = gateway_quarantine.for_folder(self.home)
+        self.assertEqual(cache.snapshot(dict(self.pool.status, profile_revision=2))[:2],
+                         (frozenset(), 'unavailable'))
+        self.assertEqual(cache.snapshot(self.pool.status)[:2], ({A}, 'checked'))
+
+    def test_a_pause_returns_when_the_clock_is_set_back(self):
+        self.database()
+        self.publish(A, B)
+        self.save(A)
+        self.assertEqual(self.pool.refresh(), [B])
+        cache, before = gateway_quarantine.for_folder(self.home), self.now
+        self.advance()
+        self.now += public_quarantine.MAX_DELAY
+        self.assertEqual(cache.snapshot(self.pool.status)[0], frozenset())
+        self.advance()
+        self.now = before
+        self.assertEqual(cache.snapshot(self.pool.status)[0], {A})
+
     def test_generation_scope_separates_profiles_revisions_networks_and_collections(self):
         self.database()
         self.save(A)

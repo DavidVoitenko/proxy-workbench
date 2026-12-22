@@ -103,9 +103,10 @@ class _Cache:
         with self.lock:
             now, elapsed = time.time(), time.monotonic()
             changed = scope != self.scope
-            if (changed or self.last_attempt is None or elapsed - self.last_attempt >= REFRESH_SECONDS
-                    or self.read_at is not None and now < self.read_at):
-                known = self.mark if 0 <= elapsed - self.full_at < FULL_SECONDS else None
+            back = self.read_at is not None and now < self.read_at
+            if changed or self.last_attempt is None or elapsed - self.last_attempt >= REFRESH_SECONDS or back:
+                # A clock set back brings back deadlines that have already been dropped.
+                known = self.mark if elapsed - self.full_at < FULL_SECONDS and not back else None
                 try:
                     deadlines, mark = _read(self.path, scope, now, known)
                 except (sqlite3.Error, OSError, TypeError, ValueError, RecursionError, OverflowError,
@@ -121,7 +122,7 @@ class _Cache:
                     # An interrupted read cannot lift a known pause early.
                     # Never carry a result across publication boundaries.
                     if changed:
-                        self.deadlines, self.read_at = {}, None
+                        self.deadlines, self.read_at, self.mark = {}, None, None
                     self.state = 'unavailable'
                 self.last_attempt = time.monotonic()
                 self.scope = scope
