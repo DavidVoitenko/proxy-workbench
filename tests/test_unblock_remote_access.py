@@ -273,8 +273,9 @@ class Commands(unittest.TestCase):
         with mock.patch.object(server_unit, 'user', lambda: 'admin'):
             self.assertIn('sudo', self.run_cli('service', '--device')[2])
             self.assertIn('User=admin\n', self.run_cli('service')[1])
-        for refused in (('--listen', '7890'), ('--try-minutes', '5')):
-            self.assertEqual(self.run_cli('service', *refused)[0], 1)
+        for refused in (('--listen', '7890'), ('--try-minutes', '5'), ('--open-port', '0'), ('--device', '--open-port', '70000')):
+            self.assertEqual(self.run_cli('service', *refused)[:2], (1, ''))
+        self.assertIn('1 to 65535', self.run_cli('up', '--device', '--open-port', '70000')[2])
 
     def test_words_of_a_unit_survive_systemd(self):
         with mock.patch.object(server_unit, 'program', lambda: (['/opt/My App/run'], None)):

@@ -158,6 +158,7 @@ TEXT = {
                           'Включите VPN за самим компьютером.',
                           'A VPN for the whole computer would cut your login from the internet: here it cannot be kept open. '
                           'Turn the VPN on at the computer itself.'),
+    'invalid_port': ('Порт: число от 1 до 65535.', 'A port is a number from 1 to 65535.'),
     'remote_login_tunnel': ('Вы вошли через другой VPN, например WireGuard или Tailscale. VPN для всего компьютера оборвал бы его, '
                             'а с ним и ваш вход. Войдите по SSH напрямую и повторите.',
                             'You came in through another VPN, such as WireGuard or Tailscale. A VPN for the whole computer would '

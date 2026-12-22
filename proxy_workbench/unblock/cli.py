@@ -21,7 +21,7 @@ import time
 
 from .. import ai_services
 from ..i18n import tr, utf8_output
-from .model import UnblockError
+from .model import UnblockError, port
 from . import remote_access, server_unit, service_commands
 from .service_terminal import Client, Failed, Parser, agree, foreground, hold, latency, pause, private_input, say, secret
 from .service_texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
@@ -370,6 +370,7 @@ def _listen(args):
     """The port and the password for other devices, or None. A password never comes from an argument."""
     if args.listen is None:
         return None
+    port(args.listen)
     password = secret(args.password_file, '') if args.password_file else os.environ.get(PASSWORD, '')
     if not password and sys.stdin.isatty() and not args.json:
         password = secret(None, tr('Пароль для устройств сети:', 'Password for the devices of the network:'))
@@ -384,7 +385,7 @@ def _reachable(args, saved):
     closed = saved['kill_switch'] if args.kill_switch is None else args.kill_switch
     if not device:
         return []
-    ports = remote_access.kept(args.open_port or (), closed)
+    ports = remote_access.kept([port(item) for item in args.open_port or ()], closed)
     if closed and not args.json and sys.platform == 'linux':
         shown = ', '.join(map(str, ports))
         print(tr(f'Вход на этот компьютер остаётся открытым: порт {shown}. Его ответы идут мимо VPN.',
@@ -404,6 +405,9 @@ def _service(args):
         raise Failed('lan_needs_password')          # The service has nobody to ask.
     if args.try_minutes is not None:
         raise Failed('try_is_for_up')
+    for item in (args.listen, *(args.open_port or ())):
+        if item is not None:
+            port(item)                              # A service with a wrong word would only fail again and again.
     words = server_unit.words(args.words)
     with Client(args) as client:
         state = client.act('state')
