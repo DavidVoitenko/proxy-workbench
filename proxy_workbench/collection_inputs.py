@@ -254,7 +254,7 @@ def _local_address(line):
 
 # ip:port inside free text: "1.2.3.4:8080", "1.2.3.4 8080", CSV and HTML table cells.
 LOOSE_ADDRESS = re.compile(r'(?<![\d.])(?:(https?|socks[45]h?)://)?(\d{1,3}(?:\.\d{1,3}){3})'
-                           r'(?::|\s*(?:</t[dh]>\s*<t[dh][^>]*>|[\s,;|])\s*)(\d{2,5})(?!\d)', re.I)
+                           r'(?::|(?=[\s,;|<])\s*+(?:</t[dh]>\s*<t[dh][^>]*>\s*+|[,;|]\s*+)?)(\d{2,5})(?!\d)', re.I)
 
 
 def loose_addresses(line):
