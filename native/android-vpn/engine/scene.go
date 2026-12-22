@@ -18,9 +18,9 @@ var (
 	largeSites = []string{"www.google.com", "www.microsoft.com", "www.apple.com"}
 	// Everyday sites of countries where such networks were reported: net4people/bbs 586 and 626, press about 2021. They
 	// serve only as a sign. A wrong one changes nothing, because all others have to be silent as well.
-	nationalSites = map[string][]string{"IR": {"aparat.com", "bale.ai", "bmi.ir"}, "MM": {"kbzbank.com", "kbzpay.com", "ayabank.com"}}
-	// Quiet pages of different owners. Nobody has a reason to approve them or to close them.
-	quietSites = []string{"example.org", "www.iana.org", "www.w3.org", "www.debian.org"}
+	nationalSites = map[string][]string{"IR": {"aparat.com", "bale.ai", "digikala.com"}, "MM": {"kbzbank.com", "ayabank.com", "www.kbzpay.com"}}
+	// Services of different owners and networks. Nobody has a reason to approve them.
+	quietSites = []string{"www.iana.org", "www.debian.org", "www.openstreetmap.org", "9.9.9.9"}
 	// Nil in the tests, which stay on loopback.
 	slowNow  = func() bool { return crawls(live{wait: paceTime}.greet, services) }
 	slowLine = 2500 * time.Millisecond // for one greeting while the first servers are tested

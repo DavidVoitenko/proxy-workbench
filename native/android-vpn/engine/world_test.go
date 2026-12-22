@@ -50,7 +50,7 @@ func (g guarded) visit(_ string, _ int, name string, _ manner) visit {
 
 func TestNetworkWithApprovedSites(t *testing.T) {
 	swap(t, &largeSites, []string{"www.google.com", "www.microsoft.com", "www.apple.com"})
-	swap(t, &quietSites, []string{"example.org", "www.iana.org", "www.w3.org", "www.debian.org"})
+	swap(t, &quietSites, []string{"www.iana.org", "www.debian.org", "www.openstreetmap.org", "9.9.9.9"})
 	swap(t, &nationalSites, map[string][]string{"IR": {"aparat.com"}})
 	yes, no := "yes", "no"
 	for name, tc := range map[string]struct {
@@ -65,7 +65,7 @@ func TestNetworkWithApprovedSites(t *testing.T) {
 		"a site of the country":                   {"IR", guarded{open: []string{"aparat.com"}}, yes},
 		"the same site elsewhere proves nothing":  {"TR", guarded{open: []string{"aparat.com"}}, ""},
 		"the list of the desktop":                 {"RU", guarded{open: []string{"ya.ru", "vk.com"}}, yes},
-		"every known site is blocked by its name": {"CN", guarded{open: []string{"www.w3.org", "www.apple.com"}}, no},
+		"every known site is blocked by its name": {"CN", guarded{open: []string{"www.debian.org", "www.apple.com"}}, no},
 		"nothing opens":                           {"MM", guarded{}, ""},
 		"a sign-in page answers everywhere": {"TR", guarded{odd: map[string]string{"example.com": "untrusted", "github.com": "untrusted",
 			"www.wikipedia.org": "untrusted", "1.1.1.1": "untrusted", "8.8.8.8": "untrusted"}}, ""},
