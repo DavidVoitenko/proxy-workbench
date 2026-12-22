@@ -149,10 +149,14 @@ class Texts(unittest.TestCase):
 
     def test_main_buttons_have_the_words_of_the_desktop(self):
         # A person who reads one guide must find the same words on both screens.
-        same = {'connect': 'connect', 'disconnect': 'disconnect', 'add_key': 'addKey', 'no_key': 'noKey', 'keys_title': 'keys.title',
-                'why_title': 'why.title', 'routes_title': 'routes.title', 'give_title': 'handoff.title', 'receive_title': 'receive.title',
-                'report_title': 'report.title', 'entry_title': 'entry.helpTitle', 'public_title': 'pub.title', 'public_risk': 'pub.risk',
-                'public_agree': 'pub.agree', 'password': 'handoff.password'}
+        # Every name here is on a page of the phone, or in a guide of the desktop that leads through these pages.
+        same = {'connect': 'connect', 'disconnect': 'disconnect', 'add_key': 'addKey', 'add_scan': 'phone.app.scan',
+                'own_title': 'own.title', 'own_bought': 'own.bought', 'own_bought_hint': 'own.boughtHint', 'own_friend': 'own.friend',
+                'own_proxy': 'own.seller', 'own_proxy_hint': 'own.sellerHint', 'own_yours': 'auto.w.own', 'add_file': 'own.openFile',
+                'review_add': 'addAndConnect', 'review_works': 'keys.works', 'keys_auto': 'keys.auto', 'routes_hide': 'auto.hideAlways',
+                'site_title': 'home.site', 'site_blocked': 'why.here', 'site_visit': 'entry.site',
+                'share_title': 'ways.share', 'give_page': 'handoff.wifi', 'give_stop': 'handoff.stop', 'receive_title': 'receive.title',
+                'entry_title': 'entry.helpTitle', 'expert_title': 'ways.g.more', 'public_risk': 'pub.risk', 'password': 'handoff.password'}
         for language in self.languages():
             phone, computer = texts(language), desktop(language)
             for here, there in same.items():
