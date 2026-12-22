@@ -102,8 +102,8 @@ def free_port():
 class Server:
     """The pinned core as a VPN server on 127.0.0.1."""
 
-    def __init__(self, binary, exit_, work):
-        self._binary, self._home, self._child = str(binary), Path(work) / 'server', None
+    def __init__(self, binary, exit_, work, name='server'):
+        self._binary, self._home, self._child = str(binary), Path(work) / name, None
         self._home.mkdir()
         self.ports, self.password = {kind: free_port() for kind in ('ss', 'socks5')}, secrets.token_hex(16)
         listeners = [
@@ -142,6 +142,15 @@ class Server:
 
     def log(self):
         return (self._home / 'core.log').read_text(encoding='utf-8', errors='replace')[-2000:]
+
+
+class Helper(Server):
+    """A program like Tor: a local port, and its own connections go to the internet as those of any program."""
+
+    def __init__(self, binary, exit_, work):
+        super().__init__(binary, exit_, work, 'helper')
+        rules = [f'DOMAIN,{PROBE},via-ss', 'MATCH,DIRECT']      # The address of the test exists only at the exit.
+        self._config = json.dumps(dict(json.loads(self._config), rules=rules)).encode()
 
 
 # ---------------------------------------------------------------- what the machine looks like
@@ -263,9 +272,12 @@ class Sniffer:
         wanted = [LABEL.encode(), ipaddress.ip_address(TARGET).packed, ipaddress.ip_address(TARGET6).packed]
         while not self._stop.is_set():
             with suppress(TimeoutError):
-                data, (link, _, kind, *_) = self._sock.recvfrom(65535)
-                if kind == 4 and link not in ('lo', 'pwbopen0') and any(item in data for item in wanted):   # Outgoing.
-                    self.leaks.append(f'{link} {data[:60].hex()}')
+                data, (link, _, kind, hardware, *_) = self._sock.recvfrom(65535)
+                # A packet that went into the adapter just before its end: the card has no name any more, but its type
+                # came with the packet, and no real card is of this one (ARPHRD_NONE).
+                gone = not link and hardware == 65534
+                if kind == 4 and link not in ('lo', 'pwbopen0') and not gone and any(item in data for item in wanted):
+                    self.leaks.append(f'{link or hardware} {data[:60].hex()}')      # 4 is outgoing.
 
     def _mac(self):
         for row in self._tool.stdout:
@@ -627,6 +639,30 @@ def check_kill_switch(data, rows, server, exit_, root, before, sniffer):
     require(reaches_outside(), 'network_lost_after_kill_switch')
 
 
+def check_local_helper(data, binary, exit_, before, work):
+    """The only server is a program of this computer. Its own connections must not come back to it for ever."""
+    from proxy_workbench.unblock import elevated
+    from proxy_workbench.unblock.model import Node
+    if not elevated.sees_programs():
+        return say('this system does not tell programs apart, so helpers stay out')
+    helper = Helper(binary, exit_, work)
+    helper.start()
+    try:
+        node = Node.build(dict(type='socks5', server=LOCAL, port=helper.ports['socks5'], username='tester',
+                               password=helper.password, udp=False), 'helper')
+        with session(data, kill_switch=True) as found:
+            begin(found, [node], local_apps=(os.path.realpath(binary),))
+            require(inside(source(PUBLIC[0])), 'traffic_not_captured')
+            wait(reaches_outside, 'helper_without_a_way_out', 20)
+        restored(before, 'not_restored_after_helper')
+    except CheckFailed as exc:
+        exc.detail += '\nhelper: ' + helper.log()
+        raise
+    finally:
+        helper.stop()
+    say('a local helper carries the traffic of the computer')
+
+
 def check_killed_application(data, rows, before):
     message = json.dumps(dict(data=str(data), nodes=[dict(options=row.options, name=row.name) for row in rows]))
     child = subprocess.Popen([sys.executable, '-B', str(Path(__file__).resolve()), '--application', TEST_URL],
@@ -736,6 +772,7 @@ def run(archive=None):
         try:
             check_connection(data, rows, exit_, authority.root, before, sniffer)
             check_lists(data, rows, exit_, authority.root, before)
+            check_local_helper(data, binary, exit_, before, work)
             check_killed_application(data, rows, before)
             check_killed_administrator(data, rows, before)
             with pushed_routes() as pushed:
