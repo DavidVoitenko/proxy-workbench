@@ -1351,7 +1351,7 @@ class FinderTests(Loopback):
     async def test_module_function_shares_results_and_closes_its_resolver(self):
         resolvers = []
 
-        def make():
+        def make(**options):
             resolvers.append(Resolve())
             return resolvers[-1]
         self.enterContext(patch.object(desync, 'Resolver', make))

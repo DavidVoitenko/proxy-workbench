@@ -150,6 +150,7 @@ class WindowsDesktop(unittest.TestCase):
             _quitting=False,
             _defer_gateway=False,
             observer=None,
+            updater=None,
             instance=None,
             tray=None,
             layout=None,
