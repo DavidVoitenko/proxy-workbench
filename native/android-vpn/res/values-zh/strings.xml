@@ -255,6 +255,9 @@
     <string name="license">自由软件，GPL-3.0 许可。核心：Mihomo 1.19.35。</string>
     <string name="minutes">%1$s 分钟</string>
     <string name="more">更多</string>
+    <string name="more_check">Check</string>
+    <string name="more_connection">Connection</string>
+    <string name="more_phone">Phone</string>
     <string name="ms">%1$s 毫秒</string>
     <string name="next">下一步</string>
     <string name="next_code">下一个二维码</string>

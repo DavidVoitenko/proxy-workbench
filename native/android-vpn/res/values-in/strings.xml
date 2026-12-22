@@ -255,6 +255,9 @@
     <string name="license">Perangkat lunak gratis berlisensi GPL-3.0. Inti: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s mnt</string>
     <string name="more">Lainnya</string>
+    <string name="more_check">Check</string>
+    <string name="more_connection">Connection</string>
+    <string name="more_phone">Phone</string>
     <string name="ms">%1$s md</string>
     <string name="next">Berikutnya</string>
     <string name="next_code">Kode berikutnya</string>

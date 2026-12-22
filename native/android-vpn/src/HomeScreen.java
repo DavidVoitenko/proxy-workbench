@@ -286,10 +286,20 @@ final class HomeScreen extends Screen {
             if (wrong == null && row.answer != null && row.answer != Services.Answer.WORKS) wrong = row;
             if (row.answer == null) return; // nobody has asked through this server yet
         }
-        TextView line = ui.type(foot,wrong == null ? String.join(", ",names) + ": " + Services.Answer.WORKS.text() : wrong.name + ": " + wrong.answer.text(),compact ? 15 : 16,500);
-        line.setGravity(Gravity.CENTER);
+        // Names with a tick need no verb, which would have to agree with their number in most languages.
+        TextView line = ui.type(foot,wrong == null ? String.join(" \u00B7 ",names) : wrong.name + ": " + wrong.answer.text(),compact ? 15 : 16,500);
+        line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setTextColor(wrong == null ? ui.good() : ui.warn());
         line.setPadding(ui.dp(8),ui.dp(compact ? 9 : 12),ui.dp(8),0);
+        line.setCompoundDrawablePadding(ui.dp(9));
+        android.graphics.drawable.Drawable sign = ui.line(wrong == null ? "check" : "spark");
+        sign.setTint(wrong == null ? ui.good() : ui.warn());
+        sign.setBounds(0,0,ui.dp(22),ui.dp(22));
+        line.setCompoundDrawablesRelative(sign,null,null,null);
+        if (wrong == null) line.setContentDescription(Lang.join(t("ai_ready") + ":",String.join(", ",names)));
+        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
+        middle.gravity = Gravity.CENTER_HORIZONTAL;
+        line.setLayoutParams(middle);
         ui.touch(line,() -> app.open(new ServicesScreen()));
         line.setMinimumHeight(ui.dp(48));
     }

@@ -255,6 +255,9 @@
     <string name="license">Wolne oprogramowanie na licencji GPL-3.0. Rdzeń: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Więcej</string>
+    <string name="more_check">Check</string>
+    <string name="more_connection">Connection</string>
+    <string name="more_phone">Phone</string>
     <string name="ms">%1$s ms</string>
     <string name="next">Dalej</string>
     <string name="next_code">Następny kod</string>
