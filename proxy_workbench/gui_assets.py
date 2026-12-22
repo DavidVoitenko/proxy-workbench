@@ -124,6 +124,7 @@ UI_ASSETS = {
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock', 'line-check',
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock', 'leave',
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'own-proxies', 'unblock',
+                    'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock', 'home-devices',
                     'exit-rotation', 'antidetect', 'ipv6-prefix', 'appsec-tools',
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'vpn-trust', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',

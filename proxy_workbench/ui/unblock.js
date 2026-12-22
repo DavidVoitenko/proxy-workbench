@@ -164,8 +164,8 @@
     proxyOtherKind: 'proxy_other_kind', proxyCertificate: 'proxy_certificate', socks4: 'socks4_unsupported', brackets: 'ipv6_brackets', intercepted: 'tls_intercepted',
     deviceLost: 'device_lost device_failed tun_failed', deviceTimeout: 'device_timeout', deviceBusy: 'device_busy',
     devicePkexec: 'pkexec_missing', deviceUnavailable: 'device_unavailable device_folder_unavailable device_without_geoip kill_switch_unavailable',
-    wayIn: 'remote_login_lost remote_login_tunnel remote_port_unknown',
-    localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
+    wayIn: 'remote_login_lost remote_login_tunnel remote_port_unknown', localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
+    manyDevices: 'too_many_devices', deviceGone: 'unknown_device',
     telegramProxy: 'telegram_proxy_link telegram_proxy', nothingWorked: 'nothing_worked', otherVpn: 'other_vpn', noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent', unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
       'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series',
@@ -3827,7 +3827,7 @@
     }
   }
   const active = () => running() || view?.restoring || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
+    ['desync', 'telegram', 'tor', 'sharing', 'wifi'].some(name => tools()[name]?.running);
 
   async function read() {
     for (;;) {
@@ -5514,15 +5514,27 @@
     road = platform;
     notice('phone');
     el('phone-other').open = false;
+    homeDevices.leave();
     if (platform === 'android') openAndroid();
     else if (iosWay) forgetIos();
     renderPhoneRoad();
   }
+  const homeDevices = window.homeDevices({el, label, node, button, write, quoted, fault, saveFile, refresh, takeRoad, ownApp, forgetIos, nameOf, ownKeys,
+    work: run => work('phone', run), notice: content => notice('phone', content), act, inThisNetwork, render: () => render(), busy: () => working.has('phone'),
+    wifi: () => tools().wifi, road: () => road, iosWay: () => iosWay, connected: () => session().phase === 'connected', connectFirst,
+    goodKeys: keys => { const good = keys.filter(item => item.last?.ok); return (good.length ? good : keys).map(item => item.id); }});
+  function connectFirst(key) {
+    notice('phone', {key, buttons: [['connect', () => { goTo('', false, true); mainButton(); }]]});
+  }
+  let codeFresh = false;                // whether the state has already known the code on the screen as unused
   function renderPhoneRoad() {
-    for (const [name, id] of [['android', 'phone-os-android'], ['ios', 'phone-os-ios']]) el(id).setAttribute('aria-pressed', String(road === name));
+    for (const name of ['android', 'ios', 'tv', 'router']) {
+      el('phone-os-' + name).setAttribute('aria-pressed', String(road === name));
+      el('road-' + name).hidden = road !== name;
+    }
+    el('phone-other').hidden = road === 'tv' || road === 'router';
+    homeDevices.render();
     el('phone-os').classList.toggle('ob-chosen', Boolean(road));
-    el('road-android').hidden = road !== 'android';
-    el('road-ios').hidden = road !== 'ios';
     for (let step = 1; step <= 3; step++) {
       el('android-' + step).classList.toggle('ob-current', step === androidStep);
       el('android-' + step).classList.toggle('ob-passed', step < androidStep);
@@ -5532,8 +5544,14 @@
     el('road-ios').classList.toggle('ob-picked', Boolean(iosWay));
     el('ios-step').hidden = el('ios-other').hidden = !iosWay;
     const {feed, wifi} = tools(), shown = iosWay === 'wifi' ? wifi : iosWay === 'free' ? feed : null;
-    el('ios-stop').hidden = !shown?.running;
-    write(el('ios-state'), iosWay === 'wifi' && wifi ? label('phone.w.' + (['waiting', 'opened', 'working', 'expired', 'lost'].includes(wifi.state) ? wifi.state : 'closed'), {time: span(Math.max(60, wifi.seconds || 60))}) + (wifi.running ? ' ' + label('phone.iDirect') : '') :
+    // Turning off the connection of this computer concerns every device, so that button stands under their list.
+    el('ios-stop').hidden = !shown?.running || shown === wifi;
+    // A code that nobody opened in time leads nowhere, so it goes, and the button makes the next one.
+    if (wifi?.invited) codeFresh = true;
+    const over = iosWay === 'wifi' && codeFresh && wifi?.running && wifi.state === 'waiting' && wifi.invited === false;
+    if (over) { el('ios-code').replaceChildren(); el('ios-code').hidden = true; }
+    el('ios-more').hidden = iosWay !== 'wifi' || !wifi?.running || !over && !['opened', 'working'].includes(wifi.state);
+    write(el('ios-state'), iosWay === 'wifi' && wifi ? (wifi.running ? label(wifi.state === 'paused' ? homeDevices.pause() : over ? 'devices.w.over' : 'devices.w.' + (['opened', 'working'].includes(wifi.state) ? wifi.state : 'waiting')) + ' ' + label('devices.direct') : label('phone.w.closed')) :
       iosWay === 'free' && feed?.running ? label(feed.asked ? 'phone.feedTaken' : 'phone.feed') : '');
     write(el('ios-find'), downloadSize() ? label('phone.find') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('phone.find'));
     el('ios-find').disabled = working.has('phone');
@@ -5583,6 +5601,7 @@
   function leavePhone() {
     hideCode();
     forgetIos();
+    homeDevices.leave();
     for (const id of ['android-code', 'android-get']) el(id).replaceChildren();
     road = '';
     renderPhoneRoad();
@@ -5636,10 +5655,11 @@
     });
   }
   function iosWifi(accepted = false) {
-    if (session().phase !== 'connected') return notice('phone', {key: 'phone.wifiFirst', buttons: [['connect', () => { goTo('', false, true); mainButton(); }]]});
+    if (session().phase !== 'connected') return connectFirst('phone.wifiFirst');
     return work('phone', async () => {
       const page = await inThisNetwork('share.wifi', accepted ? {accept_public: true} : {}, () => iosWifi(true));
       if (!page) return;
+      codeFresh = false;
       showCodeIn('ios-code', page.qr_svg, label('phone.pageAlt'));
       el('ios-code').hidden = false;
       write(el('ios-how'), label('phone.iWifi'));
@@ -6737,6 +6757,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (sheet === 'ai') renderAi();
     if (sheet === 'check') window.pwbCheck?.draw();
     if (sheet === 'more-keys') renderOwn();
+    homeDevices.renderTile();
     if (opened('phone')) {
       fillPhone();
       renderPhoneRoad();
@@ -6822,8 +6843,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     render();
     el('connect').focus({preventScroll: true});
   });
-  click('phone-os-android', () => takeRoad('android'));
-  click('phone-os-ios', () => takeRoad('ios'));
+  for (const name of ['android', 'ios', 'tv', 'router']) click('phone-os-' + name, () => takeRoad(name));
+  click('ios-more', () => iosWifi());
   click('android-next', () => goAndroid(2));
   click('android-done', () => goAndroid(3));
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
@@ -6847,7 +6868,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderPhoneRoad();
   });
   click('ios-stop', () => work('phone', async () => {
-    await act(iosWay === 'wifi' ? 'share.wifi_stop' : 'share.updates_stop');
+    await act('share.updates_stop');
     forgetIos();
   }));
   window.addEventListener('online', () => { if (view) render(); });

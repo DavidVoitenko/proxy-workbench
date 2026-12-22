@@ -167,6 +167,8 @@ class Service:
             self.loop.submit(self._volunteer())
         self.uploads.sweep()
         if self._want_control:
+            from .service_devices import come_back
+            self.loop.submit(come_back(self))
             self.loop.submit(self._look_at_dns())
             self.loop.submit(self.reserve.keep())
         self.many.opened()

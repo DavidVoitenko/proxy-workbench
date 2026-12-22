@@ -1259,6 +1259,10 @@ Yes. For a VPN address that the devices of your home can use, take [compose.vpn.
 
 For a Linux server that you reach over SSH, see [a server without a screen](linux-server.md): the kill switch keeps your SSH session, and `proxy-workbench unblock service` prints a systemd unit.
 
+### How do I connect a TV, a console, several iPhones or a router?
+
+Open **Internet → Other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](other-devices.md)
+
 ### How do I suggest a source?
 
 A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).

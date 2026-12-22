@@ -410,30 +410,6 @@ def share_dns_page(service, resolver, minutes):
     return dict(service.loop.run(_show(service, page), 20), steps=ios_profile.profile_steps())
 
 
-@action('share.wifi', minutes=(int, 120), accept_public=(bool, False))
-def share_wifi(service, minutes, accept_public):
-    """Lend the connection of this computer to one iPhone in the same Wi-Fi, without an application on it."""
-    from . import share
-    from .share_home import WifiProxy
-
-    def upstream():
-        view = service.connection.view()
-        return (view['port'], view['mode'] == 'all' and view['way'] != 'without_server') if (
-            view['phase'] == 'connected' and view['port']) else None
-    if upstream() is None:
-        raise UnblockError('not_running')
-    proxy = WifiProxy(upstream, minutes=minutes, **_place(accept_public))
-
-    async def begin():
-        await proxy.start()
-        await service.hold('wifi', Tool(proxy.view, proxy.close))
-    service.loop.run(begin(), 20)
-    return dict(url=proxy.url, qr_svg=share.qr_svg(proxy.url), minutes=minutes, address=f'{proxy.host}:{proxy.port}')
-
-
-stopper('wifi', 'share.wifi_stop')
-
-
 # Files from the page ----------------------------------------------------------
 
 class Uploads:
