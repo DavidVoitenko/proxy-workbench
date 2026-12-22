@@ -147,6 +147,7 @@ $response = Invoke-WebRequest @params
 ```
 
 Expected output: `200 OK`.
+
 ## Dart
 
 Dart's built-in `dart:io` library includes `HttpClient`, so no external packages are needed. Use `findProxy` to route requests through `127.0.0.1:8899` and `addProxyCredentials` to authenticate with the username `workbench` and the password from `PROXY_WORKBENCH_GATEWAY_TOKEN`.
