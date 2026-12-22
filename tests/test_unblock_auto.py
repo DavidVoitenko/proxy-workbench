@@ -387,7 +387,7 @@ class AddressTests(Case):
     def test_a_present_way_that_hides_is_kept(self):
         self.opens.add('Public')
         self.start(allow_public=True)
-        self.assertTrue(self.hidden())
+        until(lambda: self.hidden() is True)                    # Measured a moment after the connection.
         self.asked.clear()
         self.ok('save_options', hide_address=True)
         time.sleep(.3)
