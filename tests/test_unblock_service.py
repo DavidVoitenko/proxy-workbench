@@ -156,6 +156,7 @@ class Case(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
+        self.addCleanup(self.threads_end)
         self.data = Path(folder.name).resolve()
         self.adapter = Adapter()
         self.sessions = []
@@ -164,6 +165,14 @@ class Case(unittest.TestCase):
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
         self.addCleanup(self.service.close)
+
+    @staticmethod
+    def threads_end():
+        """A cancelled call ends by itself and may still write a file, so its folder has to wait."""
+        end = time.monotonic() + 5
+        for thread in threading.enumerate():
+            if thread.name == 'unblock-call':
+                thread.join(max(0, end - time.monotonic()))
 
     def manager(self):
         return runtime._Manager(None, self.data / 'system-proxy', system_proxy.MacOS, self.adapter)

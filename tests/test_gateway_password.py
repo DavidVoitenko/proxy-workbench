@@ -149,6 +149,7 @@ class Application(Case):
                 fixture.app._check_view_credentials([dict(name='list ' + saved, query={})])
         fixture.client.post('/api/gateway/start', json={}).raise_for_status()
         fixture.client.post('/api/diagnostics/bundle', json={'action': 'preview'})
+        fixture.close()                                         # Windows lets nobody read the lock of an open application.
         self.assertEqual([path.name for path in self.home.rglob('*') if path.is_file() and saved.encode() in path.read_bytes()],
                          [gateway_password.FILENAME])
         self.assertEqual(workspace_records.classify_excluded_entry(gateway_password.FILENAME)['reason'],
