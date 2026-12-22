@@ -10049,7 +10049,7 @@ export default {
     'workspace.unblock.phone.feedTaken': "The phone takes the list from this computer. It renews itself.",
     'workspace.unblock.phone.other': "Choose another app",
     'workspace.unblock.devices.title': "Phone and other devices",
-    'workspace.unblock.devices.sub': "TV, console, router",
+    'workspace.unblock.devices.sub': "TV, console",
     'workspace.unblock.devices.ways': "Connect a phone, a TV, a console or a router",
     'workspace.unblock.devices.which': "What do you want to connect?",
     'workspace.unblock.devices.android': "Android phone",

@@ -10049,7 +10049,7 @@ export default {
     'workspace.unblock.phone.feedTaken': "Телефон берёт список с этого компьютера. Он обновляется сам.",
     'workspace.unblock.phone.other': "Выбрать другое приложение",
     'workspace.unblock.devices.title': "Телефон и другие устройства",
-    'workspace.unblock.devices.sub': "Телевизор, приставка, роутер",
+    'workspace.unblock.devices.sub': "Телевизор, приставка",
     'workspace.unblock.devices.ways': "Подключить телефон, телевизор, приставку или роутер",
     'workspace.unblock.devices.which': "Что вы хотите подключить?",
     'workspace.unblock.devices.android': "Телефон Android",

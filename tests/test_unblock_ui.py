@@ -2148,6 +2148,22 @@ class Desktop(unittest.TestCase):
         expect(area.locator('h3')).to_have_text(['Servers: Netherlands', 'Checked countries', 'More countries'])
         self.assertNotIn('Sweden', area.locator('h3', has_text='Checked countries').evaluate('item => item.nextElementSibling.textContent'))
 
+    def test_everything_of_the_start_page_fits_on_one_screen(self):
+        """Connected through a stranger's server, with all the parts that can stand there on a quiet day."""
+        self.stub.state['capabilities'] = dict(device=True)
+        self.page.set_viewport_size(dict(width=1440, height=900))
+        for lang in ('en', 'ru'):
+            with self.subTest(lang=lang):
+                self.page.goto(self.url + '#unblock')
+                self.page.evaluate("code => localStorage.setItem('proxy-workbench-lang', code)", lang)
+                self.page.goto('about:blank')
+                self.abroad()
+                self.page.locator('#ob-check-open').wait_for()
+                self.page.wait_for_timeout(500)
+                self.assertLessEqual(self.page.locator('#ob-home-ways').evaluate('item => item.getBoundingClientRect().bottom'), 900)
+                shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility()).map(item => item.id || item.dataset.obOpen)""")
+                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-device-switch', 'ob-check-open', 'ob-tile-ai', 'phone', 'why', 'ob-home-own', 'ob-home-ways'])
+
     def test_another_server_and_a_star(self):
         from playwright.sync_api import expect
         self.needs('countries.other')
@@ -2532,11 +2548,11 @@ class Desktop(unittest.TestCase):
         self.stub.connected()
         self.home()
         tile = self.page.get_by_role('button', name='Phone and other devices')
-        expect(tile.get_by_text('TV, console, router')).to_be_visible()
+        expect(tile.get_by_text('TV, console')).to_be_visible()
         expect(tile.get_by_text('A device asks for access')).to_be_hidden()
         self.lend(asking=[dict(address='192.168.1.23', says=None)])
         expect(tile.get_by_text('A device asks for access')).to_be_visible()
-        expect(tile.get_by_text('TV, console, router')).to_be_hidden()
+        expect(tile.get_by_text('TV, console')).to_be_hidden()
         tile.click()
         expect(self.page.locator('#ob-home-asks')).to_contain_text('Is it yours?')
 

@@ -3246,7 +3246,7 @@
     el('more').append(el('invite'), el('tor'), el('help'), el('volunteer'));
     el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
     deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
-    el('hero').querySelector('h2').after(el('public-mark'));
+    el('since').append(el('public-mark'));       // How long and through whose server, in one line.
     connTimer = createTimer(el('timer'), {initialSeconds: 0, autoStart: false});
 
     // Keep references and form state intact. Navigation rows replace only the
