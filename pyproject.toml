@@ -53,7 +53,7 @@ proxy-workbench = "proxy_workbench.__main__:main"
 [tool.setuptools]
 # Ship only the resources named below, even when a manifest is present.
 include-package-data = false
-packages = ["proxy_workbench", "proxy_workbench.demo", "proxy_workbench.gallery"]
+packages = ["proxy_workbench", "proxy_workbench.demo", "proxy_workbench.gallery", "proxy_workbench.unblock"]
 package-dir = {"proxy_workbench.demo" = "docs", "proxy_workbench.gallery" = "examples/gallery"}
 
 [tool.setuptools.package-data]
