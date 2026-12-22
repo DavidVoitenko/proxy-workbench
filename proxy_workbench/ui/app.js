@@ -24547,23 +24547,25 @@ function matchTools(entries, text) {
 async function toolPlace(entry) {
   const lead = (selector, hint, more) => ({find: () => toolControl('', selector), hint, ...more});
   const quick = {timeoutMs: 2500};      // A slow answer does not hold the person up.
-  if (entry.needs === 'gateway' && !state.gateway?.address) {
+  // A panel that has taken the tile over does not need what the old place needed.
+  const needs = entry.name && toolControl(entry.name, entry.selector).closest('[data-tool-for]') ? '' : entry.needs;
+  if (needs === 'gateway' && !state.gateway?.address) {
     const plain = document.documentElement.dataset.shellLayout !== 'advanced';
     return lead(plain ? '#shell-gateway-switch-row .pw-switch | #connect-disconnect' : '#connect-disconnect', t('alltools.first.gateway'), {waits: true});
   }
-  if (entry.needs === 'proxies' && !(state.export?.available > 0)) {
+  if (needs === 'proxies' && !(state.export?.available > 0)) {
     return lead('#quick-run', t('alltools.first.proxies', {button: $('quick-run').textContent.trim()}));
   }
-  if (entry.needs === 'pool') {
+  if (needs === 'pool') {
     const plans = await api('/api/schedules', undefined, quick).catch(() => null);      // The page itself says what is wrong.
     if (plans && !plans.pools?.length) return lead('#pool-name', t('alltools.first.pool'));
   }
   const find = () => entry.name ? toolControl(entry.name, entry.selector) : entry.target;
-  if (entry.needs === 'servers' || entry.needs === 'state') {
+  if (needs === 'servers' || needs === 'state') {
     const open = await api('/api/unblock', {action: 'state'}, quick).catch(() => null);
-    if (entry.needs === 'servers' && open && !(open.nodes?.length > 1)) return lead('#ob-text', t('alltools.first.servers'));
+    if (needs === 'servers' && open && !(open.nodes?.length > 1)) return lead('#ob-text', t('alltools.first.servers'));
     // The same button disconnects then.
-    if (entry.needs === 'state' && open?.session?.running) return {find, hint: t('alltools.computer.then')};
+    if (needs === 'state' && open?.session?.running) return {find, hint: t('alltools.computer.then')};
   }
   const target = find(), words = target.textContent.trim();
   const own = !target.closest('[data-tool-for]') && {list: {sources: t('sources.use'), page: t('shell.scan'), button: t('shell.find')},

@@ -192,6 +192,12 @@ class Tools(unittest.TestCase):
             document.querySelector('#shell-sources').append(own); drawTools(); }""")
         self.tile('leaks').click()
         expect(self.page.locator('#own-leaks')).to_be_focused()
+        # It does not need the gateway either, which the old place asked for first.
+        self.page.locator('#tool-return-back').click()
+        self.page.evaluate("document.getElementById('own-leaks').dataset.toolFor = 'devices'")
+        self.tile('devices').click()
+        expect(self.page.locator('#own-leaks')).to_be_focused()
+        expect(self.page.locator('#tool-return-hint')).to_have_text('Press “Look”')
 
     def test_two_more_things_to_try_on_each_simple_page(self):
         from playwright.sync_api import expect
