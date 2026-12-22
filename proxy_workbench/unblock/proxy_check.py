@@ -48,11 +48,12 @@ def _connect(host, port, timeout):
         raise UnblockError('proxy_silent') from None        # Nobody is there, so another greeting is useless.
 
 
-def _tls(sock, name):
-    """TLS to a proxy only to find out how it speaks. The core checks the certificate of a proxy that is used."""
-    context = ssl.create_default_context()
-    context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
-    return context.wrap_socket(sock, server_hostname=name)
+def _context(trusting):
+    from .. import tls
+    context = tls.default_context()
+    if trusting:
+        context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
+    return context
 
 
 def _head(target, login=''):
@@ -65,7 +66,8 @@ def kind_of(row, timeout=5.0, likely=None):
         with _connect(row.host, row.port, timeout) as sock:
             with suppress(OSError, ValueError):     # An HTTP proxy waits for the rest of another greeting or hangs up.
                 sock.settimeout(timeout)
-                with _tls(sock, row.host) if secure else sock as line:
+                # Any certificate will do here: only a greeting without a login is sent.
+                with _context(True).wrap_socket(sock, server_hostname=row.host) if secure else sock as line:
                     line.sendall(greeting)
                     return line.recv(size)
         return b''
@@ -122,11 +124,16 @@ def _http(sock, user, word, again):
         login = f'Proxy-Authorization: Basic {base64.b64encode(f"{user}:{word or ""}".encode()).decode()}\r\n'
     sock.sendall(_head(TARGET, login))
     text = b''
-    with suppress(TimeoutError, ConnectionError):
+    try:
         while len(text) < _MAX and (part := sock.recv(_MAX)):
             text += part
-            if b'\r\n\r\n' in text and text[:12].endswith(b'200'):
-                break
+            if b'\r\n\r\n' in text:
+                if text[:12].endswith(b'200'):
+                    break
+                sock.settimeout(1)                  # Its words come with the refusal, and the line may stay open.
+    except (TimeoutError, ConnectionError):
+        if not text:
+            raise
     if not text:
         raise EOFError
     match = re.match(rb'HTTP/\d(?:\.\d)? (\d{3})', text)
@@ -157,7 +164,10 @@ def greet(node, timeout=8.0):
     def line():
         sock = _connect(node.server, node.port, timeout)
         sock.settimeout(timeout)
-        return _tls(sock, node.server) if o.get('tls') else sock
+        if not o.get('tls'):
+            return sock
+        # Like the core: a proxy with a wrong certificate may be somebody else, and it does not get the login.
+        return _context(o.get('skip-cert-verify')).wrap_socket(sock, server_hostname=node.sni or node.server)
 
     def again(login):
         """Whether it passes a page without HTTPS, although it refuses the way that HTTPS needs."""
@@ -172,6 +182,8 @@ def greet(node, timeout=8.0):
         return 'proxy_silent'
     except (EOFError, ConnectionError):
         return 'proxy_closed'
+    except ssl.SSLCertVerificationError:
+        return 'proxy_certificate'
     except ssl.SSLError:
         return 'proxy_other_kind'
     except OSError:
@@ -198,33 +210,24 @@ def trace(client):
 def examine(node, timeout=8.0):
     """What is wrong with one HTTP or SOCKS5 proxy, or how it works. Blocks up to a few timeouts."""
     import httpx
-    from .. import tls
     try:
         code = greet(node, timeout)
     except UnblockError as exc:
-        return Report(exc.code)
-    if code in ('proxy_other_kind', 'proxy_closed'):
+        return Report(exc.code)                     # Nobody is there.
+    if code in ('proxy_other_kind', 'proxy_closed', 'proxy_silent'):
+        # An HTTP proxy that is taken for SOCKS5 waits for more and says nothing.
         from types import SimpleNamespace
         with suppress(UnblockError):
-            kind = kind_of(SimpleNamespace(host=node.server, port=node.port), min(timeout, 5.0))
+            kind = kind_of(SimpleNamespace(host=node.server, port=node.port), min(timeout, 2.5 if code == 'proxy_silent' else 5.0))
             named = 'https' if node.options.get('tls') else node.kind
             if kind not in (None, named):
                 return Report('socks4_unsupported' if kind == 'socks4' else 'proxy_other_kind', kind=kind)
     if code:
         return Report(code)
-    context = tls.default_context()
-    if node.options.get('tls'):
-        try:
-            with socket.create_connection((node.server, node.port), timeout) as raw, context.wrap_socket(
-                    raw, server_hostname=node.sni or node.server):
-                pass
-        except ssl.SSLError:
-            return Report('proxy_certificate')
-        except OSError:
-            return Report('proxy_closed')
     start = time.monotonic()
     try:
-        with httpx.Client(proxy=address(node), verify=context, trust_env=False, timeout=timeout) as client:
+        way = httpx.Proxy(address(node), ssl_context=_context(node.options.get('skip-cert-verify')) if node.options.get('tls') else None)
+        with httpx.Client(proxy=way, verify=_context(False), trust_env=False, timeout=timeout) as client:
             reply = client.get(TEST_URL)
             if reply.status_code != 204:            # A login page or an advertisement instead of the test page.
                 return Report('tls_intercepted')

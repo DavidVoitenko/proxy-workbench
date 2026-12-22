@@ -175,10 +175,11 @@ def stranger(client, args):
 def proxy_rows(result):
     """One line for each checked proxy: the time and the country, or what to do."""
     for row in result['rows']:
+        name = row['name'] if f':{row["port"]}' in row['name'] else f'{row["name"]}, ' + tr('порт', 'port') + f' {row["port"]}'
         if not row['ok']:
-            yield f'  {row["name"]}: {say(TEXT, row["code"])}'
+            yield f'  {name}: {say(TEXT, row["code"])}'
             continue
-        line = f'  {row["name"]}: ' + tr('работает', 'works') + f', {latency(row["latency_ms"])}'
+        line = f'  {name}: ' + tr('работает', 'works') + f', {latency(row["latency_ms"])}'
         if row['country']:
             line += tr(', сайты видят страну ', ', sites see the country ') + row['country']
         if row['other_country']:
@@ -189,11 +190,11 @@ def proxy_rows(result):
     yield tr(f'Работают: {result["working"]} из {len(result["rows"])}.', f'Working: {result["working"]} of {len(result["rows"])}.')
 
 
-def why(client):
-    """After a failed connection: ask the proxies of the person one by one. Keys of other kinds have no such answer."""
+def why(client, ids=None):
+    """After a failed connection: ask its proxies one by one, or all own ones. Keys of other kinds have no such answer."""
     if not client.json:
         try:
-            print('\n'.join(proxy_rows(client.job('proxies.check'))), file=sys.stderr, flush=True)
+            print('\n'.join(proxy_rows(client.job('proxies.check', ids=ids or None))), file=sys.stderr, flush=True)
         except Failed:
             return
 
@@ -205,6 +206,7 @@ def _proxies(args):
             client.show(result, *proxy_rows(result))
             return 0 if result['working'] else 1
         if args.what == 'copy':
+            args.own = args.own or args.with_logins     # Only own proxies have a login.
             reply = client.act('proxies.addresses', source='own' if args.own else 'found', with_logins=args.with_logins)
             rows, secret = reply['addresses'], reply['with_login']
             if secret and not client.json:
@@ -221,9 +223,12 @@ def _proxies(args):
             return client.show({}, tr('Убрано.', 'Done.'))
         if args.what == 'find':
             stranger(client, args)
-            result = client.job('proxies.find', consent=True, site=args.site, country=args.country, want=args.want)
-            return client.show(result, tr(f'Найдено рабочих: {result["found"]}. Дальше: unblock proxies use',
-                                          f'Working proxies found: {result["found"]}. Next: unblock proxies use'))
+            try:
+                result = client.job('proxies.find', consent=True, site=args.site, country=args.country, want=args.want)
+            except Failed as exc:
+                raise Failed('no_proxies_there') if args.country and exc.code == 'no_free_proxies' else exc
+            return client.show(result, tr(f'Найдено: {result["found"]}. Проверить их и взять рабочие: unblock proxies use',
+                                          f'Found: {result["found"]}. Check them and take the working ones: unblock proxies use'))
         if args.own:
             if not args.agree:
                 agree(args, tr('Взять эти прокси вместе с сохранёнными логинами?', 'Take these proxies with their saved logins?'))
@@ -231,8 +236,10 @@ def _proxies(args):
         else:
             stranger(client, args)
             result = client.job('proxies.use', consent=True)
-        client.show(result, tr(f'Проверено: {result["tested"]}, работает: {result["working"]}. Подключиться: unblock up --found',
-                               f'Checked: {result["tested"]}, working: {result["working"]}. Connect: unblock up --found'))
+        client.show(result, tr(f'Проверено: {result["tested"]}, работает: {result["working"]}.',
+                               f'Checked: {result["tested"]}, working: {result["working"]}.'), *([] if args.own else [tr(
+                                   'Подключиться: unblock up --found. Адреса для других программ: unblock proxies copy',
+                                   'Connect: unblock up --found. Addresses for other programs: unblock proxies copy')]))
         return 0 if result['working'] else 1
 
 

@@ -642,13 +642,15 @@ class Service:
         return self._tor[1]
 
     def rows(self):
+        from .store import exact
         health, result, countries = self.connection.health(), [], {
             **self.private.get('promised', {}), **self.private.get('countries', {})}
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
             last = check and dict(ok=check['ok'], latency_ms=check['delay'], code=check['code'], at=check['at'])
             if row is not None:
-                last = dict(ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time()))
+                last = dict(ok=row['code'] is None, latency_ms=row['delay'], code=exact(row['code'], check and check['code']),
+                            at=int(time.time()))
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
                                country=countries.get(public['id']),

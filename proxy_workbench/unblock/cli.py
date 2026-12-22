@@ -321,9 +321,9 @@ def _turn(state, args):
 
 def _up(args):
     if args.change_every is not None and not (.05 <= args.change_every <= 1440 and not args.node and not args.chain):
-        raise Failed('invalid_request')
+        raise Failed('invalid_minutes')
     options = dict(mode=args.mode, strategy='manual' if args.node else args.strategy, domains=args.site,
-                   direct_domains=args.direct, chain=args.chain.split(',') if args.chain else None,
+                   direct_domains=args.direct, chain=[item.strip() for item in args.chain.split(',')] if args.chain else None,
                    system_proxy=args.system_proxy, kill_switch=args.kill_switch, allow_public=args.allow_public,
                    use_desync=args.desync, must_open=args.must_open, device=args.device,
                    hide_address=args.hide_address, remember=False)
@@ -342,6 +342,11 @@ def _up(args):
             service_commands.stranger(client, args)
             if not any(row['group'] == 'found' for row in nodes):
                 client.job('proxies.use', consent=True)
+        named = [row for row in nodes if row['id'] in (args.node, *(options['chain'] or ()))]
+        if any(row['source'] == 'public' for row in named) and not (
+                args.allow_public or client.act('state')['options']['allow_public'] and args.allow_public is None):
+            service_commands.stranger(client, args)     # Without the consent another server would be taken in silence.
+            options.update(allow_public=True)
         if args.node:
             client.act('select', id=args.node)
         before = frozenset(json.dumps(row) for row in client.act('state')['events'])
@@ -383,7 +388,8 @@ def _up(args):
                 if time.monotonic() >= due:
                     due = None
                     if ident := _turn(state, args):
-                        client.act('select', id=ident)
+                        with suppress(Failed):      # The list has just changed. The next turn takes the new one.
+                            client.act('select', id=ident)
             steps = [(row['way'], row['state'], row['code']) for row in state['auto']['steps']]
             for way, status, code in steps:
                 if (way, status, code) not in climbed and status != 'waiting' and not client.json:
@@ -416,8 +422,8 @@ def _up(args):
                                 'Sites see your real address. For another one: up --auto --hide-address'))
             if session['phase'] == 'connected':
                 address = f'127.0.0.1:{session["port"]}'
-                lines.append(tr(f'Прокси для программ: {address}. Отключиться: Ctrl+C.',
-                                f'Proxy for programs: {address}. Disconnect: Ctrl+C.'))
+                lines.append(tr(f'Прокси для программ на этом компьютере: {address}, HTTP или SOCKS5. Отключиться: Ctrl+C.',
+                                f'Proxy for programs on this computer: {address}, HTTP or SOCKS5. Disconnect: Ctrl+C.'))
             client.show(dict(session=session), *lines)
             computer(session)
 
@@ -432,8 +438,9 @@ def _up(args):
                 events = [row for row in state['events'] if row['code'] == code]
                 if (rows := state['session']['checks']) and not client.json:
                     print('\n'.join(service_commands.checks(rows)), file=sys.stderr, flush=True)
-                if code in ('no_working_node', 'auth') and not args.found:
-                    service_commands.why(client)
+                own = [row['id'] for row in named if row['source'] == 'personal']
+                if code in ('no_working_node', 'auth', 'node_unavailable') and not args.found and (own or not named):
+                    service_commands.why(client, own)
                 raise Failed(code, events[-1].get('reason') if events else None)
         session = client.act('state')['session']
         computer(session)

@@ -12,8 +12,11 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench.unblock import cli, formats, proxy_check, service_proxies
+from proxy_workbench.unblock import cli, controller, formats, proxy_check, service_proxies
+from proxy_workbench.unblock.model import UnblockError
+from proxy_workbench.unblock.store import Store
 from tests import test_unblock_service as base
+from tests.test_unblock_cli import Case as CommandLine
 from tests.test_unblock_proxies import Lab, LiveTests as Live, SITE
 from tests.test_unblock_service import link, until
 
@@ -62,6 +65,29 @@ class SpellingTests(unittest.TestCase):
         row, = read('http://bob:p%40ss@gate.example.com:7000')[2].splitlines()
         self.assertEqual(formats.parse(row).nodes[0].options['password'], 'p@ss')       # An ordinary link stays one.
 
+    def test_a_login_is_never_taken_for_a_country_or_a_comment(self):
+        """"k3DE8s" was read as Germany: the login vanished, and the person was told to paste it."""
+        for user, word in (('bob', 'k3DE8s#x'), ('US12345', 'pw'), ('user1DE', 'ab-US-1'), ('bob', '#pass1'), ('bob', '-pw'),
+                           ('bob', '(x)y'), ('bob', '<x'), ('proxy', 'pw')):
+            for form in ('1.2.3.4 80 {} {}', '1.2.3.4:80 {} {} Germany', '1.2.3.4;80;{};{}', '1.2.3.4\t80\t{}\t{}', '1.2.3.4:80 {}:{}',
+                         '{}:{}@1.2.3.4:80', '{}:{}:1.2.3.4:80', 'http://1.2.3.4:80 {} {}'):
+                rows, skipped, rest = read(form.format(user, word))
+                self.assertEqual(([row[:4] for row in rows], skipped, rest), ([('1.2.3.4', 80, user, word)], [], ''), form)
+        for text in ('Germany Berlin elite', 'South Korea', 'US 120ms elite', '- Germany', '(Texas, USA)', 'Berlin (Germany)',
+                     'Moscow Russia', 'elite'):
+            row, = read(f'1.2.3.4:80 {text}')[0]
+            self.assertIsNone(row[2], text)
+
+    def test_a_line_that_is_no_proxy_is_not_swallowed(self):
+        for text in ('Proxy: gate:closed', 'Server: see:mail'):
+            self.assertEqual(read(text), ([], [], text))
+
+    def test_a_long_key_instead_of_a_login_in_a_link(self):
+        for text in ('http://long-key@1.2.3.4:80', 'http://long-key:@1.2.3.4:80/'):
+            row, = formats.split_plain(text)[0]
+            node = service_proxies.plain_node(row, row.kind)
+            self.assertEqual(node.options['headers'], {'Proxy-Authorization': 'Basic ' + base64.b64encode(b'long-key:').decode()})
+
     def test_a_login_that_looks_like_an_address_has_two_readings(self):
         row, = formats.split_plain('john.doe:8080:abc@h.example.org:99')[0]
         self.assertEqual((row.host, row.port, row.username), ('h.example.org', 99, 'john.doe'))
@@ -100,6 +126,30 @@ class TurnTests(unittest.TestCase):
             self.assertEqual(cli._turn(state, SimpleNamespace(own=own, found=found)), wanted)
 
 
+class StrangerTests(CommandLine):
+    """A chosen server of a stranger: a question, and never another server in silence."""
+
+    def test_a_chosen_stranger_is_asked_about(self):
+        (self.data / 'unblock').mkdir(mode=0o700)
+        self.run_cli('add', stdin=link('One'))
+        node = formats.parse('http://9.9.9.9:80', source='public').nodes[0]
+        Store(self.data).save_group('found', [node])
+        mine = next(row['id'] for row in self.json('list')['nodes'] if row['source'] == 'personal')
+        for choice in (('--node', node.key[:16]), ('--chain', f'{mine}, {node.key[:16]}')):
+            out, err = self.run_cli('up', *choice, code=1)
+            self.assertIn('stranger', out)
+            self.assertIn('confirm_required', err)
+            self.assertFalse(self.sessions)
+
+    def test_wrong_words_get_an_answer_in_words(self):
+        self.run_cli('add', stdin=link('One'))
+        for command, words in ((('up', '--change-every', '0'), 'minutes'), (('up', '--chain', 'a,b'), 'not in the list'),
+                               (('proxies', 'copy', '--with-logins'), 'no proxies of your own')):
+            self.assertIn(words, self.run_cli(*command, code=1)[1])
+        with mock.patch.object(service_proxies, 'search', mock.AsyncMock(side_effect=UnblockError('no_free_proxies'))):
+            self.assertIn('this country', self.run_cli('proxies', 'find', '--agree', '--country', 'DE', code=1)[1])
+
+
 class Sellers(Lab):
     """Proxies as they are sold: with a login, for one address, without HTTPS, expired, too busy, of an old kind."""
 
@@ -134,8 +184,13 @@ class Sellers(Lab):
         given = next((line.partition(': ')[2] for line in head.split('\r\n') if line.lower().startswith('proxy-authorization')), '')
         given = base64.b64decode(given.removeprefix('Basic ')).decode() if given else None
         self.logins.append((name, given))
+        if 'mute' in rule:
+            return await asyncio.sleep(30)
         if 'answer' in rule:
             return self._say(writer, *rule['answer'])
+        if 'open' in rule:                                  # The refusal, and the line stays open for a second try.
+            writer.write(b'HTTP/1.1 407 Proxy Authentication Required\r\nContent-Length: 0\r\n\r\n')
+            return await asyncio.sleep(30)
         if 'login' in rule and given != rule['login']:
             return self._say(writer, '407 Proxy Authentication Required')
         if not head.startswith('CONNECT '):
@@ -271,6 +326,39 @@ class ReasonTests(base.Case, Trusting):
             self.assertNotIn(secret, shown)
         codes = {node['last']['code'] for node in self.ok('state')['nodes']}
         self.assertLessEqual({'proxy_login_wrong', 'proxy_no_https'}, codes)       # The list keeps the exact reason.
+        ident = next(item['id'] for item in found.values() if item['code'] == 'proxy_login_wrong')
+        code = lambda: next(node['last']['code'] for node in self.ok('state')['nodes'] if node['id'] == ident)      # noqa: E731
+        self.service.remember([dict(id=ident, delay=None, code='unknown')])        # A connection says less, and it is later.
+        self.assertEqual(code(), 'proxy_login_wrong')
+        self.service.remember([dict(id=ident, delay=None, code='timeout')])
+        self.assertEqual(code(), 'timeout')
+
+    def examine(self, line, timeout=1):
+        start = time.monotonic()
+        return proxy_check.examine(formats.parse(line).nodes[0], timeout), time.monotonic() - start
+
+    def test_a_login_is_not_shown_to_a_proxy_with_a_wrong_certificate(self):
+        report, _ = self.examine(f'https://bob:pw@{self.lab.sell("tls", "http", secure=True)}')
+        self.assertEqual((report.code, self.lab.logins), ('proxy_certificate', []))
+
+    def test_a_silent_proxy_is_not_said_to_hang_up_and_an_open_line_is_not_waited_for(self):
+        self.assertEqual(self.examine(f'http://{self.lab.sell("mute", "http", mute=True)}', .3)[0].code, 'proxy_silent')
+        report, took = self.examine(f'http://bob:pw@{self.lab.sell("open", "http", open=True)}', 8)
+        self.assertEqual(report.code, 'proxy_login_wrong')
+        self.assertLess(took, 4)
+
+    def test_an_http_proxy_named_socks5_is_not_called_silent(self):
+        report, _ = self.examine(f'socks5://bob:pw@{self.lab.sell("web", "http")}')
+        self.assertEqual((report.code, report.kind), ('proxy_other_kind', 'http'))
+
+    def test_only_own_proxies_are_explained(self):
+        """"Renew it with the seller" makes no sense about a proxy that nobody has bought."""
+        nodes = [formats.parse('http://9.9.9.9:80', source=source).nodes[0] for source in ('public', 'personal')]
+        asked = []
+        with mock.patch.object(proxy_check, 'examine', lambda node: asked.append(node.source) or proxy_check.Report('proxy_silent')):
+            for node in nodes:
+                asyncio.run(service_proxies.explain(self.service, [controller.Result(node, None, 'timeout')]))
+        self.assertEqual(asked, ['personal'])
 
     def test_the_kind_is_found_and_the_country_compared(self):
         old, secure = self.lab.sell('old', 'socks5', old=True), self.lab.sell('tls', 'http', secure=True)
@@ -302,6 +390,8 @@ class ReasonTests(base.Case, Trusting):
         self.assertEqual(self.ok('proxies.addresses', source='own', with_logins=True)['addresses'],
                          ['socks5://8.8.4.4:1080', 'http://bob:very-secret@8.8.4.5:80'])
         self.assertEqual(self.act('proxies.addresses', with_logins=True)['code'], 'invalid_request')
+        self.ok('add', text='http://long-key@8.8.4.6:80')           # It had no link form, and the whole list failed.
+        self.assertIn('http://long-key:@8.8.4.6:80', self.ok('proxies.addresses', source='own', with_logins=True)['addresses'])
 
     def test_the_search_does_not_ask_for_what_the_core_cannot_use(self):
         """Twenty SOCKS4 proxies of the fastest list ended a real search with "nothing found"."""

@@ -150,26 +150,34 @@ def _joined(text, number):
     return replace(best, other=other)
 
 
+def _says(word):
+    """Whether a whole word describes a proxy: a kind, a country or noise. "k3DE8s" is a password and names no country."""
+    return word.lower() in _KINDS or word in _CODES or word.lower() in _NAMES or bool(_NOISE.fullmatch(word))
+
+
+def _comment(word):
+    """Whether a word opens a comment, although a password may begin with the same sign."""
+    return bool(re.fullmatch(r'[#<–—-]+|//|[(\[{<].*[)\]}>]', word)) or word[0] in '#([{<–—-' and _says(word.strip('#()[]{}<>–—-,'))
+
+
 def _described(words, row, kind):
-    """What stands behind an address: a kind, a country, a login, or noise."""
-    country, rest = None, []
-    text = ' '.join(words)
-    comment = re.search(r'(?:^|\s)(?:[#(\[{<–—-]|//)', text)
-    if comment:
-        country, text = _country(text[comment.start():]), text[:comment.start()]
-    for word in text.split():
+    """What stands behind an address: a login in one or two words, then a kind, a country or noise."""
+    words = ' '.join(words).split()
+    while words and words[0].lower() in _KINDS:
+        kind, words = kind or _KINDS[words[0].lower()], words[1:]
+    if words and row.username is None and not _says(words[0]) and not re.match(r'[#(\[{<–—-]|//', words[0]):
+        user, colon, secret = words[0].partition(':')
+        if colon and user and secret:
+            row, words = replace(row, username=user, password=secret), words[1:]
+        elif not colon and len(words) > 1 and ' '.join(words[:2]).lower() not in _NAMES \
+                and not _says(words[1]) and not _comment(words[1]):
+            row, words = replace(row, username=user, password=words[1]), words[2:]
+    for word in words:
+        if re.match(r'[#(\[{<–—-]|//', word):
+            break
         if word.lower() in _KINDS:
             kind = kind or _KINDS[word.lower()]
-        elif not _NOISE.fullmatch(word):
-            rest.append(word)
-    if rest and row.username is None:
-        if len(rest) == 1 and ':' in rest[0].strip(':'):
-            user, _, secret = rest[0].partition(':')
-            row, rest = replace(row, username=user, password=secret), []
-        elif len(rest) >= 2 and not _country(' '.join(rest[:2])):
-            row, rest = replace(row, username=rest[0], password=rest[1]), rest[2:]
-    country = country or _country(' '.join(rest))
-    return replace(row, kind=row.kind or kind, country=row.country or country)
+    return replace(row, kind=row.kind or kind, country=row.country or _country(' '.join(words)))
 
 
 def _is_kind(word):
@@ -221,8 +229,8 @@ def _linked(line, number):
         return _linked(body, number) or _made(links.parse_link(body), number)
     first, *rest = body.split()
     plain = not rest and re.fullmatch(rf'(?:[^\s@/?#]*@)?{_HOST}:\d{{1,5}}/?(?:[?#]\S*)?', first)
-    if plain and kind not in ('https', 'socks4'):
-        return None                                         # An ordinary link, with its name and its options.
+    if plain and kind not in ('https', 'socks4') and not (kind == 'http' and re.match(r'[^\s:@]+:?@', first)):
+        return None                                         # An ordinary link. A login without a password needs `plain_node`.
     first, _, name = first.partition('#') if re.match(rf'(?:[^\s@]*@)?{_HOST}:\d{{1,5}}/?(?:\?[^#]*)?#', first) else (first, '', '')
     if plain and '?' in first:
         return None
@@ -335,7 +343,9 @@ def _letter(lines):
     def done():
         if {'host'} <= given.keys() and ({'port', 'http', 'socks5'} & given.keys() or ':' in given['host']):
             try:
-                rows.extend(map(_known, _record(start + 1, given)))
+                if not (found := _record(start + 1, given)):
+                    return                                  # Not a proxy after all: the lines are reported as they are.
+                rows.extend(map(_known, found))
             except UnblockError as exc:
                 refused.append(Skip(start + 1, exc.code))
             except ValueError:
@@ -343,8 +353,8 @@ def _letter(lines):
             used.update(taken)
     taken = set()
     for index, line in enumerate(lines):
-        if '://' in line or not (found := list(_LABEL.finditer(line))):
-            continue
+        if '://' in line or not (found := list(_LABEL.finditer(line))) or _joined(line.strip(), 1):
+            continue                                        # "proxy:word@1.2.3.4:80" is a login and not a label.
         for match, after in zip(found, [*found[1:], None]):
             key, value = _LABELS[re.sub(r'\s+', ' ', match[1].lower())], line[match.end():after.start() if after else None]
             value = value.strip(' \t,;|"\'')

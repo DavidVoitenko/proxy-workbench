@@ -302,7 +302,7 @@ async def proxies_use(service, job, consent, source, ids, limit):
     if source == 'found':
         return await take(service, job, limit)
     nodes = await blocking(_own_nodes, service, ids)
-    results = await explain(service, await _test(service, nodes, job))
+    results = await explain(service, await _test(service, nodes, job), job.stopped)
     if job.stopped():
         raise UnblockError('cancelled')
     results.sort(key=lambda row: not row.ok)
@@ -447,12 +447,15 @@ async def _examine(service, nodes, progress=lambda: None, stopped=lambda: False)
     return found
 
 
-async def explain(service, results, most=30):
-    """Results of the core with the exact reason for the first plain proxies that failed. Others stay as they are."""
+async def explain(service, results, stopped=lambda: False, most=30):
+    """Results of the core with the exact reason for the first own proxies that failed. Others stay as they are.
+
+    The reasons say what to ask the seller for. Nobody sells a stranger's proxy, so it is simply not used.
+    """
     tools = {tool.node.key for tool in list(service.tools.values()) if tool.node}
-    failed = [row.node for row in results if row.code not in (None, 'not_checked', 'invalid')
+    failed = [row.node for row in results if row.code not in (None, 'not_checked', 'invalid') and row.node.source == 'personal'
               and row.node.kind in ('http', 'socks5') and row.node.key not in tools][:most]
-    found = await _examine(service, failed)
+    found = await _examine(service, failed, stopped=stopped)
     return [replace(row, code=found[row.node.key].code) if row.node.key in found and found[row.node.key].code else row
             for row in results]
 
@@ -475,7 +478,7 @@ async def proxies_check(service, job, ids):
     wanted, rows, mine = service.private.get('promised', {}), [], None
     for node in nodes:
         report, ident = found[node.key], node.key[:16]
-        rows.append(dict(id=ident, name=node.name, ok=report.code is None, code=report.code, latency_ms=report.ms,
+        rows.append(dict(id=ident, name=node.name, port=node.port, ok=report.code is None, code=report.code, latency_ms=report.ms,
                          kind=report.kind, address=report.address, country=report.country, promised=wanted.get(ident),
                          other_country=bool(report.country and wanted.get(ident) and report.country != wanted[ident])))
     if any(row['code'] in ('proxy_address_refused', 'proxy_closed') for row in rows):
@@ -491,7 +494,7 @@ def proxies_addresses(service, source, with_logins):
 
     A proxy with a login is left out unless the person asks for the logins: without them it would not work there.
     """
-    from .links import to_link
+    from .proxy_check import address
     if source not in ('found', 'own') or with_logins and source != 'own':
         raise UnblockError('invalid_request')
     wanted = 'personal' if source == 'own' else 'public'
@@ -500,7 +503,7 @@ def proxies_addresses(service, source, with_logins):
     rows.sort(key=lambda entry: entry.check is None)
     secret = [entry for entry in rows if entry.node.options.get('username')]
     shown = rows if with_logins else [entry for entry in rows if entry not in secret]
-    return dict(addresses=[to_link(entry.node).partition('#')[0].rstrip('/') for entry in shown],
+    return dict(addresses=[address(entry.node).replace('socks5h:', 'socks5:', 1) for entry in shown],
                 with_login=0 if with_logins else len(secret))
 
 
@@ -538,5 +541,16 @@ TEXT = {
     'ipv6_brackets': ('Адрес IPv6 возьмите в скобки: [2001:db8::1]:1080.',
                       'Put the IPv6 address in brackets: [2001:db8::1]:1080.'),
     'no_own_proxies': ('Своих прокси пока нет. Добавить: unblock add', 'There are no proxies of your own yet. Add them: unblock add'),
+    'no_proxies_there': ('Рабочих прокси этой страны сейчас не нашлось. Попробуйте без --country.',
+                         'No working proxies of this country were found now. Try without --country.'),
+    'invalid_minutes': ('Для --change-every укажите минуты от 0.05 до 1440, без --node и --chain.',
+                        'Give --change-every minutes from 0.05 to 1440, without --node and --chain.'),
+    'chain_unknown_node': ('В --chain есть id, которого нет в списке. Посмотрите id: unblock list',
+                           '--chain has an id that is not in the list. See the ids: unblock list'),
+    'chain_too_short': ('Для --chain нужны хотя бы два id через запятую.', '--chain needs at least two ids with a comma between them.'),
+    'chain_repeats': ('Один сервер стоит в --chain дважды.', 'One server is in --chain twice.'),
+    'chain_local_not_first': ('Сервер на этом компьютере может быть только первым.', 'A server on this computer can only be the first.'),
+    'chain_needs_udp': ('Этому ключу нужен UDP, а сервер перед ним его не передаёт. Поставьте ключ первым.',
+                        'This key needs UDP, and the server before it does not carry it. Put the key first.'),
     'other_country': ('Страна не та, что указана', 'The country is not the promised one'),
 }

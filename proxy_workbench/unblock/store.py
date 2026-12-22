@@ -295,6 +295,11 @@ def _rank(entry):
     return 0 if check['ok'] else 2, -check['success'], check['delay'] if check['delay'] is not None else math.inf
 
 
+def exact(code, before):
+    """The core often knows only that a proxy failed. The reason that the proxy itself has named says more."""
+    return before if code == 'unknown' and str(before).startswith('proxy_') else code
+
+
 class Store:
     """All methods may be called from any thread. Every change is one locked read, edit and replace."""
 
@@ -693,6 +698,7 @@ class Store:
                     continue
                 checks = state.nodes[key].checks
                 old = checks.get(network, {})
+                code = exact(code, old.get('code'))
                 checks[network] = dict(history=(old.get('history', '') + ('0' if code else '1'))[-HISTORY:],
                                        delay=old.get('delay') if code else delay, code=code, at=now)
                 while len(checks) > NETWORKS:

@@ -155,7 +155,7 @@ async def test(service, job, ids):
     finally:
         task.cancel()
         await blocking(flush)
-    exact = await service_proxies.explain(service, rows)
+    exact = await service_proxies.explain(service, rows, job.stopped)
     await blocking(service.remember, [row for row, old in zip(exact, rows) if row is not old])
     return dict(ok=sum(row.ok for row in rows), failed=sum(not row.ok for row in rows))
 
