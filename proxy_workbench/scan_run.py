@@ -21,12 +21,8 @@ from .reputation import Denylist
 from .workbench import WorkbenchError
 
 
-#: An address with no credentials still has an access identity, and a named one:
-#: an empty id is indistinguishable from a row that never recorded who measured
-#: it, and admission refuses that.  The web
-#: surface reads the same identity (``gui.App.snapshot_access``); the two have to
-#: name the same thing or the table and the engine disagree about which rows
-#: exist at all.
+#: Credential-free addresses still need a named access identity: admission rejects missing IDs.
+#: Keep this in sync with gui.App.snapshot_access so the table and engine admit the same rows.
 PUBLIC_ACCESS_ID = 'default'
 PUBLIC_ACCESS = core.Access(PUBLIC_ACCESS_ID, 1)
 
@@ -234,11 +230,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             job_store.sync_membership(job_id, (row[0] for row in members))
 
     def selected(proxy):
-        # Protocol and country narrow which candidates are checked; they are not
-        # part of the profile, so a later wider run reuses these results.
-        # The country half goes through the same criterion the admission
-        # contract uses, so `basis=exit` and an exclude set are honoured here
-        # too instead of only at export time.
+        # Protocol and country restrict candidates, not the reusable profile. Use admission's
+        # country criterion here too, including basis=exit and exclusions.
         if frozen_candidates is not None and proxy not in frozen_candidates:
             return False
         if protocol not in (None, 'all') and proxy_protocol(proxy) != protocol:
@@ -263,11 +256,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
 
     from . import pipeline as chain
 
-    # ``--want`` counts endpoints unless the user asks for another unit: N
-    # endpoints, N IPs and N confirmed exit IPs are different numbers, and the
-    # caller names the one it means.  The chain owns the
-    # arithmetic of the three units; what this function does is fill the other
-    # two so the report can show them beside the one that was asked for.
+    # --want defaults to endpoints, not distinct IPs or confirmed exits. The chain
+    # counts the requested unit; fill in the other two for the report.
     find = chain.FindPolicy(n=want, what=count_what)
     unique_ips = set() if _batches is None else _batches.ips
     unique_exits = set() if _batches is None else _batches.exits
@@ -299,12 +289,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             return 1
         return int(fresh_ip) if find.what == 'ip' else int(fresh_exit)
 
-    # A re-check keeps each proxy's history and its last usable payload until a
-    # replacement is actually written.  A cancellation must never erase data.
-    # A verdict that is already trustworthy is not kept: the run will not measure
-    # it, so its payload is only needed for the counters below, and holding every
-    # stored row of a large profile for the whole sweep is what the front half of
-    # a scan must not do.
+    # Keep history and the last usable payload until replacement, even on cancellation.
+    # Trustworthy rows won't be rechecked: count them without retaining their payloads.
     previous = {}
     only = None
     seeded = _batches.summary.get('found', 0) if _batches is not None else 0
@@ -390,11 +376,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if recheck:
             previous[proxy] = core.measurement_context(row)
             continue
-        # A normal continuation may skip a result only while its verdict is still
-        # trustworthy.  In particular, UNREACHABLE and expired rows are pending on
-        # the next scan; treating every row as done made a dead proxy permanent.
-        # "Trustworthy" is the one admission contract, not a local freshness test:
-        # a row with no recorded lifetime is never assumed fresh.
+        # Skip only verdicts the admission contract still trusts. Retry UNREACHABLE and
+        # expired rows; a row without a recorded lifetime is never assumed fresh.
         if (core.observation_state(row) != core.OBSERVATION_MISSING and not row.get('error') and not row.get('error_code')
                 and core.time_state_of(row, now, admission_policy)['state'] == core.TIME_OK):
             done.add(proxy)
