@@ -214,6 +214,15 @@ class Invented(Replay):
         return outcome
 
 
+async def _unasked(*_):
+    return 'unknown'
+
+
+# The examples hold what both programs do step by step. The second look at a network, after only services have opened
+# that an approved list may contain, the question about datagrams and the lists of more countries are not in them: the
+# phone has those in a form of its own, above `allowedOnly` and with tests of its own. The clock of this computer
+# must not choose a list either.
+@mock.patch.multiple(diagnose, ALLOWED_IN={'RU': diagnose.ALLOWED}, COMMON=frozenset(), here=lambda: None, _datagrams=_unasked)
 @mock.patch.object(diagnose, 'BUSY', 0)     # A recorded router needs no time to recover.
 def measured(case, network):
     """What the desktop says about one example."""

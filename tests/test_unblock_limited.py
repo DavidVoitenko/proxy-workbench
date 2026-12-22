@@ -109,6 +109,7 @@ class Case(ladder.Case):
                       mock.patch.object(service_sites, 'visits', visits)):
             patch.start()
             self.addCleanup(patch.stop)
+        self.addCleanup(self.service.close)
         return near, far
 
 
