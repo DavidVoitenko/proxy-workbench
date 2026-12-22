@@ -626,7 +626,7 @@ class Auto:
         _, usable, _ = await blocking(service.proxies.rows)
         if not usable:
             sites = self._settings['must_open'] or list(SITES[:1])
-            await service_proxies.search(service, sites, '', 10, lambda: generation != self._generation, seconds=SEARCH)
+            await service_proxies.search(service, sites, self._settings['country'], 10, lambda: generation != self._generation, seconds=SEARCH)
         await service_proxies.take(service, None, 60, tested=False)
 
     async def _wait(self, way, seconds):
@@ -851,7 +851,8 @@ async def _surely(work):
 
 def _tuned(settings):
     """To hide the address everything has to go through the server, not only the listed sites."""
-    return {**settings, 'mode': 'all'} if settings['hide_address'] and settings['mode'] == 'blocked' else dict(settings)
+    hidden = settings['hide_address'] or bool(settings['country'])      # Another country is another address.
+    return {**settings, 'hide_address': hidden, 'mode': 'all' if hidden and settings['mode'] == 'blocked' else settings['mode']}
 
 
 def _rows():
@@ -859,7 +860,8 @@ def _rows():
 
 
 @job('auto.start', key='auto', allow_public=(bool, None), remember=(bool, True), must_open=(list, None),
-     system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None))
+     system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None),
+     country=(str, None))
 async def auto_start(service, job, remember, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
 
