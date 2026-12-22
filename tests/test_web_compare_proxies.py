@@ -10,7 +10,7 @@ def run_compare(script):
     rows = [dict(ws.measurement(proxy, now=2000), age_seconds=60, generation='snapshot-1',
                  detail_token=f'{i:064x}') for i, proxy in enumerate(proxies, 1)]
     source = (ws.js_slice('const esc = value', 'const animatedNumbersMap')
-              + ws.js_slice('const SETTINGS_FORM_WRITES =', 'function showTab(')
+              + ws.js_slice('const SETTINGS_FORM_WRITES =', '/* Proxy Workbench — Micro-Interaction Kit')
               + ws.js_slice('function measurementChanged()', 'function markValues(')
               + ws.js_slice('const healthReasons =', 'const healthBuckets ='))
     ws.node_ok("""

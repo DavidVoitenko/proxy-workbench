@@ -50,7 +50,7 @@ def make_aapt(badging, tree, expected_apk=None):
         if cmd[2] in ('badging', 'xmltree'): return badging if cmd[2] == 'badging' else tree
         raise AssertionError(f'Unexpected aapt command: {cmd}')
     return check_output
-#: The illustrations of the phone and their width in pixels.
+#: The illustrations of the phone and their width in pixels, or the height of one that is taller than wide.
 ILLUSTRATIONS = {'launcher_sphere': 432, 'aurora': 1080, 'night': 1080, 'art_welcome': 960, 'art_heart': 220,
                  **dict.fromkeys(('art_blocked', 'art_empty', 'art_gift', 'art_open', 'art_server', 'art_share', 'art_trouble'), 640)}
 #: By day the main page has the light of all other pages behind it, so this scene has one form. The icon has one too.
@@ -172,7 +172,8 @@ class InspectAndSignTests(unittest.TestCase):
                 else:
                     self.assertEqual(extended[0], 0x10)     # transparency and nothing else
                     width, height = (1 + int.from_bytes(extended[at:at + 3], 'little') for at in (4, 7))
-                self.assertEqual(width, ILLUSTRATIONS[name])
+                self.assertIn(ILLUSTRATIONS[name], (width, height))
+                self.assertLessEqual(width, ILLUSTRATIONS[name])
                 self.assertLessEqual(height, 2 * width)
 
     def test_inspect_rejects_tampered_apk_entries(self):

@@ -804,6 +804,31 @@ class RelayTests(Case):
         self.assertEqual(self.account.refusal, 'daily_limit')
         self.assertEqual(self.connect()[1][1], 2)
 
+    def test_a_site_that_takes_nothing_does_not_keep_a_connection_that_was_ended(self):
+        """It waited for a reader for ever, and nobody counted its descriptor any more."""
+        ended, listener = [], socket.create_server((LOCAL, 0))
+        self.addCleanup(listener.close)
+
+        def flood():
+            peer, _ = listener.accept()
+            with peer:
+                peer.settimeout(12)
+                try:
+                    while True:
+                        peer.sendall(bytes(100_000))                    # It never reads.
+                except OSError as exc:
+                    ended.append(exc)
+        threading.Thread(target=flood, daemon=True).start()
+        sock, _ = self.connect(port=listener.getsockname()[1])
+        sock.settimeout(1)
+        with suppress(OSError):                                         # Until every buffer on the way is full.
+            while True:
+                sock.sendall(bytes(100_000))
+        self.assertEqual(ended, [])
+        self.relay.drop(self.account)
+        until(lambda: ended)
+        self.assertNotIsInstance(ended[0], TimeoutError)
+
     def test_drop_ends_open_connections_of_one_guest(self):
         other = self.add('g2', Limits())
         sock, _ = self.connect()
@@ -820,23 +845,23 @@ class RelayTests(Case):
         self.assertEqual(kept.recv(20), b'still here')
 
     def test_a_download_longer_than_the_idle_time_goes_on(self):
-        self.patch(friend, '_IDLE', .15)
+        self.patch(friend, '_IDLE', 1.0)
         listener = socket.create_server((LOCAL, 0))
         self.addCleanup(listener.close)
 
         def drip():
             peer, _ = listener.accept()
             with peer, suppress(OSError):
-                for _ in range(12):                                     # The guest sends nothing all this time.
+                for _ in range(30):                                     # The guest sends nothing all this time.
                     peer.sendall(b'x')
                     time.sleep(.05)
                 peer.recv(1)
         threading.Thread(target=drip, daemon=True).start()
         sock, _ = self.connect(port=listener.getsockname()[1])
         received = b''
-        while len(received) < 12 and (block := sock.recv(100)):
+        while len(received) < 30 and (block := sock.recv(100)):
             received += block
-        self.assertEqual(received, b'x' * 12)
+        self.assertEqual(received, b'x' * 30)
         with suppress(ConnectionError):
             self.assertEqual(sock.recv(1), b'')                         # Silence on both sides ends it.
         until(lambda: not self.account.tasks)
