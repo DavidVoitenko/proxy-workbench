@@ -657,6 +657,7 @@ class Service:
 
     def rows(self):
         health, result, countries = self.connection.health(), [], self.private.get('countries', {})
+        place = self.network()
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
             last = check and dict(ok=check['ok'], latency_ms=check['delay'], code=check['code'], at=check['at'])
@@ -665,13 +666,13 @@ class Service:
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
                                country=countries.get(public['id']),
-                               checks=self.sites.about(entry.node)))
+                               checks=self.sites.about(entry.node, place)))
         for tool in list(self.tools.values()):
             if tool.node is not None:
                 row = health.get(tool.node.key[:16])
                 result.append(dict(tool.node.public(), subscription=None, enabled=True, last=row and dict(
                     ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time())),
-                    group=None, country=None, checks=self.sites.about(tool.node)))
+                    group=None, country=None, checks=self.sites.about(tool.node, place)))
         return result
 
     @staticmethod

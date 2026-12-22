@@ -788,6 +788,15 @@ class OwnerTests(Case):
         self.assertEqual(self.act('state')['code'], 'disabled')
 
 
+class LongListTests(Case):
+    def test_the_state_of_a_long_list_asks_for_the_network_only_a_few_times(self):
+        self.ok('add', text='\n'.join(link(f'Key {index}', 1000 + index) for index in range(300)))
+        self.ok('state')
+        with mock.patch.object(self.service, 'network', wraps=self.service.network) as asked:
+            self.assertEqual(len(self.ok('state')['nodes']), 300)
+        self.assertLess(asked.call_count, 10)
+
+
 class DamageTests(Case):
     """Files that a power loss, another program or another version has spoiled."""
 
