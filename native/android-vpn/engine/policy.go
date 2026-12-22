@@ -196,6 +196,7 @@ type openRequest struct {
 	CellularOnly bool
 	Slow         bool // a check in this network a moment ago needed the patient pace
 	Whole        bool // of a check: a server that answers also has to carry more than the first kilobytes
+	Places       bool // of a check: which country sites see behind every server that answers
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -204,8 +205,10 @@ type report struct {
 	Rows   [][2]int `json:"rows"`             // position, milliseconds; 0 did not answer, -1 was refused
 	Denied []int    `json:"denied,omitempty"` // positions whose server answered and refused
 	Cuts   []int    `json:"cuts,omitempty"`   // of a check: positions that answer and then stop after the first kilobytes
-	Slow   bool     `json:"slow,omitempty"`   // of a check: this line needs more time, and the search has to give it
-	Forms  [][2]int `json:"forms,omitempty"`  // of an opened test site: 0 needs no bypass, else 1 to 3
+	// Of a check with Places: two letters for every position whose country sites have seen.
+	Places map[int]string `json:"places,omitempty"`
+	Slow   bool           `json:"slow,omitempty"`  // of a check: this line needs more time, and the search has to give it
+	Forms  [][2]int       `json:"forms,omitempty"` // of an opened test site: 0 needs no bypass, else 1 to 3
 	// Of a session. A started service proves nothing, so Real comes from a request that went
 	// the whole way through the rules, the names and the outbound of this core.
 	Real  int      `json:"real,omitempty"`  // milliseconds, 0 while nothing has answered

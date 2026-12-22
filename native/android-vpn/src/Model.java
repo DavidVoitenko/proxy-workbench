@@ -107,8 +107,47 @@ final class Model extends Moment {
 
     // ---- Countries ----
 
-    /** Own countries first, then by speed, then by name. Empty while nothing is known: see loading(). */
-    static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), country(app)); }
+    /** Own countries first, then the checked ones by speed, then every other one that a list names. Empty while nothing is known: see loading(). */
+    static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), Known.claimed(app, others(app)), country(app)); }
+
+    /** The page of one country at this moment. */
+    static Countries.Place place(MainActivity app, String code) {
+        Now now = now(app);
+        boolean here = code.equals(country(app)), looks = AutoRun.view().running() && AutoRun.present() == null;
+        boolean there = now.state == State.CONNECTED && code.equals(now.country) && !(looks && here), vain = AutoRun.vain(app, code);
+        Countries.Stage stage = looks && here ? code.equals(AutoRun.reading()) ? Countries.Stage.READING
+                : AutoRun.progress().step() == Step.SITES ? Countries.Stage.OPENING : Countries.Stage.TESTING
+            : there ? Countries.Stage.HERE : vain ? Countries.Stage.VAIN : Countries.Stage.REST;
+        long time = System.currentTimeMillis();
+        List<Countries.Country> near = new java.util.ArrayList<>();
+        if (stage == Countries.Stage.VAIN && others(app)) {
+            java.util.Map<String, Integer> working = Known.finds().working(time);
+            for (String other : Finds.near(code, working.keySet(), 3)) near.add(new Countries.Country(other, 1, 0, false, working.get(other), false));
+        }
+        return new Countries.Place(stage, AutoRun.progress().done(), AutoRun.progress().total(), AutoRun.asked(code), TunnelService.health.good() && !there,
+            now.hidden, vain, there ? app.state().picked : null, others(app) ? Known.finds().in(code, time) : java.util.Collections.emptyList(), near);
+    }
+
+    /**
+     * Looks for a server of this country now. `server`: the key of one to try first, or null. `other`: not the present one.
+     * Asks for the consent before anything else when nobody has answered that question yet.
+     */
+    static void hunt(MainActivity app, String code, String server, boolean other) {
+        if (!app.readable()) return;
+        if (!asked(app)) {
+            choose(app, code);
+            app.open(new FirstScreen());
+            return;
+        }
+        boolean own = false;
+        for (Countries.Server row : servers(app)) own |= row.own && code.equals(row.code);
+        app.say("", Ui.IDLE);
+        if (own || others(app)) AutoRun.hunt(app, code, server, other);
+        else app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
+            AutoRun.strangers(app, true);
+            AutoRun.hunt(app, code, server, other);
+        });
+    }
 
     private static List<Countries.Server> servers(MainActivity app) { return Known.servers(app, app.state(), others(app)); }
 

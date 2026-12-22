@@ -52,6 +52,7 @@ final class Look {
     private OutputStream target;            // of a download
     private LongConsumer progress;
     private BiPredicate<Integer, byte[]> taken; // of several lists
+    private boolean every;                  // and all of them are wanted
     private volatile boolean cancelled;
     private Network network;
     private long deadline;
@@ -149,7 +150,7 @@ final class Look {
         private volatile Look running;
         private volatile boolean cancelled;
         private OpenNodes.Node carrier;
-        private boolean only;
+        private boolean only, every;
 
         /** `progress` receives the bytes so far on the main thread, or is null. */
         Download(Context context, OpenNodes keys, long limitMs, LongConsumer progress) {
@@ -166,6 +167,12 @@ final class Look {
         Download through(OpenNodes.Node server, boolean alone) {
             carrier = server;
             only = alone;
+            return this;
+        }
+
+        /** All lists are wanted, so the first one does not end the wait for the others. */
+        Download every() {
+            every = true;
             return this;
         }
 
@@ -224,6 +231,7 @@ final class Look {
             else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
             look.request.put("Nodes", nodes);
             look.taken = taken;
+            look.every = every;
             running = look;
             if (cancelled) throw new IOException();
             try { look.ask(limitMs); }
@@ -308,7 +316,7 @@ final class Look {
                     if (list.put(body).hasRemaining()) continue;
                     if (cancelled || !taken.test(at, list.array())) return new LinkedHashMap<>();
                     list = null;
-                    deadline = Math.min(deadline, SystemClock.elapsedRealtime() + REST_MS);
+                    if (!every) deadline = Math.min(deadline, SystemClock.elapsedRealtime() + REST_MS);
                 } else if (target != null) {
                     target.write(body);
                     long total = received += size;

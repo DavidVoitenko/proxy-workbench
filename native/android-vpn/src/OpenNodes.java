@@ -743,6 +743,11 @@ final class OpenNodes {
 
     /** `whole`: a server that answers in a check also has to carry more than the first kilobytes. That costs some traffic. */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow) {
+        return request(check, resolvers, prefer, country, silentDns, whole, slow, false);
+    }
+
+    /** `places`: a server that answers in a check also shows which country sites see behind it. */
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow, boolean places) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
         if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
@@ -761,6 +766,7 @@ final class OpenNodes {
         request.put("Country", country);
         request.put("CellularOnly", false);
         if (whole) request.put("Whole", true);
+        if (places) request.put("Places", true);
         if (slow) request.put("Slow", true); // a check in this network a moment ago needed more time for every answer
         byte[] body = Json.text(request).getBytes(StandardCharsets.US_ASCII);
         return ByteBuffer.allocate(4 + body.length).putInt(body.length).put(body).array();
@@ -780,6 +786,7 @@ final class OpenNodes {
         final Set<Integer> denied = new HashSet<>();         // the server answered and refused
         final Set<Integer> cuts = new HashSet<>();           // of a check: it answers and stops after the first kilobytes
         final boolean slow;                                  // of a check: this line needs more time
+        final Map<Integer, String> places = new HashMap<>(); // of a check: the country that sites see behind a server
 
         Report(String text) {
             Map<String, Object> document = Json.read(text);
@@ -795,6 +802,8 @@ final class OpenNodes {
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
             for (Object position : Json.list(document, "cuts")) cuts.add(((Long) position).intValue());
             slow = Json.flag(document, "slow");
+            if (document.get("places") != null) for (Map.Entry<String, Object> row : Json.object(document.get("places")).entrySet())
+                if (Flag.country(String.valueOf(row.getValue()))) places.put(Integer.valueOf(row.getKey()), (String) row.getValue());
         }
 
         private static Exit exit(Map<String, Object> seen) {
@@ -812,6 +821,9 @@ final class OpenNodes {
             }
             return result;
         }
+
+        /** It has answered, and sites have seen this country behind it. What its title says counts for nothing here. */
+        boolean stands(int at, String country) { return delays.getOrDefault(at, 0) > 0 && country.equals(places.get(at)); }
 
         int alive() { return (int) delays.values().stream().filter(delay -> delay > 0).count(); }
 

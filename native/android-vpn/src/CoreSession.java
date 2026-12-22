@@ -39,7 +39,7 @@ final class CoreSession implements Runnable {
     private final Context context;
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
-    private boolean silentDns, whole;
+    private boolean silentDns, whole, places;
     private static final long SLOW_MS = 10 * 60_000L;
     private static volatile Network slow; // where a check has needed more time for every answer
     private static volatile long slowAt;
@@ -98,6 +98,12 @@ final class CoreSession implements Runnable {
         return this;
     }
 
+    /** A check that also asks through every server that answers which country sites see there. */
+    CoreSession places() {
+        places = true;
+        return this;
+    }
+
     void cancel() {
         cancelled = true;
         core.kill();
@@ -145,7 +151,7 @@ final class CoreSession implements Runnable {
     private boolean patient() { return network.equals(slow) && SystemClock.elapsedRealtime() - slowAt < SLOW_MS; }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient());
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), places);
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);

@@ -259,7 +259,8 @@ final class AutoWay {
                 continue;
             }
             marks.put(current, Mark.TRYING);
-            limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000 : 40_000;
+            // One country has few servers that live, so more of them have to be asked, and the page shows how far that is.
+            limit = current == Way.PUBLIC && !quiet && phone.country() ? 100_000 : quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000 : 40_000;
             end = phone.now() + limit;
             slow = false;
             if (current == Way.PUBLIC) {

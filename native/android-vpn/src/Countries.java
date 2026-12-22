@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Countries of the servers that this phone knows. No Android here, Model feeds it. */
+/** Countries of all servers in the lists, those with a checked server first. No Android here, Model feeds it. */
 final class Countries {
     enum Speed {
         FAST, NORMAL, SLOW, UNKNOWN;
@@ -25,12 +25,14 @@ final class Countries {
     static final class Country {
         final String code;      // two capital letters
         final String flag;      // the flag as text
-        final int servers;      // how many are known, at least one
+        final int servers;      // of the person, or seen in this country by a check. 0: nobody has checked one there
+        final int claimed;      // how many servers of the lists say they stand there
         final boolean own;      // some of them belong to the person
         final int ms;           // of the fastest one, 0 while nobody has measured
         final boolean chosen;   // the person wants only this country
 
-        Country(String code, int servers, boolean own, int ms, boolean chosen) {
+        Country(String code, int servers, int claimed, boolean own, int ms, boolean chosen) {
+            this.claimed = claimed;
             this.code = code;
             this.flag = Flag.draw(code);
             this.servers = servers;
@@ -40,6 +42,8 @@ final class Countries {
         }
 
         Speed speed() { return Speed.of(ms); }
+
+        boolean checked() { return servers > 0; }
 
         /** In the language of the app. */
         String name() { return Countries.name(code); }
@@ -57,6 +61,41 @@ final class Countries {
         }
     }
 
+    /** What the page of one country shows. */
+    enum Stage {
+        REST,       // nothing was looked for here, or the person has stopped it
+        READING,    // the lists are on their way
+        TESTING,    // servers are being asked, `done` of `total`
+        OPENING,    // one has shown this country, and a page is being opened through it
+        HERE,       // sites see this country
+        VAIN        // nobody has answered here
+    }
+
+    static final class Place {
+        final Stage stage;
+        final int done, total;
+        final int asked;                    // in the last searches here, all in vain
+        final boolean keeps;                // another connection works meanwhile
+        final boolean hidden;               // sites see the server and not this phone
+        final boolean vain;                 // HERE, and no other server was found
+        final String using;                 // the key of the server in use, or null
+        final List<Finds.Found> servers;    // that have shown this country, in the order to try them
+        final List<Country> near;           // checked countries near by, for VAIN
+
+        Place(Stage stage, int done, int total, int asked, boolean keeps, boolean hidden, boolean vain, String using, List<Finds.Found> servers, List<Country> near) {
+            this.stage = stage;
+            this.done = done;
+            this.total = total;
+            this.asked = asked;
+            this.keeps = keeps;
+            this.hidden = hidden;
+            this.vain = vain;
+            this.using = using;
+            this.servers = servers;
+            this.near = near;
+        }
+    }
+
     private Countries() { }
 
     private static Locale words() { return Locale.forLanguageTag(Lang.t("language_code")); }
@@ -66,19 +105,66 @@ final class Countries {
         return name.isEmpty() ? code : name;
     }
 
-    /** Countries with a server of the person first, then the fast ones, then by name. `chosen` can be null. */
-    static List<Country> list(List<Server> servers, String chosen) {
+    static List<Country> list(List<Server> servers, String chosen) { return list(servers, Collections.emptyMap(), chosen); }
+
+    /**
+     * Countries with a server of the person first, then the checked ones by speed, then all others by name. `claimed`: how
+     * many servers of the lists name the country. `chosen` can be null.
+     */
+    static List<Country> list(List<Server> servers, Map<String, Integer> claimed, String chosen) {
         Map<String, Country> rows = new TreeMap<>();
+        for (Map.Entry<String, Integer> row : claimed.entrySet())
+            if (row.getValue() > 0) rows.put(row.getKey(), new Country(row.getKey(), 0, row.getValue(), false, 0, row.getKey().equals(chosen)));
         for (Server server : servers) if (server.code != null) {
             Country old = rows.get(server.code);
             int ms = old == null || old.ms == 0 ? server.ms : server.ms == 0 ? old.ms : Math.min(old.ms, server.ms);
-            rows.put(server.code, new Country(server.code, old == null ? 1 : old.servers + 1, server.own || old != null && old.own, ms,
+            rows.put(server.code, new Country(server.code, old == null ? 1 : old.servers + 1, claimed.getOrDefault(server.code, 0), server.own || old != null && old.own, ms,
                 server.code.equals(chosen)));
         }
         List<Country> list = new ArrayList<>(rows.values());
         Collator names = Collator.getInstance(words());
-        list.sort(Comparator.comparing((Country row) -> !row.own).thenComparing(Country::speed).thenComparing(Country::name, names));
+        Map<String, java.text.CollationKey> order = new TreeMap<>();
+        for (Country row : list) order.put(row.code, names.getCollationKey(row.name()));
+        list.sort(Comparator.comparing((Country row) -> !row.own).thenComparing(row -> !row.checked()).thenComparing(Country::speed)
+            .thenComparing(row -> order.get(row.code)));
         return Collections.unmodifiableList(list);
+    }
+
+    // ---- The search field ----
+
+    private static final java.util.regex.Pattern MARKS = java.util.regex.Pattern.compile("\\p{M}+"), REST = java.util.regex.Pattern.compile("[^\\p{L}\\p{N}]+");
+    private static final Map<String, String[]> SPELLED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String simple(String text) {
+        String bare = MARKS.matcher(java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)).replaceAll("");
+        return REST.matcher(bare.toLowerCase(Locale.ROOT)).replaceAll(" ").trim();
+    }
+
+    /** The name in the language of the app and the English one, as simple() writes them. */
+    private static String[] spelled(String code) {
+        return SPELLED.computeIfAbsent(Lang.t("language_code") + code, key ->
+            new String[]{simple(name(code)), simple(new Locale("", code).getDisplayCountry(Locale.ENGLISH))});
+    }
+
+    /** By the name in the language of the app, by the English one, by the code, and by a city or a short name such as "UK". */
+    static boolean matches(String code, String query) {
+        String wanted = simple(query);
+        if (wanted.isEmpty()) return true;
+        if (code.toLowerCase(Locale.ROOT).startsWith(wanted)) return true;
+        for (String name : spelled(code))
+            if ((" " + name).contains(wanted.length() < 3 ? " " + wanted : wanted)) return true;
+        return wanted.length() > 1 && code.equals(Flag.code(wanted));
+    }
+
+    /** A country that exists and has no server in any list, so the page can say that, or null. */
+    static String known(String query) {
+        String wanted = simple(query), found = null;
+        if (wanted.length() < 3) return null;
+        for (String code : Locale.getISOCountries()) if (spelled(code)[0].startsWith(wanted) || spelled(code)[1].startsWith(wanted)) {
+            if (found != null) return null;
+            found = code;
+        }
+        return found;
     }
 
     /** Servers that say nothing about their country. */

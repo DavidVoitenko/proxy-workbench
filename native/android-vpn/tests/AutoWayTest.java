@@ -471,6 +471,23 @@ public final class AutoWayTest {
         p.failed("allowed_only");
     }
 
+    /** A search in one country asks more servers, so it gets more time. The fastest server of all does not. */
+    private static void longer() {
+        for (boolean country : new boolean[]{true, false}) {
+            Phone p = new Phone(false, true, false, null, it -> it.country = country);
+            p.trying(PUBLIC);
+            p.now += 60_000;
+            p.run.tick();
+            expect(p.run.running() == country || !country && p.run.current() != PUBLIC);
+            if (!country) continue;
+            p.run.collected(150);
+            p.trying(PUBLIC);
+            p.now += 45_000;
+            p.run.tick();
+            p.failed("country_silent");
+        }
+    }
+
     /** To another country while a connection works. */
     private static void moves() {
         for (String end : new String[]{"silent", "cancelled", "gone", "consent", "works"}) {
@@ -869,6 +886,7 @@ public final class AutoWayTest {
         recovers();
         hidden();
         country();
+        longer();
         moves();
         share();
         ownKeysFirst();
