@@ -161,18 +161,20 @@ def _seal(folder):
                 subprocess.run([tool, '--force', '--sign', '-', str(path)], **quiet)
 
 
-def builtin(data):
-    """The public bridges of Tor Browser that came with the bundle: [(transport, bridges)], those that differ most from
-    an ordinary Tor first. For a network in which nobody can be asked for better ones."""
-    path, found = installed(data), {}
-    if path is not None:
-        with suppress(OSError, ValueError, KeyError, TypeError, AttributeError):
-            rows = json.loads((path.parent / 'pluggable_transports' / 'pt_config.json').read_text('utf-8'))['bridges']
-            for lines in rows.values():
-                for line in lines:
-                    with suppress(UnblockError):
-                        bridge = parse_many(line)[0]
-                        found.setdefault(bridge.transport, []).append(bridge)
+def builtin(data, other=None):
+    """The public bridges of Tor Browser that came with the bundle, or with the `other` tor in use: [(transport,
+    bridges)], the quick kinds first. For a network in which nobody can be asked for better ones."""
+    found = {}
+    for path in filter(None, (installed(data), other and Path(other))):
+        for folder in ('pluggable_transports', 'PluggableTransports'):
+            with suppress(OSError, ValueError, KeyError, TypeError, AttributeError):
+                for lines in json.loads((path.parent / folder / 'pt_config.json').read_text('utf-8'))['bridges'].values():
+                    for line in lines:
+                        with suppress(UnblockError):
+                            bridge = parse_many(line)[0]
+                            found.setdefault(bridge.transport, []).append(bridge)
+        if found:
+            break
     return [(name, found[name]) for name in ('obfs4', 'webtunnel', 'snowflake', 'meek_lite') if name in found]
 
 

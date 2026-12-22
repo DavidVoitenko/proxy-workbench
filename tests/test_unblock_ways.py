@@ -522,7 +522,7 @@ class TorStep(Case):
                       mock.patch.object(service_ways, '_capable', lambda service: case.capable),
                       mock.patch.object(service_ways, 'ask_bridges', ask),
                       mock.patch.object(service_ways, 'installation', lambda *args, **options: case.found),
-                      mock.patch.object(tor_bundle, 'builtin', lambda data: tor_way.grouped(map(parse, (*OBFS4, *SNOWFLAKE)))),
+                      mock.patch.object(tor_bundle, 'builtin', lambda data, other=None: tor_way.grouped(map(parse, (*OBFS4, *SNOWFLAKE)))),
                       mock.patch.object(tor_way, 'answering', lambda bridges: bridges),
                       mock.patch.object(tor, 'find', return_value=[]), mock.patch.object(tor, 'Tor', make),
                       mock.patch.dict(tor_way.STALL, dict.fromkeys(tor_way.STALL, .3))):
@@ -549,6 +549,19 @@ class TorStep(Case):
         self.assertEqual(self.downloads[0]['public'][0], 'failed')
         self.assertEqual(self.view()['current']['tool'], 'tor')
         self.assertIn('tor_ready', [event['code'] for event in self.ok('state')['events']])
+
+    def test_a_slow_way_is_remembered_and_the_quick_ones_keep_their_turn(self):
+        self.opens.add('Tor')
+        self.start(allow_public=True, use_tor=True)
+        for opens, way in (({'Tor'}, 'tor'), ({'Tor', 'Public'}, 'public')):
+            self.ok('stop')
+            self.phase('stopped')
+            self.service.sites.clear()
+            self.opens.clear()
+            self.opens |= opens
+            self.assertEqual(self.start(allow_public=True, use_tor=True)['result'], dict(way=way))
+            self.assertEqual([row['way'] for row in self.ok('state')['auto']['steps'] if row['state'] in ('failed', 'chosen')],
+                             ['public', 'tor'] if way == 'tor' else ['public'], 'nothing long comes before what has worked')
 
     def test_a_working_server_needs_no_download(self):
         self.opens.add('Public')
@@ -638,7 +651,7 @@ class Rounds(Case):
 
     def rounds(self, advice=None, mine=None, transports=('obfs4', 'webtunnel', 'snowflake'), builtin=(*OBFS4, *SNOWFLAKE)):
         self.service.private.set(tor_advice=advice, bridges=mine)
-        with mock.patch.object(tor_bundle, 'builtin', lambda data: tor_way.grouped(map(parse, builtin))):
+        with mock.patch.object(tor_bundle, 'builtin', lambda data, other=None: tor_way.grouped(map(parse, builtin))):
             return [(name, len(rows)) for name, rows in service_ways.tor_rounds(self.service, SimpleNamespace(transports=transports))]
 
     def test_a_plain_tor_only_where_it_is_known_to_work_or_nothing_else_can(self):

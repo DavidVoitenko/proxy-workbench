@@ -3,7 +3,8 @@
 The ladder goes from what a person owns to the servers of strangers. A step counts only when every needed site
 opens through it, tested before anything is switched on; while one step is tested the next one gets ready.
 Strangers' servers take one literal consent. Whoever has given it expects a server, so for him the way without one
-comes after them. What worked is remembered per network, as a salted hash.
+comes after them. WARP and Tor come after the quick ways, each with a yes of its own, see `service_ways`. What worked
+is remembered per network, as a salted hash, and so are the kinds of servers that pass there, see `passing`.
 
 A network that lets only approved sites through can hardly download anything. The reserve is for that day: live
 public servers, collected while the network is still open. Whether one gets through is only known in that network.
@@ -375,7 +376,9 @@ class Auto(Steps, FarWays):
         fresh = not own or self._promising(own)
         if remembered in left and not (own and fresh):
             left.remove(remembered)             # It worked here last time, and nothing of the person's own is new.
-            left.insert(0, remembered)
+            # Tor is slow: where it was the only way, the quick ones still get their short turn before it.
+            quick = [left.index(way) + 1 for way in ('own', 'public') if way in left] if remembered == 'tor' else ()
+            left.insert(max(quick, default=0), remembered)
         if first in left:
             left.remove(first)
             left.insert(0, first)

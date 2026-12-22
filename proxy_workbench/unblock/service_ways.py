@@ -22,6 +22,8 @@ from .service_tools import through
 
 #: Seconds for the download of Tor at its turn, and for the bridges after it. Meanwhile the page counts the bytes.
 DOWNLOAD, ADVICE = 240.0, 45.0
+#: Seconds for the bridges when Tor itself is here already. After that the common ones have to do.
+NAMED = 15.0
 #: An answer of the Tor Project about bridges is asked for again after this. An older one still helps where nobody answers.
 FRESH, OLD = 3 * 86400, 60 * 86400
 #: Addresses of WARP in one round, handshakes in a second and the wait for each of them.
@@ -196,7 +198,7 @@ def tor_rounds(service, found):
     for lines in advice.get('offers', ()):
         with suppress(UnblockError, TypeError):
             asked += tor_way.grouped(tor_bridges.parse_many('\n'.join(lines)))
-    rounds = [row for row in tor_way.merged(mine, asked, tor_bundle.builtin(service.data))
+    rounds = [row for row in tor_way.merged(mine, asked, tor_bundle.builtin(service.data, getattr(found, 'path', None)))
               if row[0] == tor_bridges.VANILLA or row[0] in found.transports]
     rounds = tor_way.first(rounds, service.passing.known('tor'))
     plain = (tor_bridges.VANILLA, ())
@@ -372,11 +374,12 @@ class FarWays:
                 await _surely(self._end_tor(began))
 
     async def _tor_ready(self):
-        """Wait for the download, when nothing else can stand in for it."""
+        """Wait for the download, and a moment for the bridges when nobody has named any before."""
         self._prepare(['tor'])
-        if 'tor' in self._ready:
+        here = self._service.tor_available()
+        if 'tor' in self._ready and not (here and self._service.private.get('tor_advice')):
             try:
-                await self._wait('tor', DOWNLOAD)
+                await self._wait('tor', NAMED if here else DOWNLOAD)
             except UnblockError:
                 if not self._service.tor_available():
                     raise
