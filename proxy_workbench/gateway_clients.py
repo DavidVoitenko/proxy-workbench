@@ -307,7 +307,7 @@ class GatewayClientMixin:
     async def _http_policy_refusal(self, writer, authority, fields, host, port, path, absolute):
         policy = getattr(self.pool, 'route_policy', None)
         default_port = 443 if path is None else 80
-        if not self._traffic.private or policy is not None:
+        if self._public_pool or policy is not None:
             try:
                 target, header = route_policy.http_endpoints(authority, fields, host, port, default_port)
             except ValueError:
@@ -319,7 +319,7 @@ class GatewayClientMixin:
                 target = header = None
             # As in preview and SOCKS5, the built-in restriction takes priority.
             # In particular a numeric target must not hide a protected Host.
-            if (not self._traffic.private and target is not None
+            if (self._public_pool and target is not None
                     and (route_policy.requires_personal_exit(target[0])
                          or header is not None and route_policy.requires_personal_exit(header[0]))):
                 self._personal_only_refusals += 1
@@ -623,7 +623,7 @@ class GatewayClientMixin:
         if version != 5 or command != 1 or host is None:
             writer.write(b'\x05\x07\x00\x01' + bytes(6))
             return await writer.drain()
-        if not self._traffic.private and route_policy.requires_personal_exit(host):
+        if self._public_pool and route_policy.requires_personal_exit(host):
             self._personal_only_refusals += 1
             writer.write(b'\x05\x02\x00\x01' + bytes(6))
             return await writer.drain()
