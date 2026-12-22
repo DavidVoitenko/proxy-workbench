@@ -334,6 +334,37 @@ func TestSessionNoticesSilence(t *testing.T) {
 	}
 }
 
+// Every request wakes the radio of the phone. Pages that arrive prove the same for free, and a phone at rest asks nothing.
+func TestSessionInUseMakesNoRequests(t *testing.T) {
+	var tests, pages atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/page" {
+			pages.Add(1)
+			w.Write(make([]byte, 3000))
+			return
+		}
+		tests.Add(1)
+		w.WriteHeader(204)
+	}))
+	t.Cleanup(server.Close)
+	swap(t, &testURL, server.URL+"/generate_204")
+	swap(t, &checkup, 300*time.Millisecond)
+	list, _ := lines(t, 1)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Everything: true})
+	s.until("the result", func(event any) bool { return event == byte('+') })
+	s.until("the sample", working(0))
+	before := tests.Load()
+	for until := time.Now().Add(2 * time.Second); time.Now().Before(until); time.Sleep(50 * time.Millisecond) {
+		if trip(throughCore(""), server.URL+"/page", nodeTimeout, false) == 0 {
+			t.Fatal("the session does not work")
+		}
+	}
+	time.Sleep(time.Second)
+	if tests.Load() != before || pages.Load() < 5 {
+		t.Fatal("requests beside the traffic: ", tests.Load()-before, pages.Load())
+	}
+}
+
 // With one key there is no other node to move to, and a refused connection leaves no bytes
 // to count. The word "connected" must not stay until the next regular request.
 func TestSessionNoticesRefusal(t *testing.T) {

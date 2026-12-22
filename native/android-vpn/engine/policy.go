@@ -31,9 +31,10 @@ import (
 const (
 	maxRequest = 4 << 20
 	maxNodes   = 512
-	parallel   = 16 // simultaneous node tests
-	keep       = 6  // tested nodes left in the automatic group
-	grace      = 2500 * time.Millisecond
+	parallel   = 16                      // node tests that start together
+	keep       = 6                       // nodes left in the automatic group
+	grace      = 2500 * time.Millisecond // for other nodes after the first answer, at most
+	patience   = 1500 * time.Millisecond // a test silent for so long no longer holds up the next one
 
 	autoGroup  = "Auto" // the url-test group over the kept nodes
 	openDirect = "Open" // the direct outbound that hides or reroutes the server name

@@ -98,6 +98,34 @@ func TestSurvey(t *testing.T) {
 	}
 }
 
+// Public lists are mostly dead. The few living nodes at their end must not wait for the limit of the others.
+func TestDeadNodesDoNotHoldUpTheRest(t *testing.T) {
+	running, most := new(atomic.Int32), new(atomic.Int32)
+	proxies := map[int]C.Proxy{}
+	for at := range 60 {
+		proxies[at] = slow{delay: 60_000, running: running, most: most}
+	}
+	for at := 25; at < 28; at++ {
+		proxies[at] = slow{delay: 40 + at, running: running, most: most}
+	}
+	url := func(int) string { return "" }
+	started := time.Now()
+	rows := survey(context.Background(), nodeTimeout, proxies, url, keep, func([]tested) {})
+	if took := time.Since(started); took > patience+time.Second || len(rows) != 3 || most.Load() > 2*parallel {
+		t.Fatal(took, rows, most.Load())
+	}
+	// The node that sites already know is slower than the others and still gets its time to answer.
+	for at := range 10 {
+		proxies[at] = slow{delay: 5 + at, running: running, most: most}
+	}
+	proxies[3] = slow{delay: 700, running: running, most: most}
+	started = time.Now()
+	rows = survey(context.Background(), nodeTimeout, proxies, url, 20, func([]tested) {}, 3)
+	if !slices.ContainsFunc(rows, func(row tested) bool { return row.at == 3 && row.delay > 0 }) || time.Since(started) > 1500*time.Millisecond {
+		t.Fatal(time.Since(started), rows)
+	}
+}
+
 type broken struct{ C.Proxy }
 
 func (broken) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
@@ -551,8 +579,21 @@ func TestOpenCheckProcess(t *testing.T) {
 		fmt.Sprint(last.Forms) != "[[0 0]]" {
 		t.Fatal("sites were not checked", f)
 	}
+	// The only node is not asked before the core runs: that request would double the time of every start.
+	// This one never opens a tunnel, so its server must stay without a visitor.
+	for _, r := range []openRequest{{Nodes: list[:1], Pick: -1}, {Nodes: list[:3], Pick: 0}, {Nodes: list[:1], Pick: -1, Spare: []int{0}}} {
+		road := newLine(t, fmt.Sprint("127.0.0.1:", list[0]["port"]))
+		raw, _ := json.Marshal(list[0])
+		only := parsed(t, string(raw))
+		only["port"] = float64(road.port())
+		r.Nodes = append([]map[string]any{only}, r.Nodes[1:]...)
+		f, _ = ask(r, true)
+		if last = f.reports[len(f.reports)-1]; road.count.Load() != 0 || last.Now != 0 || len(last.Rows) != 0 || last.Real != 0 {
+			t.Fatal("asked before the start", road.count.Load(), last)
+		}
+	}
 	// When everything must use the nodes, dead ones keep the traffic closed and the reason is known.
-	f, _ = ask(openRequest{Nodes: list[working : working+1], Pick: -1, Everything: true}, true)
+	f, _ = ask(openRequest{Nodes: []map[string]any{list[working], list[working]}, Pick: -1, Everything: true}, true)
 	if f.result != '!' || f.reports[len(f.reports)-1].Why != "offline" {
 		t.Fatal("dead nodes opened the tunnel", f)
 	}

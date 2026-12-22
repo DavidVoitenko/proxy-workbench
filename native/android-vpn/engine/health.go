@@ -28,8 +28,8 @@ import (
 // Variables only for the loopback tests.
 var (
 	glance    = 5 * time.Second  // a look at the counters, without any traffic
-	checkup   = 5 * time.Minute  // a request while the session is used
-	idle      = 30 * time.Minute // and while nobody uses it
+	checkup   = 5 * time.Minute  // a request after bytes that nobody has answered
+	idle      = 30 * time.Minute // and while nobody uses the session. Traffic that comes back needs no request
 	retry     = 30 * time.Second // the first new attempt when nothing works
 	testRoots *x509.CertPool
 	// Names of loopback servers instead of the encrypted resolvers.
@@ -162,8 +162,9 @@ type pilot struct {
 	cut     map[int]bool // nodes whose connections stop halfway
 	now     report
 	checked time.Time
-	used    bool // traffic since the last check
-	quiet   int  // glances in a row that saw only outgoing bytes
+	heard   time.Time // the last bytes that came back to an app, the best proof of all
+	used    bool      // bytes left since then
+	quiet   int       // glances in a row that saw only outgoing bytes
 	traffic map[string][2]int64
 	running bool                  // the app has been told that the session works
 	test    func(sample bool) int // one request through the node in use
@@ -234,6 +235,11 @@ func (p *pilot) check() bool {
 			return true
 		}
 		p.search() // until then nothing is connected
+		if len(p.members) == 1 && time.Since(p.checked) > nodeTimeout*9/10 {
+			// The only node was silent for the whole limit, so the same question again would only take as long.
+			p.rows, p.chosen = []tested{{at: p.chosen}}, -1
+			return false
+		}
 	}
 	p.rows = survey(context.Background(), nodeTimeout, p.members, func(int) string { return testURL }, 0, func([]tested) {})
 	for _, at := range p.ranked() {
@@ -256,6 +262,9 @@ func (p *pilot) search() {
 }
 
 func (p *pilot) report(real int) {
+	if at := slices.IndexFunc(p.rows, func(row tested) bool { return row.at == p.chosen && row.delay == untested }); at >= 0 {
+		p.rows[at].delay = real
+	}
 	p.now = p.view(p.chosen, p.rows)
 	p.now.Real, p.now.Cut = real, p.cut[p.chosen]
 }
@@ -300,10 +309,10 @@ func (p *pilot) stalled() bool {
 		return true
 	})
 	p.traffic = seen
-	p.used = p.used || up+down > 0
 	if down > 0 {
-		p.quiet = 0
+		p.quiet, p.used, p.heard = 0, false, time.Now()
 	} else if up > 0 {
+		p.used = true
 		p.quiet++
 	}
 	// Some nodes report an unreachable site in the same way, so a new look at them has to wait.
@@ -398,7 +407,8 @@ func (p *pilot) fly(names *ordered) {
 		}
 		moved := position(p.group.now()) != p.chosen
 		quiet := p.stalled()
-		due := time.Since(p.checked) > idle || p.used && time.Since(p.checked) > checkup
+		silence := min(time.Since(p.checked), time.Since(p.heard))
+		due := silence > idle || p.used && silence > checkup
 		if !asked && !moved && !quiet && !due {
 			continue
 		}

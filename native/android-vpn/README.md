@@ -71,7 +71,10 @@ provider for the link format. The app keeps up to 512 nodes. Refreshing a
 subscription replaces its nodes and keeps those added by hand.
 
 * The automatic choice tests the nodes in parallel when connecting and keeps the six
-  fastest. The node that worked last stays in use, so sites do not see a new
+  fastest. The wait for the others ends soon after the first answer, and nodes that had no
+  time to answer fill the free places. A silent node does not hold up the next test. A single
+  or a chosen node is not tested before the start: the page that proves the connection tests
+  it. The node that worked last stays in use, so sites do not see a new
   address after every change of the network. The app moves to another node when
   the current one refuses connections, when bytes leave and nothing comes back
   for ten seconds, or when the network stops its connections after the first
@@ -158,8 +161,9 @@ long downloads are cut.
 
 To find the reason the app greets `ya.ru`, `vk.com`, `max.ru`, `example.com`,
 `github.com`, `www.wikipedia.org`, `1.1.1.1` and `8.8.8.8` directly. It does so only
-after every node, or without a server every test site, has failed. While you use the phone, one small request every five
-minutes confirms the connection. An idle phone makes one every half an hour.
+after every node, or without a server every test site, has failed. Traffic that comes back
+through the node confirms the connection for free. A small request follows only when bytes
+leave without an answer, and once in half an hour while nobody uses the phone.
 Opening the app checks at once.
 
 Limits of this mode:
