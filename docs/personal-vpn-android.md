@@ -97,8 +97,8 @@ and cannot come back, a separate notification says so. No app can close this gap
 completely. If it matters to you, allow the app to work in the background in the battery
 settings of the phone, and look for the notification of the VPN before you open a site.
 
-**After a restart of the phone or an update of the app** the VPN is off. If it was on
-before, a notification says so. Tap **Connect** in it.
+**After a restart of the phone** the VPN is off. If it was on before, a notification says so. Tap **Connect** in it.
+After an update of the app the VPN comes back by itself if it was on.
 
 **Let Android start the VPN.** **More → Turn on automatically** opens the VPN settings of Android. Tap
 the gear next to Workbench VPN and turn on **Always-on VPN**. The VPN then starts after the phone is unlocked
@@ -177,10 +177,19 @@ the developers of this app signed it.
 
 * **More → Help → Share what works here** makes a short text without addresses,
   names or keys. You see every letter of it first, and nothing is sent by itself.
-* **More → Update** asks for a new version only when you tap the button. The file
-  must have the same signature as the installed app, whichever place it came
-  from. If the project site is blocked, enter another address under **More details**: a GitLab project
-  or an https folder with `updates.json` and the APK.
+* The app updates by itself. Once a day, and when you open it, it asks `github.com` for a newer version: through
+  your server while you are connected, otherwise directly. On Wi-Fi without a data limit it downloads the file at once,
+  on mobile data only when you tap **Download** in **More → Update**.
+* On Android 12 and newer the app may install it without a question, and does that while nobody uses the phone. Android 10
+  and 11 always ask: a notification says that the new version is ready, and one tap leads to the question of Android.
+  A phone with Android 12 or newer may ask as well.
+* An installation ends the VPN for a few seconds, and then it comes back with the same choice. It never starts while a
+  connection is being made. With **Always hide my address** the app asks you first, and without a working server
+  it does not look for a new version by itself. The private pool does not come back by itself, so the app asks there too.
+* The file must match the list `SHA256SUMS` of the release and have the same signature as the installed app, whichever place
+  it came from. If the project site is blocked, enter another address under **More details**: a GitLab project
+  or an https folder with `updates.json` and the APK. Such an address needs no list, but the signature always counts.
+* **Update automatically** on the same page turns all of this off. Then only the button looks for a new version.
 
 ### What the app can see and keep
 
@@ -190,7 +199,8 @@ the developers of this app signed it.
 | Camera | Only on the page that scans codes. No pictures are saved. A picture with a code works without it |
 | Notifications | The state, the button **Disconnect** and a word when the VPN is off without you |
 | Start after a restart | Only to tell that the VPN is off. Android gives it without a question |
-| Installing apps | Only for an update that you have asked for. Android asks every time |
+| Installing apps | Only for updates of this app. Android 10 and 11 ask every time |
+| Updating without a question | Since Android 12, for this app alone. Android gives it without a question |
 
 Keys are encrypted with a key of Android Keystore that never leaves the phone.
 They are not part of a backup. Screenshots, recordings and the list of recent
@@ -245,8 +255,9 @@ phone, and every control has a name for TalkBack.
 * **Мне передали файл** — откройте `.pwopen` или `.pwb`.
 * **Рассказать, что здесь работает** — текст без адресов и имён, сначала
   прочитайте его сами.
-* **Обновление** — только по кнопке. Подпись файла должна совпасть с подписью
-  установленного приложения.
+* **Обновление** — приложение обновляется само: раз в день и при запуске спрашивает о новой версии, по Wi-Fi скачивает её сразу.
+  На Android 10 и 11 установку всегда подтверждаете вы. Подпись файла должна совпасть с подписью установленного
+  приложения. Выключается на той же странице.
 * **Для опытных** — прежний пул своих серверов Trojan и мобильный прокси по USB.
 
 ## Private pool: scope and checks

@@ -35,7 +35,8 @@ STATIC = CHECKSUMS | {
     'examples/gallery/demo-status-page.json', 'examples/gallery/service-basic.json',
     'examples/gallery/service-search.json',
 }
-SOURCE = re.compile(r'proxy_workbench/(?:(?:unblock/)?[A-Za-z_]\w*\.py|ui/(?:i18n/)?[\w-]+\.(?:html|css|js))')
+SOURCE = re.compile(r'proxy_workbench/(?:(?:unblock/)?[A-Za-z_]\w*\.py|'
+                    r'ui/(?:i18n/)?[\w-]+\.(?:html|css|js)|ui/art/[\w-]+\.webp)')
 
 
 def bundle_name(name):

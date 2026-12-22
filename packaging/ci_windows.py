@@ -23,7 +23,7 @@ def environment(home):
     for name in list(env):
         if name.startswith(('PROXY_WORKBENCH_', 'GITHUB_', 'ACTIONS_')) or name in ('PYTHONPATH', 'PYTHONHOME'):
             del env[name]
-    env.update(PROXY_WORKBENCH_LANG='en', USERPROFILE=str(home), LOCALAPPDATA=str(home / 'Local'),
+    env.update(PROXY_WORKBENCH_LANG='en', PROXY_WORKBENCH_UPDATES='off', USERPROFILE=str(home), LOCALAPPDATA=str(home / 'Local'),
                APPDATA=str(home / 'Roaming'), TMP=str(temp), TEMP=str(temp), TMPDIR=str(temp))
     return env
 

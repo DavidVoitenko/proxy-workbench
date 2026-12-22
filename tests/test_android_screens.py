@@ -35,7 +35,8 @@ class Manifest(unittest.TestCase):
         # A new permission needs a reason in the manifest and in docs/personal-vpn-android.md.
         self.assertEqual({row.get(NS + 'name').rsplit('.', 1)[1] for row in self.root.findall('uses-permission')},
                          {'INTERNET', 'ACCESS_NETWORK_STATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
-                          'POST_NOTIFICATIONS', 'CAMERA', 'REQUEST_INSTALL_PACKAGES', 'RECEIVE_BOOT_COMPLETED'})
+                          'POST_NOTIFICATIONS', 'CAMERA', 'REQUEST_INSTALL_PACKAGES', 'RECEIVE_BOOT_COMPLETED',
+                          'UPDATE_PACKAGES_WITHOUT_USER_ACTION'})
         for feature in self.root.findall('uses-feature'):
             self.assertEqual(feature.get(NS + 'required'), 'false', 'A phone without a camera must be able to install the app')
 
@@ -146,6 +147,7 @@ class Manifest(unittest.TestCase):
         self.assertNotIn('android.R.drawable', source)
         self.assertEqual(source.count('setSmallIcon(icon('), 3)     # it runs, it has ended, and it shows the address
         self.assertEqual(source.count('new Notification.Builder('), 3)
+        self.assertIn('.setSmallIcon(TunnelService.icon(context))', (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8'))
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
 

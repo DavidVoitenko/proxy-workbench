@@ -124,7 +124,7 @@ class BuildPins(unittest.TestCase):
             self.assertIn(BUILDER['MARKER'], (ROOT / BUILDER[module]).read_bytes())
         # The staged folder builds alone, so it needs every script that another one imports.
         staged = {path.stem for path in (self.target / 'packaging').glob('*.py')}
-        for script in (self.target / 'packaging').iterdir():
+        for script in (item for item in (self.target / 'packaging').iterdir() if item.is_file()):     # Not the icon.
             code = script.read_text(encoding='utf-8')
             used = {*re.findall(r'^ *(?:import|from) (\w+)', code, re.M), *re.findall(r"'packaging' / '(\w+)\.py'", code)}
             self.assertEqual({name for name in used - staged if (ROOT / f'packaging/{name}.py').is_file()}, set(), script.name)

@@ -341,7 +341,7 @@ if (themeBtn) {
     rootEl.classList.add('theme-anim');
     clearTimeout(rootEl._themeAnimTimer);
     rootEl._themeAnimTimer = setTimeout(() => rootEl.classList.remove('theme-anim'), 360);
-    document.documentElement.dataset.theme = theme;
+    pwbSetTheme(theme);
     try { localStorage.setItem('proxy-workbench-theme', theme); } catch {}
     renderTheme();
   };
