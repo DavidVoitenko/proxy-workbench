@@ -2143,6 +2143,8 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-headline')).to_have_text('You are connected', timeout=15000)
         # On a real computer a free server in Germany was used, and nobody asked the proxy that was paid for.
         self.assertEqual(self.last('start')['country'], '')
+        # Everything is as promised, so no list pushes the headline out of the window.
+        expect(self.page.locator('#ob-main-message')).to_be_empty()
 
     def test_a_blocked_site_is_opened_through_a_server(self):
         from playwright.sync_api import expect
