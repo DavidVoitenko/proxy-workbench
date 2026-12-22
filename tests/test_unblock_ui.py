@@ -26,6 +26,8 @@ INVITE = 'vless://invite-secret@home.test:8443#Home'
 CORE = bytes(range(256)) * 20
 QR = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29"><path fill="#fff" d="M0 0h29v29H0z"/>'
       '<path d="M2 2h7v7H2zM20 2h7v7h-7zM2 20h7v7H2zM12 4h3v5h-3zM12 13h9v3h-9zM21 20h5v6h-5z"/></svg>')
+# No state of the page may ever hold one of these.
+HIDDEN = ('secret-host.test', '11111111-2222', 'very-secret-token', 'telegram-secret', 'invite-secret')
 HOSTILE = '<img src=x onerror="window.pwned=1"> \u202eevil ' + 'long-name-' * 11
 
 
@@ -543,9 +545,9 @@ class Desktop(unittest.TestCase):
         self.addCleanup(self.context.close)
         self.context.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
             value: {writeText: async value => { window.fixtureCopy = value; }}});
-            const seen = window.fixtureSeen = [];
-            new MutationObserver(() => seen.push(document.documentElement.outerHTML))
-              .observe(document, {subtree: true, childList: true, attributes: true, characterData: true});""")
+            const seen = window.fixtureSeen = [];       // The page is large: it is searched here, not handed over at every change.
+            new MutationObserver(() => { const now = document.documentElement.outerHTML; seen.push(...HIDDEN.filter(one => now.includes(one))); })
+              .observe(document, {subtree: true, childList: true, attributes: true, characterData: true});""".replace('HIDDEN', json.dumps(HIDDEN)))
         self.context.route('**/*', self.route)
         self.page = self.context.new_page()
         self.page.set_default_timeout(8000)
@@ -2411,9 +2413,12 @@ class Desktop(unittest.TestCase):
         guest.get_by_role('button', name='Turn off').click()
         expect(guest).to_have_count(0)
         self.assertEqual(self.last('sharing.revoke')['guest'], 'g1')
-        history = '\n'.join(self.page.evaluate('window.fixtureSeen')) + self.page.content()
-        for secret in ('secret-host.test', '11111111-2222', 'very-secret-token', 'telegram-secret', 'invite-secret'):
-            self.assertNotIn(secret, history)
+        self.assertEqual(self.page.evaluate('window.fixtureSeen'), [])
+        for secret in HIDDEN:
+            self.assertNotIn(secret, self.page.content())
+        # The observer does see what is there only for a moment.
+        self.page.evaluate("async name => { document.body.dataset.probe = name; await null; delete document.body.dataset.probe; }", HIDDEN[0])
+        self.assertIn(HIDDEN[0], self.page.evaluate('window.fixtureSeen'))
 
     def test_names_from_strangers_are_text_and_500_keys_arrive_in_portions(self):
         from playwright.sync_api import expect
