@@ -495,9 +495,8 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
     """Download the chosen lists and return `Collected(nodes, reports)`.
 
     `consent` must be literally True, after `warning()` was shown. A list that fails
-    is reported and does not affect the others. Without a choice of lists those marked `late`
-    are read only for a `limit` of `MAX_NODES` or more: a first press must not wait for them.
-    Servers reached without encryption are left out unless `allow_plain` is set. Servers whose keys are in `exclude` are only
+    is reported and does not affect the others. Servers reached without encryption
+    are left out unless `allow_plain` is set. Servers whose keys are in `exclude` are only
     counted: others take their places within `limit`.
     """
     if consent is not True:
@@ -505,7 +504,7 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
     if type(limit) is not int or not 1 <= limit <= MAX_NODES:
         raise UnblockError('invalid_limit')
     chosen, fetch, gate, silent = _choose(sources), fetch or fetcher(), asyncio.Semaphore(PARALLEL), set()
-    if sources is None and limit < MAX_NODES:
+    if sources is None and limit < MAX_NODES:       # A first press must not wait for lists it does not need.
         chosen = tuple(source for source in chosen if not source.late)
 
     async def one(source):
