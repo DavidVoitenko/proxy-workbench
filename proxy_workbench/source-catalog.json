@@ -17786,7 +17786,7 @@
       "category": "structured-export",
       "homepage": "https://justfreeproxies.com/free-proxy-list",
       "documentation_url": "https://justfreeproxies.com/free-proxy-list",
-      "terms_url": "",
+      "terms_url": "https://justfreeproxies.com/terms",
       "data_urls": [
         "https://justfreeproxies.com/socks5-proxy-list.json"
       ],
@@ -17843,7 +17843,7 @@
       ],
       "payload_role": "proxy_list",
       "rights": {
-        "terms_url": "",
+        "terms_url": "https://justfreeproxies.com/terms",
         "code_license": "unknown",
         "data_license": "unknown",
         "checked_at": "2026-12-22T17:45:00Z",
