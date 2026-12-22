@@ -26,10 +26,10 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
-OPEN_FEATURES = ('keys', 'routes', 'nokey', 'why', 'server', 'phone', 'trouble')
-PROXY_FEATURES = ('collect', 'check', 'use', 'connect')
-LIMITS = ('networks', 'servers', 'anonymity', 'checks', 'laws', 'tested')
-DEVELOPERS = ('api', 'mcp', 'n8n', 'docker', 'cli')
+# The parts of "Everything it can do" in their order. The lines of a part and their order come from en.yml.
+FEATURES = ('vpn', 'android', 'iphone', 'ai', 'allowed', 'people', 'find', 'address', 'export', 'auto', 'comfort')
+CHOICES = ('free', 'paid', 'own')
+CHOICE_ROWS = ('price', 'speed', 'sees', 'good', 'begin')
 HASH_COMMANDS = """Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`"""
@@ -52,10 +52,6 @@ def load(name, folder=HERE):
     if pairs:
         raise ValueError(f'{name}: repeated {", ".join(pairs)}')
     return data
-
-
-def numbers(version):
-    return tuple(map(int, version.split('.')))
 
 
 def readme_name(code):
@@ -81,33 +77,37 @@ def default_sources():
     return sum(source['enabled_by_default'] for source in catalog['sources'])
 
 
+def translated(path, code):
+    """The page of this language when it exists, else the default one."""
+    name, mark, anchor = path.partition('#')
+    own = f'{name[:-3]}.{code}.md'
+    return own + mark + anchor if name.endswith('.md') and '://' not in name and (ROOT / own).is_file() else path
+
+
 def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
     assets = asset_names('v' + version) if assets is None else assets
     download = f'{REPOSITORY}/releases/download/v{version}/'
-    soon = numbers(version) < numbers(common['open_internet_since'])
     values = dict(version=version, sources=default_sources())
 
-    def local(choice):
-        return choice.get(code, choice['default'])
-
     def link(name):
-        return local(common['links'][name]).replace('{version}', version)
+        choice = common['links'][name]
+        return (choice.get(code) or translated(choice['default'], code)).replace('{version}', version)
 
     def t(key):
         text = LINK.sub(lambda match: f']({link(match[1])})', own.get(key, english[key]))
         return FIELD.sub(lambda match: str(values[match[1]]), text)
 
-    def items(prefix, names):
-        return '\n'.join(f'- {t(f"{prefix}.{name}")}' for name in names)
+    def items(part):
+        names = [key for key in english if key.startswith(part + '.') and key not in (f'{part}.title', f'{part}.note')]
+        note = [t(f'{part}.note')] if f'{part}.note' in english else []
+        return ['\n'.join(f'- {t(name)}' for name in names), *note]
 
-    def entrance(name, target, button, note=None):
+    def entrance(name, target):
         steps = [f'**{number}.** {t(f"{name}.step{number}")}' for number in (1, 2, 3)]
-        return ['<td width="50%" valign="top">', f'### {t(f"{name}.title")}', t(f'{name}.who'),
-                *([note] if note else []), *steps, f'**[{t(button)} →]({target})**', '</td>']
-
-    def both(first, second):
-        # What the reader can already download comes first.
-        return [*second, *first] if soon else [*first, *second]
+        picture = common['pictures'][name]
+        shot = f'<a href="{target}"><img src="{picture.get(code, picture["default"])}" alt="{t(f"{name}.alt")}"></a>'
+        return ['<td width="50%" valign="top">', f'### {t(f"{name}.title")}', t(f'{name}.who'), *steps, shot,
+                f'**[{t(f"{name}.link")} →]({target})**', '</td>']
 
     def cell(file):
         label = t(file['text']) if 'text' in file else file['label']
@@ -118,45 +118,45 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
             raise ValueError(f'common.yml: release v{version} has no file {name}')
         return f'[{label}]({download}{name})'
 
-    def system(row):
-        return t(row['system']) + (f'. {t(row["soon"])}' if soon and 'soon' in row else '')
+    def table(head, rows):
+        return '\n'.join('| ' + ' | '.join(row) + ' |' for row in (head, ['---'] * len(head), *rows))
 
-    rows = [f'| {system(row)} | {" · ".join(map(cell, row["files"]))} |' for row in common['downloads']
-            if numbers(version) >= numbers(row.get('since', '0'))]
-    mark = f' ({t("open.soon.mark")})' if soon else ''
-    languages = ' · '.join(f'**{item["name"]}**' if item['code'] == code
-                           else f'[{item["name"]}]({readme_name(item["code"])})' for item in common['languages'])
-    demo, shot = link('demo'), local(common['screenshot'])
+    languages = ' · '.join(f'<b>{item["name"]}</b>' if item['code'] == code
+                           else f'<a href="{readme_name(item["code"])}">{item["name"]}</a>'
+                           for item in common['languages'])
+    hero = common['hero']
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
-        '# Proxy Workbench', f'{t("intro.next" if soon else "intro.one")} {t("intro.two")}', languages,
-        '<table>\n<tr>',
-        *both(entrance('open', link('start_key'), 'open.button.soon', t('open.soon')) if soon
-              else entrance('open', '#download', 'open.button'),
-              entrance('proxies', demo, 'proxies.button')),
-        '</tr>\n</table>',
-        f'**[{t("download.title")}](#download)** · {t("guides.line")}',
-        f'## {t("features.title")}',
-        *both([f'### {t("open.title")}{mark}', items('features.open', OPEN_FEATURES)],
-              [f'### {t("proxies.title")}', items('features.proxies', PROXY_FEATURES)]),
-        f'<a href="{demo}"><img src="{shot}" alt="{t("screenshot.alt")}" width="900"></a>',
-        f'*{t("screenshot.part")} {t("screenshot.caption")}*',
-        '<a id="download"></a>', f'## {t("download.title")}',
-        ' '.join([t('download.note'), *([] if soon else [t('download.component')]), t('download.update')]),
-        '> ' + ' '.join([f'**{t("unsigned.title")}**', *(t(f'unsigned.{name}') for name in
-                                                         ('warning', 'compare', 'stop', 'meaning', 'link'))]),
-        f'<details>\n<summary>{t("unsigned.how")}</summary>', t('unsigned.file'), HASH_COMMANDS, '</details>',
-        t('table.first'),
-        '\n'.join([f'| {t("table.system")} | {t("table.download")} |', '| --- | --- |', *rows]),
+        f'<div align="center">\n\n<picture><source media="(prefers-color-scheme: dark)" srcset="{hero["dark"]}">'
+        f'<img src="{hero["light"]}" alt="{t("intro.alt")}" width="100%"></picture>',
+        '# Proxy Workbench', f'**{t("intro.line")}**', t('intro.press'), t('intro.systems'), f'<sub>{languages}</sub>', '</div>',
+        '<a id="download"></a>', f'## {t("download.title")}', f'{t("download.first")} {t("download.component")}',
+        table([t('table.system'), t('table.download')],
+              [[t(row['system']), ' · '.join(map(cell, row['files']))] for row in common['downloads']]),
         ' · '.join([f'[{t("asset.all")}]({REPOSITORY}/releases/tag/v{version})', f'[SHA256SUMS]({link("sums")})',
                     f'[{t("asset.source")}]({download}proxy-workbench-v{version}.tar.gz)']),
-        f'## {t("limits.title")}', items('limits', LIMITS),
+        f'<details>\n<summary>{t("unsigned.title")}</summary>',
+        ' '.join(t(f'unsigned.{name}') for name in ('warning', 'compare', 'stop', 'meaning')),
+        t('unsigned.file'), HASH_COMMANDS, f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}',
+        '</details>',
+        '<table>\n<tr>', *entrance('open', link('start_connect')), *entrance('proxies', link('start_find')),
+        '</tr>\n</table>',
+        f'## {t("choice.title")}', t('choice.text'),
+        table(['', *(t(f'choice.{name}') for name in CHOICES)],
+              [[f'**{t(f"choice.row.{row}")}**', *(t(f'choice.{name}.{row}') for name in CHOICES)]
+               for row in CHOICE_ROWS]),
+        f'## {t("features.title")}',
+        *(block for part in FEATURES for block in (f'### {t(f"{part}.title")}', *items(part))),
+        f'## {t("guides.title")}', t('guides.text'),
+        '\n'.join(f'- {t(f"guides.{name}")}' for name in ('open', 'own', 'proxies', 'people', 'trouble')),
+        t('guides.line'),
+        f'## {t("limits.title")}', *items('limits'),
         f'## {t("privacy.title")}', f'{t("privacy.local")}<br>\n{t("privacy.others")}',
-        f'## {t("developers.title")}', items('developers', DEVELOPERS), MCP_BADGE,
+        f'## {t("developers.title")}', t('developers.text'), MCP_BADGE,
         f'## {t("contributing.title")}', t('contributing.text'), t('contributing.thanks'),
         f'[![{t("contributing.alt")}](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)]'
         f'({REPOSITORY}/graphs/contributors)',
-        f'## {t("license.title")}', t('license.text'), t('license.links'),
+        f'## {t("license.title")}', t('license.text'),
     ]
     if code == 'en':
         blocks.append(MCP_NAME)

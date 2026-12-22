@@ -28,54 +28,56 @@ class ReadmeBuild(unittest.TestCase):
         self.assertEqual(status, 0, out.getvalue())
         self.assertEqual({path.name for path in ROOT.glob('README*.md')}, set(map(BUILD['readme_name'], TEXTS)))
 
-    def test_every_page_has_two_entrances_with_three_steps_and_one_button(self):
+    def test_the_first_screen_names_the_app_the_languages_and_the_downloads(self):
+        for code in TEXTS:
+            with self.subTest(language=code):
+                first, rest = page(code, PRODUCT_VERSION).split('<a id="download"></a>')
+                own = next(item['name'] for item in COMMON['languages'] if item['code'] == code)
+                self.assertIn(f'<b>{own}</b>', first)
+                self.assertEqual(len(re.findall(r'href="README[^"]*\.md"', first)), len(TEXTS) - 1)
+                self.assertLess(first.index(COMMON['hero']['dark']), first.index('# Proxy Workbench'))
+                self.assertIn(COMMON['hero']['light'], first)
+                # Downloads, the folded warning, two ways to begin, the choice, all functions, guides, limits.
+                order = [rest.index(part) for part in ('-setup.exe)', '<details>', '<table>', '| --- | --- | --- | --- |')]
+                texts = {**ENGLISH, **TEXTS[code]}
+                order += [rest.index(f'## {texts[f"{part}.title"]}\n') for part in ('features', 'guides', 'limits')]
+                self.assertEqual(order, sorted(order))
+
+    def test_both_columns_have_three_steps_one_picture_and_one_target(self):
         for code in TEXTS:
             text = page(code, PRODUCT_VERSION)
             with self.subTest(language=code):
-                before, table = text.split('<table>', 1)
-                self.assertIn(f'**{next(x["name"] for x in COMMON["languages"] if x["code"] == code)}**', before)
-                self.assertEqual(len(re.findall(r'\]\(README[^)]*\.md\)', before)), len(TEXTS) - 1)
-                entrances, after = table.split('</table>', 1)
-                for cell in entrances.split('</td>')[:2]:
+                for cell in text.split('<table>', 1)[1].split('</table>', 1)[0].split('</td>')[:2]:
                     self.assertEqual(re.findall(r'^\*\*([123])\.\*\* \S', cell, re.M), ['1', '2', '3'])
-                    self.assertEqual(len(re.findall(r'\]\(', cell)), 1)
-                self.assertTrue(after.lstrip().startswith('**['), 'the download link stands right below')
-                self.assertIn('](#download)', after)
-                self.assertIn('<a id="download"></a>', text)
-                for picture in re.findall(r'src="([^"]+)"', text):
+                    self.assertEqual(cell.count('<img '), 1)
+                    self.assertEqual(re.findall(r'href="([^"]+)"', cell), re.findall(r'\]\(([^)]+)\)', cell))
+                for picture in re.findall(r'(?:src|srcset)="([^"]+)"', text):
                     self.assertTrue((ROOT / picture).is_file(), picture)
 
-    def test_nothing_is_promised_before_its_release(self):
-        since = COMMON['open_internet_since']
-        added = {f'proxy-workbench-{since}-linux-{arch}.AppImage' for arch in ('x86_64', 'arm64')}
-        for code, own in TEXTS.items():
-            with self.subTest(language=code):
-                mark = own.get('open.soon.mark', ENGLISH['open.soon.mark'])
-                now, later = page(code, '3.3.3'), page(code, since, asset_names('v' + since) | added)
-                # Strings of one state only: the headline, the notes and the button.
-                for version, shown, hidden in (('3.3.3', now, later), (since, later, now)):
-                    keys = [('intro.next', 'open.soon', 'open.button.soon', 'system.android.soon'),
-                            ('intro.one', 'download.component')][shown is later]
-                    for key in keys:
-                        text = own.get(key, ENGLISH[key]).replace('{version}', version)
-                        self.assertIn(text, shown, key)
-                        self.assertNotIn(text, hidden, key)
-                self.assertIn(f'({mark})', now)
-                self.assertNotIn(f'({mark})', later)
-                self.assertNotIn('3.3.3', later)
-                self.assertNotIn('AppImage', now)
-                self.assertEqual(later.count('.AppImage)'), 2)
-                # What can be downloaded today comes first, and nobody is sent to a file without the function.
-                titles = [f'### {own.get(key, ENGLISH[key])}' for key in ('open.title', 'proxies.title')]
-                self.assertLess(now.index(titles[1]), now.index(titles[0]))
-                self.assertLess(later.index(titles[0]), later.index(titles[1]))
-                entrance = [text.split(titles[0], 1)[1].split('</td>', 1)[0] for text in (now, later)]
-                self.assertNotIn('](#download)', entrance[0])
-                self.assertIn('](#download)', entrance[1])
+    def test_every_function_and_every_guide_is_linked(self):
+        shown = {key.partition('.')[0] for key in ENGLISH}
+        self.assertLessEqual(set(BUILD['FEATURES']), shown)
+        for code in ('en', 'ru'):
+            text = page(code, PRODUCT_VERSION)
+            for key in ENGLISH:
+                if key.partition('.')[0] in BUILD['FEATURES']:
+                    line = BUILD['LINK'].sub('](', TEXTS[code][key]).split('](')[0]
+                    self.assertIn(line.partition('{')[0], text, key)
+            own = {path.name for path in (ROOT / 'docs/start').glob('*.ru.md')}
+            guides = own if code == 'ru' else {name.replace('.ru.md', '.md') for name in own}
+            linked = set(re.findall(r'\(docs/start/([^)#]+)', text))
+            # The short page no-key only leads to connect.
+            self.assertEqual(guides - linked, {'no-key.ru.md' if code == 'ru' else 'no-key.md'})
+
+    def test_a_page_in_the_same_language_is_preferred(self):
+        self.assertEqual(BUILD['translated']('docs/privacy.md#x', 'ru'), 'docs/privacy.ru.md#x')
+        self.assertEqual(BUILD['translated']('docs/privacy.md', 'pl'), 'docs/privacy.md')
+        self.assertEqual(BUILD['translated']('https://example.org/a.md', 'ru'), 'https://example.org/a.md')
 
     def test_a_file_outside_the_release_is_refused(self):
-        with self.assertRaisesRegex(ValueError, 'has no file proxy-workbench-3.3.3-macos-arm64.dmg'):
-            page('en', '3.3.3', asset_names('v3.3.3') - {'proxy-workbench-3.3.3-macos-arm64.dmg'})
+        name = f'proxy-workbench-{PRODUCT_VERSION}-macos-arm64.dmg'
+        with self.assertRaisesRegex(ValueError, f'has no file {re.escape(name)}'):
+            page('en', PRODUCT_VERSION, asset_names(f'v{PRODUCT_VERSION}') - {name})
 
     def test_translation_mistakes_are_named_and_a_missing_string_stays_english(self):
         own = {'download.title': 'Laden', 'privacy.others': '[Mehr](@privat)', 'features.title': ' ', 'extra': 'x'}
@@ -84,23 +86,29 @@ class ReadmeBuild(unittest.TestCase):
                      'privacy.others: no link @privat', 'features.title: empty', 'extra: not in en.yml'):
             self.assertIn(line, found)
         self.assertIn('features.title', BUILD['missing']({'en': ENGLISH, 'de': {}})['de'])
-        text = BUILD['render']('de', {}, ENGLISH, COMMON, '3.3.3')
+        text = BUILD['render']('de', {}, ENGLISH, COMMON)
         self.assertIn(ENGLISH['features.title'], text)
         self.assertIn('](docs/manual.en.md)', text)
 
-    def test_originals_are_complete_and_short(self):
+    def test_originals_are_complete_and_every_line_is_short(self):
         gaps = BUILD['missing'](TEXTS)
         for code in ('en', 'ru'):
             self.assertEqual(gaps[code], [])
-            # Prose only: no comment, badges, language line, table, link targets or commands.
-            text = re.sub(r'^(?:<!--.*|\[?!\[.*|\|.*|.*\]\(README\..*)$', '', page(code, '3.3.3'), flags=re.M)
-            text = re.sub(r'\]\([^)]*\)|<[^>]+>|`[^`]*`', '', text)
-            self.assertLessEqual(len(re.findall(r"\w[\w’'./-]*", text)), 825, code)
-        self.assertIn('<!-- mcp-name: io.github.DavidVoitenko/proxy-workbench -->', page('en', '3.3.3'))
+            for key, text in TEXTS[code].items():
+                if key.partition('.')[0] in BUILD['FEATURES']:
+                    text = re.sub(r'\]\([^)]*\)', ']', text)
+                    self.assertLessEqual(len(re.findall(r"\w[\w’'./-]*", text)), 32, f'{code} {key}')
+        self.assertIn('<!-- mcp-name: io.github.DavidVoitenko/proxy-workbench -->', page('en', PRODUCT_VERSION))
+
+    def test_nothing_is_promised_that_nobody_can_keep(self):
+        for code, pattern in (('en', r'100 ?%|every site opens|guarantee|anonymous|госуслуг'),
+                              ('ru', r'100 ?%|любые сайты|гарант|анонимн(?!ость)|госуслуг|рубл')):
+            for key, text in TEXTS[code].items():
+                self.assertNotRegex(text.lower(), pattern, key)
 
     def test_repository_card_fits_github_limits(self):
         card = BUILD['load']('repository.yml')
-        self.assertLessEqual(max(len(card['description']), len(card['description_before'])), 350)
+        self.assertLessEqual(len(card['description']), 350)
         self.assertLessEqual(len(card['topics']), 20)
         self.assertEqual(len(card['topics']), len(set(card['topics'])))
         for topic in card['topics']:

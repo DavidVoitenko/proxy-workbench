@@ -1,41 +1,37 @@
 # Text for the GitHub page of the repository. Nothing here is applied automatically.
 # GitHub: About → gear for the description, website and topics, Settings → Social preview for the picture.
-# Opening blocked sites needs a release with the "Open internet" tab (open_internet_since in common.yml).
-# Until then use description_before, leave out the topics anti-censorship and censorship-circumvention,
-# and keep the current social preview picture.
 
 # GitHub allows 350 characters.
-description_before: "Find proxies that really work. Collect them from public lists or bring your own, test them on the site you need and use them through one local address. Free desktop app for Windows, Mac and Linux, API, MCP, n8n, Docker. No account. Next version: open blocked sites."
-description: "Open blocked sites and find proxies that really work. Paste a key and press Connect, or test public and your own proxies on the site you need and use them through one local address. Free desktop app for Windows, Mac and Linux, Android app, API, MCP, n8n, Docker. No account."
+description: "Free VPN and free proxies in one app. Press one button and blocked sites open, without an account. Or find proxies that really work, check them on your sites and use them through one local address. Free servers or your own. Windows, macOS, Linux, Android, iPhone through apps from the store. API, MCP, n8n, Docker. Open source."
 homepage: "https://davidvoitenko.github.io/proxy-workbench/"
 
 # GitHub allows 20 topics: lowercase letters, digits and hyphens.
 topics:
+  - vpn
+  - free-vpn
+  - vpn-client
+  - free-proxy
+  - proxy
+  - proxy-list
+  - proxy-checker
+  - rotating-proxy
+  - socks5
   - anti-censorship
   - censorship-circumvention
-  - vpn
   - vless
   - hysteria2
   - telegram-proxy
-  - proxy
-  - proxy-checker
-  - proxy-list
-  - free-proxy
-  - rotating-proxy
-  - socks5
-  - web-scraping
   - mcp-server
   - n8n
-  - self-hosted
-  - docker
   - android
   - windows
   - macos
+  - linux
 
 # The picture is docs/assets/social-preview.png, 1280×640. It is shown small in chats, so keep these three lines only.
 social_preview:
   title: Proxy Workbench
-  line1: "Open blocked sites"
-  line2: "Find proxies that really work"
-  note: "Free · Open source · Runs on your computer"
-  alt: "Proxy Workbench: open blocked sites and find proxies that really work. Free, open source, runs on your computer."
+  line1: "Free VPN and free proxies"
+  line2: "One button, no account"
+  note: "Open source · Windows, macOS, Linux, Android"
+  alt: "Proxy Workbench: free VPN and free proxies in one app. One button, no account. Open source, for Windows, macOS, Linux and Android."
