@@ -7,11 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/netip"
 	"os"
 	"os/exec"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -19,6 +21,7 @@ import (
 	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/component/resolver"
+	"github.com/metacubex/mihomo/component/sniffer"
 	C "github.com/metacubex/mihomo/constant"
 )
 
@@ -248,6 +251,44 @@ func TestOpenPolicy(t *testing.T) {
 	}
 }
 
+type udpPacket struct {
+	C.UDPPacket
+	data []byte
+}
+
+func (p udpPacket) Data() []byte        { return p.data }
+func (p udpPacket) LocalAddr() net.Addr { return &net.UDPAddr{} }
+
+type udpSender struct{ C.PacketSender }
+
+func (udpSender) Send(C.PacketAdapter)      {}
+func (udpSender) Close()                    {}
+func (udpSender) DoSniff(*C.Metadata) error { return nil }
+
+// A browser with its own encrypted DNS connects to an address. Its first packet still names the site.
+func TestBlockedSiteOverQUIC(t *testing.T) {
+	for _, closed := range []bool{false, true} {
+		cfg, err := openRequest{Nodes: []map[string]any{{}}, BlockQUIC: closed}.config(checkOnly, []map[string]any{example(t, "vless")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		names, err := sniffer.NewDispatcher(cfg.Sniffer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		packet, _, _ := initial("www.youtube.com")
+		m := &C.Metadata{NetWork: C.UDP, DstIP: netip.MustParseAddr("203.0.113.9"), DstPort: 443}
+		datagram := C.NewPacketAdapter(udpPacket{data: packet}, m)
+		sender := names.UDPSniff(datagram, udpSender{})
+		sender.Send(datagram)
+		sender.DoSniff(m)
+		at := slices.IndexFunc(cfg.Rules, func(rule C.Rule) bool { matched, _ := rule.Match(m, C.RuleMatchHelper{}); return matched })
+		if want := map[bool]string{false: autoGroup, true: "REJECT"}[closed]; cfg.Rules[at].Adapter() != want {
+			t.Fatal("a blocked site leaves directly over QUIC", closed, cfg.Rules[at].Adapter(), m.SniffHost)
+		}
+	}
+}
+
 // OpenNodesTest.java produces this text, so both sides of the socket are checked together.
 const phoneRequest = `{"Nodes":[{"name":"\ud83c\uddf3\ud83c\uddf1 \u0414\u043e\u043c","type":"vless","server":"203.0.113.7","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","flow":"xtls-rprx-vision","servername":"www.example.com","tls":true,"reality-opts":{"public-key":"Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw","short-id":"6ba85179e30d4fc2","spider-x":"/"},"client-fingerprint":"firefox","network":"tcp","udp":true},{"name":"vmess v.example","type":"vmess","server":"v.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","servername":"s.example","tls":true,"client-fingerprint":"chrome","network":"ws","ws-opts":{"path":"/x","headers":{"Host":"s.example"}},"udp":true,"packet-encoding":"xudp","alterId":0,"cipher":"auto"},{"name":"trojan t.example","type":"trojan","server":"t.example","port":443,"password":"Example-Key1","client-fingerprint":"chrome","network":"grpc","grpc-opts":{"grpc-service-name":"svc"},"udp":true},{"name":"ss s.example","type":"ss","server":"s.example","port":8388,"cipher":"aes-256-gcm","password":"pa:ss","udp":true},{"name":"hysteria2 h.example","type":"hysteria2","server":"h.example","port":443,"ports":"443,5000-6000","password":"letmein","skip-cert-verify":true,"obfs":"salamander","obfs-password":"g"},{"name":"tuic t.example","type":"tuic","server":"t.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","password":"pass","alpn":["h3"],"congestion-controller":"bbr"},{"name":"anytls a.example","type":"anytls","server":"a.example","port":8443,"password":"pw","sni":"x.example","client-fingerprint":"chrome","udp":true},{"name":"wireguard 2001:db8::5","type":"wireguard","udp":true,"server":"2001:db8::5","port":51820,"private-key":"eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=","public-key":"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=","allowed-ips":["0.0.0.0/0","::/0"],"persistent-keepalive":25,"ip":"10.8.1.2","ipv6":"fd00::2","dns":["1.1.1.1"],"remote-dns-resolve":true,"amnezia-wg-option":{"i1":"<b 0xc0ff>","h1":"1","h2":"2-9","h3":"3","jmax":70,"h4":"4","jmin":40,"jc":4,"s1":86,"s2":574}}],"Pick":7,"Everything":false,"BlockQUIC":true,"Domains":["mine.example"],"Resolvers":["192.168.1.1","2001:db8::53"],"Country":"","CellularOnly":false}`
 
@@ -304,7 +345,7 @@ func TestPlaceholderAfterRestart(t *testing.T) {
 	}
 	old.SniffHost = ""
 	node := &nodeStub{Direct: outbound.NewDirect()}
-	for _, o := range []C.ProxyAdapter{newOpen(serverless, nil), newOpen(detect, node), relay{node}} {
+	for _, o := range []C.ProxyAdapter{newOpen(serverless, nil), newOpen(detect, node), relay{node, new(atomic.Int32)}} {
 		if _, err := o.DialContext(context.Background(), old); !errors.Is(err, resolver.ErrIPNotFound) || node.count.Load() != 0 {
 			t.Fatal("a placeholder without a name was dialed", err)
 		}

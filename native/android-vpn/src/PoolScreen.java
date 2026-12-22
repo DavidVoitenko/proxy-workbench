@@ -19,7 +19,7 @@ import java.io.InputStream;
 
 /** The private pool of one to eight Trojan servers with a strict DNS check: import, order, check, connection. */
 final class PoolScreen extends Screen {
-    private LinearLayout card;
+    private LinearLayout card, scope;
     private TextView status, error, selection, title, help;
     private Button connect, cancelSwitch, stop, replace, forget, check, promote, remove;
     private View[] listed; // shown only with a saved pool
@@ -118,7 +118,8 @@ final class PoolScreen extends Screen {
         backup = ui.check(box, t("pool_backup"), false);
         cellularOnly = ui.check(box, t("pool_mobile_only"), false);
         split = ui.check(box, t("pool_split"), false);
-        packages = ui.field(box, t("pool_packages"), "org.example.app", 1);
+        scope = ui.column(box);
+        packages = ui.field(scope, t("pool_packages"), "org.example.app", 1);
         ui.note(box, t("pool_traffic"));
         TextView dns = ui.note(box, t("pool_dns_note"));
         split.setOnCheckedChangeListener((view, selected) -> {
@@ -148,6 +149,7 @@ final class PoolScreen extends Screen {
     private void reload(String trouble) {
         app.dismissPreview();
         checks.stop();
+        app.failure = "";
         problem = trouble;
         redraw();
     }
@@ -215,7 +217,7 @@ final class PoolScreen extends Screen {
             option(backup, many, !up && !busy);
             option(cellularOnly, saved, !up && !busy);
             option(split, saved && !up, !busy);
-            show(packages, split.isChecked() && !up);
+            show(scope, split.isChecked() && !up);
             packages.setEnabled(!busy);
             for (int i = 0; i < options.getChildCount(); i++) {
                 RadioButton row = (RadioButton) options.getChildAt(i);

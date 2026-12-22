@@ -28,8 +28,8 @@ import (
 // Variables only for the loopback tests.
 var (
 	glance    = 5 * time.Second  // a look at the counters, without any traffic
-	checkup   = 5 * time.Minute  // a request while the session is used
-	idle      = 30 * time.Minute // and while nobody uses it
+	checkup   = 5 * time.Minute  // a request after bytes that nobody has answered
+	idle      = 30 * time.Minute // and while nobody uses the session. Traffic that comes back needs no request
 	retry     = 30 * time.Second // the first new attempt when nothing works
 	testRoots *x509.CertPool
 	// Names of loopback servers instead of the encrypted resolvers.
@@ -162,9 +162,11 @@ type pilot struct {
 	cut     map[int]bool // nodes whose connections stop halfway
 	now     report
 	checked time.Time
-	used    bool // traffic since the last check
-	quiet   int  // glances in a row that saw only outgoing bytes
+	heard   time.Time // the last bytes that came back to an app, the best proof of all
+	used    bool      // bytes left since then
+	quiet   int       // glances in a row that saw only outgoing bytes
 	traffic map[string][2]int64
+	names   *ordered
 	running bool                  // the app has been told that the session works
 	test    func(sample bool) int // one request through the node in use
 }
@@ -187,7 +189,10 @@ func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, vi
 	return p
 }
 
-func (p *pilot) send() bool { return p.now.send(p.conn) == nil }
+func (p *pilot) send() bool {
+	p.now.Silent = p.names.down.Load()
+	return p.now.send(p.conn) == nil
+}
 
 func (p *pilot) say(tag byte) bool {
 	_, err := p.conn.Write([]byte{tag})
@@ -233,9 +238,11 @@ func (p *pilot) check() bool {
 			p.report(real)
 			return true
 		}
-		if p.running { // the search takes some seconds, and until then nothing is connected
-			p.now = p.view(-1, p.rows)
-			p.send()
+		p.search() // until then nothing is connected
+		if len(p.members) == 1 && time.Since(p.checked) > nodeTimeout*9/10 {
+			// The only node was silent for the whole limit, so the same question again would only take as long.
+			p.rows, p.chosen = []tested{{at: p.chosen}}, -1
+			return false
 		}
 	}
 	p.rows = survey(context.Background(), nodeTimeout, p.members, func(int) string { return testURL }, 0, func([]tested) {})
@@ -245,12 +252,23 @@ func (p *pilot) check() bool {
 			p.report(real)
 			return true
 		}
+		p.search()
 	}
 	p.chosen = -1
 	return false
 }
 
+// search tells the parent that no node is in use while the next step takes some seconds. The parent
+// ends a start that is silent for half a minute, and a network that answers nothing needs that long.
+func (p *pilot) search() {
+	p.now = p.view(-1, p.rows)
+	p.send()
+}
+
 func (p *pilot) report(real int) {
+	if at := slices.IndexFunc(p.rows, func(row tested) bool { return row.at == p.chosen && row.delay == untested }); at >= 0 {
+		p.rows[at].delay = real
+	}
 	p.now = p.view(p.chosen, p.rows)
 	p.now.Real, p.now.Cut = real, p.cut[p.chosen]
 }
@@ -281,7 +299,8 @@ func (p *pilot) sample() {
 	p.report(max(1, p.now.Real))
 }
 
-// stalled notices bytes that leave through a node while nothing comes back. It opens no connection.
+// stalled notices bytes that leave through a node while nothing comes back, and connections that
+// fail one after another. It opens no connection.
 func (p *pilot) stalled() bool {
 	seen, up, down := map[string][2]int64{}, int64(0), int64(0)
 	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
@@ -294,13 +313,14 @@ func (p *pilot) stalled() bool {
 		return true
 	})
 	p.traffic = seen
-	p.used = p.used || up+down > 0
 	if down > 0 {
-		p.quiet = 0
+		p.quiet, p.used, p.heard = 0, false, time.Now()
 	} else if up > 0 {
+		p.used = true
 		p.quiet++
 	}
-	return p.quiet >= 2
+	// Some nodes report an unreachable site in the same way, so a new look at them has to wait.
+	return p.quiet >= 2 || p.group.failed.Load() >= 2 && time.Since(p.checked) > 3*glance
 }
 
 // tour opens the test sites through the running core, with the divided first bytes.
@@ -327,6 +347,7 @@ func (p *pilot) tour(names *ordered) {
 
 // fly runs until the parent closes the connection or a new selection is due.
 func (p *pilot) fly(names *ordered) {
+	p.names = names
 	pause, beat := retry, time.Now()
 	if p.group == nil {
 		if !p.say('+') || !p.send() {
@@ -391,7 +412,8 @@ func (p *pilot) fly(names *ordered) {
 		}
 		moved := position(p.group.now()) != p.chosen
 		quiet := p.stalled()
-		due := time.Since(p.checked) > idle || p.used && time.Since(p.checked) > checkup
+		silence := min(time.Since(p.checked), time.Since(p.heard))
+		due := silence > idle || p.used && silence > checkup
 		if !asked && !moved && !quiet && !due {
 			continue
 		}
@@ -429,7 +451,7 @@ func (p *pilot) fly(names *ordered) {
 
 func (p *pilot) lost(names *ordered) {
 	p.chosen = -1
-	p.now = p.view(-1, p.rows)
+	p.search()
 	p.now.Why = p.request.why(names, "keys")
 }
 
