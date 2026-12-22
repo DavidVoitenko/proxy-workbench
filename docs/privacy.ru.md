@@ -490,7 +490,7 @@ HTTPS-ответ. Временный ключ сравнения удаляет�
 | «Почему не открывается сайт?» и «Открыть сайт без сервера» | Сайт, который вы ввели, и защищённый DNS по адресам `1.1.1.1`, `8.8.8.8` или `9.9.9.9`. Сайт видит ваш настоящий адрес. |
 | Защищённый DNS | Выбранная служба: `cloudflare-dns.com`, `dns.google`, `dns.quad9.net`, `dns10.quad9.net`, `dns.adguard-dns.com`, `unfiltered.adguard-dns.com`, `dns.nextdns.io`, `doh.dns.sb`, `protective.joindns4.eu`, `unfiltered.joindns4.eu`. Она видит имена сайтов, которые вы ищете. |
 | Telegram | `web.telegram.org` и его нумерованные поддомены. |
-| Tor | Сеть Tor или мост, которым вы пользуетесь. За мостом программа обращается к `bridges.torproject.org`, при необходимости через `1723079976.rsc.cdn77.org`. |
+| Tor | Сеть Tor или мост, которым вы пользуетесь. За мостом программа обращается к `bridges.torproject.org`, при необходимости через `1723079976.rsc.cdn77.org`. Кнопка Tor Browser может открыть зеркало `tor.eff.org`. |
 | Cloudflare WARP | `api.cloudflareclient.com`, после того как вы примете условия Cloudflare. |
 | Публичные серверы | Сайты со списками: `raw.githubusercontent.com`, `raw.githack.com`, `gitlab.com`, `codeberg.org` и `cdn.jsdelivr.net`. Затем серверы незнакомых людей: их владельцы видят, какие сайты вы открываете. |
 | Подбор рабочего адреса CDN | `www.cloudflare.com`, `api.fastly.com` или `api.gcore.com` ради опубликованных диапазонов, затем адреса этой сети. |

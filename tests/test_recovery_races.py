@@ -98,6 +98,7 @@ class RecoveryRaceTests(unittest.TestCase):
         self.open_port.assert_not_called()
         app.instance_lock.close.assert_called_once_with()
 
+    @patch.object(gateway_recovery, 'REBIND_SECONDS', 0)
     def test_lost_port_during_recovery_reports_occupied_once_instead_of_stalled(self):
         self.app.gateway_woke()
         self.assertEqual(self.app._gateway_recovery['code'], 'occupied')

@@ -101,7 +101,7 @@
       link.textContent = lang === 'ru' ? 'Приватность и ответственное использование'
         : 'Privacy and responsible use' + (lang === 'en' ? '' : ' (EN)');
     }
-    mode.textContent = text.advanced;
+    mode.textContent = mode.title = text.advanced;  // A narrow window shows an icon only.
     $('quick-heading').textContent = text.title;
     $('quick-purpose').textContent = text.purpose;
     $('quick-extract').textContent = text.extract;

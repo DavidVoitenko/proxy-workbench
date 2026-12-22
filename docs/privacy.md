@@ -580,7 +580,7 @@ Nothing here starts by itself. Each address is contacted only after you press th
 | "Why does this site not open?" and "Open a site without a server" | The site you typed, and encrypted DNS at `1.1.1.1`, `8.8.8.8` or `9.9.9.9`. The site sees your real address. |
 | Encrypted DNS | The service you choose: `cloudflare-dns.com`, `dns.google`, `dns.quad9.net`, `dns10.quad9.net`, `dns.adguard-dns.com`, `unfiltered.adguard-dns.com`, `dns.nextdns.io`, `doh.dns.sb`, `protective.joindns4.eu`, `unfiltered.joindns4.eu`. It sees the names you look up. |
 | Telegram | `web.telegram.org` and its numbered subdomains. |
-| Tor | The Tor network or the bridge you use. Asking for a bridge contacts `bridges.torproject.org`, if needed through `1723079976.rsc.cdn77.org`. |
+| Tor | The Tor network or the bridge you use. Asking for a bridge contacts `bridges.torproject.org`, if needed through `1723079976.rsc.cdn77.org`. The Tor Browser button can open the mirror `tor.eff.org`. |
 | Cloudflare WARP | `api.cloudflareclient.com`, after you accept Cloudflare’s terms. |
 | Public servers | The hosts of the lists, `raw.githubusercontent.com`, `raw.githack.com`, `gitlab.com`, `codeberg.org` and `cdn.jsdelivr.net`. Then strangers’ servers: their owners see which sites you open. |
 | Finding a working CDN address | `www.cloudflare.com`, `api.fastly.com` or `api.gcore.com` for the published ranges, then addresses of that network. |

@@ -188,6 +188,7 @@ class ResultScopeMixin:
             digest = digest_of(digest, 'network_type', parsed['network_type'], parsed['network_revision'])
         parsed.update(profile=profile, generation=snapshot.generation, snapshot=snapshot, status=status,
                       published=published, visible=visible, digest=digest,
+                      failures=(status.get('collection_id') or '') if published else None,
                       measured_collection=(status.get('collection_id') or ''),
                       available=bool((self.data/'proxies.sqlite3').is_file()))
         if parsed['stable_only']:

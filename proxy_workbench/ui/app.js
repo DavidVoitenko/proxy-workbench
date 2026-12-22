@@ -8498,11 +8498,16 @@ const messages = {
     'workspace.appsec.port': "Workbench port with your own proxies, for example a group port",
     'workspace.appsec.site': "Your site",
     'workspace.appsec.run': "Run this in a terminal. It prints how to start the tool.",
+    'gateway.login': "Login",
+    'gateway.showPassword': "Show password",
+    'gateway.access': "Login and password:",
+    'gateway.accessAbove': "next to the address above",
+    'gateway.accessHint': "Enter both in your app, otherwise it gets the error HTTP 407. The password changes at every start. To keep your own, start Workbench with --gateway-token PASSWORD or set the variable PROXY_WORKBENCH_GATEWAY_TOKEN.",
+    'results.connectComputer': "Connect the computer through these",
     'nav.unblock': "Open internet",
     'workspace.unblock.eyebrow': "Access without blocks",
     'workspace.unblock.lead': "Open news sites, messengers and other services that are blocked where you are.",
     'workspace.unblock.keyLabel': "Paste a key or subscription address",
-    'workspace.unblock.keyHint': "You get it from a VPN service, a friend or your own server. It looks like vless://…, ss://… or https://…",
     'workspace.unblock.add': "Add",
     'workspace.unblock.addMore': "Add another key",
     'workspace.unblock.addKey': "Add a key",
@@ -8571,11 +8576,8 @@ const messages = {
     'workspace.unblock.routes.title': "Which sites go through the connection",
     'workspace.unblock.routes.all': "Everything",
     'workspace.unblock.routes.allHint': "All sites and programs.",
-    'workspace.unblock.routes.blocked': "Only blocked sites",
-    'workspace.unblock.routes.blockedHint': "The rest opens directly and faster.",
     'workspace.unblock.routes.except': "Everything except",
     'workspace.unblock.routes.exceptHint': "For example, banks and state services that refuse foreign addresses.",
-    'workspace.unblock.routes.listBlocked': "Blocked sites, one per line",
     'workspace.unblock.routes.listExcept': "Sites to open directly, one per line",
     'workspace.unblock.routes.system': "Use for the whole computer",
     'workspace.unblock.routes.systemHint': "Otherwise only in programs where you set the address yourself.",
@@ -8800,7 +8802,6 @@ const messages = {
     'workspace.unblock.first.note': "Both are always in the menu. The start page can be changed at the bottom of the window.",
     'workspace.unblock.first.setting': "Open at start",
     'workspace.unblock.group.why': "Find the reason and a way around it",
-    'workspace.unblock.group.free': "Sites without a server, Telegram, an invitation, Tor, public servers",
     'workspace.unblock.group.mine': "Keys and settings",
     'workspace.unblock.group.mineHint': "List of keys, which sites, IP address, encrypted DNS",
     'workspace.unblock.group.others': "Phone and other people",
@@ -8932,7 +8933,6 @@ const messages = {
     'workspace.unblock.entry.hostings': "These providers have addresses on the list of {date}. That is only a hint: check the address you get.",
     'workspace.unblock.entry.site': "Open the site",
     'workspace.unblock.entry.sshKey': "The key that lets this app set the server up:",
-    'workspace.unblock.entry.tries': "Servers tried: {count}",
     'workspace.unblock.entry.spent': "spent: {sum}",
     'workspace.unblock.entry.proofOne': "Both servers were checked in one network at the same time.",
     'workspace.unblock.entry.proofTwo': "The parts were checked in different networks. To be sure, open a blocked site on the phone.",
@@ -9237,7 +9237,7 @@ const messages = {
     'workspace.unblock.note.server': "Through {name}",
     'workspace.unblock.phase.bypass': "On, without a server",
     'workspace.unblock.phase.limited': "Connected, but only for the chosen sites",
-    'workspace.unblock.phase.apps': "Connected, but not for the whole computer",
+    'workspace.unblock.phase.apps': "Connected, but only for programs you set up yourself",
     'workspace.unblock.note.waitBare': "The app is turning on the way without a server",
     'workspace.unblock.note.offline': "This computer has no internet right now. The app will connect again when it is back",
     'workspace.unblock.note.lost': "No key answers now. The app keeps trying",
@@ -9259,9 +9259,9 @@ const messages = {
     'workspace.unblock.err.systemBusy': "Another part of this app is already using the proxy settings of the computer. Turn it off there first.",
     'workspace.unblock.a.noKey': "Several ways need no key of your own: an invitation from someone close, Tor or public servers.",
     'workspace.unblock.a.noKeyAddress': "The site does not like your address. An invitation from someone close, Tor or a public server gives another one.",
-    'workspace.unblock.desync.whole': "On for the whole computer. Nothing has to be set in the browser.",
+    'workspace.unblock.desync.whole': "On for the browser and most programs. Nothing has to be set in the browser.",
     'workspace.unblock.ip.noKeys': "Now sites see your own address. To get another one you need a key, an invitation, Tor or a public server.",
-    'workspace.unblock.ip.doneSome': "{name} is chosen, but only for {sites}. Other sites still see your own address.",
+    'workspace.unblock.ip.doneSome': "Chosen: {name}, but only for {sites}. Other sites still see your own address.",
     'workspace.unblock.ip.own': "Now: your own address",
     'workspace.unblock.help.nobody': "Nobody is invited now, so nobody can go online through this computer.",
     'workspace.unblock.help.again': "Invite somebody new",
@@ -9270,6 +9270,100 @@ const messages = {
     'workspace.unblock.tor.mail': "Is that site blocked? Send an email to gettor@torproject.org with one word: windows, osx (for a Mac) or linux. A robot of the Tor Project answers with links.",
     'workspace.unblock.tor.mirrors': "The same program is also here:",
     'workspace.unblock.tg.hint': "Brings Telegram back without a server while this app is running. After you start the app again, turn it on here once more.",
+    'workspace.unblock.reload': "Reload the page",
+    'workspace.unblock.err.reload': "The app was started again, and this page belongs to the earlier start. Reload the page.",
+    'workspace.unblock.note.unknown': "The app does not answer, so it is not known whether the connection works",
+    'workspace.unblock.err.slow': "The connection component started too slowly. The computer may be busy. Wait a little and try again.",
+    'workspace.unblock.err.noDialog': "A file window cannot be opened here. Type the full path into the field.",
+    'workspace.unblock.phase.download': "Downloading the component…",
+    'workspace.unblock.security.own': "built into the key",
+    'workspace.unblock.security.none': "none",
+    'workspace.unblock.ev.restored': "The computer’s previous settings are back",
+    'workspace.unblock.ev.offline': "There was no internet",
+    'workspace.unblock.help.computer': "Ports that will open on this computer: {ports}.",
+    'workspace.unblock.help.router': "On the router: {ports}.",
+    'workspace.unblock.help.full': "You agreed to fewer people. To invite more, stop sharing and look through the changes again: those who are connected now will be cut off for a while.",
+    'workspace.unblock.coreFile.where': "Only exactly this file fits, not a newer one. It lies here:",
+    'workspace.unblock.mobile.saved': "The link is saved. Leave the field empty to use it.",
+    'workspace.unblock.mobile.forget': "Forget the link",
+    'workspace.unblock.cloud.show': "Show my servers",
+    'workspace.unblock.cloud.kept': "The access key of this provider is saved.",
+    'workspace.unblock.cloud.found': "Servers found: {count}. Choose one in the field above.",
+    'workspace.unblock.program.choose': "Choose…",
+    'workspace.unblock.routes.blocked': "Only sites from my list",
+    'workspace.unblock.routes.blockedHint': "You write the list yourself. Everything else opens directly.",
+    'workspace.unblock.routes.listBlocked': "Sites that go through the connection, one per line",
+    'workspace.sys.heldByOpen': "“{tab}” is using the system proxy now.",
+    'workspace.unblock.entry.copyKey': "Copy the key",
+    'workspace.unblock.entry.copyFingerprint': "Copy the fingerprint",
+    'workspace.unblock.entry.asName': "{address} (under the name {name})",
+    'workspace.unblock.entry.opensThere': "Opens from the network of the person who checked",
+    'workspace.unblock.entry.tries': "Servers rented: {count}",
+    'workspace.unblock.d.resolver': "Address of the DNS service",
+    'workspace.unblock.err.dnsSystem': "The DNS settings of the computer did not change. Try again.",
+    'workspace.unblock.err.dnsOn': "Encrypted DNS is already on, or its earlier change has not ended.",
+    'workspace.unblock.err.notTask': "This is not a task. Paste the whole link that you were sent.",
+    'workspace.unblock.err.needPassword': "This file is protected. Enter the password you were told.",
+    'workspace.unblock.err.otherApp': "This app does not take this kind of key. Choose another app in the list above.",
+    'workspace.unblock.err.noProxies': "No free proxy that works was found now. Try again later or use another way: an invitation, Tor or your own key.",
+    'workspace.unblock.phone.desk': "{app} runs on a computer, so there is nothing to scan. Do this instead:",
+    'workspace.unblock.phone.s.deskCopy': "Copy the text with the button below. If the app is on another computer, send it there. Nobody else should see it.",
+    'workspace.unblock.proxies.title': "Free proxies found and checked by the app",
+    'workspace.unblock.proxies.hint': "The app searches open lists, checks which proxies work and connects the computer through them. They are slow and stop working quickly. A key of your own is better.",
+    'workspace.unblock.proxies.site': "Which site do you need? You can leave this empty",
+    'workspace.unblock.proxies.run': "Find and connect",
+    'workspace.unblock.proxies.reuse': "Connect through the {count} already checked",
+    'workspace.unblock.proxies.checked': "Working proxies: {count}. Checked {time}.",
+    'workspace.unblock.proxies.clear': "Delete the found proxies",
+    'workspace.unblock.proxies.again': "Find more free proxies",
+    'workspace.unblock.proxies.low': "Few checked proxies are left",
+    'workspace.unblock.proxies.through': "Connected through {place}.",
+    'workspace.unblock.proxies.s.search': "Searching open lists",
+    'workspace.unblock.proxies.s.check': "Checking which ones work",
+    'workspace.unblock.proxies.s.counted': "Checking which ones work: {done} of {total}",
+    'workspace.unblock.proxies.s.connect': "Connecting",
+    'workspace.unblock.group.free': "Sites without a server, Telegram, free proxies, an invitation, Tor",
+    'workspace.unblock.must.title': "Which sites must open?",
+    'workspace.unblock.must.any': "not chosen",
+    'workspace.unblock.must.hint': "Up to 8, one per line. The app connects only through a way that opens them.",
+    'workspace.unblock.must.tooMany': "Leave at most {count} sites.",
+    'workspace.unblock.must.used': "It will also check your sites: {sites}.",
+    'workspace.unblock.must.ok': "opens",
+    'workspace.unblock.must.failed': "does not open",
+    'workspace.unblock.must.wait': "checking…",
+    'workspace.unblock.must.recheck': "A site stopped opening",
+    'workspace.unblock.must.allOpen': "All your sites open now.",
+    'workspace.unblock.err.sitesNotOpen': "These sites did not open through anything the app has: {sites}. Try another way, or find out what blocks them.",
+    'workspace.unblock.reach.title': "Where the connection applies",
+    'workspace.unblock.reach.system': "Browser and most programs",
+    'workspace.unblock.reach.systemHint': "No password. A few programs do not follow this setting.",
+    'workspace.unblock.reach.device': "Whole computer, every program (VPN)",
+    'workspace.unblock.reach.deviceHint': "Asks for the administrator password, or for a confirmation in Windows, at each start.",
+    'workspace.unblock.reach.best': "Recommended",
+    'workspace.unblock.reach.apps': "Only programs that I set up myself",
+    'workspace.unblock.reach.appsHint': "The app shows the address to enter in them.",
+    'workspace.unblock.reach.use': "Use for the browser and most programs",
+    'workspace.unblock.reach.onSystem': "Works for the browser and most programs",
+    'workspace.unblock.reach.onDevice': "Works for every program on this computer (VPN)",
+    'workspace.unblock.reach.refused': "The permission was not given, so nothing changed. “Browser and most programs” is chosen again: it needs no password.",
+    'workspace.unblock.mine.title': "I have a proxy of my own",
+    'workspace.unblock.mine.hint': "Paste one or several, one per line, just as you got them: address:port:login:password, login:password@address:port or address:port.",
+    'workspace.unblock.mine.label': "Proxies",
+    'workspace.unblock.keyHint': "You get it from a VPN service, a friend or your own server. It looks like vless://…, ss://… or https://… A proxy fits too: address:port:login:password.",
+    'workspace.unblock.must.captcha': "asks to prove that you are human",
+    'workspace.unblock.must.refused': "refuses this address",
+    'workspace.unblock.must.blocked': "is blocked on the way",
+    'workspace.unblock.must.cut': "starts loading and stops",
+    'workspace.unblock.mine.kind': "What kind of proxies are these ({count})? The seller’s page says it.",
+    'workspace.unblock.mine.list': "Or take them from “My proxies”",
+    'workspace.unblock.mine.all': "All ({count})",
+    'workspace.unblock.mine.use': "Check and connect",
+    'workspace.unblock.err.proxySilent': "There is no answer from this proxy. Check the address and the port, or ask the seller.",
+    'workspace.unblock.err.ownProxies': "“My proxies” cannot be read now. Unlock the password store on that page and try again.",
+    'workspace.unblock.ev.siteStopped': "A site stopped opening",
+    'workspace.unblock.ev.fewProxies': "Few checked proxies were left",
+    'workspace.unblock.err.unclearProxy': "It is unclear where the login is in this line. Write it like this: login:password@address:port.",
+    'workspace.unblock.err.manySites': "Leave at most 8 sites in the list.",
   },
   ru: {
     'lang.currentName': 'Русский язык',
@@ -17750,11 +17844,16 @@ const messages = {
     'workspace.appsec.port': "Порт Workbench со своими прокси, например порт группы",
     'workspace.appsec.site': "Ваш сайт",
     'workspace.appsec.run': "Запустите это в терминале. Команда подскажет, как открыть инструмент.",
+    'gateway.login': "Логин",
+    'gateway.showPassword': "Показать пароль",
+    'gateway.access': "Логин и пароль:",
+    'gateway.accessAbove': "рядом с адресом выше",
+    'gateway.accessHint': "Укажите в программе и логин, и пароль, иначе она получит ошибку HTTP 407. Пароль меняется при каждом запуске. Чтобы оставить свой, запускайте Workbench с параметром --gateway-token ПАРОЛЬ или задайте переменную PROXY_WORKBENCH_GATEWAY_TOKEN.",
+    'results.connectComputer': "Подключить компьютер через эти прокси",
     'nav.unblock': "Открытый интернет",
     'workspace.unblock.eyebrow': "Доступ без блокировок",
     'workspace.unblock.lead': "Откройте новости, мессенджеры и другие сервисы, которые у вас заблокированы.",
     'workspace.unblock.keyLabel': "Вставьте ключ или адрес подписки",
-    'workspace.unblock.keyHint': "Его дают VPN-сервис, знакомый или ваш собственный сервер. Выглядит как vless://…, ss://… или https://…",
     'workspace.unblock.add': "Добавить",
     'workspace.unblock.addMore': "Добавить ещё ключ",
     'workspace.unblock.addKey': "Добавить ключ",
@@ -17823,11 +17922,8 @@ const messages = {
     'workspace.unblock.routes.title': "Какие сайты идут через подключение",
     'workspace.unblock.routes.all': "Все",
     'workspace.unblock.routes.allHint': "Все сайты и программы.",
-    'workspace.unblock.routes.blocked': "Только заблокированные",
-    'workspace.unblock.routes.blockedHint': "Остальное открывается напрямую и быстрее.",
     'workspace.unblock.routes.except': "Все, кроме",
     'workspace.unblock.routes.exceptHint': "Например, банки и госуслуги, которые не пускают с зарубежных адресов.",
-    'workspace.unblock.routes.listBlocked': "Заблокированные сайты, по одному в строке",
     'workspace.unblock.routes.listExcept': "Сайты, которые открывать напрямую, по одному в строке",
     'workspace.unblock.routes.system': "Для всего компьютера",
     'workspace.unblock.routes.systemHint': "Иначе только в программах, где вы сами укажете адрес.",
@@ -18052,7 +18148,6 @@ const messages = {
     'workspace.unblock.first.note': "Оба раздела всегда есть в меню. Стартовую страницу можно поменять внизу окна.",
     'workspace.unblock.first.setting': "Открывать при запуске",
     'workspace.unblock.group.why': "Узнать причину и найти способ",
-    'workspace.unblock.group.free': "Сайты без сервера, Telegram, приглашение, Tor, публичные серверы",
     'workspace.unblock.group.mine': "Ключи и настройки",
     'workspace.unblock.group.mineHint': "Список ключей, какие сайты, IP-адрес, защищённый DNS",
     'workspace.unblock.group.others': "Телефон и другие люди",
@@ -18184,7 +18279,6 @@ const messages = {
     'workspace.unblock.entry.hostings': "У этих провайдеров есть адреса из списка от {date}. Это только подсказка: полученный адрес надо проверить.",
     'workspace.unblock.entry.site': "Открыть сайт",
     'workspace.unblock.entry.sshKey': "Ключ, с которым приложение сможет настроить сервер:",
-    'workspace.unblock.entry.tries': "Проверено серверов: {count}",
     'workspace.unblock.entry.spent': "потрачено: {sum}",
     'workspace.unblock.entry.proofOne': "Оба сервера проверены в одной сети одновременно.",
     'workspace.unblock.entry.proofTwo': "Части проверены в разных сетях. Чтобы убедиться, откройте на телефоне заблокированный сайт.",
@@ -18489,7 +18583,7 @@ const messages = {
     'workspace.unblock.note.server': "Через {name}",
     'workspace.unblock.phase.bypass': "Включено, без сервера",
     'workspace.unblock.phase.limited': "Подключено, но только для выбранных сайтов",
-    'workspace.unblock.phase.apps': "Подключено, но не для всего компьютера",
+    'workspace.unblock.phase.apps': "Подключено, но только для программ, которые вы настроите сами",
     'workspace.unblock.note.waitBare': "Приложение включает способ без сервера",
     'workspace.unblock.note.offline': "Сейчас у компьютера нет интернета. Когда он появится, приложение подключится снова",
     'workspace.unblock.note.lost': "Сейчас ни один ключ не отвечает. Приложение продолжает попытки",
@@ -18511,7 +18605,7 @@ const messages = {
     'workspace.unblock.err.systemBusy': "Настройки прокси компьютера уже использует другая часть приложения. Сначала выключите её там.",
     'workspace.unblock.a.noKey': "Есть способы без своего ключа: приглашение от близкого человека, Tor или публичные серверы.",
     'workspace.unblock.a.noKeyAddress': "Сайту не нравится ваш адрес. Другой дадут приглашение от близкого человека, Tor или публичный сервер.",
-    'workspace.unblock.desync.whole': "Включено для всего компьютера. В браузере ничего настраивать не нужно.",
+    'workspace.unblock.desync.whole': "Включено для браузера и большинства программ. В браузере ничего настраивать не нужно.",
     'workspace.unblock.ip.noKeys': "Сейчас сайты видят ваш собственный адрес. Чтобы получить другой, нужен ключ, приглашение, Tor или публичный сервер.",
     'workspace.unblock.ip.doneSome': "Выбран {name}, но только для {sites}. Остальные сайты по-прежнему видят ваш адрес.",
     'workspace.unblock.ip.own': "Сейчас: ваш собственный адрес",
@@ -18522,6 +18616,100 @@ const messages = {
     'workspace.unblock.tor.mail': "Сайт заблокирован? Отправьте на gettor@torproject.org письмо с одним словом: windows, osx (для Mac) или linux. Робот Tor Project пришлёт ссылки.",
     'workspace.unblock.tor.mirrors': "Та же программа есть и здесь:",
     'workspace.unblock.tg.hint': "Вернёт Telegram без сервера, пока запущено это приложение. После нового запуска приложения включите это здесь ещё раз.",
+    'workspace.unblock.reload': "Обновить страницу",
+    'workspace.unblock.err.reload': "Приложение запустили заново, а эта страница осталась от прошлого запуска. Обновите страницу.",
+    'workspace.unblock.note.unknown': "Приложение не отвечает, и неизвестно, работает ли подключение",
+    'workspace.unblock.err.slow': "Компонент для подключения запускался слишком долго. Возможно, компьютер занят. Немного подождите и повторите.",
+    'workspace.unblock.err.noDialog': "Окно выбора файла здесь не открывается. Впишите полный путь в поле.",
+    'workspace.unblock.phase.download': "Скачиваем компонент…",
+    'workspace.unblock.security.own': "встроена в ключ",
+    'workspace.unblock.security.none': "нет",
+    'workspace.unblock.ev.restored': "Прежние настройки компьютера вернулись",
+    'workspace.unblock.ev.offline': "Не было интернета",
+    'workspace.unblock.help.computer': "На этом компьютере откроются порты: {ports}.",
+    'workspace.unblock.help.router': "На роутере: {ports}.",
+    'workspace.unblock.help.full': "Вы согласились на меньшее число людей. Чтобы пригласить больше, перестаньте делиться и снова посмотрите изменения: те, кто сейчас подключён, на время потеряют связь.",
+    'workspace.unblock.coreFile.where': "Подойдёт только этот самый файл, более новый не подойдёт. Он лежит здесь:",
+    'workspace.unblock.mobile.saved': "Ссылка сохранена. Чтобы использовать её, оставьте поле пустым.",
+    'workspace.unblock.mobile.forget': "Забыть ссылку",
+    'workspace.unblock.cloud.show': "Показать мои серверы",
+    'workspace.unblock.cloud.kept': "Ключ доступа этого провайдера сохранён.",
+    'workspace.unblock.cloud.found': "Найдено серверов: {count}. Выберите нужный в поле выше.",
+    'workspace.unblock.program.choose': "Выбрать…",
+    'workspace.unblock.routes.blocked': "Только сайты из моего списка",
+    'workspace.unblock.routes.blockedHint': "Список вы составляете сами. Остальное открывается напрямую.",
+    'workspace.unblock.routes.listBlocked': "Сайты, которые идут через подключение, по одному в строке",
+    'workspace.sys.heldByOpen': "Системный прокси сейчас использует «{tab}».",
+    'workspace.unblock.entry.copyKey': "Копировать ключ",
+    'workspace.unblock.entry.copyFingerprint': "Копировать отпечаток",
+    'workspace.unblock.entry.asName': "{address} (под именем {name})",
+    'workspace.unblock.entry.opensThere': "Открывается из сети того, кто проверял",
+    'workspace.unblock.entry.tries': "Арендовано серверов: {count}",
+    'workspace.unblock.d.resolver': "Адрес службы DNS",
+    'workspace.unblock.err.dnsSystem': "Настройки DNS компьютера не изменились. Повторите.",
+    'workspace.unblock.err.dnsOn': "Защищённый DNS уже включён, или прошлая смена ещё не закончилась.",
+    'workspace.unblock.err.notTask': "Это не задание. Вставьте целиком ссылку, которую вам прислали.",
+    'workspace.unblock.err.needPassword': "Этот файл защищён. Введите пароль, который вам сообщили.",
+    'workspace.unblock.err.otherApp': "Это приложение не принимает такие ключи. Выберите другое приложение в списке выше.",
+    'workspace.unblock.err.noProxies': "Сейчас не нашлось ни одного рабочего бесплатного прокси. Повторите позже или выберите другой способ: приглашение, Tor или свой ключ.",
+    'workspace.unblock.phone.desk': "{app} работает на компьютере, сканировать ничего не нужно. Сделайте так:",
+    'workspace.unblock.phone.s.deskCopy': "Скопируйте текст кнопкой ниже. Если приложение на другом компьютере, перешлите его туда. Больше никто не должен его увидеть.",
+    'workspace.unblock.proxies.title': "Бесплатные прокси: найти, проверить и подключиться",
+    'workspace.unblock.proxies.hint': "Приложение найдёт прокси в открытых списках, проверит, какие работают, и подключит компьютер через них. Они медленные и быстро перестают работать. Свой ключ лучше.",
+    'workspace.unblock.proxies.site': "Какой сайт вам нужен? Можно оставить пустым",
+    'workspace.unblock.proxies.run': "Найти и подключиться",
+    'workspace.unblock.proxies.reuse': "Подключиться через уже проверенные ({count})",
+    'workspace.unblock.proxies.checked': "Рабочих прокси: {count}. Проверены {time}.",
+    'workspace.unblock.proxies.clear': "Удалить найденные прокси",
+    'workspace.unblock.proxies.again': "Найти ещё бесплатные прокси",
+    'workspace.unblock.proxies.low': "Проверенных прокси осталось мало",
+    'workspace.unblock.proxies.through': "Подключено через {place}.",
+    'workspace.unblock.proxies.s.search': "Ищем в открытых списках",
+    'workspace.unblock.proxies.s.check': "Проверяем, какие работают",
+    'workspace.unblock.proxies.s.counted': "Проверяем, какие работают: {done} из {total}",
+    'workspace.unblock.proxies.s.connect': "Подключаемся",
+    'workspace.unblock.group.free': "Сайты без сервера, Telegram, бесплатные прокси, приглашение, Tor",
+    'workspace.unblock.must.title': "Какие сайты должны открываться?",
+    'workspace.unblock.must.any': "не выбраны",
+    'workspace.unblock.must.hint': "До 8, по одному в строке. Приложение подключится только через тот способ, при котором они открываются.",
+    'workspace.unblock.must.tooMany': "Оставьте не больше {count} сайтов.",
+    'workspace.unblock.must.used': "Проверит и ваши сайты: {sites}.",
+    'workspace.unblock.must.ok': "открывается",
+    'workspace.unblock.must.failed': "не открывается",
+    'workspace.unblock.must.wait': "проверяем…",
+    'workspace.unblock.must.recheck': "Сайт перестал открываться",
+    'workspace.unblock.must.allOpen': "Все ваши сайты сейчас открываются.",
+    'workspace.unblock.err.sitesNotOpen': "Эти сайты не открылись ни через один доступный способ: {sites}. Попробуйте другой способ или узнайте, что их блокирует.",
+    'workspace.unblock.reach.title': "Для чего работает подключение",
+    'workspace.unblock.reach.system': "Браузер и большинство программ",
+    'workspace.unblock.reach.systemHint': "Без пароля. Некоторые программы эту настройку не учитывают.",
+    'workspace.unblock.reach.device': "Весь компьютер, все программы (VPN)",
+    'workspace.unblock.reach.deviceHint': "При каждом запуске спросит пароль администратора, а в Windows подтверждение.",
+    'workspace.unblock.reach.best': "Рекомендуем",
+    'workspace.unblock.reach.apps': "Только программы, которые я настрою сам",
+    'workspace.unblock.reach.appsHint': "Приложение покажет адрес, который нужно в них указать.",
+    'workspace.unblock.reach.use': "Включить для браузера и большинства программ",
+    'workspace.unblock.reach.onSystem': "Работает для браузера и большинства программ",
+    'workspace.unblock.reach.onDevice': "Работает для всех программ на этом компьютере (VPN)",
+    'workspace.unblock.reach.refused': "Разрешение не дано, поэтому ничего не изменилось. Снова выбрано «Браузер и большинство программ»: пароль для этого не нужен.",
+    'workspace.unblock.mine.title': "У меня есть свой прокси",
+    'workspace.unblock.mine.hint': "Вставьте один или несколько, по одному в строке, как вам их дали: адрес:порт:логин:пароль, логин:пароль@адрес:порт или адрес:порт.",
+    'workspace.unblock.mine.label': "Прокси",
+    'workspace.unblock.keyHint': "Его дают VPN-сервис, знакомый или ваш собственный сервер. Выглядит как vless://…, ss://… или https://… Подойдёт и прокси: адрес:порт:логин:пароль.",
+    'workspace.unblock.must.captcha': "просит подтвердить, что вы человек",
+    'workspace.unblock.must.refused': "не принимает этот адрес",
+    'workspace.unblock.must.blocked': "заблокирован по пути",
+    'workspace.unblock.must.cut': "начинает загружаться и обрывается",
+    'workspace.unblock.mine.kind': "Какого вида эти прокси ({count})? Это написано на странице продавца.",
+    'workspace.unblock.mine.list': "Или возьмите из «Моих прокси»",
+    'workspace.unblock.mine.all': "Все ({count})",
+    'workspace.unblock.mine.use': "Проверить и подключиться",
+    'workspace.unblock.err.proxySilent': "Этот прокси не отвечает. Проверьте адрес и порт или спросите продавца.",
+    'workspace.unblock.err.ownProxies': "«Мои прокси» сейчас нельзя прочитать. Откройте там хранилище паролей и повторите.",
+    'workspace.unblock.ev.siteStopped': "Сайт перестал открываться",
+    'workspace.unblock.ev.fewProxies': "Проверенных прокси осталось мало",
+    'workspace.unblock.err.unclearProxy': "Непонятно, где в этой строке логин. Запишите так: логин:пароль@адрес:порт.",
+    'workspace.unblock.err.manySites': "Оставьте в списке не больше 8 сайтов.",
   }
 };
 
@@ -19204,10 +19392,15 @@ async function requestApi(path, body, opts) {
 // that opens at start and can be changed at the bottom of the window.
 const START_TAB_KEY = 'proxy-workbench-start-tab-v1';
 
+// The interface without the desktop host has no connection to open, and so no choice to make.
+function canUnblock() {
+  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === 'unblock' && !('unavailable' in node.dataset));
+}
+
 function savedStartTab() {
   try {
     const saved = localStorage.getItem(START_TAB_KEY);
-    return saved === 'unblock' || saved === 'scan' ? saved : '';
+    return saved === 'unblock' && canUnblock() || saved === 'scan' ? saved : '';
   } catch { return ''; }
 }
 
@@ -19219,9 +19412,23 @@ function chooseStartTab(name) {
   if (question) question.hidden = true;
 }
 
+// Settings that were saved once belong to somebody who has worked already. The browser cannot
+// tell: up to 3.3.3 the page had a new port, and so an empty storage, at every start.
+async function hasOwnSettings() {
+  try {
+    const initial = await api('/api/defaults');
+    const value = (from, key) => JSON.stringify(key === 'targets' ? from.targets.map(target => target.url) : from[key]);
+    return Object.keys(initial).some(key => value(initial, key) !== value(settings, key));
+  } catch { return true; }
+}
+
 function setupStartChoice() {
   const field = $('start-tab'), question = $('first-run');
   if (!field || !question) return;
+  if (!canUnblock()) {
+    $('start-tab-field').hidden = true;
+    return;
+  }
   field.value = savedStartTab() || 'scan';
   field.addEventListener('change', () => chooseStartTab(field.value));
   question.querySelectorAll('[data-start]').forEach(button => button.addEventListener('click', () => {
@@ -19234,13 +19441,14 @@ function setupStartChoice() {
   // there. Asking the server the same questions again would race with it. Lists are checked
   // here too: an own list, or a filled one, belongs to somebody who has worked already. The
   // two empty public lists do not count, the application makes them itself.
-  $('quick-start')?.addEventListener('toggle', event => {
+  $('quick-start')?.addEventListener('toggle', async event => {
     let used = true;
     try { used = localStorage.getItem('proxy-workbench-advanced-v1') || localStorage.getItem('proxy-workbench-start-guide-v1'); } catch {}
     const simple = $('workspace-mode')?.getAttribute('aria-pressed') === 'false';
     // A link to a certain page is an answer in itself, so the question waits for the next start.
     const lists = collectionsState.items.some(item => item.kind !== 'public' || item.members > 0);
     if (!event.target.open || !simple || used || lists || savedStartTab() || window.location.hash) return;
+    if (await hasOwnSettings() || savedStartTab() || window.location.hash) return;
     question.hidden = false;
     question.querySelector('h1').focus({preventScroll: true});
   }, {once: true});
@@ -19269,7 +19477,7 @@ function showTab(name) {
 
 function tabFromLocation() {
   const name = window.location.hash.slice(1);
-  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === name) ? name : savedStartTab() || 'scan';
+  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === name && !('unavailable' in node.dataset)) ? name : savedStartTab() || 'scan';
 }
 
 function restoreTabFromLocation() {
@@ -19336,7 +19544,7 @@ function toolSearchScore(entry, terms) {
 
 function findToolDestinations() {
   const entries = [];
-  for (const nav of document.querySelectorAll('.nav[data-tab]')) {
+  for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
     const page = t('nav.' + tab);
     for (const target of $('page-' + tab).querySelectorAll('h1, h2, h3, summary, [data-tool-destination]')) {
@@ -20898,6 +21106,9 @@ function renderState(value) {
     renderQr($('mobile-tg-qr-box'));
   } else {
     if ($('gateway-address')) $('gateway-address').textContent = '—';
+    // These numbers belonged to the listener that is closed now.
+    animateNumber($('gw-pool-size'), 0);
+    animateNumber($('gw-conns-size'), 0);
     ['copy-gateway', 'copy-gateway-hero'].forEach(id => { if ($(id)) $(id).disabled = true; });
     ['telegram-gateway', 'gw-tg-link', 'mobile-tg-btn-link'].forEach(id => {
       const link = $(id);
@@ -20934,6 +21145,8 @@ function renderState(value) {
     const button = $(name === 'singbox.json' ? 'btn-copy-singbox' : 'btn-copy-clash');
     if (button) button.disabled = snapshotUnavailable || !(value.downloads || []).includes(name) || value.running;
   });
+  // The other page asks for consent and connects. This button only leads there.
+  if ($('results-connect')) $('results-connect').hidden = !canUnblock() || snapshotUnavailable || !(exportReport.available > 0);
   if ($('copy-page')) $('copy-page').disabled = snapshotUnavailable || value.running;
   if ($('action-copy-selected')) $('action-copy-selected').disabled = snapshotUnavailable || value.running;
   document.querySelectorAll('[data-copy-proxy]').forEach(node => {
@@ -24631,6 +24844,10 @@ async function downloadFile(name, node) {
     }
   }
 }
+if ($('results-connect')) $('results-connect').onclick = () => {
+  showTab('unblock');
+  window.openFoundProxies?.();     // ui/unblock.js opens its entry for the proxies found by the application.
+};
 document.querySelectorAll('[data-download]').forEach(node => node.onclick = () => downloadFile(node.dataset.download, node));
 
 // ---------------------------------------------------------------------------
@@ -24805,6 +25022,13 @@ function renderViewTabs(data) {
   }
 }
 
+// Why the last check of this address failed. A code without a text is shown as it is.
+function failedReason(row) {
+  const code = String(row.error || row.error_code || row.code || '');
+  if (!/^[A-Za-z][A-Za-z0-9_]{1,63}$/.test(code) || code === 'OK') return t('view.failed');
+  return failureText(code) || (/^HTTP_\d{3}$/.test(code) ? code.replace('_', ' ') : code);
+}
+
 function renderFreshnessBadge(row) {
   const fresh = String(row.freshness || 'fresh');
   const rule = {
@@ -24814,7 +25038,7 @@ function renderFreshnessBadge(row) {
   };
   const label = fresh === 'rejected'
     ? t('col.rejected') + ' · ' + t(rule[row.admission_reason] || 'recovery.other')
-    : t('view.' + fresh);
+    : fresh === 'failed' ? failedReason(row) : t('view.' + fresh);
   return `<span class="freshness-badge freshness-${esc(fresh)}" title="${esc(t('code.title') + ': ' + (row.admission_reason || 'OK'))}">${esc(label)}</span>`;
 }
 
@@ -26258,11 +26482,14 @@ function splitGatewayAddress(address) {
 // A recipe that names 127.0.0.1:8899 is wrong the moment --gateway-port picks
 // another port, and it is copied verbatim into a terminal.  Both recipes and
 // their copy buttons are built from the live listener instead.
-function renderGatewayRecipes(parts) {
+function renderGatewayRecipes(parts, access) {
   const placeholder = '127.0.0.1';
   const host = parts ? (parts.host.includes(':') ? `[${parts.host}]` : parts.host) : placeholder;
   const port = parts ? parts.port : '8899';
-  const endpoint = `${host}:${port}`;
+  // Without the login every recipe ends with HTTP 407. The page shows a word instead of the password,
+  // the copy button takes the real one, like the address button above.
+  const endpoint = `${access ? 'workbench:PASSWORD@' : ''}${host}:${port}`;
+  const real = access ? `workbench:${encodeURIComponent(access)}@${host}:${port}` : endpoint;
   const curl = `# SOCKS5 rotation\ncurl -x socks5h://${endpoint} https://api.ipify.org\n\n`
     + `# HTTP rotation\ncurl -x http://${endpoint} https://api.ipify.org`;
   const python = 'import httpx\n\n'
@@ -26274,10 +26501,10 @@ function renderGatewayRecipes(parts) {
   const pythonCode = $('gw-python-code');
   setTextOnce(pythonCode, python);
   const curlCopy = $('gw-copy-curl');
-  if (curlCopy) curlCopy.dataset.copyText = `curl -x socks5h://${endpoint} https://api.ipify.org`;
+  if (curlCopy) curlCopy.dataset.copyText = `curl -x socks5h://${real} https://api.ipify.org`;
   const pythonCopy = $('gw-copy-python');
   if (pythonCopy) {
-    pythonCopy.dataset.copyText = `import httpx\nwith httpx.Client(proxy="socks5://${endpoint}") as client:\n`
+    pythonCopy.dataset.copyText = `import httpx\nwith httpx.Client(proxy="socks5://${real}") as client:\n`
       + '    print(client.get("https://api.ipify.org").text)';
   }
 }
@@ -26288,6 +26515,49 @@ function renderGatewayRecipes(parts) {
 function setTextOnce(node, value) {
   if (node && node.textContent !== value) node.textContent = value;
 }
+
+// The listener asks for a login. An address alone is not enough to set an app up.
+let gatewayPasswordShown = '';
+function renderGatewayAccess(gateway) {
+  const box = $('gateway-access');
+  if (!box) return;
+  const password = gateway?.password || '';
+  box.hidden = !password;
+  if ($('connect-access')) $('connect-access').hidden = !password;
+  // A new start brings a new password, and it is hidden again.
+  if (gatewayPasswordShown !== password) gatewayPasswordShown = '';
+  const shown = Boolean(password) && gatewayPasswordShown === password;
+  setTextOnce($('gateway-login'), gateway?.username || 'workbench');
+  setTextOnce($('gateway-password'), shown ? password : '••••••••');
+  const toggle = $('show-gateway-password');
+  toggle.setAttribute('aria-pressed', String(shown));
+  toggle.dataset.i18n = shown ? 'workspace.wireguardPort.hide' : 'gateway.showPassword';
+  setTextOnce(toggle, t(toggle.dataset.i18n));
+}
+
+function setupGatewayAccess() {
+  if (!$('gateway-access')) return;
+  $('show-gateway-password').onclick = () => {
+    gatewayPasswordShown = gatewayPasswordShown ? '' : state.gateway?.password || '';
+    renderGatewayAccess(state.gateway);
+  };
+  for (const [id, field] of [['copy-gateway-login', 'username'], ['copy-gateway-password', 'password']]) {
+    $(id).onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(state.gateway[field]);
+        toast(t('results.copied'));
+      } catch {
+        gatewayPasswordShown = state.gateway?.password || '';
+        renderGatewayAccess(state.gateway);
+      }
+    };
+  }
+  $('connect-access-link').onclick = event => {
+    event.preventDefault();     // The address bar names the page, not a part of it.
+    $('show-gateway-password').focus();
+  };
+}
+setupGatewayAccess();
 
 function renderConnectPath(value) {
   const gateway = value && value.gateway;
@@ -26323,7 +26593,8 @@ function renderConnectPath(value) {
   if (browserPort) browserPort.textContent = parts.port || '—';
   const browserProtocol = $('gw-browser-protocol');
   if (browserProtocol) browserProtocol.textContent = online ? t('connect.protocols') : '—';
-  renderGatewayRecipes(online ? parts : null);
+  renderGatewayRecipes(online ? parts : null, online ? gateway.password : null);
+  renderGatewayAccess(online ? gateway : null);
   for (const kind of ['pac', 'clash']) {
     const button = $('gw-local-' + kind);
     if (!button) continue;

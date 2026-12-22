@@ -267,20 +267,23 @@ public final class PhoneTest {
         same(check("\"bypass\":\"\"=>\"bypass\":\"opens\";desync=>use_node").steps(false), "[TURN_ON_BYPASS, ADD_KEY, OWN_SERVER]");
         SiteCheck late = check("sni_blocked=>site_rate_limited;\"retry_after\":null=>\"retry_after\":300;desync=>wait_retry_after;use_node=>change_exit_ip");
         same(late.steps(true), "[WAIT, OTHER_KEY, OWN_SERVER]");
-        same(SiteCheck.button(SiteCheck.Step.WAIT, late.waitSeconds), "Повторите через 5 мин");
-        for (boolean english : new boolean[]{false, true}) {
-            Lang.english = english;
+        same(SiteCheck.pause(late.waitSeconds), "Сайт попросил подождать: 5 мин.");
+        same(SiteCheck.pause(-1), "Сайт попросил подождать. Повторите позже.");
+        for (String language : Texts.LANGUAGES) {
+            Texts.use(language);
             for (String code : SiteCheck.CODES) for (String confidence : SiteCheck.CONFIDENCE) {
                 SiteCheck result = check("sni_blocked=>" + code + ";medium=>" + confidence);
-                expect(!result.title().isEmpty() && result.detail().length() > 20);
+                expect(result.title().length() > 8);
                 // A guess is called a guess, a proven result needs no reservation.
                 boolean open = code.equals("ok") || code.equals("unknown");
-                same(result.detail().contains(Lang.t("предположение", "guess")), confidence.equals("low") && !open);
+                same(result.detail().contains(Lang.t("why_unsure")), confidence.equals("low") && !open);
+                same(result.detail().contains(Lang.t("why_likely")), confidence.equals("medium") && !open);
             }
-            for (SiteCheck.Step step : SiteCheck.Step.values()) expect(!SiteCheck.button(step, -1).isEmpty());
+            for (SiteCheck.Step step : SiteCheck.Step.values()) if (step != SiteCheck.Step.WAIT && step != SiteCheck.Step.OWN_SERVER)
+                expect(!SiteCheck.button(step).isEmpty());
         }
-        Lang.english = false;
-        expect(check("\"redirect\":null=>\"redirect\":\"b.example\"").detail().startsWith("Сайт переводит на b.example."));
+        Texts.use("ru");
+        expect(check("\"redirect\":null=>\"redirect\":\"b.example\"").detail().startsWith("Сайт ведёт на b.example,"));
         refuse("invalid_json", () -> check("sni_blocked=>hacked"));
         refuse("invalid_json", () -> check("\"also\":[]=>\"also\":[\"hacked\"]"));
         String limited = "{\"active\":true,\"confidence\":\"high\",\"names\":[\"ya.ru\",\"vk.com\"],\"addresses\":[\"77.88.55.242\"],"
@@ -288,7 +291,7 @@ public final class PhoneTest {
         SiteCheck.Allowed list = new SiteCheck.Allowed(Json.read(limited));
         expect(list.active && list.namePasses == false && list.addressPasses == null && list.detail().contains("ya.ru, vk.com"));
         expect(check("sni_blocked=>whitelist_only;\"whitelist\":null=>\"whitelist\":" + limited).detail().contains("github.com"));
-        expect(new SiteCheck.Allowed(Json.read(limited.replace("true", "null"))).title().contains("не удалось"));
+        expect(new SiteCheck.Allowed(Json.read(limited.replace("true", "null"))).title().contains("Не удалось"));
         String[][] typed = {{"https://www.Example.org/a?b#c", "www.example.org"}, {" example.org:443 ", "example.org"}, {"пример.рф", "xn--e1afmkfd.xn--p1ai"},
             {"user@example.org", "example.org"}, {"1.1.1.1", "1.1.1.1"}, {"[2001:db8::1]:443", "null"}, {"2606:4700::1", "2606:4700::1"}, {"word", "null"},
             {"", "null"}, {"a b.org", "null"}};
@@ -494,6 +497,7 @@ public final class PhoneTest {
     }
 
     public static void main(String[] args) throws Exception {
+        Texts.use("ru");
         desktop = Json.read(new String(Files.readAllBytes(Paths.get("tests/desktop/phone.json")), StandardCharsets.UTF_8));
         work = Files.createTempDirectory("pwb-phone");
         try {

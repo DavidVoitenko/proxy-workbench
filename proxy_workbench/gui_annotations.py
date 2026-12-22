@@ -17,6 +17,7 @@ from . import proxytool as core
 from .gui_actions import BULK_SCOPES
 from .gui_documents import digest_of
 from .gui_http import MAX_BODY
+from .gui_result_pages import in_results
 from .gui_settings import _settings_lock, _write_imported_settings
 
 
@@ -123,7 +124,7 @@ class AnnotationsMixin:
     @staticmethod
     def _annotation_visible(conn, plan, proxy):
         """A visible published result may be annotated even after its TTL."""
-        if (not plan['published'] or not plan['profile'] or proxy not in plan['visible']
+        if (not plan['published'] or not plan['profile'] or not in_results(conn, plan, [proxy])
                 or core.normalize_custom(proxy) != proxy):
             return False
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "

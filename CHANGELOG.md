@@ -9,6 +9,8 @@ The format follows Keep a Changelog and semantic versioning.
 - Commands `antidetect`, `ipv6-prefix` and `appsec-tools`, with their sections in the app. Команды `antidetect`, `ipv6-prefix` и `appsec-tools` и их разделы в приложении.
 - The phone check page also opens on a spare port when the main one is blocked. Страница проверки телефона открывается и на запасном порту, если основной недоступен.
 
+- Results show addresses that failed the check, with the reason. Before, only the exported ones were listed. В результатах видны адреса, не прошедшие проверку, и причина. Раньше показывались только адреса из экспорта.
+- The gateway page shows the login and password next to the address. An own list is checked without sources, and the getting-started hints speak all 12 languages. На странице шлюза рядом с адресом показаны логин и пароль. Свой список проверяется без источников, а подсказки для начала работы есть на всех 12 языках.
 - The interface opens on the same local port at the next start when it is free, so the browser keeps the language, the theme and the start page. Интерфейс при следующем запуске открывается на том же порту, если он свободен, и браузер помнит язык, тему и стартовую страницу.
 - The rotating gateway tries its own port again for two seconds after a network change instead of staying off. После смены сети ротирующий шлюз две секунды повторяет попытку занять свой порт, а не остаётся выключенным.
 - An export with a protocol filter is no longer shown as empty, and a finished check shows its real total. Экспорт с фильтром по протоколу больше не показан как пустой, а завершённая проверка показывает настоящее число адресов.

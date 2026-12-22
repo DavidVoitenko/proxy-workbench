@@ -32,6 +32,55 @@ FRESHNESS_REJECTED = 'rejected'
 _DETAIL_ROW = object()
 
 
+#: The same question as `core.observation_state(row) == OBSERVATION_FAILED`, for a scan of a whole folder.
+#: Lists of public proxies are mostly dead, and decoding each of them only to count it would be slow.
+def _ratio_sql(name):
+    return f"json_type(payload,'$.{name}') IN ('integer','real') AND json_extract(payload,'$.{name}')=0"
+
+
+_FAILED_SQL = f"""CASE WHEN json_valid(payload) THEN coalesce(
+    coalesce(json_type(payload,'$.check_passed'),'true')<>'true'
+    OR coalesce(json_extract(payload,'$.error'),'') NOT IN ('',0)
+    OR coalesce(json_extract(payload,'$.error_code'),'') NOT IN ('',0)
+    OR CASE WHEN json_type(payload,'$.min_target_reliability') IS NOT NULL
+       THEN {_ratio_sql('min_target_reliability')} ELSE {_ratio_sql('reliability')} END, 0)
+    AND json_extract(payload,'$.proxy')=proxy
+    AND (?='' OR coalesce(json_extract(payload,'$.collection_id'),'') IN ('',?)) ELSE 0 END"""
+
+
+def failed_check(row, collection=''):
+    """Whether a saved address failed its last check of this collection."""
+    return (admission.observation_state(row) == admission.OBSERVATION_FAILED
+            and (not collection or row.get('collection_id') in (None, '', collection)))
+
+
+def in_results(conn, plan, proxies):
+    """Whether the results page may show all these addresses.
+
+    An export holds only what passed. An address that failed is never in it,
+    so its measurement is looked up in the database.
+    """
+    visible = plan['visible']
+    left = [] if visible is None else [proxy for proxy in proxies if proxy not in visible]
+    if not left:
+        return True
+    if plan.get('failures') is None or conn is None:
+        return False
+    keyed = 'endpoint_id' in schema.columns(conn, 'results')
+    sql = 'SELECT payload FROM results WHERE profile=? AND proxy=?' + (' AND endpoint_id=?' if keyed else '')
+    for proxy in left:
+        found = False
+        for (raw,) in conn.execute(sql, (plan['profile'], proxy, *([schema.endpoint_id(proxy)] if keyed else ()))):
+            try:
+                row = json.loads(raw)
+            except (TypeError, ValueError, RecursionError):
+                continue
+            found = found or isinstance(row, dict) and row.get('proxy') == proxy and failed_check(row, plan['failures'])
+        if not found:
+            return False
+    return True
+
+
 def _set_reference_state(row):
     # Derive the label from recorded evidence. An imported display string
     # cannot authorize a match, and samples may be dropped before paging.
@@ -532,6 +581,10 @@ class ResultPagesMixin:
         identity = "json_type(payload,'$.proxy')='text' AND json_extract(payload,'$.proxy')=proxy"
         country = "CAST(json_extract(payload,'$.country') AS BLOB)"
         visible = plan['visible']
+        # An address that failed is not in the export, so the table finds it here.
+        failures = plan.get('failures') if visible is not None and (counts is not None or plan['view'] in (
+            'all', FRESHNESS_FAILED)) else None
+        only = plan.get('only')
         if country_first:
             included_codes = frozenset(code.encode('utf-8') for code in criterion.include)
 
@@ -573,6 +626,13 @@ class ResultPagesMixin:
                 projection = f'WHEN json_valid(payload) AND {identity} THEN {country}'
                 for raw, proxy, rowid, projected in index.scan(plan['profile'], projection, country_miss):
                     if proxy not in visible:
+                        if failures is None or country_miss(raw, proxy, projected):
+                            continue
+                        # Perhaps a failed address. The query below knows.
+                        candidates.append(rowid)
+                        if len(candidates) > index.capacity:
+                            resume_after = rowid
+                            break
                         continue
                     if country_miss(raw, proxy, projected):
                         misses += 1
@@ -655,7 +715,11 @@ class ResultPagesMixin:
                        "THEN CAST(json_remove(payload,'$.samples') AS BLOB) END")
         needs_attempts = plan['quick'] in http_outcomes.ATTEMPT_FILTERS
         reference_filter = plan['quick'] in http_outcomes.REFERENCE_FILTERS
-        sql = (f'SELECT CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {projection} '
+        failed_sql = '0'
+        if failures is not None:
+            failed_sql = _FAILED_SQL
+            params[0:0] = [failures, failures]
+        sql = (f'SELECT {failed_sql}, CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {projection} '
                f'FROM ({source} LIMIT -1 OFFSET 0)')
         if sql_order:
             sql += ' ORDER BY ' + plan['order']
@@ -663,9 +727,14 @@ class ResultPagesMixin:
         def explain(row):
             return admission.admit(row, scope, access, remaining, now, published_at=status.get('generated_at'))
 
-        def classify(row, eligible):
+        def classify(row, eligible, listed=True):
             verdict = explain(row)
             bucket = freshness_of(verdict, row)
+            if not listed:
+                if bucket != FRESHNESS_FAILED:
+                    return None
+                if filter_stats is not None:
+                    filter_stats['in_scope'] += 1
             if filter_stats is not None and bucket == FRESHNESS_REJECTED:
                 # Only the actual first policy rejection counts. Failed, stale
                 # and time-unknown observations have their own tabs.
@@ -709,16 +778,34 @@ class ResultPagesMixin:
         # Cache its normalized spelling for this scan, never the record.
         endpoint_hits = {} if indexed_country and not criterion.exclude else None
         block = []
-        for raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
+        # Without a filter to test, a failed address is only one more in two counters.
+        count_only = (counts is not None and plan['view'] not in ('all', FRESHNESS_FAILED) and not search
+                      and not plan['quick'] and not criterion.active and 'annotation_entries' not in plan
+                      and not plan.get('network_type') and not plan.get('stable_only'))
+        for failed, raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
             if not eligible and counts is None:
                 continue
-            if visible is not None and proxy not in visible:
+            if only is not None and proxy not in only:
+                continue
+            listed = visible is None or proxy in visible
+            if not listed and not failed:
                 continue
             if (members is not None and proxy not in members) or proxy in excluded:
                 continue
+            if not listed:
+                directory = None        # It indexes the export only.
+                if (remaining.protocol not in (None, 'all') and core.proxy_protocol(proxy) != remaining.protocol
+                        or remaining.exclude_hosting and remaining.hosting_of and remaining.hosting_of(proxy)):
+                    continue
+                if count_only:
+                    counts[FRESHNESS_FAILED] += 1
+                    counts['all'] += 1
+                    if filter_stats is not None:
+                        filter_stats['in_scope'] += 1
+                    continue
             try:
                 if country_first and country_miss(raw, proxy, projected):
-                    if hidden is not None:
+                    if hidden is not None and listed:
                         filter_stats['in_scope'] += 1
                         hidden['country'] += 1
                     continue
@@ -746,11 +833,12 @@ class ResultPagesMixin:
                 else:
                     directory.add(rowid, row if valid else None)
             if not valid:
-                if diagnostics is not None:
+                if diagnostics is not None and listed:
                     diagnostics['skipped_invalid'] = diagnostics.get('skipped_invalid', 0) + 1
                 continue
-            if filter_stats is not None:
+            if filter_stats is not None and listed:
                 filter_stats['in_scope'] += 1
+            misses_of = hidden if listed else None
             if 'annotation_entries' in plan:
                 entry = plan['annotation_entries'].get(proxy) or {}
                 tags = entry.get('tags') or ()
@@ -766,12 +854,12 @@ class ResultPagesMixin:
                 elif plan['note_q'] and plan['note_q'] not in note.casefold():
                     missed = 'note_q'
                 if missed:
-                    if hidden is not None:
-                        hidden[missed] += 1
+                    if misses_of is not None:
+                        misses_of[missed] += 1
                     continue
-            if not self.matches_filters(plan, row, policy, hidden, now=now, endpoint_hits=endpoint_hits):
+            if not self.matches_filters(plan, row, policy, misses_of, now=now, endpoint_hits=endpoint_hits):
                 continue
-            if proof_policy is not None:
+            if proof_policy is not None and listed:
                 if by_rowid:
                     row[_DETAIL_ROW] = rowid
                 block.append((row, eligible))
@@ -779,7 +867,7 @@ class ResultPagesMixin:
                 if len(block) == 32 or ('samples' in row and len(raw) >= 1024):
                     yield from fresh_block(block)
                     block.clear()
-            elif match := classify(row, eligible):
+            elif match := classify(row, eligible, listed):
                 if by_rowid or detail_tokens:
                     row[_DETAIL_ROW] = rowid if by_rowid else self._detail_digest(payload)
                 yield match

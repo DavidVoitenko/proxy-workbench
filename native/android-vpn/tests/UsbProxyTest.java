@@ -318,6 +318,7 @@ public class UsbProxyTest {
     }
 
     public static void main(String[] args) throws Exception {
+        Texts.use("ru");
         limits();
         waitForMobile();
         mobileLoss(hello(HOST));

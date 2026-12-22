@@ -15,7 +15,7 @@ from . import exportsvc
 from . import proxytool as core
 from . import quality
 from . import target_health
-from .gui_result_pages import freshness_of
+from .gui_result_pages import freshness_of, in_results
 from .i18n import tr
 
 
@@ -165,14 +165,14 @@ class MeasurementsMixin:
             # Selection controls (collection, tags, free text) can change
             # independently. Only the admission policy affects this verdict.
             plan.update(filters)
-        if plan['published'] and plan['visible'] is not None and proxy not in plan['visible']:
-            raise ValueError('Детали прокси не найдены в текущем снимке.')
         if not plan['profile'] or not plan['available']:
             raise ValueError('Результаты не найдены.')
         conn = self.read_connection()
         if conn is None:
             raise ValueError('Результаты не найдены.')
         try:
+            if plan['published'] and not in_results(conn, plan, [proxy]):
+                raise ValueError('Детали прокси не найдены в текущем снимке.')
             cfg = self.profile_config(conn, plan['profile'], required=detail_token is not None)
             row = (self._detail_record(conn, plan['profile'], proxy) if detail_token is None
                    else self._verified_detail_record(conn, plan, cfg, proxy, detail_token))

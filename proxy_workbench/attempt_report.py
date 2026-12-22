@@ -7,6 +7,7 @@ import re
 import sqlite3
 
 from . import check_explanation, probes
+from .gui_result_pages import in_results
 
 
 class ReportError(ValueError):
@@ -24,7 +25,7 @@ def _selected(app, proxy, token):
     with closing(conn):
         plan = app.result_plan({}, conn=conn)
         if (not plan['available'] or not plan['profile'] or
-                (plan['published'] and plan['visible'] is not None and proxy not in plan['visible'])):
+                (plan['published'] and not in_results(conn, plan, [proxy]))):
             raise ValueError
         # Use the same signed identity as the detail card, including the
         # publication, saved profile, row identity and raw payload digest.

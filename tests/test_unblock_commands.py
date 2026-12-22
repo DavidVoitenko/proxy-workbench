@@ -190,7 +190,7 @@ class HandoffTests(Case):
         self.assertEqual(self.json('handoff', 'open', made['path'], '--password-stdin', stdin='wrong', code=1)['code'],
                          'wrong_password')
         shown = self.json('handoff', 'open', made['path'], '--password-stdin', '--keep', stdin=made['password'] + '\n')
-        self.assertEqual(shown['added'], 1)
+        self.assertEqual((shown['added'], shown['duplicates']), (0, 1))     # The owner has this key already.
         self.assertNotIn(base.PASSWORD, json.dumps(shown))
 
 

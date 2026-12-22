@@ -41,10 +41,10 @@ final class Pool {
             result = new Pool(String.join("\n", kept) + (text.endsWith("\n") ? "\n" : ""));
 
             StringBuilder summary = new StringBuilder(action == Edit.REMOVE
-                ? Lang.t("Исключить из пула на телефоне вместе с паролем", "Remove from the pool on this phone together with its password")
-                : Lang.t("Сделать первым при выборе сервера", "Make it the first server to choose"));
+                ? Lang.t("pool_edit_remove")
+                : Lang.t("pool_edit_first"));
             summary.append("\n№").append(index + 1).append("  ").append(nodes.get(index).label());
-            summary.append(Lang.t("\n\nНовый порядок", "\n\nNew order"));
+            summary.append("\n\n" + Lang.t("pool_new_order"));
             for (int i = 0; i < result.nodes.size(); i++)
                 summary.append("\n").append(i + 1).append(". ").append(result.nodes.get(i).label());
             preview = summary.toString();
@@ -103,10 +103,10 @@ final class Pool {
         String row(int index) {
             String prefix = "№" + (index + 1) + "  ·  ";
             Check result = results[index];
-            if (result == null) return prefix + (index < next ? Lang.t("Проверка…", "Checking…") : Lang.t("В очереди", "Waiting"));
-            String status = result == Check.PASSED ? Lang.t("DNS работает", "DNS works") :
-                result == Check.FAILED ? Lang.t("DNS не подтверждён", "DNS not confirmed") : Lang.t("Ошибка проверки", "Check failed");
-            return prefix + status + "  ·  " + duration[index] + Lang.t(" мс", " ms");
+            if (result == null) return prefix + (index < next ? Lang.t("pool_checking") : Lang.t("pool_queued"));
+            String status = result == Check.PASSED ? Lang.t("pool_dns_works") :
+                result == Check.FAILED ? Lang.t("pool_dns_failed") : Lang.t("pool_check_failed");
+            return prefix + status + "  ·  " + Lang.t("ms", duration[index]);
         }
     }
 
@@ -228,52 +228,5 @@ final class Pool {
             parsed.add(node);
         }
         nodes = Collections.unmodifiableList(parsed);
-    }
-}
-
-/** Both languages of the screen stand next to each other in the code. Read and changed on the main thread. */
-final class Lang {
-    static volatile boolean english;
-
-    private Lang() { }
-
-    static String t(String russian, String other) { return english ? other : russian; }
-
-    // Recovery composes its messages from these parts.
-    private static final String[][] STATUS = {
-        {"Выбор приложений устарел. Туннель приостановлен. Отключите VPN и повторите выбор",
-            "The app selection is out of date. The tunnel is paused. Disconnect and choose the apps again"},
-        {"Повторите вручную или отключите VPN", "Try again or disconnect"},
-        {"Переход отменён", "Switch cancelled"},
-        {"Сеть доступна", "Network available"},
-        {"Трафик заблокирован до ручного подключения", "Traffic is blocked until you connect manually"},
-        {"Трафик заблокирован до проверки DNS", "Traffic is blocked until DNS is checked"},
-        {"Трафик заблокирован, повтор через 15 мин", "Traffic is blocked, next attempt in 15 min"},
-        {"Трафик заблокирован", "Traffic is blocked"},
-        {"Пауза до появления мобильного интернета", "Paused until mobile data returns"},
-        {"Пауза. Нужен мобильный интернет", "Paused. Mobile data is required"},
-        {"Сеть изменилась", "The network changed"},
-        {"Ожидание сети", "Waiting for a network"},
-        {"DNS через туннель работает", "DNS works through the tunnel"},
-        {"DNS не подтверждён", "DNS not confirmed"},
-        {"Ошибка проверки", "Check failed"},
-        {"Соединение не подтверждено", "Connection not confirmed"},
-        // Messages of TunnelService. Health has its own words for the open mode.
-        {"VPN выключен", "VPN is off"},
-        {"VPN не запущен. Проверьте приложения, пул и разрешение. Трафик идёт как обычно",
-            "The VPN did not start. Check the apps, the pool and the permission. Traffic flows as usual"},
-        {"VPN не запущен. Проверьте разрешение и локальный пул", "The VPN did not start. Check the permission and the saved pool"},
-        {"VPN не запущен. Проверьте разрешение и список узлов", "The VPN did not start. Check the permission and the nodes"},
-        {"Android отозвал разрешение VPN", "Android revoked the VPN permission"},
-        {"Проверка DNS через туннель", "Checking DNS through the tunnel"},
-        {"Только выбранные приложения (", "Only selected apps ("},
-        {"Подключение", "Connecting"},
-        {"Сервер ", "Server "},
-    };
-
-    static String status(String message) {
-        if (!english) return message;
-        for (String[] pair : STATUS) message = message.replace(pair[0], pair[1]);
-        return message;
     }
 }

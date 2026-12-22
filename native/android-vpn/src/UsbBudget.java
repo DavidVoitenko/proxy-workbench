@@ -58,7 +58,6 @@ final class UsbBudget {
     }
 
     synchronized String usage() {
-        return "Отправлено " + upload + " байт\nПолучено " + download
-            + " байт\nОсталось " + remaining() + " байт · " + secondsLeft() + " с";
+        return Lang.t("usb_usage", upload, download, remaining(), secondsLeft());
     }
 }

@@ -155,22 +155,27 @@ class WorkerMixin:
                     settings['use_sources'] = False
             else:
                 settings = self.save(self.settings() if submitted is None else submitted)
-            if action in ('run', 'collect') and not settings['proxies'].strip() and (not settings['use_sources'] or not settings['sources']):
-                raise ValueError('Включите источники или добавьте свой список прокси.')
             # F02: the scope of the check is decided before the worker starts,
             # and an unknown collection is refused here instead of becoming a
             # scan of something else.  The publication carries the same scope,
             # so the results table and the export agree with the check.
-            scope_collection = ''
+            scope_collection, saved_list = '', False
             if settings['collection']:
                 conn = self.read_connection()
                 if conn is not None:
                     try:
                         scope_collection = self.require_collection(conn, settings['collection'])
+                        saved_list = scope_collection != schema.PUBLIC_COLLECTION_ID and conn.execute(
+                            'SELECT 1 FROM membership WHERE collection_id=? LIMIT 1', (scope_collection,)).fetchone()
                     finally:
                         conn.close()
                 elif settings['collection'] != schema.PUBLIC_COLLECTION_ID:
                     raise ValueError('Коллекция не найдена. Проверьте выбранный список.')
+            if action in ('run', 'collect') and not settings['proxies'].strip() and (not settings['use_sources'] or not settings['sources']):
+                if action == 'collect' or not saved_list:
+                    raise ValueError('Включите источники или добавьте свой список прокси.')
+                # The chosen list is already saved, so there is nothing to collect. Check it.
+                action, overlap = 'scan', False
 
             selection_path = self.data/'gui-selection.json'
             selection_path.unlink(missing_ok=True)

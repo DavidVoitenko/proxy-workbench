@@ -277,4 +277,8 @@ async function downloadFile(name, node) {
     }
   }
 }
+if ($('results-connect')) $('results-connect').onclick = () => {
+  showTab('unblock');
+  window.openFoundProxies?.();     // ui/unblock.js opens its entry for the proxies found by the application.
+};
 document.querySelectorAll('[data-download]').forEach(node => node.onclick = () => downloadFile(node.dataset.download, node));

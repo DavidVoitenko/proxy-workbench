@@ -170,6 +170,13 @@ function renderViewTabs(data) {
   }
 }
 
+// Why the last check of this address failed. A code without a text is shown as it is.
+function failedReason(row) {
+  const code = String(row.error || row.error_code || row.code || '');
+  if (!/^[A-Za-z][A-Za-z0-9_]{1,63}$/.test(code) || code === 'OK') return t('view.failed');
+  return failureText(code) || (/^HTTP_\d{3}$/.test(code) ? code.replace('_', ' ') : code);
+}
+
 function renderFreshnessBadge(row) {
   const fresh = String(row.freshness || 'fresh');
   const rule = {
@@ -179,7 +186,7 @@ function renderFreshnessBadge(row) {
   };
   const label = fresh === 'rejected'
     ? t('col.rejected') + ' · ' + t(rule[row.admission_reason] || 'recovery.other')
-    : t('view.' + fresh);
+    : fresh === 'failed' ? failedReason(row) : t('view.' + fresh);
   return `<span class="freshness-badge freshness-${esc(fresh)}" title="${esc(t('code.title') + ': ' + (row.admission_reason || 'OK'))}">${esc(label)}</span>`;
 }
 

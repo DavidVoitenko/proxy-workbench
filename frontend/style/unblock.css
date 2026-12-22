@@ -83,6 +83,20 @@
 #page-unblock label > small { margin-top: 6px; font-size: 13px !important; line-height: 1.45; color: var(--ink-secondary) !important; }
 #page-unblock .ob-fold > :not(summary) { margin-top: 12px; }
 .ob-risk > p + .ob-actions { margin-top: 8px; }
+/* Only the explanation is left where the interface runs without the application. */
+[data-ob-disabled] :is(#ob-hero, #ob-first, #ob-more-keys, .ob-group) { display: none !important; }
+#ob-proxies-steps { padding-left: 22px; font-size: 14px; line-height: 1.7; color: var(--ink-secondary); }
+#ob-proxies-steps .ob-now { color: var(--ink); font-weight: 600; }
+#ob-proxies-steps .ob-done { color: var(--accent-text); }
+#ob-must-form { margin-top: 12px; }
+#ob-must-checks { display: flex; flex-direction: column; gap: 4px; padding: 0; list-style: none; font-size: 14px; }
+#ob-must-checks li { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+#ob-must-checks li::before { content: "·"; width: 14px; color: var(--ink-secondary); }
+#ob-must-checks .ob-done::before { content: "✓"; color: var(--accent-text); }
+#ob-must-checks .ob-failed::before { content: "✗"; color: var(--rose); }
+.ob-path { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.ob-path > label { width: 100%; }
+#ob-state + .badge { vertical-align: middle; font-size: 12px; }
 #ob-core-file-form { display: flex; flex-direction: column; gap: 14px; }
 #page-unblock input[type="file"] { display: block; max-width: 100%; margin-top: 6px; font-size: 13px; color: var(--ink-secondary); }
 #page-unblock input[type="file"]::file-selector-button {

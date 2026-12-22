@@ -8,6 +8,7 @@ import time
 
 from . import db as schema
 from . import proxytool
+from .gui_result_pages import in_results
 
 
 class InvalidSelection(ValueError):
@@ -86,7 +87,7 @@ def verify(app, conn, name, pairs):
             raise Conflict('name_conflict')
     plan = app.result_plan({}, conn=conn)
     if (not plan['profile'] or not plan['available']
-            or (plan['visible'] is not None and not pairs.keys() <= plan['visible'])
+            or not in_results(conn, plan, pairs)
             or not pairs.keys().isdisjoint(app._comparison_exclusions(conn))):
         raise Conflict()
     cfg = app.profile_config(conn, plan['profile'], required=True)

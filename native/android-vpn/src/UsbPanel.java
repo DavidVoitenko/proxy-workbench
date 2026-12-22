@@ -171,17 +171,15 @@ final class UsbPanel {
         int pad = dp(20);
         form.setPadding(pad, dp(8), pad, dp(8));
         TextView intro = new TextView(activity);
-        intro.setText("Подключите свой телефон кабелем к доверенному ПК с ADB. "
-            + "Разрешите отладку только ему. Основной сетью должна быть мобильная, без VPN. "
-            + "Пустые поля лимитов означают 8 МиБ и 5 минут.");
+        intro.setText(Lang.t("usb_intro"));
         intro.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         intro.setPadding(0, 0, 0, dp(8));
         form.addView(intro);
-        EditText name = field(form, "Домен без https://",
+        EditText name = field(form, Lang.t("usb_domain"),
             InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, EditorInfo.IME_ACTION_NEXT);
-        EditText ip = field(form, "Публичный IPv4 сервера", InputType.TYPE_CLASS_PHONE, EditorInfo.IME_ACTION_NEXT);
-        EditText kib = field(form, "Лимит, КиБ (1–8192)", InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_NEXT);
-        EditText seconds = field(form, "Время, с (1–300)", InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_DONE);
+        EditText ip = field(form, Lang.t("usb_address"), InputType.TYPE_CLASS_PHONE, EditorInfo.IME_ACTION_NEXT);
+        EditText kib = field(form, Lang.t("usb_limit"), InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_NEXT);
+        EditText seconds = field(form, Lang.t("usb_time"), InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_DONE);
         // Request a numeric keyboard without silently discarding pasted signs or punctuation.
         kib.setRawInputType(InputType.TYPE_CLASS_NUMBER);
         seconds.setRawInputType(InputType.TYPE_CLASS_NUMBER);
@@ -215,8 +213,8 @@ final class UsbPanel {
         ScrollView scroll = new ScrollView(activity);
         scroll.setScrollbarFadingEnabled(false);
         scroll.addView(form);
-        if (!show(new AlertDialog.Builder(activity).setTitle("Мобильный прокси по USB")
-            .setView(scroll).setNegativeButton("Отмена", null).setPositiveButton("Проверить", null))) {
+        if (!show(new AlertDialog.Builder(activity).setTitle(Lang.t("usb_title"))
+            .setView(scroll).setNegativeButton(Lang.t("cancel"), null).setPositiveButton(Lang.t("check"), null))) {
             return;
         }
         AlertDialog entry = dialog;
@@ -226,7 +224,7 @@ final class UsbPanel {
             try { target = new UsbProtocol(name.getText().toString(), ip.getText().toString()); }
             catch (IllegalArgumentException e) {
                 showFormError(scroll, error,
-                    "Нужны домен строчными латинскими буквами и публичный IPv4 без порта");
+                    Lang.t("usb_bad_target"));
                 return;
             }
             UsbBudget budget;
@@ -235,7 +233,7 @@ final class UsbPanel {
                     SystemClock::elapsedRealtime);
             } catch (IllegalArgumentException invalid) {
                 showFormError(scroll, error,
-                    "Введите целые числа от 1 до 8192 КиБ и от 1 до 300 секунд");
+                    Lang.t("usb_bad_limits"));
                 return;
             }
             review(budget, null);
@@ -247,20 +245,14 @@ final class UsbPanel {
         boolean retry = interruption != null;
         boolean carry = retry && budget.restricted();
         long deadline = SystemClock.elapsedRealtime() + REVIEW_MS;
-        String reminder = retry ? interruption + "\nУберите ручной проброс ADB на ПК. "
-            + "Когда мобильная сеть вернётся, подтвердите новый сеанс. Пароль изменится.\n\n" : "";
-        String limits = budget.restricted()
-            ? "До " + budget.bytes / 1024 + " КиБ за " + budget.seconds + " с. "
-                + "Повторное подтверждение сохраняет остаток трафика и исходный срок."
-            : "До 8 МиБ за 5 минут на каждый подтверждённый сеанс.";
-        String message = reminder + "Подтверждаю, что это мой телефон и мой HTTPS-сервис\n\n"
+        String reminder = retry ? interruption + "\n" + Lang.t("usb_reminder") + "\n\n" : "";
+        String limits = budget.restricted() ? Lang.t("usb_limits_own", budget.bytes / 1024, budget.seconds) : Lang.t("usb_limits_full");
+        String message = reminder + Lang.t("usb_owner") + "\n\n"
             + budget.target.host + "\n" + budget.target.address + ":443\n\n"
-            + "Разрешаю мобильный TLS-трафик в обе стороны. " + limits
-            + " Оператор может учесть больше трафика и списать плату. "
-            + "Прокси остановится при сворачивании или потере сети.";
-        if (!show(new AlertDialog.Builder(activity).setTitle(retry ? "Прокси остановлен" : "Проверка назначения")
-            .setMessage(message).setNegativeButton("Отмена", null)
-            .setPositiveButton(retry ? "Подтверждаю новый сеанс" : "Подтверждаю и запускаю", null))) {
+            + Lang.join(Lang.t("usb_allow"), limits, Lang.t("usb_cost"));
+        if (!show(new AlertDialog.Builder(activity).setTitle(Lang.t(retry ? "usb_stopped" : "usb_review"))
+            .setMessage(message).setNegativeButton(Lang.t("cancel"), null)
+            .setPositiveButton(Lang.t(retry ? "usb_confirm_again" : "usb_confirm"), null))) {
             return;
         }
         AlertDialog review = dialog;
@@ -281,7 +273,7 @@ final class UsbPanel {
         }
         long left = budget.millisLeft();
         if (left == 0) {
-            finish("Время истекло");
+            finish(Lang.t("usb_expired"));
             return;
         }
         setDialogMessage(review, budget.usage() + "\n\n" + message);
@@ -297,7 +289,7 @@ final class UsbPanel {
             Network selected = networks.getActiveNetwork();
             if (TunnelService.active >= 0 || TunnelService.starting() || !CoreSession.current(networks, selected, true)) {
                 if (!retry) stop();
-                Toast.makeText(activity, "Нужна основная мобильная сеть с доступом в интернет без VPN",
+                Toast.makeText(activity, Lang.t("pool_need_mobile"),
                     Toast.LENGTH_LONG).show();
                 return;
             }
@@ -327,15 +319,15 @@ final class UsbPanel {
                 }
             };
             networks.registerDefaultNetworkCallback(callback, main);
-            if (!show(new AlertDialog.Builder(activity).setTitle("Мобильный прокси по USB")
-                .setMessage("Ожидание подтверждения мобильной сети…").setNegativeButton("Остановить", null))) {
+            if (!show(new AlertDialog.Builder(activity).setTitle(Lang.t("usb_title"))
+                .setMessage(Lang.t("usb_waiting")).setNegativeButton(Lang.t("usb_stop"), null))) {
                 stop();
                 return;
             }
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             TextView status = dialog.findViewById(android.R.id.message);
             if (status == null) {
-                finish("Не удалось безопасно отобразить статус прокси");
+                finish(Lang.t("usb_not_started"));
                 return;
             }
             status.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
@@ -346,7 +338,7 @@ final class UsbPanel {
                 @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
                     info.setText(proxy == null || proxy.password == null ? null :
-                        status.getText().toString().replace(proxy.password, "пароль скрыт"));
+                        status.getText().toString().replace(proxy.password, Lang.t("usb_hidden")));
                 }
                 @Override public void onPopulateAccessibilityEvent(View host, AccessibilityEvent event) { }
                 @Override public boolean dispatchPopulateAccessibilityEvent(View host, AccessibilityEvent event) {
@@ -359,7 +351,7 @@ final class UsbPanel {
             status.setTypeface(Typeface.MONOSPACE);
             update(session);
         } catch (RuntimeException unavailable) {
-            finish("Не удалось запустить прокси");
+            finish(Lang.t("usb_not_started"));
         }
     }
 
@@ -373,27 +365,24 @@ final class UsbPanel {
         UsbProtocol target = budget.target;
         session.tick();
         if (proxy.closed) {
-            if (proxy.trafficLimit) finish("Прокси остановлен по лимиту трафика");
-            else if (budget.millisLeft() == 0) finish("Время истекло");
+            if (proxy.trafficLimit) finish(Lang.t("usb_traffic_end"));
+            else if (budget.millisLeft() == 0) finish(Lang.t("usb_expired"));
             else if (session.failure() == UsbSession.Failure.TIMEOUT)
-                review(budget.forReview(), "Android не подтвердил доступ к мобильной сети за 10 секунд.");
+                review(budget.forReview(), Lang.t("usb_no_answer"));
             else if (session.failure() == UsbSession.Failure.NETWORK)
-                review(budget.forReview(), "Мобильная сеть изменилась или недоступна.");
-            else review(budget.forReview(), "Проверьте мобильную сеть и сервер.");
+                review(budget.forReview(), Lang.t("usb_network_lost"));
+            else review(budget.forReview(), Lang.t("usb_check_server"));
             return;
         }
         if (proxy.port > 0) {
-            setDialogMessage(dialog, target.host + "\n" + target.address + ":443\n"
-                + budget.usage() + "\n\n"
-                + "Порт телефона для проверки на ПК\n--phone-port " + proxy.port
-                + "\nПароль на сеанс\n" + proxy.password
-                + "\n\nДля ручного проброса вместо SERIAL укажите серийный номер USB\n"
-                + "adb -s SERIAL forward tcp:0 tcp:" + proxy.port
-                + "\n\nHTTP-прокси на ПК\n127.0.0.1:ПОРТ\nПОРТ выдаст ADB.\n"
-                + "Логин workbench"
-                + "\n\nПосле остановки уберите порт на ПК\nadb -s SERIAL forward --remove tcp:ПОРТ");
+            setDialogMessage(dialog, target.host + "\n" + target.address + ":443\n" + budget.usage() + "\n\n"
+                + Lang.t("usb_phone_port") + "\n--phone-port " + proxy.port
+                + "\n" + Lang.t("usb_password") + "\n" + proxy.password
+                + "\n\n" + Lang.t("usb_forward") + "\nadb -s SERIAL forward tcp:0 tcp:" + proxy.port
+                + "\n\n" + Lang.t("usb_proxy") + "\n127.0.0.1:PORT\n" + Lang.t("usb_login", "workbench")
+                + "\n\n" + Lang.t("usb_forward_remove") + "\nadb -s SERIAL forward --remove tcp:PORT");
         } else {
-            setDialogMessage(dialog, "Ожидание подтверждения мобильной сети…\n" + budget.usage());
+            setDialogMessage(dialog, Lang.t("usb_waiting") + "\n" + budget.usage());
         }
         main.postDelayed(() -> update(session),
             Math.max(10L, Math.min(budget.millisLeft(), session.starting() ? 100L : 1000L)));

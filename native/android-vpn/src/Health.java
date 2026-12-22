@@ -101,58 +101,25 @@ final class Health {
     }
 
     /** One short line for the main screen. */
-    String title() {
-        switch (state) {
-            case OFF: return Lang.t("Отключено", "Off");
-            case STARTING: return Lang.t("Проверяем соединение", "Checking the connection");
-            case CONNECTED: return Lang.t("Подключено", "Connected");
-            case BYPASS: return Lang.t("Обход включён", "Bypass is on");
-            case BYPASS_FAILS: return Lang.t("Обход здесь не помогает", "The bypass does not help here");
-            case SEARCHING: return Lang.t("Ищем рабочий ключ", "Looking for a working key");
-            case NO_NETWORK: return Lang.t("Нет сети", "No network");
-            case NO_INTERNET: return Lang.t("Интернет не отвечает", "The internet does not answer");
-            case ALLOWED_ONLY: return Lang.t("Открываются только разрешённые сайты", "Only approved sites open");
-            case NO_KEY: return Lang.t("Ни один ключ не отвечает", "No key answers");
-            case UNCLEAR: return Lang.t("Соединение не подтверждено", "The connection is not confirmed");
-            default: return Lang.t("VPN остановлен", "The VPN has stopped");
-        }
-    }
+    String title() { return Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT)); }
 
     /** What it means and what to do, without a promise that nobody has checked. */
     String detail() {
-        String closed = ordinary ? Lang.t(" Обычные сайты открываются, заблокированные закрыты.",
-            " Ordinary sites open, blocked ones stay closed.") : Lang.t(" Пока сайты закрыты.", " Sites are closed for now.");
+        String closed = Lang.t(ordinary ? "health_ordinary_open" : "health_all_closed");
         switch (state) {
             case OFF: return "";
-            case STARTING: return Lang.t("Это займёт несколько секунд.", "This takes a few seconds.");
-            case CONNECTED: return cut
-                ? Lang.t("Сеть обрывает длинные загрузки. Часть сайтов может не открыться, помогает другой ключ.",
-                    "The network cuts long downloads. Some sites may not open, another key can help.")
-                : stranger ? Lang.t("Это сервер незнакомца. Не вводите через него пароли и данные карт.",
-                    "This is a stranger’s server. Do not enter passwords or card details through it.")
-                : Lang.t("Можно открывать сайты.", "You can open sites.");
-            case BYPASS: return Lang.t("Открываются: ", "These open: ") + String.join(", ", sites) + ".";
-            case BYPASS_FAILS: return Lang.t("Заблокированные сайты не открылись. Нужен ключ.",
-                "Blocked sites did not open. You need a key.");
-            case SEARCHING: return Lang.t("Прежнее соединение пропало.", "The previous connection was lost.") + closed;
-            case NO_NETWORK: return Lang.t("Включите Wi-Fi или мобильный интернет. Дальше приложение подключится само.",
-                "Turn on Wi-Fi or mobile data. The app will then connect by itself.");
-            case NO_INTERNET: return Lang.t("Сеть есть, но в ней ничего не открывается. Проверьте счёт или вход в сеть Wi-Fi.",
-                "There is a network, but nothing opens in it. Check your balance or the Wi-Fi sign-in page.");
-            case ALLOWED_ONLY: return Lang.t("Оператор закрыл всё, кроме своего списка. Нужен ключ с адресом из этого списка.",
-                "The operator has closed everything except its list. You need a key with an address from that list.");
-            case NO_KEY: return Lang.t("Интернет работает. Обновите ключи или добавьте новый.",
-                "The internet works. Refresh your keys or add a new one.") + closed;
-            case UNCLEAR: return Lang.t("Приложение повторит проверку само.", "The app will check again by itself.") + closed;
-            default: return Lang.t("Подключитесь снова.", "Connect again.");
+            case CONNECTED: return Lang.t(cut ? "health_cut" : stranger ? "health_stranger" : "health_connected_more");
+            case BYPASS: return Lang.t("health_bypass_more", String.join(", ", sites));
+            case SEARCHING: case NO_KEY: case UNCLEAR: return Lang.join(Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT) + "_more"), closed);
+            default: return Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT) + "_more");
         }
     }
 
-    /** The line for the notification and for the present screen. */
+    /** The line for the notification. */
     String line() {
         String text = title();
-        if (state == State.CONNECTED) text += " · " + server + " · " + ms + Lang.t(" мс", " ms");
+        if (state == State.CONNECTED) text += " · " + Lang.quoted(server) + " · " + Lang.t("ms", ms);
         else if (state == State.BYPASS) text += " · " + String.join(", ", sites);
-        return text + (cut || stranger || state == State.NO_KEY || state == State.ALLOWED_ONLY || state == State.BYPASS_FAILS ? ". " + detail() : "");
+        return cut || stranger || state == State.NO_KEY || state == State.ALLOWED_ONLY || state == State.BYPASS_FAILS ? text + ". " + detail() : text;
     }
 }

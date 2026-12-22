@@ -185,7 +185,7 @@
   function render() {
     trim();
     open.hidden = !entries.length;
-    open.textContent = text('open', {count:entries.length});
+    open.textContent = open.title = text('open', {count:entries.length});
     if (!dialog.open) return;
     title.textContent = text('title');
     close.textContent = t('common.close');

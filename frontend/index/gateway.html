@@ -41,6 +41,15 @@
           </div>
         </div>
 
+        <div class="gw-access" id="gateway-access" hidden>
+          <div><span data-i18n="gateway.login">Login</span> <code id="gateway-login">workbench</code>
+            <button type="button" class="button light chip" id="copy-gateway-login" data-i18n="api.copy" aria-describedby="gateway-login">Copy</button></div>
+          <div><span data-i18n="workspace.unblock.handoff.password">Password</span> <code id="gateway-password">••••••••</code>
+            <button type="button" class="button light chip" id="show-gateway-password" aria-controls="gateway-password" aria-pressed="false" data-i18n="gateway.showPassword">Show password</button>
+            <button type="button" class="button light chip" id="copy-gateway-password" data-i18n="api.copy" aria-describedby="gateway-password">Copy</button></div>
+          <p class="hint" data-i18n="gateway.accessHint">Enter both in your app, otherwise it gets HTTP 407. The password changes at every start. To keep your own, start Workbench with --gateway-token PASSWORD or set PROXY_WORKBENCH_GATEWAY_TOKEN.</p>
+        </div>
+
         <!-- Gateway Stats Banner (Active when gateway has connections) -->
         <div class="api-line hidden gateway-address-line" id="gateway-line">
           <span data-i18n="gateway.label">Rotating proxy:</span>
@@ -76,6 +85,7 @@
               <div><strong data-i18n="connect.fieldHost">Host:</strong> <code id="connect-host">—</code></div>
               <div><strong data-i18n="connect.fieldPort">Port:</strong> <code id="connect-port">—</code></div>
               <div><strong data-i18n="connect.fieldProtocol">Protocol:</strong> <code id="connect-protocol">—</code></div>
+              <div id="connect-access" hidden><strong data-i18n="gateway.access">Login and password:</strong> <a href="#gateway-access" id="connect-access-link" data-i18n="gateway.accessAbove">shown next to the address</a></div>
             </div>
           </li>
           <li class="connect-step" id="connect-route">

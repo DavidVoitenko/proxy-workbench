@@ -372,7 +372,8 @@ class SavedViewsMixin:
                 addresses = {}
 
                 def measure(filters, side):
-                    plan = dict(filters, profile=base['profile'], visible=base['visible'], status=base['status'])
+                    plan = dict(filters, profile=base['profile'], visible=base['visible'], failures=base['failures'],
+                                status=base['status'])
                     if filters['network_type']:
                         plan['network_lookup'] = base['network_lookup']
                     if filters['stable_only']:

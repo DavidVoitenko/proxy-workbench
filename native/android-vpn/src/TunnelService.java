@@ -21,9 +21,6 @@ import android.os.PatternMatcher;
 import android.os.SystemClock;
 import java.io.IOException;
 import java.security.MessageDigest;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -31,17 +28,16 @@ public final class TunnelService extends VpnService {
     private static final String CHANNEL = "tunnel";
     static final String CONNECT = "vpn.connect";
     static final String STOP = "vpn.stop";
-    static final String IDLE = "VPN выключен";
+    private static final String IDLE = "note_off";
     // Inside the core's own range. Every DNS request to it is answered by the core.
     private static final String CORE_DNS = "198.18.0.2";
     static final long OPEN_RETRY_MS = 60_000L, OPEN_RESTART_MS = 3_000L;
     // A person who leaves home sees Wi-Fi go and mobile data come within seconds.
     private static final long OPEN_SETTLE_MS = 1_000L, OPEN_RESUME_MS = 5_000L;
-    // Read and published only on the main thread in this app process. The status
-    // stays in Russian for every comparison, Lang.status translates it for display.
+    // Read and published only on the main thread in this app process.
     static Runnable changed;
-    static String status = IDLE;
     static int active = -1;
+    private static String[] notes = {IDLE}; // names of texts about the private pool and about the end of a session
     /** What the screen may say about an open session. Read on main, after `changed` ran. */
     static Health health = Health.OFF;
     private static String lastKey; // of the node that worked last, never written to a file
@@ -49,6 +45,25 @@ public final class TunnelService extends VpnService {
     // MainActivity and the service share one main looper. Never send a
     // switch as a start intent that could outlive or recreate its session.
     private static Connection live;
+    /** The state in words of the present language. */
+    static String status() {
+        if (active >= 0 && openSession()) return health.line();
+        String[] words = new String[notes.length];
+        for (int i = 0; i < words.length; i++) words[i] = Lang.t(notes[i]);
+        String text = Lang.join(words);
+        if (live != null && live.request.split) text = Lang.t("note_only_apps", live.request.count()) + " · " + text;
+        return active < 0 ? text : Lang.t("note_server", active + 1) + " · " + text;
+    }
+    /** What the private pool does now, or null without a session. */
+    static Recovery.Phase phase() { return live == null ? null : live.phase(); }
+    /** The last session ended by itself, and status() says why. */
+    static boolean broke() { return active < 0 && !starting() && !notes[0].equals(IDLE); }
+
+    /** New keys or rules for a running open session. */
+    static void update(OpenNodes nodes) {
+        if (live != null && live.request.open) live.update(nodes);
+    }
+
     static Recovery<?> controls(Vault reviewed) {
         return live != null && live.account != null && reviewed != null && MessageDigest.isEqual(
             live.account.identity(), reviewed.identity()) ? live : null;
@@ -61,10 +76,9 @@ public final class TunnelService extends VpnService {
     private static VpnRequest queued;
     static String appDetails() {
         if (live != null && live.request.open && live.request.count() > 0)
-            return Lang.t("\nБез VPN\n", "\nOutside the VPN\n") + live.request.names();
+            return "\n" + Lang.t("pool_apps_outside") + "\n" + live.request.names();
         return live != null && live.request.split
-            ? Lang.t("\nОстальной трафик идёт как обычно. Под VPN только эти приложения\n",
-                "\nOther traffic flows as usual. Only these apps use the VPN\n") + live.request.names() : "";
+            ? "\n" + Lang.t("pool_apps_inside") + "\n" + live.request.names() : "";
     }
     static boolean starting() { return queued != null; }
 
@@ -86,34 +100,20 @@ public final class TunnelService extends VpnService {
     private Connection connection;
     private volatile boolean revoked;
     private boolean foreground;
-    private String stopped = IDLE;
-
-    /** The first choice follows the system. The test build keeps the language of its acceptance checks. */
-    static void loadLanguage(Context context) {
-        List<String> russian = Arrays.asList("ru", "be", "uk", "kk", "ky", "uz", "tg", "tk", "hy", "az", "mo");
-        boolean test = (context.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_TEST_ONLY) != 0;
-        Lang.english = context.getSharedPreferences("screen", MODE_PRIVATE).getBoolean("english",
-            !test && !russian.contains(Locale.getDefault().getLanguage()));
-    }
-
-    static void saveLanguage(Context context, boolean english) {
-        Lang.english = english;
-        context.getSharedPreferences("screen", MODE_PRIVATE).edit().putBoolean("english", english).apply();
-    }
+    private String[] stopped = {IDLE};
 
     @Override public void onCreate() {
         super.onCreate();
-        loadLanguage(this);
+        Locales.load(this);
     }
 
-    private void publish(int index, String message) {
+    private void publish(int index, String... words) {
         active = index;
-        status = index < 0 || openSession() ? message : "Сервер " + (index + 1) + " · " + message;
+        notes = words;
         if (changed != null) changed.run();
     }
 
-    private Notification notification(String original) {
-        String message = Lang.status(original);
+    private Notification notification(String message) {
         PendingIntent open = PendingIntent.getActivity(this, 0,
             new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 0,
@@ -123,7 +123,7 @@ public final class TunnelService extends VpnService {
             .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
             .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
             .setContentIntent(open)
-            .addAction(new Notification.Action.Builder(null, Lang.t("Отключить", "Disconnect"), stop).build()).build();
+            .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build();
     }
 
     private void enterForeground(String message) {
@@ -136,7 +136,7 @@ public final class TunnelService extends VpnService {
 
     private void stopCancelledStart() {
         // A revoked VPN may no longer be allowed to enter the foreground.
-        try { enterForeground(stopped); }
+        try { enterForeground(Lang.t(stopped[0])); }
         catch (IllegalStateException | SecurityException denied) { /* Stop immediately. */ }
     }
 
@@ -160,7 +160,7 @@ public final class TunnelService extends VpnService {
         queued = null;
         if (connection != null || active >= 0) return START_NOT_STICKY;
         try {
-            enterForeground("Подключение");
+            enterForeground(Lang.t("note_connecting"));
             if (revoked || prepare(this) != null) throw new IllegalStateException();
             OpenStore nodes = request.open ? OpenStore.load(this) : null;
             Vault account = request.open ? null : Vault.load(this);
@@ -193,9 +193,7 @@ public final class TunnelService extends VpnService {
             next.waiting();
             main.postDelayed(() -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); }, Health.FIRST_MS);
         } catch (Exception ex) {
-            stopped = request.open ? "VPN не запущен. Проверьте разрешение и список узлов" : request.split
-                ? "VPN не запущен. Проверьте приложения, пул и разрешение. Трафик идёт как обычно"
-                : "VPN не запущен. Проверьте разрешение и локальный пул";
+            stopped = new String[]{"note_not_started", request.open ? "note_check_keys" : request.split ? "note_check_apps" : "note_check_pool"};
             closeTunnel();
             stopSelf();
         }
@@ -217,7 +215,7 @@ public final class TunnelService extends VpnService {
         main.post(() -> {
             if (worker.isShutdown()) return;
             queued = null;
-            stopped = "Android отозвал разрешение VPN";
+            stopped = new String[]{"note_revoked"};
             closeTunnel();
             stopSelf();
         });
@@ -228,7 +226,7 @@ public final class TunnelService extends VpnService {
         worker.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
         usesBackup = usesCellularOnly = false;
-        health = stopped.equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
+        health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
         super.onDestroy();
     }
@@ -250,7 +248,7 @@ public final class TunnelService extends VpnService {
 
     private final class Connection extends Recovery<Network> {
         final Vault account;    // null in the open mode
-        final OpenNodes nodes;  // null for the private pool
+        private OpenNodes nodes; // null for the private pool
         final VpnRequest request;
         private OpenNodes.Report report; // of the current attempt
         private boolean worked; // since the last wait
@@ -355,20 +353,26 @@ public final class TunnelService extends VpnService {
         @Override long settleMs() { return nodes == null ? super.settleMs() : OPEN_SETTLE_MS; }
         @Override long resumeLimitMs() { return nodes == null ? super.resumeLimitMs() : OPEN_RESUME_MS; }
 
-        @Override void status(int index, String message) {
+        @Override void status(int index, String... words) {
             if (nodes != null) {
                 worked |= phase() == Phase.WORKS;
                 health = Health.of(nodes, phase(), report, health, now());
                 if (health.state == Health.State.CONNECTED) lastKey = nodes.nodes.get(report.now).key;
-                message = health.line();
             }
-            publish(index, request.split ? "Только выбранные приложения (" + request.count() + ") · " + message : message);
-            getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status));
+            publish(index, words);
+            getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status()));
+        }
+
+        void update(OpenNodes next) {
+            nodes = next;
+            worked = false;
+            health = Health.OFF; // the next words are about the new choice, not about a lost connection
+            renew();
         }
 
         private void reported(OpenNodes.Report fresh) {
             report = fresh;
-            if (live == this && phase() == Phase.WORKS) status(0, "");
+            if (live == this && phase() == Phase.WORKS) status(0, "note_dns_works");
         }
 
         @Override void cancelWorker() {
@@ -394,7 +398,7 @@ public final class TunnelService extends VpnService {
                     this::reported, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED)).prefer(lastKey)
                 : new CoreSession(TunnelService.this, account, choice.index, tun.getFileDescriptor(),
                     network, cellularOnly, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED));
-            status(choice.index, "Проверка DNS через туннель. Трафик заблокирован");
+            status(choice.index, "note_checking_dns", "note_blocked");
             worker.execute(session);
         }
     }
