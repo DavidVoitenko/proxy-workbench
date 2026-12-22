@@ -535,6 +535,7 @@ _PAGE = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Proxy Workbench</title>
@@ -557,7 +558,7 @@ _PAGE = """<!doctype html>
 </html>
 """
 
-_STYLE = """:root { color-scheme: light dark; font: 18px/1.45 system-ui, sans-serif; }
+_STYLE = """:root { color-scheme: dark; font: 18px/1.45 system-ui, sans-serif; background: #080c12; color: #f9fcfb; }
 body { margin: 0; }
 main { max-width: 34rem; margin: 0 auto; padding: 1rem 1.1rem 3rem; }
 h1 { font-size: 1.4rem; margin: .5rem 0 1rem; }
@@ -573,7 +574,7 @@ button, .button { font: inherit; display: block; width: 100%; box-sizing: border
   text-align: center; text-decoration: none; overflow-wrap: anywhere; }
 .main { background: #1664d9; border-color: #1664d9; color: #fff; font-weight: 600; }
 .warn { border-left: .25rem solid #d98a16; padding-left: .7rem; }
-#status:not(:empty) { position: sticky; bottom: .5rem; padding: .7rem 1rem; border-radius: .8rem; background: Canvas;
+#status:not(:empty) { position: sticky; bottom: .5rem; padding: .7rem 1rem; border-radius: .8rem; background: #0f1622;
   border: 1px solid #8886; }
 textarea { font: 12px/1.4 ui-monospace, monospace; width: 100%; box-sizing: border-box; height: 4.5rem; }
 [hidden] { display: none; }
