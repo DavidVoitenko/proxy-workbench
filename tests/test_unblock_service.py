@@ -1264,7 +1264,7 @@ class ToolTests(Case):
             asked.append((host, country))
             return diagnose.Report(host, 443, 'ok', 'high', redirect='www.example.net')
         with mock.patch.multiple(diagnose, whitelist=whitelist, diagnose=measure):
-            for country, code in ((None, 'offline'), ('RU', 'offline'), ('IR', 'whitelist_unclear')):
+            for country, code in ((None, 'whitelist_unclear'), ('RU', 'offline'), ('IR', 'whitelist_unclear')):
                 self.assertEqual(self.job('whitelist.check', country=country)['code'], code)
             active[0] = False
             self.assertIs(self.job('whitelist.check', country='IR')['result']['active'], False)
