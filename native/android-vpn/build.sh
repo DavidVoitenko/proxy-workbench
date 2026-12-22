@@ -18,15 +18,6 @@ out=$(mktemp -d "$OUT_DIR/build.XXXXXXXX")
 if [ "$mode" = release ]; then
   python3 -I -B release/release.py manifest "$tag" "$out"
 fi
-export GOTOOLCHAIN=local CGO_ENABLED=0
-(
-  cd engine
-  go mod download
-  go mod verify
-  go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 180s .
-  GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
-    -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
-)
 # Servers for the first press where no list can be downloaded, chosen by release/seeds.py on the day of a release, or
 # else those that the desktop has in its package.
 seeds="$out/seed_servers.json"
@@ -37,8 +28,17 @@ elif [ -f "$desktop" ]; then
   cp "$desktop" "$seeds"
 else
   printf '{"schema":1,"open":[],"limited":{}}\n' > "$seeds"
-  if [ "$mode" = release ]; then echo '::warning::The app has no servers of its own: set SEEDS to a file of release/seeds.py' >&2; fi
 fi
+if [ "$mode" = release ]; then python3 -I -B release/release.py seeds "$tag" "$out"; fi
+export GOTOOLCHAIN=local CGO_ENABLED=0
+(
+  cd engine
+  go mod download
+  go mod verify
+  go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 180s .
+  GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
+    -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
+)
 # Classes without Android run on the JVM. The first import of an Android class takes a file off this list.
 plain=
 for file in src/*.java; do
