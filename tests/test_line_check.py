@@ -324,6 +324,9 @@ class Jobs(unittest.TestCase):
         self.assertEqual((row['clean'], row['lists'], row['country']), ('listed', ['DroneBL'], 'NL'))
         self.assertGreater(row['mbps'], 0)
         self.assertLessEqual(self.world.moved, 2 * line_check.SAMPLE)
+        # Only the speed is asked: nothing is said about the lists.
+        self.run_job(action='check.proxies', proxies=['http://203.0.113.6:80'], clean=False)
+        self.assertIsNone(self.service.act(dict(action='check.known'))['rows']['http://203.0.113.6:80']['clean'])
         # Only the lists are asked again: the measured speed stays.
         self.world.listed.clear()
         self.run_job(action='check.proxies', proxies=[good], speed=False)

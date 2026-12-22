@@ -218,7 +218,7 @@ def _clean_list(proxies):
 
 
 async def _one(line, address, speed, clean):
-    row = dict(at=int(time.time()), mbps=None, least=False, country=None, clean='unknown', lists=[], tor=False, silent=True)
+    row = dict(at=int(time.time()), mbps=None, least=False, country=None, clean='unknown' if clean else None, lists=[], tor=False, silent=True)
 
     async def whose():
         with suppress(Exception):

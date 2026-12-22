@@ -384,7 +384,7 @@
     if (!row || !row.tried || row.silent) return '';
     return row.mbps == null ? shell('signSilent') : (row.least ? '> ' : '') + number(row.mbps) + ' ' + t('col.mbps');
   }
-  const cleanText = row => shell(!row ? 'notChecked' : row.clean === 'clean' ? 'signClean' : row.clean === 'listed' ? 'signListed' : row.silent ? 'signDead' : 'signUnknown');
+  const cleanText = row => shell(!row ? 'notChecked' : row.clean === 'clean' ? 'signClean' : row.clean === 'listed' ? 'signListed' : row.silent ? 'signDead' : row.clean ? 'signUnknown' : 'notChecked');
   /** The signs of one row. Nothing is said before the first check of the list, so that the list stays quiet. */
   function mark(item, row) {
     const seen = of(row.proxy);
@@ -399,10 +399,10 @@
     const sign = make('span', 'shell-sign', cleanText(seen));
     sign.dataset.tone = seen?.silent ? 'warn' : {clean: 'good', listed: 'bad'}[seen?.clean] || '';
     if (list(seen?.lists).length) sign.title = seen.lists.join(', ');
-    signs.append(sign);
+    if (seen?.clean || !speed) signs.append(sign);         // Only the speed was asked: nothing is said about the lists.
     if (seen?.tor) signs.append(make('span', 'shell-sign', 'Tor'));
     item.append(signs);
-    return [speed, cleanText(seen)].filter(Boolean).join(' · ');
+    return [speed, (seen?.clean || !speed) && cleanText(seen)].filter(Boolean).join(' · ');
   }
 
   const bar = $('shell-check');

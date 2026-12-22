@@ -219,6 +219,7 @@ class LineCheck(unittest.TestCase):
         self.page.locator('#shell-check-first').click()
         expect(cards.nth(0)).to_contain_text('192.0.2.2')
         expect(cards.nth(0)).to_contain_text('> 31 Mbit/s')
+        self.assertEqual(self.page.evaluate("pwbCheck.cleanText({tried: true, mbps: 9, clean: null})"), 'not checked')
         self.page.locator('#shell-check-clean').click()
         expect(cards).to_have_count(1)
         expect(cards).to_contain_text('192.0.2.1')
