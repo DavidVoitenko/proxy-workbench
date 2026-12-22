@@ -184,5 +184,5 @@ final class Model extends Moment {
     static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }
 
     /** The person's own servers, for the page "own server". */
-    static int ownServers(MainActivity app) { return app.state().nodes.size() - app.state().strangers.size(); }
+    static int ownServers(MainActivity app) { return KeysScreen.own(app.state()).size(); }
 }

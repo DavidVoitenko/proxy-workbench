@@ -441,3 +441,20 @@ func TestNothingWeakerThanAPair(t *testing.T) {
 		t.Fatal("traffic would go out directly")
 	}
 }
+
+// One server of the person stands behind several first ones, and those of strangers die often.
+func TestOwnSecondServerHasAReserve(t *testing.T) {
+	w := newWorld(t)
+	alice, firstA, _ := w.server("198.18.77.1", "PL")
+	bob, firstB, _ := w.server("203.0.113.5", "DE")
+	_, second, road := w.server("192.0.2.200", "JP")
+	for own, want := range map[int]int{2: 2, 0: 1} {
+		var stream bytes.Buffer
+		openRequest{Nodes: []map[string]any{firstA, firstB, far(second, "second.example", road, alice, bob)},
+			Double: &quest{Entries: []int{0, 1}, Exits: []int{2}, Own: []int{own}}}.seek(&stream)
+		last, result := messages(t, &stream)
+		if result != '+' || len(last.Pairs) != want || want == 2 && last.Pairs[0].First == last.Pairs[1].First {
+			t.Fatal(own, string(result), last.Pairs)
+		}
+	}
+}

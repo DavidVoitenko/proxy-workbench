@@ -30,7 +30,7 @@ final class ShieldScreen extends Screen {
         boolean two = level == Guard.Level.TWO;
         shown = version();
         String[] route = Guard.route();
-        if (Guard.single(app)) {
+        if (Guard.single(app) && !AutoRun.view().running()) {
             p.hint(page, "help", t("guard_lowered_hint"), Parts.AMBER);
             p.second(page, t("guard_search_again"), () -> {
                 Guard.again();
@@ -87,7 +87,7 @@ final class ShieldScreen extends Screen {
     private void choose(Guard.Level level) {
         if (level == Guard.level(app)) return;
         // One server of the person needs a second one, and that belongs to a stranger.
-        if (level == Guard.Level.TWO && Model.asked(app) && !Model.others(app) && Model.ownServers(app) < 2) {
+        if (level == Guard.Level.TWO && (Model.asked(app) || !app.idle()) && !Model.others(app) && Model.ownServers(app) < 2) {
             app.confirm(t("guard_need_others"), t("allow_public"), () -> {
                 AutoRun.strangers(app, true);
                 Guard.choose(app, level);
@@ -99,7 +99,7 @@ final class ShieldScreen extends Screen {
         if (app.top() == this) redrawHere();
     }
 
-    private String version() { return Guard.version(app) + Guard.single(app); }
+    private String version() { return Guard.version(app) + AutoRun.view().running(); }
 
     @Override void refresh() {
         if (shown != null && !shown.equals(version()) && app.top() == this) page.post(() -> { if (!version().equals(shown)) redrawHere(); });

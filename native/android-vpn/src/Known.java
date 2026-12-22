@@ -300,6 +300,9 @@ final class Known {
 
     static void measured(String key, int ms) { speeds.put(key, ms); }
 
+    /** This server has had a connection straight from this phone since the app has started. */
+    static boolean heard(String key) { return speeds.containsKey(key); }
+
     /** Of the last test in this process, or 0. */
     static int speed(String key) { return Math.max(0, speeds.getOrDefault(key, 0)); }
 

@@ -690,7 +690,8 @@ func (r openRequest) seek(conn io.Writer) {
 		case pair := <-s.found:
 			s.mu.Lock()
 			fresh := !s.taken[pair.Second]
-			s.taken[pair.Second] = true
+			// One server of the person may stand behind several first ones, or the reserve would be empty.
+			s.taken[pair.Second] = !slices.Contains(r.Double.Own, pair.Second)
 			s.mu.Unlock()
 			if fresh {
 				s.note(pair.Second, pair.MS)

@@ -220,6 +220,6 @@ final class WhyScreen extends Screen {
         if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
         app.bare(true);
         app.home("", Ui.IDLE);
-        app.connect();
+        Guard.connect(app);
     }
 }

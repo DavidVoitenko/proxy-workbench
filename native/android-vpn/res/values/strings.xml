@@ -639,12 +639,12 @@
     <string name="guard_own_second_hint">Sites see it. The first server hides your address from it.</string>
     <string name="guard_own_first">Your server is the first one</string>
     <string name="guard_own_first_hint">It knows you, as before, but no longer the sites. Sites see the second server.</string>
-    <string name="guard_own_only_first">It does not encrypt which sites you open, so it can only be the first one.</string>
+    <string name="guard_own_only_first">A server of this kind can only be the first one. It knows you, as before, but no longer the sites.</string>
     <string name="guard_limits">What it does not do</string>
     <string name="guard_one_limits">A site still knows you when you sign in. Your provider sees that you use a VPN, but not which sites you open.</string>
     <string name="guard_two_limits">A site still knows you when you sign in. Your provider sees that you use a VPN. We check that the two servers stand in different countries and networks. If one person secretly runs both, that person sees everything.</string>
-    <string name="guard_need_others">Double protection needs a second server. Free ones belong to other people. The second server sees which sites you open, but not who you are.</string>
+    <string name="guard_need_others">Free servers belong to other people. The first server sees your address, but not the sites. The second one sees the sites, but does not know who you are.</string>
     <string name="trouble_no_pair">No two servers work together right now. Connect through one server?</string>
-    <string name="trouble_no_pair_closed">No two servers work together right now. You have chosen to always hide your address, so we keep looking and take no weaker way.</string>
+    <string name="trouble_no_pair_closed">No two servers work together right now. You have chosen to always hide your address, so we take no weaker way.</string>
     <string name="help_one_server">Connect through one server</string>
 </resources>

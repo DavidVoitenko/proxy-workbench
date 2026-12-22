@@ -76,9 +76,9 @@ final class AutoWay {
 
     static boolean hasOwn(OpenNodes nodes) { return nodes.nodes.size() > nodes.strangers.size(); }
 
-    /** Check-only requests ignore PICKED and spare priority, so send just the requested group. */
+    /** Check-only requests ignore PICKED and spare priority, so send just the requested group. A found pair is no single server. */
     static OpenNodes candidates(OpenNodes nodes, boolean strangers) {
-        OpenNodes result = nodes.only(node -> nodes.strangers.contains(node.key) == strangers);
+        OpenNodes result = nodes.only(node -> nodes.strangers.contains(node.key) == strangers && !Pairs.pair(node));
         return result.nodes.isEmpty() ? result : result.choose(OpenNodes.Mode.AUTO, null);
     }
 

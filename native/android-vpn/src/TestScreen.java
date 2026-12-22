@@ -90,7 +90,7 @@ final class TestScreen extends Screen {
     private void start() {
         OpenNodes state = alone ? app.state().choose(OpenNodes.Mode.ALONE, null) : app.state();
         if (!alone && state.mode == OpenNodes.Mode.ALONE) state = state.choose(OpenNodes.Mode.AUTO, null);
-        OpenNodes list = state;
+        OpenNodes single = Pairs.without(state), list = single.nodes.isEmpty() ? state : single; // a pair is tested by its own search
         OpenNodes.Report[] latest = new OpenNodes.Report[1];
         CoreSession[] mine = new CoreSession[1];
         mine[0] = session = probe(app, list, fresh -> {
@@ -141,7 +141,7 @@ final class TestScreen extends Screen {
             if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
             app.bare(true);
             app.home("", Ui.IDLE);
-            app.connect();
+            Guard.connect(app);
         });
         else if (closed) p.main(page, t("connect"), () -> {
             app.home("", Ui.IDLE);

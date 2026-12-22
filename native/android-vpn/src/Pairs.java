@@ -66,6 +66,11 @@ final class Pairs {
     /** Without the pairs of an earlier search. */
     static OpenNodes without(OpenNodes state) { return state.nodes.stream().noneMatch(Pairs::pair) ? state : state.only(node -> !pair(node)); }
 
+    /** Without this server, and without the pairs that hold it. */
+    static OpenNodes forget(OpenNodes state, String key) {
+        return state.only(node -> !node.key.equals(key) && (!pair(node) || halves(node).stream().noneMatch(half -> half.key.equals(key))));
+    }
+
     // ---- Names ----
 
     static String name(String from, String to) { return Flag.draw(from) + " \u2192 " + Flag.draw(to); }
@@ -139,6 +144,9 @@ final class Pairs {
             return list;
         }
 
+        /** The server at this position belongs to the person. */
+        boolean mine(int at) { return Json.list(request, "Own").contains((long) at); }
+
         List<?> firsts() { return Json.list(request, "Entries"); }
         List<?> seconds() { return Json.list(request, "Exits"); }
     }
@@ -146,10 +154,11 @@ final class Pairs {
     /**
      * `own`: servers of the person. One of them is always half of the pair while it is not in `skip`: the second half when
      * `ownLater` and it is sealed, else the first. `others`: servers of strangers in the order to try them, or nothing without
-     * the consent. `from` and `to`: wanted countries or null. `place`: the country of a server or null.
+     * the consent. `from` and `to`: wanted countries or null. `place`: the country of a server or null. `heard`: a server that
+     * a test of single servers has contacted from here a moment ago, which comes second only after all others.
      */
     static Quest quest(List<OpenNodes.Node> own, List<OpenNodes.Node> others, boolean ownLater, String from, String to,
-                       Function<OpenNodes.Node, String> place, Predicate<OpenNodes.Node> skip) {
+                       Function<OpenNodes.Node, String> place, Predicate<OpenNodes.Node> skip, Predicate<OpenNodes.Node> heard) {
         List<OpenNodes.Node> firsts = new ArrayList<>(), seconds = new ArrayList<>(), mine = new ArrayList<>(), rest = new ArrayList<>();
         for (OpenNodes.Node node : own) if (!pair(node) && !skip.test(node)) mine.add(node);
         for (OpenNodes.Node node : others) if (!pair(node) && !skip.test(node)) rest.add(node);
@@ -158,7 +167,15 @@ final class Pairs {
             if (ownLater && sealed(node.options, true) && (to == null || here == null || to.equals(here))) seconds.add(node);
             else if (from == null || here == null || from.equals(here)) firsts.add(node);
         }
-        if (rest.isEmpty() && firsts.isEmpty() && seconds.size() > 1) firsts.add(seconds.remove(0)); // two of the person
+        if (rest.isEmpty() && firsts.isEmpty()) // only servers of the person: half of them for each place
+            for (int left = seconds.size() / 2; left > 0; left--) firsts.add(seconds.remove(0));
+        if (rest.isEmpty() && seconds.isEmpty() && firsts.size() > 1) for (OpenNodes.Node node : new ArrayList<>(firsts)) {
+            String here = place.apply(node);
+            if (sealed(node.options, true) && (to == null || here == null || to.equals(here)) && seconds.size() < firsts.size() - 1) {
+                seconds.add(node);
+                firsts.remove(node);
+            }
+        }
         boolean needFirst = !seconds.isEmpty() || firsts.isEmpty(), needSecond = seconds.isEmpty();
         List<OpenNodes.Node> unknown = new ArrayList<>(), unknownLater = new ArrayList<>(); // nobody has said where they are
         List<OpenNodes.Node> before = new ArrayList<>(), after = new ArrayList<>();
@@ -175,6 +192,10 @@ final class Pairs {
         }
         before.addAll(unknown);
         after.addAll(unknownLater);
+        List<OpenNodes.Node> told = new ArrayList<>(after);
+        told.removeIf(heard.negate());
+        after.removeIf(heard);
+        after.addAll(told);
         if (needFirst) firsts.addAll(before.subList(0, Math.min(FIRSTS, before.size())));
         if (needSecond) seconds.addAll(after.subList(0, Math.min(SECONDS, after.size())));
         return new Quest(firsts, seconds, mine, from, to);

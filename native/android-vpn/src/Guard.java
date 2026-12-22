@@ -52,10 +52,26 @@ final class Guard {
         else if (TunnelService.changed != null) TunnelService.changed.run();
     }
 
+    /**
+     * Starts the saved choice. When only a pair may carry the traffic and the choice is none, as after a new server of the
+     * person, a pair is looked for first: the core would refuse everything else.
+     */
+    static void connect(MainActivity app) {
+        if (!doubled(app)) app.connect();
+        else if (Model.asked(app) || !app.idle()) AutoRun.start(app, Model.others(app));
+        else app.open(new FirstScreen());
+    }
+
     // ---- Details ----
 
-    /** The wanted country of the first server, or null for any. That of the second one is the country of the main page. */
-    static String first(Context context) { return memory(context).getString("first", null); }
+    /**
+     * The wanted country of the first server, or null for any. That of the second one is the country of the main page, and
+     * when the person has chosen the same one there later, this choice waits: two servers never stand in one country.
+     */
+    static String first(Context context) {
+        String code = memory(context).getString("first", null);
+        return code != null && code.equals(AutoRun.country(context)) ? null : code;
+    }
 
     static void first(MainActivity app, String code) {
         memory(app).edit().putString("first", code).apply();

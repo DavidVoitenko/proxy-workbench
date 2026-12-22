@@ -80,8 +80,9 @@ final class Trouble {
             case ONLY_APPROVED: return country || !others ? Arrays.asList(country ? Help.FASTEST : Help.ALLOW_OTHERS, Help.OTHER_NETWORK, Help.OWN_SERVER)
                 : Arrays.asList(Help.OTHER_NETWORK, Help.OWN_SERVER);
             case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER);
-            case NO_PAIR: return others ? Arrays.asList(Help.ONE_SERVER, Help.RETRY, Help.OTHER_NETWORK) : Arrays.asList(Help.ALLOW_OTHERS, Help.ONE_SERVER, Help.RETRY);
-            case NO_PAIR_CLOSED: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY);
+            // Two servers with another country protect better than one of the wanted country.
+            case NO_PAIR: return !others || country ? Arrays.asList(others ? Help.FASTEST : Help.ALLOW_OTHERS, Help.ONE_SERVER, Help.RETRY) : Arrays.asList(Help.ONE_SERVER, Help.RETRY, Help.OTHER_NETWORK);
+            case NO_PAIR_CLOSED: return !others || country ? Arrays.asList(others ? Help.FASTEST : Help.ALLOW_OTHERS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.OTHER_NETWORK);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
             case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);

@@ -317,8 +317,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
 
     @Override public boolean ownKeys() {
-        // Two servers in a row: with strangers allowed a pair of both kinds is looked for among the public ones.
-        if (Guard.doubled(context)) return !strangers(context) && own().size() > 1;
+        // Two servers in a row: one of the person and one of a stranger are looked for among the public ones.
+        if (Guard.doubled(context)) return own().size() > 1;
         String wanted = wanted(context, saved.state);
         for (OpenNodes.Node node : saved.state.nodes)
             if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
@@ -715,7 +715,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             judge();
             apply(state.choose(OpenNodes.Mode.ALONE, null));
         } else if (way == Way.OWN && !Guard.doubled(context) && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
-        else if (way == Way.OWN && !Guard.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && country(context) == null && !search.quiet()) apply(state.choose(OpenNodes.Mode.AUTO, null));
+        else if (way == Way.OWN && !Guard.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && country(context) == null && !search.quiet()) apply(Pairs.without(state).choose(OpenNodes.Mode.AUTO, null));
         else if (way == Way.PUBLIC) check(untried(there(candidates)), true);
         else if (way == Way.RESERVE) {
             AutoWay run = search;
@@ -770,18 +770,21 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
      * watch, or a server that is lost later would not be replaced. Only another server, or none, is a choice of its own,
      * and from now on it is the one to watch.
      */
-    private void adopt(MainActivity app) {
-        if (app == null || app.store == null || MessageDigest.isEqual(saved.identity(), app.store.identity())) return;
+    private void adopt(MainActivity app) { adopted(app); }
+
+    /** The same, and whether it was another choice. */
+    private boolean adopted(MainActivity app) {
+        if (app == null || app.store == null || MessageDigest.isEqual(saved.identity(), app.store.identity())) return false;
         OpenNodes next = app.store.state;
         boolean same = next.mode == saved.state.mode && Objects.equals(next.picked, saved.state.picked);
-        if (!same && !TunnelService.openSession()) return; // update() ends the search
+        if (!same && !TunnelService.openSession()) return false; // update() ends the search
         saved = app.store;
         if (same) {
             // Whatever a search in vain puts back must not take the new settings away.
             try {
                 if (origin != null) origin = origin.mode == OpenNodes.Mode.PICKED ? AutoWay.pick(next, origin, origin.index()) : next.choose(origin.mode, null);
             } catch (OpenNodes.Failure gone) { origin = next; }
-            return;
+            return false;
         }
         clearWork();
         origin = null;
@@ -793,6 +796,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         applied = search.chosen();
         remember("watch");
         watchLimits(PEEK_MS);
+        // One server alone, where two are wanted: the core has refused it already, so a pair is looked for at once.
+        if (Guard.doubled(context) && !Pairs.chosen(next)) {
+            applied = null;
+            search.resume();
+        }
+        return true;
     }
 
     /** Remembers that sites see the phone after a change that nobody has asked for, also for the next start of the phone. */
@@ -801,8 +810,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** A running session takes the choice over also without the window. Only the first start needs it, for the permission. */
     private void apply(OpenNodes choice) {
         MainActivity app = activity();
-        adopt(app);
-        if (!search.running()) return; // the person has chosen meanwhile
+        if (adopted(app) || !search.running()) return; // the person has chosen meanwhile
         if (app == null ? !TunnelService.openSession() : app.starting()) {
             pending = choice;
             pendingWay = search.current();
@@ -1003,7 +1011,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             OpenNodes others = !strange ? OpenNodes.EMPTY : way == Way.RESERVE ? Known.merge(some, Known.all(context)) : Known.ordered(context, Known.merge(some, Known.all(context)), now);
             java.util.List<OpenNodes.Node> strangers = new java.util.ArrayList<>(others.nodes);
             strangers.removeIf(node -> mine.contains(node.key));
-            Pairs.Quest quest = Pairs.quest(own, strangers, later, first, wanted, node -> Known.place(context, node), node -> skip.contains(node.key));
+            Pairs.Quest quest = Pairs.quest(own, strangers, later, first, wanted, node -> Known.place(context, node), node -> skip.contains(node.key), node -> Known.heard(node.key));
             main.post(() -> { if (run == search && run.current() == way && checking == null) seek(quest, way, network, more); });
         }, "pairs").start();
     }
@@ -1017,11 +1025,13 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         }
         total = quest.list.nodes.size();
         java.util.List<Pairs.Found> found = new java.util.ArrayList<>();
+        Map<Integer, Integer> answers = new java.util.HashMap<>();
         CoreSession[] mine = {null};
         CoreSession run = mine[0] = checking = new CoreSession(context, quest.list, null, network, SystemClock.elapsedRealtime() + 80_000, report -> {
             search.tick();
             if (search.current() == way && checking == mine[0]) {
                 done = report.delays.size();
+                answers.putAll(report.delays);
                 found.clear();
                 found.addAll(report.couples);
             }
@@ -1036,7 +1046,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                     apply(choice);
                 } catch (OpenNodes.Failure invalid) { search.fail(invalid.code); }
             } else {
-                for (OpenNodes.Node node : quest.list.nodes) silent.add(node.key);
+                // In another network the same servers may answer. A server of the person stays until it was silent itself.
+                if (AutoWay.strange(way) && network.equals(context.getSystemService(ConnectivityManager.class).getActiveNetwork()))
+                    for (int i = 0; i < quest.list.nodes.size(); i++)
+                        if (!quest.mine(i) || answers.getOrDefault(i, 1) <= 0) silent.add(quest.list.nodes.get(i).key);
                 if (more && way == Way.PUBLIC && search.current() == way) further();
                 else search.fail("no_pair");
             }

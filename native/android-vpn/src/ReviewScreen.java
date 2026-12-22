@@ -170,16 +170,18 @@ final class ReviewScreen extends Screen {
         }
         // Whoever adds a server wants to use it, also after trying to go without one and after a search that has pinned another.
         if (next.mode == OpenNodes.Mode.PICKED && next.strangers.contains(next.picked) && !AutoRun.strangers(app)) next = next.remove(next.picked);
-        if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next)) next = next.choose(OpenNodes.Mode.AUTO, null);
+        boolean two = Guard.doubled(app); // then a pair in use goes on until one with the new server has opened a page
+        if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next) && !(two && Pairs.chosen(next)))
+            next = next.choose(OpenNodes.Mode.AUTO, null);
         if (!app.save(next)) return;
         int count = list.nodes.size(), picked = app.state().index();
-        if (picked >= 0) { // the choice of one server stays, so the new ones wait
+        if (picked >= 0 && !two) { // the choice of one server stays, so the new ones wait
             app.home(Lang.join(t("review_added", count), t("keys_only", Lang.quoted(app.state().nodes.get(picked).name))), Ui.WAIT);
             return;
         }
         boolean idle = app.idle();
         app.home(idle ? "" : t("review_added", count), Ui.GOOD);
-        if (idle) app.connect();
+        if (idle || two) Guard.connect(app);
         if (idle && list.nodes.stream().anyMatch(OpenNodes.Node::open)) app.say(t("proxy_open"), Ui.WAIT); // it was not read on a page that went by
     }
 }
