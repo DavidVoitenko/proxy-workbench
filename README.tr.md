@@ -1,5 +1,7 @@
 <!-- Generated. Edit packaging/readme/tr.yml and run python packaging/readme/build.py -->
 
+<img src="docs/assets/icon.png" alt="" width="96" height="96">
+
 # Proxy Workbench
 
 **İki iş için tek bir ücretsiz uygulama: yaşadığınız yerde engellenen siteleri açın ve gerçekten çalışan proxy’ler bulun.** Bilgisayarınızda çalışır, yanıt veren bir sunucu veya proxy bulur, tarayıcınızı ve diğer programlarınızı onun üzerinden internete çıkarır. Açık kaynaklıdır, hesap gerekmez.

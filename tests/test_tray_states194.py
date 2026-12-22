@@ -2,7 +2,6 @@
 
 import importlib.util
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -16,8 +15,7 @@ class LinuxIndicator(TrayTestCase):
         with patch.object(desktop, "network_fingerprint", return_value=()):
             host = desktop.DesktopHost(self.layout, platform="linux", tray=False)
         backend = platform_tray.PystrayBackend(platform="linux")
-        asset = Path(__file__).resolve().parents[1] / "docs/assets/social-preview.png"
-        original = backend.load_icon(asset)
+        original = backend.load_icon(platform_tray.PACKAGE_ICON)
         backend._icon = SimpleNamespace(icon=original)
         seen = {}
         states = [

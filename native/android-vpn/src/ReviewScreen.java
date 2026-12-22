@@ -168,8 +168,9 @@ final class ReviewScreen extends Screen {
             app.say(Problem.text(failure.code), Ui.BAD);
             return;
         }
-        // Whoever adds a server wants to use it, also after trying to go without one.
-        if (next.mode == OpenNodes.Mode.ALONE) next = next.choose(OpenNodes.Mode.AUTO, null);
+        // Whoever adds a server wants to use it, also after trying to go without one and after a search that has pinned another.
+        if (next.mode == OpenNodes.Mode.PICKED && next.strangers.contains(next.picked) && !AutoRun.strangers(app)) next = next.remove(next.picked);
+        if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next)) next = next.choose(OpenNodes.Mode.AUTO, null);
         if (!app.save(next)) return;
         int count = list.nodes.size(), picked = app.state().index();
         if (picked >= 0) { // the choice of one server stays, so the new ones wait

@@ -92,6 +92,9 @@ public final class TunnelService extends VpnService {
     }
     static boolean starting() { return queued != null; }
 
+    /** Apps outside of the open session that runs now. A change of that list waits for the next connection. */
+    static int apart() { return live == null || !live.request.open ? 0 : live.request.count(); }
+
     /** The server that has carried the last connection, or null. */
     static String lastKey() { return lastKey; }
 
@@ -122,6 +125,7 @@ public final class TunnelService extends VpnService {
 
     @Override public void onCreate() {
         super.onCreate();
+        Crash.watch(this);
         Locales.load(this);
     }
 
@@ -133,7 +137,7 @@ public final class TunnelService extends VpnService {
     }
 
     /** The white sign of the app. The build has no generated class with numbers of resources. */
-    private static int icon(Context context) { return context.getResources().getIdentifier("ic_layers", "drawable", context.getPackageName()); }
+    private static int icon(Context context) { return context.getResources().getIdentifier("ic_sign", "drawable", context.getPackageName()); }
 
     private static PendingIntent screen(Context context) {
         return PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
@@ -158,13 +162,25 @@ public final class TunnelService extends VpnService {
      * No server works any more, and the connection goes on without one. That happens by itself and mostly in a pocket,
      * so the page alone would not do.
      */
-    static void visible(Context context) {
+    static void visible(Context context) { visible(context, "note_visible_more"); }
+
+    /** The core has moved to a server that shares the address of this phone, such as one at home. */
+    static void home(Context context) { visible(context, "note_visible_home"); }
+
+    /** Whether Android would show that notice. A person who has refused notifications learns nothing from it. */
+    static boolean tells(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        NotificationChannel channel = manager.getNotificationChannel(SEEN);
+        return manager.areNotificationsEnabled() && (channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE);
+    }
+
+    private static void visible(Context context, String why) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
         PendingIntent stop = PendingIntent.getService(context, 0, new Intent(context, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
-            .setContentTitle(Lang.t("note_visible")).setContentText(Lang.t("note_visible_more"))
-            .setStyle(new Notification.BigTextStyle().bigText(Lang.t("note_visible_more"))).setContentIntent(screen(context))
+            .setContentTitle(Lang.t("note_visible")).setContentText(Lang.t(why))
+            .setStyle(new Notification.BigTextStyle().bigText(Lang.t(why))).setContentIntent(screen(context))
             .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build());
     }
 
