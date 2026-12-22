@@ -29,7 +29,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import system_proxy
-from proxy_workbench.unblock import runtime, server, service, service_jobs
+from proxy_workbench.unblock import controller, runtime, server, service, service_jobs
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -115,9 +115,11 @@ class Session:
             self.log.append('decline')
             self.gate.set()
 
-    def test(self):
-        self.failure = self.answer
-        return [SimpleNamespace(key=node.key, delay=None, code=self.answer) for node in self.nodes]
+    def test(self, names=None):
+        if names is None:
+            self.failure = self.answer
+        return [controller.Result(node, None, None if names and node.name in self.alive else self.answer)
+                for node in self.nodes if names is None or node.key[:16] in names]
 
     def stop(self):
         if self.system is not None:
@@ -599,9 +601,10 @@ class ConnectionTests(Case):
         self.ok('stop')
         self.phase('stopped')
         self.ok('select', id=two)
-        Session.alive = {'One'}
+        Session.alive, Session.answer = {'One'}, 'timeout'
         self.ok('start', system_proxy=False, strategy='manual')
         until(lambda: 'node_unavailable' in self.codes())
+        self.assertEqual([node.name for node in self.sessions[-1].nodes], [])       # Nobody else was there to take over.
         self.assertFalse(self.phase('stopped')['running'])
 
     def test_a_key_the_core_refused_cannot_be_chosen(self):
@@ -610,7 +613,7 @@ class ConnectionTests(Case):
         self.ok('select', id=one)
         self.ok('start', system_proxy=False, strategy='manual')
         self.phase('connected')
-        self.sessions[0].failure = 'invalid'
+        self.service.remember([dict(id=self.ident('Three'), delay=None, code='invalid')])
         self.assertEqual(self.act('select', id=self.ident('Three'))['code'], 'invalid_node')
         # The earlier choice stays. A saved choice of a refused key would make every later change of the settings fail.
         self.assertEqual((self.view()['selected'], self.view()['current']['name']), (one, 'One'))
@@ -632,7 +635,8 @@ class ConnectionTests(Case):
         self.phase('connected')
         self.assertEqual([node.name for node in self.sessions[0].nodes], ['Two'])
         self.ok('start', system_proxy=False, allow_public=True)
-        until(lambda: len(self.sessions[0].nodes) == 2)
+        until(lambda: self.sessions[0].log.count('reload') == 1)
+        self.assertEqual([node.name for node in self.sessions[0].nodes], ['Two'])      # An own key that works is not left.
         self.ok('enable', ids=[self.ident('Two')], enabled=False)
         until(lambda: [node.name for node in self.sessions[0].nodes] == ['One'])
         self.ok('start', system_proxy=False, allow_public=False)

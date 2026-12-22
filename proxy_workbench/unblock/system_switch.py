@@ -59,7 +59,8 @@ class SystemProxy:
                 raise UnblockError('not_running')
             if not self.session.open_port:
                 raise UnblockError('system_proxy_needs_open_port')
-            personal = self.session.personal
+            # With the consent nothing is promised: strangers may take over later, and the settings stay as they are.
+            personal = self.session.personal and allow_public is not True
             if not personal and allow_public is not True:
                 raise UnblockError('public_nodes_need_consent')
             try:
