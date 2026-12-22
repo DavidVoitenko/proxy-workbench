@@ -116,7 +116,8 @@ class AccountTests(Case):
         for _ in range(90):
             while delay := item._ask(1):
                 self.now += delay
-                item.end(item.begin(own=True), 'open', own=True)
+                for _ in range(1 + int(4 * item.rate * delay)):         # Far more than the line carries.
+                    item.end(item.begin(own=True), 'open', own=True)
         self.assertGreater(self.now - began, 2 * 90 / item.rate, 'a third of the speed beside it')
         self.assertFalse(item.strange)
 
