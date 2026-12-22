@@ -9,6 +9,8 @@ from .pipeline import AdaptiveConcurrency
 #: What one in-flight measurement really holds open: the socket, the TLS session
 #: and the connection a redirect chain may still open.
 FDS_PER_REQUEST = 3
+#: A search for N proxies asks each one for the last time this long after the first.
+SETTLE_S = 10.0
 
 #: Descriptors the process keeps for everything that is not a probe: the
 #: database, the report file, the standard streams, the loop's own fd.

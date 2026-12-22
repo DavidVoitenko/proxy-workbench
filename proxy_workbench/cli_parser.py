@@ -535,9 +535,11 @@ def parser(*, defaults=True):
                    help=tr('бюджет запросов на задание; 0 — без потолка', 'request budget for the run; 0 = no ceiling'))
     p.add_argument('--run-max-bytes', dest='run_max_bytes', type=int, default=None,
                    help=tr('бюджет байтов на задание; 0 — без потолка', 'byte budget for the run; 0 = no ceiling'))
-    p.add_argument('--max-per-host', dest='max_per_host', type=int, default=1,
-                   help=tr('лимит одновременных проверок одного узла, включая разные цели одного прокси (по умолчанию 1)',
-                           'maximum simultaneous checks per host, including independent targets of one proxy (default 1)'))
+    p.add_argument('--max-per-host', dest='max_per_host', type=int, default=None,
+                   help=tr('лимит одновременных проверок одного узла, включая разные цели одного прокси '
+                           '(по умолчанию 1, в конце очереди до 4 портов узла)',
+                           'maximum simultaneous checks per host, including independent targets of one proxy '
+                           '(default 1, up to 4 ports of a host at the end of the queue)'))
     p.add_argument('--min-host-interval', dest='min_host_interval', type=float, default=0.0,
                    help=tr('минимальная пауза между двумя проверками одного узла, секунд',
                            'minimum pause between two measurements of one host, seconds'))

@@ -54,9 +54,9 @@ class ConnectPaceTests(unittest.IsolatedAsyncioTestCase):
             try:
                 add_candidates(db, ((proxy,) for proxy in proxies))
                 db.commit()
-                with mock.patch.object(p, 'reachable', router.reach):
-                    await p.scan(db, config(), rate=0, probe=probe or answer, progress=False, min_success=1,
-                                 prefilter_timeout=1, **options)
+                with mock.patch.object(p, 'reachable', router and router.reach):
+                    await p.scan(db, config(), rate=0, probe=probe or answer, progress=False,
+                                 prefilter_timeout=1, **dict(dict(min_success=1), **options))
                 rows = {proxy: json.loads(payload) for proxy, payload
                         in db.execute('SELECT proxy, payload FROM results')}
             finally:
@@ -80,6 +80,58 @@ class ConnectPaceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(rows), 80)
         self.assertGreater(router.most, 30)
         self.assertLessEqual(router.most, 40)
+
+    async def test_many_ports_of_the_last_host_do_not_hold_the_queue(self):
+        proxies = [f'http://11.0.0.1:{port}' for port in range(8000, 8009)]
+        now, most = [0], [0]
+
+        async def probe(proxy, cfg, rate):
+            now[0] += 1
+            most[0] = max(most[0], now[0])
+            await asyncio.sleep(0.05)
+            now[0] -= 1
+            return p.summarize(proxy, [dict(ok=True, ms=5, target=0, attempt=1, status=200, error=None, bytes=1)], cfg)
+
+        for more, expected in ((0, 1), (3, 4)):
+            most[0] = 0
+            await self.scan(proxies, None, probe, workers=16, more_ports=more)
+            self.assertEqual(most[0], expected)
+
+    async def test_a_search_takes_socks4_last(self):
+        seen = []
+
+        async def probe(proxy, cfg, rate):
+            seen.append(proxy.partition(':')[0])
+            return p.summarize(proxy, [dict(ok=False, ms=5, target=0, attempt=1, status=404, error='HTTP_404',
+                                            bytes=1)], cfg)
+
+        names = [f'{scheme}://11.0.{n}.1:80' for n in range(12) for scheme in ('socks4', 'socks5')]
+        names = [name.replace('socks4://11.0.', 'socks4://11.1.') for name in names]
+        await self.scan(names, None, probe, workers=1, want=3)
+        self.assertEqual(seen, ['socks5'] * 12 + ['socks4'] * 12)
+
+    async def test_a_search_asks_the_last_time_after_a_pause(self):
+        plans = {'socks5://11.0.0.1:80': [1, 1, 1], 'socks5://11.0.0.2:80': [1, 1, 0, 0],
+                 'socks5://11.0.0.3:80': [1, 0, 1, 1], 'socks5://11.0.0.4:80': [1, 0, 0]}
+        asked = {proxy: [] for proxy in plans}
+
+        async def once(proxy, target, cfg, rate):
+            ok = bool(plans[proxy][len(asked[proxy])])
+            asked[proxy].append(time.monotonic())
+            return dict(ok=ok, ms=5, status=200 if ok else 404, error=None if ok else 'HTTP_404', bytes=1)
+
+        async def probe(proxy, cfg, rate):
+            return await p.check_proxy(proxy, cfg, rate)
+
+        cfg = dict(config(), attempts=3, fail_fast=dict(min_success=2 / 3))
+        with mock.patch.object(p, 'request_once', once), mock.patch(__name__ + '.config', lambda: cfg):
+            rows = await self.scan(plans, None, probe, workers=4, want=9, settle_s=0.3, min_success=2 / 3)
+        self.assertEqual({proxy: len(at) for proxy, at in asked.items()},
+                         {proxy: len(plan) for proxy, plan in plans.items()})
+        for proxy in list(plans)[:3]:
+            self.assertGreaterEqual(asked[proxy][-1] - asked[proxy][0], 0.28)
+        good = {proxy for proxy, row in rows.items() if row['min_target_reliability'] >= 2 / 3}
+        self.assertEqual(good, {'socks5://11.0.0.1:80', 'socks5://11.0.0.3:80'})
 
     async def test_a_check_broken_by_the_network_is_asked_again(self):
         asked = []

@@ -587,6 +587,8 @@ class HostLimiter:
     def __init__(self, *, max_per_host: int = 1, min_interval_s: float = 0.0,
                  clock: PipelineClock | None = None):
         self.max_per_host = max(1, int(max_per_host))
+        #: Further ports of a host allowed beside it once every host had its turn.
+        self.more_ports = 0
         self.min_interval_s = float(min_interval_s)
         self.clock = clock or SystemClock()
         self._cond = asyncio.Condition()
@@ -599,7 +601,7 @@ class HostLimiter:
         # A nonzero pause starts at completion, so this host cannot overlap
         # with itself even if the caller also allows multiple host slots.
         if self.min_interval_s <= 0:
-            return self._busy.get(host, 0) < self.max_per_host
+            return self._busy.get(host, 0) < self.max_per_host + self.more_ports
         last = self._last.get(host)
         return not self.held(host) and (last is None or self.clock.monotonic() >= last + self.min_interval_s)
 
