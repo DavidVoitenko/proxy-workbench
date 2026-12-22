@@ -354,6 +354,7 @@ Native clients, optional dependencies and system services have separate installa
 | Check with signed settings | [Select sources and checks together](asset-catalog.md#select-signed-sources-and-checks) · [Regional check presets](region-presets.md) |
 | Transfer approved local data | [Router profile](router-profile.md) · [Offline kit and signature](offline-kit.md) · [History archive](retention-year.md) |
 | Reuse data-only checks and sources | [Source bundles](source-bundle.md) · [Check bundles](check-bundle.md) |
+| Test the button behind imitated filters | [Closed networks](closed-networks.md) · [Закрытые сети](closed-networks.ru.md) |
 | Inspect the region reported for an exit | [Time zone and language](exit-regions.md) |
 | Reduce repeated traffic | [Cache and replay HTTP assets offline](http-asset-cache.md) |
 | Create a local status page | [Dashboard widgets](dashboard-widgets.md) |
