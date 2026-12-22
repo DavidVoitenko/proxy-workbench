@@ -8444,7 +8444,9 @@ const messages = {
     'workspace.group.policyInvalid': "Check the rules and destination.",
     'workspace.group.policyNone': "No access rules",
     'workspace.exitRotate.title': "Change the exit automatically",
-    'workspace.exitRotate.intro': "When a site refuses the current address or the connection breaks, the gateway switches to another proxy. Off by default.",
+    'workspace.exitRotate.intro': "When a site refuses the current address or the connection breaks, the gateway switches to another proxy.",
+    'workspace.exitRotate.ownFirst': "Now the gateway uses only your own proxies: {count}. Free ones join when you choose them in the order below.",
+    'workspace.exitRotate.session': "To keep one address for a program, give it the login session-NAME and the password of the gateway. The address stays while its connections are less than 10 minutes apart and changes earlier if the proxy stops answering.",
     'workspace.exitRotate.https': "With HTTPS the gateway cannot see the page. It notices only broken connections. If a site shows a refusal, press “Change now”.",
     'workspace.exitRotate.enabled': "Turn on automatic change",
     'workspace.exitRotate.refusal': "When a site refuses: 403, 429 or 503 (HTTP only)",
@@ -9830,6 +9832,8 @@ const messages = {
     'tray.gatewayError': "Gateway error. Open the interface.",
     'tray.gatewayOn': "Gateway running",
     'tray.proxy': "Proxy",
+    'tray.proxiesFew': "{count} of your {total} proxies work. Open the app.",
+    'tray.proxiesBack': "Your proxies work again: {count} of {total}.",
   },
   ru: {
     'shell.startNote': 'Стартовую страницу можно сменить в настройках.',
@@ -18256,7 +18260,9 @@ const messages = {
     'workspace.group.policyInvalid': "Проверьте правила и адрес.",
     'workspace.group.policyNone': "Правил доступа нет",
     'workspace.exitRotate.title': "Менять выход автоматически",
-    'workspace.exitRotate.intro': "Когда сайт отказывает текущему адресу или соединение обрывается, шлюз переходит на другой прокси. По умолчанию выключено.",
+    'workspace.exitRotate.intro': "Когда сайт отказывает текущему адресу или соединение обрывается, шлюз переходит на другой прокси.",
+    'workspace.exitRotate.ownFirst': "Сейчас шлюз берёт только ваши прокси: {count}. Бесплатные подключатся, если выберете их в порядке ниже.",
+    'workspace.exitRotate.session': "Чтобы программа сохраняла один адрес, укажите в ней логин session-ИМЯ и пароль шлюза. Адрес остаётся, пока между соединениями меньше 10 минут, и меняется раньше, если прокси перестал отвечать.",
     'workspace.exitRotate.https': "В HTTPS шлюз не видит страницу и замечает только обрыв соединения. Если сайт показал отказ, нажмите «Сменить сейчас».",
     'workspace.exitRotate.enabled': "Включить автоматическую смену",
     'workspace.exitRotate.refusal': "Когда сайт отказал: 403, 429 или 503 (только HTTP)",
@@ -19642,6 +19648,8 @@ const messages = {
     'tray.gatewayError': "Ошибка шлюза. Откройте интерфейс.",
     'tray.gatewayOn': "Шлюз работает",
     'tray.proxy': "Прокси",
+    'tray.proxiesFew': "Работают {count} из {total} ваших прокси. Откройте приложение.",
+    'tray.proxiesBack': "Ваши прокси снова работают: {count} из {total}.",
   }
 };
 

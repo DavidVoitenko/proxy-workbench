@@ -2,7 +2,9 @@
 
 [Русский](exit-rotation.ru.md)
 
-The rotating gateway can leave an address that a site refuses and send the next connection through another proxy. It is off by default.
+The rotating gateway can leave an address that a site refuses and send the next connection through another proxy.
+
+**Your own proxies come first.** While you have working proxies of your own and have not saved a choice here, the gateway uses only them, each new connection through the next one. Free proxies of strangers join only when you choose them in the order. Without own proxies the automatic change is off, and the gateway uses the free ones it has checked.
 
 **With HTTPS the gateway cannot see the page.** It notices only a broken connection. When a site shows a refusal, press **Change now** yourself. Refusals 403, 429 and 503 are noticed only on plain HTTP.
 
@@ -21,7 +23,11 @@ Open **Rotating Gateway → Change the exit automatically**.
 
 ### Your own and paid proxies
 
-Own proxies come from **My proxies** with their logins. Fill in the **Provider** field there, then tick the paid providers here. Paid proxies need a daily limit in megabytes or connections. The day starts at 00:00 UTC, and the count survives a restart.
+Own proxies come from **My proxies** and from the servers you added on the **Internet** page, with their logins. You do not have to paste them twice. A proxy from the Internet page that failed its last check waits until it works again. If all of them failed, the gateway tries them all.
+
+When you choose only your own proxies and none can be used now, the gateway refuses the connection. It never takes a free proxy instead.
+
+For paid proxies, fill in the **Provider** field in **My proxies**, then tick the paid providers here. Paid proxies need a daily limit in megabytes or connections. The day starts at 00:00 UTC, and the count survives a restart.
 
 An own proxy is left out when it has expired, its password cannot be read now or it has a traffic limit of its own, which this port cannot count. If you open the encrypted file later, the proxies join when you open the gateway page.
 

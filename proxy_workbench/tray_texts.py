@@ -57,6 +57,8 @@ TEXTS = dict(
     gatewayError=('Ошибка шлюза. Откройте интерфейс.', 'Gateway error. Open the interface.'),
     gatewayOn=('Шлюз работает', 'Gateway running'),
     proxy=('Прокси', 'Proxy'),
+    proxiesFew=('Работают {count} из {total} ваших прокси. Откройте приложение.', '{count} of your {total} proxies work. Open the app.'),
+    proxiesBack=('Ваши прокси снова работают: {count} из {total}.', 'Your proxies work again: {count} of {total}.'),
 )
 
 

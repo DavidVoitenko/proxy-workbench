@@ -8423,7 +8423,9 @@ export default {
     'workspace.group.policyInvalid': "Check the rules and destination.",
     'workspace.group.policyNone': "No access rules",
     'workspace.exitRotate.title': "Change the exit automatically",
-    'workspace.exitRotate.intro': "When a site refuses the current address or the connection breaks, the gateway switches to another proxy. Off by default.",
+    'workspace.exitRotate.intro': "When a site refuses the current address or the connection breaks, the gateway switches to another proxy.",
+    'workspace.exitRotate.ownFirst': "Now the gateway uses only your own proxies: {count}. Free ones join when you choose them in the order below.",
+    'workspace.exitRotate.session': "To keep one address for a program, give it the login session-NAME and the password of the gateway. The address stays while its connections are less than 10 minutes apart and changes earlier if the proxy stops answering.",
     'workspace.exitRotate.https': "With HTTPS the gateway cannot see the page. It notices only broken connections. If a site shows a refusal, press “Change now”.",
     'workspace.exitRotate.enabled': "Turn on automatic change",
     'workspace.exitRotate.refusal': "When a site refuses: 403, 429 or 503 (HTTP only)",
@@ -9809,4 +9811,6 @@ export default {
     'tray.gatewayError': "Gateway error. Open the interface.",
     'tray.gatewayOn': "Gateway running",
     'tray.proxy': "Proxy",
+    'tray.proxiesFew': "{count} of your {total} proxies work. Open the app.",
+    'tray.proxiesBack': "Your proxies work again: {count} of {total}.",
   };
