@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import sys
 import tempfile
@@ -634,6 +635,19 @@ class Process(Base):
         tor._close = close
         self.assertEqual(code_of(tor.start), 'cancelled')
         self.assertEqual((tor.state()['status'], self.commands()), ('off', []))
+
+    def test_a_folder_that_is_still_in_use_is_removed_a_moment_later(self):
+        folder = Path(tempfile.mkdtemp())
+        busy, real = [True, True], shutil.rmtree
+
+        def rmtree(path, **options):
+            if not busy:
+                return real(path, **options)
+            busy.pop()
+
+        with mock.patch.object(tor_module.shutil, 'rmtree', rmtree):
+            tor_module._remove(folder)
+        self.assertFalse(folder.exists())
 
     def test_a_failed_start_has_a_reason_and_leaves_nothing(self):
         installation = self.install()
