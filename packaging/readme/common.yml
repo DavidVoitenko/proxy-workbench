@@ -55,7 +55,7 @@ links:
     default: "docs/download-warnings.md#if-your-system-warns-about-a-download"
     ru: docs/download-warnings.md
   backup:
-    default: "docs/storage.md#copy-a-workspace-in-desktop"
+    default: "docs/storage.md#move-to-another-computer"
   manual:
     default: docs/manual.en.md
     ru: docs/manual.ru.md

@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Qué hacer paso a paso si el sistema le muestra un aviso](docs/download-warnings.md#if-your-system-warns-about-a-download). ¿Qué Mac tiene? En el menú de Apple, **Acerca de este Mac** indica el chip o el procesador. ¿Va a actualizar? [Guarde primero una copia de sus datos](docs/storage.md#copy-a-workspace-in-desktop).
+[Qué hacer paso a paso si el sistema le muestra un aviso](docs/download-warnings.md#if-your-system-warns-about-a-download). ¿Qué Mac tiene? En el menú de Apple, **Acerca de este Mac** indica el chip o el procesador. ¿Va a actualizar? [Guarde primero una copia de sus datos](docs/storage.md#move-to-another-computer).
 
 </details>
 
@@ -215,7 +215,7 @@ Nadie puede garantizar una forma de salir de una red así. Depende del operador 
 - **12 idiomas,** tema oscuro y claro.
 - **Sin cuenta** ni estadísticas de uso.
 - **[Todo se queda con usted](docs/privacy.md).** Los enlaces, ajustes y resultados se guardan en una carpeta de su ordenador.
-- **[Pasar a otro ordenador](docs/storage.md#copy-a-workspace-in-desktop).** Llévese una copia de esa carpeta.
+- **[Pasar a otro ordenador](docs/storage.md#move-to-another-computer).** Llévese una copia de esa carpeta.
 
 ## Guías según lo que quiera hacer
 

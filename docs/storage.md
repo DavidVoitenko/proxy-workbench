@@ -8,6 +8,22 @@ The version-one file uses [AES-GCM](https://cryptography.io/en/latest/hazmat/pri
 
 Lock the file before copying it to a separate backup location. Restore only with the app closed and preserve the existing copy. Open **Sources → Encrypted file** and unlock the restored file. If the passphrase is lost, obtain the credentials again from the provider. Downloaded exports that contain passwords are plaintext.
 
+## Move to another computer
+
+Quit the app and copy the whole data folder yourself, for a move or as a safety copy before an update. Only this copy has everything: results, settings, your VPN links, own servers and saved proxies.
+
+| System | Data folder |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\proxy-workbench` |
+| macOS | `~/Library/Application Support/proxy-workbench` |
+| Linux | `~/.local/share/proxy-workbench` |
+
+If you chose another folder, `proxy-workbench --print-paths` shows it. On the new computer, put the folder in the place for its system before the first start.
+
+- The built-in copy, **How it works → Move the data folder**, does not include your VPN links, own servers and saved proxies.
+- Logins kept in **System storage** stay in the old computer. Enter them again, or keep them in an [encrypted file](personal.md#open-an-encrypted-file) before you copy.
+- The folder contains links and passwords. Keep the copy private.
+
 ## Workbench database backups
 
 **Source checkout.** Schema 21 adds six optional fields for endpoint hosting
@@ -73,7 +89,8 @@ secret in free text or arbitrary binary data.
 
 **After 3.2.0, from source.** Open **How it works → Move the data folder** when
 no operation is running. Use this for a separate local copy on the same
-computer. Keep the destination private. A database can contain addresses,
+computer. For a move, [copy the whole folder yourself](#move-to-another-computer).
+Keep the destination private. A database can contain addresses,
 local paths and account references.
 
 1. Choose a new folder or an existing empty one. Select **Preview**.
@@ -98,7 +115,8 @@ Missing or altered inputs stop the copy. Unregistered files in `run-inputs`
 are excluded. The backup under `backups/` contains just the database
 snapshot and its manifest. Keep the copied inputs for recovering jobs.
 
-The system keyring, `personal.sqlite3` and `personal.pwv` stay in the
+The system keyring, `personal.sqlite3`, `personal.pwv` and the folder
+`unblock` with your VPN links, own servers and saved proxies stay in the
 original location. Keep a separate backup of your [encrypted file](personal.md#open-an-encrypted-file).
 Use [workspace transfer](workspace-transfer.md) to review other transfer
 options. An old API import entry recording a refusal to accept passwords

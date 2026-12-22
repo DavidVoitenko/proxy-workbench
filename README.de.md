@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Was Sie bei einer Systemwarnung Schritt für Schritt tun können](docs/download-warnings.md#if-your-system-warns-about-a-download). Welchen Mac haben Sie? **Über diesen Mac** im Apple-Menü zeigt den Chip oder Prozessor an. Aktualisieren Sie die App? [Speichern Sie zuerst eine Kopie Ihrer Daten](docs/storage.md#copy-a-workspace-in-desktop).
+[Was Sie bei einer Systemwarnung Schritt für Schritt tun können](docs/download-warnings.md#if-your-system-warns-about-a-download). Welchen Mac haben Sie? **Über diesen Mac** im Apple-Menü zeigt den Chip oder Prozessor an. Aktualisieren Sie die App? [Speichern Sie zuerst eine Kopie Ihrer Daten](docs/storage.md#move-to-another-computer).
 
 </details>
 
@@ -215,7 +215,7 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 - **12 Sprachen,** ein dunkles und ein helles Design.
 - **Kein Konto** und keine Nutzungsstatistik.
 - **[Alles bleibt bei Ihnen](docs/privacy.md).** Links, Einstellungen und Ergebnisse liegen in einem Ordner auf Ihrem Computer.
-- **[Auf einen anderen Computer umziehen](docs/storage.md#copy-a-workspace-in-desktop).** Nehmen Sie eine Kopie dieses Ordners mit.
+- **[Auf einen anderen Computer umziehen](docs/storage.md#move-to-another-computer).** Nehmen Sie eine Kopie dieses Ordners mit.
 
 ## Anleitungen nach Wunsch
 

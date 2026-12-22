@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Co zrobić, gdy system wyświetla ostrzeżenie — instrukcja krok po kroku](docs/download-warnings.md#if-your-system-warns-about-a-download). Jaki masz komputer Mac? W menu Apple wybierz **Ten Mac** — zobaczysz tam nazwę układu lub procesora. Aktualizujesz aplikację? Najpierw [zachowaj kopię swoich danych](docs/storage.md#copy-a-workspace-in-desktop).
+[Co zrobić, gdy system wyświetla ostrzeżenie — instrukcja krok po kroku](docs/download-warnings.md#if-your-system-warns-about-a-download). Jaki masz komputer Mac? W menu Apple wybierz **Ten Mac** — zobaczysz tam nazwę układu lub procesora. Aktualizujesz aplikację? Najpierw [zachowaj kopię swoich danych](docs/storage.md#move-to-another-computer).
 
 </details>
 
@@ -215,7 +215,7 @@ Nikt nie może obiecać, że uda się ominąć takie ograniczenia. To zależy od
 - **12 języków,** ciemny i jasny motyw.
 - **Bez konta** i bez statystyk użycia.
 - **[Wszystko zostaje u Ciebie](docs/privacy.md).** Linki, ustawienia i wyniki są w jednym folderze na komputerze.
-- **[Przenieś dane na inny komputer](docs/storage.md#copy-a-workspace-in-desktop).** Zabierz ze sobą kopię tego folderu.
+- **[Przenieś dane na inny komputer](docs/storage.md#move-to-another-computer).** Zabierz ze sobą kopię tego folderu.
 
 ## Instrukcje według potrzeb
 

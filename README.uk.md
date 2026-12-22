@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Що робити, якщо система попереджає: покрокова інструкція](docs/download-warnings.md#if-your-system-warns-about-a-download). Який у вас Mac? У меню Apple виберіть **Про цей Mac** — там указано чип або процесор. Оновлюєтеся? Спершу [збережіть копію своїх даних](docs/storage.md#copy-a-workspace-in-desktop).
+[Що робити, якщо система попереджає: покрокова інструкція](docs/download-warnings.md#if-your-system-warns-about-a-download). Який у вас Mac? У меню Apple виберіть **Про цей Mac** — там указано чип або процесор. Оновлюєтеся? Спершу [збережіть копію своїх даних](docs/storage.md#move-to-another-computer).
 
 </details>
 
@@ -215,7 +215,7 @@ Linux · `sha256sum 'FILE'`
 - **12 мов,** темна й світла теми.
 - **Без облікового запису** й без статистики використання.
 - **[Усе залишається у вас](docs/privacy.md).** Посилання, налаштування й результати зберігаються в одній папці на вашому комп’ютері.
-- **[Перехід на інший комп’ютер](docs/storage.md#copy-a-workspace-in-desktop).** Візьміть із собою копію цієї папки.
+- **[Перехід на інший комп’ютер](docs/storage.md#move-to-another-computer).** Візьміть із собою копію цієї папки.
 
 ## Інструкції для різних потреб
 

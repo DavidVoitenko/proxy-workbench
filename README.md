@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[What to do when your system warns you, step by step](docs/download-warnings.md#if-your-system-warns-about-a-download). Which Mac do you have? **About This Mac** in the Apple menu names the chip or processor. Updating? [Save a copy of your data](docs/storage.md#copy-a-workspace-in-desktop) first.
+[What to do when your system warns you, step by step](docs/download-warnings.md#if-your-system-warns-about-a-download). Which Mac do you have? **About This Mac** in the Apple menu names the chip or processor. Updating? [Save a copy of your data](docs/storage.md#move-to-another-computer) first: quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies.
 
 </details>
 
@@ -58,13 +58,13 @@ Linux · `sha256sum 'FILE'`
 
 A free VPN for your computer and phone.
 
-**1.** Open the app and choose **Open internet**.
+**1.** Open the app and choose **Internet**.
 
 **2.** Press **Connect**. The app asks once whether it may use free servers of other people.
 
-**3.** Wait for **You are connected** and open the site.
+**3.** Wait for **You are connected** or **On, without a server** and open the site.
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="The page Open internet: connected, with the country and the large round button"></a>
+<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="The page Internet: connected, with the country and the large round button"></a>
 
 **[How to connect, step by step →](docs/start/connect.md)**
 
@@ -76,13 +76,13 @@ A free VPN for your computer and phone.
 
 Free addresses for tests, scripts and programs.
 
-**1.** Open **Scan → Quick start** and choose a goal, or type a site you may check.
+**1.** Choose **Check** and type a site you may check, or leave the field empty.
 
-**2.** Press **Find and check**. The app keeps only the proxies that really open it.
+**2.** Press **Find**. The app keeps only the proxies that really open it.
 
 **3.** Press **Copy**, or give your program one address that changes proxies by itself.
 
-<a href="docs/start/find-free-proxies.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="Quick start has found working proxies and shows the button Copy"></a>
+<a href="docs/start/find-free-proxies.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="The app has found working proxies and shows the button Copy"></a>
 
 **[How to find proxies, step by step →](docs/start/find-free-proxies.md)**
 
@@ -99,7 +99,7 @@ The app is free in every case. You choose whose servers it uses, and you can cha
 | --- | --- | --- | --- |
 | **Price** | Free | What the seller asks | Rent of a small server, paid to a hosting company |
 | **Speed** | Different each time. The app takes the fastest it finds | Usually steady, depends on the seller | Steady, nobody shares it with you |
-| **Who sees which sites you open** | A stranger who runs the server | The seller | The hosting company can see the addresses and knows who pays |
+| **Who sees which sites you open** | A stranger who runs the server. With a free proxy or without a server, your internet provider too | The seller. With a plain proxy, your internet provider too | The hosting company can see the addresses and knows who pays |
 | **Good for** | Sites, news and video. Not for passwords and the bank | Everyday use, one steady address, a chosen country | Everyday use, mail and work, sharing with your family |
 | **How to begin** | [Press one button](docs/start/connect.md) | [Paste the link](docs/start/i-have-a-key.md) or [the proxy](docs/start/own-proxy.md) | [Let the app set it up](docs/start/own-server.md) |
 
@@ -114,16 +114,16 @@ The app is free in every case. You choose whose servers it uses, and you can cha
 - **[Which sites](docs/start/whole-computer.md).** Everything, only the sites on your list, or everything except them, such as your bank.
 - **[Sites that must open](docs/start/connect.md).** Name up to eight, and the app connects only through a server that opens all of them.
 - **[Hide my address](docs/start/connect.md).** The app then skips every way in which sites see your own address.
-- **[Stay offline if the connection drops](docs/start/whole-computer.md).** Sites wait for the VPN instead of opening past it. Off until you turn it on.
-- **[Connects again after a restart](docs/start/connect.md),** if you were connected before it.
-- **[Menu next to the clock](docs/start/connect.md).** It shows the state and disconnects without opening the app.
+- **[Stay offline if the connection drops](docs/start/whole-computer.md).** Off at first. Sites in the browser then wait for the VPN instead of opening past it. For all programs, turn on **Entire computer** too.
+- **[Connects again after a restart](docs/start/connect.md)** if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
+- **[Menu next to the clock](docs/start/connect.md)** on a Mac. On Windows, first turn on **Advanced mode**, then **How it works → The background layer → Show the system tray icon**, and press **Apply**.
 - **[Your own server or proxy](docs/start/i-have-a-key.md).** Links and subscriptions: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard and AmneziaWG.
 - **[A new server in one go](docs/start/own-server.md).** Rent one with Debian or Ubuntu. The app shows every change and then sets it up.
 - **[A site without a server](docs/start/site-does-not-open.md).** The app sends the name of the site in pieces, and some blocks miss it.
 - **[Telegram](docs/start/telegram.md).** Messages come back without a server and without an account anywhere.
 - **[Tor](docs/start/connect.md).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.
 - **[Cloudflare WARP](docs/start/connect.md).** The app gets a free link for you after you accept the terms of Cloudflare.
-- **[Psiphon](docs/manual.en.md#open).** Use the Psiphon program you already have as one more way.
+- **[Psiphon](docs/manual.en.md#open).** For experienced people: works with the console client of Psiphon and its settings file, which you bring yourself.
 - **[Encrypted DNS](docs/manual.en.md#open).** The network cannot read or fake the addresses of the sites you look up.
 - **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
 - **[When nothing else gets through](docs/manual.en.md#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.
@@ -155,7 +155,7 @@ These ways were tested without a real iPhone.
 
 ### Networks where only approved sites open
 
-- **[A check](docs/start/allowed-sites-only.md).** Find out whether your network is one of them.
+- **[A check](docs/start/allowed-sites-only.md).** Find out whether your network is one of them. So far the app knows the approved sites of one country only. The guide shows how to test by hand.
 - **[Reserve](docs/start/allowed-sites-only.md).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.
 - **[Your own entry server](docs/start/own-entry-server.md).** Seven steps, and the address is tested before you pay for more.
 
@@ -187,8 +187,8 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 
 ### One address for your programs
 
-- **[One address](docs/start/one-address.md),** `127.0.0.1:8899`, takes HTTP and SOCKS5 and puts a working proxy behind every connection.
-- **[Change by itself](docs/exit-rotation.md)** when a site refuses, when a connection fails or every few minutes.
+- **[One address](docs/start/one-address.md),** `127.0.0.1:8899` with a login and a password, takes HTTP and SOCKS5 and puts a working proxy behind every connection.
+- **[Change by itself](docs/exit-rotation.md)** when a connection fails or every few minutes, once you turn it on. When an https:// site refuses, press **Change now** or let your script ask for it.
 - **[Your own and paid proxies](docs/exit-rotation.md)** take part too, with a daily limit for the paid ones.
 - **[Mobile proxies](docs/exit-rotation.md).** The app calls the provider’s link and waits for the new address.
 - **[Keep one address](docs/manual.en.md#gateway).** A session name in the login holds the same proxy for as long as you set.
@@ -208,14 +208,14 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 - **[MCP](docs/mcp-status.md).** A local server for AI agents. It only reads until you allow more.
 - **[n8n](docs/n8n.md).** Community nodes `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Checks, API and gateway on a server or NAS.
-- **[Command line](docs/guide.md).** Nearly everything also works in a terminal: `proxy-workbench --help`.
+- **[Command line](docs/guide.md).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer.
 
 ### Comfort and privacy
 
 - **12 languages,** a dark and a light theme.
 - **No account** and no usage statistics.
 - **[Everything stays with you](docs/privacy.md).** Links, settings and results are in one folder on your computer.
-- **[Move to another computer](docs/storage.md#copy-a-workspace-in-desktop).** Take a copy of that folder with you.
+- **[Move to another computer](docs/storage.md#move-to-another-computer).** Quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies.
 
 ## Guides by wish
 

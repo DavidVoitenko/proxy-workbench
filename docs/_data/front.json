@@ -452,7 +452,7 @@
    ],
    "comfort.move": [
     "Move to another computer",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "ru": {
@@ -746,7 +746,7 @@
    ],
    "comfort.move": [
     "Переезд на другой компьютер",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "uk": {
@@ -1040,7 +1040,7 @@
    ],
    "comfort.move": [
     "Перехід на інший комп’ютер",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "pl": {
@@ -1334,7 +1334,7 @@
    ],
    "comfort.move": [
     "Przenieś dane na inny komputer",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "de": {
@@ -1628,7 +1628,7 @@
    ],
    "comfort.move": [
     "Auf einen anderen Computer umziehen",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "fr": {
@@ -1922,7 +1922,7 @@
    ],
    "comfort.move": [
     "Passer à un autre ordinateur",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "es": {
@@ -2216,7 +2216,7 @@
    ],
    "comfort.move": [
     "Pasar a otro ordenador",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "pt": {
@@ -2510,7 +2510,7 @@
    ],
    "comfort.move": [
     "Mudar para outro computador",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "it": {
@@ -2804,7 +2804,7 @@
    ],
    "comfort.move": [
     "Passare a un altro computer",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "tr": {
@@ -3098,7 +3098,7 @@
    ],
    "comfort.move": [
     "Başka bilgisayara taşıyın",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "ja": {
@@ -3392,7 +3392,7 @@
    ],
    "comfort.move": [
     "別のパソコンへ移す",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   },
   "zh-CN": {
@@ -3686,7 +3686,7 @@
    ],
    "comfort.move": [
     "换一台电脑继续使用",
-    "storage.html#copy-a-workspace-in-desktop"
+    "storage.html#move-to-another-computer"
    ]
   }
  },
@@ -3698,17 +3698,17 @@
    "intro.systems": "Windows · macOS · Linux · Android · iPhone with an app from the App Store",
    "open.title": "Open blocked sites",
    "open.who": "A free VPN for your computer and phone.",
-   "open.step1": "Open the app and choose **Open internet**.",
+   "open.step1": "Open the app and choose **Internet**.",
    "open.step2": "Press **Connect**. The app asks once whether it may use free servers of other people.",
-   "open.step3": "Wait for **You are connected** and open the site.",
-   "open.alt": "The page Open internet: connected, with the country and the large round button",
+   "open.step3": "Wait for **You are connected** or **On, without a server** and open the site.",
+   "open.alt": "The page Internet: connected, with the country and the large round button",
    "open.link": "How to connect, step by step",
    "proxies.title": "Find working proxies",
    "proxies.who": "Free addresses for tests, scripts and programs.",
-   "proxies.step1": "Open **Scan → Quick start** and choose a goal, or type a site you may check.",
-   "proxies.step2": "Press **Find and check**. The app keeps only the proxies that really open it.",
+   "proxies.step1": "Choose **Check** and type a site you may check, or leave the field empty.",
+   "proxies.step2": "Press **Find**. The app keeps only the proxies that really open it.",
    "proxies.step3": "Press **Copy**, or give your program one address that changes proxies by itself.",
-   "proxies.alt": "Quick start has found working proxies and shows the button Copy",
+   "proxies.alt": "The app has found working proxies and shows the button Copy",
    "proxies.link": "How to find proxies, step by step",
    "choice.title": "Free or with your own server",
    "choice.text": "The app is free in every case. You choose whose servers it uses, and you can change that at any time.",
@@ -3724,8 +3724,8 @@
    "choice.paid.speed": "Usually steady, depends on the seller",
    "choice.own.speed": "Steady, nobody shares it with you",
    "choice.row.sees": "Who sees which sites you open",
-   "choice.free.sees": "A stranger who runs the server",
-   "choice.paid.sees": "The seller",
+   "choice.free.sees": "A stranger who runs the server. With a free proxy or without a server, your internet provider too",
+   "choice.paid.sees": "The seller. With a plain proxy, your internet provider too",
    "choice.own.sees": "The hosting company can see the addresses and knows who pays",
    "choice.row.good": "Good for",
    "choice.free.good": "Sites, news and video. Not for passwords and the bank",
@@ -3744,16 +3744,16 @@
    "vpn.sites": "**[Which sites](start/whole-computer.html).** Everything, only the sites on your list, or everything except them, such as your bank.",
    "vpn.must": "**[Sites that must open](start/connect.html).** Name up to eight, and the app connects only through a server that opens all of them.",
    "vpn.hide": "**[Hide my address](start/connect.html).** The app then skips every way in which sites see your own address.",
-   "vpn.offline": "**[Stay offline if the connection drops](start/whole-computer.html).** Sites wait for the VPN instead of opening past it. Off until you turn it on.",
-   "vpn.restart": "**[Connects again after a restart](start/connect.html),** if you were connected before it.",
-   "vpn.tray": "**[Menu next to the clock](start/connect.html).** It shows the state and disconnects without opening the app.",
+   "vpn.offline": "**[Stay offline if the connection drops](start/whole-computer.html).** Off at first. Sites in the browser then wait for the VPN instead of opening past it. For all programs, turn on **Entire computer** too.",
+   "vpn.restart": "**[Connects again after a restart](start/connect.html)** if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.",
+   "vpn.tray": "**[Menu next to the clock](start/connect.html)** on a Mac. On Windows, first turn on **Advanced mode**, then **How it works → The background layer → Show the system tray icon**, and press **Apply**.",
    "vpn.own": "**[Your own server or proxy](start/i-have-a-key.html).** Links and subscriptions: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard and AmneziaWG.",
    "vpn.setup": "**[A new server in one go](start/own-server.html).** Rent one with Debian or Ubuntu. The app shows every change and then sets it up.",
    "vpn.bypass": "**[A site without a server](start/site-does-not-open.html).** The app sends the name of the site in pieces, and some blocks miss it.",
    "vpn.telegram": "**[Telegram](start/telegram.html).** Messages come back without a server and without an account anywhere.",
    "vpn.tor": "**[Tor](start/connect.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
    "vpn.warp": "**[Cloudflare WARP](start/connect.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** Use the Psiphon program you already have as one more way.",
+   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** For experienced people: works with the console client of Psiphon and its settings file, which you bring yourself.",
    "vpn.dns": "**[Encrypted DNS](manual.en.html#open).** The network cannot read or fake the addresses of the sites you look up.",
    "vpn.address": "**[Another address](manual.en.html#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.",
    "vpn.last": "**[When nothing else gets through](manual.en.html#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.",
@@ -3775,7 +3775,7 @@
    "ai.check": "**[A real check](start/ai-services.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?",
    "ai.connect": "**[Find a way and connect](start/ai-services.html).** Tick the services you need, and the app looks for an address that all of them accept.",
    "allowed.title": "Networks where only approved sites open",
-   "allowed.check": "**[A check](start/allowed-sites-only.html).** Find out whether your network is one of them.",
+   "allowed.check": "**[A check](start/allowed-sites-only.html).** Find out whether your network is one of them. So far the app knows the approved sites of one country only. The guide shows how to test by hand.",
    "allowed.reserve": "**[Reserve](start/allowed-sites-only.html).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.",
    "allowed.entry": "**[Your own entry server](start/own-entry-server.html).** Seven steps, and the address is tested before you pay for more.",
    "allowed.note": "Nobody can promise a way out of such a network. It depends on the operator and the region and changes from day to day.",
@@ -3800,8 +3800,8 @@
    "find.paid": "**[Paid accounts](provider-adapters.html).** Load your list from the provider and compare providers on your own sites.",
    "find.router": "**[Easy on your home router](start/find-free-proxies.html).** When the router refuses new connections, the search slows down and tries again.",
    "address.title": "One address for your programs",
-   "address.one": "**[One address](start/one-address.html),** `127.0.0.1:8899`, takes HTTP and SOCKS5 and puts a working proxy behind every connection.",
-   "address.rotate": "**[Change by itself](exit-rotation.html)** when a site refuses, when a connection fails or every few minutes.",
+   "address.one": "**[One address](start/one-address.html),** `127.0.0.1:8899` with a login and a password, takes HTTP and SOCKS5 and puts a working proxy behind every connection.",
+   "address.rotate": "**[Change by itself](exit-rotation.html)** when a connection fails or every few minutes, once you turn it on. When an https:// site refuses, press **Change now** or let your script ask for it.",
    "address.own": "**[Your own and paid proxies](exit-rotation.html)** take part too, with a daily limit for the paid ones.",
    "address.mobile": "**[Mobile proxies](exit-rotation.html).** The app calls the provider’s link and waits for the new address.",
    "address.sticky": "**[Keep one address](manual.en.html#gateway).** A session name in the login holds the same proxy for as long as you set.",
@@ -3817,12 +3817,12 @@
    "auto.mcp": "**[MCP](mcp-status.html).** A local server for AI agents. It only reads until you allow more.",
    "auto.n8n": "**[n8n](n8n.html).** Community nodes `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Checks, API and gateway on a server or NAS.",
-   "auto.cli": "**[Command line](guide.html).** Nearly everything also works in a terminal: `proxy-workbench --help`.",
+   "auto.cli": "**[Command line](guide.html).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer.",
    "comfort.title": "Comfort and privacy",
    "comfort.languages": "**12 languages,** a dark and a light theme.",
    "comfort.account": "**No account** and no usage statistics.",
    "comfort.stored": "**[Everything stays with you](privacy.html).** Links, settings and results are in one folder on your computer.",
-   "comfort.move": "**[Move to another computer](storage.html#copy-a-workspace-in-desktop).** Take a copy of that folder with you.",
+   "comfort.move": "**[Move to another computer](storage.html#move-to-another-computer).** Quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies.",
    "guides.title": "Guides by wish",
    "guides.text": "Not sure where to begin? [Four questions lead you to the right page](start/choose.html).",
    "guides.open": "**Open sites:** [on this computer](start/connect.html) · [on Android](start/phone-android.html) · [on an iPhone](start/phone-iphone.html) · [AI services](start/ai-services.html) · [Telegram](start/telegram.html) · [for the whole computer](start/whole-computer.html)",
@@ -3849,17 +3849,17 @@
    "intro.systems": "Windows · macOS · Linux · Android · iPhone через приложение из App Store",
    "open.title": "Открыть заблокированные сайты",
    "open.who": "Бесплатный VPN для компьютера и телефона.",
-   "open.step1": "Откройте программу и выберите **Открытый интернет**.",
+   "open.step1": "Откройте программу и выберите **Интернет**.",
    "open.step2": "Нажмите **Подключить**. Программа один раз спросит, можно ли брать бесплатные серверы других людей.",
-   "open.step3": "Дождитесь надписи **Вы подключены** и открывайте сайт.",
-   "open.alt": "Страница «Открытый интернет»: подключено, видны страна и большая круглая кнопка",
+   "open.step3": "Дождитесь надписи **Вы подключены** или **Включено, без сервера** и открывайте сайт.",
+   "open.alt": "Страница «Интернет»: подключено, видны страна и большая круглая кнопка",
    "open.link": "Как подключиться, по шагам",
    "proxies.title": "Найти рабочие прокси",
    "proxies.who": "Бесплатные адреса для проверок, скриптов и программ.",
-   "proxies.step1": "Откройте **Проверка → Быстрый старт** и выберите цель или впишите сайт, который вам можно проверять.",
-   "proxies.step2": "Нажмите **Найти и проверить**. Останутся только прокси, через которые он правда открывается.",
+   "proxies.step1": "Выберите **Проверка** и впишите сайт, который вам можно проверять, или оставьте поле пустым.",
+   "proxies.step2": "Нажмите **Найти**. Останутся только прокси, через которые он правда открывается.",
    "proxies.step3": "Нажмите **Скопировать** или дайте своей программе один адрес, который меняет прокси сам.",
-   "proxies.alt": "Быстрый старт нашёл рабочие прокси, видна кнопка «Скопировать»",
+   "proxies.alt": "Программа нашла рабочие прокси, видна кнопка «Скопировать»",
    "proxies.link": "Как найти прокси, по шагам",
    "choice.title": "Бесплатно или со своим сервером",
    "choice.text": "Сама программа бесплатна всегда. Вы выбираете, через чьи серверы она работает, и можете передумать в любой момент.",
@@ -3875,8 +3875,8 @@
    "choice.paid.speed": "Обычно ровная, зависит от продавца",
    "choice.own.speed": "Ровная, сервер ни с кем не делите",
    "choice.row.sees": "Кто видит, какие сайты вы открываете",
-   "choice.free.sees": "Незнакомый человек, который держит сервер",
-   "choice.paid.sees": "Продавец",
+   "choice.free.sees": "Незнакомый человек, который держит сервер. С бесплатным прокси или без сервера ещё и ваш интернет-провайдер",
+   "choice.paid.sees": "Продавец. С обычным прокси ещё и ваш интернет-провайдер",
    "choice.own.sees": "Хостинг может видеть адреса и знает, кто платит",
    "choice.row.good": "Для чего подходит",
    "choice.free.good": "Сайты, новости и видео. Не для паролей и банка",
@@ -3895,16 +3895,16 @@
    "vpn.sites": "**[Какие сайты](start/whole-computer.ru.html).** Все, только из вашего списка или все, кроме них, например кроме банка.",
    "vpn.must": "**[Сайты, которые должны открываться](start/connect.ru.html).** Назовите до восьми, и программа подключится только через сервер, который открывает их все.",
    "vpn.hide": "**[Скрыть мой адрес](start/connect.ru.html).** Программа пропустит способы, при которых сайты видят ваш настоящий адрес.",
-   "vpn.offline": "**[Не выходить в сеть без VPN](start/whole-computer.ru.html).** Если связь оборвалась, сайты ждут её возвращения. Включается по желанию.",
-   "vpn.restart": "**[Подключение после перезагрузки](start/connect.ru.html)** вернётся само, если вы были подключены.",
-   "vpn.tray": "**[Меню у часов](start/connect.ru.html).** Видно состояние, и можно отключиться, не открывая программу.",
+   "vpn.offline": "**[Не выходить в сеть без VPN](start/whole-computer.ru.html).** Сначала выключено. Если связь оборвалась, сайты в браузере ждут её возвращения. Для всех программ включите ещё и **Весь компьютер**.",
+   "vpn.restart": "**[Подключение после перезагрузки](start/connect.ru.html)** вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.",
+   "vpn.tray": "**[Меню у часов](start/connect.ru.html)** на Mac. В Windows сначала включите **Расширенный режим**, затем **Как это работает → Фоновый слой → Показывать значок в трее** и нажмите **Применить**.",
    "vpn.own": "**[Свой сервер или прокси](start/i-have-a-key.ru.html).** Ссылки и подписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard и AmneziaWG.",
    "vpn.setup": "**[Новый сервер за один заход](start/own-server.ru.html).** Арендуйте сервер с Debian или Ubuntu. Программа покажет все изменения и настроит его.",
    "vpn.bypass": "**[Сайт без сервера](start/site-does-not-open.ru.html).** Программа отправляет имя сайта по частям, и некоторые блокировки его не замечают.",
    "vpn.telegram": "**[Telegram](start/telegram.ru.html).** Переписка возвращается без сервера и без новых учётных записей.",
    "vpn.tor": "**[Tor](start/connect.ru.html).** Нужен Tor Browser на компьютере. Есть мосты для сетей, где Tor закрыт.",
    "vpn.warp": "**[Cloudflare WARP](start/connect.ru.html).** Программа получит для вас бесплатную ссылку, когда вы примете условия Cloudflare.",
-   "vpn.psiphon": "**[Psiphon](manual.ru.html#open).** Программа Psiphon, которая у вас уже есть, станет ещё одним способом.",
+   "vpn.psiphon": "**[Psiphon](manual.ru.html#open).** Для опытных: работает с консольным клиентом Psiphon и файлом его настроек, их нужно принести самому.",
    "vpn.dns": "**[Защищённый DNS](manual.ru.html#open).** Сеть не прочитает и не подменит адреса сайтов, которые вы ищете.",
    "vpn.address": "**[Другой адрес](manual.ru.html#open).** Возьмите другой сервер или получите новый адрес для своего модема, мобильного прокси или облачного сервера.",
    "vpn.last": "**[Когда не проходит ничего другое](manual.ru.html#open).** Туннель через DNS или сервер для звонков (TURN), для опытных.",
@@ -3926,7 +3926,7 @@
    "ai.check": "**[Настоящая проверка](start/ai-services.ru.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral: пускает ли каждый сервис ваш адрес и страну.",
    "ai.connect": "**[Найти способ и подключиться](start/ai-services.ru.html).** Отметьте нужные сервисы, и программа поищет адрес, который примут все.",
    "allowed.title": "Сети, где открываются только разрешённые сайты",
-   "allowed.check": "**[Проверка](start/allowed-sites-only.ru.html).** Узнайте, такая ли у вас сеть.",
+   "allowed.check": "**[Проверка](start/allowed-sites-only.ru.html).** Узнайте, такая ли у вас сеть. Пока программа знает разрешённые сайты только одной страны. Как проверить вручную, сказано в инструкции.",
    "allowed.reserve": "**[Запас](start/allowed-sites-only.ru.html).** Пока сеть открыта, программа хранит до 200 живых серверов на день, когда скачать уже ничего нельзя.",
    "allowed.entry": "**[Свой сервер входа](start/own-entry-server.ru.html).** Семь шагов, и адрес проверяется раньше, чем вы заплатите за остальное.",
    "allowed.note": "Выход из такой сети не может обещать никто. Всё зависит от оператора и региона и меняется каждый день.",
@@ -3951,8 +3951,8 @@
    "find.paid": "**[Платные прокси](provider-adapters.html).** Загрузите список от провайдера и сравните провайдеров на своих сайтах.",
    "find.router": "**[Бережно к домашнему роутеру](start/find-free-proxies.ru.html).** Если роутер отклоняет новые подключения, поиск замедляется и пробует ещё раз.",
    "address.title": "Один адрес для ваших программ",
-   "address.one": "**[Один адрес](start/one-address.ru.html)** `127.0.0.1:8899` принимает HTTP и SOCKS5 и сам ставит рабочий прокси на каждое подключение.",
-   "address.rotate": "**[Смена без вас](exit-rotation.ru.html)**, когда сайт отказал, связь оборвалась или прошло несколько минут.",
+   "address.one": "**[Один адрес](start/one-address.ru.html)** `127.0.0.1:8899` с логином и паролем принимает HTTP и SOCKS5 и сам ставит рабочий прокси на каждое подключение.",
+   "address.rotate": "**[Смена без вас](exit-rotation.ru.html)**, когда связь оборвалась или прошло несколько минут, если её включить. Когда отказал сайт с https://, нажмите **Сменить сейчас** или попросите об этом из скрипта.",
    "address.own": "**[Свои и платные прокси](exit-rotation.ru.html)** тоже участвуют, для платных есть предел на день.",
    "address.mobile": "**[Мобильные прокси](exit-rotation.ru.html).** Программа вызывает ссылку провайдера и ждёт новый адрес.",
    "address.sticky": "**[Один и тот же адрес](manual.ru.html#gateway).** Имя сеанса в логине держит за вами один прокси столько, сколько вы зададите.",
@@ -3968,12 +3968,12 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.",
    "auto.n8n": "**[n8n](n8n.html).** Узлы сообщества `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Проверки, API и шлюз на сервере или NAS.",
-   "auto.cli": "**[Командная строка](guide.ru.html).** Почти всё работает и в терминале: `proxy-workbench --help`.",
+   "auto.cli": "**[Командная строка](guide.ru.html).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.",
    "comfort.title": "Удобство и конфиденциальность",
    "comfort.languages": "**12 языков,** тёмная и светлая тема.",
    "comfort.account": "**Без учётной записи** и без сбора статистики.",
    "comfort.stored": "**[Всё остаётся у вас](privacy.ru.html).** Ссылки, настройки и результаты лежат в одной папке на вашем компьютере.",
-   "comfort.move": "**[Переезд на другой компьютер](storage.html#copy-a-workspace-in-desktop).** Возьмите с собой копию этой папки.",
+   "comfort.move": "**[Переезд на другой компьютер](storage.html#move-to-another-computer).** Закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.",
    "guides.title": "Инструкции по желаниям",
    "guides.text": "Не знаете, с чего начать? [Четыре вопроса приведут на нужную страницу](start/choose.ru.html).",
    "guides.open": "**Открыть сайты:** [на этом компьютере](start/connect.ru.html) · [на Android](start/phone-android.ru.html) · [на iPhone](start/phone-iphone.ru.html) · [нейросети](start/ai-services.ru.html) · [Telegram](start/telegram.ru.html) · [для всего компьютера](start/whole-computer.ru.html)",
@@ -4124,7 +4124,7 @@
    "comfort.languages": "**12 мов,** темна й світла теми.",
    "comfort.account": "**Без облікового запису** й без статистики використання.",
    "comfort.stored": "**[Усе залишається у вас](privacy.html).** Посилання, налаштування й результати зберігаються в одній папці на вашому комп’ютері.",
-   "comfort.move": "**[Перехід на інший комп’ютер](storage.html#copy-a-workspace-in-desktop).** Візьміть із собою копію цієї папки.",
+   "comfort.move": "**[Перехід на інший комп’ютер](storage.html#move-to-another-computer).** Візьміть із собою копію цієї папки.",
    "guides.title": "Інструкції для різних потреб",
    "guides.text": "Не знаєте, з чого почати? [Чотири запитання підкажуть потрібну сторінку](start/choose.uk.html).",
    "guides.open": "**Відкрити сайти:** [на цьому комп’ютері](start/connect.uk.html) · [на Android](start/phone-android.uk.html) · [на iPhone](start/phone-iphone.uk.html) · [сервіси ШІ](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [на всьому комп’ютері](start/whole-computer.uk.html)",
@@ -4275,7 +4275,7 @@
    "comfort.languages": "**12 języków,** ciemny i jasny motyw.",
    "comfort.account": "**Bez konta** i bez statystyk użycia.",
    "comfort.stored": "**[Wszystko zostaje u Ciebie](privacy.html).** Linki, ustawienia i wyniki są w jednym folderze na komputerze.",
-   "comfort.move": "**[Przenieś dane na inny komputer](storage.html#copy-a-workspace-in-desktop).** Zabierz ze sobą kopię tego folderu.",
+   "comfort.move": "**[Przenieś dane na inny komputer](storage.html#move-to-another-computer).** Zabierz ze sobą kopię tego folderu.",
    "guides.title": "Instrukcje według potrzeb",
    "guides.text": "Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właściwą stronę](start/choose.pl.html).",
    "guides.open": "**Otwieranie stron:** [na tym komputerze](start/connect.pl.html) · [na Androidzie](start/phone-android.pl.html) · [na iPhonie](start/phone-iphone.pl.html) · [usługi AI](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [na całym komputerze](start/whole-computer.pl.html)",
@@ -4426,7 +4426,7 @@
    "comfort.languages": "**12 Sprachen,** ein dunkles und ein helles Design.",
    "comfort.account": "**Kein Konto** und keine Nutzungsstatistik.",
    "comfort.stored": "**[Alles bleibt bei Ihnen](privacy.html).** Links, Einstellungen und Ergebnisse liegen in einem Ordner auf Ihrem Computer.",
-   "comfort.move": "**[Auf einen anderen Computer umziehen](storage.html#copy-a-workspace-in-desktop).** Nehmen Sie eine Kopie dieses Ordners mit.",
+   "comfort.move": "**[Auf einen anderen Computer umziehen](storage.html#move-to-another-computer).** Nehmen Sie eine Kopie dieses Ordners mit.",
    "guides.title": "Anleitungen nach Wunsch",
    "guides.text": "Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden Seite](start/choose.de.html).",
    "guides.open": "**Webseiten öffnen:** [auf diesem Computer](start/connect.de.html) · [auf Android](start/phone-android.de.html) · [auf einem iPhone](start/phone-iphone.de.html) · [KI-Dienste](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [auf dem ganzen Computer](start/whole-computer.de.html)",
@@ -4577,7 +4577,7 @@
    "comfort.languages": "**12 langues,** un thème sombre et un thème clair.",
    "comfort.account": "**Sans compte** et sans statistiques d’utilisation.",
    "comfort.stored": "**[Tout reste chez vous](privacy.html).** Liens, réglages et résultats sont dans un seul dossier sur votre ordinateur.",
-   "comfort.move": "**[Passer à un autre ordinateur](storage.html#copy-a-workspace-in-desktop).** Emportez une copie de ce dossier.",
+   "comfort.move": "**[Passer à un autre ordinateur](storage.html#move-to-another-computer).** Emportez une copie de ce dossier.",
    "guides.title": "Guides selon vos besoins",
    "guides.text": "Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la bonne page](start/choose.fr.html).",
    "guides.open": "**Ouvrir des sites :** [sur cet ordinateur](start/connect.fr.html) · [sur Android](start/phone-android.fr.html) · [sur iPhone](start/phone-iphone.fr.html) · [services d’IA](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [tout l’ordinateur](start/whole-computer.fr.html)",
@@ -4728,7 +4728,7 @@
    "comfort.languages": "**12 idiomas,** tema oscuro y claro.",
    "comfort.account": "**Sin cuenta** ni estadísticas de uso.",
    "comfort.stored": "**[Todo se queda con usted](privacy.html).** Los enlaces, ajustes y resultados se guardan en una carpeta de su ordenador.",
-   "comfort.move": "**[Pasar a otro ordenador](storage.html#copy-a-workspace-in-desktop).** Llévese una copia de esa carpeta.",
+   "comfort.move": "**[Pasar a otro ordenador](storage.html#move-to-another-computer).** Llévese una copia de esa carpeta.",
    "guides.title": "Guías según lo que quiera hacer",
    "guides.text": "¿No sabe por dónde empezar? [Cuatro preguntas le llevan a la página adecuada](start/choose.es.html).",
    "guides.open": "**Abrir sitios:** [en este ordenador](start/connect.es.html) · [en Android](start/phone-android.es.html) · [en un iPhone](start/phone-iphone.es.html) · [servicios de IA](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [en todo el ordenador](start/whole-computer.es.html)",
@@ -4879,7 +4879,7 @@
    "comfort.languages": "**12 idiomas,** tema escuro e claro.",
    "comfort.account": "**Sem cadastro** e sem estatísticas de uso.",
    "comfort.stored": "**[Tudo fica com você](privacy.html).** Links, configurações e resultados ficam em uma pasta no seu computador.",
-   "comfort.move": "**[Mudar para outro computador](storage.html#copy-a-workspace-in-desktop).** Leve uma cópia dessa pasta.",
+   "comfort.move": "**[Mudar para outro computador](storage.html#move-to-another-computer).** Leve uma cópia dessa pasta.",
    "guides.title": "Guias para o que você precisa",
    "guides.text": "Não sabe por onde começar? [Quatro perguntas levam à página certa](start/choose.pt.html).",
    "guides.open": "**Abrir sites:** [neste computador](start/connect.pt.html) · [no Android](start/phone-android.pt.html) · [no iPhone](start/phone-iphone.pt.html) · [serviços de IA](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [no computador inteiro](start/whole-computer.pt.html)",
@@ -5030,7 +5030,7 @@
    "comfort.languages": "**12 lingue,** tema scuro e chiaro.",
    "comfort.account": "**Nessun account** e nessuna statistica d’uso.",
    "comfort.stored": "**[Tutto resta sul tuo computer](privacy.html).** Link, impostazioni e risultati sono in un’unica cartella.",
-   "comfort.move": "**[Passare a un altro computer](storage.html#copy-a-workspace-in-desktop).** Porta con te una copia di quella cartella.",
+   "comfort.move": "**[Passare a un altro computer](storage.html#move-to-another-computer).** Porta con te una copia di quella cartella.",
    "guides.title": "Guide in base a quello che ti serve",
    "guides.text": "Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](start/choose.it.html).",
    "guides.open": "**Aprire siti:** [su questo computer](start/connect.it.html) · [su Android](start/phone-android.it.html) · [su iPhone](start/phone-iphone.it.html) · [servizi di IA](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [su tutto il computer](start/whole-computer.it.html)",
@@ -5181,7 +5181,7 @@
    "comfort.languages": "**12 dil,** koyu ve açık tema.",
    "comfort.account": "**Hesap gerekmez** ve kullanım istatistiği tutulmaz.",
    "comfort.stored": "**[Her şey sizde kalır](privacy.html).** Bağlantılar, ayarlar ve sonuçlar bilgisayarınızdaki tek bir klasördedir.",
-   "comfort.move": "**[Başka bilgisayara taşıyın](storage.html#copy-a-workspace-in-desktop).** O klasörün bir kopyasını yanınıza alın.",
+   "comfort.move": "**[Başka bilgisayara taşıyın](storage.html#move-to-another-computer).** O klasörün bir kopyasını yanınıza alın.",
    "guides.title": "İhtiyacınıza göre kılavuzlar",
    "guides.text": "Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya ulaşın](start/choose.tr.html).",
    "guides.open": "**Siteleri açın:** [bu bilgisayarda](start/connect.tr.html) · [Android’de](start/phone-android.tr.html) · [iPhone’da](start/phone-iphone.tr.html) · [yapay zekâ hizmetleri](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [tüm bilgisayarda](start/whole-computer.tr.html)",
@@ -5332,7 +5332,7 @@
    "comfort.languages": "**12 言語**に対応。ダークテーマとライトテーマを選べます。",
    "comfort.account": "**アカウント不要**。利用状況の統計も集めません。",
    "comfort.stored": "**[データは手元に保存](privacy.html)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。",
-   "comfort.move": "**[別のパソコンへ移す](storage.html#copy-a-workspace-in-desktop)。** フォルダーのコピーを持っていくだけです。",
+   "comfort.move": "**[別のパソコンへ移す](storage.html#move-to-another-computer)。** フォルダーのコピーを持っていくだけです。",
    "guides.title": "目的から探すガイド",
    "guides.text": "どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](start/choose.ja.html)。",
    "guides.open": "**サイトを開く：** [このパソコンで](start/connect.ja.html) · [Android で](start/phone-android.ja.html) · [iPhone で](start/phone-iphone.ja.html) · [AI サービス](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [パソコン全体で](start/whole-computer.ja.html)",
@@ -5483,7 +5483,7 @@
    "comfort.languages": "**支持 12 种语言，**提供深色和浅色主题。",
    "comfort.account": "**不用注册账号**，也不统计使用情况。",
    "comfort.stored": "**[数据都保存在您这里](privacy.html)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。",
-   "comfort.move": "**[换一台电脑继续使用](storage.html#copy-a-workspace-in-desktop)。** 把这个文件夹备份一份带过去。",
+   "comfort.move": "**[换一台电脑继续使用](storage.html#move-to-another-computer)。** 把这个文件夹备份一份带过去。",
    "guides.title": "按需求查看指南",
    "guides.text": "不知道从哪里开始？[回答四个问题，就能找到合适的页面](start/choose.zh-CN.html)。",
    "guides.open": "**打开网站：**[在这台电脑上](start/connect.zh-CN.html) · [在 Android 上](start/phone-android.zh-CN.html) · [在 iPhone 上](start/phone-iphone.zh-CN.html) · [AI 服务](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [整台电脑](start/whole-computer.zh-CN.html)",

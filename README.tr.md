@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Sisteminiz uyardığında ne yapmalı: adım adım](docs/download-warnings.md#if-your-system-warns-about-a-download). Hangi Mac sizde? Apple menüsündeki **Bu Mac Hakkında** bölümünde işlemci veya çip yazar. Güncellemeden önce [verilerinizin bir kopyasını alın](docs/storage.md#copy-a-workspace-in-desktop).
+[Sisteminiz uyardığında ne yapmalı: adım adım](docs/download-warnings.md#if-your-system-warns-about-a-download). Hangi Mac sizde? Apple menüsündeki **Bu Mac Hakkında** bölümünde işlemci veya çip yazar. Güncellemeden önce [verilerinizin bir kopyasını alın](docs/storage.md#move-to-another-computer).
 
 </details>
 
@@ -215,7 +215,7 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **12 dil,** koyu ve açık tema.
 - **Hesap gerekmez** ve kullanım istatistiği tutulmaz.
 - **[Her şey sizde kalır](docs/privacy.md).** Bağlantılar, ayarlar ve sonuçlar bilgisayarınızdaki tek bir klasördedir.
-- **[Başka bilgisayara taşıyın](docs/storage.md#copy-a-workspace-in-desktop).** O klasörün bir kopyasını yanınıza alın.
+- **[Başka bilgisayara taşıyın](docs/storage.md#move-to-another-computer).** O klasörün bir kopyasını yanınıza alın.
 
 ## İhtiyacınıza göre kılavuzlar
 

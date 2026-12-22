@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[系统发出警告时该怎么做：分步说明](docs/download-warnings.md#if-your-system-warns-about-a-download). 您用的是哪款 Mac？点击 Apple 菜单中的 **关于本机**，就能看到芯片或处理器型号。 准备更新？请先[备份数据](docs/storage.md#copy-a-workspace-in-desktop)。
+[系统发出警告时该怎么做：分步说明](docs/download-warnings.md#if-your-system-warns-about-a-download). 您用的是哪款 Mac？点击 Apple 菜单中的 **关于本机**，就能看到芯片或处理器型号。 准备更新？请先[备份数据](docs/storage.md#move-to-another-computer)。
 
 </details>
 
@@ -215,7 +215,7 @@ Linux · `sha256sum 'FILE'`
 - **支持 12 种语言，**提供深色和浅色主题。
 - **不用注册账号**，也不统计使用情况。
 - **[数据都保存在您这里](docs/privacy.md)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。
-- **[换一台电脑继续使用](docs/storage.md#copy-a-workspace-in-desktop)。** 把这个文件夹备份一份带过去。
+- **[换一台电脑继续使用](docs/storage.md#move-to-another-computer)。** 把这个文件夹备份一份带过去。
 
 ## 按需求查看指南
 

@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Que faire si votre système vous avertit, étape par étape](docs/download-warnings.md#if-your-system-warns-about-a-download). Quel est votre Mac ? **À propos de ce Mac**, dans le menu Apple, indique le type de puce ou de processeur. Vous faites une mise à jour ? [Enregistrez d’abord une copie de vos données](docs/storage.md#copy-a-workspace-in-desktop).
+[Que faire si votre système vous avertit, étape par étape](docs/download-warnings.md#if-your-system-warns-about-a-download). Quel est votre Mac ? **À propos de ce Mac**, dans le menu Apple, indique le type de puce ou de processeur. Vous faites une mise à jour ? [Enregistrez d’abord une copie de vos données](docs/storage.md#move-to-another-computer).
 
 </details>
 
@@ -215,7 +215,7 @@ Personne ne peut garantir une solution sur ce type de réseau. Cela dépend de l
 - **12 langues,** un thème sombre et un thème clair.
 - **Sans compte** et sans statistiques d’utilisation.
 - **[Tout reste chez vous](docs/privacy.md).** Liens, réglages et résultats sont dans un seul dossier sur votre ordinateur.
-- **[Passer à un autre ordinateur](docs/storage.md#copy-a-workspace-in-desktop).** Emportez une copie de ce dossier.
+- **[Passer à un autre ordinateur](docs/storage.md#move-to-another-computer).** Emportez une copie de ce dossier.
 
 ## Guides selon vos besoins
 

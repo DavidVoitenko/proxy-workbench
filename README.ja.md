@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[システムの警告に対処してファイルを開く手順](docs/download-warnings.md#if-your-system-warns-about-a-download). お使いの Mac の種類は？Apple メニューの **この Mac について**にチップまたはプロセッサ名が表示されます。 更新する前に、[データのコピーを保存](docs/storage.md#copy-a-workspace-in-desktop)してください。
+[システムの警告に対処してファイルを開く手順](docs/download-warnings.md#if-your-system-warns-about-a-download). お使いの Mac の種類は？Apple メニューの **この Mac について**にチップまたはプロセッサ名が表示されます。 更新する前に、[データのコピーを保存](docs/storage.md#move-to-another-computer)してください。
 
 </details>
 
@@ -215,7 +215,7 @@ Linux · `sha256sum 'FILE'`
 - **12 言語**に対応。ダークテーマとライトテーマを選べます。
 - **アカウント不要**。利用状況の統計も集めません。
 - **[データは手元に保存](docs/privacy.md)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。
-- **[別のパソコンへ移す](docs/storage.md#copy-a-workspace-in-desktop)。** フォルダーのコピーを持っていくだけです。
+- **[別のパソコンへ移す](docs/storage.md#move-to-another-computer)。** フォルダーのコピーを持っていくだけです。
 
 ## 目的から探すガイド
 
