@@ -407,6 +407,32 @@ public final class AutoWayTest {
         p.failed("consent_required");
     }
 
+    /** The amber words come between a connection that worked and either another one or a failure, never before the first. */
+    private static void recovers() {
+        Phone p = new Phone(true, true);
+        expect(!p.run.recovering());
+        p.run.health(OWN_OK);
+        expect(!p.run.recovering());
+        p.run.health(NO_KEY);
+        expect(p.run.recovering());
+        p.waitMs(15_000);
+        p.trying(WITHOUT_SERVER);
+        expect(p.run.recovering());
+        p.run.health(BYPASS);
+        p.chosen(WITHOUT_SERVER);
+        expect(!p.run.recovering());
+        p = new Phone(false, false);
+        p.run.health(BYPASS);
+        p.run.health(BLOCKED);
+        expect(p.run.recovering());
+        p.waitMs(15_000);
+        p.resting(WITHOUT_SERVER, "bypass_fails");
+        expect(!p.run.recovering()); // now it is a failure, with a button
+        p.run.health(BYPASS);
+        p.run.health(BLOCKED);
+        expect(p.run.recovering());
+    }
+
     private static void everything() {
         Phone p = new Phone(true, true, false, WITHOUT_SERVER, it -> it.everything = true);
         expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
@@ -520,6 +546,7 @@ public final class AutoWayTest {
         stop();
         watch();
         rests();
+        recovers();
         everything();
         ownKeysFirst();
         reserve();
