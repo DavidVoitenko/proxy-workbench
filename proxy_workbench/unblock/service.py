@@ -24,6 +24,7 @@ import socket
 import threading
 import time
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 import weakref
 
 from .model import UnblockError
@@ -36,6 +37,8 @@ _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dic
               tor=dict(running=False, progress=0), sharing=dict(running=False, guests=0, used=0))
 _REPORT_FRESH = 3600                # how long a diagnosis describes the network
 _MAX_REPLY = 64 * 1024 * 1024
+#: Failures of a download that a block of the host looks like.
+_BLOCKED = ('source_unreachable', 'source_timeout', 'source_tls_error', 'source_dns_error', 'source_private_address')
 # Names of the session's events for the interface. None hides a technical one.
 _EVENTS = dict(started=None, online=None, supervisor_error=None, node_found='connected')
 
@@ -506,9 +509,23 @@ class Service:
         return rows
 
     def fetch(self):
-        """A download for subscriptions and lists: through the connection when there is one, else directly."""
-        from . import public_nodes
-        direct, view = public_nodes.fetcher(), self.connection.view()
+        """A download for subscriptions and lists: through the connection when there is one, else directly.
+
+        A network that blocks the host by its name gets one more try through the bypass without a server.
+        """
+        from . import desync, public_nodes
+        view = self.connection.view()
+
+        async def direct(url):
+            try:
+                return await public_nodes.fetcher()(url)
+            except UnblockError as exc:
+                if exc.code not in _BLOCKED or not public_nodes.public_host(urlsplit(url).hostname or ''):
+                    raise
+                with suppress(UnblockError):        # Its names come over encrypted DNS and never lead into this network.
+                    async with desync.Proxy(self.strategy()) as proxy:
+                        return await public_nodes.fetcher(proxy=f'http://127.0.0.1:{proxy.port}')(url)
+                raise
         if view['phase'] != 'connected':
             return direct
         through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}')

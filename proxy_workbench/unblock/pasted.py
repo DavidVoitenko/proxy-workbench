@@ -51,7 +51,7 @@ def telegram(line, number=1):
     query = {name: values[0] for name, values in parse_qs(urlsplit(found[0]).query).items()}
     row = plain(f'{query.get("server", "")}:{query.get("port", "")}', number)
     if row is None:
-        raise UnblockError('invalid_entry')
+        raise UnblockError('invalid_link')
     return replace(row, username=query.get('user'), password=query.get('pass'), kind='socks5')
 
 

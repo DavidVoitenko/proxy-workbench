@@ -86,8 +86,8 @@ async def _refresh(service, only):
     return rows
 
 
-#: The address answers, or cannot, and will not become a subscription later. A new one is not kept as a dead row.
-_NO_SUBSCRIPTION = ('nothing_recognized', 'source_private_address', 'source_not_found', 'source_invalid', 'source_too_large')
+#: The address answers and will not become a subscription later. A new one is not kept as a dead row.
+_NO_SUBSCRIPTION = ('nothing_recognized', 'source_not_found', 'source_invalid', 'source_too_large')
 
 
 @job('subscribe', url=str)

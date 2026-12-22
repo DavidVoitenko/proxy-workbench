@@ -388,6 +388,30 @@ class RequestTests(Case):
         self.assertEqual(self.ok('answer', job=ident)['password'], PASSWORD)
         self.assertEqual(self.ok('answer', job=ident), dict(ok=True, count=1))
 
+    def test_a_list_on_a_blocked_host_comes_through_the_bypass(self):
+        from proxy_workbench.unblock import public_nodes
+        asked = []
+
+        def fetcher(proxy=None):
+            async def fetch(url):
+                asked.append(bool(proxy))
+                if not proxy or 'gone' in url:
+                    raise UnblockError('source_not_found' if 'missing' in url else 'source_unreachable')
+                return b'the list'
+            return fetch
+
+        def get(url):
+            asked.clear()
+            return asyncio.run(self.service.fetch()(url))
+        with mock.patch.object(public_nodes, 'fetcher', fetcher):
+            self.assertEqual((get('https://lists.example.org/a'), asked), (b'the list', [False, True]))
+            for url, code, count in (('https://lists.example.org/gone', 'source_unreachable', 2),
+                                     ('https://lists.example.org/missing', 'source_not_found', 1),
+                                     ('https://192.168.1.1/a', 'source_unreachable', 1)):
+                with self.assertRaisesRegex(UnblockError, code):
+                    get(url)
+                self.assertEqual(len(asked), count, url)
+
     def test_a_page_that_is_no_subscription_leaves_no_dead_row(self):
         async def page(url):
             return b'<html>Sign in</html>'
@@ -460,7 +484,7 @@ class RequestTests(Case):
             guard(None)
             begun, ended = threading.Event(), threading.Event()
 
-            def slow(data, guard, download, progress):
+            def slow(data, guard, download, progress, detours):
                 try:
                     for done in range(1, 500):
                         progress(done, 500)

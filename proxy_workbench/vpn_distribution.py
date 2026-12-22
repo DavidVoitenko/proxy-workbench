@@ -288,9 +288,17 @@ def _remaining(deadline):
     return remaining
 
 
+def _connection(host, timeout, proxy=None):
+    if proxy is None:
+        return HTTPSConnection(host, timeout=timeout)
+    connection = HTTPSConnection('127.0.0.1', proxy, timeout=timeout)
+    connection.set_tunnel(host, 443)        # The certificate is checked for `host`, as without the proxy.
+    return connection
+
+
 @contextmanager
-def _response(host, path, deadline, *, offset=0, if_range=None):
-    with closing(HTTPSConnection(host, timeout=min(20, _remaining(deadline)))) as connection:
+def _response(host, path, deadline, *, offset=0, if_range=None, proxy=None, wait=20):
+    with closing(_connection(host, min(wait, _remaining(deadline)), proxy)) as connection:
         connection.connect()
         sock = connection.sock
 
@@ -324,6 +332,7 @@ class _Part:
 
     def __init__(self, pin, progress):
         self.pin, self.raw, self._progress = pin, io.BytesIO(), progress
+        self.route = {}                         # How to reach the servers: more arguments of `_response`.
         progress(0, pin.archive_size)
 
     @property
@@ -356,8 +365,8 @@ def _fetch(pin, source, deadline, part=None):
         path = f'/{bucket}/mihomo/{pin.version}/{pin.archive}'
     try:
         for attempt in range(2):
-            offset = part.size if part else 0
-            with _response(host, path, deadline, offset=offset) as response:
+            offset, route = (part.size, part.route) if part else (0, {})
+            with _response(host, path, deadline, offset=offset, **route) as response:
                 if response.status == 200 or response.status == 206 and offset:
                     size = response.getheader('Content-Length')
                     whole = pin.archive_size - (offset if response.status == 206 else 0)
@@ -414,19 +423,26 @@ def _download(pin, mirrors=None):
                 raise
 
 
-def _watched(pin, progress):
-    """The archive from GitHub for a person who waits: `progress(bytes, total)`, and an exception in it ends the wait."""
-    part, deadline, cuts = _Part(pin, progress), monotonic() + _PATIENT_SECONDS, 0
+def _watched(pin, progress, detours=()):
+    """The archive from GitHub for a person who waits: `progress(bytes, total)`, and an exception in it ends the wait.
+
+    `detours` return the port of a local proxy. They are tried in turn where GitHub does not answer directly.
+    """
+    part, deadline, ways, misses = _Part(pin, progress), monotonic() + _PATIENT_SECONDS, [lambda: None, *detours], 0
     while True:
         before = part.size
+        part.route = dict(proxy=ways[0](), wait=20 if before or len(ways) == 1 else 8)
         try:
             return _fetch(pin, 'github', deadline, part)
         except VpnError as exc:
-            cuts = 1 if part.size > before else cuts + 1
-            if exc.code != 'download_failed' or cuts >= _CUTS:
+            misses = 0 if part.size > before else misses + 1
+            if exc.code != 'download_failed' or misses >= max(_CUTS, len(ways)):
                 raise
-        sleep(cuts)
         progress(part.size, pin.archive_size)
+        if misses:
+            ways.append(ways.pop(0))
+        if not misses or len(ways) == 1:
+            sleep(1 + misses)
 
 
 def _unpack(archive, pin, output):
@@ -803,7 +819,7 @@ def cpu_inventory(data):
 
 def install(data: Path, *, archive: Path | None = None, download: bool = False,
             mirrors: tuple[str, ...] | list[str] | None = None, cpu: str | None = None, guard=None,
-            progress=None) -> dict:
+            progress=None, detours=()) -> dict:
     if cpu not in (None, 'standard', 'compatible'):
         raise VpnError('invalid_arguments')
     if type(download) is not bool or (archive is None) != download:
@@ -828,7 +844,7 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False,
         pin = next(iter((_pins(variant) if variant != target else pins).values()))
         if download:
             verified = (_download(pin, mirrors) if mirrors is not None else
-                        _watched(pin, progress) if progress is not None else _download(pin))
+                        _watched(pin, progress, detours) if progress is not None else _download(pin))
         else:
             verified = _local_archive(archive, pin)
         # A download can take minutes. Recheck the directory before writing
