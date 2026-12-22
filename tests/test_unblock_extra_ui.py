@@ -125,7 +125,7 @@ class ExtraTests(Browser):
         rows = self.page.locator('#ob-avoid-list button')
         expect(rows.first).to_contain_text('France')
         expect(rows.first).to_have_attribute('aria-pressed', 'true')
-        self.page.locator('#ob-avoid-find').fill('nether')
+        self.page.locator('#ob-avoid-find').fill('japan')
         expect(rows).to_have_count(1)
         rows.click()
         expect(rows).to_have_attribute('aria-pressed', 'true')
@@ -135,7 +135,7 @@ class ExtraTests(Browser):
         self.page.locator('#ob-avoid-done').click()
         expect(self.page.locator('#ob-panel-title')).to_have_text('Countries')
         expect(row.locator('.badge')).to_have_text('2')
-        self.assertEqual(self.last('save_options'), dict(action='save_options', avoid_countries=['FR', 'NL']))
+        self.assertEqual(self.last('save_options'), dict(action='save_options', avoid_countries=['FR', 'JP']))
 
 
 for name in [name for name in dir(Browser) if name.startswith('test_')]:
