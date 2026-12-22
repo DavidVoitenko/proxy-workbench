@@ -70,10 +70,13 @@ def about_moving(reply, args):
 _STEPS = dict(connection=('интернет работает без приложения', 'the internet works without the application'),
               sharing=('доступ для других людей закрыт', 'the access for other people is closed'),
               dns=('DNS компьютера как раньше', 'the DNS of the computer is as before'),
-              login=('приложение не запускается вместе с компьютером', 'the application does not start with the computer'))
+              login=('приложение не запускается вместе с компьютером', 'the application does not start with the computer'),
+              developer=('настройки git, pip и npm как раньше', 'the settings of git, pip and npm are as before'))
 _WHY = dict(
     administrator_required=('DNS меняли от имени администратора, верните его так же', 'the DNS was changed as an administrator, give it back the same way'),
     profile=('удалите профиль DNS в настройках системы и повторите', 'remove the DNS profile in the settings of the system and repeat'),
+    developer=('файлы настроек git, pip или npm изменились: уберите из них строки с адресом 127.0.0.1 сами',
+               'the settings files of git, pip or npm have changed: take the lines with the address 127.0.0.1 out yourself'),
     login_other=('автозапуск принадлежит другой копии приложения', 'the start with the computer belongs to another copy of the application'))
 
 
@@ -86,11 +89,11 @@ def _step_line(row):
 
 def _undo(args):
     from .. import removal
-    from .service_undo import STEPS, _waiting, forget_passwords
+    from .service_undo import _waiting, forget_passwords, steps_of
     client = Client(args)
     layout, folder = removal.layout_of(client.data), client.service.folder
     # Without a data folder there is nothing to disconnect, and asking would create one.
-    steps = STEPS if folder.exists() else STEPS[2:]
+    steps = steps_of()[0 if folder.exists() else 2:]
     show = (lambda *_: None) if args.json else (lambda line: print(line, flush=True))
     rows, passwords, result = [], (0, 0), None
     with client:

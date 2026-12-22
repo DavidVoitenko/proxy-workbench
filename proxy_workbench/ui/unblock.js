@@ -6165,7 +6165,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       received = null;
       el('receive-result').hidden = true;
       el('receive-file').value = '';
-      const more = [moved?.proxies_in_list && ['receive.movedList', {count: moved.proxies_in_list}], list(moved?.kept).length && ['receive.movedKept'],
+      const more = [moved?.proxies_in_list > 0 && ['receive.movedList', {count: moved.proxies_in_list}], list(moved?.kept).length && ['receive.movedKept'],
         moved?.rented && ['receive.movedKey']].filter(Boolean);
       notice('receive', {key: moved ? 'receive.moved' : 'keysReady', values: moved || {count: kept.added || 0}, tone: 'good',
         ...(more.length && {lines: () => more.map(([key, values]) => node('li', '', label(key, values)))}), buttons: nodes().length ? [connectButton()] : []});

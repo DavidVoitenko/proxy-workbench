@@ -29,6 +29,8 @@ CHOICES = ('options', 'names', 'promised', 'selected', 'desync', 'mobile', 'brid
            'phone_public', 'server')
 #: Private files of the folder `unblock`: a rented server and an entry server. Without them it could not be managed.
 FILES = ('server.json', 'entry.json')
+#: What "My proxies" keeps beside a proxy and its login.
+ABOUT = ('provider', 'note', 'expires', 'limit_mb')
 _IDENT = re.compile('[0-9a-f]{16}')
 FILE_LIMIT = 1 << 20
 
@@ -106,7 +108,8 @@ def unpack(content, password):
         store, private = part['store'], part['private']
         if not (type(store['nodes']) is type(store['subscriptions']) is list and type(private) is dict
                 and type(part['files']) is dict and type(part['accounts']) is list
-                and all(type(line) is str for line in part['accounts'])):
+                and all(type(group) is dict and type(group.get('lines')) is list
+                        and all(type(line) is str for line in group['lines']) for group in part['accounts'])):
             raise ValueError
     except (ValueError, KeyError, TypeError, RecursionError):
         raise UnblockError('keys_damaged') from None
@@ -116,7 +119,7 @@ def unpack(content, password):
 def summary(part):
     """What the question "Is this your old computer?" shows. No names, addresses or keys."""
     return dict(servers=len(part['store']['nodes']), subscriptions=len(part['store']['subscriptions']),
-                proxies=len(part['accounts']), rented='server' in part['private'])
+                proxies=sum(len(group['lines']) for group in part['accounts']), rented='server' in part['private'])
 
 
 def given_ids(value, check):
@@ -124,5 +127,5 @@ def given_ids(value, check):
     return {ident: item for ident, item in value.items() if type(ident) is str and _IDENT.fullmatch(ident) and check(item)}
 
 
-__all__ = ['CHOICES', 'FILES', 'SETTINGS', 'give_store', 'given_ids', 'own_nodes', 'pack', 'summary',
+__all__ = ['ABOUT', 'CHOICES', 'FILES', 'SETTINGS', 'give_store', 'given_ids', 'own_nodes', 'pack', 'summary',
            'take_store', 'unpack']

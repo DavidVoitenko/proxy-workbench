@@ -51,6 +51,10 @@ class LeaveTests(unittest.TestCase):
         self.assertEqual(Path(download.value.path()).read_bytes(), b'sealed')
         expect(area.locator('#ob-move-result')).to_contain_text('AAAAA-BBBBB-CCCCC-DDDDD')
         self.shot('move-2')
+        # The password exists only on this page, so a change of language must not take it away.
+        self.page.evaluate("document.dispatchEvent(new Event('pwb:language'))")
+        self.until(lambda: self.stub.actions().count('moving.look') == 2)
+        expect(area.locator('#ob-move-result')).to_contain_text('AAAAA-BBBBB-CCCCC-DDDDD')
         area.locator('#ob-move-open').click()
         expect(self.page.locator('#ob-receive > summary')).to_be_focused()
 
@@ -114,10 +118,39 @@ class LeaveTests(unittest.TestCase):
         self.shot('undo-3')
         self.assertNotIn('undo.erase', self.stub.actions())
 
-    def erased(self, answer):
+    def test_the_settings_of_developer_tools_are_a_step_only_for_who_has_them(self):
+        from playwright.sync_api import expect
+        with_more = dict(LOOK, steps=[*LOOK['steps'], dict(step='developer', state='on', code='developer')])
+        self.stub.replies.update({'undo.look': with_more, 'undo.step': lambda body: dict(
+            ok=True, step=body['step'], state='failed' if body['step'] == 'developer' else 'done', was=True,
+            code='developer' if body['step'] == 'developer' else None)})
+        area = self.show('undo')
+        rows = area.locator('#ob-undo-steps li')
+        expect(rows).to_have_count(5)
+        expect(rows.nth(4)).to_contain_text('git, pip and npm')
+        area.locator('#ob-undo-run').click()
+        expect(area.locator('.ob-is-done')).to_have_count(4)
+        expect(rows.nth(4)).to_contain_text('127.0.0.1')
+        expect(area.locator('#ob-undo-end')).to_contain_text('Not everything yet')
+        # Ticking the box must not close a list that the person is reading.
+        details = area.locator('#ob-undo-app details')
+        details.locator('summary').click()
+        area.locator('#ob-undo-agree').check()
+        self.assertTrue(details.evaluate('item => item.open'))
+        expect(area.locator('#ob-undo-erase')).to_be_enabled()
+        self.shot('undo-developer')
+
+    def test_the_last_screen_names_what_is_still_changed(self):
+        from playwright.sync_api import expect
+        screen = self.erased(dict(done=True, code=None, left=[], strange=[]), undone=[dict(step='dns', code='profile'), dict(step='x', code='y')])
+        expect(screen).to_contain_text('These settings are still changed', timeout=15000)
+        expect(screen).to_contain_text('Remove the DNS profile')
+        self.shot('undo-5')
+
+    def erased(self, answer, undone=()):
         """Press everything and let the application disappear. `answer` is what comes after it, or None."""
         self.stub.replies.update({'undo.look': LOOK, 'undo.step': lambda body: dict(ok=True, step=body['step'], state='done', was=True, code=None),
-                                  'undo.erase': dict(ok=True, passwords=2, passwords_left=1, undone=[], receipt=RECEIPT)})
+                                  'undo.erase': dict(ok=True, passwords=2, passwords_left=1, undone=list(undone), receipt=RECEIPT)})
         asked = []
 
         def receipt(route):

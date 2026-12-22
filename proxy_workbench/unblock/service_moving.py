@@ -15,6 +15,7 @@ from .service_jobs import blocking, job, report
 
 _SIDE = ('gui-views.json', 'gui-annotations.json', 'denylist.txt')     # of the proxy part, taken only by an empty one
 _MAX_SIDE = 4 << 20
+_AT_ONCE = 1000                     # as many rows as "My proxies" takes in one go, `personal.MAX_ROWS`
 
 
 # "My proxies" -----------------------------------------------------------------
@@ -25,36 +26,53 @@ def _has_accounts(service):
 
 
 def _accounts(service, secret):
-    """`(number, lines)` of "My proxies". The password store of the system is opened only with `secret`."""
+    """`(number, groups)` of "My proxies", where the rows of a group share their provider, note, end date and limit.
+
+    The password store of the system is opened only with `secret`.
+    """
     from .service_proxies import _desk
     if not _has_accounts(service):              # Looking must not create an empty database.
         return 0, []
     with _desk(service) as desk:
-        ids = [row['id'] for row in desk.listing()['items'] if row['status'] not in ('expired', 'delete_pending')]
-        if not ids or not secret:
-            return len(ids), []
-        reply = desk.handle('export', dict(ids=ids[:moving.MAX_ACCOUNTS], format='txt', include_credentials=True,
-                                           confirm=True))
-        return len(ids), reply['content'].splitlines()
+        rows = [row for row in desk.listing()['items'] if row['status'] not in ('expired', 'delete_pending')]
+        if not rows or not secret:
+            return len(rows), []
+        together = {}
+        for row in rows[:moving.MAX_ACCOUNTS]:
+            together.setdefault(tuple(row.get(name) or None for name in moving.ABOUT), []).append(row['id'])
+        groups = []
+        for about, ids in together.items():
+            reply = desk.handle('export', dict(ids=ids, format='txt', include_credentials=True, confirm=True))
+            groups.append(dict(lines=reply['content'].splitlines(),
+                               about={name: value for name, value in zip(moving.ABOUT, about) if value is not None}))
+        return len(rows), groups
 
 
-def _take_accounts(service, lines):
-    """Put the rows into "My proxies". Without a password store of the system they join the list of servers."""
+def _take_accounts(service, groups):
+    """Put the rows into "My proxies". What the password store of the system does not take joins the list of servers."""
     from . import links
     from .service_proxies import _desk
-    if not lines:
-        return dict(proxies=0, proxies_in_list=0)
-    with suppress(UnblockError), _desk(service) as desk:
-        if desk.listing()['system_available']:
-            shown = desk.handle('preview', dict(text='\n'.join(lines)))
-            if shown.get('ticket'):
-                done = desk.handle('import', dict(ticket=shown['ticket'], storage='system'))
-                return dict(proxies=done.get('added', 0), proxies_in_list=0)
+    parts = [(group['lines'][at:at + _AT_ONCE], group.get('about')) for group in groups
+             for at in range(0, len(group['lines']), _AT_ONCE)]
+    added = 0
+    try:
+        if parts:
+            with _desk(service) as desk:
+                while parts and desk.listing()['system_available']:
+                    lines, about = parts[0]
+                    about = {name: about[name] for name in moving.ABOUT if name in about} if type(about) is dict else {}
+                    shown = desk.handle('preview', dict(text='\n'.join(lines)))
+                    if shown.get('ticket'):
+                        added += desk.handle('import', dict(about, ticket=shown['ticket'], storage='system'))['added']
+                    del parts[0]
+    except Exception as exc:                    # A locked or a failing store must not lose the other rows.
+        report(exc, 'moving.proxies')
     nodes = []
-    for line in lines:
-        with suppress(UnblockError):
-            nodes.append(links.parse_link(line))
-    return dict(proxies=0, proxies_in_list=len(service.save_nodes(nodes)) if nodes else 0)
+    for lines, _ in parts:
+        for line in lines:
+            with suppress(UnblockError):
+                nodes.append(links.parse_link(line))
+    return dict(proxies=added, proxies_in_list=len(service.save_nodes(nodes)) if nodes else 0)
 
 
 # Making the file --------------------------------------------------------------
@@ -111,17 +129,18 @@ async def moving_create(service, job):
     password = handoff.new_password()
 
     def make():
-        locked, lines, count = False, [], 0
+        locked, groups, count = False, [], 0
         try:
-            count, lines = _accounts(service, True)
+            count, groups = _accounts(service, True)
         except UnblockError:
             locked = True                       # A locked vault: the rest goes along, and the page says so.
-        part = _part(service, lines)
+        part = _part(service, groups)
+        sent = moving.summary(part)['proxies']
         nodes = [node for node in moving.own_nodes(service.store) if not is_local(node.server)][:handoff.MAX_NODES]
         extra = share.File(handoff.SETTINGS, handoff.MIME, moving.pack(part, password))
         data = handoff.bundle(nodes, [extra], password=password)
-        return data, dict(moving.summary(part), size=len(data), proxies=len(lines),
-                          proxies_locked=locked or count > len(lines), left=_left(service))
+        return data, dict(moving.summary(part), size=len(data), proxies_locked=locked or count > sent,
+                          left=_left(service))
     data, result = await blocking(make)
     # Not into the data folder: whoever removes everything here next would remove this file too.
     job.answer = dict(password=password, file=dict(

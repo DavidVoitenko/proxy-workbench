@@ -17,6 +17,9 @@
   function move(bridge) {
     page = bridge;
     forgetFile();
+    lookInside();
+  }
+  function lookInside() {
     page.work('move', async () => {
       const found = await page.task('moving.look');
       lines(el('move-goes'), [text('move.servers', {count: found.servers}), found.subscriptions > 0 && text('move.subs', {count: found.subscriptions}),
@@ -53,8 +56,8 @@
 
   // ---- Away from this one ---------------------------------------------------------
 
-  const NAMES = ['connection', 'sharing', 'dns', 'login'];
-  const reasons = {recovery_pending: '', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required'};
+  const NAMES = ['connection', 'sharing', 'dns', 'login'], EXTRA = 'developer';
+  const reasons = {recovery_pending: '', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required', developer: 'developer'};
   const why = code => reasons[code] ? text('undo.f.' + reasons[code]) : page.why(code) || text('undo.f.other');
 
   function undo(bridge) {
@@ -67,6 +70,8 @@
   }
   async function look() {
     looked = await page.task('undo.look');
+    // Only somebody who let the app write into the settings of git, pip or npm sees this fifth step.
+    if (list(looked.steps).some(item => item.step === EXTRA) && !steps.some(row => row.step === EXTRA)) steps.push({step: EXTRA, state: ''});
     for (const row of steps) if (!row.state) row.now = list(looked.steps).find(item => item.step === row.step)?.state;
     drawUndo();
   }
@@ -88,12 +93,13 @@
     const settled = steps[0].state === 'done' && over && looked;
     el('undo-data').hidden = !settled;
     el('undo-app').hidden = !settled;
-    el('undo-erase').disabled = running || !el('undo-agree').checked;
+    allowErase();
     if (!settled) return;
     el('undo-facts').textContent = text('undo.facts', {servers: looked.servers, passwords: looked.passwords, size: page.size(looked.size)});
     lines(el('undo-list'), [...list(looked.items).map(item => item.path), ...(list(looked.strange).length ? [text('undo.strange'), ...looked.strange] : [])]);
     el('undo-app').replaceChildren(...lastWords());
   }
+  const allowErase = () => { el('undo-erase').disabled = running || !el('undo-agree').checked; };
   function goBack() {
     return page.work('undo', async () => {
       running = true;
@@ -157,10 +163,11 @@
     const paths = result ? list(result.left) : folder;
     title.textContent = text(result?.done ? 'undo.gone' : result ? 'undo.left' : 'undo.unknown');
     screen.classList.toggle('ob-good', result?.done === true);
-    const left = node('ul'), strange = node('ul');
+    const left = node('ul'), strange = node('ul'), open = node('ul'), undone = list(reply.undone).filter(row => [...NAMES, EXTRA].includes(row?.step));
     lines(left, result?.done ? [] : paths);
+    lines(open, undone.map(row => text('undo.s.' + row.step) + '. ' + why(row.code)));
     lines(strange, list(result?.strange));
-    body.append(...[!result?.done && left, list(result?.strange).length && node('p', '', text('undo.strange')), list(result?.strange).length && strange,
+    body.append(...[!result?.done && left, undone.length > 0 && node('div', 'ob-risk', text('undo.open')), undone.length > 0 && open, list(result?.strange).length && node('p', '', text('undo.strange')), list(result?.strange).length && strange,
       reply.passwords_left > 0 && node('div', 'ob-risk', text('undo.passwords', {count: reply.passwords_left})),
       ...lastWords(true), node('p', 'hint', text('undo.tab'))].filter(Boolean));
     title.focus();
@@ -180,11 +187,14 @@
   el('move-run')?.addEventListener('click', makeFile);
   el('move-open')?.addEventListener('click', () => page.receive());
   el('undo-run')?.addEventListener('click', goBack);
-  el('undo-agree')?.addEventListener('change', drawUndo);
+  el('undo-agree')?.addEventListener('change', allowErase);
   el('undo-erase')?.addEventListener('click', erase);
   document.addEventListener('pwb:language', () => {
     if (!page || ended) return;
-    if (el('move').open) move(page);
+    if (el('move').open) {
+      if (saved) drawFile();                // The password is only here: a change of language must not lose it.
+      lookInside();
+    }
     if (el('undo').open) drawUndo();
   });
   window.pwbLeave = {move, undo};

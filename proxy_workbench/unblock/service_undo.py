@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from contextlib import closing, suppress
 import os
+from pathlib import Path
+import shlex
 import sqlite3
 import sys
 import threading
@@ -23,6 +25,8 @@ from .service_tools import agreed
 
 #: In the order that protects the person: first the internet works without us, then the rest.
 STEPS = ('connection', 'sharing', 'dns', 'login')
+#: Shown only to a person who has let the application write its address into the settings of git, pip or npm.
+DEVELOPER = 'developer'
 _SHARING = ('sharing', 'volunteer', 'page', 'feed', 'wifi')
 _QUIT_AFTER = .8                    # the reply has to reach the page before the server stops
 
@@ -45,8 +49,13 @@ def _connection_now(service):
     return ('on', None) if set(service.tools) - {*_SHARING, 'dns'} else ('off', None)
 
 
+def _open_gateway(service):
+    """Whether the gateway of the found proxies is open to other devices of the network."""
+    return getattr(getattr(service.application, 'gateway', None), 'lan', False) is True
+
+
 def _sharing_now(service):
-    if any(name in service.tools for name in _SHARING):
+    if any(name in service.tools for name in _SHARING) or _open_gateway(service):
         return 'on', None
     if (service.folder / 'volunteer.json').exists() and service.volunteer().state()['enabled']:
         return 'on', None
@@ -102,7 +111,30 @@ def _login_now(service):
     return 'off', None
 
 
-_NOW = dict(connection=_connection_now, sharing=_sharing_now, dns=_dns_now, login=_login_now)
+def _orphan(path):
+    """A login item of Linux whose program is gone, for example an AppImage that somebody has deleted or replaced.
+
+    No other copy can take it out any more. A line with escapes is not judged: it could be read wrongly.
+    """
+    try:
+        line = next(line for line in path.read_text('utf-8').splitlines() if line.startswith('Exec='))
+        program = Path(shlex.split(line[5:])[0].replace('%%', '%'))
+    except (OSError, UnicodeError, ValueError, IndexError, StopIteration):
+        return False
+    return '\\' not in line and program.is_absolute() and not program.exists()
+
+
+def _developer_now(service=None):
+    from ..dev_user_profile import MARKER
+    return ('on', DEVELOPER) if os.name == 'posix' and os.path.lexists(Path.home() / MARKER) else ('off', None)
+
+
+def steps_of(service=None):
+    """The steps that this person sees."""
+    return (*STEPS, DEVELOPER) if _developer_now(service)[0] != 'off' else STEPS
+
+
+_NOW = dict(connection=_connection_now, sharing=_sharing_now, dns=_dns_now, login=_login_now, developer=_developer_now)
 
 
 # One step ---------------------------------------------------------------------
@@ -124,6 +156,8 @@ async def _sharing(service):
         await blocking(service.volunteer().disable)
     for name in _SHARING:
         await service.drop(name)
+    if _open_gateway(service):
+        await blocking(service.application.toggle_gateway_lan, dict(enabled=False))
     await service.close_ports()
 
 
@@ -138,11 +172,20 @@ async def _dns(service):
 
 async def _login_step(service):
     layout = _layout(service)
-    if not layout.portable:
+    found = _login(layout)
+    if found.supported:
         await blocking(_login_off, layout)
+    elif found.path is not None and _orphan(found.path):
+        found.path.unlink()
 
 
-_DO = dict(connection=_connection, sharing=_sharing, dns=_dns, login=_login_step)
+async def _developer(service):
+    """Take our lines out of the settings of git, pip and npm. A file that somebody has changed since stays as it is."""
+    from ..dev_user_profile import manage
+    await blocking(manage, 'restore', confirm=True, recover=True)
+
+
+_DO = dict(connection=_connection, sharing=_sharing, dns=_dns, login=_login_step, developer=_developer)
 
 
 async def perform_step(service, step):
@@ -165,7 +208,7 @@ async def perform_step(service, step):
 
 @job('undo.step', wait=True, key='undo', step=str)
 async def undo_step(service, job, step):
-    if step not in STEPS:
+    if step not in _NOW:
         raise UnblockError('invalid_request')
     return await perform_step(service, step)
 
@@ -249,7 +292,7 @@ async def undo_look(service, job):
     """What of the application is on this computer now. Changes nothing and opens no password store."""
     def look():
         layout, steps = _layout(service), []
-        for step in STEPS:
+        for step in steps_of(service):
             try:
                 state, code = _NOW[step](service)
             except Exception as exc:
@@ -275,7 +318,7 @@ async def undo_erase(service, job, agree):
         raise UnblockError('not_allowed')       # A terminal deletes by itself, see `cli`.
     if not removal.recognized(host.layout):
         raise UnblockError('invalid_path')
-    steps = [await perform_step(service, step) for step in STEPS]
+    steps = [await perform_step(service, step) for step in steps_of(service)]
     if steps[0]['state'] != 'done':
         raise UnblockError(steps[0]['code'])
     deleted, left = await blocking(forget_passwords, service)
@@ -286,7 +329,8 @@ async def undo_erase(service, job, agree):
     timer.daemon = True
     timer.start()
     job.answer = dict(receipt=f'/removed/{farewell.nonce}')
-    return dict(passwords=deleted, passwords_left=left, undone=[row['step'] for row in steps if row['state'] != 'done'])
+    return dict(passwords=deleted, passwords_left=left, 
+                undone=[dict(step=row['step'], code=row['code']) for row in steps if row['state'] != 'done'])
 
 
-__all__ = ['STEPS', 'forget_passwords', 'perform_step']
+__all__ = ['STEPS', 'forget_passwords', 'perform_step', 'steps_of']

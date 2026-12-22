@@ -130,7 +130,7 @@ class MovingTests(Case):
         with mock.patch.object(moving, 'VERSION', 2):
             newer = moving.pack(good, password)
         self.assertIsNone(moving.unpack(newer, password))
-        for part in (dict(good, accounts=[1]), dict(good, private=[]), dict(good, store=[])):
+        for part in (dict(good, accounts=[1]), dict(good, accounts=[dict(lines=[1])]), dict(good, private=[]), dict(good, store=[])):
             with self.assertRaisesRegex(UnblockError, 'keys_damaged'):
                 moving.unpack(moving.pack(part, password), password)
 
@@ -170,6 +170,49 @@ class MovingTests(Case):
         again = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True))
         self.assertEqual(again['moved']['kept'], ['server.json'])
 
+    def test_the_real_my_proxies_arrive_there_with_everything(self):
+        """Both desks are the real ones. Only the password store of the system is imitated, in memory."""
+        from proxy_workbench import personal
+        from proxy_workbench.unblock.service_proxies import _desk
+        self.assertLessEqual(service_moving._AT_ONCE, personal.MAX_ROWS)
+        store = Passwords()
+        with mock.patch.object(service_moving, '_AT_ONCE', 2), mock.patch('proxy_workbench.secrets._import_keyring', lambda: SimpleNamespace(get_keyring=lambda: store)):
+            for text, about in (('http://user:pass%40word@192.0.2.5:8080\nsocks5://имя:пароль@192.0.2.6:1080',
+                                 dict(provider='Seller', note='for work', expires='2099-01-31', limit_mb=500)),
+                                ('\n'.join(f'http://u:p@198.51.100.7:{8000 + i}' for i in range(5)), {})):
+                with _desk(self.service) as desk:
+                    desk.handle('import', dict(about, storage='system', ticket=desk.handle('preview', dict(text=text))['ticket']))
+            made, second = self.made(), self.other()
+            self.assertEqual((made['proxies'], made['proxies_locked']), (7, False))
+            opening = dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True)
+            moved = second.act(opening)['moved']
+            self.assertEqual((moved['proxies'], moved['proxies_in_list'], moved['servers']), (7, 0, 0))
+            with _desk(second) as desk:
+                row = {item['proxy']: item for item in desk.listing()['items']}['http://192.0.2.5:8080']
+                self.assertEqual({name: row[name] for name in moving.ABOUT},
+                                 dict(provider='Seller', note='for work', expires='2099-01-31', limit_mb=500))
+                text = desk.handle('export', dict(ids=[row['id']], format='txt', include_credentials=True, confirm=True))
+                self.assertEqual(text['content'].strip(), 'http://user:pass%40word@192.0.2.5:8080')
+            self.assertEqual(second.act(opening)['moved']['proxies'], 0)
+            self.assertEqual(second.store.nodes(enabled=None), ())
+            # Leaving finds each of these passwords by its name and looks again.
+            self.assertEqual(len(store.entries), 14)
+            with mock.patch.object(service_undo, '_keychain', lambda: store):
+                self.assertEqual(service_undo.forget_passwords(self.service), (7, 0))
+            self.assertEqual(len(store.entries), 7)
+
+    def test_a_store_that_fails_loses_no_proxy(self):
+        class Desk:
+            def listing(self):
+                return dict(items=[], system_available=True)
+
+            def handle(self, action, body):
+                raise OSError
+        self.service.application = SimpleNamespace(personal=Desk())
+        with self.assertLogs('proxy_workbench.unblock', 'WARNING'):
+            done = service_moving._take_accounts(self.service, [dict(lines=['http://user:word@192.0.2.5:8080'], about='x')])
+        self.assertEqual(done, dict(proxies=0, proxies_in_list=1))
+
     def test_my_proxies_go_along_with_their_logins(self):
         lines, desks = ['http://user:pass%40word@192.0.2.5:8080', 'socks5://192.0.2.6:1080'], {}
 
@@ -186,6 +229,7 @@ class MovingTests(Case):
                 if action == 'preview':
                     self.text = body['text']
                     return dict(ticket='t')
+                assert action == 'import'
                 return dict(added=len(self.text.splitlines()), storage=body['storage'])
         old = Desk([dict(id='a', status='passed'), dict(id='b', status='unchecked'), dict(id='c', status='expired')])
         self.service.application = SimpleNamespace(personal=old)
@@ -237,6 +281,21 @@ class Dns:
         self.log.append(confirmed)
         self.found = 'waiting_for_user' if self.profile else 'off'
         return dict(state=self.found, kept=[])
+
+
+class Passwords(dict):
+    """The password store of a system, as the application asks it."""
+    __module__, priority = 'keyring.backends.macOS', 1
+    entries = property(lambda self: self)
+
+    def get_password(self, service, account):
+        return self.get((service, account))
+
+    def set_password(self, service, account, secret):
+        self[service, account] = secret
+
+    def delete_password(self, service, account):
+        del self[service, account]
 
 
 class Keychain:
@@ -312,6 +371,38 @@ class StepTests(UndoCase):
         friend.ports.recover = lambda: 1
         self.assertEqual(self.steps()['sharing'], ('done', None))
 
+    def test_a_gateway_open_to_the_network_is_access_too(self):
+        gateway, asked = SimpleNamespace(lan=True), []
+
+        def toggle(body):
+            asked.append(body)
+            gateway.lan = body['enabled']
+        self.service.application = SimpleNamespace(gateway=gateway, toggle_gateway_lan=toggle)
+        self.assertEqual({row['step']: row['state'] for row in self.ok('undo.look')['steps']}['sharing'], 'on')
+        self.assertEqual((self.steps()['sharing'], asked), (('done', None), [dict(enabled=False)]))
+
+    @unittest.skipUnless(os.name == 'posix', 'the settings of developer tools are written on Mac and Linux only')
+    def test_the_settings_of_git_and_npm_go_back(self):
+        from proxy_workbench import dev_user_profile
+        self.assertEqual([row['step'] for row in self.ok('undo.look')['steps']], list(service_undo.STEPS))
+        config = self.home / '.gitconfig'
+        for changed in (False, True):
+            config.write_text('[user]\n\tname = Me\n')
+            plan = dev_user_profile.manage('plan', tools=['git', 'npm'], port=8899)
+            dev_user_profile.manage('apply', tools=['git', 'npm'], port=8899, confirm=True, revision=plan['revision'])
+            self.assertIn('8899', config.read_text())
+            self.assertEqual(self.ok('undo.look')['steps'][-1], dict(step='developer', state='on', code='developer'))
+            if changed:
+                config.write_text(config.read_text() + '[core]\n\teditor = vi\n')
+                with self.assertLogs('proxy_workbench.unblock', 'WARNING'):
+                    row = self.ok('undo.step', step='developer')
+                self.assertEqual((row['state'], row['code']), ('failed', 'developer'))
+                self.assertIn('editor = vi', config.read_text())
+            else:
+                self.assertEqual(self.ok('undo.step', step='developer')['state'], 'done')
+                self.assertEqual(config.read_text(), '[user]\n\tname = Me\n')
+                self.assertEqual(sorted(path.name for path in self.home.iterdir() if path.is_file()), ['.gitconfig'])
+
     def test_a_volunteer_bridge_does_not_come_back(self):
         saved = dict(enabled=True)
         bridge = SimpleNamespace(state=lambda: dict(saved), disable=lambda: saved.update(enabled=False))
@@ -326,6 +417,22 @@ class StepTests(UndoCase):
         path.write_text('x')
         self.login = SimpleNamespace(enabled=False, supported=False, path=path)
         self.assertEqual(self.steps()['login'], ('failed', 'login_other'))
+        there = self.home / 'Workbench 2%.AppImage'
+        there.write_text('x')
+        path.write_text(f'[Desktop Entry]\nExec="{str(there).replace("%", "%%")}" "--background"\n')
+        self.assertEqual(self.steps()['login'], ('failed', 'login_other'))
+        there.unlink()                          # Nobody else can take it out any more.
+        self.assertEqual((self.steps()['login'], path.exists()), (('done', None), False))
+        path.write_text('[Desktop Entry]\nExec="/gone/\\\\$x" "--background"\n')
+        self.assertFalse(service_undo._orphan(path))        # A path that could be read wrongly is not judged.
+
+    def test_an_appimage_starts_by_its_own_file(self):
+        """Its program lies in a folder that is another one after every start."""
+        from proxy_workbench import desktop, desktop_autostart
+        with mock.patch.object(desktop, 'frozen', lambda: True), mock.patch.dict(os.environ, APPIMAGE='/home/me/Workbench.AppImage'):
+            command = desktop_autostart.autostart_command(platform='linux', layout=removal.layout_of(self.data))
+            self.assertEqual(command[0], '/home/me/Workbench.AppImage')
+            self.assertNotEqual(desktop_autostart.autostart_command(platform='darwin')[0], '/home/me/Workbench.AppImage')
 
     def test_the_real_login_item_of_a_mac_goes(self):
         """The real functions on a file in the temporary home folder."""
@@ -388,6 +495,14 @@ class PlaceTests(unittest.TestCase):
         self.assertEqual(sorted(Path(path).name for path in shown['strange']), ['guide.pdf', 'personality.txt', 'photos', 'thesis.docx'])
         self.assertEqual(removal.wipe(places), [])
         self.assertEqual(sorted(path.name for path in found.data.iterdir()), ['guide.pdf', 'personality.txt', 'photos', 'thesis.docx'])
+
+    def test_a_folder_named_backups_keeps_what_is_not_ours(self):
+        found = layout(self.home, 'environment', 'Documents')
+        self.fill(found.data, 'backups/proxies.sqlite3.v18.x.bak', 'backups/family.zip', 'vpn-grants/x', 'self-update.json')
+        places = removal.places(found, home=self.home, environ={}, platform='linux')
+        self.assertEqual([Path(path).name for path in removal.plan(places)['strange']], ['backups'])
+        self.assertEqual(removal.wipe(places), [])
+        self.assertEqual([str(path.relative_to(found.data)) for path in sorted(found.data.rglob('*'))], ['backups', 'backups/family.zip'])
 
     def test_a_disk_a_home_folder_and_a_link_are_never_deleted(self):
         for path in (Path('/'), self.home, self.home.parent):
