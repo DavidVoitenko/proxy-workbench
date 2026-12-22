@@ -100,7 +100,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                collection_id=None, profile_revision=1, max_age_seconds=None, profile_id=None,
                access=None, job_id=None, job_store=None, deadline_s=None,
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
-               max_per_host=1, more_ports=0, settle_s=0.0, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
+               max_per_host=1, more_ports=0, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
                _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
                _scheduled_quarantine=False, site_guard=None, _recovery_run=None):
@@ -168,7 +168,6 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         _batches.limiter = limiter
     limiter.max_latency = max_latency
     limiter.site_guard = site_guard
-    limiter.settle_s = settle_s if want else 0.0
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
@@ -793,9 +792,6 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     # subnet or source.  Per page, so the shuffle is still spread
                     # over the corpus without materialising the corpus to do it.
                     random.shuffle(page)
-                    # Clash, Playwright and most antidetect browsers do not
-                    # know SOCKS4. It comes last unless it was asked for.
-                    page.sort(key=lambda proxy: proxy.startswith('socks4'))
                 body, behind = [], _only_late(db, collection_id, page) if late and phase >= 2 else ()
                 for proxy in page:
                     if (only is not None and proxy not in only) or not selected(proxy):

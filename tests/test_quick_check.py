@@ -138,42 +138,6 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
             await self.scan(proxies, None, probe, workers=16, more_ports=more)
             self.assertEqual(most[0], expected)
 
-    async def test_a_search_takes_socks4_last(self):
-        seen = []
-
-        async def probe(proxy, cfg, rate):
-            seen.append(proxy.partition(':')[0])
-            return p.summarize(proxy, [dict(ok=False, ms=5, target=0, attempt=1, status=404, error='HTTP_404',
-                                            bytes=1)], cfg)
-
-        names = [f'{scheme}://11.0.{n}.1:80' for n in range(12) for scheme in ('socks4', 'socks5')]
-        names = [name.replace('socks4://11.0.', 'socks4://11.1.') for name in names]
-        await self.scan(names, None, probe, workers=1, want=3)
-        self.assertEqual(seen, ['socks5'] * 12 + ['socks4'] * 12)
-
-    async def test_a_search_asks_the_last_time_after_a_pause(self):
-        plans = {'socks5://11.0.0.1:80': [1, 1, 1], 'socks5://11.0.0.2:80': [1, 1, 0, 0],
-                 'socks5://11.0.0.3:80': [1, 0, 1, 1], 'socks5://11.0.0.4:80': [1, 0, 0]}
-        asked = {proxy: [] for proxy in plans}
-
-        async def once(proxy, target, cfg, rate):
-            ok = bool(plans[proxy][len(asked[proxy])])
-            asked[proxy].append(time.monotonic())
-            return dict(ok=ok, ms=5, status=200 if ok else 404, error=None if ok else 'HTTP_404', bytes=1)
-
-        async def probe(proxy, cfg, rate):
-            return await p.check_proxy(proxy, cfg, rate)
-
-        cfg = dict(config(), attempts=3, fail_fast=dict(min_success=2 / 3))
-        with mock.patch.object(p, 'request_once', once), mock.patch(__name__ + '.config', lambda: cfg):
-            rows = await self.scan(plans, None, probe, workers=4, want=9, settle_s=0.3, min_success=2 / 3)
-        self.assertEqual({proxy: len(at) for proxy, at in asked.items()},
-                         {proxy: len(plan) for proxy, plan in plans.items()})
-        for proxy in list(plans)[:3]:
-            self.assertGreaterEqual(asked[proxy][-1] - asked[proxy][0], 0.28)
-        good = {proxy for proxy, row in rows.items() if row['min_target_reliability'] >= 2 / 3}
-        self.assertEqual(good, {'socks5://11.0.0.1:80', 'socks5://11.0.0.3:80'})
-
     async def test_a_check_broken_by_the_network_is_asked_again(self):
         asked = []
 
