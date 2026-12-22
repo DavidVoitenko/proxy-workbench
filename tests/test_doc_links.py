@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
+from unittest import mock
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,8 +17,21 @@ INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
 HTML_ANCHOR_RE = re.compile(r"""<a\s+[^>]*(?:id|name)=["']([^"']+)["']""", re.IGNORECASE)
-SCHEME_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//|/|[a-z]:[\\/])", re.IGNORECASE)
+SCHEME_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//|/|[a-z]:[\\/]|\\\\|\\)", re.IGNORECASE)
 PUNCT_RE = re.compile(r"[^\w\s-]", re.UNICODE)
+
+
+def _is_non_relative(path_text: str) -> bool:
+    if SCHEME_RE.match(path_text):
+        return True
+    if path_text.startswith(("/", "\\")):
+        return True
+    win = PureWindowsPath(path_text)
+    if win.is_absolute() or win.drive or win.root:
+        return True
+    if PurePosixPath(path_text).is_absolute():
+        return True
+    return False
 
 
 def _strip_code(text: str) -> str:
@@ -62,14 +76,20 @@ def _collect_anchors(md_path: Path) -> set[str]:
     return anchors
 
 
-def _doc_files(root: Path) -> list[Path]:
+def _doc_files(root: Path) -> tuple[list[Path], list[str]]:
     files: list[Path] = []
+    failures: list[str] = []
     docs_dir = root / "docs"
-    if docs_dir.is_dir():
+    if docs_dir.is_symlink():
+        failures.append("docs: symlinked docs directory is not allowed")
+    elif docs_dir.is_dir():
         files.extend(docs_dir.rglob("*.md"))
     for name in ("README.md", "README.ru.md", "CONTRIBUTING.md", "CONTRIBUTING.ru.md"):
         candidate = root / name
-        if candidate.is_file() or candidate.is_symlink():
+        if candidate.is_symlink():
+            failures.append(f"{name}: symlinked root documentation file is not allowed")
+            continue
+        if candidate.is_file():
             files.append(candidate)
     result = []
     for path in sorted(set(files)):
@@ -77,16 +97,19 @@ def _doc_files(root: Path) -> list[Path]:
         if rel in EXCLUDED:
             continue
         result.append(path)
-    return result
+    return result, failures
 
 
 def check_doc_links(root: Path) -> list[str]:
     root_resolved = root.resolve()
     anchor_cache: dict[Path, set[str]] = {}
-    failures: list[str] = []
+    doc_files, failures = _doc_files(root)
 
-    for page in _doc_files(root):
+    for page in doc_files:
         rel_page = page.relative_to(root).as_posix()
+        if page.is_symlink():
+            failures.append(f"{rel_page}: symlinked source file is not allowed")
+            continue
         resolved_page = page.resolve()
         if not resolved_page.is_relative_to(root_resolved):
             failures.append(f"{rel_page}: source file resolves outside repository root")
@@ -95,11 +118,13 @@ def check_doc_links(root: Path) -> list[str]:
         text = _strip_code(resolved_page.read_text(encoding="utf-8"))
         for match in LINK_RE.finditer(text):
             raw_target = match.group(1).strip()
-            if not raw_target or SCHEME_RE.match(raw_target):
+            if not raw_target or _is_non_relative(raw_target):
                 continue
             path_part, sep, anchor_part = raw_target.partition("#")
             path_part = unquote(path_part)
             anchor = unquote(anchor_part) if sep else ""
+            if path_part and _is_non_relative(path_part):
+                continue
 
             candidate = resolved_page if not path_part else (page.parent / path_part)
             resolved_target = candidate.resolve()
@@ -146,6 +171,9 @@ class DocLinksTest(unittest.TestCase):
                 "[ext](https://example.com) "
                 "[proto](//example.com/a) "
                 "[abs](/abs/path) "
+                "[enc-abs](%2Fabs%2Fpath) "
+                "[enc-unc](%5C%5Cserver%5Cshare%5Cdoc.md) "
+                "[enc-drive](C%3A%5CWindows%5Cwin.ini) "
                 "[escape](../../outside.md)\n",
                 encoding="utf-8",
             )
@@ -154,16 +182,24 @@ class DocLinksTest(unittest.TestCase):
             self.assertIn("outside repository root", failures[0])
             self.assertIn("../../outside.md", failures[0])
 
-            sym_target = docs / "sym_outside.md"
-            try:
-                sym_target.symlink_to(outside)
-            except OSError:
-                return
-            failures_sym = check_doc_links(repo)
-            self.assertTrue(
-                any("sym_outside.md" in f and "outside repository root" in f for f in failures_sym),
-                failures_sym,
-            )
+    def test_symlinked_docs_and_root_source_are_rejected_without_following(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            docs = repo / "docs"
+            readme = repo / "README.md"
+            docs.mkdir()
+            readme.write_text("# Home\n", encoding="utf-8")
+            orig_is_symlink = Path.is_symlink
+
+            def fake_is_symlink(self_path: Path) -> bool:
+                if self_path in (docs, readme):
+                    return True
+                return orig_is_symlink(self_path)
+
+            with mock.patch.object(Path, "is_symlink", fake_is_symlink):
+                failures = check_doc_links(repo)
+            self.assertTrue(any("docs:" in f and "symlink" in f for f in failures), failures)
+            self.assertTrue(any("README.md:" in f and "symlink" in f for f in failures), failures)
 
     def test_code_html_anchors_are_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
