@@ -107,8 +107,12 @@ class TheWayIn(unittest.TestCase):
 
     def test_the_card_of_a_vpn_is_known_by_the_address_of_the_server(self):
         from proxy_workbench.unblock import elevated
-        for card, tunnel in (('wg0', True), ('tailscale0', True), ('eth0', False), (None, False)):
-            with self.subTest(card=card), mock.patch.object(elevated, '_linux_link', lambda family, source: card), \
+        for card, links, tunnel in (('wg0', {'eth0'}, True), ('tailscale0', {'eth0'}, True), ('eth0', {'eth0'}, False),
+                                    # The line of a home provider is no VPN, and people who dial into this server are one.
+                                    ('ppp0', {'ppp0'}, False), ('ppp0', {'eth0'}, True), (None, {'eth0'}, False)):
+            with self.subTest(card=card, links=links), \
+                    mock.patch.object(elevated, '_linux_link', lambda family, source: card), \
+                    mock.patch.object(elevated, '_default_links', lambda family: links), \
                     mock.patch.object(Path, 'exists', lambda path: False), \
                     mock.patch.object(Path, 'read_text', lambda path, **more: 'INTERFACE=eth0\n'):
                 self.assertIs(elevated.behind_tunnel('100.64.0.1'), tunnel)

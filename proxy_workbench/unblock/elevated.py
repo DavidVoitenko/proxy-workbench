@@ -137,9 +137,10 @@ def _tunnel(name):
 def behind_tunnel(address):
     """Whether this address of a Linux computer is that of a VPN card."""
     address = ipaddress.ip_address(address)
+    family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
     with suppress(OSError):
-        name = _linux_link(socket.AF_INET6 if address.version == 6 else socket.AF_INET, str(address))
-        return name is not None and _tunnel(name)
+        name = _linux_link(family, str(address))
+        return name is not None and _tunnel(name) and not _line(name, _default_links(family))
     return False
 
 
