@@ -19,6 +19,7 @@ import signal
 import sys
 import time
 
+from .. import ai_services
 from ..i18n import tr, utf8_output
 from .model import UnblockError
 from . import service_commands
@@ -78,6 +79,10 @@ def _parser():
     add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
     add('--must-open', action='append', metavar='SITE', help=tr(
         'подключаться только через то, что открывает этот сайт. Можно до 8 раз', 'connect only through what opens this site. Up to 8 times'))
+    add('--for', dest='services', action='append', metavar='NAME', choices=(ai_services.ALL, *(
+        preset.preset_id for preset in ai_services.services())), help=tr(
+            'подключаться только через то, где работает эта нейросеть: chatgpt, claude, gemini… или ai для всех',
+            'connect only through what this AI service works with: chatgpt, claude, gemini… or ai for all'))
     add('--hide-address', action='store_true', default=None, help=tr(
         'только способ, при котором сайты видят другой адрес', 'only a way that shows the sites another address'))
     add('--device', action='store_true', default=None, help=tr('VPN для всего компьютера', 'a VPN for the whole computer'))
@@ -94,6 +99,11 @@ def _parser():
     item = command('recover', 'вернуть настройки прокси после сбоя', 'give the proxy settings back after a crash')
     item.add_argument('--keep', action='store_true', help=tr('оставить нынешние настройки', 'keep the current settings'))
     command('status', 'показать состояние', 'show the state')
+    item = command('check', 'проверить, пускают ли сайты и нейросети адрес этого компьютера',
+                   'check whether sites and AI services let the address of this computer in')
+    item.add_argument('site', nargs='*', default=[ai_services.ALL], help=tr(
+        'сайт или имя: chatgpt, claude, gemini… Без имён проверяются все нейросети',
+        'a site or a name: chatgpt, claude, gemini… Without names, all AI services'))
 
     item = command('diagnose', 'узнать, почему не открывается сайт', 'find out why a site does not open')
     item.add_argument('host', nargs='?', help=tr('адрес сайта', 'site address'))
@@ -345,7 +355,8 @@ def _up(args):
     options = dict(mode=args.mode, strategy='manual' if args.node else args.strategy, domains=args.site,
                    direct_domains=args.direct, chain=[item.strip() for item in args.chain.split(',')] if args.chain else None,
                    system_proxy=args.system_proxy, kill_switch=args.kill_switch, allow_public=args.allow_public,
-                   use_desync=args.desync, must_open=args.must_open, device=args.device,
+                   use_desync=args.desync, must_open=[*(args.must_open or ()), *(args.services or ())] or None,
+                   device=args.device,
                    hide_address=args.hide_address, remember=False)
     if args.found and args.own:             # One's own first, in the order of the list. Strangers only when all are gone.
         options.update(strategy='fallback', allow_public=True)
@@ -370,8 +381,7 @@ def _up(args):
         if args.node:
             client.act('select', id=args.node)
         before = frozenset(json.dumps(row) for row in client.act('state')['events'])
-        seen, shown, whole, climbed = set(before), None, False, []
-        due = None
+        seen, shown, whole, climbed, noted, due = set(before), None, False, [], False, None
         if args.auto:
             if not args.agree and not client.json and sys.stdin.isatty():
                 with suppress(Failed):          # A no leaves the ways without strangers.
@@ -401,7 +411,7 @@ def _up(args):
                 row['action'] == 'auto.start' and row['state'] == 'running' for row in state['jobs'])
 
         def tick(state):
-            nonlocal shown, climbed, due
+            nonlocal shown, climbed, due, noted
             session = state['session']
             if args.change_every and session['phase'] == 'connected':
                 due = due or time.monotonic() + args.change_every * 60
@@ -446,6 +456,9 @@ def _up(args):
                 address = f'127.0.0.1:{session["port"]}'
                 lines.append(tr(f'Прокси для программ на этом компьютере: {address}, HTTP или SOCKS5. Отключиться: Ctrl+C.',
                                 f'Proxy for programs on this computer: {address}, HTTP or SOCKS5. Disconnect: Ctrl+C.'))
+                if not noted and any(row.get('service') for row in session['checks']):
+                    noted = True
+                    lines += [tr(*ai_services.NOTES[name]) for name in ('address', 'terms')]
             client.show(dict(session=session), *lines)
             computer(session)
 

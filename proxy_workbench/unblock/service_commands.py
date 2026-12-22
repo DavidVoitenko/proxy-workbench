@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sys
 
+from .. import ai_services
 from ..i18n import tr
 from .service_terminal import Client, Failed, agree, foreground, hold, latency, say, secret
 from .service_texts import TEXT
@@ -271,6 +272,19 @@ def checks(rows):
                                     if row['ok'] is None else say(TEXT, row['code'])) for row in rows]
 
 
+def _check(args):
+    """The sites as this computer gets them now. Changes nothing."""
+    with Client(args) as client:
+        result = client.job('sites.check', sites=args.site)
+        where = f' ({result["country"]})' if result['country'] else ''
+        lines = [tr('Через соединение', 'Through the connection') + where if result['through'] else
+                 tr('Напрямую, без соединения', 'Directly, without a connection') + where, *checks(result['checks'])]
+        if ai_services.chosen(row['site'] for row in result['checks']):
+            lines += [tr(*ai_services.NOTES[name]) for name in ('terms', 'free')]
+        client.show(result, *lines)
+        return 0 if all(row['ok'] for row in result['checks']) else 1
+
+
 def _recheck(args):
     with Client(args) as client:
         rows = client.job('recheck')['checks']
@@ -484,5 +498,5 @@ def _volunteer(args):
         hold(client, lambda state: 'volunteer' in state['tools'], lambda: None)     # Closing stops the bridge.
 
 
-COMMANDS = dict(reserve=_reserve, proxies=_proxies, recheck=_recheck, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
+COMMANDS = dict(reserve=_reserve, proxies=_proxies, recheck=_recheck, check=_check, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
                 volunteer=_volunteer)

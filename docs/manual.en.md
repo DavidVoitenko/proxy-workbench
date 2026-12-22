@@ -230,6 +230,8 @@ For a local, credential-free list in the CLI, replace the filename and URL with 
 proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.org/health --data ./my-run
 ```
 
+In versions newer than 4.0.0, `--service` replaces `--url` with a ready check of an AI service: `run --service chatgpt --service claude`, or `--service ai` for all nine. A page “not available in your country” does not pass. To connect through such an exit, read [AI services](start/ai-services.md).
+
 <details markdown="1">
 <summary>Search, private lists and diagnostics</summary>
 

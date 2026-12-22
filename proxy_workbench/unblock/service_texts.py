@@ -117,6 +117,8 @@ TEXT = {
     'tls_intercepted': ('соединение подменяют: чужой сертификат', 'somebody interferes: a foreign certificate'),
     'throttled': ('загрузка замирает', 'the download stalls'), 'site_refused': ('сайт отказывает этому адресу', 'the site refuses this address'),
     'site_rate_limited': ('сайт просит подождать', 'the site asks to wait'),
+    'site_country': ('не работает в стране этого адреса', 'does not work in the country of this address'),
+    'site_unclear': ('ответил непонятно, проверить не удалось', 'gave an unclear answer, so nothing is known'),
     'too_many_sites': ('Можно указать не больше 8 сайтов.', 'At most 8 sites.'),
     'no_free_proxies': ('Рабочих прокси пока нет. Найти: unblock proxies find', 'There are no working proxies yet. Find some: unblock proxies find'),
     'no_sources': ('Включите хотя бы один источник прокси.', 'Turn on at least one source of proxies.'),

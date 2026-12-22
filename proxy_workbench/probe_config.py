@@ -46,6 +46,9 @@ def target_config(args, denylist=None):
     if getattr(args, 'check_bundle', None) is not None:
         from . import check_bundle
         config = check_bundle.load_bundle(args.check_bundle, options=args).config
+    elif getattr(args, 'service', None):
+        from . import ai_services
+        config = {'targets': ai_services.targets(args.service)}
     elif args.config:
         config = json.loads(Path(args.config).read_text(encoding='utf-8'))
     else:

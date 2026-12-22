@@ -691,7 +691,7 @@ class SingBoxTest(unittest.TestCase):
         local = config['dns']['rules'][0]
         short = [bool(re.search(local['domain_regex'][0], name)) for name in ('nas', 'a.b')]
         self.assertEqual((local['server'], short), ('dns-direct', [True, False]))
-        self.assertEqual(config['inbounds'][0]['address'], ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'])
+        self.assertEqual(config['inbounds'][0]['address'], ['198.19.0.1/30', 'fcfe:dcba:9876::1/126'])
 
     def test_a_node_with_ech_can_look_up_its_key(self):
         pool = [node('vless', 'own', tls=True, servername='s.example', ech_opts={'enable': True}),
@@ -1182,6 +1182,38 @@ class LiveTest(Live):
                 self.assertTrue((self.datagram(name + '.example', port) or b'').endswith(b'hello'))
 
 
+class SingBoxNearTest(unittest.TestCase):
+    """The network of the phone itself. sing-box leads a whole UDP socket the way of its first packet."""
+
+    def test_the_own_network_stays_outside_and_nothing_of_the_vpn_does(self):
+        for more in ({}, dict(ipv6=True), dict(mode='except', domains=('a.example',))):
+            config = profile_singbox.build([node('socks5')], Options(**more)).config
+            tun, = config['inbounds']
+            outside = [ipaddress.ip_network(item) for item in tun['route_exclude_address']]
+            for address in ('192.168.1.20', '10.0.0.5', '172.19.0.2', '169.254.1.1', '224.0.0.251', '239.255.255.250',
+                            '255.255.255.255', 'fe80::1', 'ff02::fb', 'fd12:3456::1'):
+                self.assertTrue(any(ipaddress.ip_address(address) in item for item in outside), address)
+            # The phone asks the address after the first one for names, and gets addresses from these ranges.
+            fake, = [item for item in config['dns']['servers'] if item['type'] == 'fakeip']
+            inside = [ipaddress.ip_interface(item).network for item in tun['address']] + [
+                ipaddress.ip_network(fake[name]) for name in ('inet4_range', 'inet6_range') if name in fake]
+            for number, network in enumerate(inside):
+                for other in (*outside, *inside[number + 1:]):
+                    self.assertFalse(network.version == other.version and network.overlaps(other), (network, other))
+            rules = config['route']['rules']
+            first = next(place for place, rule in enumerate(rules) if '192.168.0.0/16' in rule.get('ip_cidr', ()))
+            self.assertEqual((rules[first].get('network'), rules[first].get('action')), ('udp', 'reject'))
+            self.assertEqual(rules[first + 1], {name: value for name, value in rules[first].items()
+                                                if name not in ('network', 'action')} | {'outbound': 'DIRECT'})
+        closed = profile_singbox.build([node('socks5')], Options(direct_private=False)).config
+        self.assertNotIn('route_exclude_address', closed['inbounds'][0])
+        self.assertNotIn('192.168.0.0/16', json.dumps(closed))
+
+    def test_direct_sites_need_no_refusal(self):
+        rules = profile_singbox.build([node('socks5')], Options(mode='blocked', domains=('a.example',))).config['route']['rules']
+        self.assertEqual([rule for rule in rules if rule.get('action') == 'reject' and 'ip_cidr' in rule], [])
+
+
 @unittest.skipUnless(SING_BOX, 'no sing-box for the live test')
 class SingBoxLiveTest(Live):
     def test_the_program_accepts_every_kind_of_profile(self):
@@ -1203,6 +1235,37 @@ class SingBoxLiveTest(Live):
             path.write_bytes(encode(profile_singbox.build(pool, options).config))
             checked = subprocess.run([SING_BOX, 'check', '-c', path], capture_output=True, text=True, timeout=10)
             self.assertEqual((checked.returncode, checked.stderr), (0, ''))
+
+    def test_a_private_address_does_not_open_a_direct_way_for_the_whole_socket(self):
+        tunnel, names, (_, port) = self.add(Socks('tunnel')), self.add(Names()), self.sink()
+
+        def closed(rules):
+            return rules
+
+        def open_way(rules):                    # As it was. This shows that the test sees the leak.
+            return [rule for rule in rules if rule.get('network') != 'udp']
+        for change, expected in ((closed, False), (open_way, True)):
+            self.port, log = self.free_port(), Path(self.folder, f'{change.__name__}.log')
+            config = profile_singbox.build([node('socks5', 'tunnel', 'node.example', tunnel.port, udp=True)], Options(
+                strategy='manual', direct_dns=(names.url,))).config
+            config['route']['rules'] = change(config['route']['rules'])
+            config['inbounds'] = [dict(type='mixed', listen='127.0.0.1', listen_port=self.port)]
+            config['route']['auto_detect_interface'], config['log'] = False, dict(level='info', output=str(log))
+            path = Path(self.folder, f'{change.__name__}.json')
+            path.write_bytes(encode(config))
+            self.launch(SING_BOX, 'run', '-c', str(path), '-D', self.folder)
+            self.ready()
+            for first in ('10.255.255.1', '127.0.0.1', 'fe80::1', 'nas.lan', None):
+                *_, relay = self.connect('0.0.0.0', 0, command=3)
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+                    udp.settimeout(2)
+                    for address in filter(None, (first, '198.51.100.7')):
+                        udp.sendto(b'\0\0\0' + pack_address(address, port) + b'x', relay)
+                        time.sleep(.1)
+                    if first is None:           # An ordinary call goes through the node.
+                        self.assertTrue(udp.recv(4096).endswith(b'x'))
+            past = [line for line in log.read_text().splitlines() if 'outbound/direct' in line and 'packet connection' in line]
+            self.assertEqual(bool(past), expected, past)
 
     def test_traffic_and_names(self):
         tunnel, origin, names = self.add(Socks('tunnel')), self.add(Server('origin')), self.add(Names())

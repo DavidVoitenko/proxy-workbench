@@ -16,7 +16,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock import (
-    cli, controller, formats, proxy_check, runtime, service_jobs, service_proxies, service_texts)
+    cli, controller, formats, proxy_check, service_jobs, service_proxies, service_texts)
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.store import Store
 from tests import test_unblock_service as base

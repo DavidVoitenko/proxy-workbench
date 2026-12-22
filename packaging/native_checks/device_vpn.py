@@ -20,6 +20,7 @@ import asyncio
 import base64
 from contextlib import ExitStack, contextmanager, nullcontext, suppress
 import faulthandler
+import hashlib
 import ipaddress
 import json
 import os
@@ -699,6 +700,56 @@ def check_killed_administrator(data, rows, before):
     say('killed administrator process, everything is back')
 
 
+def check_other_account():
+    """An ordinary user of Windows types the password of an administrator. Then two accounts talk to each other.
+
+    A temporary account plays the application, and this one starts the administrator's process of the product.
+    """
+    import windows_login as login
+    from proxy_workbench.unblock import elevated, elevated_host
+    say('starting as an ordinary user')
+    token, ended = secrets.token_hex(32), []
+    with split_tun.Machine() as machine:
+        account = login.create_account(machine)
+        folder = login.stage(machine, account)
+        place = folder / 'out' / 'endpoint'
+
+        def administrator():
+            wait(place.exists, 'ordinary_user_did_not_start', 90)
+            command = elevated._command(elevated_host.PROTOCOL, place.read_text(), account.sid,
+                                        hashlib.sha256(token.encode()).hexdigest())
+            ended.append(subprocess.run(command, timeout=90).returncode)
+
+        thread = threading.Thread(target=administrator, daemon=True)
+        thread.start()
+        try:
+            login.run_child(account, folder, Path(__file__).name, dict(token=token), 150)
+        except CheckFailed as exc:
+            thread.join(10)
+            exc.detail += f'\nadministrator: {ended}'
+            raise
+        thread.join(60)
+    require(ended == [4], 'administrator_ended_otherwise', str(ended))      # No core has come before the end.
+    say('an ordinary user and an administrator with another account understand each other')
+
+
+def as_user(request):
+    """The application of `check_other_account`."""
+    from proxy_workbench.unblock import elevated_host, elevated_windows as windows
+    require(not windows.administrator(), 'ordinary_user_required')
+    listener = windows.Listener('proxy-workbench-' + secrets.token_hex(16))
+    fresh = Path(request['result']).with_name('endpoint.new')
+    fresh.write_text(listener.endpoint)
+    fresh.replace(fresh.with_name('endpoint'))
+    wait(lambda: listener.accept(.5), 'administrator_did_not_come', 90)
+    channel = listener.channel(elevated_host.MAX_ANSWER)
+    channel.send(dict(token=request['token']))
+    answer = channel.receive(60)
+    channel.close()
+    require(answer == dict(open=elevated_host.PROTOCOL), 'wrong_greeting', str(answer))
+    return dict(ok=True)
+
+
 def application(test_url):
     """The application that is going to be killed."""
     global TEST_URL
@@ -780,6 +831,8 @@ def run(archive=None):
                     check_pushed_routes(data, rows, exit_, authority.root, sniffer)
                 check_kill_switch(data, rows, server, exit_, authority.root, observe(), sniffer)
             restored(before, 'not_restored_at_the_end')
+            if sys.platform == 'win32':
+                check_other_account()
         except CheckFailed as exc:
             exc.detail += '\nserver: ' + server.log()
             raise
@@ -793,7 +846,11 @@ def main(argv=None):
     parser.add_argument('--limit', type=int, default=LIMIT, help=argparse.SUPPRESS)
     parser.add_argument('--rescue', type=int, help=argparse.SUPPRESS)
     parser.add_argument('--application', help=argparse.SUPPRESS)
+    parser.add_argument('--as-user', type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.as_user:
+        import windows_login
+        return windows_login.child_main(args.as_user, as_user)
     if args.rescue or args.application:
         try:
             disposable(PLATFORMS)

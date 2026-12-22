@@ -62,6 +62,8 @@ public final class TunnelService extends VpnService {
         for (int i = 0; i < words.length; i++) words[i] = Lang.t(names[from + i]);
         return Lang.join(words);
     }
+    /** "Block connections without VPN" is on, so nothing opens while this VPN is off, and status() says it. */
+    static boolean closed() { return active < 0 && notes[0].equals(IDLE) && notes.length > 1; }
     /** What the private pool does now, or null without a session. */
     static Recovery.Phase phase() { return live == null ? null : live.phase(); }
     /** The last session ended by itself, and status() says why. */
@@ -119,7 +121,11 @@ public final class TunnelService extends VpnService {
         active = index;
         notes = words;
         if (changed != null) changed.run();
+        AutoRun.changed();
     }
+
+    /** The white sign of the app. The build has no generated class with numbers of resources. */
+    private static int icon(Context context) { return context.getResources().getIdentifier("ic_layers", "drawable", context.getPackageName()); }
 
     private static PendingIntent screen(Context context) {
         return PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
@@ -132,7 +138,7 @@ public final class TunnelService extends VpnService {
     private static void warn(Context context, String title, String message, boolean button) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
-        Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(android.R.drawable.stat_sys_warning).setAutoCancel(true)
+        Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true)
             .setContentTitle(title).setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
             .setContentIntent(screen(context));
         if (button) notice.addAction(new Notification.Action.Builder(null, Lang.t("connect"), PendingIntent.getForegroundService(context, 1,
@@ -159,7 +165,7 @@ public final class TunnelService extends VpnService {
         PendingIntent stop = PendingIntent.getService(this, 0,
             new Intent(this, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setSmallIcon(icon(this))
             .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
             .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
             .setContentIntent(screen(this))
@@ -271,6 +277,7 @@ public final class TunnelService extends VpnService {
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
+            if (resumed != null) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
             main.postDelayed(() -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); }, Health.FIRST_MS);
         } catch (Exception ex) {
             end("note_not_started", request.open ? "note_check_keys" : request.split ? "note_check_apps" : "note_check_pool");
@@ -460,6 +467,7 @@ public final class TunnelService extends VpnService {
                 if (health.state == Health.State.CONNECTED) lastKey = nodes.nodes.get(report.now).key;
             }
             publish(index, words);
+            if (nodes != null) ReserveKeeper.consider(TunnelService.this);
             getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status()));
         }
 

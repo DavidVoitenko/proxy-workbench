@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 const (
@@ -23,6 +24,7 @@ const (
 )
 
 var (
+	busyTime = 1500 * time.Millisecond // until a router that refuses everything has room for new connections
 	// Services that stay open in the "allowed sites only" mode of a country.
 	approvedSites = map[string][]string{"RU": {"ya.ru", "vk.com", "max.ru"}}
 	// Independent foreign services, by name and by address.
@@ -422,6 +424,22 @@ func (q *inquiry) allowedOnly(country string) allowedReport {
 			control[at] = item.address
 		}
 	}
+	report, busy := q.allowedOnce(allowed, control)
+	if busy {
+		time.Sleep(busyTime)
+		serial := q.serial
+		q = newInquiry(q.net)
+		q.serial = serial
+		report, _ = q.allowedOnce(allowed, control)
+	}
+	report.Evidence = q.evidence()
+	return report
+}
+
+// allowedOnce also tells whether the answer may come from a busy router. Refusals from everywhere at once
+// come from there and not from the sites. It may have let the first connections through, and those are
+// the approved sites.
+func (q *inquiry) allowedOnce(allowed, control []string) (report allowedReport, busy bool) {
 	names := slices.Concat(allowed, control)
 	found := make([]reached, len(names))
 	operations := make([]func(), len(names))
@@ -430,7 +448,14 @@ func (q *inquiry) allowedOnly(country string) allowedReport {
 		operations[i] = func() { found[i] = q.reach(probe, name) }
 	}
 	q.together(operations...)
-	report := q.judge(found[:len(allowed)], found[len(allowed):])
-	report.Evidence = q.evidence()
-	return report
+	report = q.judge(found[:len(allowed)], found[len(allowed):])
+	refused := func(item reached) bool { return item.outcome == "refused" }
+	switch {
+	case report.Active != nil && !*report.Active:
+	case len(report.Addresses) > 0:
+		busy = !slices.ContainsFunc(found[len(allowed):], func(item reached) bool { return !refused(item) })
+	default:
+		busy = slices.ContainsFunc(found, refused)
+	}
+	return
 }

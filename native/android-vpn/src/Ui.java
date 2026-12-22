@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -8,12 +9,14 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.InputType;
 import android.text.Layout;
 import android.view.Gravity;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -43,22 +46,25 @@ final class Ui {
 
     int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
 
-    int background() { return dark ? 0xFF101318 : 0xFFF3F5F8; }
-    int surface() { return dark ? 0xFF1A1F27 : 0xFFFFFFFF; }
-    int border() { return dark ? 0xFF2C3440 : 0xFFDCE2EA; }
-    int text() { return dark ? 0xFFF1F4F9 : 0xFF141923; }
-    int muted() { return dark ? 0xFFB4C0D0 : 0xFF4B5565; }
-    int disabled() { return dark ? 0xFF7D899C : 0xFF687385; }
-    int line() { return dark ? 0xFF2A313C : 0xFFE5E9F0; }
-    int accent() { return dark ? 0xFF7CACF8 : 0xFF0B57D0; }
-    int bad() { return dark ? 0xFFF2B8B5 : 0xFFB3261E; }
+    int background() { return dark ? 0xFF080C12 : 0xFFF6FBF8; }
+    int surface() { return dark ? 0xFF0F1622 : 0xFFFFFFFF; }
+    int border() { return dark ? 0xFF263546 : 0xFFD2E3DC; }
+    int text() { return dark ? 0xFFF1F5F9 : 0xFF102320; }
+    int muted() { return dark ? 0xFF8B9BB4 : 0xFF49605C; }
+    int disabled() { return dark ? 0xFF94A3B8 : 0xFF50635D; }
+    int line() { return dark ? 0x12FFFFFF : 0x12041E16; }
+    int accent() { return dark ? 0xFF34D399 : 0xFF047552; }
+    int bad() { return dark ? 0xFFFF8DA0 : 0xFFB61C43; }
     int badSurface() { return dark ? 0xFF2D1918 : 0xFFFCEEEE; }
     int badBorder() { return dark ? 0xFF6E3430 : 0xFFEAB7B4; }
-    int warn() { return dark ? 0xFFFFCA6A : 0xFF8A5300; }
+    int warn() { return dark ? 0xFFFAB246 : 0xFF8A5300; }
     int warnSurface() { return dark ? 0xFF2B2213 : 0xFFFEF6E7; }
     int warnBorder() { return dark ? 0xFF5E471F : 0xFFF0D5A0; }
-    int good() { return dark ? 0xFF8BD8A4 : 0xFF1B6B3A; }
+    int good() { return dark ? 0xFF34D399 : 0xFF047552; }
 
+    int emerald() { return dark ? 0xFF34D399 : 0xFF059669; }
+    int ink() { return dark ? 0xFFB6C7DA : 0xFF304F47; }
+    int amber() { return dark ? 0xFFF59E0B : 0xFF97550A; }
     int tone(int tone) { return tone == GOOD ? good() : tone == BAD ? bad() : tone == WAIT ? warn() : text(); }
 
     GradientDrawable box(int fill, int stroke, int radiusDp) {
@@ -201,22 +207,22 @@ final class Ui {
         } else if (style == PRIMARY) {
             fill = accent();
             stroke = 0;
-            text = dark ? 0xFF062E6F : 0xFFFFFFFF;
+            text = dark ? 0xFF03271E : 0xFFFFFFFF;
             ripple = dark ? 0x33000000 : 0x33FFFFFF;
         } else if (style == TONAL) {
-            fill = dark ? 0xFF1E2D45 : 0xFFE8F0FE;
-            stroke = dark ? 0xFF34507A : 0xFFC6DAF8;
-            text = dark ? 0xFFA8C7FA : 0xFF0B57D0;
-            ripple = dark ? 0x26A8C7FA : 0x1F0B57D0;
+            fill = dark ? 0xFF0C2926 : 0xFFE5F8EF;
+            stroke = dark ? 0xFF175244 : 0xFFBCE9D4;
+            text = dark ? 0xFF68E9BA : 0xFF047552;
+            ripple = dark ? 0x2668E9BA : 0x1F047552;
         } else if (style == DANGER_OUTLINED) {
             fill = surface();
             stroke = dark ? 0xFF6E3430 : 0xFFE5B4B0;
             text = bad();
-            ripple = dark ? 0x26F2B8B5 : 0x1AB3261E;
+            ripple = dark ? 0x26FF8DA0 : 0x1AB61C43;
         } else if (style == DANGER) {
             fill = bad();
             stroke = 0;
-            text = dark ? 0xFF601410 : 0xFFFFFFFF;
+            text = dark ? 0xFF490C1D : 0xFFFFFFFF;
             ripple = dark ? 0x33000000 : 0x33FFFFFF;
         } else if (style == WARNING) {
             fill = dark ? 0xFF2C2211 : 0xFFFEF5E4;
@@ -225,21 +231,101 @@ final class Ui {
             ripple = dark ? 0x26FFD993 : 0x1F8A5300;
         } else {
             fill = surface();
-            stroke = dark ? 0xFF3C4656 : 0xFFC4CEDB;
+            stroke = dark ? 0xFF2B4050 : 0xFFC4DBD2;
             text = text();
             ripple = dark ? 0x22FFFFFF : 0x14000000;
         }
-        GradientDrawable shape = box(fill, stroke, 10);
+        GradientDrawable shape = box(fill, stroke, 17);
+        if (enabled && style == PRIMARY) {
+            shape.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+            shape.setColors(dark ? new int[]{0xFF47E9B0, 0xFF10B981} : new int[]{0xFF048057, 0xFF006744});
+        }
         b.setBackground(enabled ? new RippleDrawable(ColorStateList.valueOf(ripple), shape, null) : shape);
         b.setTextColor(text);
         b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
     }
 
-    /** The one button of the main screen. */
-    void large(Button b) {
-        b.setTextSize(22);
-        b.setMinHeight(dp(72));
-        b.setMinimumHeight(dp(72));
+    static boolean motion() { return ValueAnimator.areAnimatorsEnabled(); }
+
+    static final DecelerateInterpolator EASE = new DecelerateInterpolator(1.5f);
+
+    void enter(View view, int delay, boolean page) {
+        if (!motion()) return;
+        view.setAlpha(0);
+        if (page) view.setTranslationX(dp(24) * (rtl() ? -1 : 1));
+        else view.setTranslationY(dp(8));
+        view.animate().alpha(1).translationX(0).translationY(0).setInterpolator(EASE)
+            .setDuration(220).setStartDelay(delay).start();
+    }
+
+    boolean rtl() { return activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }
+
+    Drawable icon(String name, int size, int color) {
+        // The shell build links resources independently, with no generated R class.
+        int id = activity.getResources().getIdentifier("ic_" + name, "drawable", activity.getPackageName());
+        Drawable image = activity.getDrawable(id).mutate();
+        image.setTint(color);
+        image.setBounds(0, 0, dp(size), dp(size));
+        if (name.equals("back") || name.equals("next")) image.setAutoMirrored(true);
+        return image;
+    }
+
+    ImageView image(String name, int size, int color) {
+        ImageView view = new ImageView(activity);
+        view.setImageDrawable(icon(name, size, color));
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return view;
+    }
+
+    void touch(View view, Runnable action) {
+        view.setFilterTouchesWhenObscured(true);
+        view.setMinimumHeight(dp(48));
+        view.setFocusable(true);
+        view.setOnClickListener(v -> action.run());
+        view.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669),
+            null, box(Color.WHITE, 0, 16)));
+    }
+
+    ImageView tool(LinearLayout bar, String name, String title, Runnable action) {
+        ImageView icon = image(name, 24, ink());
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        icon.setContentDescription(title);
+        icon.setPadding(dp(12), dp(12), dp(12), dp(12));
+        touch(icon, action);
+        bar.addView(icon, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        return icon;
+    }
+
+    LinearLayout horizontal(LinearLayout parent, int top) {
+        LinearLayout line = new LinearLayout(activity);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setBaselineAligned(false);
+        parent.addView(line, wide(dp(top)));
+        return line;
+    }
+
+    static LinearLayout.LayoutParams share() {
+        return new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+    }
+
+    GradientDrawable panel(boolean selected) {
+        GradientDrawable face = box(surface(), selected ? emerald() : border(), 18);
+        if (selected) face.setStroke(dp(2), emerald());
+        face.setColors(dark ? selected ? new int[]{0xFF10352F, 0xFF0B2023}
+            : new int[]{0xFF15212E, 0xFF0E1722}
+            : selected ? new int[]{0xFFE0F9EE, 0xFFF1FCF6} : new int[]{Color.WHITE, 0xFFFAFDFB});
+        return face;
+    }
+
+    void medium(TextView view) { view.setTypeface(Typeface.create(Typeface.DEFAULT, 500, false)); }
+
+    Button quiet(LinearLayout parent, String title, Runnable action) {
+        Button button = button(parent, title, action);
+        button.setTextColor(ink());
+        button.setBackground(null);
+        medium(button);
+        touch(button, action);
+        return button;
     }
 
     /** A row that opens another screen, with an explanation in the same control. */
@@ -300,10 +386,10 @@ final class Ui {
 
     /** A field with its name above it. Nothing typed here is saved, suggested or learned by the system. */
     EditText field(LinearLayout parent, String name, String example, int lines) {
-        TextView title = label(parent, name, 14);
+        TextView title = name.isEmpty() ? null : label(parent, name, 14);
         EditText field = new EditText(activity);
         field.setId(View.generateViewId());
-        title.setLabelFor(field.getId());
+        if (title != null) title.setLabelFor(field.getId());
         field.setHint(example);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | (lines > 1
             ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_URI));
@@ -347,7 +433,7 @@ final class Ui {
         field.setTextSize(16);
         field.setTextColor(text());
         field.setHintTextColor(muted());
-        field.setBackground(box(surface(), dark ? 0xFF5A6678 : 0xFF8A96A8, 10));
+        field.setBackground(box(surface(), dark ? 0xFF445C6F : 0xFF6D877E, 15));
     }
 
     /** Work in progress with a way to stop it. */

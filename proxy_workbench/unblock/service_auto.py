@@ -231,6 +231,7 @@ class Auto:
         """
         service, connection = self._service, self._service.connection
         base = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
+        base.update(service.sites.steady(base))     # AI services end a session whose address keeps changing.
         base['needed'] = list(settings['must_open'] or SITES)
         connection.options(_tuned(base))        # Refuses what the core would refuse later.
         self._waiting = base                    # A setting changed while we wait for the gate gets into it.
