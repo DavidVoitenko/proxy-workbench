@@ -56,6 +56,7 @@ class Connection:
         self._refused = False                       # The system or the person said no to the proxy settings.
         self._helper = self._system = self._pinned = self._seen = None
         self._why = self._asking = None             # Why every node of a running session stopped answering.
+        self._late = None                           # Waits for an answer to the password window of the system.
         self._used = frozenset()
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
@@ -511,6 +512,11 @@ class Connection:
         system, marks = self._system, self._service.marks
         if system is None:
             return                          # The note, if there is one, belongs to an earlier connection.
+        if system.status()['state'] == 'stopping':      # The system still waits for a password.
+            if not told:
+                self._service.event('system_proxy_failed', reason='recovery_pending')
+            self._late = asyncio.ensure_future(self._answered(system))
+            return
         if system.status()['state'] == 'recovery':
             code = system.status()['code']
             with suppress(ProxyError, OSError):
@@ -520,6 +526,13 @@ class Connection:
                     self._service.event('system_proxy_failed', reason=code)
                 return
         marks.forget('system_proxy')
+
+    async def _answered(self, system):
+        """Forget the note when the settings come back after all. A new switch has a note of its own."""
+        while system.status()['state'] == 'stopping':
+            await asyncio.sleep(self._service.tick)
+        if system.status()['state'] == 'off' and self._system in (None, system):
+            self._service.marks.forget('system_proxy')
 
     def unsettled(self):
         """Whether no live switch owns the note about the system settings."""

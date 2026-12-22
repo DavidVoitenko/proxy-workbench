@@ -276,6 +276,8 @@ class Service:
         while (waiting := system.status()['state'] == 'recovery') and time.monotonic() < end:
             time.sleep(.1)
         if not waiting:                     # The recovery process of the switch usually finishes first.
+            if port and system.status().get('holder') == manager.owner:
+                raise UnblockError('session_busy')      # Our last switch still waits for a password.
             return 'restored' if port else None
         with suppress(ProxyError):          # Not every system can look without changing anything.
             if not confirmed and manager.action({'action': 'inspect'}).get('port') not in (None, port):
