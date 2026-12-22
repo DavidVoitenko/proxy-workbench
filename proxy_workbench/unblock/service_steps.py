@@ -51,6 +51,8 @@ async def _surely(work):
 class Steps:
     """The part of `Auto` that knows the ways one by one."""
 
+    _names = None                       # The resolver of the search for a form of the bypass, see `_bypass`.
+
     async def _step_own(self):
         """The keys of the person, and beside them the own entry for limited networks when there is one.
 
@@ -133,6 +135,19 @@ class Steps:
         return settings
 
     async def _bypass(self):
+        """`_forms` with one memory for names. It takes six seconds to learn that a network closes every encrypted
+        resolver, and a visit of a site ends after five: with a memory of its own no try ever got an address there.
+        """
+        from .desync import Resolver
+        names = self._names = Resolver(system='closed')
+        try:
+            return await self._forms()
+        finally:
+            if self._names is names:
+                self._names = None
+            await names.close()
+
+    async def _forms(self):
         """(strategy that opens every needed site or None, the sites as they were). Shows and saves nothing.
 
         All sites open and no strategy: nothing is closed here.
@@ -163,7 +178,7 @@ class Steps:
         plain.cancel()
         if chosen is None and busy and not opened:
             await self._component()             # Not even an open site came: the download has filled a slow line.
-            return await self._bypass()
+            return await self._forms()
         if chosen is None:
             return None, found if any(found.values()) else dict.fromkeys(needed, 'site_unreachable')
         return chosen, dict.fromkeys(needed)
@@ -172,7 +187,7 @@ class Steps:
         """The sites through a bypass of its own: {site: None or code}. None as the strategy changes nothing."""
         from . import desync
         from .service_sites import visits
-        proxy = desync.Proxy(strategy)
+        proxy = desync.Proxy(strategy, resolver=self._names)
         port = await proxy.start()
         try:
             return await visits(self._service.sites.network(port), sites, 5.0)

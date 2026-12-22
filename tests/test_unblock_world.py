@@ -337,6 +337,39 @@ class FirstPress(Case):
         raise UnblockError('no_free_proxies')
 
 
+class NamesOfTheBypass(Case):
+    """Encrypted DNS that is silent takes longer to give up than a visit of a site may last."""
+
+    def test_the_tries_share_what_was_learned_about_names(self):
+        given = []
+
+        class Proxy:
+            def __init__(self, strategy, *, resolver=None):
+                given.append(resolver)
+
+            async def start(self):
+                return 1
+
+            async def close(self):
+                pass
+
+        async def visits(network, sites, timeout, found=None):
+            return dict.fromkeys(sites, 'site_unreachable')
+
+        async def search():
+            auto = service_auto.Auto(self.service)
+            auto._settings = dict(needed=['a.test'])
+            found = await service_steps.Steps._bypass(auto)
+            return found, auto._names
+        with mock.patch.object(desync, 'Proxy', Proxy), mock.patch('proxy_workbench.unblock.service_sites.visits', visits), \
+                mock.patch.object(service_auto.Auto, 'probe', service_steps.Steps.probe):
+            (strategy, found), left = asyncio.run(search())
+        self.assertEqual((strategy, found, left), (None, {'a.test': 'site_unreachable'}, None))
+        self.assertGreater(len(given), 4)
+        self.assertEqual(len(set(map(id, given))), 1)
+        self.assertEqual(given[0]._system, 'closed')
+
+
 class Limited(Case):
     """Networks where only approved sites open."""
 
