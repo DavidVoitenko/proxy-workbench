@@ -1,11 +1,11 @@
 ---
 layout: guide
 lang: en
-title: "Read a failed proxy check"
+title: "Why free proxies fail: 407, 403, 429, timeouts and wrong content"
 description: "Recognize the difference between a connection failure, a target refusal and an unexpected response."
 ---
 
-# Read a failed proxy check
+# Why free proxies fail: 407, 403, 429, timeouts and wrong content
 
 Recognize the difference between a connection failure, a target refusal and an unexpected response.
 
@@ -19,5 +19,22 @@ Recognize the difference between a connection failure, a target refusal and an u
 | 200 but wrong content | Check the marker against your fixture directly. Do not count this result as a pass. |
 
 Use a timestamp and an anonymized error message when asking for help. Leave out tokens, request bodies and full proxy URLs.
+
+## Establish a direct baseline
+
+This standalone exercise uses only loopback, not a public proxy. In an empty temporary directory on macOS/Linux, start a fixture in one terminal:
+
+```sh
+printf 'workbench-fixture-ready\n' > health.txt
+python3 -m http.server 8760 --bind 127.0.0.1
+```
+
+In another terminal run:
+
+```sh
+curl --noproxy '*' --max-time 3 -i http://127.0.0.1:8760/health.txt
+```
+
+Expect HTTP 200 and your marker. Request `/missing.txt` instead: expect 404 and no marker. Stop the fixture with Ctrl+C. This proves that the checks distinguish the two responses; it does not prove a remote proxy can reach your laptop.
 
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)
