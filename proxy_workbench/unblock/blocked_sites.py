@@ -24,6 +24,7 @@ BLOCKED = tuple((
     'bbci.co.uk dw.com svoboda.org rferl.org currenttime.tv voanews.com meduza.io theins.ru novayagazeta.eu '
     'torproject.org proton.me protonvpn.com openai.com chatgpt.com oaistatic.com oaiusercontent.com sora.com '
     'anthropic.com claude.ai claude.com gemini.google.com aistudio.google.com notebooklm.google.com '
+    'grok.com x.ai perplexity.ai deepseek.com midjourney.com mistral.ai copilot.microsoft.com copilot.com '
     'spotify.com scdn.co notion.so notion.com canva.com grammarly.com').split())
 
 

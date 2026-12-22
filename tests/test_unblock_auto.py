@@ -135,6 +135,13 @@ class LadderTests(Case):
         source = (ROOT / 'native/android-vpn/engine/policy.go').read_text('utf-8')
         self.assertEqual(re.search(r'const listed = `([^`]*)`', source).group(1).split(), list(blocked_sites.BLOCKED))
 
+    def test_every_ai_service_that_is_checked_is_in_the_list(self):
+        presets = json.loads((ROOT / 'proxy_workbench/data/service_sets.json').read_text('utf-8'))['presets']
+        checked = {host for preset in presets for host in preset.get('access', {}).get('hosts', ())}
+        named = {'grok.com', 'x.ai', 'perplexity.ai', 'deepseek.com', 'midjourney.com', 'mistral.ai', 'copilot.microsoft.com', 'copilot.com'}
+        for host in checked | named:
+            self.assertTrue(any(('.' + host).endswith('.' + name) for name in blocked_sites.BLOCKED), host)
+
     def test_an_open_network_needs_no_stranger(self):
         self.bypass |= {None, desync.DEFAULTS[0].name}
         self.start(allow_public=True)
