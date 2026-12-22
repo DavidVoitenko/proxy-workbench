@@ -264,11 +264,14 @@
     dialog.oncancel = event => event.preventDefault();
     if (!dialog.open) dialog.showModal();
     const slow = Date.now() + 180000;
+    let same = 0;
     const look = async () => {
       try {
         const now = await instance();
-        if (now && now !== restarting.before) return location.reload();
-      } catch { /* It is on its way. */ }
+        // The old program still answers after a minute, so it did not leave. The page says what is the matter.
+        same = now === restarting.before ? same + 1 : 0;
+        if (now && now !== restarting.before || same > 60) return location.reload();
+      } catch { same = 0; /* It is on its way. */ }
       if (Date.now() > slow) text.textContent = own('slow');
       setTimeout(look, 1000);
     };
@@ -406,7 +409,8 @@
       }
     } catch {
       delete installFlow.waiting;
-      if (restarting && ['downloading', 'installing', 'ready'].includes(data?.own?.phase)) return waitForNewVersion();
+      // `looking` as well: a file that is there already or comes fast is installed before the next question.
+      if (restarting && ['looking', 'downloading', 'installing', 'ready'].includes(data?.own?.phase)) return waitForNewVersion();
       if (payload) {
         if (dialog.open) dialog.close();
         message = uiLabel('notice.couldNotCompleteTheRequestTry');
