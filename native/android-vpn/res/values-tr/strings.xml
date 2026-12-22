@@ -217,6 +217,7 @@
     <string name="support_title">Yardım</string>
     <string name="trouble_no_network">Ağ yok. Wi-Fi’yi veya mobil veriyi açın.</string>
     <string name="trouble_no_internet">Ağ var ama internet yanıt vermiyor.</string>
+    <string name="trouble_sign_in">Bu ağ, önce kendi sayfasında oturum açmanızı istiyor. Ardından arama kendiliğinden başlar.</string>
     <string name="trouble_only_approved">Bu ağda şu an yalnızca izin verilen siteler açılıyor.</string>
     <string name="trouble_country_silent">Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor.</string>
     <string name="trouble_servers_silent">Şu an hiçbir sunucu yanıt vermiyor.</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">Kayıtlı sunucular okunamıyor.</string>
     <string name="trouble_unknown">Bağlanılamadı.</string>
     <string name="help_retry">Yeniden dene</string>
+    <string name="help_sign_in">Oturum aç</string>
     <string name="help_other_network">Başka ağ seç</string>
     <string name="help_fastest">En hızlı ülkeyi kullan</string>
     <string name="help_ask_friend">Bir yakınınızdan paylaşmasını isteyin</string>

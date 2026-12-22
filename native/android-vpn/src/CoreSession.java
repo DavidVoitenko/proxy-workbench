@@ -17,7 +17,9 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import org.json.JSONObject;
 
@@ -39,7 +41,11 @@ final class CoreSession implements Runnable {
     private final Context context;
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
-    private boolean silentDns;
+    private boolean silentDns, whole;
+    private static final long SLOW_MS = 10 * 60_000L;
+    private static volatile Network slow; // where a check has needed more time for every answer
+    private static volatile long slowAt;
+    private Map<String, Object> services = Collections.emptyMap();
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
 
@@ -89,6 +95,18 @@ final class CoreSession implements Runnable {
         return this;
     }
 
+    /** A check names only those servers as passed with which these services work, see Services.question(). */
+    CoreSession needs(Map<String, Object> question) {
+        services = question;
+        return this;
+    }
+
+    /** A check that also finds servers whose connections stop after the first kilobytes. */
+    CoreSession whole() {
+        whole = true;
+        return this;
+    }
+
     void cancel() {
         cancelled = true;
         core.kill();
@@ -132,8 +150,11 @@ final class CoreSession implements Runnable {
         return result;
     }
 
+    /** A session on such a line has to wait as long as the check that has found its server. */
+    private boolean patient() { return network.equals(slow) && SystemClock.elapsedRealtime() - slowAt < SLOW_MS; }
+
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns);
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), services);
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);
@@ -177,6 +198,10 @@ final class CoreSession implements Runnable {
                 }
                 if (tag == 'S' && open != null) {
                     OpenNodes.Report report = report(channel);
+                    if (report.slow && !patient()) {
+                        slowAt = SystemClock.elapsedRealtime();
+                        slow = network;
+                    }
                     main.post(() -> { if (!cancelled) reported.accept(report); });
                     heard = SystemClock.uptimeMillis(); // a long list keeps reporting while it is tested
                     continue;

@@ -23,6 +23,7 @@ public final class AutoWayTest {
 
     private static final Health OWN_OK = report(MINE, "\"real\":12");
     private static final Health PUBLIC_OK = report(OTHERS, "\"real\":20");
+    private static final Health PUBLIC_CUT = report(OTHERS, "\"real\":20,\"cut\":true");
     private static final Health BYPASS = report(OpenNodes.EMPTY, "\"real\":15,\"sites\":[[0,15]]");
     private static final Health BLOCKED = report(OpenNodes.EMPTY, "\"why\":\"blocked\"");
     private static final Health NO_KEY = report(MINE, "\"why\":\"keys\"");
@@ -33,7 +34,7 @@ public final class AutoWayTest {
         final AutoWay run;
         final List<Way> uses = new ArrayList<>();
         long clock;
-        boolean own, allowed, limited, fresh, hide, hides, country, reserve;
+        boolean own, allowed, limited, fresh, hide, hides, country, reserve, services;
         int stops, downloads, rests, backs, looks;
         Way before; // the connection of a move
 
@@ -62,7 +63,7 @@ public final class AutoWayTest {
         @Override public boolean limited() { return limited; }
         @Override public boolean freshKeys() { return fresh; }
         @Override public boolean hide() { return hide; }
-        @Override public boolean country() { return country; }
+        @Override public String wish() { return services ? AutoWay.SERVICES : country ? "country_silent" : null; }
         @Override public Way back() { backs++; return before; }
         @Override public void look() { looks++; }
         @Override public boolean hides() { return hides; }
@@ -206,7 +207,7 @@ public final class AutoWayTest {
         p.clock++;
         p.run.health(PUBLIC_OK); // late, even if the timer has not run yet
         p.trying(WITHOUT_SERVER);
-        p.waitMs(14_999);
+        p.waitMs(24_999); // four silent forms of the first bytes need 16 seconds
         p.trying(WITHOUT_SERVER);
         p.waitMs(1);
         p.failed("unclear");
@@ -470,6 +471,26 @@ public final class AutoWayTest {
         p.failed("allowed_only");
     }
 
+    /** A server with which the chosen services work. It takes longer to find, and nothing else will do. */
+    private static void services() {
+        Phone p = new Phone(true, true, false, null, it -> it.services = it.reserve = true);
+        p.clock += 89_000;
+        p.run.tick();
+        p.trying(OWN);
+        p.clock += 1_001;
+        p.run.tick();
+        p.trying(PUBLIC);
+        p.run.collected(2);
+        p.clock += 80_000;
+        p.run.tick();
+        expect(p.run.running());
+        p.run.fail("no_key");
+        p.trying(RESERVE);
+        p.run.fail("no_key");
+        p.failed(AutoWay.SERVICES);
+        expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
+    }
+
     /** To another country while a connection works. */
     private static void moves() {
         for (String end : new String[]{"silent", "cancelled", "gone", "consent", "works"}) {
@@ -603,7 +624,7 @@ public final class AutoWayTest {
         ring.look(p.run, false, 0, 0);
         expect(ring.step() == Moment.Step.SERVERS && ring.fraction() >= last);
         p.run.collected(0);
-        p.waitMs(14_999);
+        p.waitMs(24_999);
         ring.look(p.run, false, 0, 0);
         expect(ring.step() == Moment.Step.SITES && ring.fraction() > .9 && ring.fraction() < 1);
     }
@@ -668,9 +689,73 @@ public final class AutoWayTest {
         p.limited = true;
         p.waitMs(250);
         p.trying(RESERVE);
+        p.run.fail("no_key");
+        p.trying(PUBLIC); // the rest of the servers that are here
+        expect(p.downloads == 2);
+        p.run.collected(0);
+        p.failed("allowed_only");
+        p = new Phone(false, true, false, PUBLIC, it -> it.reserve = true);
+        p.limited = true;
+        p.waitMs(250);
+        p.trying(RESERVE);
         p.allowed = false;
         p.waitMs(1);
         p.failed("consent_required");
+    }
+
+    /** A line on which every answer takes seconds, and a network that stops foreign connections after the first kilobytes. */
+    private static void hardNetworks() {
+        Phone p = new Phone(false, true);
+        p.run.collected(9);
+        p.waitMs(39_000);
+        p.run.patient();
+        p.run.patient(); // once
+        p.waitMs(35_999);
+        p.trying(PUBLIC);
+        expect(p.run.share() > .9 && p.run.share() < 1);
+        p.waitMs(1);
+        p.trying(WITHOUT_SERVER);
+        p.run.patient(); // has nothing to test
+        p.waitMs(25_000);
+        p.failed("unclear");
+
+        // The server answers and no page loads through it. Another stranger's server has its turn while this one goes on.
+        p = new Phone(true, true, false, null, it -> it.reserve = true);
+        p.run.health(NO_KEY);
+        p.run.collected(9);
+        p.run.health(PUBLIC_OK);
+        p.chosen(PUBLIC);
+        for (int hop = 0; hop < 3; hop++) {
+            int uses = p.uses.size();
+            p.run.health(PUBLIC_CUT);
+            p.trying(PUBLIC);
+            expect(p.run.hopping() && p.run.recovering());
+            p.run.collected(9);
+            expect(p.uses.size() == uses + 1);
+            p.run.health(PUBLIC_OK);
+            p.chosen(PUBLIC);
+            expect(!p.run.hopping());
+        }
+        p.run.health(PUBLIC_CUT); // the network does it to all of them, so the last one stays
+        p.chosen(PUBLIC);
+        // Nothing better: the way that shows the address and the person's own silent server take no part in it.
+        p = new Phone(true, true, false, null, it -> it.reserve = true);
+        p.run.health(NO_KEY);
+        p.run.collected(9);
+        p.run.health(PUBLIC_OK);
+        p.run.health(PUBLIC_CUT);
+        p.run.collected(0);
+        p.trying(RESERVE);
+        p.run.fail("no_key");
+        p.resting(RESERVE, "no_key"); // the session of the test is always the last way
+        expect(!p.uses.contains(WITHOUT_SERVER) && p.rests == 1);
+        p.run.health(PUBLIC_OK);
+        expect(p.run.due() == -1);
+        // The consent is gone meanwhile, or it is the person's own server: that is not our business.
+        p = new Phone(true, true);
+        p.run.health(OWN_OK);
+        p.run.health(report(MINE, "\"real\":12,\"cut\":true"));
+        p.chosen(OWN);
     }
 
     /** Networks where only approved sites open, and where that begins and ends from one minute to the next. */
@@ -804,10 +889,12 @@ public final class AutoWayTest {
         recovers();
         hidden();
         country();
+        services();
         moves();
         share();
         ownKeysFirst();
         reserve();
+        hardNetworks();
         approvedOnly();
         better();
         hiding();

@@ -32,7 +32,7 @@ public final class MomentTest {
         @Override public boolean strangersAllowed() { return others; }
         @Override public boolean limited() { return false; }
         @Override public boolean hide() { return false; }
-        @Override public boolean country() { return country; }
+        @Override public String wish() { return country ? "country_silent" : null; }
         @Override public boolean reserve() { return false; }
         @Override public void look() { }
         @Override public boolean hides() { return false; }
@@ -78,6 +78,8 @@ public final class MomentTest {
         expect(now.others && now.cut && now.server == null && now.country.equals("NL"), "A stranger's server has no name here");
         now = now(f -> { f.on = true; f.health = bare; f.exit = new Exit("NL", "192.0.2.1", true); });
         expect(now.state == State.CONNECTED && now.serverless && !now.hidden && now.country == null && now.server == null, "Without a server nothing is hidden");
+        now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.unmet = true; });
+        expect(now.state == State.CONNECTED && now.reason == Reason.SERVICES_SILENT && now.help.equals(Arrays.asList(Help.ANY_SERVER, Help.RETRY)), "No server for the services, and the connection goes on");
         now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.missed = "NL"; f.wanted = null; });
         expect(now.state == State.CONNECTED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY)), "The move was in vain, and the page says so");
 
@@ -98,6 +100,10 @@ public final class MomentTest {
         expect(now.reason == Reason.NOT_ALLOWED && now.help.get(0) == Help.RETRY, "No permission");
         expect(now(f -> { f.refused = f.locked = true; }).help.get(0) == Help.SETTINGS, "No permission again");
         expect(now(f -> f.ended = true).reason == Reason.ENDED, "Android has ended it");
+        AutoWay vain = new AutoWay(new Phone());
+        vain.start();
+        if (vain.running()) vain.finish("no_key");
+        expect(now(f -> { f.ended = true; f.search = vain; }).reason == Trouble.of(vain.reason()), "A search after that end has a reason of its own");
     }
 
     private static void searches() {
@@ -131,7 +137,7 @@ public final class MomentTest {
     }
 
     private static void troubles() {
-        for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", "no_key", "subscription_unreachable",
+        for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", AutoWay.SERVICES, "no_key", "subscription_unreachable",
                 "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable"})
             expect(Trouble.of(code) != Reason.UNKNOWN, "No reason for " + code);
         for (Health.State state : new Health.State[]{Health.State.NO_NETWORK, Health.State.NO_INTERNET, Health.State.ALLOWED_ONLY, Health.State.NO_KEY, Health.State.BYPASS_FAILS})
@@ -140,7 +146,7 @@ public final class MomentTest {
             boolean country = (bits & 1) > 0, others = (bits & 2) > 0;
             List<Help> help = Trouble.help(reason, country, others, (bits & 4) > 0);
             expect(!help.isEmpty() && help.size() <= 3 && new java.util.HashSet<>(help).size() == help.size(), "Buttons of " + reason);
-            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
+            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
             expect(server == (help.get(help.size() - 1) == Help.OWN_SERVER) && server == help.contains(Help.OWN_SERVER), "Where a server can help, one's own is the last way: " + reason);
             expect(!others || !help.contains(Help.ALLOW_OTHERS), "The consent is there already");
             expect(country || reason == Reason.COUNTRY_SILENT || !help.contains(Help.FASTEST), "No country to give up");
@@ -197,7 +203,14 @@ public final class MomentTest {
         expect(!rate.known(), "A phone without counters");
     }
 
+    /** A hotel asks for a sign-in on its own page. The search follows by itself, so the page offers that first. */
+    private static void signIn() {
+        expect(Trouble.of("sign_in") == Trouble.Reason.SIGN_IN, "sign-in");
+        expect(Trouble.help(Trouble.Reason.SIGN_IN, true, false, false).get(0) == Trouble.Help.SIGN_IN && Trouble.help(Trouble.Reason.SIGN_IN, false, true, true).contains(Trouble.Help.RETRY), "help for a sign-in");
+    }
+
     public static void main(String[] args) throws Exception {
+        signIn();
         states();
         searches();
         troubles();
