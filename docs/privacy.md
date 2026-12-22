@@ -609,7 +609,7 @@ Each address is contacted only after you press the matching button. If you close
 
 **The operator report is never sent automatically.** It has no addresses, keys, names or exact time. You see the whole text first. The GitHub form is public and shows your account. A file or QR code does not.
 
-**What happens to a report on GitHub.** The report of the app and the [short form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) become a public page with your GitHub name. Every Monday the project counts these pages for the table [Where it works](../README.md#where-it-works). The table holds a country, mobile or home internet, two numbers and what helped, and only when at least five people stand behind a number. No name and no link gets into it. If you delete the text of your page, the next count leaves it out. Copies that others have made remain.
+**What happens to a report on GitHub.** The report of the app and the short form **Works or not in my network** become a public page with your GitHub name. Every Monday the project counts these pages for the table [Where it works](../README.md). The table holds a country, mobile or home internet, two numbers and what helped, and only when at least five people stand behind a number. No name and no link gets into it. If you delete the text of your page, the next count leaves it out. Copies that others have made remain.
 
 **Sharing your internet:** what your guests do looks like your own activity to sites and to your provider. **A server rented inside a country** can usually be traced to the person who pays for it.
 
