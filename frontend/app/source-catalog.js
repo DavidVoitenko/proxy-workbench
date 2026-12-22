@@ -5,6 +5,18 @@ let catalogLimit = CATALOG_PAGE;
 let catalogDetailId = null;
 let catalogTimer = null;
 
+// The sets of the application have a name in every language. A set of the person keeps its own.
+function catalogSetName(set) {
+  const key = 'cat.setName.' + set?.id;
+  return t(key) === key ? set?.name || set?.id || '' : t(key);
+}
+
+// The service names the reason with a code. Its own sentence stands in only for a code this page does not know.
+function catalogReason(code, text) {
+  const key = 'cat.reason.' + code;
+  return code && t(key) !== key ? t(key) : text || '';
+}
+
 function catalogRowHtml(row) {
   const runtime = row.runtime || {};
   const stateLabel = t(`cat.state.${row.state}`);
@@ -12,7 +24,9 @@ function catalogRowHtml(row) {
     : ['stale'].includes(row.state) ? 'warn'
     : ['last_good', 'has_data'].includes(row.state) ? 'pass' : 'subtle';
   const choiceClass = row.selection_state === 'selected' ? 'pass' : row.selection_state === 'disabled' ? 'warn' : 'subtle';
-  const accessNote = row.access_blocked_reason || row.not_proxy_source_reason || row.access_note;
+  const closed = catalogReason(row.access_blocked_code, row.access_blocked_reason);
+  const unreadable = catalogReason(row.not_proxy_source, row.not_proxy_source_reason);
+  const accessNote = closed || unreadable || row.access_note;
   const age = runtime.last_good_age_seconds;
   return `<div class="catalog-row" data-source-id="${esc(row.id)}">
     <div class="catalog-cell catalog-cell-source">
@@ -21,7 +35,7 @@ function catalogRowHtml(row) {
       <div class="catalog-publisher">${esc(row.publisher.name || row.publisher.id || '—')} · ${esc(row.category)}</div>
       ${row.custom ? `<span class="badge subtle">${esc(t('cat.state.custom'))}</span>` : ''}
       ${row.retired ? `<div class="text-muted-warn">${esc(t('cat.retiredNote'))}</div>` : ''}
-      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(id => `<span class="badge subtle">${esc(catalogData?.sets?.find(set => set.id === id)?.name || id)}</span>`).join('')}</div>` : ''}
+      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(id => `<span class="badge subtle">${esc(catalogSetName(catalogData?.sets?.find(set => set.id === id) || {id}))}</span>`).join('')}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-format">
       <span class="badge subtle">${esc(row.adapter)}</span>
@@ -39,7 +53,7 @@ function catalogRowHtml(row) {
       <span class="badge status-badge ${stateClass}" title="${esc(accessNote || '')}">${esc(stateLabel)}</span>
       <div>${supportBadge(row)}</div>
       <div class="text-muted">${esc(t('cat.age'))}: ${esc(age === null || age === undefined ? t('cat.ageNone') : relativeAge(age))}</div>
-      ${!row.collectable ? `<div class="text-muted-warn">${esc(row.not_proxy_source_reason || row.access_blocked_reason || '')}</div>` : ''}
+      ${!row.collectable ? `<div class="text-muted-warn">${esc(unreadable || closed)}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-data">${runtimeCell(runtime)}<div class="text-muted">${transportCell(runtime)}</div></div>
     <div class="catalog-cell catalog-cell-choice">
