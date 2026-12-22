@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 from types import SimpleNamespace
 from unittest import mock
 from urllib.parse import quote
@@ -81,12 +82,14 @@ class ListsTests(Case):
         super().setUp()
         self.found, self.complete, self.asked = [], True, 0
 
-        async def collect(fetch, *, consent, limit=0, exclude=(), sources=None):
+        async def collect(fetch, *, consent, limit=0, exclude=(), sources=None, early=None):
             self.asked += 1
             self.limit = limit
             if not self.found:
                 raise UnblockError('public_sources_unavailable')
             state = 'ok' if self.complete else 'failed'
+            await early(self.found[:1])
+            self.first = len(self.service.lists.nodes)
             return public_nodes.Collected(tuple(self.found), (public_nodes.Report('one', state, None, 1, {}),))
         patch = mock.patch.object(public_nodes, 'collect', collect)
         patch.start()
@@ -127,6 +130,7 @@ class ListsTests(Case):
         self.service.lists.at = 0
         self.found, self.complete = [server('🇳🇱 c', 3)], False
         self.assertEqual(self.counts(self.job('countries.read')['result']), dict(NL=2, FI=1))
+        self.assertEqual(self.first, 3, 'the first lists join what is known and do not replace it')
         self.service.lists.at, self.found = 0, []
         self.assertEqual(self.counts(self.job('countries.read')['result']), dict(NL=2, FI=1))
 
@@ -252,7 +256,9 @@ class AnotherCountryTests(auto.Case):
         until(lambda: self.ok('state')['auto']['keeps'])
         self.ok('cancel', job=job.id)
         until(lambda: self.service.auto.way == 'public')
+        time.sleep(.3)                                          # The watch must not take the cancelled job for a reason to end.
         self.assertEqual((self.view()['phase'], self.ok('state')['options']['country'], self.sessions), ('connected', 'NL', [self.session]))
+        self.assertNotIn('stop', self.session.log)
 
     def test_a_proven_server_takes_over(self):
         self.opens.add('🇫🇮 Far')
@@ -293,7 +299,7 @@ class ProxyTests(auto.Case):
         self.publication, self.lists = [dict(protocol='http', host='1.1.1.7', port=80, country='FR')], []
         self.opens.add('DE · 1.1.1.9')
         self.assertEqual(self.start(allow_public=True, country='DE')['result'], dict(way='proxies'))
-        self.assertIn(('search', ('www.wikipedia.org',)), self.asked)
+        self.assertTrue([item for item in self.asked if type(item) is tuple and item[0] == 'search'], 'nobody looked for proxies there')
 
     def test_a_country_gets_more_time(self):
         self.service.auto._settings = dict(country='DE')

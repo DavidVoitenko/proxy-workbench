@@ -41,7 +41,7 @@ A key is a line of text that lets your computer use a server in another country.
 - **You were given a link that starts with `https://`.** If it was given to you as a key, it is a subscription: paste it the same way, it brings several keys at once. The address of an ordinary site does not fit here.
 - **“This does not look like a key.”** Part of the line is missing. Copy it again.
 - **“No key answered.”** The server is off or blocked. Ask for another key or [find out what the network blocks](site-does-not-open.md).
-- **“The connection component did not download.”** It comes from GitHub, which your network may block. Try another network, for example the mobile internet of your phone.
+- **“The connection component did not download.”** It comes from GitHub or from a copy at SourceForge, and your network may block both. Try another network, for example the mobile internet of your phone.
 - **The Mac asks for your password.** Some Macs do so before their network settings change. The window belongs to the system, and the app does not see the password.
 - **A bank or a state service refuses to open.** Click **Disconnect** while you use it. To avoid that next time, open **Keys and settings**, then **Which sites go through the connection**. Choose **Everything except**, type the site and click **Save**.
 - **One program still does not open anything.** The word “Connected” is about browsers and most programs. Some ignore the settings of the computer and go online past the key, as before. Open **Details** and enter the **Local address** from there in the proxy settings of that program.

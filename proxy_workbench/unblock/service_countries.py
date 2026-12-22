@@ -155,21 +155,31 @@ class Lists:
 
     @property
     def fresh(self):
-        return bool(self.nodes) and 0 <= time.time() - self.at < self.FRESH
+        return bool(self.nodes) and self.at is not None and 0 <= time.time() - self.at < self.FRESH
 
-    async def read(self):
-        """Download the lists, unless that was done lately. What is known already stays when some do not answer."""
+    async def read(self, early=None):
+        """Download the lists, unless that was done lately. What is known already stays when some do not answer.
+
+        One slow list holds up all others. `early()`, a coroutine function, is called when some of them are here.
+        """
         from . import public_nodes
         async with self._gate:
             if self.fresh:
                 return
+            known = self.nodes
+
+            async def some(nodes):
+                self.nodes = tuple({node.key: node for node in (*known, *nodes)}.values())
+                if early is not None:
+                    await early()
             try:
-                found = await public_nodes.collect(self._service.fetch(), consent=True, limit=public_nodes.MAX_LISTED)
+                found = await public_nodes.collect(self._service.fetch(partial=True), consent=True,
+                                                   limit=public_nodes.MAX_LISTED, early=some)
             except UnblockError:
                 if not self.nodes:
                     raise
                 return
-            before = () if found.complete else self.nodes
+            before = () if found.complete else known
             self.nodes = tuple({node.key: node for node in (*before, *found.nodes)}.values())
             self.at = int(time.time())
             await blocking(self._save)
