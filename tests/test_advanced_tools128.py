@@ -2,13 +2,19 @@
 
 import os
 import unittest
+from unittest import mock
 
+from proxy_workbench.gui_panels import OwnerPanelsMixin
 from tests import test_personal_browser as browser
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
 class AdvancedToolsBrowser(unittest.TestCase):
-    setUp = browser.PersonalBrowser.setUp
+    def setUp(self):
+        # As in the desktop application: without its host the menu has no Open internet.
+        self.enterContext(mock.patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True))
+        browser.PersonalBrowser.setUp(self)
+
     button = staticmethod(browser.PersonalBrowser.button)
 
     def test_find_hidden_diagnostics_confirm_or_cancel_and_remember_mode(self):
