@@ -42,7 +42,7 @@
     <string name="apps_title">不使用 VPN 的应用</string>
     <string name="back">返回</string>
     <string name="bypass_check">先检查</string>
-    <string name="bypass_hint">适用于网络根据名称识别网站的情况。不会隐藏您的地址。</string>
+    <string name="bypass_hint">可以立即免费打开部分被屏蔽的网站。并非在每个网络都有效，也不会隐藏您：网站会看到您自己的地址。</string>
     <string name="bypass_on">不用服务器开启</string>
     <string name="bypass_test">不用服务器检查网站</string>
     <string name="bypass_test_hint">打开 YouTube、Discord 和 Instagram，看看哪些可用。</string>
@@ -50,7 +50,7 @@
     <string name="bypass_worked">已检查：该网站不用服务器即可打开。</string>
     <string name="cancel">取消</string>
     <string name="check">检查</string>
-    <string name="clipboard_empty">剪贴板是空的。请先复制密钥。</string>
+    <string name="clipboard_empty">剪贴板是空的。请先复制密钥或链接，再回到这里。</string>
     <string name="close">关闭</string>
     <string name="connect">连接</string>
     <string name="copied">已复制。</string>
@@ -83,7 +83,7 @@
     <string name="error_mirrors">无法从任何来源下载应用。请先连接或稍后重试。</string>
     <string name="error_newer">这是用更新的版本创建的。请更新应用。</string>
     <string name="error_no_network">没有网络，或者检查期间网络发生了变化。请重试。</string>
-    <string name="error_nothing_to_report">目前没有可说明的内容。请先检查密钥。</string>
+    <string name="error_nothing_to_report">目前没有可说明的内容。请先运行一次检查。</string>
     <string name="error_nothing_to_share">请选择要传递的内容：密钥或应用。</string>
     <string name="error_other_app">这是其他程序的文件。请索要普通密钥或链接。</string>
     <string name="error_password">密码不正确。请检查后重试。</string>
@@ -96,6 +96,7 @@
     <string name="error_vpn_on">VPN 处于开启状态，检查结果会不准确。请关闭后重试。</string>
     <string name="expert_hint">您自己的服务器池、USB 代理、QUIC</string>
     <string name="expert_title">高级用户</string>
+    <string name="field_empty">请先填写此栏。</string>
     <string name="give_app">此应用</string>
     <string name="give_app_hint">可通过蓝牙、快速分享或聊天应用发送安装文件。需要 Android 10 或更高版本、ARM64 处理器的手机。</string>
     <string name="give_app_share">发送应用</string>
@@ -149,8 +150,8 @@
     <string name="health_unclear">连接尚未确认</string>
     <string name="health_unclear_more">应用会自动再次检查。</string>
     <string name="home_connecting">正在连接…</string>
-    <string name="home_no_keys">请粘贴密钥、扫描二维码或打开文件。没有密钥也有办法。</string>
-    <string name="home_ready">可用密钥：%1$s</string>
+    <string name="home_no_keys">连接需要密钥，也就是 VPN 服务或朋友给您的链接、二维码或文件。没有密钥也有办法。</string>
+    <string name="home_ready">已保存的密钥：%1$s</string>
     <string name="home_stopped">连接已停止</string>
     <string name="interrupted">因为您离开了应用，操作已停止。请重新开始。</string>
     <string name="invite_hint">请身处网站可自由访问地区的亲友在电脑上安装 Proxy Workbench，打开“手机和其他人”并选择“帮助亲友：分享您的网络”。把对方发来的内容粘贴到这里。</string>
@@ -178,6 +179,7 @@
     <string name="keys_remove_ask">删除 %1$s 个密钥？此操作无法撤销。</string>
     <string name="keys_remove_dead">删除不可用的密钥（%1$s）</string>
     <string name="keys_show_more">显示更多</string>
+    <string name="keys_test">检查密钥</string>
     <string name="keys_title">我的密钥</string>
     <string name="keys_unreadable">无法读取已保存的密钥</string>
     <string name="keys_unreadable_more">请删除后重新添加。</string>
@@ -188,7 +190,8 @@
     <string name="minutes">%1$s 分钟</string>
     <string name="more">更多</string>
     <string name="ms">%1$s 毫秒</string>
-    <string name="next">下一个</string>
+    <string name="next">下一步</string>
+    <string name="next_code">下一个二维码</string>
     <string name="no_file_app">此手机没有可以打开文件的应用。</string>
     <string name="no_key">我没有密钥</string>
     <string name="note_apps_stale">应用选择已过时，隧道已暂停。请断开后重新选择。</string>
@@ -211,7 +214,7 @@
     <string name="note_not_started">VPN 没有启动。</string>
     <string name="note_off">VPN 已关闭。</string>
     <string name="note_only_apps">仅所选应用（%1$s）</string>
-    <string name="note_revoked">Android 收回了 VPN 权限。</string>
+    <string name="note_revoked">Android 关闭了此 VPN。可能是打开了其他 VPN。</string>
     <string name="note_server">服务器 %1$s</string>
     <string name="note_switch_cancelled">已取消切换。</string>
     <string name="note_unconfirmed">连接未确认。</string>
@@ -325,7 +328,7 @@
     <string name="pool_unlock">解锁</string>
     <string name="pool_unlocked">受保护的文件已解锁。</string>
     <string name="pool_unreadable">无法读取已保存的服务器池。请点按“删除服务器池”，然后重新打开文件。</string>
-    <string name="previous">上一个</string>
+    <string name="previous">上一个二维码</string>
     <string name="public_agree">我了解风险，不会输入密码</string>
     <string name="public_done">找到服务器：%1$s。请点击“连接”。</string>
     <string name="public_find">查找公共服务器</string>
@@ -404,6 +407,7 @@
     <string name="route_server">通过 %1$s</string>
     <string name="routes_all">全部</string>
     <string name="routes_all_hint">网站看到的是密钥的地址，而不是您的。如果没有密钥响应，网站将无法打开。</string>
+    <string name="routes_alone">不使用密钥时，这里的选择不起作用：所有网站都会看到您自己的地址。</string>
     <string name="routes_blocked">仅被屏蔽的网站</string>
     <string name="routes_blocked_hint">其他网站直接打开，速度更快，但会看到您自己的地址。</string>
     <string name="routes_sites">始终通过密钥</string>
@@ -429,6 +433,7 @@
     <string name="share">分享</string>
     <string name="size_kb">%1$s KB</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="stay">完成之前请不要离开应用。</string>
     <string name="subscription_ask">要从 %1$s 加载密钥吗？该服务器会看到您的 IP 地址。</string>
     <string name="subscription_done">订阅已更新。密钥：%1$s。</string>
     <string name="subscription_load">加载密钥</string>
@@ -497,9 +502,9 @@
     <string name="usb_usage">已发送 %1$s 字节\n已接收 %2$s 字节\n剩余 %3$s 字节 · %4$s 秒</string>
     <string name="usb_waiting">正在等待 Android 确认移动数据…</string>
     <string name="use_keys">使用我的密钥</string>
-    <string name="vpn_no_window">此手机没有显示 VPN 权限窗口。可能是设置禁止了 VPN。</string>
+    <string name="vpn_no_window">Android 没有显示权限窗口。可能是其他 VPN 被设为始终开启，或者手机禁止使用 VPN。请查看 Android 设置。</string>
     <string name="vpn_not_started">VPN 没有启动。请重试。如果仍不行，请重启手机。</string>
-    <string name="vpn_permission">Android 会请求 VPN 权限。请点按“确定”。</string>
+    <string name="vpn_permission">Android 会请求 VPN 权限。请点按“确定”。它对每个 VPN 都会显示同样的警告。</string>
     <string name="vpn_refused">没有获得 VPN 权限。请再次点按按钮，并在 Android 窗口中同意。</string>
     <string name="wait_time">网站要求等待：%1$s。</string>
     <string name="why_added">%1$s 现在通过密钥访问。请刷新网站页面。</string>
@@ -513,9 +518,9 @@
     <string name="why_ip_blocked">网络屏蔽了该网站的地址。可以通过境外服务器打开。</string>
     <string name="why_likely">很可能如此，但仅凭一部手机无法证明。</string>
     <string name="why_offline">没有网络。请检查 Wi-Fi、移动数据或余额，然后重试。</string>
-    <string name="why_ok">这个网站在这里可以打开。如果浏览器报错，请刷新页面或关闭扩展程序。</string>
+    <string name="why_ok">从这里可以打开该网站。如果浏览器显示错误，请刷新页面或换一个浏览器。</string>
     <string name="why_other">其他方法</string>
-    <string name="why_quic_blocked">网络屏蔽了视频和部分密钥使用的快速连接。请选择其他类型的密钥。</string>
+    <string name="why_quic_blocked">网站可以打开，但网络屏蔽了快速的 QUIC 连接。视频和通话可能启动较慢。</string>
     <string name="why_redirect">该网站会跳转到 %1$s，因此结果针对的是该地址。</string>
     <string name="why_site_rate_limited">网络没有问题：网站收到来自此地址的请求过多。请等待或更换 IP 地址。</string>
     <string name="why_site_refused">网络没有问题：是网站拒绝了您的地址。请更换 IP 地址。</string>

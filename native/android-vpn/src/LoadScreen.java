@@ -14,6 +14,8 @@ final class LoadScreen extends Screen {
         this.start = start;
     }
 
+    @Override String saved() { return null; }
+
     @Override String title() { return t("subscription_title"); }
 
     @Override void build() {
@@ -48,14 +50,19 @@ final class LoadScreen extends Screen {
         run(() -> OpenNodes.fetch(address, network), network::cancel, new Look.Answer<OpenNodes.Import>() {
             @Override public void done(OpenNodes.Import list) {
                 loading = false;
-                if (!known) app.replace(new ReviewScreen(list, address));
-                else if (app.save(app.state().subscribe(list, address))) app.home(t("subscription_done", list.nodes.size()), Ui.GOOD);
-                else redraw();
+                if (!known) {
+                    app.replace(new ReviewScreen(list, address));
+                    return;
+                }
+                redraw(); // first, because save() may have something to say on this page
+                if (app.save(app.state().subscribe(list, address))) app.home(t("subscription_done", list.nodes.size()), Ui.GOOD);
             }
             @Override public void failed(String code) {
                 loading = false;
                 redraw();
-                app.say(Problem.text(code.equals("failed") ? "subscription_unreachable" : code), Ui.BAD);
+                // Whatever came from there, it was an address and not a key that the person gave us.
+                app.say(Problem.name(code).equals("error_key") ? t("take_page")
+                    : Problem.text(code.equals("failed") ? "subscription_unreachable" : code), Ui.BAD);
             }
         });
         loading = true;

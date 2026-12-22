@@ -11,6 +11,8 @@ final class PasswordScreen extends Screen {
 
     PasswordScreen(PoolFile file) { this.file = file; }
 
+    @Override String saved() { return null; }
+
     @Override String title() { return t("password_title"); }
 
     @Override void build() {
@@ -29,10 +31,13 @@ final class PasswordScreen extends Screen {
     }
 
     private void open() {
-        if (working() || password.length() == 0) return;
+        if (working()) return;
+        if (password.length() == 0) {
+            Ui.missing(password);
+            return;
+        }
         char[] typed = take(password);
         password.setEnabled(false);
-        app.say(t("password_checking"), Ui.IDLE);
         run(() -> {
             // A printed password may come with other spaces, dashes or similar letters.
             for (char[] spelling : Handoff.spellings(typed)) {
@@ -50,6 +55,7 @@ final class PasswordScreen extends Screen {
                 app.say(Problem.text(code), Ui.BAD);
             }
         });
+        app.say(t("password_checking"), Ui.IDLE);
     }
 
     @Override void leave() {

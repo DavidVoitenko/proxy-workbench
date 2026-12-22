@@ -27,7 +27,13 @@ abstract class Screen {
     /** The state of the VPN may have changed. */
     void refresh() { }
 
-    /** The page is covered by another one, closed, or the person left the app. Ends work and forgets secrets. */
+    /**
+     * The name for MoreScreen.page(), or null for a page with somebody's keys or answers. A cheap phone often
+     * stops the app while the person looks for a file, and must come back to the same page.
+     */
+    String saved() { return getClass().getSimpleName(); }
+
+    /** The page is covered by another one, closed, or the person left the app. Ends work. */
     void leave() { forget(); }
 
     /** The page will not come back. Files and secrets are let go here. */
@@ -54,8 +60,20 @@ abstract class Screen {
     /** The answer to a request for the camera. */
     void allowed(boolean granted) { }
 
-    /** Draws the page again from its fields. */
-    final void redraw() { if (app != null && app.top() == this) app.show(this); }
+    /** Draws the page again from its fields. A message about an earlier step is gone, so say a new one after this. */
+    final void redraw() {
+        if (app == null || app.top() != this) return;
+        app.say("", Ui.IDLE);
+        app.show(this);
+    }
+
+    /** The same for a small change further down, which the person must still see. */
+    final void redrawHere() {
+        if (app == null || app.top() != this) return;
+        int place = app.place();
+        redraw();
+        app.place(place);
+    }
 
     final String t(String name, Object... values) { return Lang.t(name, values); }
 
@@ -72,6 +90,7 @@ abstract class Screen {
     /** Runs work in the background. The answer comes only while the person still waits for it on this page. */
     final <T> void run(Work<T> work, Runnable cancel, Look.Answer<T> then) {
         forget();
+        app.say("", Ui.IDLE);
         int mine = turn;
         stop = cancel == null ? () -> { } : cancel;
         app.keepAwake();

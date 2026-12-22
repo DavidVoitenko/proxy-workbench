@@ -14,6 +14,8 @@ final class KeyScreen extends Screen {
         return null;
     }
 
+    @Override String saved() { return null; }
+
     @Override String title() {
         OpenNodes.Node node = node();
         return node == null ? t("keys_title") : Lang.quoted(node.name);
@@ -33,13 +35,21 @@ final class KeyScreen extends Screen {
         else ui.button(page, t("key_use"), Ui.PRIMARY, () -> choose(OpenNodes.Mode.PICKED));
         ui.note(page, t("key_use_hint"));
         ui.button(page, t("key_give"), Ui.SECONDARY, () -> app.open(new GiveScreen(key)));
-        ui.button(page, t("delete"), Ui.DANGER_OUTLINED, () -> app.confirm(t("key_delete_ask", Lang.quoted(node.name)), t("delete"), () -> {
-            if (app.save(app.state().remove(key))) app.onBackPressed();
-        }));
+        ui.button(page, t("delete"), Ui.DANGER_OUTLINED, () -> {
+            OpenNodes now = app.state();
+            // Without its last key a running session would go on without a server, and sites would see the person's address.
+            if (TunnelService.openSession() && now.mode != OpenNodes.Mode.ALONE && now.nodes.size() == 1) {
+                app.say(t("disconnect_first"), Ui.WAIT);
+                return;
+            }
+            app.confirm(t("key_delete_ask", Lang.quoted(node.name)), t("delete"), () -> {
+                if (app.save(app.state().remove(key))) app.onBackPressed();
+            });
+        });
     }
 
     private void choose(OpenNodes.Mode mode) {
         if (!app.save(app.state().choose(mode, mode == OpenNodes.Mode.PICKED ? key : null))) return;
-        app.home(TunnelService.openSession() ? "" : t(mode == OpenNodes.Mode.PICKED ? "key_chosen" : "keys_automatic"), Ui.GOOD);
+        app.home(!app.idle() ? "" : t(mode == OpenNodes.Mode.PICKED ? "key_chosen" : "keys_automatic"), Ui.GOOD);
     }
 }

@@ -15,14 +15,20 @@ final class TestScreen extends Screen {
     static OpenNodes tested;            // the list that `keys` describes
     static OpenNodes.Report keys, sites;
 
-    private final boolean alone;
+    private final boolean alone, report;
     private CoreSession session;
     private boolean asked, running;
     private TextView words;
 
-    TestScreen(boolean alone) { this.alone = alone; }
+    /** `report`: the person is on the way to a report and goes back to it with the answers. */
+    TestScreen(boolean alone, boolean report) {
+        this.alone = alone;
+        this.report = report;
+    }
 
-    @Override String title() { return t(alone ? "bypass_test" : "keys_check"); }
+    @Override String saved() { return null; }
+
+    @Override String title() { return t(alone ? "bypass_test" : "keys_test"); }
 
     @Override void build() {
         if (!asked) {
@@ -67,10 +73,10 @@ final class TestScreen extends Screen {
         OpenNodes list = state;
         OpenNodes.Report[] latest = new OpenNodes.Report[1];
         CoreSession[] mine = new CoreSession[1];
-        mine[0] = session = new CoreSession(app, list, null, network, SystemClock.elapsedRealtime() + 5 * 60_000L, report -> {
+        mine[0] = session = new CoreSession(app, list, null, network, SystemClock.elapsedRealtime() + 5 * 60_000L, fresh -> {
             if (session != mine[0]) return;
-            latest[0] = report;
-            if (words != null && !alone) words.setText(t("testing_done", report.delays.size(), list.nodes.size(), report.alive()));
+            latest[0] = fresh;
+            if (words != null && !alone) Ui.put(words, t("testing_done", fresh.delays.size(), list.nodes.size(), fresh.alive()));
         }, null, result -> {
             if (session != mine[0]) return;
             session = null;
@@ -81,11 +87,12 @@ final class TestScreen extends Screen {
                 app.say(t("test_failed"), Ui.BAD);
             } else if (alone) {
                 sites = latest[0];
-                redraw();
+                if (report) app.onBackPressed();
+                else redraw();
             } else {
                 keys = latest[0];
                 tested = list;
-                app.replace(new KeysScreen());
+                app.onBackPressed(); // the page that asked shows the answers
                 app.say(t("testing_done", keys.delays.size(), list.nodes.size(), keys.alive()), keys.alive() > 0 ? Ui.GOOD : Ui.BAD);
             }
         });
@@ -110,5 +117,6 @@ final class TestScreen extends Screen {
             app.connect();
         });
         else if (!closed.isEmpty()) ui.button(page, t("add_key"), Ui.PRIMARY, () -> app.open(new AddScreen()));
+        else ui.button(page, t("why_title"), Ui.PRIMARY, () -> app.open(new WhyScreen())); // the trouble is with another site
     }
 }

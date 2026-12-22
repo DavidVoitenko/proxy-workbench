@@ -516,6 +516,9 @@ public final class OpenNodesTest {
         expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key, "IR")).contains("\"Prefer\":2"));
         expect(!body(both.request(false, Collections.emptyList(), "gone", "IR")).contains("Prefer"));
         expect(both.add(OpenNodes.parse("trojan://x@c.example:1#c")).strangers.isEmpty()); // now it is their own
+        // Whoever gets the key of a stranger from this phone is warned as well.
+        same(OpenNodes.parse(both.export(new java.util.HashSet<>(Arrays.asList(both.nodes.get(1).key, c)))).strangers, Collections.singleton(c));
+        expect(!both.export(Collections.singleton(both.nodes.get(0).key)).contains("public"));
         OpenNodes less = both.choose(OpenNodes.Mode.PICKED, c).remove(c);
         expect(less.nodes.size() == 2 && less.strangers.isEmpty() && less.mode == OpenNodes.Mode.AUTO);
         expect(less.remove(less.nodes.get(0).key).remove(less.nodes.get(1).key).nodes.isEmpty());

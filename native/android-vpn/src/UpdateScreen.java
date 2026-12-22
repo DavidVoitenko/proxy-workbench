@@ -41,10 +41,13 @@ final class UpdateScreen extends Screen {
             ui.message(page, t("update_found", found.version), Ui.GOOD);
             ui.button(page, t("update_download"), Ui.PRIMARY, this::download);
         }
-        EditText mirror = ui.field(page, t("update_mirror"), "https://…", 1);
-        mirror.setText(saved(app));
-        ui.button(page, t("update_check"), found != null && found.version != null ? Ui.SECONDARY : Ui.PRIMARY, () -> check(mirror.getText().toString().trim()));
+        EditText[] mirror = new EditText[1];
+        ui.button(page, t("update_check"), found != null && found.version != null ? Ui.SECONDARY : Ui.PRIMARY,
+            () -> check(mirror[0].getText().toString().trim()));
         ui.note(page, t("update_hint"));
+        ui.divider(page);
+        mirror[0] = ui.field(page, t("update_mirror"), "https://…", 1);
+        mirror[0].setText(saved(app));
     }
 
     private static String saved(MainActivity app) { return app.getSharedPreferences("screen", Context.MODE_PRIVATE).getString("mirror", ""); }
@@ -97,7 +100,7 @@ final class UpdateScreen extends Screen {
         MainActivity owner = app;
         Updates.Found offer = found;
         Look.Download network = new Look.Download(owner, app.state(), 15 * 60_000L,
-            bytes -> { if (words != null && busy != null) words.setText(t("update_loading", Lang.size(bytes))); });
+            bytes -> { if (words != null && busy != null) Ui.put(words, t("update_loading", Lang.size(bytes))); });
         run(() -> {
             ApkFiles inspector = new ApkFiles(owner);
             File target = ShareFiles.create(owner, Updates.fileName(offer.version));

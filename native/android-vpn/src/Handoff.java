@@ -33,7 +33,8 @@ final class Handoff implements java.io.Closeable {
     static final String SUFFIX = ".pwopen";
     private static final String FORMAT = "proxy-workbench/open/v1", MANIFEST = "manifest.json", SEAL = "seal.pwb",
         KEYS = "pool.pwb", FILES = "files/";
-    private static final long MAX_FILE = 256L << 20, MAX_BUNDLE = 512L << 20;
+    static final long MAX_BUNDLE = 512L << 20;
+    private static final long MAX_FILE = 256L << 20;
     private static final int MAX_FILES = 12, MAX_MANIFEST = 64 << 10, MAX_SEALED = (1 << 20) + 52;
     private static final String NAME = "[A-Za-z0-9_][A-Za-z0-9._+-]{0,118}[A-Za-z0-9_]",
         RESERVED = "(?i)(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\\..*)?", SHA256 = "[0-9a-f]{64}";
@@ -202,6 +203,13 @@ final class Handoff implements java.io.Closeable {
     }
 
     void copy(Item item, OutputStream target) throws IOException { copy(FILES + item.name, item.sha256, target); }
+
+    /** A bundle that comes as a stream. Its author must not fill the storage of the phone. */
+    static void receive(java.io.InputStream source, OutputStream target, long limit) throws IOException {
+        byte[] block = new byte[64 << 10];
+        long left = limit;
+        for (int size; (size = source.read(block)) >= 0; target.write(block, 0, size)) if ((left -= size) < 0) throw bad("bundle_too_large");
+    }
 
     boolean expired(long unixTime) { return expires > 0 && unixTime >= expires; }
 

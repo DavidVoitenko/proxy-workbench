@@ -233,10 +233,7 @@ func (p *pilot) check() bool {
 			p.report(real)
 			return true
 		}
-		if p.running { // the search takes some seconds, and until then nothing is connected
-			p.now = p.view(-1, p.rows)
-			p.send()
-		}
+		p.search() // until then nothing is connected
 	}
 	p.rows = survey(context.Background(), nodeTimeout, p.members, func(int) string { return testURL }, 0, func([]tested) {})
 	for _, at := range p.ranked() {
@@ -245,9 +242,17 @@ func (p *pilot) check() bool {
 			p.report(real)
 			return true
 		}
+		p.search()
 	}
 	p.chosen = -1
 	return false
+}
+
+// search tells the parent that no node is in use while the next step takes some seconds. The parent
+// ends a start that is silent for half a minute, and a network that answers nothing needs that long.
+func (p *pilot) search() {
+	p.now = p.view(-1, p.rows)
+	p.send()
 }
 
 func (p *pilot) report(real int) {
@@ -281,7 +286,8 @@ func (p *pilot) sample() {
 	p.report(max(1, p.now.Real))
 }
 
-// stalled notices bytes that leave through a node while nothing comes back. It opens no connection.
+// stalled notices bytes that leave through a node while nothing comes back, and connections that
+// fail one after another. It opens no connection.
 func (p *pilot) stalled() bool {
 	seen, up, down := map[string][2]int64{}, int64(0), int64(0)
 	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
@@ -300,7 +306,8 @@ func (p *pilot) stalled() bool {
 	} else if up > 0 {
 		p.quiet++
 	}
-	return p.quiet >= 2
+	// Some nodes report an unreachable site in the same way, so a new look at them has to wait.
+	return p.quiet >= 2 || p.group.failed.Load() >= 2 && time.Since(p.checked) > 3*glance
 }
 
 // tour opens the test sites through the running core, with the divided first bytes.
@@ -429,7 +436,7 @@ func (p *pilot) fly(names *ordered) {
 
 func (p *pilot) lost(names *ordered) {
 	p.chosen = -1
-	p.now = p.view(-1, p.rows)
+	p.search()
 	p.now.Why = p.request.why(names, "keys")
 }
 

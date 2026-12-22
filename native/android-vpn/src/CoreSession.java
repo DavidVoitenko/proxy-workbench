@@ -34,7 +34,7 @@ final class CoreSession implements Runnable {
     private final boolean cellularOnly;
     private final Runnable ready;
     private final Consumer<Pool.Check> finished;
-    private final long checkDeadline;
+    private final long checkDeadline, silenceMs;
     private final Context context;
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
@@ -64,6 +64,8 @@ final class CoreSession implements Runnable {
                         FileDescriptor descriptor, Network network, boolean cellularOnly, Runnable ready,
                         Consumer<Pool.Check> finished, long deadline) {
         checkDeadline = deadline;
+        // The core reports every step of a start. In a silent network one test site takes every form in turn.
+        silenceMs = open != null && descriptor == null ? 45_000 : 30_000;
         this.context = context.getApplicationContext();
         core = new CoreProcess(context);
         networks = context.getSystemService(ConnectivityManager.class);
@@ -150,7 +152,7 @@ final class CoreSession implements Runnable {
                 channel.setFileDescriptorsForSend(null);
             }
             output.write(request());
-            long deadline = Math.min(checkDeadline, SystemClock.elapsedRealtime() + 30000);
+            long deadline = Math.min(checkDeadline, SystemClock.elapsedRealtime() + silenceMs);
             byte[] signal = new byte[1];
             while (!cancelled) {
                 long remaining = deadline - SystemClock.elapsedRealtime();
@@ -167,7 +169,7 @@ final class CoreSession implements Runnable {
                     OpenNodes.Report report = report(channel);
                     main.post(() -> { if (!cancelled) reported.accept(report); });
                     // A long list keeps reporting while it is tested.
-                    deadline = Math.max(deadline, Math.min(checkDeadline, SystemClock.elapsedRealtime() + 30000));
+                    deadline = Math.max(deadline, Math.min(checkDeadline, SystemClock.elapsedRealtime() + silenceMs));
                     continue;
                 }
                 if (tag == '!') {

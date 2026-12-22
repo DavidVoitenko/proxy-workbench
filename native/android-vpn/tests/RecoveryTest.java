@@ -584,7 +584,7 @@ public final class RecoveryTest extends Recovery<String> {
         RecoveryTest vpn = new RecoveryTest(0, false);
         vpn.hurried = true;
         vpn.renew(); // before any network has come
-        expect(vpn.worker == null && vpn.timer == null && vpn.phase() == Phase.WAITING);
+        expect(vpn.worker == null && vpn.timer == null && vpn.phase() == Phase.WAITING && vpn.lastStatus.contains("note_wait_network"));
         vpn.connect("wifi");
         Pool.Selection old = vpn.worker;
         vpn.checked(old);

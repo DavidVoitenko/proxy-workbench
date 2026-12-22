@@ -42,7 +42,7 @@
     <string name="apps_title">Приложения без VPN</string>
     <string name="back">Назад</string>
     <string name="bypass_check">Сначала проверить</string>
-    <string name="bypass_hint">Помогает, когда сеть узнаёт сайт по имени. Ваш адрес не скрывает.</string>
+    <string name="bypass_hint">Может сразу и бесплатно открыть часть заблокированных сайтов. Помогает не в каждой сети и не скрывает вас: сайты видят ваш адрес.</string>
     <string name="bypass_on">Включить без сервера</string>
     <string name="bypass_test">Проверить сайты без сервера</string>
     <string name="bypass_test_hint">Откроет YouTube, Discord и Instagram и покажет, что работает.</string>
@@ -50,7 +50,7 @@
     <string name="bypass_worked">Проверено: без сервера этот сайт открылся.</string>
     <string name="cancel">Отмена</string>
     <string name="check">Проверить</string>
-    <string name="clipboard_empty">Буфер обмена пуст. Сначала скопируйте ключ.</string>
+    <string name="clipboard_empty">Буфер обмена пуст. Сначала скопируйте ключ или ссылку, потом вернитесь сюда.</string>
     <string name="close">Закрыть</string>
     <string name="connect">Подключить</string>
     <string name="copied">Скопировано.</string>
@@ -83,7 +83,7 @@
     <string name="error_mirrors">Приложение не удалось скачать ниоткуда. Сначала подключитесь или повторите позже.</string>
     <string name="error_newer">Это сделано в более новой версии. Обновите приложение.</string>
     <string name="error_no_network">Сети нет, или она сменилась во время проверки. Повторите.</string>
-    <string name="error_nothing_to_report">Рассказывать пока не о чем. Сначала проверьте ключи.</string>
+    <string name="error_nothing_to_report">Рассказывать пока не о чем. Сначала запустите проверку.</string>
     <string name="error_nothing_to_share">Выберите, что передать: ключи или приложение.</string>
     <string name="error_other_app">Это файл другой программы. Попросите обычный ключ или ссылку.</string>
     <string name="error_password">Пароль не подходит. Проверьте его и повторите.</string>
@@ -96,6 +96,7 @@
     <string name="error_vpn_on">Включён VPN, проверка была бы неверной. Выключите его и повторите.</string>
     <string name="expert_hint">Пул своих серверов, прокси по USB, QUIC</string>
     <string name="expert_title">Для опытных</string>
+    <string name="field_empty">Сначала заполните это поле.</string>
     <string name="give_app">Это приложение</string>
     <string name="give_app_hint">Отправьте установочный файл через Bluetooth, Quick Share или мессенджер. Нужен телефон с Android 10 или новее и процессором ARM64.</string>
     <string name="give_app_share">Отправить приложение</string>
@@ -149,8 +150,8 @@
     <string name="health_unclear">Соединение не подтверждено</string>
     <string name="health_unclear_more">Приложение повторит проверку само.</string>
     <string name="home_connecting">Подключаемся…</string>
-    <string name="home_no_keys">Вставьте ключ, отсканируйте код или откройте файл. Без ключа тоже есть способы.</string>
-    <string name="home_ready">Ключей готово: %1$s</string>
+    <string name="home_no_keys">Чтобы подключиться, нужен ключ: ссылка, код или файл от VPN-сервиса или знакомого. Без ключа тоже есть способы.</string>
+    <string name="home_ready">Сохранено ключей: %1$s</string>
     <string name="home_stopped">Подключение остановлено</string>
     <string name="interrupted">Работа остановилась, потому что вы вышли из приложения. Запустите её снова.</string>
     <string name="invite_hint">Попросите близкого, у которого сайты открываются свободно, установить Proxy Workbench на компьютер, открыть «Телефон и другие люди» и выбрать «Помочь близкому: поделиться своим интернетом». Вставьте сюда то, что он пришлёт.</string>
@@ -178,6 +179,7 @@
     <string name="keys_remove_ask">Удалить ключи: %1$s? Отменить это нельзя.</string>
     <string name="keys_remove_dead">Удалить нерабочие (%1$s)</string>
     <string name="keys_show_more">Показать ещё</string>
+    <string name="keys_test">Проверить ключи</string>
     <string name="keys_title">Мои ключи</string>
     <string name="keys_unreadable">Сохранённые ключи не читаются</string>
     <string name="keys_unreadable_more">Удалите их и добавьте заново.</string>
@@ -189,6 +191,7 @@
     <string name="more">Ещё</string>
     <string name="ms">%1$s мс</string>
     <string name="next">Дальше</string>
+    <string name="next_code">Следующий код</string>
     <string name="no_file_app">На телефоне нет приложения, которое открывает файлы.</string>
     <string name="no_key">У меня нет ключа</string>
     <string name="note_apps_stale">Выбор приложений устарел. Туннель приостановлен. Отключите VPN и повторите выбор.</string>
@@ -211,7 +214,7 @@
     <string name="note_not_started">VPN не запущен.</string>
     <string name="note_off">VPN выключен.</string>
     <string name="note_only_apps">Только выбранные приложения (%1$s)</string>
-    <string name="note_revoked">Android отозвал разрешение VPN.</string>
+    <string name="note_revoked">Android выключил этот VPN. Возможно, включился другой VPN.</string>
     <string name="note_server">Сервер %1$s</string>
     <string name="note_switch_cancelled">Переход отменён.</string>
     <string name="note_unconfirmed">Соединение не подтверждено.</string>
@@ -325,7 +328,7 @@
     <string name="pool_unlock">Расшифровать</string>
     <string name="pool_unlocked">Защищённый файл расшифрован.</string>
     <string name="pool_unreadable">Сохранённый пул не читается. Нажмите «Удалить пул», затем откройте файл заново.</string>
-    <string name="previous">Назад</string>
+    <string name="previous">Предыдущий код</string>
     <string name="public_agree">Я понимаю риск и не буду вводить пароли</string>
     <string name="public_done">Найдено серверов: %1$s. Нажмите «Подключить».</string>
     <string name="public_find">Найти публичные серверы</string>
@@ -404,6 +407,7 @@
     <string name="route_server">Через %1$s</string>
     <string name="routes_all">Все</string>
     <string name="routes_all_hint">Сайты видят адрес ключа вместо вашего. Если ни один ключ не отвечает, сайты не открываются.</string>
+    <string name="routes_alone">Пока ключ не используется, этот выбор ничего не меняет: все сайты видят ваш адрес.</string>
     <string name="routes_blocked">Только заблокированные</string>
     <string name="routes_blocked_hint">Остальное открывается напрямую, быстрее, и видит ваш адрес.</string>
     <string name="routes_sites">Всегда через ключ</string>
@@ -429,6 +433,7 @@
     <string name="share">Поделиться</string>
     <string name="size_kb">%1$s КБ</string>
     <string name="size_mb">%1$s МБ</string>
+    <string name="stay">Не выходите из приложения, пока это не закончится.</string>
     <string name="subscription_ask">Загрузить ключи с %1$s? Этот сервер увидит ваш IP-адрес.</string>
     <string name="subscription_done">Подписка обновлена. Ключей: %1$s.</string>
     <string name="subscription_load">Загрузить ключи</string>
@@ -497,9 +502,9 @@
     <string name="usb_usage">Отправлено %1$s байт\nПолучено %2$s байт\nОсталось %3$s байт · %4$s с</string>
     <string name="usb_waiting">Ожидание подтверждения мобильной сети…</string>
     <string name="use_keys">Использовать мои ключи</string>
-    <string name="vpn_no_window">Телефон не показывает окно разрешения VPN. Возможно, VPN запрещён в его настройках.</string>
+    <string name="vpn_no_window">Android не показал окно с разрешением. Возможно, другой VPN включён как постоянный или VPN на телефоне запрещён. Загляните в настройки Android.</string>
     <string name="vpn_not_started">VPN не запустился. Повторите. Если не поможет, перезагрузите телефон.</string>
-    <string name="vpn_permission">Android спросит разрешение на VPN. Нажмите «ОК».</string>
+    <string name="vpn_permission">Android попросит разрешить VPN. Нажмите «ОК». Такое предупреждение он показывает для любого VPN.</string>
     <string name="vpn_refused">Android не получил разрешения на VPN. Нажмите кнопку ещё раз и согласитесь в окне Android.</string>
     <string name="wait_time">Сайт попросил подождать: %1$s.</string>
     <string name="why_added">%1$s теперь идёт через ключ. Обновите страницу сайта.</string>
@@ -513,9 +518,9 @@
     <string name="why_ip_blocked">Сеть блокирует адрес этого сайта. Его можно открыть через сервер за границей.</string>
     <string name="why_likely">Скорее всего, это так, но с одного телефона этого не доказать.</string>
     <string name="why_offline">Интернета нет. Проверьте Wi-Fi, мобильную связь или баланс и повторите.</string>
-    <string name="why_ok">Отсюда сайт открывается. Если браузер показывает ошибку, обновите страницу или отключите расширения.</string>
+    <string name="why_ok">Отсюда сайт открывается. Если браузер показывает ошибку, обновите страницу или попробуйте другой браузер.</string>
     <string name="why_other">Другие способы</string>
-    <string name="why_quic_blocked">Сеть блокирует быстрое соединение, которым пользуются видео и некоторые ключи. Выберите ключ другого вида.</string>
+    <string name="why_quic_blocked">Сайт открывается, но сеть блокирует быстрое соединение QUIC. Видео и звонки могут начинаться дольше.</string>
     <string name="why_redirect">Сайт ведёт на %1$s, поэтому результат относится к этому адресу.</string>
     <string name="why_site_rate_limited">Сеть ни при чём: сайт получил слишком много запросов с этого адреса. Подождите или смените IP-адрес.</string>
     <string name="why_site_refused">Сеть ни при чём: сам сайт не принимает ваш адрес. Смените IP-адрес.</string>

@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
@@ -322,6 +323,13 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 			policy[zone] = local
 		}
 	}
+	secure := []string{"443", "8443"}
+	sniffers := map[string]any{"TLS": map[string]any{"ports": secure}, "HTTP": map[string]any{"ports": []string{"80", "8080"}}}
+	if !r.BlockQUIC {
+		// A browser with its own encrypted DNS sends QUIC to an address. Without the name in it a
+		// blocked site would miss its rule and see the person's own address.
+		sniffers["QUIC"] = map[string]any{"ports": secure}
+	}
 	nameservers := make([]string, len(secureDNS))
 	for i, server := range secureDNS {
 		nameservers[i] = server + through
@@ -337,9 +345,7 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 			"default-nameserver": secureDNS, "nameserver": nameservers,
 			"proxy-server-nameserver": secureDNS, "direct-nameserver": secureDNS},
 		// An app with its own DNS, or one that cached a placeholder before a restart.
-		"sniffer": map[string]any{"enable": true, "parse-pure-ip": true, "override-destination": false,
-			"sniff": map[string]any{"TLS": map[string]any{"ports": []string{"443", "8443"}},
-				"HTTP": map[string]any{"ports": []string{"80", "8080"}}}},
+		"sniffer": map[string]any{"enable": true, "parse-pure-ip": true, "override-destination": false, "sniff": sniffers},
 		"proxies": proxies, "proxy-groups": groups, "rules": r.rules(),
 	}
 	if fd != checkOnly {
@@ -357,7 +363,7 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 	}
 	direct := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: serverless}
 	if group := cfg.Proxies[autoGroup]; group != nil {
-		via := relay{group.Adapter()}
+		via := relay{group.Adapter(), new(atomic.Int32)}
 		cfg.Proxies[autoGroup] = adapter.NewProxy(via)
 		direct.node, direct.steps = via, detect
 	}
@@ -389,15 +395,25 @@ func named(m *C.Metadata) (*C.Metadata, error) {
 	return &fixed, nil
 }
 
-// relay is the automatic group.
-type relay struct{ C.ProxyAdapter }
+// relay is the automatic group. It counts the connections that failed since one succeeded: a server
+// that refuses leaves no bytes, so nothing else tells about it while no other node can take over.
+type relay struct {
+	C.ProxyAdapter
+	failed *atomic.Int32
+}
 
 func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	target, err := named(m)
 	if err != nil {
 		return nil, err
 	}
-	return r.ProxyAdapter.DialContext(ctx, target)
+	conn, err := r.ProxyAdapter.DialContext(ctx, target)
+	if err == nil {
+		r.failed.Store(0)
+	} else if !errors.Is(err, context.Canceled) { // an app that gave up says nothing about the node
+		r.failed.Add(1)
+	}
+	return conn, err
 }
 
 func (r relay) current() int {

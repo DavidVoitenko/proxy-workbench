@@ -2,17 +2,19 @@
 
 Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
 The app is for **arm64-v8a devices running Android 10 (API 29) or later** and
-speaks Russian and English. It needs no desktop process, account or local
-proxy port, and it has three independent parts:
+speaks the 12 languages of the desktop app. It needs no desktop process, account
+or local proxy port. What a person does with it is described in
+[Workbench VPN for Android](../../docs/personal-vpn-android.md). It has three
+independent parts:
 
-* [**Open internet**](#open-internet-mode) opens blocked sites. It works
+* [**Open internet**](#open-internet-mode) is the main page. It opens blocked sites and works
   without a server, with your own nodes (VLESS with Reality, VMess, Trojan,
   Shadowsocks, Hysteria2, TUIC, WireGuard and AmneziaWG, AnyTLS) or with an
   https subscription.
 * **A private pool** of one to eight Trojan/TLS servers with a strict DNS
   check. Everything below that mentions a pool, a server number or a DNS
-  resolver describes this part.
-* [**USB mode**](#mobile-proxy-over-usb) serves one approved HTTPS destination.
+  resolver describes this part. It is behind **More → For advanced users**.
+* [**USB mode**](#mobile-proxy-over-usb), on the same page, serves one approved HTTPS destination.
 
 The source supports an unsigned local APK (`./build.sh`), a disposable
 test APK (`./build.sh --test-only`), and signed release packaging for
@@ -23,8 +25,9 @@ only a real tag push by the repository owner; see
 
 ## Open internet mode
 
-Install the app, open **Открытый интернет** (**Open internet**) and tap
-**Включить** (**Turn on**). Android asks for the VPN permission once.
+Install the app, tap **Add a key** or **I have no key**, then **Connect**. Android
+asks for the VPN permission once. The screen says "key" for what this text calls a
+node.
 
 **Without a server.** The phone divides the first TLS record inside the name
 of the site and sends the halves in separate TCP segments. If the network
@@ -35,7 +38,7 @@ unchanged bytes for old servers. The working form is remembered for an hour
 in memory. Names are resolved over HTTPS by 1.1.1.1, 8.8.8.8 and 9.9.9.9. The
 network's own DNS is asked only when none of them answers. Sites see your real
 IP address, and a block by IP address needs a node.
-**Проверить обход** (**Test the bypass**) opens YouTube, Discord and Instagram
+**Check sites without a server** opens YouTube, Discord and Instagram
 without starting the VPN, first with ordinary bytes and then with the divided
 ones. The result says whether a site opens anyway, only with the bypass, or not
 at all. In a network that answers nothing this takes up to 30 seconds, because
@@ -48,14 +51,17 @@ the network opens only approved sites. Traffic leaves exactly as it did before,
 so a mobile network that opens only listed sites, or a hotel page that asks you
 to sign in, stays reachable.
 
-**With nodes.** Tap **Добавить ссылки или подписку** and paste any of these:
+**With nodes.** **Add a key** takes the clipboard, a QR code from the camera or from a
+picture, a file, typed text, and links or files that another app opens or shares.
+A message with other words around a link is fine. Any of these is accepted:
 
 * links `vless://`, `vmess://`, `trojan://`, `ss://`, `hysteria2://` (`hy2://`),
   `tuic://`, `anytls://`, `wireguard://`, one per line, or their base64 list
 * one `https://` subscription address that returns such a list
 * the text of a WireGuard or AmneziaWG `.conf`. Each peer with an address becomes
   a node, and the DNS servers of the file are asked inside the tunnel
-* a [pool version 2](#pool-version-2), or open `pool.pwb` with **Из файла**
+* a [pool version 2](#pool-version-2), a protected `pool.pwb`, a `.pwopen` bundle
+  of the desktop, or a series of QR codes that starts with `PWQ1/`
 
 Links are read as on the desktop, including the names used by Xray,
 Shadowrocket and Mihomo, so the same node imported on both devices is one node.
@@ -64,7 +70,7 @@ downloads from. Clash and sing-box files are refused, ask the
 provider for the link format. The app keeps up to 512 nodes. Refreshing a
 subscription replaces its nodes and keeps those added by hand.
 
-* **Автоматически** tests the nodes in parallel when connecting and keeps the six
+* The automatic choice tests the nodes in parallel when connecting and keeps the six
   fastest. The node that worked last stays in use, so sites do not see a new
   address after every change of the network. The app moves to another node when
   the current one refuses connections, when bytes leave and nothing comes back
@@ -73,25 +79,25 @@ subscription replaces its nodes and keeps those added by hand.
   once. If all six fail, the app tests the whole list.
 * Nodes from public lists are a reserve. They are tested only when no node of your
   own answers, and the status warns you not to enter passwords through them.
-* **Узел** uses exactly the node you choose. **Проверить узлы** measures all of
+* **Use only this key** keeps exactly the node you choose. **Check all** measures all of
   them without starting the VPN.
 * By default only blocked sites use the nodes. A built-in list covers the
   services that are blocked most often and Telegram's networks. Other sites go
   out directly. When a direct connection is reset or silent before the first
   reply, the app repeats it through a node and remembers the site for an hour.
-  **Весь трафик через узлы** sends everything through the nodes and never
+  **Everything** in **Which sites go through the connection** sends everything through the nodes and never
   falls back to a direct connection.
 * If the encrypted DNS servers do not answer directly, sites are resolved
   through a node. The network's own DNS then sees only the names of the node
   servers and of home devices such as `router.lan`.
-* **Сайты и приложения** adds sites for the nodes and keeps up to eight apps
+* The same page adds sites for the nodes and keeps up to eight apps
   outside the VPN, for example a bank that refuses to work with one.
 * QUIC (UDP 443) is closed by default. Browsers then use TCP, where the app can
   hide the name and notice a block.
 
 Local addresses always stay outside the tunnel. While the app looks for a
 working node or waits for a network, covered traffic is blocked. What happens
-when no node answers depends on the rules. With **Весь трафик через узлы** all
+when no node answers depends on the rules. With **Everything** all
 traffic stays blocked until a node answers or you turn the mode off. Without it
 ordinary sites keep opening directly, as they do in this mode anyway, and the
 sites that need a node stay closed. They never fall back to a direct connection.
@@ -100,7 +106,7 @@ Turning the mode off restores ordinary networking.
 
 ### What "connected" means
 
-The status **Подключено** (**Connected**) needs a page that came back through the
+The status **Connected** needs a page that came back through the
 running VPN: its rules, its names and the node in use. A started service, an open
 tunnel or a node that passed a test is shown as a check in progress. After that
 the core sends 40 KiB over one connection. If the network stops it halfway, which
@@ -109,15 +115,15 @@ long downloads are cut.
 
 | Status | Meaning |
 | --- | --- |
-| Подключено, Connected | A page came through the named key |
-| Обход включён, Bypass is on | The named blocked sites opened without a server |
-| Обход здесь не помогает, The bypass does not help here | The internet works, no blocked site opened |
-| Ищем рабочий ключ, Looking for a working key | The previous key is lost, another one is being chosen |
-| Нет сети, No network | The phone has no Wi-Fi and no mobile data |
-| Интернет не отвечает, The internet does not answer | There is a network, nothing answers in it |
-| Открываются только разрешённые сайты, Only approved sites open | Sites of the operator's list open, foreign ones are silent |
-| Ни один ключ не отвечает, No key answers | The internet works, the keys do not |
-| Соединение не подтверждено, The connection is not confirmed | Some addresses answered and that proves nothing |
+| Connected | A page came through the named key |
+| On, without a server | The named blocked sites opened without a server |
+| It did not work without a server | The internet works, no blocked site opened |
+| Connection lost. Reconnecting… | The previous key is lost, another one is being chosen |
+| No network | The phone has no Wi-Fi and no mobile data |
+| The internet does not answer | There is a network, nothing answers in it |
+| Only a few sites open here | Sites of the operator's list open, foreign ones are silent |
+| No key answers | The internet works, the keys do not |
+| The connection is not confirmed | Some addresses answered and that proves nothing |
 
 To find the reason the app greets `ya.ru`, `vk.com`, `max.ru`, `example.com`,
 `github.com`, `www.wikipedia.org`, `1.1.1.1` and `8.8.8.8` directly. It does so only
@@ -128,10 +134,10 @@ Opening the app checks at once.
 Limits of this mode:
 
 * The owner of a node sees which sites you visit. Use nodes you trust. A node
-  marked **Без проверки сертификата** can be impersonated on the way.
+  that does not prove its identity is marked in the review. It can be impersonated on the way.
 * While you browse, a site that answers with a page saying "blocked", or that slows
-  down after the connection opens, looks like a working site. Add it to **Сайты и
-  приложения**.
+  down after the connection opens, looks like a working site. Add it to **Always
+  through the key**.
 * The pinned core loses an AmneziaWG data packet that is exactly as long as a
   handshake packet. This is possible when 148+S1, 92+S2 or 64+S3 equals 32+S4 plus
   a multiple of 16 and that S differs from S4. Such a tunnel connects, then some
@@ -143,7 +149,7 @@ Limits of this mode:
   help. There you need a node that such a network lets through.
 
 The nodes, the subscription address and the choices are encrypted with their
-own Android Keystore key in the app's no-backup directory. **Удалить узлы**
+own Android Keystore key in the app's no-backup directory. **Delete all keys**
 removes the file and the key.
 
 ### Pool version 2
@@ -233,9 +239,41 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `PublicLists`, `LocalPage` and `Incoming`, which tells what
-a scanned or pasted text is. Android parts: `Look` asks the questions, `ApkFiles`
-reads signatures, `ShareFiles` hands files to other apps.
+`FieldReport`, `Updates`, `PublicLists`, `LocalPage`, `Incoming`, which tells what
+a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
+Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
+hands files to other apps, `CodeCamera` gives the frames of the camera.
+
+`MainActivity` is the only window. It keeps a stack of pages, each a subclass of
+`Screen` named after what it shows, and `Ui` draws their controls. `Offer` decides which
+buttons the main page shows under a state and which steps follow a site check. It needs no
+Android, and `OfferTest` goes through every state: none is a dead end, and no advice turns
+off a key that works. Everything that
+comes from outside, a link, a shared text or a file, goes through `take` and
+`openFile` and ends on a page that asks the person. A page that holds
+somebody's keys is not restored after the process was stopped. `TunnelService.update`
+gives new keys or rules to a running session behind the same interface.
+
+The app has no third-party library besides the core. Android itself cannot read QR
+codes without Google services, and a decoder library would be one more dependency to
+trust and to update in an app that holds keys, so `QrReader` does it in 330 lines.
+`CodeCamera` uses the
+older camera interface: it gives grey frames in one array and works on
+every phone.
+
+### Texts and languages
+
+Every text of the screen is in `res/values*/strings.xml`: English and the 11 other
+languages of the desktop, with the same names everywhere. The code asks for a text
+by its name, `Lang.t("add_key")`, so the classes that run on the JVM use the same
+files. Values are numbered, `%1$s`. `TextsTest` fails when a name has no text, a
+text is not used, a language lacks one or changes its values, Russian words are
+left in another language, or a button is too long for a screen of 320 dp.
+`tests/test_android_screens.py` in the repository root compares the main labels
+with the Open internet tab of the desktop and the list of permissions with the
+reviewed one. A phone with a language that is not among the 12 gets English, or
+Russian where that is understood more often. `resources.arsc` holds all of it, so
+the APK has no other new file.
 
 ## Private pool quick start
 
@@ -257,19 +295,19 @@ reads signatures, `ShareFiles` hands files to other apps.
 4. **Transfer privately.** Copy only `pool.pwb` to the phone over a private
    local channel and keep the transfer passphrase separate. After import,
    Desktop is not needed.
-5. **Import and check on the phone.** Tap **Открыть файл** (or
-   **Заменить пул**), enter the passphrase and tap **Расшифровать** (cancel
-   if **Открытый TXT** appears unexpectedly). Review the servers, enter the
-   approved DNS resolver IPv4 and tap **Подтверждаю**. Delete transfer
-   copies. Optionally run **Проверить пул без VPN** → **Проверить все**.
-6. **Connect.** Set optional session flags (**Если проверка DNS не пройдёт…**,
-   **Только на мобильной сети…**, or **Только выбранные приложения на этот
-   сеанс**), tap **Подключить** and approve Android's VPN prompt. Wait for
+5. **Import and check on the phone.** Open **More → For advanced users → Your own
+   server pool**. Tap **Open a file** (or
+   **Replace the pool**), enter the passphrase and tap **Unlock** (cancel
+   if **The open TXT…** appears unexpectedly). Review the servers, enter the
+   approved DNS resolver IPv4 and tap **Confirm**. Delete transfer
+   copies. Optionally run **Check the pool without VPN** → **Check all**.
+6. **Connect.** Set optional session flags (**If the DNS check fails…**,
+   **Mobile data only…**, or **Only selected apps in this session**), tap **Connect** and approve Android's VPN prompt. Wait for
    the TCP DNS check to pass. Switch servers later with
-   **Переключить сервер** → **Перейти на №…**.
-7. **Disconnect and remove data.** Tap **Отключить** in the app or
+   **Switch server** → **Switch to No. …**.
+7. **Disconnect and remove data.** Tap **Disconnect** in the app or
    notification. To erase the saved pool and its Android Keystore key,
-   disconnect first and tap **Удалить пул**.
+   disconnect first and tap **Delete the pool**.
 
 **Limitations of the private pool:**
 
@@ -454,8 +492,9 @@ existing installs of `org.proxyworkbench.vpn.test` or
 `org.proxyworkbench.vpn.acceptance`. It installs both with `-t` and runs
 the following checks inside the test app's process.
 
-1. Supply a temporary pending Downloads document with two dummy entries
-   and a random password as the result of **Открыть файл**. Confirm the
+1. Check the first page of a new installation, then open **More → For advanced
+   users → Your own server pool**. Supply a temporary pending Downloads document
+   with two dummy entries and a random password as the result of **Open a file**. Confirm the
    review dialog and check both server rows. The system picker UI is skipped.
 2. Verify the non-exportable Android Keystore AES key, decrypt the no-backup
    file with GCM, compare the contents and recreate the activity.
@@ -474,7 +513,7 @@ the following checks inside the test app's process.
    the click. If any of these cannot be verified, stop the test. Require
    consent to remain pending and the VPN service to be stopped. Never grant
    consent during this test.
-8. Confirm **Удалить пул** and verify that both the file and key are gone.
+8. Confirm **Delete the pool** and verify that both the file and key are gone.
 
 The runner deletes its documents and the host uninstalls only packages it
 successfully installed. After a disconnect or interruption, check for these
@@ -505,30 +544,30 @@ No labels, percent escapes, other settings or arbitrary profiles.
 
 After importing (see [Quick start](#private-pool-quick-start)):
 
-* While disconnected, select a row and use **Сделать первым** or
-  **Исключить сервер** to [edit the encrypted list](../../docs/personal-vpn-android.md#edit-the-saved-pool).
-  Confirm the new order with **Сохранить**. Saving clears session choices
+* While disconnected, select a row and use **Move to the top** or
+  **Remove the server** to [edit the encrypted list](../../docs/personal-vpn-android.md#edit-the-saved-pool).
+  Confirm the new order with **Save**. Saving clears session choices
   and selects the first row without starting any traffic.
-* Use [**Проверить пул без VPN**](../../docs/personal-vpn-android.md#check-the-pool-before-connecting)
+* Use [**Check the pool without VPN**](../../docs/personal-vpn-android.md#check-the-pool-before-connecting)
   to test saved servers without starting the VPN. Set the mobile-only
-  option first if required. **Проверить все** runs one foreground DNS
+  option first if required. **Check all** runs one foreground DNS
   pass, with at most two checks in parallel. Compare elapsed times, tap a
-  passing row and confirm with **Выбрать №…**. Closing the report keeps
+  passing row and confirm with **Select No. …**. Closing the report keeps
   the previous selection.
-* Before connecting, check **Если проверка DNS не пройдёт…** to allow
+* Before connecting, check **If the DNS check fails…** to allow
   backup servers (all listed servers are eligible, starting with the
   selected entry; disconnect first to change this permission). Select
-  **Только на мобильной сети…** for a [pause on all Wi-Fi](#mobile-only-session),
+  **Mobile data only…** for a [pause on all Wi-Fi](#mobile-only-session),
   and optionally [choose specific apps](../../docs/personal-vpn-android.md#choose-apps-for-one-session).
   Allow notifications to see status and the stop action. The service routes
   covered IPv4 and IPv6 traffic via the selected server and excludes its
   own UID so the core can reach it. Devices or policies may have
   additional system exemptions. Use only a server you trust with this traffic.
 * To [switch without disconnecting](../../docs/personal-vpn-android.md#switch-servers-without-disconnecting)
-  choose another row, tap **Переключить сервер** and confirm **Перейти на №…**.
-  To retry the same row tap **Переподключить и проверить** and **Повторить №…**.
+  choose another row, tap **Switch server** and confirm **Switch to No. …**.
+  To retry the same row tap **Reconnect and check** and **Retry No. …**.
   Both actions require an eligible network and make a single attempt.
-  **Заменить пул** and **Удалить пул** work while disconnected.
+  **Replace the pool** and **Delete the pool** work while disconnected.
 
 The optional check uses the same core and TCP DNS exchange. Its one-use
 local socket carries a check-only marker without a TUN descriptor. The
@@ -559,7 +598,7 @@ review must still match the pool revision and current attempt. It cancels
 the previous worker and timer while retaining the same TUN. The single
 worker queue waits for child exit before handing the TUN to the next
 process. Until DNS succeeds, covered traffic remains blocked. A failed
-manual check, **Отменить переход** or loss of the network during that
+manual check, **Cancel the switch** or loss of the network during that
 check leaves the service waiting for manual action, even after network
 recovery. Success restores normal recovery with the original permissions.
 
@@ -592,7 +631,7 @@ Always-on VPN and a device-wide kill switch are unsupported.
 ### App selection
 
 The default builder uses `addDisallowedApplication` only for this app.
-**Только выбранные приложения на этот сеанс** instead uses
+**Only selected apps in this session** instead uses
 `addAllowedApplication` once per reviewed package. The manifest declares
 a MAIN/LAUNCHER visibility query for Android 11+. Workbench looks up typed
 names individually and requests no additional permissions. It rejects its
@@ -611,7 +650,7 @@ are asynchronous, so disconnect before replacing a selected app.
 
 ### Mobile-only session
 
-**Только на мобильной сети…** is off by default. Select it before connecting
+**Mobile data only…** is off by default. Select it before connecting
 to pause on every Wi-Fi network, Ethernet and other non-cellular defaults.
 It grants no exception for home Wi-Fi. The app neither reads SSIDs nor
 changes the default network. During a pause the parent keeps both TUN routes.
@@ -621,7 +660,7 @@ The session waits for a validated cellular default with no other reported
 transport, including at initial startup. The same two-second delay and
 one-minute rate limit apply. A successful DNS check allows traffic. Mobile
 charges can apply. Manual retries and server changes keep this restriction.
-Backup permission is independent. **Отключить** ends the session, cancels
+Backup permission is independent. **Disconnect** ends the session, cancels
 automatic return and resets the choice.
 
 For this mode the core sends each unconnected transport socket over the
@@ -646,8 +685,8 @@ network again around each socket bind.
 ## Mobile proxy over USB
 
 Follow the [phone and ADB steps](../../docs/personal-vpn-android.md#mobile-proxy-over-usb)
-for **Мобильный прокси по USB**. This is a separate, manually confirmed
-mode in MainActivity. Keep the panel visible, VPN disconnected and your
+for **Mobile proxy over USB**. This is a separate, manually confirmed
+mode on the page **For advanced users**. Keep the panel visible, VPN disconnected and your
 own validated cellular connection as the default. No pool is required.
 `ACCESS_NETWORK_STATE` allows the app to inspect the active network and
 monitor changes. The listener waits up to ten seconds for Android to report
@@ -680,7 +719,7 @@ authentication over the local forward.
 To check on your own device, cancel the review first. Verify that Wi-Fi as
 the default, an active VPN, an incorrect password and a different SNI cannot
 reach the service. Check the source in your server logs on an authorized
-request. Test **Остановить**, leaving the activity, losing mobile data and
+request. Test **Stop**, leaving the activity, losing mobile data and
 changing the default network during transfer. Verify the old port closes
 and no connection retries over Wi-Fi. Remove each ADB forward separately.
 The JVM test covers invalid limits, expiry while waiting for approval,
@@ -707,7 +746,7 @@ default network. Check that the client retries early. Repeat with a
 Wi-Fi to cellular change while connected and with a temporary suspension
 of the same network. Verify no direct app traffic during either transition.
 Stop while offline and verify the VPN stays off when the network returns.
-Repeat with **Только на мобильной сети…** selected. Start on Wi-Fi and
+Repeat with **Mobile data only…** selected. Start on Wi-Fi and
 check that both app traffic and server probes stay blocked, including after
 a manual retry. Switch to validated mobile data and check the DNS probe,
 server address and app traffic. Return to Wi-Fi during transfer and during
@@ -732,11 +771,31 @@ reopening the encrypted pool, and deleting it. Keep credentials out of
 screenshots and logs. These device checks remain outstanding.
 
 Check the open mode separately. Without a server open a blocked site in two
-browsers and compare **Проверить обход**. Add a list with a dead first node and
+browsers and compare **Check sites without a server**. Add a list with a dead first node and
 verify that the automatic mode skips it, then stop the current node and verify
-the switch. With **Весь трафик через узлы** confirm at your own endpoints that
+the switch. With **Everything** confirm at your own endpoints that
 IPv4, IPv6 and DNS leave only through the node, including during a change from
 Wi-Fi to mobile data. Without it confirm that an ordinary site sees your own
-address. Verify that an app listed in **Сайты и приложения** does not see a VPN.
+address. Verify that an app marked in **Apps without the VPN** does not see a VPN.
 The test build starts in Russian so that the acceptance checks above find
-their labels. The switch in the header changes the language.
+their labels. **More → Language** changes it.
+
+The pages have not run on a phone or an emulator yet, so check each of them by hand:
+
+* Scan a code with the camera, a series of codes, and a picture with a code, also through
+  **Open a file**. Refuse the camera once: the page asks again. Refuse it twice, then allow it
+  in the settings of Android and come back.
+* Refuse the VPN permission. Then set another VPN as always-on and tap **Connect**: the page
+  must say that Android showed no window and open its VPN settings.
+* On the page of a task turn Wi-Fi off from the shade. The page must notice it by itself.
+* Open a `pwb-entry://task/` link and a `.pwopen` file from a messenger, a browser and the
+  file manager. Share the text of a key to the app.
+* Send the APK over Bluetooth. Turn on the hotspot, use **Open the page** and download both
+  files with another phone. Leave the app and verify that the page stops answering.
+* Install an update from the page **Update the app** and from a bundle. Verify that a file with
+  another signature is refused.
+* Change the key, the sites and the rules while connected. Verify with a capture that
+  nothing leaves directly while **Everything** is chosen.
+* Use TalkBack, the largest font, the dark theme, a turned phone and a screen of 320 dp.
+* With another VPN connected, open the app and verify that the other VPN stays on until
+  **Connect** is tapped.

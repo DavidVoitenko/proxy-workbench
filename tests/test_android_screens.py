@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""What the phone may do, what may open it, and its texts beside those of the desktop."""
+from pathlib import Path
+import re
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+PHONE = ROOT / 'native/android-vpn'
+NS = '{http://schemas.android.com/apk/res/android}'
+UI = ROOT / 'proxy_workbench/ui'
+
+
+def texts(language):
+    folder = 'values' if language == 'en' else 'values-' + language
+    rows = ET.parse(PHONE / 'res' / folder / 'strings.xml').getroot().findall('string')
+    return {row.get('name'): row.text.replace("\\'", "'").replace('\\"', '"') for row in rows}
+
+
+def desktop(language):
+    """The labels of the Open internet tab as they are written, without running the page."""
+    path = ROOT / f'frontend/app/{language}.mjs' if language in ('en', 'ru') else UI / f'i18n/{language}.js'
+    found = {}
+    for name, quote, text in re.findall(r"'workspace\.unblock\.([\w.]+)':\s*(['\"])((?:\\.|(?!\2).)*)\2", path.read_text(encoding='utf-8')):
+        found[name] = text.replace("\\'", "'").replace('\\"', '"')
+    return found
+
+
+class Manifest(unittest.TestCase):
+    def setUp(self):
+        self.root = ET.parse(PHONE / 'AndroidManifest.xml').getroot()
+        self.app = self.root.find('application')
+
+    def test_permissions_are_the_reviewed_ones(self):
+        # A new permission needs a reason in the manifest and in docs/personal-vpn-android.md.
+        self.assertEqual({row.get(NS + 'name').rsplit('.', 1)[1] for row in self.root.findall('uses-permission')},
+                         {'INTERNET', 'ACCESS_NETWORK_STATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
+                          'POST_NOTIFICATIONS', 'CAMERA', 'REQUEST_INSTALL_PACKAGES'})
+        for feature in self.root.findall('uses-feature'):
+            self.assertEqual(feature.get(NS + 'required'), 'false', 'A phone without a camera must be able to install the app')
+
+    def test_only_the_window_is_open_to_other_apps(self):
+        exported = [row.get(NS + 'name') for row in self.app if row.get(NS + 'exported') == 'true']
+        self.assertEqual(exported, ['.MainActivity'])
+        self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
+        self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'false')
+
+    def test_links_and_files_that_open_the_app(self):
+        filters = self.app.find('activity').findall('intent-filter')
+        schemes, browsable = set(), set()
+        for item in filters:
+            found = {row.get(NS + 'scheme') for row in item.findall('data')} - {None}
+            schemes |= found
+            if any(row.get(NS + 'name', '').endswith('.BROWSABLE') for row in item.findall('category')):
+                browsable |= found
+        self.assertEqual(browsable, {'pwb-entry', 'vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'hy2', 'tuic', 'anytls'})
+        self.assertEqual(schemes - browsable, {'content'})     # no file:// and no https:// address
+
+    def test_the_window_stays_out_of_screenshots(self):
+        source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
+        self.assertRegex(source, r'getWindow\(\)\.addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)')
+        for path in (PHONE / 'src').glob('*.java'):
+            code = path.read_text(encoding='utf-8')
+            self.assertNotRegex(code, r'clearFlags\([^)]*FLAG_SECURE', path.name)
+            self.assertNotRegex(code, r'\bandroid\.util\.Log\b|printStackTrace|System\.(?:out|err)\.', path.name + ' writes to the log')
+
+    def test_a_page_comes_back_after_android_stopped_the_app(self):
+        # A page with somebody's keys must not, and every other one has to be in the list that restores them.
+        restored = set(re.findall(r'case "(\w+)": return new \1\(', (PHONE / 'src/MoreScreen.java').read_text(encoding='utf-8')))
+        for path in (PHONE / 'src').glob('*Screen.java'):
+            code = path.read_text(encoding='utf-8')
+            if path.stem in ('Screen', 'HomeScreen') or 'String saved() { return null; }' in code:
+                self.assertNotIn(path.stem, restored)
+            else:
+                self.assertIn(path.stem, restored, path.name)
+
+    def test_a_button_that_needs_a_field_never_stays_silent(self):
+        # With an empty field a button that only returns looks broken.
+        for path in (PHONE / 'src').glob('*Screen.java'):
+            code = path.read_text(encoding='utf-8')
+            for check in re.findall(r'if \([^\n]*(?:isEmpty\(\)|length\(\) == 0|length == 0)\) (?:\w+\.requestFocus\(\)|return);', code):
+                self.assertNotRegex(check, r'(?:text\.trim|typed|password)', f'{path.name}: {check}')
+
+    def test_opening_a_page_never_takes_the_place_of_another_vpn(self):
+        # VpnService.prepare() stops the VPN of another app that runs now.
+        calls = {path.name for path in (PHONE / 'src').glob('*.java') if re.search(r'\bprepare\(this\)', path.read_text(encoding='utf-8'))}
+        self.assertEqual(calls, {'MainActivity.java', 'TunnelService.java'})
+        source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
+        self.assertEqual(source.count('VpnService.prepare(this)'), 1)
+        self.assertGreater(source.index('VpnService.prepare(this)'), source.index('void start(VpnRequest request)'))
+
+
+class Texts(unittest.TestCase):
+    def languages(self):
+        return ['en', 'ru'] + sorted(path.stem for path in (UI / 'i18n').glob('*.js'))
+
+    def test_languages_of_the_desktop(self):
+        phone = sorted(path.parent.name.partition('-')[2] or 'en' for path in (PHONE / 'res').glob('values*/strings.xml'))
+        self.assertEqual(phone, sorted(self.languages()))
+        codes = re.search(r'CODES = Arrays\.asList\(([^)]*)\)', (PHONE / 'src/Locales.java').read_text(encoding='utf-8'))[1]
+        self.assertEqual(sorted(re.findall(r'"(\w+)"', codes)), phone)
+
+    def test_main_buttons_have_the_words_of_the_desktop(self):
+        # A person who reads one guide must find the same words on both screens.
+        same = {'connect': 'connect', 'disconnect': 'disconnect', 'add_key': 'addKey', 'no_key': 'noKey', 'keys_title': 'keys.title',
+                'why_title': 'why.title', 'routes_title': 'routes.title', 'give_title': 'handoff.title', 'receive_title': 'receive.title',
+                'report_title': 'report.title', 'entry_title': 'entry.helpTitle', 'public_title': 'pub.title', 'public_risk': 'pub.risk',
+                'public_agree': 'pub.agree', 'password': 'handoff.password'}
+        for language in self.languages():
+            phone, computer = texts(language), desktop(language)
+            for here, there in same.items():
+                with self.subTest(language=language, text=here):
+                    self.assertEqual(phone[here], computer[there], 'Bring native/android-vpn/res in line with the desktop')
+
+
+if __name__ == '__main__':
+    unittest.main()

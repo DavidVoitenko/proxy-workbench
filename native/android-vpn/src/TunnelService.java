@@ -25,7 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class TunnelService extends VpnService {
-    private static final String CHANNEL = "tunnel";
+    private static final String CHANNEL = "tunnel", LOST = "lost";
     static final String CONNECT = "vpn.connect";
     static final String STOP = "vpn.stop";
     private static final String IDLE = "note_off";
@@ -84,7 +84,9 @@ public final class TunnelService extends VpnService {
 
     /** The person looks at the screen, so check the connection now instead of at the next interval. */
     static void look() {
-        if (live != null && live.nodes != null && live.session != null) live.session.look();
+        if (live == null || live.nodes == null) return;
+        if (live.phase() == Recovery.Phase.FAILED) live.renew(); // no core runs until the next attempt
+        else if (live.session != null) live.session.look();
     }
 
     static void enqueue(Context context, VpnRequest request) {
@@ -113,16 +115,31 @@ public final class TunnelService extends VpnService {
         if (changed != null) changed.run();
     }
 
+    private PendingIntent screen() {
+        return PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /**
+     * The VPN has ended without the person, and from now on traffic goes out directly. The permanent
+     * notification is gone too, so without this one nobody would learn about it.
+     */
+    private void warn() {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
+        String message = Lang.join(status(), Lang.t("health_stopped_more"));
+        manager.notify(2, new Notification.Builder(this, LOST).setSmallIcon(android.R.drawable.stat_sys_warning).setAutoCancel(true)
+            .setContentTitle(Lang.t("health_stopped")).setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
+            .setContentIntent(screen()).build());
+    }
+
     private Notification notification(String message) {
-        PendingIntent open = PendingIntent.getActivity(this, 0,
-            new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 0,
             new Intent(this, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
             .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
-            .setContentIntent(open)
+            .setContentIntent(screen())
             .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build();
     }
 
@@ -140,8 +157,31 @@ public final class TunnelService extends VpnService {
         catch (IllegalStateException | SecurityException denied) { /* Stop immediately. */ }
     }
 
+    /**
+     * Android has stopped this app while an open session ran, as phones with little memory often do, and
+     * traffic goes out directly since then. Nobody has disconnected, so the saved choice starts again.
+     * A VPN of another app that is on by now stays: prepare() would take its place.
+     */
+    private VpnRequest again() {
+        if (connection != null || starting() || "vpn".equals(Look.link(this))) return null;
+        try {
+            OpenStore saved = OpenStore.load(this);
+            VpnRequest request = VpnRequest.open(saved.identity(), saved.state.outside, getPackageName(), android.os.Process.myUid(),
+                new AndroidApps(this), SystemClock.elapsedRealtime());
+            request.confirmOpen(saved.identity());
+            return request;
+        } catch (Exception unreadable) {
+            stopped = new String[]{"note_not_started", "note_check_keys"};
+            return null;
+        }
+    }
+
+    /** Only the open mode comes back by itself. The private pool needs a review for every start. */
+    private int kept() { return connection != null && connection.request.open ? START_STICKY : START_NOT_STICKY; }
+
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null || !CONNECT.equals(intent.getAction())) {
+        VpnRequest resumed = intent == null ? again() : null;
+        if (resumed == null && (intent == null || !CONNECT.equals(intent.getAction()))) {
             boolean hadQueued = queued != null;
             queued = null;
             closeTunnel();
@@ -149,16 +189,16 @@ public final class TunnelService extends VpnService {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (queued == null || !queued.ticket.equals(intent.getStringExtra("ticket"))) {
+        if (resumed == null && (queued == null || !queued.ticket.equals(intent.getStringExtra("ticket")))) {
             if (connection == null) {
                 stopCancelledStart();
                 stopSelf(startId);
             }
-            return START_NOT_STICKY;
+            return kept();
         }
-        VpnRequest request = queued;
+        VpnRequest request = resumed != null ? resumed : queued;
         queued = null;
-        if (connection != null || active >= 0) return START_NOT_STICKY;
+        if (connection != null || active >= 0) return kept();
         try {
             enterForeground(Lang.t("note_connecting"));
             if (revoked || prepare(this) != null) throw new IllegalStateException();
@@ -174,6 +214,8 @@ public final class TunnelService extends VpnService {
                 .setMtu(1280).addAddress("198.18.0.1", 30).addAddress("fdfe:dcba:9876::1", 126)
                 .addRoute("0.0.0.0", 0).addRoute("::", 0)
                 .addDnsServer(request.open ? CORE_DNS : account.dns);
+            // Android calls every VPN metered, and then photos and updates wait for Wi-Fi that is there already.
+            if (request.open) builder.setMetered(false);
             Connection next = new Connection(account, nodes == null ? null : nodes.state, selection, request);
             // Subscribe before the final check. Callbacks are delivered on main.
             try {
@@ -188,6 +230,7 @@ public final class TunnelService extends VpnService {
                 throw error;
             }
             live = connection = next;
+            getSystemService(NotificationManager.class).cancel(2);
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
@@ -197,7 +240,7 @@ public final class TunnelService extends VpnService {
             closeTunnel();
             stopSelf();
         }
-        return START_NOT_STICKY;
+        return kept();
     }
 
     private void closeTunnel() {
@@ -228,6 +271,7 @@ public final class TunnelService extends VpnService {
         usesBackup = usesCellularOnly = false;
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
+        if (changed == null && !stopped[0].equals(IDLE)) warn(); // on the screen the main page says it
         super.onDestroy();
     }
 

@@ -502,12 +502,16 @@ final class OpenNodes {
 
     /** The same for the chosen nodes. The subscription address stays here: it opens the whole account. */
     String export(Set<String> keys) {
-        List<Object> entries = new ArrayList<>();
-        for (Node node : nodes) if (keys.contains(node.key)) entries.add(node.outbound());
+        List<Object> entries = new ArrayList<>(), marked = new ArrayList<>();
+        for (Node node : nodes) if (keys.contains(node.key)) {
+            if (strangers.contains(node.key)) marked.add((long) entries.size()); // the next person is warned too
+            entries.add(node.outbound());
+        }
         require(!entries.isEmpty(), "no_nodes");
         Map<String, Object> document = new LinkedHashMap<>();
         document.put(FORMAT, 2L);
         document.put("nodes", entries);
+        if (!marked.isEmpty()) document.put("public", marked);
         return Json.text(document);
     }
 
