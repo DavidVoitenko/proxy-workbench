@@ -68,17 +68,35 @@ final class PublicLists {
         return result;
     }
 
+    /** Every list, for the countries of the whole world: the suited ones in their order, then those made for other places. */
+    static List<Source> every(List<Source> all, String region, boolean limited) {
+        java.util.Set<Source> result = new java.util.LinkedHashSet<>(suited(all, region, limited));
+        for (Source source : all) if (source.purpose.equals("blocked")) result.add(source);
+        result.addAll(all);
+        return new ArrayList<>(result);
+    }
+
     /** The lists that have come and could be read. `taken` says whether more are wanted. */
     static void load(List<Source> lists, boolean consent, Network network, BiPredicate<Source, OpenNodes.Import> taken) throws IOException {
+        texts(lists, consent, network, OpenNodes.MAX_BYTES, (source, text) -> {
+            OpenNodes.Import nodes;
+            try { nodes = OpenNodes.parse(text).ofStrangers(); }
+            catch (OpenNodes.Failure broken) { return true; } // a page about a block, for example
+            return taken.test(source, nodes);
+        });
+    }
+
+    /** The same as text, one server in a line. For Atlas, which needs the titles of all and the settings of none. */
+    static void texts(List<Source> lists, boolean consent, Network network, int limit, BiPredicate<Source, String> taken) throws IOException {
         if (!consent) throw new OpenNodes.Failure("consent_required");
         if (lists.isEmpty()) return;
         List<List<String>> addresses = new ArrayList<>();
         for (Source source : lists) addresses.add(source.addresses);
-        network.gather(addresses, OpenNodes.MAX_BYTES, (at, body) -> {
-            OpenNodes.Import nodes;
-            try { nodes = OpenNodes.parse(whole(body)).ofStrangers(); }
-            catch (OpenNodes.Failure broken) { return true; } // a page about a block, for example
-            return taken.test(lists.get(at), nodes);
+        network.gather(addresses, limit, (at, body) -> {
+            String text;
+            try { text = whole(body); }
+            catch (OpenNodes.Failure broken) { return true; }
+            return taken.test(lists.get(at), text);
         });
     }
 

@@ -32,4 +32,22 @@
     <string name="face_route_all">Mọi trang web đều dùng máy chủ.</string>
     <string name="face_route_blocked">Chỉ trang web bị chặn dùng máy chủ.</string>
     <string name="face_unknown">Chưa xác minh địa chỉ thoát</string>
+    <string name="face_try">Máy chủ: %1$s</string>
+    <string name="face_unchecked">Chưa kiểm tra</string>
+    <string name="face_untested">Chưa kiểm tra</string>
+    <string name="face_unchecked_hint">Chạm vào một quốc gia để ứng dụng tìm máy chủ đang hoạt động ở đó.</string>
+    <string name="face_none_there">%1$s: hiện không có máy chủ</string>
+    <string name="face_reading">Đang đọc danh sách máy chủ</string>
+    <string name="face_checking">Đang kiểm tra máy chủ: %1$s trên %2$s</string>
+    <string name="face_keeps">Kết nối hiện tại vẫn hoạt động cho đến khi tìm thấy kết nối mới.</string>
+    <string name="face_kept">Kết nối trước đó vẫn hoạt động.</string>
+    <string name="face_other">Máy chủ khác</string>
+    <string name="face_no_other">Hiện không có máy chủ nào khác ở đây phản hồi.</string>
+    <string name="face_seek">Tìm máy chủ</string>
+    <string name="face_seek_more">Tìm tiếp</string>
+    <string name="face_silent">Đã kiểm tra %1$s máy chủ. Hiện không máy chủ nào hoạt động.</string>
+    <string name="face_near">Mới phản hồi gần đây</string>
+    <string name="face_server">Máy chủ %1$s</string>
+    <string name="face_star">Ưu tiên thử máy chủ này</string>
+    <string name="face_unstar">Không ưu tiên thử nữa</string>
 </resources>

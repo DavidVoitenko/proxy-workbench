@@ -288,8 +288,12 @@ servers of strangers. A way counts only when `Health` says that a page came thro
 * What has worked before goes first, but not before own keys that were added since. After the consent
   the way without a server never goes first: a person who connects expects a server, and the page says
   honestly when sites see the phone. **Always hide my address** and a chosen country skip this way.
-* With a chosen country only its servers are tried. The country comes from what sites have seen through
-  a server, and before its first use from its name. A server that turns out to be elsewhere gives
+* With a chosen country only its servers are tried. `AutoRun.portion()` hands them out: a server that the person has
+  tapped, then those that have shown this country before (`Finds`), then 200 from `Atlas`, where a flag, a code or a
+  name in the title claims it, and behind them those whose titles say nothing. The next search goes on behind that
+  portion for half an hour in the same network. A title proves nothing: the check asks the core with `Places`, which
+  country `1.1.1.1/cdn-cgi/trace` sees behind every server that answers, and takes only one that stands there. The session
+  is asked once more. A server that turns out to be elsewhere is remembered for its real country and gives
   way to the next one. When none works, the search ends with `COUNTRY_SILENT` and offers the fastest
   server of any country, but never takes it by itself. If a connection worked before the change, it
   goes on and the choice is the previous one again.
@@ -309,8 +313,12 @@ servers of strangers. A way counts only when `Health` says that a page came thro
 * A captive portal ends the search before it begins (`sign_in`), and the second press searches anyway. After a search in
   vain a network callback starts the next one in another network, or after the sign-in, while a page is open.
 * `Known` keeps the last public list, sealed like the keys, for the page Countries and for a day when
-  no list can be downloaded. The page downloads a new one once a day after the consent, and measures up
-  to six servers of every country on a network without a data limit.
+  no list can be downloaded. The page reads all lists once a day after the consent, on mobile data every third day, and asks up
+  to three servers of every country, at most 240, on a network without a data limit.
+* `Atlas` is the index of all lists, about ten thousand servers. In memory it is three numbers for every country. The links
+  stay in `atlas-v1.<time>`, packed and sealed in one block for each country, with a key that the Keystore seals together
+  with the numbers in `atlas-v1`. A search opens one block. Another class that needs servers of a country calls
+  `Known.there(context, code)` on a thread of its own and checks them with `CoreSession.places()`.
 * A network with approved sites only puts the reserve right after the own keys. An operator turns
   such limits on and off within minutes, in one and the same network. So every search and every
   death of a way looks at the network again, and a look counts for 60
@@ -452,7 +460,7 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Spellings` (what people type for a country), `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.
@@ -487,7 +495,8 @@ word about nodes, ways or modes. `MainActivity` refreshes the page after every c
 | The ring of a search | `now.step`, `now.done` of `now.total`, `now.fraction`, which never goes back |
 | "For sites you are here: Netherlands" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address`. With `now.serverless` sites see this phone, and the page says so |
 | A failure | `now.reason.text()` and up to three buttons `now.help`: `help.text()`, `Model.take(app, help)`. Also in `CONNECTED`, when the country just chosen does not answer and the connection before goes on |
-| Countries | `Model.openCountries(app)` once, then `Model.countries(app)`, `Model.loading()`, `Model.choose(app, code)`. A null code is the fastest server |
+| Countries | `Model.openCountries(app)` once, then `Model.countries(app)`, `Model.loading()`, `Model.choose(app, null)` for the fastest server. A row is `checked()` only when sites have seen the country, else `claimed` tells how many servers there are to try |
+| One country | `CountryScreen.open(app, code)`. The page draws `Model.place(app, code)`, and every button of it is `Model.hunt(app, code, server, other)` |
 | Speed graphs | `Model.watch(app, drawn)` in `resumed()`, `Model.unwatch()` in `paused()` and `leave()`, `Model.rate()` in between |
 | Settings | `Model.everything(app)`, `Model.alwaysHide(app)`, `Model.others(app)`, `Model.apart(app)` for the apps that stay outside |
 

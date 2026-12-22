@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="shows_address">Seiten sehen dann Ihre echte Adresse. Trotzdem prüfen?</string>
-    <string name="site_server_opens">Über diesen Server öffnet sie sich</string>
-    <string name="site_server_refuses">Die Seite nimmt die Adresse dieses Servers nicht an</string>
-    <string name="site_find">Einen Server finden, der diese Seite öffnet</string>
+    <string name="shows_address">Websites sehen Ihre echte Adresse. Trotzdem prüfen?</string>
+    <string name="site_server_opens">Über diesen Server öffnet sich die Website</string>
+    <string name="site_server_refuses">Die Website akzeptiert die Adresse dieses Servers nicht</string>
+    <string name="site_find">Einen Server finden, der diese Website öffnet</string>
     <string name="site_direct">Ohne Server prüfen</string>
-    <string name="site_direct_opens">Ohne Server öffnet sie sich auch</string>
-    <string name="trouble_site_silent">Diese Seite hat sich über keinen geprüften Server geöffnet. Oft hilft ein eigener Proxy mit einer Heimadresse.</string>
+    <string name="site_direct_opens">Die Website öffnet sich auch ohne Server</string>
+    <string name="trouble_site_silent">Diese Website ließ sich über keinen der geprüften Server öffnen. Oft hilft ein eigener Proxy mit einer Heimadresse.</string>
     <string name="note_closed">Kein Server antwortet, das Internet ist gesperrt</string>
-    <string name="note_closed_more">Die App sucht weiter. Ohne Server sehen Seiten Ihre Adresse.</string>
+    <string name="note_closed_more">Die App sucht weiter. Ohne Server sehen Websites Ihre Adresse.</string>
     <string name="note_closed_search">Die App sucht weiter.</string>
     <string name="note_open">Ohne Server öffnen</string>
     <string name="sign_in_past">Nur diese Seite geht am VPN vorbei</string>
-    <string name="trouble_clock">Datum oder Uhrzeit dieses Telefons stimmen nicht, darum öffnen sich keine Seiten.</string>
+    <string name="trouble_clock">Das Datum oder die Uhrzeit dieses Telefons ist falsch. Deshalb lassen sich Websites nicht öffnen.</string>
     <string name="help_date">Datumseinstellungen öffnen</string>
-    <string name="health_clock">Das Datum dieses Telefons stimmt nicht</string>
-    <string name="auto_step_block">Damit Ihre Adresse nie sichtbar ist, schalten Sie auch „Verbindungen ohne VPN blockieren“ ein</string>
-    <string name="auto_block_hint">Apps außerhalb des VPN haben dann kein Internet. Zum Ausschalten öffnen Sie dieselbe Stelle.</string>
-    <string name="auto_is_on">„Durchgehend aktives VPN“ ist an</string>
-    <string name="auto_is_locked">„Durchgehend aktives VPN“ ist an, und nichts geht am VPN vorbei</string>
-    <string name="auto_silent">Benachrichtigungen sind aus</string>
+    <string name="health_clock">Das Datum dieses Telefons ist falsch</string>
+    <string name="auto_step_block">Damit Ihre Adresse jederzeit verborgen bleibt, schalten Sie auch „Verbindungen ohne VPN blockieren“ ein</string>
+    <string name="auto_block_hint">Apps, die Sie vom VPN ausnehmen, haben dann kein Internet. Öffnen Sie dieselbe Stelle, um beides auszuschalten.</string>
+    <string name="auto_is_on">„Durchgehend aktives VPN“ ist eingeschaltet</string>
+    <string name="auto_is_locked">„Durchgehend aktives VPN“ ist eingeschaltet, und nichts geht am VPN vorbei</string>
+    <string name="auto_silent">Benachrichtigungen sind ausgeschaltet</string>
     <string name="auto_silent_hint">Sie erfahren nicht, wenn das VPN ausgeht</string>
     <string name="auto_battery">Geht das VPN von selbst aus?</string>
-    <string name="auto_battery_hint">Lassen Sie die App ohne Akkubeschränkung arbeiten</string>
+    <string name="auto_battery_hint">Erlauben Sie der App, ohne Akku-Einschränkungen zu laufen</string>
     <string name="routes_lock">Auch wenn die App nicht läuft</string>
     <string name="routes_lock_hint">Das kann nur Android selbst</string>
-    <string name="review_over">Eine Liste fasst bis zu %1$s Server. Nicht hinzugefügt: %2$s.</string>
+    <string name="review_over">In eine Liste passen bis zu %1$s Server. Nicht hinzugefügt: %2$s.</string>
     <string name="review_add_alive">Funktionierende hinzufügen: %1$s</string>
     <string name="review_add_all">Alle hinzufügen: %1$s</string>
 </resources>

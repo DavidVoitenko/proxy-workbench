@@ -70,6 +70,7 @@ final class AutoWay {
     private boolean slow;   // the line needs more time, and the present way has got it
     private long limit = 1, end, badSince = -1, again;
     private String reason = "", lostReason = "";
+    private String given = ""; // why the last move has ended, while the connection before it goes on
 
     AutoWay(Phone phone) { this(phone, null); }
 
@@ -112,6 +113,7 @@ final class AutoWay {
     Way chosen() { return chosen; }
     Mark mark(Way way) { return marks.getOrDefault(way, Mark.WAITING); }
     String reason() { return reason; }
+    String given() { return given; }
 
     void start() { start(false); }
 
@@ -140,6 +142,7 @@ final class AutoWay {
         held = false;
         failures = hops = 0;
         moving = from;
+        given = "";
         detour &= from;
         begin(null);
     }
@@ -276,6 +279,8 @@ final class AutoWay {
             limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000 : 40_000;
             // Every server that answers has to open more than the usual sites.
             if (SERVICES.equals(phone.wish()) || SITE.equals(phone.wish())) limit = Math.max(limit, 90_000);
+            // One country has few servers that live, so more of them have to be asked, and the page shows how far that is.
+            if (current == Way.PUBLIC && !quiet && phone.wish() != null) limit = Math.max(limit, 100_000);
             end = phone.now() + limit;
             slow = false;
             if (current == Way.PUBLIC) {
@@ -337,6 +342,7 @@ final class AutoWay {
 
     /** `consent_required` and `stopped` end the session. After any other end a session that has worked before stays. */
     void finish(String code) {
+        given = code;
         if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
         moving = quiet = false;
         Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;

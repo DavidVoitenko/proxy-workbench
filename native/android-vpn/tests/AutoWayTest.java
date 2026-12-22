@@ -491,6 +491,23 @@ public final class AutoWayTest {
         expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
     }
 
+    /** A search in one country asks more servers, so it gets more time. The fastest server of all does not. */
+    private static void longer() {
+        for (boolean country : new boolean[]{true, false}) {
+            Phone p = new Phone(false, true, false, null, it -> it.country = country);
+            p.trying(PUBLIC);
+            p.clock += 60_000;
+            p.run.tick();
+            expect(p.run.running() == country || !country && p.run.current() != PUBLIC);
+            if (!country) continue;
+            p.run.collected(150);
+            p.trying(PUBLIC);
+            p.clock += 45_000;
+            p.run.tick();
+            p.failed("country_silent");
+        }
+    }
+
     /** To another country while a connection works. */
     private static void moves() {
         for (String end : new String[]{"silent", "cancelled", "gone", "consent", "works"}) {
@@ -523,6 +540,21 @@ public final class AutoWayTest {
             expect(p.backs == (end.equals("works") ? 0 : 1) && p.stops == 0 && !p.run.moving() && !p.run.giveUp());
             p.run.health(PUBLIC_OK);
             expect(p.run.due() == -1);
+        }
+        // The reason stays known, or the page of the country would call it silent after a lost network.
+        for (String code : new String[]{"no_network", "country_silent", ""}) {
+            Phone p = new Phone(false, true, false, null);
+            p.run.collected(3);
+            p.run.health(PUBLIC_OK);
+            p.before = PUBLIC;
+            p.country = true;
+            p.run.move();
+            p.run.collected(1);
+            if (code.isEmpty()) expect(p.run.giveUp());
+            else if (code.equals("no_network")) p.run.health(NO_NETWORK);
+            else p.run.fail("no_key");
+            p.chosen(PUBLIC);
+            expect(p.run.given().equals(code));
         }
         // Not even the first step is possible. The connection stays all the same.
         Phone p = new Phone(false, false);
@@ -908,6 +940,7 @@ public final class AutoWayTest {
         hidden();
         country();
         services();
+        longer();
         moves();
         share();
         ownKeysFirst();

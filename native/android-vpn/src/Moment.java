@@ -122,7 +122,8 @@ class Moment {
         if (facts.on) return failed(facts, wish ? search.reason() : health.state.name().toLowerCase(Locale.ROOT));
         if (!facts.readable) return failed(facts, "unreadable");
         if (facts.refused) return failed(facts, "refused");
-        if (facts.ended && !search.failed()) return failed(facts, "stopped"); // a search after that end says more
+        // A search that has ended since then knows better why there is no connection now.
+        if (facts.ended && !search.failed()) return failed(facts, "stopped");
         return search.failed() ? failed(facts, search.reason()) : new Now(State.OFF, facts, null, null);
     }
 }

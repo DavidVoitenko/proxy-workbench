@@ -32,4 +32,22 @@
     <string name="face_route_all">Усі сайти йдуть через сервер.</string>
     <string name="face_route_blocked">Лише заблоковані сайти йдуть через сервер.</string>
     <string name="face_unknown">Адресу виходу не підтверджено</string>
+    <string name="face_try">Серверів: %1$s</string>
+    <string name="face_unchecked">Ще не перевіряли</string>
+    <string name="face_untested">Ще не перевіряли</string>
+    <string name="face_unchecked_hint">Виберіть країну — застосунок пошукає там робочий сервер.</string>
+    <string name="face_none_there">%1$s: зараз серверів немає</string>
+    <string name="face_reading">Читаємо списки серверів</string>
+    <string name="face_checking">Перевіряємо сервери: %1$s з %2$s</string>
+    <string name="face_keeps">Поточне підключення працюватиме, поки не знайдеться нове.</string>
+    <string name="face_kept">Попереднє підключення ще працює.</string>
+    <string name="face_other">Інший сервер</string>
+    <string name="face_no_other">Жоден інший сервер тут зараз не відповідає.</string>
+    <string name="face_seek">Знайти сервер</string>
+    <string name="face_seek_more">Шукати ще</string>
+    <string name="face_silent">Перевірено серверів: %1$s. Зараз жоден не працює.</string>
+    <string name="face_near">Нещодавно відповідав</string>
+    <string name="face_server">Сервер %1$s</string>
+    <string name="face_star">Перевірити спершу</string>
+    <string name="face_unstar">Більше не перевіряти спершу</string>
 </resources>

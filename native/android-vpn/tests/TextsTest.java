@@ -85,8 +85,8 @@ public final class TextsTest {
             String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             String code = text.replaceAll("(?m)^\\s*(?://|\\*|/\\*).*$", "");
             code = faces(code, literals);
-            // ProxyLines knows the words that sellers write. It shows none of them.
-            expect(file.getName().equals("ProxyLines.java") || !CYRILLIC.matcher(code).find(), "A text outside of the resources in " + file);
+            // ProxyLines knows the words that sellers write, and Spellings those that people type. They show none of them.
+            expect(file.getName().matches("(?:ProxyLines|Spellings)\\.java") || !CYRILLIC.matcher(code).find(), "A text outside of the resources in " + file);
             Matcher all = LITERAL.matcher(code);
             while (all.find()) literals.add(all.group(1));
             Matcher calls = call.matcher(code);

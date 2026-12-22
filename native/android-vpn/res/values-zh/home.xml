@@ -32,4 +32,22 @@
     <string name="face_route_all">所有网站都通过服务器访问。</string>
     <string name="face_route_blocked">仅受限网站通过服务器访问。</string>
     <string name="face_unknown">出口地址尚未验证</string>
+    <string name="face_try">服务器：%1$s</string>
+    <string name="face_unchecked">尚未检查</string>
+    <string name="face_untested">尚未检查</string>
+    <string name="face_unchecked_hint">点按一个国家/地区，应用会在那里查找可用服务器。</string>
+    <string name="face_none_there">%1$s：目前没有服务器</string>
+    <string name="face_reading">正在读取服务器列表</string>
+    <string name="face_checking">正在检查服务器：%1$s / %2$s</string>
+    <string name="face_keeps">找到新服务器前，当前连接会保持开启。</string>
+    <string name="face_kept">之前的连接仍处于开启状态。</string>
+    <string name="face_other">其他服务器</string>
+    <string name="face_no_other">此处目前没有其他服务器响应。</string>
+    <string name="face_seek">查找服务器</string>
+    <string name="face_seek_more">继续查找</string>
+    <string name="face_silent">已检查 %1$s 台服务器，目前都无法使用。</string>
+    <string name="face_near">最近有响应</string>
+    <string name="face_server">服务器 %1$s</string>
+    <string name="face_star">优先尝试此服务器</string>
+    <string name="face_unstar">不再优先尝试</string>
 </resources>
