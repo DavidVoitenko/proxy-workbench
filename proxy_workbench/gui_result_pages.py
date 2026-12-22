@@ -265,6 +265,41 @@ class _CountryIndex(_PageReader):
         return signature, None, 0
 
 
+class _FailureIndex(_PageReader):
+    """Where the exported rows are, and how many other addresses failed.
+
+    Lists of public proxies are mostly dead. A page without filters only counts those, so it does not have to look
+    at each of them again until the table or the export changes. Until then only exported rows are read.
+    """
+    minimum = 4 * 1024 * 1024   # A smaller table is read at once.
+    capacity = 50_000
+
+    def claim(self, plan, counts, path):
+        if (counts is None or plan.get('failures') is None or not isinstance(plan.get('visible'), frozenset)
+                or len(plan['visible']) > self.capacity):
+            return False
+        try:
+            large = path.stat().st_size >= self.minimum
+        except OSError:
+            return False
+        return large and self.lock.acquire(blocking=False)
+
+    def key(self, plan, collection):
+        # A read of the profile has already pinned the snapshot of this transaction.
+        version = self.conn.execute('PRAGMA data_version').fetchone()[0]
+        return version, plan['profile'], plan['failures'], collection
+
+    def known(self, key, visible):
+        """Row IDs of the export as JSON and the failed addresses by protocol, or None."""
+        if self.saved is not None and self.saved[0] == key and self.saved[1]() is visible:
+            return self.saved[2:]
+        return None
+
+    def keep(self, key, visible, rowids, failed):
+        if len(rowids) <= self.capacity:
+            self.saved = key, weakref.ref(visible), json.dumps(rowids, separators=(',', ':')), failed
+
+
 class ResultPagesMixin:
     def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False,
                     regions=None, filter_stats=None, current_file=False, file_info=None, detail_tokens=False,
@@ -284,9 +319,13 @@ class ResultPagesMixin:
             return [], 0, 0, {}
         index = getattr(self, '_country_pages', None)
         indexed = index and index.claim(plan, limit, counts, current_file)
+        path = self.data / 'proxies.sqlite3'
+        reader = index if indexed else getattr(self, '_failure_pages', None)
+        if not indexed and reader and not reader.claim(plan, counts, path):
+            reader = None
         conn = None
         try:
-            conn = index.begin(self.data / 'proxies.sqlite3') if indexed else self.read_connection()
+            conn = reader.begin(path) if reader else self.read_connection()
             if conn is None:
                 return [], 0, 0, {}
             cfg = self.profile_config(conn, plan['profile'])
@@ -416,8 +455,8 @@ class ResultPagesMixin:
                 self._finish_detail_page(conn, plan, cfg, matched, tokens=detail_tokens, samples=load_samples)
             return matched, seen, len(matched), cfg
         finally:
-            if indexed:
-                index.release()
+            if reader:
+                reader.release()
             elif conn is not None:
                 conn.close()
 
@@ -585,6 +624,10 @@ class ResultPagesMixin:
         failures = plan.get('failures') if visible is not None and (counts is not None or plan['view'] in (
             'all', FRESHNESS_FAILED)) else None
         only = plan.get('only')
+        # Without a filter to test, a failed address is only one more in two counters.
+        count_only = (counts is not None and plan['view'] not in ('all', FRESHNESS_FAILED) and not search
+                      and not plan['quick'] and not criterion.active and 'annotation_entries' not in plan
+                      and not plan.get('network_type') and not plan.get('stable_only'))
         if country_first:
             included_codes = frozenset(code.encode('utf-8') for code in criterion.include)
 
@@ -656,6 +699,20 @@ class ResultPagesMixin:
                         index.saved = pending_index
                     return
                 country_first = resume_after is not None
+        # What this page only counts may be known already from an earlier page of the same table and export.
+        dead = getattr(self, '_failure_pages', None)
+        dead_key = known = None
+        if (dead is not None and conn is dead.conn and failures is not None and count_only and only is None
+                and not excluded and not remaining.exclude_hosting
+                and (not collection or 'endpoint_id' in schema.columns(conn, 'results'))
+                and (by_rowid or self._has_result_rowid(conn))):
+            dead_key = dead.key(plan, collection or '')
+            known = dead.known(dead_key, visible)
+            if known is not None:
+                dead_key = None
+            else:
+                locator = 'results.rowid'
+                listed_rows, dead_rows = [], {}
         sql_order = ordered and plan['sort'] != 'recommended'
         # Sorting and Fresh eligibility both use json_extract before Python
         # sees a row. Leave an invalid payload as NULL so its key can still
@@ -685,6 +742,16 @@ class ResultPagesMixin:
                 members = frozenset(row[0] for row in conn.execute(
                     'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
                     'WHERE m.collection_id=?', (collection,)))
+        if known is not None:
+            source += ' AND results.rowid IN (SELECT value FROM json_each(?))'
+            params.append(known[0])
+            for scheme, number in known[1].items():
+                if remaining.protocol in (None, 'all', scheme):
+                    counts[FRESHNESS_FAILED] += number
+                    counts['all'] += number
+                    if filter_stats is not None:
+                        filter_stats['in_scope'] += number
+            failures = None
         projection = identity if search else 'NULL'
         if country_first:
             projection = f"CASE WHEN {identity} THEN {country} END"
@@ -778,10 +845,6 @@ class ResultPagesMixin:
         # Cache its normalized spelling for this scan, never the record.
         endpoint_hits = {} if indexed_country and not criterion.exclude else None
         block = []
-        # Without a filter to test, a failed address is only one more in two counters.
-        count_only = (counts is not None and plan['view'] not in ('all', FRESHNESS_FAILED) and not search
-                      and not plan['quick'] and not criterion.active and 'annotation_entries' not in plan
-                      and not plan.get('network_type') and not plan.get('stable_only'))
         for failed, raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
             if not eligible and counts is None:
                 continue
@@ -792,6 +855,12 @@ class ResultPagesMixin:
                 continue
             if (members is not None and proxy not in members) or proxy in excluded:
                 continue
+            if dead_key is not None:
+                if listed:
+                    listed_rows.append(rowid)
+                else:
+                    scheme = core.proxy_protocol(proxy)
+                    dead_rows[scheme] = dead_rows.get(scheme, 0) + 1
             if not listed:
                 directory = None        # It indexes the export only.
                 if (remaining.protocol not in (None, 'all') and core.proxy_protocol(proxy) != remaining.protocol
@@ -879,6 +948,8 @@ class ResultPagesMixin:
             index.directory = directory
         if pending_index is not None:
             index.saved = pending_index
+        if dead_key is not None:
+            dead.keep(dead_key, visible, listed_rows, dead_rows)
 
     @staticmethod
     def region_code(country):

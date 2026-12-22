@@ -62,7 +62,7 @@ from . import gui_live
 from .gui_collections import CollectionsMixin, ImportPreviewChanged as ImportPreviewChanged
 from .gui_maintenance import MaintenanceMixin
 from .gui_result_pages import (
-    ResultPagesMixin, _PageReader, _CountryIndex, _CountryDirectory,
+    ResultPagesMixin, _PageReader, _CountryIndex, _CountryDirectory, _FailureIndex,
     PAGE_SIZE_MAX, RESULT_VIEWS as RESULT_VIEWS, FRESHNESS_FRESH as FRESHNESS_FRESH,
     _DETAIL_ROW as _DETAIL_ROW, freshness_of as freshness_of,
     # Preserve the existing names callers import from gui.
@@ -330,6 +330,7 @@ class App(
         self._publication_cache = (None, None)
         self._country_pages = _CountryPages()
         self._stability_pages = _PageReader()
+        self._failure_pages = _FailureIndex()
         self._catalog_cache = None
         self._service_catalog = None
         self.catalog_job = {'running': False, 'stage': 'idle', 'added': 0, 'changed': 0, 'retired': 0}
@@ -615,6 +616,8 @@ class App(
             self._country_pages.close()
         if getattr(self, '_stability_pages', None) is not None:
             self._stability_pages.close()
+        if getattr(self, '_failure_pages', None) is not None:
+            self._failure_pages.close()
         with self.mutex:
             self._gateway_closing = True
             self._pending_rechecks.cancel()
