@@ -19,7 +19,7 @@ order: 14
 
 ## 手順
 
-1. Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. **すべての方法と設定**、**インターネットを共有するかアプリを渡す**、**身近な人を助ける：インターネットを共有**の順に押します。
 3. 3 つの上限を確認します。1 日 2000 MB、30 日間、1 人です。そのままでもかまいません。
 4. **変更内容を確認**を押します。このパソコンで開くポートが表示されます。
@@ -36,7 +36,7 @@ order: 14
 1. **自由なインターネット**で、**自分のサーバーやプロキシ**を押します。
 2. 招待をすべて貼り付け、**追加して接続**を押します。
 
-スマホでは、招待をほかのリンクと同じように追加します。[Android](phone-android.md) または [iPhone](phone-iphone.md) を見てください。アプリがなく、ダウンロードもできない場合は、[インターネットなしで渡す](without-internet.ja.md)方法を確認してください。
+スマホでは、招待をほかのリンクと同じように追加します。[Android](phone-android.ja.md) または [iPhone](phone-iphone.ja.md) を見てください。アプリがなく、ダウンロードもできない場合は、[インターネットなしで渡す](without-internet.ja.md)方法を確認してください。
 
 ## うまくいかないとき
 

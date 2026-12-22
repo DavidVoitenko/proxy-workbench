@@ -19,7 +19,7 @@ Potrzebujesz [własnego serwera za granicą](own-server.pl.md) i pieniędzy na d
 
 ## Co zrobić
 
-Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [otwórz ją bezpiecznie](../download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Nie otwiera się strona?**, a potem **Otwierają się tu tylko niektóre strony**. Aplikacja przeprowadzi Cię przez siedem kroków.
+Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [otwórz ją bezpiecznie](../download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Nie otwiera się strona?**, a potem **Otwierają się tu tylko niektóre strony**. Aplikacja przeprowadzi Cię przez siedem kroków.
 
 1. **Sprawdź sieć.** Wyłącz wszystkie VPN-y i połącz komputer z [hotspotem telefonu](allowed-sites-only.pl.md#co-zrobić). Naciśnij **Sprawdź z tego komputera**.
 2. **Serwer za granicą.** Wybierz swój serwer za granicą i naciśnij **Dalej**.

@@ -13,7 +13,7 @@ order: 3
 
 Nie mamy własnej aplikacji na iPhone’a. Wszystko przygotowuje komputer, a iPhone skanuje jeden kod. Komputer i telefon muszą być w tej samej sieci Wi-Fi.
 
-**Najpierw na komputerze:** otwórz Proxy Workbench, wybierz **Otwarty internet**, naciśnij **Połącz telefon**, a potem **iPhone**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+**Najpierw na komputerze:** otwórz Proxy Workbench, wybierz **Otwarty internet**, naciśnij **Połącz telefon**, a potem **iPhone**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Czego potrzebujesz | Działa poza domem |
 | --- | --- | --- |

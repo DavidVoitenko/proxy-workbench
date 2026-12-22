@@ -19,7 +19,7 @@ order: 22
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **轮换网关**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。页面顶部会显示 **在线** 和一个地址，通常是 `127.0.0.1:8899`。
+1. 打开 Proxy Workbench，在左侧选择 **轮换网关**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。页面顶部会显示 **在线** 和一个地址，通常是 `127.0.0.1:8899`。
 2. 如果显示 **离线**，请点击 **启动轮换代理**。
 3. 点击 **复制地址**。
 4. 打开您所用程序的代理设置，选择 **SOCKS5** 或 **HTTP**。

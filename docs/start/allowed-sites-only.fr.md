@@ -20,7 +20,7 @@ Certains réseaux n’ouvrent que les sites d’une liste autorisée, par exempl
 ## Que faire
 
 1. Sur le téléphone, désactivez le Wi-Fi et tout VPN, puis activez le point d’accès (sur un iPhone, **Partage de connexion**). Connectez l’ordinateur au téléphone : il utilise maintenant l’internet mobile.
-2. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Cliquez sur **Pourquoi ce site ne s’ouvre-t-il pas ?**
 4. Cliquez sur **Vérifier si seuls les sites autorisés s’ouvrent ici** et lisez le résultat.
    - **« Ce réseau n’a pas de liste de sites autorisés. »** [Un seul bouton](connect.fr.md) suffit.

@@ -19,7 +19,7 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 
 ## Que faire
 
-1. Sur votre téléphone, ouvrez la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.html) et touchez le fichier Android. Son nom se termine par `.apk`. Téléchargez-le uniquement depuis cette page, jamais depuis une messagerie.
+1. Sur votre téléphone, ouvrez la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et touchez le fichier Android. Son nom se termine par `.apk`. Téléchargez-le uniquement depuis cette page, jamais depuis une messagerie.
 2. Ouvrez le fichier téléchargé. Android vous demande si le navigateur peut installer des applications. Autorisez-le, puis touchez **Installer**.
 3. Ouvrez **Workbench VPN**, touchez **Démarrer**, puis **Se connecter**.
 4. L’application vous demande si elle peut essayer des serveurs gratuits. Touchez **D’accord, se connecter** ou **Se connecter sans mon propre serveur**.
@@ -47,5 +47,5 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 - **« Pas encore ».** Touchez **Réessayer** ou **Se connecter à un autre Wi-Fi**.
 - **Un site ne s’ouvre pas.** Touchez **Un site ne s’ouvre pas ?** et saisissez son adresse.
 - **Un autre VPN est actif.** Android n’en autorise qu’un seul. Désactivez l’autre.
-- **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.md).
+- **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
 - **L’application se comporte bizarrement.** [Dites-nous ce qui se passe](it-does-not-work.fr.md#demander-de-laide). Cela nous aide à améliorer l’application pour tout le monde.

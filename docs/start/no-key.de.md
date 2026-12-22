@@ -15,7 +15,7 @@ Auf dem Handy: [Android](phone-android.de.md) · [iPhone](phone-iphone.de.md)
 
 Weitere Möglichkeiten ohne eigenen Server:
 
-- [Telegram wieder nutzen](telegram.md)
+- [Telegram wieder nutzen](telegram.de.md)
 - [Über kostenlose Proxys verbinden](free-proxies-vpn.de.md)
-- [Jemanden in der Nähe bitten, die Internetverbindung zu teilen](help-relatives.md)
+- [Jemanden in der Nähe bitten, die Internetverbindung zu teilen](help-relatives.de.md)
 - [Noch unsicher? Vier Fragen](choose.de.md)

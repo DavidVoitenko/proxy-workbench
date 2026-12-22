@@ -17,7 +17,7 @@ order: 1
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。页面上会出现一个大圆按钮。
+1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。页面上会出现一个大圆按钮。
 2. 点击 **连接**。第一次使用时，应用会询问您是否使用免费服务器。
 3. 点击 **知道了，连接**。不想使用别人的服务器？点击 **只使用自己的服务器**，这样应用能尝试的方法会少一些。
 4. 等一会儿，通常不到一分钟。页面会显示 **正在查找服务器** 和搜索进度。第一次使用时，应用还会下载一个缺少的组件，大约 20 MB。
@@ -32,7 +32,7 @@ order: 1
 
 - **“暂时不行”。** 网络本身是通的，但当前网络屏蔽了应用找到的所有方法。点击 **重试**。
 - **还是没有用。** 换一个 Wi-Fi，或连接手机热点，然后再点击 **连接**。
-- **都不行。** 点击 **请身边的人分享网络**。能正常打开网站的人可以[把网络分享给您](help-relatives.md)。
+- **都不行。** 点击 **请身边的人分享网络**。能正常打开网站的人可以[把网络分享给您](help-relatives.zh-CN.md)。
 - **缺少的组件下载不了。** 再点一次按钮，下载会从中断处继续。
 - **还是有一个网站打不开。** 点击 **网站打不开？**，然后[输入网址](site-does-not-open.zh-CN.md)。
 - **某个程序没有通过 VPN 连接。** 打开[**整台电脑**](whole-computer.zh-CN.md)。

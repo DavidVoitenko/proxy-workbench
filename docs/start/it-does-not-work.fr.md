@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Regardez la grande ligne en haut de **Internet ouvert**. Elle indique ce qui se passe. **Internet ouvert** n’apparaît pas à gauche ? Téléchargez la version 4.0.0 ou plus récente depuis la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.html).
+Regardez la grande ligne en haut de **Internet ouvert**. Elle indique ce qui se passe. **Internet ouvert** n’apparaît pas à gauche ? Téléchargez la version 4.0.0 ou plus récente depuis la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.fr.html).
 
 **Le bouton qu’il vous faut : Réessayer**
 
@@ -54,5 +54,5 @@ Tout le monde peut lire votre message. N’y publiez jamais vos liens, mots de p
 ## Si ça n’a pas marché
 
 - **Le système ne vous laisse pas ouvrir l’application.** Consultez [comment l’ouvrir en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
-- **Il y a trop peu de proxys.** Consultez [Trouver des proxys gratuits qui fonctionnent](find-free-proxies.md).
+- **Il y a trop peu de proxys.** Consultez [Trouver des proxys gratuits qui fonctionnent](find-free-proxies.fr.md).
 - **L’application du téléphone ne fonctionne pas.** Consultez le guide [Android](phone-android.fr.md#si-ça-na-pas-marché) ou [iPhone](phone-iphone.fr.md#si-ça-na-pas-marché).

@@ -13,13 +13,13 @@ order: 20
 
 Ein Proxy ist der Computer einer anderen Person. Er leitet Ihre Anfragen weiter. Die Website sieht dann seine Adresse statt Ihrer. Offene Listen enthalten Tausende kostenlose Proxys, aber die meisten funktionieren nicht mehr. Die App prüft sie, bis genug funktionieren.
 
-> **Sie möchten nur gesperrte Seiten öffnen?** Dann [klicken Sie auf einen Knopf](connect.md). Das geht einfacher und schneller.
+> **Sie möchten nur gesperrte Seiten öffnen?** Dann [klicken Sie auf einen Knopf](connect.de.md). Das geht einfacher und schneller.
 
 **Diesen Knopf brauchen Sie: Suchen und prüfen**
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Scan**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Scan**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie oben auf der Seite auf **Schnellstart**, falls der Bereich noch geschlossen ist.
 3. Wählen Sie unter **Wofür brauchen Sie den Proxy?** ein Ziel aus. Für Ihre eigene Website wählen Sie **Meine Website** und geben die Adresse ein. Prüfen Sie nur Websites, die Sie prüfen dürfen.
 4. Klicken Sie auf **Suchen und prüfen**. Die Zeile darunter zählt mit: **Gefunden 7 / 20**. Die Suche dauert bis zu drei Minuten.

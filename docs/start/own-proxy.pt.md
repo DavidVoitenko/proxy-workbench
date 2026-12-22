@@ -18,7 +18,7 @@ Você comprou um proxy ou recebeu um do trabalho. Não precisa transformar a men
 ## No computador
 
 1. Copie tudo o que o vendedor enviou.
-2. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Toque em **Meu servidor ou proxy** e cole o conteúdo.
 4. Toque em **Adicionar e conectar**. O aplicativo identifica o tipo de proxy, verifica se os sites abrem por ele e se conecta.
 5. Quando aparecer **Conectado**, confira o país. O aplicativo avisa se não for o país prometido pelo vendedor.
@@ -34,8 +34,8 @@ Você comprou um proxy ou recebeu um do trabalho. Não precisa transformar a men
 
 - **Vários proxies.** Cole todos, um por linha. O aplicativo usa o mais rápido e troca quando ele para de funcionar.
 - **Sempre o mesmo endereço.** Escolha um proxy em **Mais ajustes → Escolher ou verificar minhas chaves**. O aplicativo continuará usando esse proxy.
-- **Um endereço novo a cada conexão.** Isso serve para programas, não para um navegador: [um endereço para meu programa](one-address.md).
-- **Testar uma lista longa nos seus sites.** Veja [verificar minha lista](check-my-list.md).
+- **Um endereço novo a cada conexão.** Isso serve para programas, não para um navegador: [um endereço para meu programa](one-address.pt.md).
+- **Testar uma lista longa nos seus sites.** Veja [verificar minha lista](check-my-list.pt.md).
 
 **É bom saber.** O vendedor vê quais sites você acessa. Um proxy comum também não esconde essa informação da sua rede.
 

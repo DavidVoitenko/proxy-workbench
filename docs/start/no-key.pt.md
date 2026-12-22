@@ -15,7 +15,7 @@ No celular: [Android](phone-android.pt.md) · [iPhone](phone-iphone.pt.md)
 
 Outras opções sem servidor próprio:
 
-- [Voltar a usar o Telegram](telegram.md)
+- [Voltar a usar o Telegram](telegram.pt.md)
 - [Conectar por proxies gratuitos](free-proxies-vpn.pt.md)
-- [Pedir para alguém próximo compartilhar a internet](help-relatives.md)
+- [Pedir para alguém próximo compartilhar a internet](help-relatives.pt.md)
 - [Ainda está em dúvida? Quatro perguntas](choose.pt.md)

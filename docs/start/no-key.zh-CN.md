@@ -15,7 +15,7 @@ description: "本页已更新：现在只要点一个按钮，应用就会自动
 
 不用自己的服务器，也可以：
 
-- [恢复 Telegram](telegram.md)
+- [恢复 Telegram](telegram.zh-CN.md)
 - [通过免费代理连接](free-proxies-vpn.zh-CN.md)
-- [请身边的人分享网络](help-relatives.md)
+- [请身边的人分享网络](help-relatives.zh-CN.md)
 - [还没想好？先回答四个问题](choose.zh-CN.md)

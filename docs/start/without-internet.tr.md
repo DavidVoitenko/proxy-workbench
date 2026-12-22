@@ -19,7 +19,7 @@ Diğer kişi indirme sayfasını açamıyor. Uygulamayı ve çalışan sunucular
 
 ## Aynı odadasınız: Wi-Fi ile
 
-1. Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yollar ve ayarlar** düğmesine, ardından **İnterneti paylaş veya uygulamayı ver** ve **Uygulamayı ve anahtarları internetsiz verin** seçeneklerine basın.
 3. **Uygulama verilecek cihaz** alanında diğer cihazın sistemini seçin.
 4. **Wi-Fi ile paylaş** düğmesine basın. Bir kod ve sayı görürsünüz.
@@ -32,7 +32,7 @@ Android telefondan işlem daha kısadır: **Daha fazla** seçeneğine, ardından
 
 ## USB bellekle götürün
 
-1. Diğer bilgisayar için uygulamayı [indirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.html) indirin. [Sağlama toplamını karşılaştırın](../download-warnings.md#step-2-compare-the-checksum) ve dosyayı belleğe kopyalayın.
+1. Diğer bilgisayar için uygulamayı [indirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) indirin. [Sağlama toplamını karşılaştırın](../download-warnings.md#step-2-compare-the-checksum) ve dosyayı belleğe kopyalayın.
 2. Uygulamanın aynı bölümünde **Verilecek anahtarlar** alanından sunucuları seçin.
 3. **Dosya oluştur** düğmesine basın. Adı `.pwopen` ile biten bir dosya ve bir parola görürsünüz.
 4. Dosyayı belleğe kopyalayın. Parolayı kâğıda yazıp ayrı yerde saklayın.
@@ -50,4 +50,4 @@ Android telefondan işlem daha kısadır: **Daha fazla** seçeneğine, ardından
 - **Diğer bilgisayar uygulamanın bir parçasının inmediğini söylüyor.** Parça GitHub'dan gelir ve yaklaşık 20 MB'tır. Bilgisayarı bir kez açık ağa bağlayın veya o sistem için uygulama eklediyseniz **Dosyadan al** seçeneğine basıp `.pwopen` dosyasını seçin.
 - **Parola kabul edilmiyor.** Kâğıttakiyle harf gruplarını karşılaştırın. Parolada I, L, O veya U harfleri bulunmaz.
 - **Tarayıcı sayfanın sertifikasıyla ilgili uyarı gösteriyor.** Bu normaldir; sayfa bilgisayarınızdadır. Numarayı karşılaştırın.
-- **Diğer kişinin iPhone'u var.** [iPhone'u bağlama](phone-iphone.md) sayfasına bakın.
+- **Diğer kişinin iPhone'u var.** [iPhone'u bağlama](phone-iphone.tr.md) sayfasına bakın.

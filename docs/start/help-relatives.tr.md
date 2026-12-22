@@ -19,7 +19,7 @@ Siz sitelerin serbestçe açıldığı bir yerde yaşıyorsunuz, yakınınız is
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yollar ve ayarlar** düğmesine, ardından **İnterneti paylaş veya uygulamayı ver** ve **Yakınınıza yardım edin: internetinizi paylaşın** seçeneklerine basın.
 3. Üç sayıya bakın: günde 2000 MB, 30 gün, bir kişi. İsterseniz olduğu gibi bırakın.
 4. **Değişecekleri göster** düğmesine basın. Uygulama bu bilgisayarda hangi bağlantı noktalarını açacağını gösterir.
@@ -36,7 +36,7 @@ Daveti grup sohbetinde paylaşmayın; davete sahip olan herkes internetinizi kul
 1. **Açık internet** bölümünde **Kendi sunucum veya proxy'm** seçeneğine basın.
 2. Davetin tamamını yapıştırıp **Ekle ve bağlan** düğmesine basın.
 
-Telefonda davet, diğer bağlantılar gibi eklenir: [Android](phone-android.md) veya [iPhone](phone-iphone.md) sayfasına bakın. Uygulaması yok ve indirecek yeri de yok mu? [İnternet olmadan paylaşın](without-internet.tr.md).
+Telefonda davet, diğer bağlantılar gibi eklenir: [Android](phone-android.tr.md) veya [iPhone](phone-iphone.tr.md) sayfasına bakın. Uygulaması yok ve indirecek yeri de yok mu? [İnternet olmadan paylaşın](without-internet.tr.md).
 
 ## İşe yaramadıysa
 

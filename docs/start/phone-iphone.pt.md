@@ -13,7 +13,7 @@ order: 3
 
 Não temos um aplicativo próprio para iPhone. O computador prepara tudo, e o iPhone lê um código. O computador e o celular precisam estar na mesma rede Wi-Fi.
 
-**Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet aberta**, toque em **Conectar um celular** e depois em **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+**Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet aberta**, toque em **Conectar um celular** e depois em **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 
 | | O que você precisa | Funciona fora de casa |
 | --- | --- | --- |

@@ -17,7 +17,7 @@ O botão **Conectar** já tenta proxies gratuitos quando não encontra uma opç�
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Toque em **Mais ajustes** e depois em **Conectar sem meu próprio servidor**.
 3. Abra **Proxies grátis: encontrar, verificar e conectar**.
 4. Digite o site que você precisa ou deixe o campo vazio.
@@ -43,4 +43,4 @@ Esses proxies são mantidos por desconhecidos. O dono vê seu endereço e quais 
 - **Nenhum proxy foi encontrado.** Deixe vazio o campo do site e toque no botão de novo.
 - **Está lento.** Isso é comum com proxies gratuitos. Toque em **Encontrar mais proxies grátis**.
 - **Funcionou e parou.** Proxies gratuitos duram horas, não meses. Faça outra busca.
-- **Você precisa dos próprios endereços.** Veja [encontrar proxies gratuitos que funcionam](find-free-proxies.md).
+- **Você precisa dos próprios endereços.** Veja [encontrar proxies gratuitos que funcionam](find-free-proxies.pt.md).

@@ -13,14 +13,14 @@ order: 6
 
 これは任意です。自分のものがなくても、アプリが無料サーバーを探します。自分のサーバーなら、誰が運営しているかわかるため、接続が安定しやすく安心です。
 
-VPNサービスや知り合い、[自分のサーバー](own-server.md)から、文字列のリンクが届きます。`vless://`、`ss://`、`trojan://`などで始まります。「キー」と呼ぶ人もいます。`https://`で始まるリンクには、複数のサーバーが入っていることがあります。
+VPNサービスや知り合い、[自分のサーバー](own-server.ja.md)から、文字列のリンクが届きます。`vless://`、`ss://`、`trojan://`などで始まります。「キー」と呼ぶ人もいます。`https://`で始まるリンクには、複数のサーバーが入っていることがあります。
 
 **使うボタン：追加して接続**
 
 ## 手順
 
 1. 先頭から末尾まで、リンク全体をコピーします。
-2. Proxy Workbenchを開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
+2. Proxy Workbenchを開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
 3. **自分のサーバーまたはプロキシ**を押します。大きな入力欄が開きます。
 4. リンクを貼り付けます。アプリが読み取った内容を知らせます。
 5. **追加して接続**を押します。初回は、不足しているアプリの一部（約20 MB）もダウンロードします。

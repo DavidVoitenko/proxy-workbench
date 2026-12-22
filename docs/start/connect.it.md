@@ -17,7 +17,7 @@ order: 1
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Connetti**. La prima volta l’app ti chiede dei server gratuiti.
 3. Premi **Ho capito, connetti**. Preferisci non usarli? Premi **Solo senza server di altre persone**: così l’app ha meno possibilità da provare.
 4. Aspetta, di solito meno di un minuto. Vedrai **Ricerca di un server** e i passaggi della ricerca. La prima volta l’app scarica anche una parte mancante, circa 20 MB.
@@ -32,7 +32,7 @@ order: 1
 
 - **«Non ancora».** Internet funziona, ma questa rete ha bloccato tutti i modi trovati dall’app. Premi **Riprova**.
 - **Non è servito.** Connettiti a un’altra rete Wi-Fi o all’hotspot di un telefono, poi premi **Connetti**.
-- **Non funziona niente.** Premi **Chiedi a qualcuno vicino di condividere la connessione**. Chi vive dove i siti si aprono può [condividerla con te](help-relatives.md).
+- **Non funziona niente.** Premi **Chiedi a qualcuno vicino di condividere la connessione**. Chi vive dove i siti si aprono può [condividerla con te](help-relatives.it.md).
 - **La parte mancante non si scarica.** Premi di nuovo il pulsante: il download riprende da dove si era fermato.
 - **Un sito continua a non aprirsi.** Premi **Perché questo sito non si apre?** e [scrivi il suo indirizzo](site-does-not-open.it.md).
 - **Un programma non passa dalla VPN.** Attiva [**Tutto il computer**](whole-computer.it.md).

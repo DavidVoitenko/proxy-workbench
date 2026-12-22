@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-**自由なインターネット**の上部にある大きな表示を見てください。今の状態が書かれています。左側に**自由なインターネット**がない場合は、[ダウンロードページ](https://davidvoitenko.github.io/proxy-workbench/download.html)からバージョン4.0.0以降を入れてください。
+**自由なインターネット**の上部にある大きな表示を見てください。今の状態が書かれています。左側に**自由なインターネット**がない場合は、[ダウンロードページ](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)からバージョン4.0.0以降を入れてください。
 
 **使うボタン：もう一度試す**
 
@@ -54,5 +54,5 @@ order: 30
 ## うまくいかないとき
 
 - **システムがアプリを開かせてくれない。** [安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)（英語）を見てください。
-- **プロキシが少なすぎる。** [使える無料プロキシを探す](find-free-proxies.md)を見てください。
+- **プロキシが少なすぎる。** [使える無料プロキシを探す](find-free-proxies.ja.md)を見てください。
 - **スマホのアプリが動かない。** [Android](phone-android.ja.md#うまくいかないとき)または[iPhone](phone-iphone.ja.md#うまくいかないとき)を見てください。

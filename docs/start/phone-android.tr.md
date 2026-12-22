@@ -19,7 +19,7 @@ Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap 
 
 ## Ne yapmalısınız
 
-1. Telefonunuzdan [indirme sayfasını](https://davidvoitenko.github.io/proxy-workbench/download.html) açıp Android dosyasına dokunun. Dosya adı `.apk` ile biter. Yalnızca bu sayfadan indirin, sohbetten gelen dosyaları kullanmayın.
+1. Telefonunuzdan [indirme sayfasını](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) açıp Android dosyasına dokunun. Dosya adı `.apk` ile biter. Yalnızca bu sayfadan indirin, sohbetten gelen dosyaları kullanmayın.
 2. İnen dosyayı açın. Android, tarayıcınızın uygulama yüklemesine izin verip vermeyeceğini sorar. İzin verin ve **Yükle** düğmesine dokunun.
 3. **Workbench VPN** uygulamasını açın. Önce **Başlat**, sonra **Bağlan** düğmesine dokunun.
 4. Uygulama ücretsiz sunucuları kullanıp kullanmayacağınızı sorar. **Anladım, bağlan** veya **Başkalarının sunucuları olmadan bağlan** seçeneğine dokunun.
@@ -47,5 +47,5 @@ Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap 
 - **“Henüz olmadı”.** **Yeniden dene** veya **Başka Wi-Fi ağına bağlan** seçeneğine dokunun.
 - **Bir site açılmıyor.** **Site açılmıyor mu?** düğmesine dokunup adresi yazın.
 - **Başka bir VPN açık.** Android aynı anda yalnızca bir VPN'e izin verir. Diğer VPN'i kapatın.
-- **Yalnızca bankalar gibi birkaç site açılıyor.** [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.md) sayfasını okuyun.
+- **Yalnızca bankalar gibi birkaç site açılıyor.** [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
 - **Uygulama tuhaf davranıyor.** Lütfen [bize bildirin](it-does-not-work.tr.md#insanlara-danışın). Bu, uygulamanın başkaları için de düzeltilmesine yardımcı olur.

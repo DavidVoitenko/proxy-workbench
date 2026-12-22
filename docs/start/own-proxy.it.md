@@ -18,7 +18,7 @@ Hai comprato un proxy o te ne hanno dato uno al lavoro. Non serve trasformare il
 ## Su un computer
 
 1. Copia tutto quello che ti ha mandato il venditore.
-2. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Premi **Il mio server o proxy** e incolla il testo.
 4. Premi **Aggiungi e connetti**. L’app riconosce il tipo di proxy, controlla se apre i siti e si connette.
 5. Quando vedi **Connesso**, controlla il paese. L’app ti avvisa se non è quello promesso dal venditore.
@@ -34,8 +34,8 @@ Hai comprato un proxy o te ne hanno dato uno al lavoro. Non serve trasformare il
 
 - **Più proxy.** Incollali tutti, uno per riga. L’app usa il più veloce e passa al successivo se uno smette di funzionare.
 - **Sempre lo stesso indirizzo.** Scegli un proxy in **Tutti i modi e le impostazioni → Scegli o controlla le mie chiavi**. L’app continuerà a usare quello.
-- **Un indirizzo nuovo a ogni connessione.** Serve per i programmi, non per il browser: [Un solo indirizzo per il mio programma](one-address.md).
-- **Controllare una lista lunga sui tuoi siti.** Leggi [Controlla la mia lista](check-my-list.md).
+- **Un indirizzo nuovo a ogni connessione.** Serve per i programmi, non per il browser: [Un solo indirizzo per il mio programma](one-address.it.md).
+- **Controllare una lista lunga sui tuoi siti.** Leggi [Controlla la mia lista](check-my-list.it.md).
 
 **Da sapere.** Il venditore vede quali siti apri. Un proxy normale non lo nasconde nemmeno alla tua rete.
 

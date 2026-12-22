@@ -17,7 +17,7 @@ Um serviço de IA pode mostrar a página e ainda assim não aceitar o seu país 
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Abrir serviços de IA**.
 3. Marque os serviços de que precisa. Marque só esses: quanto mais serviços escolher, mais difícil será encontrar um endereço que funcione para todos.
 4. Pressione **Verificar daqui**. Se todos aparecerem como **Funciona**, o problema não é a rede e você não precisa fazer mais nada.
@@ -41,5 +41,5 @@ Um serviço de IA pode mostrar a página e ainda assim não aceitar o seu país 
 - **“Nenhum servidor abriu todos os sites de que você precisa.”** Marque menos serviços e tente de novo. A lista mostra qual deles recusou.
 - **O aplicativo diz “Funciona”, mas o navegador pergunta se você é uma pessoa.** Confirme você mesmo no navegador. O aplicativo não faz isso por você.
 - **Funcionou e parou.** O serviço bloqueou o endereço. Pressione **Encontrar uma forma e conectar** de novo.
-- **Acontece com frequência.** Esses serviços bloqueiam muitos endereços gratuitos. [Seu próprio servidor ou proxy](i-have-a-key.md) costuma ser mais estável e mantém o mesmo endereço.
+- **Acontece com frequência.** Esses serviços bloqueiam muitos endereços gratuitos. [Seu próprio servidor ou proxy](i-have-a-key.pt.md) costuma ser mais estável e mantém o mesmo endereço.
 - **Você prefere usar o terminal.** `proxy-workbench unblock check` verifica o acesso daqui. `proxy-workbench unblock up --auto --for chatgpt` encontra uma forma de conectar. Para todos os serviços, escreva `ai`.

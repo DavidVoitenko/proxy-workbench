@@ -19,7 +19,7 @@ A outra pessoa não consegue abrir a página de download. Entregue o aplicativo 
 
 ## Vocês estão no mesmo lugar: usem o Wi-Fi
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Todas as formas e configurações**, depois **Compartilhar internet ou passar o aplicativo adiante** e **Passar o aplicativo e as chaves sem internet**.
 3. Em **Incluir o aplicativo para**, escolha o sistema do outro aparelho.
 4. Pressione **Compartilhar pelo Wi-Fi**. Vai aparecer um código e um número.
@@ -32,7 +32,7 @@ Num celular Android é mais simples: toque em **Mais** e depois em **Compartilha
 
 ## Leve num pendrive
 
-1. Baixe o aplicativo para o outro computador na [página de downloads](https://davidvoitenko.github.io/proxy-workbench/download.html). [Confira a soma de verificação](../download-warnings.md#step-2-compare-the-checksum) e copie o arquivo para o pendrive.
+1. Baixe o aplicativo para o outro computador na [página de downloads](https://davidvoitenko.github.io/proxy-workbench/download.pt.html). [Confira a soma de verificação](../download-warnings.md#step-2-compare-the-checksum) e copie o arquivo para o pendrive.
 2. Na mesma seção do aplicativo, escolha os servidores em **Quais chaves passar**.
 3. Pressione **Criar um arquivo**. Vai aparecer um arquivo com nome terminado em `.pwopen` e uma senha.
 4. Copie o arquivo para o pendrive. Anote a senha num papel e guarde-a em outro lugar.
@@ -50,4 +50,4 @@ Num celular Android é mais simples: toque em **Mais** e depois em **Compartilha
 - **O outro computador diz que uma parte do aplicativo não foi baixada.** Ela vem do GitHub e tem cerca de 20 MB. Conecte esse computador a uma rede liberada uma vez ou pressione **Usar um arquivo** e escolha o arquivo `.pwopen`, se você adicionou o aplicativo para esse sistema.
 - **A senha não confere.** Compare com o papel, grupo por grupo. Ela nunca contém as letras I, L, O ou U.
 - **O navegador avisa sobre o certificado da página.** Isso é esperado: a página está no seu computador. Confira o número.
-- **A outra pessoa tem iPhone.** Veja [Conectar um iPhone](phone-iphone.md).
+- **A outra pessoa tem iPhone.** Veja [Conectar um iPhone](phone-iphone.pt.md).

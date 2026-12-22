@@ -13,14 +13,14 @@ order: 6
 
 To nie jest konieczne: aplikacja znajdzie darmowe serwery również bez tego. Własny serwer działa pewniej i jest bezpieczniejszy, bo wiesz, kto nim zarządza.
 
-Dostaniesz tekstowy link od usługi VPN, znajomej osoby albo z [własnego serwera](own-server.md). Zaczyna się od `vless://`, `ss://`, `trojan://` lub podobnego zapisu. Niektórzy nazywają go kluczem. Link zaczynający się od `https://` może zawierać kilka serwerów.
+Dostaniesz tekstowy link od usługi VPN, znajomej osoby albo z [własnego serwera](own-server.pl.md). Zaczyna się od `vless://`, `ss://`, `trojan://` lub podobnego zapisu. Niektórzy nazywają go kluczem. Link zaczynający się od `https://` może zawierać kilka serwerów.
 
 **Potrzebny przycisk: Dodaj i połącz**
 
 ## Co zrobić
 
 1. Skopiuj cały wiersz, od pierwszego do ostatniego znaku.
-2. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Naciśnij **Mój serwer lub proxy**. Otworzy się duże pole.
 4. Wklej link. Aplikacja pokaże, co rozpoznała.
 5. Naciśnij **Dodaj i połącz**. Za pierwszym razem aplikacja pobierze też brakujący własny składnik, około 20 MB.

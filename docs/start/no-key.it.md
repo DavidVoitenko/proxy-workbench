@@ -15,7 +15,7 @@ Sul telefono: [Android](phone-android.it.md) · [iPhone](phone-iphone.it.md)
 
 Altri modi per connetterti senza un server tuo:
 
-- [Ritrova Telegram](telegram.md)
+- [Ritrova Telegram](telegram.it.md)
 - [Connettiti tramite proxy gratuiti](free-proxies-vpn.it.md)
-- [Chiedi a qualcuno vicino di condividere la connessione](help-relatives.md)
+- [Chiedi a qualcuno vicino di condividere la connessione](help-relatives.it.md)
 - [Non sai cosa scegliere? Quattro domande](choose.it.md)

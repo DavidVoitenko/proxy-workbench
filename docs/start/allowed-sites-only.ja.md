@@ -20,10 +20,10 @@ order: 12
 ## 手順
 
 1. スマホで Wi-Fi と VPN をオフにし、テザリングをオンにします（iPhone では**インターネット共有**）。パソコンをスマホにつなぎます。これでモバイル回線を使えます。
-2. Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+2. Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 3. **サイトが開かない？**を押します。
 4. **許可されたサイトしか開けないか確認する**を押し、結果を読みます。
-   - **「このネットワークに許可リストはありません。」** [ボタン 1 つ](connect.md)で接続できます。
+   - **「このネットワークに許可リストはありません。」** [ボタン 1 つ](connect.ja.md)で接続できます。
    - **「許可リストにあるサイトしか開けません。」** ステップ 5 に進みます。
 5. 自宅の Wi-Fi など、別のネットワークにつないで**接続**を押します。自宅の回線には、この制限がないことがよくあります。
 6. 別のネットワークがない場合は、ここで**接続**を押します。アプリが事前に保存したサーバーを試します。

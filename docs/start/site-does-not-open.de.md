@@ -17,9 +17,9 @@ Geben Sie die Adresse ein. Die App findet heraus, was den Zugang verhindert, und
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Auf dem Handy öffnen Sie [Workbench VPN](phone-android.de.md).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Auf dem Handy öffnen Sie [Workbench VPN](phone-android.de.md).
 2. Drücken Sie **Webseite lässt sich nicht öffnen?**
-3. Geben Sie die Webseite ein, zum Beispiel `example.org`. Bei einem Messenger geben Sie dessen Webseite ein: `whatsapp.com`, `signal.org` oder `discord.com`. Für Telegram gibt es [eine eigene Taste](telegram.md).
+3. Geben Sie die Webseite ein, zum Beispiel `example.org`. Bei einem Messenger geben Sie dessen Webseite ein: `whatsapp.com`, `signal.org` oder `discord.com`. Für Telegram gibt es [eine eigene Taste](telegram.de.md).
 4. Drücken Sie **Herausfinden**. Nach kurzer Zeit wird der Grund in einfachen Worten angezeigt, zum Beispiel **Ihr Anbieter blockiert diese Webseite**.
 5. Drücken Sie die große grüne Taste darunter, zum Beispiel **Über Workbench öffnen**.
 6. Laden Sie die Webseite neu.
@@ -39,6 +39,6 @@ Geben Sie die Adresse ein. Die App findet heraus, was den Zugang verhindert, und
 - **„Die Webseite lässt sich von hier öffnen.“** Ihr Netzwerk blockiert sie nicht. Laden Sie die Seite neu oder schalten Sie Browser-Erweiterungen aus.
 - **Die Webseite öffnet sich, aber der Messenger nicht.** Ein Messenger nutzt auch andere Adressen. Drücken Sie [**Verbinden**](connect.de.md).
 - **„Das ist nur eine Vermutung.“** Manche Prüfungen haben keine Antwort erhalten. Warten Sie eine Minute und drücken Sie noch einmal **Herausfinden**.
-- **Nur wenige Webseiten funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Webseiten öffnen](allowed-sites-only.md).
-- **Ein KI-Dienst lehnt Sie ab.** Siehe [ChatGPT und andere KI-Dienste](ai-services.md).
+- **Nur wenige Webseiten funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Webseiten öffnen](allowed-sites-only.de.md).
+- **Ein KI-Dienst lehnt Sie ab.** Siehe [ChatGPT und andere KI-Dienste](ai-services.de.md).
 - **Etwas anderes funktioniert nicht.** Lesen Sie [Es funktioniert nicht: Was nun?](it-does-not-work.de.md).

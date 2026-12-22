@@ -19,7 +19,7 @@ Sie müssen Proxys nicht von Hand wechseln. Tragen Sie einmal eine Adresse in Ih
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Rotierendes Gateway**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Oben sehen Sie **Online** und eine Adresse, meistens `127.0.0.1:8899`.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Rotierendes Gateway**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Oben sehen Sie **Online** und eine Adresse, meistens `127.0.0.1:8899`.
 2. Dort steht **Offline**? Klicken Sie auf **Rotierenden Proxy starten**.
 3. Klicken Sie auf **Adresse kopieren**.
 4. Öffnen Sie die Proxy-Einstellungen Ihres Programms und wählen Sie **SOCKS5** oder **HTTP**.

@@ -15,7 +15,7 @@ description: "このページは移動しました。今はボタン1つで使�
 
 自分のサーバーなしで使える、ほかの方法：
 
-- [Telegramを使えるようにする](telegram.md)
+- [Telegramを使えるようにする](telegram.ja.md)
 - [無料プロキシで接続する](free-proxies-vpn.ja.md)
-- [近くの人にインターネットの共有を頼む](help-relatives.md)
+- [近くの人にインターネットの共有を頼む](help-relatives.ja.md)
 - [どれかわからないとき：4つの質問](choose.ja.md)

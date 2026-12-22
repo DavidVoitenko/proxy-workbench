@@ -20,10 +20,10 @@ order: 12
 ## 操作步骤
 
 1. 在手机上关闭 Wi-Fi 和 VPN，再开启个人热点。将电脑连接到手机热点，让电脑使用移动网络。
-2. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+2. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 3. 点击 **网站打不开？**
 4. 点击 **检测此处是否只能打开获准的网站**，查看检测结果。
-   - **“此网络没有获准网站名单”。** 点击[一个按钮](connect.md)即可。
+   - **“此网络没有获准网站名单”。** 点击[一个按钮](connect.zh-CN.md)即可。
    - **“此网络只能打开获准的网站”。** 继续第 5 步。
 5. 换一个网络，例如家里的 Wi-Fi，然后点击 **连接**。家庭网络通常没有这类名单。
 6. 没有其他网络？就在这里点击 **连接**。应用会尝试提前保存的服务器。

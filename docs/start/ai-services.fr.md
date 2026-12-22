@@ -17,7 +17,7 @@ Un service d’IA peut afficher sa page, puis refuser votre pays ou votre adress
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Ouvrir les services d’IA**.
 3. Cochez les services dont vous avez besoin, et seulement ceux-là. Plus vous en choisissez, plus il est difficile de trouver une seule adresse qui les ouvre tous.
 4. Cliquez sur **Vérifier depuis ici**. Si chaque service indique **Fonctionne**, le problème ne vient pas du réseau et vous n’avez rien d’autre à faire.

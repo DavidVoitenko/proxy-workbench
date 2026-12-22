@@ -19,7 +19,7 @@ Die andere Person kann die Download-Seite nicht öffnen. Geben Sie ihr die App u
 
 ## Sie sind im selben Raum: über WLAN
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Internet teilen oder App weitergeben** und auf **App und Schlüssel ohne Internet weitergeben**.
 3. Wählen Sie unter **App hinzufügen für** das System des anderen Geräts aus.
 4. Klicken Sie auf **Über WLAN teilen**. Ein Code und eine Zahl erscheinen.
@@ -32,7 +32,7 @@ Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **Mit
 
 ## Sie nehmen alles auf einem USB-Stick mit
 
-1. Laden Sie die App für den anderen Computer von der [Download-Seite](https://davidvoitenko.github.io/proxy-workbench/download.html) herunter. [Prüfen Sie die Prüfsumme](../download-warnings.md#step-2-compare-the-checksum) und kopieren Sie die Datei auf den Stick.
+1. Laden Sie die App für den anderen Computer von der [Download-Seite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) herunter. [Prüfen Sie die Prüfsumme](../download-warnings.md#step-2-compare-the-checksum) und kopieren Sie die Datei auf den Stick.
 2. Wählen Sie im selben Bereich der App unter **Welche Schlüssel weitergeben** die Server aus.
 3. Klicken Sie auf **Datei erstellen**. Es erscheint eine Datei mit der Endung `.pwopen` und ein Passwort.
 4. Kopieren Sie die Datei auf den Stick. Schreiben Sie das Passwort auf Papier und bewahren Sie es getrennt davon auf.
@@ -50,4 +50,4 @@ Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **Mit
 - **Auf dem anderen Computer fehlt ein Teil der App.** Dieser Teil kommt von GitHub und ist etwa 20 MB groß. Verbinden Sie den Computer einmal mit einem offenen Netz. Oder klicken Sie auf **Aus einer Datei nehmen** und wählen Sie die `.pwopen`-Datei, wenn Sie die App für dieses System hinzugefügt haben.
 - **Das Passwort stimmt nicht.** Vergleichen Sie es Zeichen für Zeichen mit dem Zettel. Die Buchstaben I, L, O und U kommen darin nie vor.
 - **Der Browser warnt vor dem Zertifikat der Seite.** Das ist zu erwarten: Die Seite liegt auf Ihrem Computer. Vergleichen Sie die Zahl.
-- **Die andere Person hat ein iPhone.** Siehe [Ein iPhone verbinden](phone-iphone.md).
+- **Die andere Person hat ein iPhone.** Siehe [Ein iPhone verbinden](phone-iphone.de.md).

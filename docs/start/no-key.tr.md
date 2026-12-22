@@ -15,7 +15,7 @@ Telefonda: [Android](phone-android.tr.md) · [iPhone](phone-iphone.tr.md)
 
 Kendi sunucunuz olmadan başka yollar:
 
-- [Telegram'ı geri getirin](telegram.md)
+- [Telegram'ı geri getirin](telegram.tr.md)
 - [Ücretsiz proxy'lerle bağlanın](free-proxies-vpn.tr.md)
-- [Yakınınızdaki birinden internetini paylaşmasını isteyin](help-relatives.md)
+- [Yakınınızdaki birinden internetini paylaşmasını isteyin](help-relatives.tr.md)
 - [Emin değil misiniz? Dört soru](choose.tr.md)

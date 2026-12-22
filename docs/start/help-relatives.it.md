@@ -19,7 +19,7 @@ Tu vivi dove i siti si aprono liberamente, ma una persona a te vicina no. Può c
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Tutte le opzioni e impostazioni**, poi **Condividi internet o passa l’app** e **Aiuta una persona cara: condividi il tuo internet**.
 3. Controlla i tre valori: 2000 MB al giorno, 30 giorni, una persona. Puoi lasciarli così.
 4. Premi **Guarda cosa cambierà**. L’app indica quali porte aprirà su questo computer.
@@ -36,7 +36,7 @@ Non pubblicare l’invito in una chat di gruppo: chiunque lo riceva può usare l
 1. In **Internet aperto**, premi **Il mio server o proxy**.
 2. Incolla tutto l’invito e premi **Aggiungi e connetti**.
 
-Sul telefono, l’invito si aggiunge come un normale link: vedi [Android](phone-android.md) o [iPhone](phone-iphone.md). Se l’altra persona non ha l’app e non può scaricarla, [passagliela senza internet](without-internet.it.md).
+Sul telefono, l’invito si aggiunge come un normale link: vedi [Android](phone-android.it.md) o [iPhone](phone-iphone.it.md). Se l’altra persona non ha l’app e non può scaricarla, [passagliela senza internet](without-internet.it.md).
 
 ## Se non ha funzionato
 

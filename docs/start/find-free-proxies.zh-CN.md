@@ -13,13 +13,13 @@ order: 20
 
 代理是替您转发请求的他人电脑。网站看到的是代理的地址，而不是您的地址。公开列表里有成千上万个免费代理，大多数已经无法使用。应用会逐一检测，直到找到足够多的可用代理。
 
-> **您只是想打开被屏蔽的网站？** 那就[点击一个按钮](connect.md)，更简单也更快。
+> **您只是想打开被屏蔽的网站？** 那就[点击一个按钮](connect.zh-CN.md)，更简单也更快。
 
 **需要的按钮：查找并检查**
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **扫描**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **扫描**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 如果页面顶部的 **快速开始** 还没有展开，请点击它。
 3. 在 **您需要什么？** 中选择用途。如果要访问自己的网站，请选择 **我的网站** 并输入地址。只检测您获准检测的网站。
 4. 点击 **查找并检查**。下方会显示计数，例如 **已找到 7 / 20**。搜索最多需要三分钟。

@@ -18,7 +18,7 @@ Vous avez acheté un proxy ou on vous en a donné un au travail. Pas besoin de r
 ## Sur un ordinateur
 
 1. Copiez tout ce que le vendeur vous a envoyé.
-2. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Appuyez sur **Mon serveur ou proxy** et collez le message.
 4. Appuyez sur **Ajouter et se connecter**. L’application reconnaît le type de proxy, vérifie que vos sites s’ouvrent et se connecte.
 5. Quand le message **Connecté. Vous pouvez ouvrir des sites** apparaît, regardez le pays. L’application vous prévient s’il ne correspond pas à celui promis par le vendeur.
@@ -34,8 +34,8 @@ Vous avez acheté un proxy ou on vous en a donné un au travail. Pas besoin de r
 
 - **Plusieurs proxys.** Collez-les tous, un par ligne. L’application utilise le plus rapide et passe au suivant si l’un ne répond plus.
 - **Toujours la même adresse.** Dans **Toutes les solutions et réglages → Choisir ou vérifier mes clés**, sélectionnez un proxy. L’application le gardera.
-- **Une nouvelle adresse à chaque connexion.** Cette solution est faite pour les programmes, pas pour le navigateur : [Une adresse pour mon programme](one-address.md).
-- **Vérifier une longue liste sur votre site.** Consultez [Vérifier ma liste](check-my-list.md).
+- **Une nouvelle adresse à chaque connexion.** Cette solution est faite pour les programmes, pas pour le navigateur : [Une adresse pour mon programme](one-address.fr.md).
+- **Vérifier une longue liste sur votre site.** Consultez [Vérifier ma liste](check-my-list.fr.md).
 
 **À savoir.** Le vendeur voit les sites que vous ouvrez. Un proxy classique ne les cache pas non plus à votre réseau.
 

@@ -17,7 +17,7 @@ Na początku VPN obsługuje przeglądarkę i większość programów. Niektóre 
 
 ## Cały komputer
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Połącz** i poczekaj na komunikat **Połączono**.
 3. Włącz **Cały komputer**.
 4. System poprosi o zgodę. Na Macu lub Linuksie wpisz swoje hasło, a w Windows naciśnij **Tak**. To okno systemowe. Aplikacja nie widzi Twojego hasła.

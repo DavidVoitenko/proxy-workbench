@@ -13,14 +13,14 @@ order: 6
 
 Ce n’est pas obligatoire : l’application trouve aussi des serveurs gratuits. Votre propre serveur est plus stable et plus sûr, car vous savez qui le gère.
 
-Un service VPN, un proche ou [votre propre serveur](own-server.md) vous envoie une ligne de texte. Elle commence par `vless://`, `ss://`, `trojan://` ou quelque chose de semblable. On appelle parfois cette ligne une clé. Un lien qui commence par `https://` peut contenir plusieurs serveurs.
+Un service VPN, un proche ou [votre propre serveur](own-server.fr.md) vous envoie une ligne de texte. Elle commence par `vless://`, `ss://`, `trojan://` ou quelque chose de semblable. On appelle parfois cette ligne une clé. Un lien qui commence par `https://` peut contenir plusieurs serveurs.
 
 **Le bouton qu’il vous faut : Ajouter et se connecter**
 
 ## Que faire
 
 1. Copiez toute la ligne, de la première à la dernière lettre.
-2. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Appuyez sur **Mon serveur ou proxy**. Un grand champ s’ouvre.
 4. Collez la ligne. L’application indique ce qu’elle a reconnu.
 5. Appuyez sur **Ajouter et se connecter**. La première fois, l’application télécharge aussi un composant qui lui manque, environ 20 Mo.

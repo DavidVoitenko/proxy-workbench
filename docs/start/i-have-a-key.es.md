@@ -1,47 +1,46 @@
 ---
 layout: guide
 lang: es
-title: "Tengo una clave: cómo conectarme"
-description: "Pegue la clave que le dieron, pulse un botón y abra los sitios bloqueados."
+title: "Use su propio servidor o proxy"
+description: "Pegue el enlace de su servicio VPN, de un conocido o de su propio servidor y conéctese."
 entrance: open
-order: 2
+order: 6
 ---
 
-# Tengo una clave: cómo conectarme
+# Use su propio servidor o proxy
 
 [English](i-have-a-key.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Necesita una versión posterior a la 3.3.3.** El número aparece al final de la página de la aplicación. Si en la [lista de versiones](https://github.com/DavidVoitenko/proxy-workbench/releases) no hay ninguna más nueva, estos botones todavía no están en la aplicación.
-<!-- {% endcomment %} -->
+No es obligatorio: la aplicación busca servidores gratuitos sin necesidad de que tenga uno. Un servidor propio suele ser más estable y seguro, porque usted sabe quién lo administra.
 
-Una clave es una línea de texto que permite a su ordenador usar un servidor de otro país. Los sitios bloqueados se abren a través de ese servidor. La clave se la puede dar un servicio de VPN, un amigo o [su propio servidor](own-server.es.md).
+Recibirá una línea de texto de un servicio VPN, de un conocido o de [su propio servidor](own-server.es.md). Empieza por `vless://`, `ss://`, `trojan://` o algo parecido. Algunas personas la llaman clave. Un enlace que empieza por `https://` puede incluir varios servidores.
 
-**El botón que necesita: Conectar**
+**El botón que necesita: Añadir y conectar**
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Internet abierto** a la izquierda. La primera vez, pulse **Abrir sitios bloqueados**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download) (en inglés).
-2. Copie la clave entera, de la primera letra a la última. Empieza por `vless://`, `ss://`, `trojan://` o algo parecido.
-3. Péguela en el cuadro grande y pulse **Añadir una clave**. Aparece un botón verde grande. También sirve un proxy, tal como lo escribió el vendedor: `dirección:puerto:usuario:contraseña`, una tabla o líneas como «Login: …».
-4. Pulse ese botón. Dice **Conectar**. La primera vez dice **Descargar y conectar**: la aplicación descarga una parte que le falta, de unos 20 MB. Es normal.
-5. Espere a que aparezca **Conectado. Ya puedes abrir sitios**.
-6. Abra el sitio que antes no se abría.
+1. Copie la línea entera, desde la primera letra hasta la última.
+2. Abra Proxy Workbench y, a la izquierda, elija **Internet abierto**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Pulse **Mi propio servidor o proxy**. Se abrirá un campo grande.
+4. Pegue la línea. La aplicación le dirá qué ha reconocido.
+5. Pulse **Añadir y conectar**. La primera vez, la aplicación también descargará un componente que falta, de unos 20 MB.
+6. Cuando aparezca **Conectado. Ya puedes abrir sitios**, abra el sitio que antes no se abría.
 
-<!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: La aplicación dice: Conectado. Ya puedes abrir sitios -->
+<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: Campo con un enlace pegado y el botón Añadir y conectar -->
 
-**¿Ha terminado? Pulse siempre Desconectar.** Mientras dura la conexión, la aplicación cambia los ajustes de red del ordenador. Si se queda sin internet después de un fallo o un corte de luz, abra la aplicación: volverá a poner los ajustes como estaban. Si ve **Restaurar los ajustes**, púlselo. Haga una foto de este párrafo: sin internet no podrá abrirlo. ¿Cerró la aplicación sin desconectar? Al abrirla de nuevo, se conecta sola.
+**Tenga en cuenta.** El dueño del servidor puede ver qué sitios abre. Use solo enlaces de personas y servicios de confianza. Este proyecto no vende nada. Nadie necesita un código SMS ni la contraseña del banco para darle un enlace: quien se los pida intenta estafarle.
 
-> El dueño del servidor puede ver qué sitios abre usted. Use solo claves de personas y servicios de confianza.
->
-> Este proyecto no vende ni envía claves. Para darle una clave, nadie necesita un código de un SMS ni la contraseña de su banco. Quien se los pida es un estafador.
+## Varios servidores
+
+- Puede pegar tantos como quiera. La aplicación usa el más rápido y pasa al siguiente si uno falla.
+- Sus servidores propios siempre se prueban antes que los gratuitos.
+- Si el vendedor lo indica, una VPN de pago muestra cuánto tráfico le queda y cuándo termina.
+- ¿Quiere pasarlos a un teléfono? Consulte [Android](phone-android.es.md) y [iPhone](phone-iphone.es.md).
 
 ## Si no ha funcionado
 
-- **Le han dado un enlace que empieza por `https://`.** Si se lo dieron como clave, es una suscripción: péguelo igual y añadirá varias claves a la vez. La dirección de un sitio normal no sirve aquí.
-- **«Esto no parece una clave».** Falta una parte de la línea. Cópiela otra vez.
-- **«Ninguna clave respondió».** El servidor está apagado o bloqueado. Pida otra clave o [averigüe qué bloquea la red](site-does-not-open.es.md).
-- **«El componente para conectarse no se descargó».** Viene de GitHub, y puede que su red lo bloquee. Pruebe otra red, por ejemplo el internet móvil de su teléfono.
-- **El Mac le pide la contraseña.** Algunos Mac la piden antes de cambiar los ajustes de red. La ventana es del sistema, y la aplicación no ve la contraseña.
-- **Un banco o una página del Estado no se abre.** Pulse **Desconectar** mientras la use. Para no tener que hacerlo la próxima vez, abra **Claves y ajustes** y después **Qué sitios pasan por la conexión**. Elija **Todos excepto**, escriba el sitio y pulse **Guardar**.
-- **Un programa sigue sin abrir nada.** La palabra «Conectado» se refiere a los navegadores y a la mayoría de los programas. Algunos no hacen caso de los ajustes del ordenador y salen a internet sin pasar por la clave, como antes. Abra **Detalles**, copie la **Dirección local** y péguela en los ajustes de proxy de ese programa.
+- **La aplicación no reconoce la línea.** Falta una parte. Vuelva a copiarla.
+- **Es un archivo o una imagen con un código cuadrado.** En un teléfono, use el botón de escanear. En un ordenador, pida el enlace en forma de texto.
+- **Ningún servidor responde.** El servidor está apagado o bloqueado en su red. Pida otro enlace al vendedor o a su conocido.
+- **El servidor le rechaza.** El enlace ha caducado o no está pagado. Pida uno nuevo.
+- **Tiene un proxy con usuario y contraseña.** Consulte [Mi propio proxy](own-proxy.es.md).

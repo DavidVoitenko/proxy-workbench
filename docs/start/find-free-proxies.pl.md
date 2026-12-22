@@ -19,7 +19,7 @@ Proxy to komputer innej osoby, który przekazuje Twoje zapytania dalej. Strona w
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Skanowanie**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Skanowanie**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Jeśli na górze strony nie widać sekcji szybkiego startu, naciśnij **Szybki start**.
 3. W polu **Do czego potrzebujesz?** wybierz cel. Jeśli chcesz sprawdzić własną stronę, wybierz **Moja strona** i wpisz jej adres. Sprawdzaj tylko strony, które możesz sprawdzać.
 4. Naciśnij **Znajdź i sprawdź**. Wiersz poniżej pokazuje liczbę znalezionych proxy, na przykład **Znaleziono 7 / 20**. Wyszukiwanie trwa do trzech minut.

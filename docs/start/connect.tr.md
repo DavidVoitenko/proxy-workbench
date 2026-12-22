@@ -17,7 +17,7 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download). Büyük, yuvarlak bir düğme göreceksiniz.
+1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download). Büyük, yuvarlak bir düğme göreceksiniz.
 2. **Bağlan** düğmesine basın. İlk seferinde uygulama ücretsiz sunucuları kullanıp kullanmayacağınızı sorar.
 3. **Anladım, bağlan** düğmesine basın. Bu sunucuları kullanmak istemiyorsanız **Başkalarının sunucuları olmadan bağlan** seçeneğine basın. Böylece uygulamanın deneyebileceği yollar azalır.
 4. Bekleyin; genellikle bir dakikadan kısa sürer. **Sunucu aranıyor** yazısını ve arama adımlarını görürsünüz. İlk seferinde uygulama eksik bir parçasını da indirir; yaklaşık 20 MB'tır.
@@ -32,7 +32,7 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 
 - **“Henüz olmadı”.** İnternet çalışıyor, ancak bu ağ uygulamanın bulduğu tüm yolları engelliyor. **Yeniden dene** düğmesine basın.
 - **İşe yaramadı.** Başka bir Wi-Fi ağına veya telefonunuzun erişim noktasına bağlanıp **Bağlan** düğmesine basın.
-- **Hiçbiri işe yaramıyor.** **Yakınımdaki birinden paylaşmasını iste** seçeneğine basın. Sitelerin açıldığı bir yerde yaşayan biri [internetini sizinle paylaşabilir](help-relatives.md).
+- **Hiçbiri işe yaramıyor.** **Yakınımdaki birinden paylaşmasını iste** seçeneğine basın. Sitelerin açıldığı bir yerde yaşayan biri [internetini sizinle paylaşabilir](help-relatives.tr.md).
 - **Eksik parça inmiyor.** Düğmeye yeniden basın; indirme kaldığı yerden sürer.
 - **Bir site hâlâ açılmıyor.** **Site açılmıyor mu?** düğmesine basın ve [adresini yazın](site-does-not-open.tr.md).
 - **Bir program VPN'i kullanmıyor.** [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın.

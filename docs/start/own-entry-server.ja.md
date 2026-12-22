@@ -19,7 +19,7 @@ order: 13
 
 ## 手順
 
-Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。**サイトが開かない？**、**ここでは一部のサイトしか開けない**の順に押します。アプリが 7 つの手順を案内します。
+Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。**サイトが開かない？**、**ここでは一部のサイトしか開けない**の順に押します。アプリが 7 つの手順を案内します。
 
 1. **ネットワークを確認。** VPN をオフにし、パソコンを[スマホのテザリング](allowed-sites-only.ja.md)につなぎます。**このパソコンで確認**を押します。
 2. **海外のサーバー。** 海外にある自分のサーバーを選び、**続ける**を押します。

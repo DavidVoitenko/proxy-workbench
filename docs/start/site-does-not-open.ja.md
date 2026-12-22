@@ -17,9 +17,9 @@ order: 11
 
 ## 手順
 
-1. Proxy Workbenchを開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。スマホでは[Workbench VPN](phone-android.ja.md)を開きます。
+1. Proxy Workbenchを開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。スマホでは[Workbench VPN](phone-android.ja.md)を開きます。
 2. **サイトが開かない？**を押します。
-3. サイトのアドレス（例：`example.org`）を入力します。メッセージアプリの場合は、公式サイトのアドレス（`whatsapp.com`、`signal.org`、`discord.com`）を入力します。Telegramには[専用ボタン](telegram.md)があります。
+3. サイトのアドレス（例：`example.org`）を入力します。メッセージアプリの場合は、公式サイトのアドレス（`whatsapp.com`、`signal.org`、`discord.com`）を入力します。Telegramには[専用ボタン](telegram.ja.md)があります。
 4. **調べる**を押します。少し待つと、**プロバイダーがこのサイトをブロックしています**のように、わかりやすい言葉で理由が表示されます。
 5. その下にある大きな緑色のボタン（**Workbench経由で開く**など）を押します。
 6. サイトのページを再読み込みします。
@@ -39,6 +39,6 @@ order: 11
 - **「ここからサイトを開けます」。** ネットワークはサイトをブロックしていません。ページを再読み込みするか、ブラウザーの拡張機能をオフにします。
 - **サイトは開くのに、メッセージアプリは使えない。** メッセージアプリは別のアドレスも使います。[接続](connect.ja.md)を押してください。
 - **「推定です」。** 一部の確認に応答がありませんでした。1分待ち、もう一度**調べる**を押します。
-- **銀行など一部のサイトしか開かない。** [許可されたサイトしか開かない](allowed-sites-only.md)を読んでください。
-- **AIサービスに拒否される。** [ChatGPTなどのAIサービス](ai-services.md)を見てください。
+- **銀行など一部のサイトしか開かない。** [許可されたサイトしか開かない](allowed-sites-only.ja.md)を読んでください。
+- **AIサービスに拒否される。** [ChatGPTなどのAIサービス](ai-services.ja.md)を見てください。
 - **ほかの問題。** [うまくいかないときの対処](it-does-not-work.ja.md)を読んでください。

@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Veja a mensagem grande no alto de **Internet aberta**. Ela explica o que está acontecendo. Não aparece **Internet aberta** à esquerda? Baixe a versão 4.0.0 ou mais recente na [página de download](https://davidvoitenko.github.io/proxy-workbench/download.html).
+Veja a mensagem grande no alto de **Internet aberta**. Ela explica o que está acontecendo. Não aparece **Internet aberta** à esquerda? Baixe a versão 4.0.0 ou mais recente na [página de download](https://davidvoitenko.github.io/proxy-workbench/download.pt.html).
 
 **O botão que você precisa: Tentar de novo**
 
@@ -54,5 +54,5 @@ Qualquer pessoa pode ler sua mensagem. Nunca publique seus links, senhas nem end
 ## Se não funcionar
 
 - **O sistema não deixa abrir o aplicativo.** Veja [como abri-lo com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
-- **Há poucos proxies.** Veja [encontrar proxies gratuitos que funcionam](find-free-proxies.md).
+- **Há poucos proxies.** Veja [encontrar proxies gratuitos que funcionam](find-free-proxies.pt.md).
 - **O aplicativo no celular não funciona.** Veja [Android](phone-android.pt.md#se-não-funcionar) ou [iPhone](phone-iphone.pt.md#se-não-funcionar).

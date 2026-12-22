@@ -17,7 +17,7 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download). Un gros bouton rond s’affiche.
+1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download). Un gros bouton rond s’affiche.
 2. Appuyez sur **Se connecter**. La première fois, l’application vous demande si elle peut essayer des serveurs gratuits.
 3. Appuyez sur **D’accord, se connecter**. Vous préférez ne pas les utiliser ? Choisissez **Se connecter sans mon propre serveur**. L’application aura alors moins de solutions à essayer.
 4. Attendez, généralement moins d’une minute. Vous voyez **Recherche d’un serveur** et les étapes de la recherche. La première fois, l’application télécharge aussi un composant qui lui manque, environ 20 Mo.
@@ -32,7 +32,7 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 
 - **« Pas encore ».** Internet fonctionne, mais ce réseau bloque toutes les solutions trouvées. Appuyez sur **Réessayer**.
 - **Ça n’a rien changé.** Connectez-vous à un autre Wi-Fi ou au partage de connexion d’un téléphone, puis appuyez sur **Se connecter**.
-- **Rien ne marche.** Appuyez sur **Demander à un proche de partager sa connexion**. Une personne chez qui les sites s’ouvrent peut [partager sa connexion avec vous](help-relatives.md).
+- **Rien ne marche.** Appuyez sur **Demander à un proche de partager sa connexion**. Une personne chez qui les sites s’ouvrent peut [partager sa connexion avec vous](help-relatives.fr.md).
 - **Le composant ne se télécharge pas.** Appuyez de nouveau sur le bouton : le téléchargement reprendra là où il s’est arrêté.
 - **Un site ne s’ouvre toujours pas.** Appuyez sur **Un site ne s’ouvre pas ?** et [saisissez son adresse](site-does-not-open.fr.md).
 - **Un programme ne passe pas par le VPN.** Activez [**Tout l’ordinateur**](whole-computer.fr.md).

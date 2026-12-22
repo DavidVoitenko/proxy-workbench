@@ -19,7 +19,7 @@ Primeiro, [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique su
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Gateway Rotativo** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). No alto, você vê **Online** e um endereço, geralmente `127.0.0.1:8899`.
+1. Abra o Proxy Workbench e escolha **Gateway Rotativo** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). No alto, você vê **Online** e um endereço, geralmente `127.0.0.1:8899`.
 2. Aparece **Offline**? Pressione **Iniciar o proxy rotativo**.
 3. Pressione **Copiar endereço**.
 4. Abra as configurações de proxy do seu programa e escolha o tipo **SOCKS5** ou **HTTP**.

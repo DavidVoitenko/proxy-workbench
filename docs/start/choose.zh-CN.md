@@ -20,31 +20,31 @@ order: 0
 - **在这台电脑上：**[点一个按钮](connect.zh-CN.md)。
 - **在 Android 手机上：**[在手机上点同一个按钮](phone-android.zh-CN.md)。
 - **在 iPhone 上：**[三种连接方法](phone-iphone.zh-CN.md)。
-- **ChatGPT 和其他 AI 服务：**[找一个能用的地址](ai-services.md)。
-- **Telegram：**[恢复消息连接](telegram.md)。
+- **ChatGPT 和其他 AI 服务：**[找一个能用的地址](ai-services.zh-CN.md)。
+- **Telegram：**[恢复消息连接](telegram.zh-CN.md)。
 - **让所有程序或部分网站通过 VPN：**[选择 VPN 接管哪些连接](whole-computer.zh-CN.md)。
 
 我已经有自己的服务：
 
 - **买来的 VPN，或朋友发来的链接：**[使用自己的服务器或代理](i-have-a-key.zh-CN.md)。
 - **带用户名和密码的代理：**[连接自己的代理](own-proxy.zh-CN.md)。
-- **想要一台只供自己使用的服务器：**[设置自己的服务器](own-server.md)。
+- **想要一台只供自己使用的服务器：**[设置自己的服务器](own-server.zh-CN.md)。
 
 ## 2. 我需要代理，不需要 VPN
 
-- **免费代理：**[查找能用的免费代理](find-free-proxies.md)。
-- **我有一份列表：**[检查自己的列表](check-my-list.md)。
-- **给程序使用：**[一个能自动更换代理的地址](one-address.md)。
-- **给脚本、AI 助手或 n8n 使用：**[连接它](api-mcp-n8n.md)。
+- **免费代理：**[查找能用的免费代理](find-free-proxies.zh-CN.md)。
+- **我有一份列表：**[检查自己的列表](check-my-list.zh-CN.md)。
+- **给程序使用：**[一个能自动更换代理的地址](one-address.zh-CN.md)。
+- **给脚本、AI 助手或 n8n 使用：**[连接它](api-mcp-n8n.zh-CN.md)。
 - **当作免费 VPN：**[通过免费代理连接](free-proxies-vpn.zh-CN.md)。
 
 ## 3. 我想帮助别人
 
-- **我这里可以自由访问网站：**[分享自己的网络](help-relatives.md)。
-- **对方无法下载任何东西：**[不用网络把应用传给对方](without-internet.md)。
+- **我这里可以自由访问网站：**[分享自己的网络](help-relatives.zh-CN.md)。
+- **对方无法下载任何东西：**[不用网络把应用传给对方](without-internet.zh-CN.md)。
 
 ## 4. 这里几乎什么都打不开
 
-- **只有少数网站能用，例如银行：**[只能打开获准的网站](allowed-sites-only.md)。
+- **只有少数网站能用，例如银行：**[只能打开获准的网站](allowed-sites-only.zh-CN.md)。
 - **有一个网站打不开：**[查找原因](site-does-not-open.zh-CN.md)。
 - **应用无法使用：**[查找对应的提示](it-does-not-work.zh-CN.md)。

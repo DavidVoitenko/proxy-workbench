@@ -17,7 +17,7 @@ Sie haben eine Liste mit Proxys und möchten wissen, welche davon die gewünscht
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Quellen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Quellen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Deaktivieren Sie **Proxys aus Quellen laden**. Jetzt fügt die App nichts aus offenen Listen hinzu.
 3. Fügen Sie Ihre Proxys unter **Eigene Liste hinzufügen** ein, einen pro Zeile. Sie sehen etwa so aus: `203.0.113.5:8080` oder `socks5://203.0.113.5:1080`. Sie können auch auf **↑ TXT-Datei wählen** klicken.
 4. Wählen Sie links **Scan** und klicken Sie auf **Schnellstart**, falls der Bereich noch geschlossen ist.
@@ -29,7 +29,7 @@ Sie haben eine Liste mit Proxys und möchten wissen, welche davon die gewünscht
 
 ## Wenn es nicht geklappt hat
 
-- **Ihre Proxys brauchen einen Benutzernamen und ein Passwort.** Diese Liste kann sie nicht verwenden. Nutzen Sie [Mein eigener Proxy](own-proxy.md), um sich darüber zu verbinden, oder [Meine Proxys](../personal.md), um viele zu prüfen.
+- **Ihre Proxys brauchen einen Benutzernamen und ein Passwort.** Diese Liste kann sie nicht verwenden. Nutzen Sie [Mein eigener Proxy](own-proxy.de.md), um sich darüber zu verbinden, oder [Meine Proxys](../personal.md), um viele zu prüfen.
 - **Die App hielt bei 20 an.** Geben Sie unter **Stoppen nach Funden** ein, wie viele Proxys in Ihrer Liste stehen.
 - **Es wurde nichts gefunden.** Öffnen Sie **Ergebnisse** und wählen Sie **Fehlgeschlagen**, um die Gründe zu sehen. Haben die Zeilen kein Protokoll, aktivieren Sie unter **Quellen** **HTTP, SOCKS4 und SOCKS5 für Adressen ohne Protokoll versuchen**.
 - **In der Liste stehen Adressen, die nicht von Ihnen sind.** Die App merkt sich, was sie früher gesammelt hat.

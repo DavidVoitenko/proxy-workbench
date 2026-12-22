@@ -25,7 +25,7 @@ Sie mieten einen kleinen Server in einem anderen Land. Die App richtet ihn ein. 
 
 ## Lassen Sie dann die App den Server einrichten
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Eigenen Server einrichten oder Protokoll ansehen** und auf **Eigener Server**.
 3. Fügen Sie die Adresse des neuen Servers bei **Serveradresse** ein. Geben Sie bei **SSH-Schlüsseldatei auf diesem Computer** `~/.ssh/id_ed25519` ein.
 4. Geben Sie bei **Tarnseite** die Adresse einer großen ausländischen Website ein, die bei Ihnen erreichbar ist. Außenstehende sehen dann diese Seite statt Ihres Servers.

@@ -11,13 +11,13 @@ order: 5
 
 [English](telegram.md)
 
-您不需要服务器。应用会通过 Telegram 官网使用的地址连接 Telegram，中间不会经过其他人。消息仍由 Telegram 像往常一样加密。此方法适用于收发消息。要打电话，请[一键连接](connect.md)，并开启[**整台电脑**](whole-computer.md)。
+您不需要服务器。应用会通过 Telegram 官网使用的地址连接 Telegram，中间不会经过其他人。消息仍由 Telegram 像往常一样加密。此方法适用于收发消息。要打电话，请[一键连接](connect.zh-CN.md)，并开启[**整台电脑**](whole-computer.zh-CN.md)。
 
 **需要的按钮：为 Telegram 开启**
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式和设置**，然后点击 **无需自己的服务器即可连接** 和 **Telegram**。
 3. 点击 **为 Telegram 开启**。按钮文字会变成 **在 Telegram 中打开**。
 4. 点击 **在 Telegram 中打开**。如果浏览器询问是否打开 Telegram，请同意。
@@ -28,7 +28,7 @@ order: 5
 
 **请留意。** Proxy Workbench 绝不会向您索要 Telegram 账户的验证码或密码。
 
-使用 Telegram 时，请让应用保持运行。您可以关闭浏览器中的应用页面；只有在时钟旁的应用菜单中选择 **退出**，应用才会停止。这只适用于这台电脑上的 Telegram。手机请看 [Android](phone-android.md) 或 [iPhone](phone-iphone.md)。
+使用 Telegram 时，请让应用保持运行。您可以关闭浏览器中的应用页面；只有在时钟旁的应用菜单中选择 **退出**，应用才会停止。这只适用于这台电脑上的 Telegram。手机请看 [Android](phone-android.zh-CN.md) 或 [iPhone](phone-iphone.zh-CN.md)。
 
 ## 不再需要时
 
@@ -38,4 +38,4 @@ order: 5
 
 - **Telegram 一直显示正在连接。** 在应用中点击 **关闭**，再依次点击 **为 Telegram 开启** 和 **在 Telegram 中打开**。
 - **关闭应用后 Telegram 就不能用了。** 重新启动应用，或按上面的说明关闭代理。
-- **还是不行。** 您的网络也可能屏蔽了 Telegram 网站。这种情况下，请[一键连接](connect.md)。
+- **还是不行。** 您的网络也可能屏蔽了 Telegram 网站。这种情况下，请[一键连接](connect.zh-CN.md)。

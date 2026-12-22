@@ -17,7 +17,7 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). Você verá um botão redondo grande.
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). Você verá um botão redondo grande.
 2. Toque em **Conectar**. Na primeira vez, o aplicativo pergunta sobre servidores gratuitos.
 3. Toque em **Entendi, conectar**. Prefere não usar esses servidores? Toque em **Só sem servidores de outras pessoas**. Assim, o aplicativo terá menos opções para tentar.
 4. Espere. Geralmente leva menos de um minuto. Você verá **Procurando um servidor** e as etapas da busca. Na primeira vez, o aplicativo também baixa uma parte que falta, com cerca de 20 MB.
@@ -32,7 +32,7 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 
 - **“Ainda não”.** A internet funciona, mas esta rede bloqueou tudo o que o aplicativo encontrou. Toque em **Tentar de novo**.
 - **Não ajudou.** Conecte-se a outra rede Wi-Fi ou ao ponto de acesso de um celular e toque em **Conectar**.
-- **Nada ajuda.** Toque em **Pedir para alguém próximo compartilhar**. Alguém que mora onde os sites abrem pode [compartilhar a internet com você](help-relatives.md).
+- **Nada ajuda.** Toque em **Pedir para alguém próximo compartilhar**. Alguém que mora onde os sites abrem pode [compartilhar a internet com você](help-relatives.pt.md).
 - **A parte que falta não baixa.** Toque no botão de novo. O download continua de onde parou.
 - **Um site continua sem abrir.** Toque em **Um site não abre?** e [digite o endereço](site-does-not-open.pt.md).
 - **Um programa não passa pela VPN.** Ative [**Todo o computador**](whole-computer.pt.md).

@@ -20,31 +20,31 @@ order: 0
 - **このパソコンで：** [ボタンを1つ押す](connect.ja.md)。
 - **Androidスマホで：** [スマホで同じボタンを押す](phone-android.ja.md)。
 - **iPhoneで：** [3つの方法](phone-iphone.ja.md)。
-- **ChatGPTなどのAIサービス：** [使えるアドレスを探す](ai-services.md)。
-- **Telegram：** [メッセージを使えるようにする](telegram.md)。
+- **ChatGPTなどのAIサービス：** [使えるアドレスを探す](ai-services.ja.md)。
+- **Telegram：** [メッセージを使えるようにする](telegram.ja.md)。
 - **すべてのアプリ、または一部のサイトだけ：** [VPNを通す範囲を選ぶ](whole-computer.ja.md)。
 
 自分で用意したものがあります。
 
 - **購入したVPN、または知り合いから届いたリンク：** [自分のサーバーやプロキシ](i-have-a-key.ja.md)。
 - **ログイン名とパスワードのあるプロキシ：** [自分のプロキシで接続](own-proxy.ja.md)。
-- **自分だけが使うサーバーがほしい：** [サーバーを自分で用意する](own-server.md)。
+- **自分だけが使うサーバーがほしい：** [サーバーを自分で用意する](own-server.ja.md)。
 
 ## 2. VPNではなくプロキシを使いたい
 
-- **無料のもの：** [使える無料プロキシを探す](find-free-proxies.md)。
-- **一覧を持っている：** [一覧を確認する](check-my-list.md)。
-- **アプリで使う：** [プロキシが自動で切り替わるアドレス](one-address.md)。
-- **スクリプト、AIエージェント、n8nで使う：** [接続方法](api-mcp-n8n.md)。
+- **無料のもの：** [使える無料プロキシを探す](find-free-proxies.ja.md)。
+- **一覧を持っている：** [一覧を確認する](check-my-list.ja.md)。
+- **アプリで使う：** [プロキシが自動で切り替わるアドレス](one-address.ja.md)。
+- **スクリプト、AIエージェント、n8nで使う：** [接続方法](api-mcp-n8n.ja.md)。
 - **無料VPNのように使う：** [無料プロキシで接続](free-proxies-vpn.ja.md)。
 
 ## 3. 誰かを手伝いたい
 
-- **自分のいる場所ではサイトが自由に開く：** [自分のインターネットを共有する](help-relatives.md)。
-- **相手は何もダウンロードできない：** [インターネットなしでアプリを渡す](without-internet.md)。
+- **自分のいる場所ではサイトが自由に開く：** [自分のインターネットを共有する](help-relatives.ja.md)。
+- **相手は何もダウンロードできない：** [インターネットなしでアプリを渡す](without-internet.ja.md)。
 
 ## 4. ここではほとんど何も開かない
 
-- **銀行など一部のサイトだけ開く：** [許可されたサイトしか開かない](allowed-sites-only.md)。
+- **銀行など一部のサイトだけ開く：** [許可されたサイトしか開かない](allowed-sites-only.ja.md)。
 - **特定のサイトが開かない：** [原因を調べる](site-does-not-open.ja.md)。
 - **アプリが動かない：** [表示されたメッセージから対処する](it-does-not-work.ja.md)。

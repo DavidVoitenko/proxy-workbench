@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-**Açık internet** bölümünün üstündeki büyük yazıya bakın. Ne olduğunu söyler. Solda **Açık internet** yok mu? [İndirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.html) 4.0.0 veya daha yeni bir sürüm indirin.
+**Açık internet** bölümünün üstündeki büyük yazıya bakın. Ne olduğunu söyler. Solda **Açık internet** yok mu? [İndirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) 4.0.0 veya daha yeni bir sürüm indirin.
 
 **Size gereken düğme: Yeniden dene**
 
@@ -54,5 +54,5 @@ Herkes okuyabilir; bağlantılarınızı, parolalarınızı veya sunucu adresler
 ## İşe yaramadıysa
 
 - **Sistem uygulamayı açmanıza izin vermiyor.** [Uygulamayı güvenle nasıl açacağınıza](../download-warnings.md#if-your-system-warns-about-a-download) bakın.
-- **Proxy sayısı az.** [Çalışan ücretsiz proxy bulun](find-free-proxies.md) sayfasına bakın.
+- **Proxy sayısı az.** [Çalışan ücretsiz proxy bulun](find-free-proxies.tr.md) sayfasına bakın.
 - **Telefondaki uygulama çalışmıyor.** [Android](phone-android.tr.md#işe-yaramadıysa) veya [iPhone](phone-iphone.tr.md#işe-yaramadıysa) sayfasına bakın.

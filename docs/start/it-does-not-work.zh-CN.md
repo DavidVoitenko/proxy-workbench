@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-查看 **开放互联网** 页面顶部的大字提示。它会说明当前情况。左侧没有 **开放互联网**？请从[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.html)下载 4.0.0 或更新版本。
+查看 **开放互联网** 页面顶部的大字提示。它会说明当前情况。左侧没有 **开放互联网**？请从[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)下载 4.0.0 或更新版本。
 
 **要找的按钮：重试**
 
@@ -54,5 +54,5 @@ order: 30
 ## 如果没有成功
 
 - **系统不让您打开应用。** 请看[如何安全地打开应用](../download-warnings.md#if-your-system-warns-about-a-download)。
-- **可用代理太少。** 请看[查找能用的免费代理](find-free-proxies.md)。
+- **可用代理太少。** 请看[查找能用的免费代理](find-free-proxies.zh-CN.md)。
 - **手机应用无法使用。** 请看 [Android](phone-android.zh-CN.md#如果没有成功) 或 [iPhone](phone-iphone.zh-CN.md#如果没有成功)。

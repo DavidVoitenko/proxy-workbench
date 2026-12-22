@@ -18,7 +18,7 @@ order: 7
 ## 在电脑上
 
 1. 复制卖家发来的全部内容。
-2. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
+2. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
 3. 点击 **自己的服务器或代理**，然后粘贴内容。
 4. 点击 **添加并连接**。应用会识别代理类型，检查能否通过它打开网站，然后尝试连接。
 5. 看到 **已连接** 后，查看显示的国家。如果和卖家承诺的不一样，应用会告诉您。
@@ -34,8 +34,8 @@ order: 7
 
 - **多个代理：**每行粘贴一个。应用会选速度最快的，失效时再换下一个。
 - **始终使用同一个地址：**在 **所有方式和设置 → 选择或检查我的密钥** 中选择一个代理。应用之后会一直使用它。
-- **每次连接都换一个地址：**这种方式给程序使用，不适用于浏览器。请看[给程序使用的单一地址](one-address.md)。
-- **在您的网站上检查长列表：**请看[检查自己的列表](check-my-list.md)。
+- **每次连接都换一个地址：**这种方式给程序使用，不适用于浏览器。请看[给程序使用的单一地址](one-address.zh-CN.md)。
+- **在您的网站上检查长列表：**请看[检查自己的列表](check-my-list.zh-CN.md)。
 
 **请留意：**代理卖家能看到您访问了哪些网站。普通代理也不会向当前网络隐藏这些记录。
 

@@ -19,7 +19,7 @@ Vous vivez là où les sites s’ouvrent librement, mais pas un proche. Il pourr
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Tous les moyens et réglages**, puis sur **Partager internet ou transmettre l’application** et **Aider un proche : partager votre internet**.
 3. Regardez les trois valeurs : 2000 MB par jour, 30 jours, une personne. Vous pouvez les laisser telles quelles.
 4. Cliquez sur **Voir les changements prévus**. L’application indique les ports qu’elle ouvrira sur cet ordinateur.

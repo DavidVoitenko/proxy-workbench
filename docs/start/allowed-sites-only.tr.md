@@ -20,10 +20,10 @@ Bazı ağlarda yalnızca onaylı listedeki siteler açılır. Bu listede bankala
 ## Ne yapmalısınız
 
 1. Telefonda Wi-Fi'yi ve varsa VPN'i kapatın, sonra internet paylaşımını açın (iPhone'da **Kişisel Erişim Noktası**). Bilgisayarı telefona bağlayın; artık mobil interneti kullanıyor.
-2. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 3. **Site açılmıyor mu?** düğmesine basın.
 4. **Yalnızca izinli sitelerin açılıp açılmadığını denetle** düğmesine basın ve yanıtı okuyun.
-   - **“Bu ağda izin verilen site listesi yok.”** [Tek düğmeye basmanız](connect.md) yeterli.
+   - **“Bu ağda izin verilen site listesi yok.”** [Tek düğmeye basmanız](connect.tr.md) yeterli.
    - **“Yalnızca izin verilen siteler açılıyor.”** 5. adıma geçin.
 5. Ev Wi-Fi'si gibi başka bir ağa bağlanıp **Bağlan** düğmesine basın. Ev internetinde çoğu zaman böyle bir liste olmaz.
 6. Başka ağ yok mu? Buradayken **Bağlan** düğmesine basın. Uygulama önceden kaydettiği sunucuları dener.

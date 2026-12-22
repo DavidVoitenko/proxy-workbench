@@ -19,7 +19,7 @@ Você precisa de [um servidor seu no exterior](own-server.pt.md) e dinheiro para
 
 ## O que fazer
 
-Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). Pressione **Um site não abre?** e depois **Aqui só abrem alguns sites**. O aplicativo orienta você em sete passos.
+Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). Pressione **Um site não abre?** e depois **Aqui só abrem alguns sites**. O aplicativo orienta você em sete passos.
 
 1. **Verifique a rede.** Desligue qualquer VPN e conecte o computador ao [roteador Wi-Fi do celular](allowed-sites-only.pt.md#o-que-fazer). Pressione **Verificar deste computador**.
 2. **Um servidor no exterior.** Escolha o seu servidor no exterior e pressione **Continuar**.

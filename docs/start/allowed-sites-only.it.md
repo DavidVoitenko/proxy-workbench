@@ -20,10 +20,10 @@ Alcune reti aprono solo i siti presenti in un elenco approvato, per esempio banc
 ## Cosa fare
 
 1. Sul telefono spegni il Wi-Fi e qualsiasi VPN, poi attiva l’hotspot (su iPhone, **Hotspot personale**). Collega il computer: ora usa la rete mobile.
-2. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Premi **Un sito non si apre?**
 4. Premi **Verifica se qui si aprono solo i siti consentiti** e leggi la risposta.
-   - **«Questa rete non ha un elenco di siti consentiti».** Basta [un pulsante](connect.md).
+   - **«Questa rete non ha un elenco di siti consentiti».** Basta [un pulsante](connect.it.md).
    - **«Qui si aprono solo i siti consentiti».** Continua con il passo 5.
 5. Collegati a un’altra rete, per esempio al Wi-Fi di casa, e premi **Connetti**. Spesso la rete di casa non ha un elenco del genere.
 6. Non hai un’altra rete? Premi **Connetti** qui. L’app prova i server che ha salvato in anticipo.

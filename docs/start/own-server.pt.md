@@ -25,7 +25,7 @@ Você aluga um servidor pequeno em outro país e o aplicativo configura tudo. S�
 
 ## Depois, deixe o aplicativo configurar tudo
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Todas as formas e configurações**, depois **Compartilhar internet ou passar o aplicativo adiante** e **Seu próprio servidor**.
 3. Cole o endereço do servidor novo em **Endereço do servidor**. Em **Arquivo de chave SSH neste computador**, digite `~/.ssh/id_ed25519`.
 4. Em **Site de cobertura**, digite o endereço de um site grande do exterior que abra para você. As outras pessoas vão ver esse site no lugar do seu servidor.

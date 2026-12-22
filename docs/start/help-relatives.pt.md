@@ -19,7 +19,7 @@ Você mora onde os sites abrem sem restrições, mas alguém próximo não. Essa
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Todas as formas e configurações**, depois **Compartilhar internet ou passar o aplicativo adiante** e **Ajudar alguém próximo: compartilhar sua internet**.
 3. Confira os três números: 2000 MB por dia, 30 dias e uma pessoa. Você pode deixar assim.
 4. Pressione **Ver o que vai mudar**. O aplicativo mostra quais portas serão abertas neste computador.
@@ -36,7 +36,7 @@ Nunca publique o convite num grupo: qualquer pessoa com o convite pode usar a su
 1. Em **Internet aberta**, pressione **Meu servidor ou proxy**.
 2. Cole o convite inteiro e pressione **Adicionar e conectar**.
 
-No celular, o convite é adicionado como qualquer outro link: veja [Android](phone-android.md) ou [iPhone](phone-iphone.md). A pessoa não tem o aplicativo e não consegue baixá-lo? [Passe o aplicativo adiante sem internet](without-internet.pt.md).
+No celular, o convite é adicionado como qualquer outro link: veja [Android](phone-android.pt.md) ou [iPhone](phone-iphone.pt.md). A pessoa não tem o aplicativo e não consegue baixá-lo? [Passe o aplicativo adiante sem internet](without-internet.pt.md).
 
 ## Se não funcionou
 

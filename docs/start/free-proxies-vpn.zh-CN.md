@@ -17,7 +17,7 @@ order: 8
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式和设置**，再点击 **不用自己的服务器**。
 3. 打开 **免费代理：查找、检查并连接**。
 4. 输入要打开的网站，也可以留空。
@@ -43,4 +43,4 @@ order: 8
 - **没有找到代理。** 把网站输入框留空，再点一次按钮。
 - **速度很慢。** 免费代理通常会慢一些。点击 **查找更多免费代理**。
 - **刚才能用，现在不行了。** 免费代理通常只能用几小时，不是几个月。请重新搜索。
-- **我需要代理地址本身。** 请看[查找能用的免费代理](find-free-proxies.md)。
+- **我需要代理地址本身。** 请看[查找能用的免费代理](find-free-proxies.zh-CN.md)。

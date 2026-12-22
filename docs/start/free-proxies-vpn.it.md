@@ -17,7 +17,7 @@ Quando non trova niente di meglio, il pulsante **Connetti** prova già i proxy g
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Tutti i modi e le impostazioni**, poi **Connettiti senza il mio server**.
 3. Apri **Proxy gratuiti trovati e controllati dall’app**.
 4. Scrivi il sito che ti serve oppure lascia il campo vuoto.
@@ -43,4 +43,4 @@ Questi proxy sono gestiti da sconosciuti. Il proprietario vede il tuo indirizzo 
 - **Non è stato trovato nessun proxy.** Lascia vuoto il campo del sito e premi di nuovo il pulsante.
 - **È lento.** Con i proxy gratuiti è normale. Premi **Cerca altri proxy gratuiti**.
 - **Funzionava, poi ha smesso.** I proxy gratuiti durano ore, non mesi. Cercane altri.
-- **Ti servono gli indirizzi dei proxy.** Leggi [Trova proxy gratuiti che funzionano](find-free-proxies.md).
+- **Ti servono gli indirizzi dei proxy.** Leggi [Trova proxy gratuiti che funzionano](find-free-proxies.it.md).

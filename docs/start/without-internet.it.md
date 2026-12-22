@@ -19,7 +19,7 @@ L’altra persona non riesce ad aprire la pagina di download. Puoi passarle tu l
 
 ## Siete nella stessa stanza: via Wi-Fi
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Tutte le opzioni e impostazioni**, poi **Condividi internet o passa l’app** e **Passa l’app e le chiavi senza internet**.
 3. In **Aggiungi l’app per**, scegli il sistema dell’altro dispositivo.
 4. Premi **Condividi via Wi-Fi**. Vedrai un codice e un numero.
@@ -32,7 +32,7 @@ Con un telefono Android è più semplice: tocca **Altro**, poi **Condividi con u
 
 ## La porti su una chiavetta USB
 
-1. Scarica l’app per l’altro computer dalla [pagina dei download](https://davidvoitenko.github.io/proxy-workbench/download.html). [Confronta il checksum](../download-warnings.md#step-2-compare-the-checksum) e copia il file sulla chiavetta.
+1. Scarica l’app per l’altro computer dalla [pagina dei download](https://davidvoitenko.github.io/proxy-workbench/download.it.html). [Confronta il checksum](../download-warnings.md#step-2-compare-the-checksum) e copia il file sulla chiavetta.
 2. Nella stessa sezione dell’app, scegli i server da passare in **Quali chiavi condividere**.
 3. Premi **Crea un file**. Vedrai un file con nome che finisce in `.pwopen` e una password.
 4. Copia il file sulla chiavetta. Scrivi la password su un foglio e conservala separatamente.
@@ -50,4 +50,4 @@ Con un telefono Android è più semplice: tocca **Altro**, poi **Condividi con u
 - **Sull’altro computer compare un messaggio che dice che manca una parte dell’app.** Si scarica da GitHub e occupa circa 20 MB. Collega quel computer una volta a una rete aperta, oppure premi **Prendilo da un file** e scegli il file `.pwopen`, se avevi aggiunto l’app per quel sistema.
 - **La password non viene accettata.** Confrontala con quella sul foglio, un gruppo alla volta. Non contiene mai le lettere I, L, O o U.
 - **Il browser avvisa che il certificato della pagina non è valido.** È normale: la pagina è sul tuo computer. Controlla il numero.
-- **L’altra persona ha un iPhone.** Vedi [Collegare un iPhone](phone-iphone.md).
+- **L’altra persona ha un iPhone.** Vedi [Collegare un iPhone](phone-iphone.it.md).

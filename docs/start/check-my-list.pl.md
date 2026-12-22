@@ -17,7 +17,7 @@ Masz listę proxy i chcesz sprawdzić, które z nich otwierają potrzebną Ci st
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Źródła**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Źródła**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Usuń zaznaczenie przy **Wczytuj proxy ze źródeł**. Aplikacja nie będzie wtedy dodawać proxy z publicznych list.
 3. W sekcji **Dodaj własną listę** wklej proxy, po jednym w każdym wierszu. Mogą wyglądać tak: `203.0.113.5:8080` lub `socks5://203.0.113.5:1080`. Możesz też nacisnąć **↑ Wybierz plik TXT**.
 4. Wybierz po lewej **Skanowanie** i naciśnij **Szybki start**, jeśli ta sekcja nie jest jeszcze otwarta.

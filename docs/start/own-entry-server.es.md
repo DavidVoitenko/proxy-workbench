@@ -1,47 +1,43 @@
 ---
 layout: guide
 lang: es
-title: "Su propio servidor de entrada para una red con sitios permitidos"
-description: "Compruebe una dirección antes de seguir pagando y después una dos servidores en una sola salida."
+title: "Su propio servidor de entrada para una red con sitios aprobados"
+description: "Pruebe una dirección antes de pagar más y una dos servidores para crear una salida."
 entrance: open
-order: 10
+order: 13
 ---
 
-# Su propio servidor de entrada para una red con sitios permitidos
+# Su propio servidor de entrada para una red con sitios aprobados
 
 [English](own-entry-server.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Necesita una versión posterior a la 3.3.3.** El número aparece al final de la página de la aplicación. Si en la [lista de versiones](https://github.com/DavidVoitenko/proxy-workbench/releases) no hay ninguna más nueva, estos botones todavía no están en la aplicación.
-<!-- {% endcomment %} -->
+Lea primero [Solo se abren los sitios aprobados](allowed-sites-only.es.md): explica cuánto cuesta, quién sabrá quién es usted y por qué nadie puede garantizar el resultado.
 
-Lea primero [Solo se abren algunos sitios permitidos](allowed-sites-only.es.md): allí se explica cuánto cuesta esto, quién sabrá que es usted y por qué nadie puede garantizar el resultado.
-
-Necesita [la clave de un servidor en el extranjero](own-server.es.md) y dinero para un segundo servidor dentro del país. Antes de que usted siga adelante, la aplicación comprueba si la red deja pasar la dirección de ese segundo servidor.
+Necesita [su propio servidor en el extranjero](own-server.es.md) y dinero para un segundo servidor dentro del país, el servidor de entrada. La aplicación comprueba si la red permite el acceso a su dirección antes de continuar.
 
 **El botón que necesita: Comprobar desde este ordenador**
 
 ## Qué hacer
 
-Elija **Internet abierto**, después **¿Por qué no se abre este sitio?** y **Aquí solo se abren algunos sitios**. La aplicación le guía en siete pasos.
+Abra Proxy Workbench y elija **Internet abierto** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download). Pulse **¿No se abre un sitio?** y después **Aquí solo se abren unos pocos sitios**. La aplicación le guiará por siete pasos.
 
-1. **Comprobar la red.** Apague cualquier VPN y conecte el ordenador al [internet compartido de su teléfono](allowed-sites-only.es.md#compruebe-esto-primero). Pulse **Comprobar desde este ordenador**.
-2. **Un servidor en el extranjero.** Elija la clave de su servidor en el extranjero y pulse **Continuar**.
-3. **A nombre de quién está el servidor.** Lea la advertencia. Siga solo si lo acepta: marque **Entiendo que el proveedor sabe quién soy** y pulse **Continuar**.
-4. **Alquilar un servidor dentro del país.** Contrate el más barato, por horas. La aplicación muestra una línea que empieza por `ssh-ed25519`: al hacer el pedido, péguela donde le pidan una clave SSH. Escriba en la aplicación la dirección del servidor nuevo y cuánto ha pagado, y pulse **Continuar**.
-5. **Comprobar su dirección.** Conéctese otra vez al internet del teléfono y pulse **Comprobar desde este ordenador**. Esta comprobación es la que decide.
-   - **La dirección se abre.** Vaya al paso 6.
-   - **No se abre.** Pida primero una dirección nueva y solo después borre el servidor viejo. Si no, puede que le den la misma otra vez. Luego escriba la dirección nueva y pulse **Tomar otra dirección**.
-6. **Configurar el servidor.** Conecte el ordenador a su internet habitual y pulse **Empezar a configurar**. Compare la huella con la que aparece en la web de la empresa de alojamiento. ¿Es la misma? Pulse **Son iguales**, lea la lista de cambios y pulse **Configurar el servidor**.
-7. **Comprobar los dos servidores juntos.** Vuelva al internet del teléfono y pulse **Comprobar desde este ordenador**. Cuando vea **Todo funciona**, pulse **Conectar**.
+1. **Compruebe la red.** Desactive cualquier VPN y conecte el ordenador al [punto de acceso de su teléfono](allowed-sites-only.es.md#qué-hacer). Pulse **Comprobar desde este ordenador**.
+2. **Un servidor en el extranjero.** Elija su servidor en el extranjero y pulse **Continuar**.
+3. **A nombre de quién está el servidor.** Lea la advertencia. Continúe solo si la acepta: marque **Entiendo que el proveedor sabe quién soy** y pulse **Continuar**.
+4. **Alquile un servidor dentro del país.** Contrate el más barato, por horas. La aplicación muestra una línea que empieza por `ssh-ed25519`: péguela donde el pedido solicite una clave SSH. Escriba la dirección del servidor nuevo y pulse **Continuar**.
+5. **Compruebe su dirección.** Vuelva a conectarse al punto de acceso del teléfono y pulse **Comprobar desde este ordenador**. Esta comprobación decide.
+   - **Se puede acceder a la dirección.** Vaya al paso 6.
+   - **No se puede.** Contrate primero una dirección nueva y luego elimine el servidor antiguo. De lo contrario, podrían asignarle otra vez la misma. Escriba la dirección nueva y pulse **Tomar otra dirección**.
+6. **Configure el servidor.** Conecte el ordenador a su internet habitual y pulse **Empezar a configurar**. Compare la huella con la que aparece en la web de alojamiento. ¿Coinciden? Pulse **Son iguales**, lea la lista de cambios y pulse **Configurar el servidor**.
+7. **Compruebe ambos servidores juntos.** Vuelva a la zona con el punto de acceso y pulse **Comprobar desde este ordenador**. Cuando aparezca **Todo funciona**, pulse **Conectar**.
 
-<!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: La aplicación muestra si la red deja pasar la dirección del servidor de entrada -->
+<!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: La aplicación indica si la red permite el acceso a la dirección del servidor de entrada -->
 
-La aplicación suma lo que ha pagado, así que siempre ve cuánto lleva gastado.
+**Una cosa que debe saber.** Decida de antemano cuánto está dispuesto a perder. La aplicación suma lo que ha pagado para que vea cuánto ha gastado.
 
 ## Si no ha funcionado
 
-- **Tres direcciones seguidas no han pasado.** Elija **Otro proveedor** o déjelo aquí. Seguir probando con la misma empresa rara vez ayuda.
-- **No puede comprobar desde este ordenador.** El botón **Pedírselo a alguien que esté allí** crea un enlace. Esa persona lo abre en su propia aplicación y le envía la respuesta.
-- **Funcionaba y ha dejado de funcionar.** Abra la misma sección y compruebe otra vez. La aplicación dice cuál de los dos servidores no responde.
-- **Ha decidido dejarlo.** Borre los dos servidores en las webs de las empresas de alojamiento, o seguirá pagando.
+- **No se aceptaron tres direcciones seguidas.** Pulse **Otro proveedor** o pare aquí. Seguir intentándolo en el mismo sitio rara vez ayuda.
+- **No puede comprobar desde este ordenador.** **Pedir a alguien que esté allí** crea un enlace. Esa persona lo abre en su copia de la aplicación y le envía la respuesta.
+- **Funcionaba y luego dejó de hacerlo.** Abra la misma sección y vuelva a comprobarlo. La aplicación indica cuál de los dos servidores no responde.
+- **Se rinde.** Elimine ambos servidores en las webs de alojamiento o seguirá pagando.

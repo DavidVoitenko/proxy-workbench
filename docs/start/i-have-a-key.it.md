@@ -13,14 +13,14 @@ order: 6
 
 Non è obbligatorio: l’app trova anche server gratuiti. Un server tuo è più stabile e sicuro, perché sai chi lo gestisce.
 
-Ricevi una riga di testo da un servizio VPN, da un amico o dal [tuo server](own-server.md). Comincia con `vless://`, `ss://`, `trojan://` o qualcosa di simile. Alcuni la chiamano chiave. Un link che comincia con `https://` può contenere più server.
+Ricevi una riga di testo da un servizio VPN, da un amico o dal [tuo server](own-server.it.md). Comincia con `vless://`, `ss://`, `trojan://` o qualcosa di simile. Alcuni la chiamano chiave. Un link che comincia con `https://` può contenere più server.
 
 **Il pulsante che ti serve: Aggiungi e connetti**
 
 ## Cosa fare
 
 1. Copia tutta la riga, dalla prima lettera all’ultima.
-2. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Premi **Il mio server o proxy**. Si apre un campo grande.
 4. Incolla la riga. L’app ti dice che cosa ha riconosciuto.
 5. Premi **Aggiungi e connetti**. La prima volta l’app scarica anche una parte mancante, circa 20 MB.

@@ -19,7 +19,7 @@ Un proxy est l’ordinateur de quelqu’un d’autre qui transmet vos demandes. 
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Recherche** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Recherche** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
 2. En haut de la page, cliquez sur **Démarrage rapide**, si la rubrique n’est pas déjà ouverte.
 3. Dans **De quoi avez-vous besoin ?**, choisissez un objectif. Pour votre propre site, choisissez **Mon site web** et saisissez son adresse. Ne vérifiez que les sites que vous avez le droit de tester.
 4. Cliquez sur **Trouver et vérifier**. Le compteur indique le résultat, par exemple **Trouvés 7 / 20**. La recherche prend jusqu’à trois minutes.

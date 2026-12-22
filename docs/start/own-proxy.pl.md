@@ -18,7 +18,7 @@ Kupione proxy albo proxy z pracy możesz wkleić bez przerabiania wiadomości od
 ## Na komputerze
 
 1. Skopiuj wszystko, co przysłał sprzedawca.
-2. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Naciśnij **Mój serwer lub proxy** i wklej skopiowany tekst.
 4. Naciśnij **Dodaj i połącz**. Aplikacja rozpozna rodzaj proxy, sprawdzi, czy otwierają się przez nie strony, i połączy się.
 5. Gdy zobaczysz komunikat **Połączono**, sprawdź kraj. Aplikacja powie Ci, jeśli różni się od kraju obiecanego przez sprzedawcę.
@@ -34,8 +34,8 @@ Kupione proxy albo proxy z pracy możesz wkleić bez przerabiania wiadomości od
 
 - **Kilka proxy.** Wklej je wszystkie, każde w osobnym wierszu. Aplikacja wybierze najszybsze i przejdzie do następnego, jeśli przestanie działać.
 - **Zawsze ten sam adres.** W sekcji **Wszystkie sposoby i ustawienia → Wybierz lub sprawdź moje klucze** wybierz jedno proxy. Aplikacja będzie używać właśnie tego adresu.
-- **Nowy adres przy każdym połączeniu.** Ta opcja jest dla programów, nie dla przeglądarki: [jeden adres dla mojego programu](one-address.md).
-- **Sprawdź długą listę na swojej stronie.** Zobacz [sprawdź własną listę](check-my-list.md).
+- **Nowy adres przy każdym połączeniu.** Ta opcja jest dla programów, nie dla przeglądarki: [jeden adres dla mojego programu](one-address.pl.md).
+- **Sprawdź długą listę na swojej stronie.** Zobacz [sprawdź własną listę](check-my-list.pl.md).
 
 **Warto wiedzieć.** Sprzedawca widzi, jakie strony otwierasz. Zwykłe proxy nie ukrywa tego również przed Twoją siecią.
 

@@ -20,10 +20,10 @@ In manchen Netzen öffnen sich nur Webseiten aus einer genehmigten Liste, zum Be
 ## So geht es
 
 1. Schalten Sie am Handy das WLAN und jedes VPN aus. Schalten Sie dann den Hotspot ein (beim iPhone heißt er **Persönlicher Hotspot**). Verbinden Sie den Computer damit. Er nutzt jetzt das mobile Internet.
-2. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Klicken Sie auf **Eine Website öffnet sich nicht?**
 4. Klicken Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden** und lesen Sie die Antwort.
-   - **„Dieses Netz hat keine Liste erlaubter Seiten.“** Eine [Verbindung mit einem Knopf](connect.md) genügt.
+   - **„Dieses Netz hat keine Liste erlaubter Seiten.“** Eine [Verbindung mit einem Knopf](connect.de.md) genügt.
    - **„In diesem Netz öffnen sich nur erlaubte Webseiten.“** Weiter mit Schritt 5.
 5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und klicken Sie auf **Verbinden**. Beim Internet zu Hause gibt es so eine Liste oft nicht.
 6. Sie haben kein anderes Netz? Klicken Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.

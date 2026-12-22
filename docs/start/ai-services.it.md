@@ -17,7 +17,7 @@ Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il 
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Apri i servizi di IA**.
 3. Seleziona i servizi che ti servono, e solo quelli: più ne scegli, più è difficile trovare un indirizzo che vada bene per tutti.
 4. Premi **Verifica da qui**. Se per tutti compare **Funziona**, il problema non è la rete e non devi fare altro.
@@ -41,5 +41,5 @@ Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il 
 - **«Nessun server ha aperto tutti i siti che ti servono».** Seleziona meno servizi e riprova. Nell’elenco vedi quale ha rifiutato la connessione.
 - **L’app dice «Funziona», ma il browser ti chiede se sei una persona.** Confermalo tu nel browser. L’app non lo fa mai al posto tuo.
 - **Funzionava, poi ha smesso.** Il servizio ha bloccato l’indirizzo. Premi di nuovo **Trova una soluzione e connetti**.
-- **Succede spesso.** Questi servizi bloccano molti indirizzi gratuiti. [Un tuo server o proxy](i-have-a-key.md) è più stabile e mantiene lo stesso indirizzo.
+- **Succede spesso.** Questi servizi bloccano molti indirizzi gratuiti. [Un tuo server o proxy](i-have-a-key.it.md) è più stabile e mantiene lo stesso indirizzo.
 - **Preferisci il terminale.** `proxy-workbench unblock check` verifica da qui; `proxy-workbench unblock up --auto --for chatgpt` cerca una soluzione. Per tutti i servizi, scrivi `ai`.

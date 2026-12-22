@@ -11,13 +11,13 @@ order: 5
 
 [English](telegram.md)
 
-Sunucu gerekmez. Uygulama, Telegram'ı kendi sitesinin kullandığı adres üzerinden taşır; araya kimse girmez. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yöntem mesajlar içindir. Aramalar için [tek düğmeyle bağlanın](connect.md) ve [**Tüm bilgisayar**](whole-computer.md) seçeneğini açın.
+Sunucu gerekmez. Uygulama, Telegram'ı kendi sitesinin kullandığı adres üzerinden taşır; araya kimse girmez. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yöntem mesajlar içindir. Aramalar için [tek düğmeyle bağlanın](connect.tr.md) ve [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın.
 
 **İhtiyacınız olan düğme: Telegram için aç**
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yollar ve ayarlar** düğmesine, ardından **Kendi sunucum olmadan bağlan** ve **Telegram** seçeneklerine basın.
 3. **Telegram için aç** düğmesine basın. Düğmenin adı **Telegram'da aç** olur.
 4. **Telegram'da aç** düğmesine basın. Tarayıcı Telegram'ı açmak için izin isterse onaylayın.
@@ -28,7 +28,7 @@ Sunucu gerekmez. Uygulama, Telegram'ı kendi sitesinin kullandığı adres üzer
 
 **Bilmeniz gereken bir şey var.** Proxy Workbench sizden Telegram hesabınızın kodunu veya parolasını istemez.
 
-Telegram'ı kullanırken uygulamayı çalışır durumda tutun. Tarayıcıdaki sayfasını kapatabilirsiniz; saatin yanındaki menüsünden **Çıkış** seçeneğini seçene kadar çalışır. Bu yalnızca bu bilgisayardaki Telegram içindir. Telefon için [Android](phone-android.md) veya [iPhone](phone-iphone.md) sayfasına bakın.
+Telegram'ı kullanırken uygulamayı çalışır durumda tutun. Tarayıcıdaki sayfasını kapatabilirsiniz; saatin yanındaki menüsünden **Çıkış** seçeneğini seçene kadar çalışır. Bu yalnızca bu bilgisayardaki Telegram içindir. Telefon için [Android](phone-android.tr.md) veya [iPhone](phone-iphone.tr.md) sayfasına bakın.
 
 ## Artık ihtiyacınız kalmadığında
 
@@ -38,4 +38,4 @@ Telegram'da **Ayarlar → Gelişmiş → Bağlantı türü** bölümünü açıp
 
 - **Telegram bağlanıyor yazısında kalıyor.** Uygulamada **Kapat** düğmesine, ardından yeniden **Telegram için aç** ve **Telegram'da aç** düğmelerine basın.
 - **Uygulamayı kapattıktan sonra Telegram durdu.** Uygulamayı yeniden başlatın veya yukarıda anlatıldığı gibi proxy'yi kapatın.
-- **Hiçbiri işe yaramıyor.** Ağınız Telegram'ın sitesini de engelliyor olabilir. Bu durumda [tek düğmeyle bağlanın](connect.md).
+- **Hiçbiri işe yaramıyor.** Ağınız Telegram'ın sitesini de engelliyor olabilir. Bu durumda [tek düğmeyle bağlanın](connect.tr.md).

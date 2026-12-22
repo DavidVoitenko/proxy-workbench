@@ -19,7 +19,7 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 
 ## So geht es
 
-1. Öffnen Sie auf dem Handy die [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.html) und tippen Sie auf die Android-Datei. Ihr Name endet auf `.apk`. Laden Sie sie nur dort herunter, niemals aus einem Chat.
+1. Öffnen Sie auf dem Handy die [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und tippen Sie auf die Android-Datei. Ihr Name endet auf `.apk`. Laden Sie sie nur dort herunter, niemals aus einem Chat.
 2. Öffnen Sie die heruntergeladene Datei. Android fragt, ob Ihr Browser Apps installieren darf. Erlauben Sie es und tippen Sie auf **Installieren**.
 3. Öffnen Sie **Workbench VPN** und tippen Sie auf **Starten**, dann auf **Verbinden**.
 4. Die App fragt nach kostenlosen Servern. Tippen Sie auf **Verstanden, verbinden** oder **Nur ohne fremde Server**.
@@ -47,5 +47,5 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 - **„Noch nicht“.** Tippen Sie auf **Erneut versuchen** oder auf **Mit anderem WLAN verbinden**.
 - **Eine Webseite lässt sich nicht öffnen.** Tippen Sie auf **Webseite lässt sich nicht öffnen?** und geben Sie die Adresse ein.
 - **Ein anderes VPN ist eingeschaltet.** Android erlaubt nur eines. Schalten Sie das andere aus.
-- **Nur wenige Webseiten funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Webseiten öffnen](allowed-sites-only.md).
+- **Nur wenige Webseiten funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Webseiten öffnen](allowed-sites-only.de.md).
 - **Die App verhält sich merkwürdig.** [Berichten Sie uns davon](it-does-not-work.de.md#fragen-sie-andere). So können wir die App auch für andere verbessern.

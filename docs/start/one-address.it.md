@@ -19,7 +19,7 @@ Prima [trova proxy gratuiti](find-free-proxies.it.md) o [verifica il tuo elenco]
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Gateway rotante**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download). In alto vedrai **Online** e un indirizzo, di solito `127.0.0.1:8899`.
+1. Apri Proxy Workbench e a sinistra scegli **Gateway rotante**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download). In alto vedrai **Online** e un indirizzo, di solito `127.0.0.1:8899`.
 2. Vedi **Offline**? Premi **Avvia il proxy rotante**.
 3. Premi **Copia indirizzo**.
 4. Apri le impostazioni proxy del programma e scegli **SOCKS5** o **HTTP**.

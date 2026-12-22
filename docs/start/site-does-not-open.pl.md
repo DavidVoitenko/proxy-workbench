@@ -17,7 +17,7 @@ Wpisz adres. Aplikacja ustali, co przeszkadza, i zaproponuje jeden przycisk, kt�
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [otwórz ją bezpiecznie](../download-warnings.md#if-your-system-warns-about-a-download). Na telefonie otwórz [Workbench VPN](phone-android.pl.md).
+1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [otwórz ją bezpiecznie](../download-warnings.md#if-your-system-warns-about-a-download). Na telefonie otwórz [Workbench VPN](phone-android.pl.md).
 2. Naciśnij **Nie otwiera się strona?**
 3. Wpisz adres strony, na przykład `example.org`. W przypadku komunikatora wpisz adres jego strony: `whatsapp.com`, `signal.org` lub `discord.com`. Telegram ma [własny przycisk](telegram.pl.md).
 4. Naciśnij **Sprawdź przyczynę**. Po krótkiej chwili zobaczysz prostą informację o przyczynie, na przykład **Twój dostawca blokuje tę stronę**.

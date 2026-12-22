@@ -15,7 +15,7 @@ Na telefonie: [Android](phone-android.pl.md) · [iPhone](phone-iphone.pl.md)
 
 Inne sposoby bez własnego serwera:
 
-- [Przywróć Telegrama](telegram.md)
+- [Przywróć Telegrama](telegram.pl.md)
 - [Połącz się przez darmowe proxy](free-proxies-vpn.pl.md)
-- [Poproś kogoś bliskiego o udostępnienie internetu](help-relatives.md)
+- [Poproś kogoś bliskiego o udostępnienie internetu](help-relatives.pl.md)
 - [Nie wiesz, co wybrać? Cztery pytania](choose.pl.md)

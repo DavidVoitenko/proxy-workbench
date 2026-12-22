@@ -17,7 +17,7 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Otwórz usługi AI**.
 3. Zaznacz potrzebne usługi. Wybierz tylko te, z których chcesz korzystać. Im więcej ich wybierzesz, tym trudniej znaleźć jeden adres dla wszystkich.
 4. Naciśnij **Sprawdź z tego miejsca**. Jeśli przy każdej usłudze jest napis **Działa**, problem nie dotyczy sieci i nic więcej nie musisz robić.

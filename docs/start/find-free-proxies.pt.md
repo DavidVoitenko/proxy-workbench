@@ -13,13 +13,13 @@ order: 20
 
 Um proxy é o computador de outra pessoa, que encaminha os seus pedidos. O site vê o endereço dele no lugar do seu. As listas abertas têm milhares de proxies gratuitos, mas a maioria não funciona. O aplicativo testa os endereços até encontrar uma quantidade que funcione.
 
-> **Você só quer abrir sites bloqueados?** É mais fácil e rápido [pressionar um botão](connect.md).
+> **Você só quer abrir sites bloqueados?** É mais fácil e rápido [pressionar um botão](connect.pt.md).
 
 **O botão de que você precisa: Encontrar e verificar**
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Varredura** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Varredura** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Início rápido** no alto da página, se ainda não estiver aberto.
 3. Em **Para que você precisa?**, escolha um objetivo. Para o seu site, escolha **Meu site** e digite o endereço. Verifique apenas sites que você tem permissão para testar.
 4. Pressione **Encontrar e verificar**. A linha abaixo mostra a contagem, por exemplo **Encontrados 7 / 20**. A busca pode levar até três minutos.

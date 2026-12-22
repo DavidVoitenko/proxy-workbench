@@ -17,7 +17,7 @@ AI 服务可能打开了页面，却仍然拒绝您所在的地区或当前地�
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **打开 AI 服务**。
 3. 勾选需要的服务。只选需要的服务：选得越多，越难找到一个能同时访问它们的地址。
 4. 点击 **从此处检测**。如果都显示 **可用**，问题不在网络，您也不需要做别的。

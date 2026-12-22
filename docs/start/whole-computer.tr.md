@@ -17,7 +17,7 @@ Başlangıçta VPN, tarayıcıyı ve programların çoğunu kullanır. Bazı pro
 
 ## Tüm bilgisayar
 
-1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 2. **Bağlan** düğmesine basın ve **Bağlandınız** yazısını bekleyin.
 3. **Tüm bilgisayar** seçeneğini açın.
 4. Sistem izin ister. Mac veya Linux'ta parolanızı girin, Windows'ta **Evet** düğmesine basın. Bu pencere sisteme aittir; uygulama parolanızı görmez.

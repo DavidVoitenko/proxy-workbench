@@ -13,14 +13,14 @@ order: 6
 
 这不是必需的：应用不用您的链接也能找到免费服务器。自己的服务器通常更稳定，也更让人放心，因为您知道是谁在运行它。
 
-VPN 服务、朋友或[您自己的服务器](own-server.md)会发给您一行文字，开头通常是 `vless://`、`ss://`、`trojan://` 或类似内容。有些人把它叫作“密钥”。以 `https://` 开头的链接可能一次带来好几个服务器。
+VPN 服务、朋友或[您自己的服务器](own-server.zh-CN.md)会发给您一行文字，开头通常是 `vless://`、`ss://`、`trojan://` 或类似内容。有些人把它叫作“密钥”。以 `https://` 开头的链接可能一次带来好几个服务器。
 
 **要找的按钮：添加并连接**
 
 ## 操作步骤
 
 1. 从第一个字符到最后一个字符，复制整行内容。
-2. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
+2. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
 3. 点击 **自己的服务器或代理**。页面会出现一个大输入框。
 4. 粘贴链接。应用会告诉您它识别出了什么。
 5. 点击 **添加并连接**。第一次使用时，应用还会下载一个缺少的组件，大约 20 MB。

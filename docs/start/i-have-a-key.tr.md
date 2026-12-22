@@ -13,14 +13,14 @@ order: 6
 
 Bunu yapmak zorunda değilsiniz; uygulama kendi başına ücretsiz sunucular bulur. Kendi sunucunuz daha güvenilir ve güvenlidir, çünkü onu kimin işlettiğini bilirsiniz.
 
-Bir VPN hizmetinden, arkadaşınızdan veya [kendi sunucunuzdan](own-server.md) bir metin satırı alırsınız. `vless://`, `ss://`, `trojan://` gibi bir ifadeyle başlar. Bazıları buna anahtar der. `https://` ile başlayan bir bağlantı aynı anda birkaç sunucu içerebilir.
+Bir VPN hizmetinden, arkadaşınızdan veya [kendi sunucunuzdan](own-server.tr.md) bir metin satırı alırsınız. `vless://`, `ss://`, `trojan://` gibi bir ifadeyle başlar. Bazıları buna anahtar der. `https://` ile başlayan bir bağlantı aynı anda birkaç sunucu içerebilir.
 
 **Size gereken düğme: Ekle ve bağlan**
 
 ## Ne yapmalısınız
 
 1. Satırın tamamını, ilk harfinden son harfine kadar kopyalayın.
-2. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 3. **Kendi sunucum veya proxy'm** düğmesine basın. Büyük bir alan açılır.
 4. Satırı yapıştırın. Uygulama ne olduğunu anladığını size söyler.
 5. **Ekle ve bağlan** düğmesine basın. İlk seferinde uygulama eksik bir parçasını da indirir; yaklaşık 20 MB'tır.

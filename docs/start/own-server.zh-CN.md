@@ -25,7 +25,7 @@ order: 10
 
 ## 然后让应用设置服务器
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式和设置**，再依次点击 **设置自己的服务器或查看日志** 和 **自己的服务器**。
 3. 将新服务器的地址粘贴到 **服务器地址**。在 **此电脑上的 SSH 密钥文件** 中输入 `~/.ssh/id_ed25519`。
 4. 在 **伪装网站** 中输入一个您能打开的大型境外网站。其他人看到的会是这个网站，而不是您的服务器。

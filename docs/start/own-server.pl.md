@@ -25,7 +25,7 @@ Wynajmujesz mały serwer w innym kraju, a aplikacja go konfiguruje. Nikt inny z 
 
 ## Potem pozwól aplikacji go skonfigurować
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Skonfiguruj własny serwer lub przeczytaj dziennik**, a następnie **Własny serwer**.
 3. Wklej adres nowego serwera w polu **Adres serwera**. W polu **Plik klucza SSH na tym komputerze** wpisz `~/.ssh/id_ed25519`.
 4. W polu **Strona maskująca** wpisz adres dużej zagranicznej strony, która otwiera się u Ciebie. Osoby z zewnątrz zobaczą tę stronę zamiast Twojego serwera.

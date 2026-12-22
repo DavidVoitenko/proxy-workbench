@@ -19,7 +19,7 @@ order: 15
 
 ## 在同一个房间：通过 Wi-Fi
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式和设置**，再依次点击 **共享网络或传递应用** 和 **离线传递应用和密钥**。
 3. 在 **为设备添加应用** 中选择对方设备的系统。
 4. 点击 **通过 Wi-Fi 共享**。屏幕上会显示一个验证码和一个数字。
@@ -32,7 +32,7 @@ order: 15
 
 ## 用 U 盘传递
 
-1. 从[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.html)下载适用于另一台电脑的应用。[核对校验和](../download-warnings.md#step-2-compare-the-checksum)，然后把文件复制到 U 盘。
+1. 从[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)下载适用于另一台电脑的应用。[核对校验和](../download-warnings.md#step-2-compare-the-checksum)，然后把文件复制到 U 盘。
 2. 在应用的同一页面中，在 **要传递哪些密钥** 下选择服务器。
 3. 点击 **生成文件**。应用会生成一个扩展名为 `.pwopen` 的文件，并显示密码。
 4. 把文件复制到 U 盘。将密码写在纸上，分开保管。
@@ -50,4 +50,4 @@ order: 15
 - **另一台电脑提示应用有部分内容未下载。** 这部分文件来自 GitHub，约 20 MB。让电脑连接一次可正常访问的网络；如果您已为那个系统添加应用，也可以点击 **从文件获取** 并选择 `.pwopen` 文件。
 - **密码不对。** 按组与纸上的密码逐一核对。密码中不会出现字母 I、L、O 或 U。
 - **浏览器提示网页证书有问题。** 这是正常的，因为网页就在您的电脑上。请核对数字。
-- **对方使用 iPhone。** 请看[连接 iPhone](phone-iphone.md)。
+- **对方使用 iPhone。** 请看[连接 iPhone](phone-iphone.zh-CN.md)。

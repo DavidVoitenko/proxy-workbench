@@ -19,7 +19,7 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou [vérifi
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Passerelle rotative** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download). En haut, vous voyez **En ligne** et une adresse, généralement `127.0.0.1:8899`.
+1. Ouvrez Proxy Workbench et choisissez **Passerelle rotative** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download). En haut, vous voyez **En ligne** et une adresse, généralement `127.0.0.1:8899`.
 2. Vous voyez **Hors ligne** ? Cliquez sur **Démarrer le proxy rotatif**.
 3. Cliquez sur **Copier l’adresse**.
 4. Ouvrez les réglages de proxy de votre programme et choisissez **SOCKS5** ou **HTTP**.

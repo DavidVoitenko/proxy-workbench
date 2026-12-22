@@ -17,7 +17,7 @@ Die Taste **Verbinden** probiert kostenlose Proxys bereits aus, wenn nichts Bess
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Drücken Sie **Alle Wege und Einstellungen** und dann **Ohne eigenen Server verbinden**.
 3. Öffnen Sie **Kostenlose Proxys: finden, prüfen und verbinden**.
 4. Geben Sie die gewünschte Webseite ein oder lassen Sie das Feld leer.
@@ -43,4 +43,4 @@ Diese Proxys werden von fremden Menschen betrieben. Der Betreiber sieht Ihre Adr
 - **Es wurden keine Proxys gefunden.** Lassen Sie das Feld für die Webseite leer und drücken Sie die Taste noch einmal.
 - **Es ist langsam.** Bei kostenlosen Proxys ist das normal. Drücken Sie **Weitere kostenlose Proxys suchen**.
 - **Es hat funktioniert und dann aufgehört.** Kostenlose Proxys halten oft nur Stunden, nicht Monate. Starten Sie die Suche erneut.
-- **Sie brauchen die Adressen selbst.** Siehe [Funktionierende kostenlose Proxys finden](find-free-proxies.md).
+- **Sie brauchen die Adressen selbst.** Siehe [Funktionierende kostenlose Proxys finden](find-free-proxies.de.md).

@@ -19,7 +19,7 @@ order: 2
 
 ## 操作步骤
 
-1. 在手机上打开[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.html)，点按 Android 安装文件。文件名以 `.apk` 结尾。只从这个页面下载，千万别用聊天里发来的文件。
+1. 在手机上打开[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，点按 Android 安装文件。文件名以 `.apk` 结尾。只从这个页面下载，千万别用聊天里发来的文件。
 2. 打开下载的文件。Android 会询问是否允许浏览器安装应用。请允许，然后点按 **安装**。
 3. 打开 **Workbench VPN**，先点按 **开始**，再点按 **连接**。
 4. 应用会询问您是否使用免费服务器。点按 **知道了，连接**，或 **只使用自己的服务器**。
@@ -47,5 +47,5 @@ order: 2
 - **“暂时不行”。** 点按 **重试**，或点按 **连接到另一个 Wi-Fi**。
 - **有一个网站打不开。** 点按 **网站打不开？**，然后输入网址。
 - **另一个 VPN 正在运行。** Android 一次只允许一个 VPN。请先关闭另一个。
-- **只有少数网站能打开，例如银行。** 请看[只能打开获准的网站](allowed-sites-only.md)。
+- **只有少数网站能打开，例如银行。** 请看[只能打开获准的网站](allowed-sites-only.zh-CN.md)。
 - **应用表现异常。** 请[告诉我们](it-does-not-work.zh-CN.md#联系他人)。这有助于我们改进应用。

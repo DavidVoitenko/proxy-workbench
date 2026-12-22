@@ -2,39 +2,47 @@
 layout: guide
 lang: es
 title: "Una sola dirección para mi programa"
-description: "Ponga una sola dirección en su programa, y la aplicación irá cambiando los proxies que hay detrás."
+description: "Introduzca una dirección en su programa y la aplicación irá cambiando los proxies que hay detrás."
 entrance: proxies
-order: 14
+order: 22
 ---
 
 # Una sola dirección para mi programa
 
 [English](one-address.md)
 
-No tiene que cambiar de proxy a mano. Ponga una dirección en su programa, una sola vez. Cada conexión nueva pasa por el siguiente proxy que funciona, y la aplicación se salta los que fallan.
+No tiene que cambiar los proxies a mano. Introduzca una dirección en su programa, solo una vez. Cada conexión nueva pasa por el siguiente proxy que funciona, y la aplicación se salta los que fallan.
 
 Primero [encuentre proxies gratis](find-free-proxies.es.md) o [compruebe su propia lista](check-my-list.es.md): la aplicación necesita al menos uno que funcione.
-
-> **No ponga esta dirección en el navegador que usa a diario.** Los proxies gratis son de desconocidos. No abra nunca a través de ellos su correo, su banco ni las páginas del Estado.
 
 **El botón que necesita: Copiar dirección**
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Pasarela rotativa** a la izquierda. Arriba verá **En línea** y una dirección, normalmente `127.0.0.1:8899`.
-2. ¿Dice **Sin conexión**? Pulse **Iniciar el proxy rotatorio**.
+1. Abra Proxy Workbench y elija **Pasarela rotativa** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download). Arriba verá **En línea** y una dirección, normalmente `127.0.0.1:8899`.
+2. ¿Aparece **Sin conexión**? Pulse **Iniciar el proxy rotatorio**.
 3. Pulse **Copiar dirección**.
-4. Abra los ajustes de proxy de su programa. Elija el tipo **SOCKS5** o **HTTP**. Escriba `127.0.0.1` como dirección y `8899` como puerto, o lo que muestre la aplicación.
-5. En ese programa, abra cualquier página que muestre su dirección IP. No debería ser la suya.
+4. Abra los ajustes de proxy de su programa y elija **SOCKS5** o **HTTP**.
+5. Escriba `127.0.0.1` como dirección y `8899` como puerto, o los valores que muestra la aplicación. Si su programa pide un nombre de usuario y una contraseña, cópielos de esa misma página.
+6. En ese programa, abra una página que muestre su dirección IP. La dirección no debería ser la suya.
 
-![La página Pasarela rotativa antes de empezar, con el botón Iniciar el proxy rotatorio](../assets/screenshots/gateway-dark.png)
+![La página Pasarela rotativa antes de iniciarla, con el botón Iniciar el proxy rotatorio](../assets/screenshots/gateway-dark.png)
 
-No cierre Proxy Workbench mientras su programa trabaja. La página del navegador sí puede cerrarla. Esta dirección solo se puede usar desde este ordenador.
+Deje Proxy Workbench abierto mientras usa su programa. Puede cerrar la página en el navegador. Esta dirección solo está disponible desde este ordenador.
+
+**Tenga en cuenta.** Otras personas mantienen los proxies gratuitos. No configure esta dirección en el navegador que usa a diario ni abra su correo o el banco a través de ella.
+
+## Si necesita algo más
+
+- **Otra dirección si un sitio la rechaza, o cada pocos minutos.** Consulte [Cambiar la salida automáticamente](../exit-rotation.md) (en inglés).
+- **Mantener la misma dirección durante un tiempo.** Ponga un nombre de sesión en el usuario. Consulte [el manual](../manual.en.md#gateway) (en inglés).
+- **Un puerto para cada país o tarea.** Consulte [Puertos de grupo](../group-ports.md) (en inglés).
+- **Añadir también proxies propios y de pago.** Añádalos en [Mis proxies](../personal.md) (en inglés) y actívelos [en esos mismos ajustes](../exit-rotation.md) (en inglés).
 
 ## Si no ha funcionado
 
-- **«Proxys en el pool» muestra 0.** Ahora mismo no funciona ningún proxy. Repita la búsqueda o la comprobación.
-- **El programa no consigue conectarse.** Compare la dirección y el puerto con los que muestra la aplicación. Pruebe el otro tipo, HTTP o SOCKS5.
-- **Unos sitios se abren y otros no.** Un proxy que abre un sitio puede estar bloqueado en otro. Compruebe los proxies con el sitio que necesita.
-- **Su programa es un script.** Vea ejemplos listos para [varios lenguajes](../clients-other-languages.md) (en inglés) o [conéctelo a la API](api-mcp-n8n.es.md).
+- **«Proxies en el grupo» muestra 0.** Ahora mismo no funciona ningún proxy. Vuelva a buscarlos o a comprobarlos.
+- **El programa no consigue conectarse.** Compare la dirección y el puerto con los que muestra la aplicación. Pruebe el otro tipo: HTTP o SOCKS5.
+- **Unos sitios se abren y otros no.** Un proxy puede abrir un sitio y estar bloqueado en otro. Compruebe los proxies con el sitio que necesita.
+- **Su programa es un script.** Consulte ejemplos listos para [varios lenguajes](../clients-other-languages.md) (en inglés) o [conéctelo a la API](api-mcp-n8n.es.md).
 - **Quiere volver a como estaba antes.** Desactive el proxy en los ajustes de su programa.

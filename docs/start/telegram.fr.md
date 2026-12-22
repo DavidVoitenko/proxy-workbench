@@ -17,7 +17,7 @@ Vous n’avez pas besoin de serveur. L’application fait passer Telegram par l�
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Tous les moyens et réglages**, puis sur **Se connecter sans mon propre serveur** et **Telegram**.
 3. Cliquez sur **Activer pour Telegram**. Le bouton devient **Ouvrir dans Telegram**.
 4. Cliquez sur **Ouvrir dans Telegram**. Si le navigateur vous demande s’il doit ouvrir Telegram, acceptez.

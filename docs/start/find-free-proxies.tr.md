@@ -13,13 +13,13 @@ order: 20
 
 Proxy, isteklerinizi ileten başka birinin bilgisayarıdır. Site sizin adresiniz yerine o bilgisayarın adresini görür. Açık listelerde binlerce ücretsiz proxy bulunur ama çoğu çalışmaz. Uygulama yeterli sayıda çalışan proxy bulana kadar dener.
 
-> **Engelli siteler açılsın mı istiyorsunuz?** Bunun yerine [tek düğmeye basın](connect.md); daha kolay ve hızlıdır.
+> **Engelli siteler açılsın mı istiyorsunuz?** Bunun yerine [tek düğmeye basın](connect.tr.md); daha kolay ve hızlıdır.
 
 **İhtiyacınız olan düğme: Bul ve kontrol et**
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **Tarama** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **Tarama** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Henüz açık değilse sayfanın üstündeki **Hızlı başlangıç** seçeneğine basın.
 3. **Ne gerekiyor?** alanında bir hedef seçin. Kendi siteniz için **Web sitem** seçip adresini yazın. Yalnızca kontrol etme izniniz olan siteleri seçin.
 4. **Bul ve kontrol et** düğmesine basın. Alttaki satır `Bulundu 7 / 20` gibi sayar. Arama üç dakikaya kadar sürebilir.

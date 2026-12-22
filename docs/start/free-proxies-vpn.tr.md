@@ -17,7 +17,7 @@ order: 8
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yollar ve ayarlar**, ardından **Kendi sunucum olmadan bağlan** seçeneğine basın.
 3. **Uygulamanın bulup denetlediği ücretsiz proxy'ler** bölümünü açın.
 4. İstediğiniz siteyi yazın veya alanı boş bırakın.
@@ -43,4 +43,4 @@ Bu proxy'leri yabancılar işletir. Sahibi adresinizi ve hangi siteleri açtığ
 - **Proxy bulunamadı.** Site alanını boş bırakıp düğmeye yeniden basın.
 - **Yavaş.** Ücretsiz proxy'lerde bu olağandır. **Daha fazla ücretsiz proxy bul** düğmesine basın.
 - **Çalışıyordu, sonra durdu.** Ücretsiz proxy'ler aylarca değil, saatlerce çalışır. Yeniden arayın.
-- **Proxy adreslerinin kendisi gerekiyor.** [Çalışan ücretsiz proxy bulun](find-free-proxies.md) sayfasına bakın.
+- **Proxy adreslerinin kendisi gerekiyor.** [Çalışan ücretsiz proxy bulun](find-free-proxies.tr.md) sayfasına bakın.

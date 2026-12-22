@@ -25,7 +25,7 @@ Noleggi un piccolo server in un altro paese e l’app lo configura. Lo userai so
 
 ## Poi lascia configurare il server all’app
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Tutte le opzioni e impostazioni**, poi **Configura un mio server o leggi il registro** e **Il tuo server**.
 3. Incolla l’indirizzo del nuovo server in **Indirizzo del server**. In **File della chiave SSH su questo computer**, scrivi `~/.ssh/id_ed25519`.
 4. In **Sito di copertura**, scrivi l’indirizzo di un grande sito estero che si apre da te. Gli altri vedranno quel sito al posto del tuo server.

@@ -25,7 +25,7 @@ order: 10
 
 ## アプリに設定してもらう
 
-1. Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. **すべての方法と設定**、**自分のサーバーを設定またはログを見る**、**自分のサーバー**の順に押します。
 3. **サーバーアドレス**に、新しいサーバーのアドレスを貼り付けます。**このパソコンにある SSH キーファイル**に `~/.ssh/id_ed25519` と入力します。
 4. **カバーサイト**に、今いる場所から開ける海外の大手サイトを入力します。外部からはサーバーの代わりにそのサイトが見えます。

@@ -17,7 +17,7 @@ order: 9
 
 ## Увесь комп’ютер
 
-1. Відкрийте Proxy Workbench і ліворуч оберіть **Відкритий інтернет**. Ще не маєте програми? [Завантажте її](https://davidvoitenko.github.io/proxy-workbench/download.html) і [відкрийте безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч оберіть **Відкритий інтернет**. Ще не маєте програми? [Завантажте її](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Натисніть **Підключити** й дочекайтеся напису **Ви підключені**.
 3. Увімкніть **Увесь комп’ютер**.
 4. Система попросить дозвіл. На Mac або Linux введіть пароль, а у Windows натисніть **Так**. Це системне вікно, програма не бачить вашого пароля.

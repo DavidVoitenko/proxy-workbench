@@ -20,7 +20,7 @@ W niektórych sieciach otwierają się tylko strony z zatwierdzonej listy, na pr
 ## Co zrobić
 
 1. W telefonie wyłącz Wi-Fi i każdy VPN, a potem włącz hotspot. Podłącz do niego komputer: będzie teraz korzystać z internetu komórkowego.
-2. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Naciśnij **Nie otwiera się strona?**
 4. Naciśnij **Sprawdź, czy otwierają się tu tylko dozwolone strony** i przeczytaj odpowiedź.
    - **„Ta sieć nie ma listy dozwolonych stron”.** Wystarczy [jedno naciśnięcie](connect.pl.md).

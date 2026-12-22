@@ -17,7 +17,7 @@ order: 21
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **来源**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **来源**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 取消勾选 **从来源加载代理**。这样应用就不会从公开列表添加代理。
 3. 在 **添加自己的列表** 下粘贴代理地址，每行一个。格式如 `203.0.113.5:8080` 或 `socks5://203.0.113.5:1080`。也可以点击 **↑ 选择 TXT 文件**。
 4. 在左侧选择 **扫描**，如果 **快速开始** 尚未展开，请点击它。
@@ -29,7 +29,7 @@ order: 21
 
 ## 如果还是不行
 
-- **代理需要用户名和密码。** 此列表不支持这类代理。要通过它们连接，请使用[我的代理](own-proxy.md)；要批量检测，请看[我的代理](../personal.md)。
+- **代理需要用户名和密码。** 此列表不支持这类代理。要通过它们连接，请使用[我的代理](own-proxy.zh-CN.md)；要批量检测，请看[我的代理](../personal.md)。
 - **应用找到 20 个后停止。** 在 **找到后停止** 中输入列表里的代理数量。
 - **一个也没找到。** 打开 **结果** 并选择 **失败** 查看原因。如果地址没有注明协议，请在 **来源** 中勾选 **尝试为未注明协议的地址使用 HTTP、SOCKS4 和 SOCKS5**。
 - **结果里有不属于您的地址。** 应用会保留之前收集到的地址。

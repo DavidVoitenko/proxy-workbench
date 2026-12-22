@@ -19,7 +19,7 @@ order: 14
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式和设置**，再依次点击 **共享网络或传递应用** 和 **帮助亲友：共享您的网络**。
 3. 查看三个数字：每天 2000 MB、30 天、1 人。您可以保持原样。
 4. 点击 **查看将要更改的内容**。应用会显示这台电脑将开放哪些端口。
@@ -36,7 +36,7 @@ order: 14
 1. 在 **开放互联网** 中点击 **自己的服务器或代理**。
 2. 粘贴完整邀请，然后点击 **添加并连接**。
 
-在手机上，邀请和普通链接一样添加：请看 [Android](phone-android.md) 或 [iPhone](phone-iphone.md)。对方没有应用，也无法下载？请[在没有互联网时传递应用](without-internet.zh-CN.md)。
+在手机上，邀请和普通链接一样添加：请看 [Android](phone-android.zh-CN.md) 或 [iPhone](phone-iphone.zh-CN.md)。对方没有应用，也无法下载？请[在没有互联网时传递应用](without-internet.zh-CN.md)。
 
 ## 如果还是不行
 

@@ -17,9 +17,9 @@ Saisissez l’adresse. L’application cherche ce qui bloque le site et propose 
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download). Sur un téléphone, ouvrez [Workbench VPN](phone-android.fr.md).
+1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download). Sur un téléphone, ouvrez [Workbench VPN](phone-android.fr.md).
 2. Appuyez sur **Pourquoi ce site ne s’ouvre-t-il pas ?**
-3. Saisissez l’adresse du site, par exemple `example.org`. Pour une messagerie, saisissez l’adresse de son site : `whatsapp.com`, `signal.org` ou `discord.com`. Telegram a [son propre bouton](telegram.md).
+3. Saisissez l’adresse du site, par exemple `example.org`. Pour une messagerie, saisissez l’adresse de son site : `whatsapp.com`, `signal.org` ou `discord.com`. Telegram a [son propre bouton](telegram.fr.md).
 4. Appuyez sur **Chercher la cause**. Après un court instant, l’application explique le problème en termes simples, par exemple **Votre fournisseur bloque ce site**.
 5. Appuyez sur le gros bouton vert qui apparaît dessous, par exemple **Ouvrir via Workbench**.
 6. Rechargez la page du site.
@@ -39,6 +39,6 @@ Saisissez l’adresse. L’application cherche ce qui bloque le site et propose 
 - **« Le site s’ouvre d’ici ».** Votre réseau ne le bloque pas. Rechargez la page ou désactivez les extensions du navigateur.
 - **Le site s’ouvre, mais pas la messagerie.** Elle utilise aussi d’autres adresses. Appuyez sur [**Se connecter**](connect.fr.md).
 - **« C’est une supposition ».** Certains tests n’ont pas reçu de réponse. Attendez une minute, puis appuyez de nouveau sur **Chercher la cause**.
-- **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.md).
-- **Un service d’IA vous refuse l’accès.** Consultez [ChatGPT et les autres services d’IA](ai-services.md).
+- **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
+- **Un service d’IA vous refuse l’accès.** Consultez [ChatGPT et les autres services d’IA](ai-services.fr.md).
 - **Autre problème.** Consultez [Ça ne marche pas : que faire ?](it-does-not-work.fr.md).

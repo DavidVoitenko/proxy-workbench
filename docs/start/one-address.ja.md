@@ -19,7 +19,7 @@ order: 22
 
 ## 手順
 
-1. Proxy Workbench を開き、左側の**ローテーションゲートウェイ**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。上部に**オンライン**とアドレスが表示されます。通常は `127.0.0.1:8899` です。
+1. Proxy Workbench を開き、左側の**ローテーションゲートウェイ**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。上部に**オンライン**とアドレスが表示されます。通常は `127.0.0.1:8899` です。
 2. **オフライン**と表示されている場合は、**ローテーションプロキシを開始**を押します。
 3. **アドレスをコピー**を押します。
 4. プログラムのプロキシ設定を開き、種類に**SOCKS5**または**HTTP**を選びます。

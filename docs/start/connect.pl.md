@@ -17,7 +17,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download). Zobaczysz duży okrągły przycisk.
+1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download). Zobaczysz duży okrągły przycisk.
 2. Naciśnij **Połącz**. Za pierwszym razem aplikacja zapyta o bezpłatne serwery.
 3. Naciśnij **Rozumiem, połącz**. Wolisz z nich nie korzystać? Naciśnij **Tylko bez cudzych serwerów**. Aplikacja będzie wtedy miała mniej sposobów do wypróbowania.
 4. Poczekaj, zwykle krócej niż minutę. Zobaczysz komunikat **Szukanie serwera** i kolejne etapy wyszukiwania. Za pierwszym razem aplikacja pobierze też brakujący własny składnik, około 20 MB.
@@ -32,7 +32,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 
 - **„Jeszcze nie”.** Internet działa, ale ta sieć zablokowała wszystkie sposoby znalezione przez aplikację. Naciśnij **Spróbuj ponownie**.
 - **Nie pomogło.** Połącz się z inną siecią Wi-Fi albo z hotspotem telefonu i naciśnij **Połącz**.
-- **Nic nie pomaga.** Naciśnij **Poproś kogoś bliskiego o udostępnienie internetu**. Osoba, u której strony się otwierają, może [udostępnić Ci internet](help-relatives.md).
+- **Nic nie pomaga.** Naciśnij **Poproś kogoś bliskiego o udostępnienie internetu**. Osoba, u której strony się otwierają, może [udostępnić Ci internet](help-relatives.pl.md).
 - **Nie można pobrać brakującego składnika.** Naciśnij przycisk ponownie. Pobieranie będzie kontynuowane od miejsca, w którym się zatrzymało.
 - **Jedna strona nadal się nie otwiera.** Naciśnij **Dlaczego ta strona się nie otwiera?** i [wpisz jej adres](site-does-not-open.pl.md).
 - **Jeden program nie korzysta z VPN.** Włącz [**Cały komputer**](whole-computer.pl.md).

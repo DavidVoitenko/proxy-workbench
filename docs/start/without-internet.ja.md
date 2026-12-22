@@ -19,7 +19,7 @@ order: 15
 
 ## 同じ部屋にいる場合：Wi-Fi で渡す
 
-1. Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. **すべての方法と設定**、**インターネットを共有するかアプリを渡す**、**オフラインでアプリとキーを渡す**の順に押します。
 3. **アプリを追加する端末**で、相手の端末のシステムを選びます。
 4. **Wi-Fi で共有**を押します。コードと番号が表示されます。
@@ -32,7 +32,7 @@ Android スマホからなら、**その他**、**身近な人と共有**の順�
 
 ## USB メモリーで渡す
 
-1. [ダウンロードページ](https://davidvoitenko.github.io/proxy-workbench/download.html)から相手のパソコン用のアプリをダウンロードします。[チェックサムを確認](../download-warnings.md#step-2-compare-the-checksum)し、ファイルを USB メモリーにコピーします。
+1. [ダウンロードページ](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)から相手のパソコン用のアプリをダウンロードします。[チェックサムを確認](../download-warnings.md#step-2-compare-the-checksum)し、ファイルを USB メモリーにコピーします。
 2. アプリの同じ画面で、**渡すキー**からサーバーを選びます。
 3. **ファイルを作る**を押します。名前が `.pwopen` で終わるファイルと、パスワードが表示されます。
 4. ファイルを USB メモリーにコピーします。パスワードは紙に書き、USB メモリーとは別に保管します。
@@ -50,4 +50,4 @@ Android スマホからなら、**その他**、**身近な人と共有**の順�
 - **アプリの一部がダウンロードされていないと表示される。** GitHub から約 20 MB を取得します。そのパソコンを一度、制限のないネットワークにつなぐか、対象のシステム用にアプリを追加してある場合は**ファイルから取得**を押して `.pwopen` を選びます。
 - **パスワードが合わない。** 紙に書いたものと、区切りごとに見比べてください。I、L、O、U は使われません。
 - **ページの証明書についてブラウザーに警告される。** ページは自分のパソコンにあるため、想定内です。番号を照合してください。
-- **相手が iPhone を使っている。** [iPhone の接続方法](phone-iphone.md)を見てください。
+- **相手が iPhone を使っている。** [iPhone の接続方法](phone-iphone.ja.md)を見てください。

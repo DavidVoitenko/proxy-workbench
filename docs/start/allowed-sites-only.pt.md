@@ -20,10 +20,10 @@ Em algumas redes, só abrem os sites de uma lista aprovada, como bancos, sites d
 ## O que fazer
 
 1. No celular, desligue o Wi-Fi e qualquer VPN. Depois, ative o roteador Wi-Fi (no iPhone, **Acesso Pessoal**). Conecte o computador a ele: assim, o computador usa a internet móvel.
-2. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Pressione **Um site não abre?**
 4. Pressione **Verificar se aqui só abrem sites permitidos** e leia a resposta.
-   - **“Esta rede não tem uma lista de sites permitidos.”** Basta [um botão](connect.md).
+   - **“Esta rede não tem uma lista de sites permitidos.”** Basta [um botão](connect.pt.md).
    - **“Só abrem sites de uma lista permitida.”** Continue no passo 5.
 5. Conecte-se a outra rede, por exemplo, ao Wi-Fi de casa, e pressione **Conectar**. Muitas vezes, a internet de casa não tem essa lista.
 6. Não tem outra rede? Pressione **Conectar** aqui mesmo. O aplicativo tenta usar os servidores que guardou antes.

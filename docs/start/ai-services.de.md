@@ -17,7 +17,7 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **KI-Dienste öffnen**.
 3. Wählen Sie die gewünschten Dienste aus. Nur die, die Sie brauchen: Je mehr Sie auswählen, desto schwieriger ist es, eine Adresse für alle zu finden.
 4. Klicken Sie auf **Von hier prüfen**. Steht überall **Funktioniert**, liegt es nicht am Netz und Sie müssen nichts weiter tun.
@@ -41,5 +41,5 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 - **„Kein Server hat alle gewünschten Seiten geöffnet.“** Wählen Sie weniger Dienste aus und versuchen Sie es erneut. In der Liste sehen Sie, welcher Dienst abgelehnt hat.
 - **Die App meldet „Funktioniert“, aber der Browser fragt, ob Sie ein Mensch sind.** Bestätigen Sie das selbst im Browser. Die App übernimmt das nie für Sie.
 - **Es ging erst und dann nicht mehr.** Der Dienst hat die Adresse gesperrt. Klicken Sie noch einmal auf **Weg finden und verbinden**.
-- **Das passiert oft.** Diese Dienste sperren viele kostenlose Adressen. [Ein eigener Server oder Proxy](i-have-a-key.md) ist zuverlässiger, und seine Adresse bleibt gleich.
+- **Das passiert oft.** Diese Dienste sperren viele kostenlose Adressen. [Ein eigener Server oder Proxy](i-have-a-key.de.md) ist zuverlässiger, und seine Adresse bleibt gleich.
 - **Sie arbeiten lieber im Terminal.** `proxy-workbench unblock check` prüft die Verbindung von hier. `proxy-workbench unblock up --auto --for chatgpt` sucht einen Weg. Für alle Dienste geben Sie `ai` ein.

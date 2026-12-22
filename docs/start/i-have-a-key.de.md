@@ -13,14 +13,14 @@ order: 6
 
 Das ist freiwillig: Die App findet auch ohne Ihre Angaben kostenlose Server. Ein eigener Server ist zuverlässiger und sicherer, weil Sie wissen, wer ihn betreibt.
 
-Sie erhalten eine Textzeile von einem VPN-Anbieter, einer vertrauten Person oder von [Ihrem eigenen Server](own-server.md). Sie beginnt mit `vless://`, `ss://`, `trojan://` oder etwas Ähnlichem. Manche nennen sie einen Schlüssel. Ein Link, der mit `https://` beginnt, kann mehrere Server auf einmal enthalten.
+Sie erhalten eine Textzeile von einem VPN-Anbieter, einer vertrauten Person oder von [Ihrem eigenen Server](own-server.de.md). Sie beginnt mit `vless://`, `ss://`, `trojan://` oder etwas Ähnlichem. Manche nennen sie einen Schlüssel. Ein Link, der mit `https://` beginnt, kann mehrere Server auf einmal enthalten.
 
 **Die Taste, die Sie brauchen: Hinzufügen und verbinden**
 
 ## So geht es
 
 1. Kopieren Sie die ganze Zeile, vom ersten bis zum letzten Zeichen.
-2. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Drücken Sie **Mein eigener Server oder Proxy**. Ein großes Eingabefeld wird geöffnet.
 4. Fügen Sie die Zeile ein. Die App teilt Ihnen mit, was sie erkannt hat.
 5. Drücken Sie **Hinzufügen und verbinden**. Beim ersten Mal lädt die App außerdem einen fehlenden eigenen Bestandteil herunter. Er ist etwa 20 MB groß.

@@ -18,7 +18,7 @@ Sie haben einen Proxy gekauft oder bei der Arbeit erhalten. Sie müssen die Nach
 ## Am Computer
 
 1. Kopieren Sie alles, was Ihnen der Anbieter geschickt hat.
-2. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Drücken Sie **Mein eigener Server oder Proxy** und fügen Sie die Angaben ein.
 4. Drücken Sie **Hinzufügen und verbinden**. Die App erkennt den Proxy-Typ, prüft, ob sich Webseiten damit öffnen lassen, und verbindet Sie.
 5. Sobald **Verbunden** angezeigt wird, sehen Sie sich das Land an. Die App weist Sie darauf hin, wenn es nicht dem versprochenen Land entspricht.
@@ -34,8 +34,8 @@ Sie haben einen Proxy gekauft oder bei der Arbeit erhalten. Sie müssen die Nach
 
 - **Mehrere Proxys.** Fügen Sie alle ein, einen pro Zeile. Die App nutzt den schnellsten und wechselt, wenn einer ausfällt.
 - **Immer dieselbe Adresse.** Wählen Sie unter **Alle Wege und Einstellungen → Meine Schlüssel auswählen oder prüfen** einen Proxy aus. Die App bleibt dann bei diesem Proxy.
-- **Eine neue Adresse bei jeder Verbindung.** Das ist für Programme gedacht, nicht für einen Browser: [Eine Adresse für mein Programm](one-address.md).
-- **Eine lange Liste für Ihre Webseite prüfen.** Siehe [Meine eigene Liste prüfen](check-my-list.md).
+- **Eine neue Adresse bei jeder Verbindung.** Das ist für Programme gedacht, nicht für einen Browser: [Eine Adresse für mein Programm](one-address.de.md).
+- **Eine lange Liste für Ihre Webseite prüfen.** Siehe [Meine eigene Liste prüfen](check-my-list.de.md).
 
 **Gut zu wissen.** Der Anbieter sieht, welche Webseiten Sie öffnen. Ein einfacher Proxy verbirgt das auch nicht vor Ihrem Netzwerk.
 

@@ -17,7 +17,7 @@ order: 9
 
 ## 让整台电脑使用 VPN
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **连接**，等到显示 **已连接**。
 3. 打开 **整台电脑**。
 4. 系统会询问是否允许更改设置。Mac 或 Linux 上输入您的密码；Windows 上点击 **是**。这是系统自己的窗口，应用看不到您的密码。

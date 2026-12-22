@@ -17,7 +17,7 @@ order: 8
 
 ## 手順
 
-1. Proxy Workbenchを開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
+1. Proxy Workbenchを開き、左側の**自由なインターネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
 2. **すべての方法と設定**を押し、**自分のサーバーを使わずに接続**を選びます。
 3. **アプリが見つけて確認した無料プロキシ**を開きます。
 4. 使いたいサイトを入力します。指定しない場合は空欄のままにします。
@@ -43,4 +43,4 @@ order: 8
 - **プロキシが見つからない。** サイトの欄を空にして、もう一度押します。
 - **速度が遅い。** 無料プロキシではよくあります。**無料プロキシをもっと探す**を押します。
 - **使えたのに止まった。** 無料プロキシは数か月ではなく、数時間で使えなくなることがあります。もう一度探してください。
-- **プロキシのアドレスが必要。** [使える無料プロキシを探す](find-free-proxies.md)を見てください。
+- **プロキシのアドレスが必要。** [使える無料プロキシを探す](find-free-proxies.ja.md)を見てください。

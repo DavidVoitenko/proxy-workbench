@@ -19,7 +19,7 @@ Ti serve [un tuo server all’estero](own-server.it.md) e il denaro per un secon
 
 ## Cosa fare
 
-Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download). Premi **Un sito non si apre?**, poi **Qui si aprono solo alcuni siti**. L’app ti guiderà in sette passi.
+Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download). Premi **Un sito non si apre?**, poi **Qui si aprono solo alcuni siti**. L’app ti guiderà in sette passi.
 
 1. **Verifica la rete.** Spegni qualsiasi VPN e collega il computer all’[hotspot del telefono](allowed-sites-only.it.md). Premi **Verifica da questo computer**.
 2. **Un server all’estero.** Scegli il server all’estero e premi **Continua**.

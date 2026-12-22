@@ -17,7 +17,7 @@ Przycisk **Połącz** już próbuje darmowych proxy, gdy nie znajdzie nic lepsze
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Połącz bez własnego serwera**.
 3. Otwórz **Darmowe proxy: znajdź, sprawdź i połącz**.
 4. Wpisz adres potrzebnej strony albo zostaw pole puste.
@@ -43,4 +43,4 @@ Te proxy prowadzą nieznajome osoby. Właściciel widzi Twój adres i strony, kt
 - **Nie znaleziono proxy.** Zostaw pole adresu strony puste i naciśnij przycisk ponownie.
 - **Działa wolno.** To normalne przy darmowych proxy. Naciśnij **Znajdź więcej bezpłatnych proxy**.
 - **Działało, ale przestało.** Darmowe proxy działają przez godziny, nie miesiące. Wyszukaj ponownie.
-- **Potrzebujesz samych adresów.** Zobacz [znajdź działające darmowe proxy](find-free-proxies.md).
+- **Potrzebujesz samych adresów.** Zobacz [znajdź działające darmowe proxy](find-free-proxies.pl.md).

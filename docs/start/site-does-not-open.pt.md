@@ -17,9 +17,9 @@ Digite o endereço. O aplicativo descobre o que está atrapalhando e oferece um 
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). No celular, abra o [Workbench VPN](phone-android.pt.md).
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). No celular, abra o [Workbench VPN](phone-android.pt.md).
 2. Toque em **Um site não abre?**
-3. Digite o endereço do site, como `example.org`. Para um mensageiro, digite o endereço dele: `whatsapp.com`, `signal.org` ou `discord.com`. O Telegram tem [um botão próprio](telegram.md).
+3. Digite o endereço do site, como `example.org`. Para um mensageiro, digite o endereço dele: `whatsapp.com`, `signal.org` ou `discord.com`. O Telegram tem [um botão próprio](telegram.pt.md).
 4. Toque em **Descobrir**. Depois de esperar um pouco, você verá uma explicação simples, por exemplo: **Seu provedor bloqueia este site**.
 5. Toque no botão verde grande que aparecer, por exemplo **Abrir pela conexão**.
 6. Atualize a página do site.
@@ -39,6 +39,6 @@ Digite o endereço. O aplicativo descobre o que está atrapalhando e oferece um 
 - **“O site abre daqui.”** Sua rede não o bloqueia. Atualize a página ou desative as extensões do navegador.
 - **O site abre, mas o mensageiro não.** O mensageiro também usa outros endereços. Toque em [**Conectar**](connect.pt.md).
 - **“É uma suposição.”** Alguns testes não receberam resposta. Espere um minuto e toque em **Descobrir** de novo.
-- **Só alguns sites abrem, como os bancos.** Leia [só sites permitidos abrem](allowed-sites-only.md).
-- **Um serviço de IA não aceita você.** Veja [ChatGPT e outros serviços de IA](ai-services.md).
+- **Só alguns sites abrem, como os bancos.** Leia [só sites permitidos abrem](allowed-sites-only.pt.md).
+- **Um serviço de IA não aceita você.** Veja [ChatGPT e outros serviços de IA](ai-services.pt.md).
 - **Outra coisa.** Leia [não funciona: e agora?](it-does-not-work.pt.md).

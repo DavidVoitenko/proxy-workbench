@@ -15,7 +15,7 @@ Sur un téléphone : [Android](phone-android.fr.md) · [iPhone](phone-iphone.fr.
 
 Autres solutions sans votre propre serveur :
 
-- [Retrouver Telegram](telegram.md)
+- [Retrouver Telegram](telegram.fr.md)
 - [Se connecter avec des proxys gratuits](free-proxies-vpn.fr.md)
-- [Demander à un proche de partager sa connexion](help-relatives.md)
+- [Demander à un proche de partager sa connexion](help-relatives.fr.md)
 - [Vous hésitez ? Quatre questions pour commencer](choose.fr.md)

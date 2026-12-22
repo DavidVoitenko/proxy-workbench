@@ -18,7 +18,7 @@ Bir proxy satın aldınız veya iş yerinizden aldınız. Satıcının mesajın�
 ## Bilgisayarda
 
 1. Satıcının gönderdiği her şeyi kopyalayın.
-2. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 3. **Kendi sunucum veya proxy'm** düğmesine basıp bilgileri yapıştırın.
 4. **Ekle ve bağlan** düğmesine basın. Uygulama proxy türünü bulur, sitelerin açıldığını denetler ve bağlanır.
 5. **Bağlandınız** yazısını görünce ülkeye bakın. Satıcının söylediği ülke değilse uygulama size bildirir.
@@ -34,8 +34,8 @@ Bir proxy satın aldınız veya iş yerinizden aldınız. Satıcının mesajın�
 
 - **Birden fazla proxy.** Hepsini, her satıra bir tane gelecek şekilde yapıştırın. Uygulama en hızlısını kullanır, çalışmazsa diğerine geçer.
 - **Her zaman aynı adres.** **Tüm yollar ve ayarlar → Anahtarlarımı seç veya denetle** bölümünden bir proxy seçin. Uygulama onu kullanmaya devam eder.
-- **Her bağlantıda yeni adres.** Bu, tarayıcılar için değil programlar içindir: [Programım için tek adres](one-address.md).
-- **Uzun bir listeyi kendi sitenizde denetleyin.** [Kendi listemi denetle](check-my-list.md) sayfasına bakın.
+- **Her bağlantıda yeni adres.** Bu, tarayıcılar için değil programlar içindir: [Programım için tek adres](one-address.tr.md).
+- **Uzun bir listeyi kendi sitenizde denetleyin.** [Kendi listemi denetle](check-my-list.tr.md) sayfasına bakın.
 
 **Bilmeniz gereken bir şey var.** Satıcı hangi siteleri açtığınızı görebilir. Normal bir proxy bunu ağınızdan da gizlemez.
 

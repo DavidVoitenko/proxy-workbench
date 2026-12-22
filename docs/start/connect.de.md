@@ -17,7 +17,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken eine Taste, und di
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Sie sehen eine große runde Taste.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Sie sehen eine große runde Taste.
 2. Drücken Sie **Verbinden**. Beim ersten Mal fragt die App nach kostenlosen Servern.
 3. Drücken Sie **Verstanden, verbinden**. Möchten Sie diese Server nicht nutzen? Drücken Sie **Nur ohne fremde Server**. Dann kann die App weniger Möglichkeiten ausprobieren.
 4. Warten Sie kurz, meist weniger als eine Minute. Sie sehen **Suche nach einem Server** und die einzelnen Suchschritte. Beim ersten Mal lädt die App außerdem einen fehlenden eigenen Bestandteil herunter. Er ist etwa 20 MB groß.
@@ -32,7 +32,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken eine Taste, und di
 
 - **„Noch nicht“.** Das Internet funktioniert, aber dieses Netzwerk blockiert alle Verbindungen, die die App gefunden hat. Drücken Sie **Erneut versuchen**.
 - **Es hat nicht geholfen.** Verbinden Sie sich mit einem anderen WLAN oder mit dem Hotspot eines Handys. Drücken Sie dann **Verbinden**.
-- **Nichts hilft.** Drücken Sie **Jemanden in der Nähe um Hilfe bitten**. Eine Person, bei der Webseiten erreichbar sind, kann [ihre Internetverbindung mit Ihnen teilen](help-relatives.md).
+- **Nichts hilft.** Drücken Sie **Jemanden in der Nähe um Hilfe bitten**. Eine Person, bei der Webseiten erreichbar sind, kann [ihre Internetverbindung mit Ihnen teilen](help-relatives.de.md).
 - **Der fehlende Bestandteil wird nicht geladen.** Drücken Sie die Taste noch einmal. Der Download wird an der Stelle fortgesetzt, an der er abgebrochen ist.
 - **Eine Webseite lässt sich weiterhin nicht öffnen.** Drücken Sie **Webseite lässt sich nicht öffnen?** und [geben Sie die Adresse ein](site-does-not-open.de.md).
 - **Ein Programm nutzt das VPN nicht.** Schalten Sie [**Ganzer Computer**](whole-computer.de.md) ein.

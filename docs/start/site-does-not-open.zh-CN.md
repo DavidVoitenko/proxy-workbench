@@ -17,9 +17,9 @@ order: 11
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。手机用户请打开 [Workbench VPN](phone-android.zh-CN.md)。
+1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。手机用户请打开 [Workbench VPN](phone-android.zh-CN.md)。
 2. 点击 **网站打不开？**。
-3. 输入网站地址，例如 `example.org`。如果是聊天应用，请输入它的网址：`whatsapp.com`、`signal.org` 或 `discord.com`。Telegram 有[自己的按钮](telegram.md)。
+3. 输入网站地址，例如 `example.org`。如果是聊天应用，请输入它的网址：`whatsapp.com`、`signal.org` 或 `discord.com`。Telegram 有[自己的按钮](telegram.zh-CN.md)。
 4. 点击 **查找原因**。稍等片刻，应用会用简单的话说明原因，例如 **您的网络服务商屏蔽了这个网站**。
 5. 点击下方的大绿按钮，例如 **通过 Workbench 打开**。
 6. 刷新网站页面。
@@ -39,6 +39,6 @@ order: 11
 - **“这个网站在这里能打开”。** 您的网络没有屏蔽它。刷新页面或关闭浏览器扩展程序。
 - **网站能打开，但聊天应用打不开。** 聊天应用还会访问其他地址。请点击[**连接**](connect.zh-CN.md)。
 - **“这是推测”。** 有些检查没有收到回应。等一分钟，再点一次 **查找原因**。
-- **只有少数网站能打开，例如银行。** 请看[只能打开获准的网站](allowed-sites-only.md)。
-- **AI 服务拒绝连接。** 请看[ChatGPT 和其他 AI 服务](ai-services.md)。
+- **只有少数网站能打开，例如银行。** 请看[只能打开获准的网站](allowed-sites-only.zh-CN.md)。
+- **AI 服务拒绝连接。** 请看[ChatGPT 和其他 AI 服务](ai-services.zh-CN.md)。
 - **其他情况。** 请看[不管用时怎么办](it-does-not-work.zh-CN.md)。

@@ -17,9 +17,9 @@ Adresi yazın. Uygulama sorunun nedenini bulup işe yarayabilecek bir düğme ö
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download). Telefonda [Workbench VPN](phone-android.tr.md) uygulamasını açın.
+1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download). Telefonda [Workbench VPN](phone-android.tr.md) uygulamasını açın.
 2. **Site açılmıyor mu?** düğmesine basın.
-3. Site adresini yazın, örneğin `example.org`. Mesajlaşma uygulaması için onun sitesini yazın: `whatsapp.com`, `signal.org` veya `discord.com`. Telegram'ın [kendi düğmesi](telegram.md) var.
+3. Site adresini yazın, örneğin `example.org`. Mesajlaşma uygulaması için onun sitesini yazın: `whatsapp.com`, `signal.org` veya `discord.com`. Telegram'ın [kendi düğmesi](telegram.tr.md) var.
 4. **Öğren** düğmesine basın. Kısa süre sonra, örneğin **İnternet sağlayıcınız bu siteyi engelliyor** gibi sade bir açıklama görürsünüz.
 5. Açıklamanın altındaki büyük yeşil düğmeye basın. Örneğin **Workbench üzerinden aç** yazabilir.
 6. Siteyi yenileyin.
@@ -39,6 +39,6 @@ Adresi yazın. Uygulama sorunun nedenini bulup işe yarayabilecek bir düğme ö
 - **“Site buradan açılıyor.”** Ağınız siteyi engellemiyor. Sayfayı yenileyin veya tarayıcı eklentilerini kapatın.
 - **Site açılıyor ama mesajlaşma uygulaması açılmıyor.** Mesajlaşma uygulaması başka adresler de kullanır. [Bağlan](connect.tr.md) düğmesine basın.
 - **“Bu bir tahmin.”** Bazı denemeler yanıt vermedi. Bir dakika bekleyip **Öğren** düğmesine yeniden basın.
-- **Yalnızca bankalar gibi birkaç site açılıyor.** [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.md) sayfasını okuyun.
-- **Bir yapay zekâ hizmeti sizi kabul etmiyor.** [ChatGPT ve diğer yapay zekâ hizmetleri](ai-services.md) sayfasına bakın.
+- **Yalnızca bankalar gibi birkaç site açılıyor.** [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
+- **Bir yapay zekâ hizmeti sizi kabul etmiyor.** [ChatGPT ve diğer yapay zekâ hizmetleri](ai-services.tr.md) sayfasına bakın.
 - **Başka bir sorun var.** [Çalışmıyor: şimdi ne yapmalı](it-does-not-work.tr.md) sayfasını okuyun.
