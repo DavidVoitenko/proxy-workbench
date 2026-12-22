@@ -381,7 +381,7 @@ async def whitelist(network=Network(), allowed=None, control=CONTROL, *, timeout
     allowed, control = approved(country) if allowed is None else _entries(allowed), _entries(control)
     twins = dict(zip((ip for ip, _ in RESOLVERS), (ip for ip, _ in _resolvers(network))))
     control = tuple(twins.get(name, name) for name in control)      # A network may have only IPv6.
-    udp = asyncio.ensure_future(_datagrams(network, min(timeout, 3.0)))
+    udp = asyncio.ensure_future(_datagrams(network, min(timeout, 1.5)))      # A search waits for it, only for an order.
     try:
         report = await _ask_whitelist(network, allowed, control, timeout)
         if report.opened and set(report.opened) <= COMMON and not set(control) <= COMMON:

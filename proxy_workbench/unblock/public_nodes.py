@@ -21,6 +21,7 @@ from pathlib import Path
 import re
 import socket
 import ssl
+import time
 import zlib
 
 import httpx
@@ -62,6 +63,7 @@ _SILENT = frozenset({'source_timeout', 'source_unreachable', 'source_dns_error',
 # headers of a reply, redirects included, at DEBUG. The address of a subscription is a
 # password, so records made by a fetch here are dropped.
 _quiet = ContextVar('proxy_workbench_unblock_fetch', default=False)
+_ear = ContextVar('proxy_workbench_unblock_ear', default=None)
 
 
 def _loggable(record):
@@ -153,8 +155,34 @@ def _refuse(status):
     raise UnblockError('source_http_error', status)
 
 
+class Ear:
+    """When the download that somebody waits for has last received something. Whatever its task starts shares it."""
+
+    at = 0.0
+
+    @staticmethod
+    def of_this_task():
+        if (ear := _ear.get()) is None:
+            _ear.set(ear := Ear())
+        return ear
+
+
+async def silence(tasks, seconds, ears):
+    """Wait until one of the tasks is done or nothing has arrived for so many seconds. Returns those that are done.
+
+    A slow line is not a silent one: the same file from a second address would only take its share of it.
+    """
+    end = time.monotonic() + seconds
+    while True:
+        done, _ = await asyncio.wait(tasks, timeout=max(0, end - time.monotonic()), return_when=asyncio.FIRST_COMPLETED)
+        end = max(ear.at for ear in ears) + seconds
+        if done or end <= time.monotonic():
+            return done
+
+
 async def _read(response, limit, body):
     """The whole reply. What has arrived is in `body` also after a failure."""
+    ear = Ear.of_this_task()
     declared = response.headers.get('content-length', '')
     if declared.isdigit() and int(declared) > limit:
         raise UnblockError('source_too_large')
@@ -165,6 +193,7 @@ async def _read(response, limit, body):
         raise UnblockError('source_invalid')
     # Unpacked here and not by httpx, which has no limit: a reply of 1 KB can hold gigabytes.
     async for chunk in response.aiter_raw():
+        ear.at = time.monotonic()
         body += decoder.decompress(chunk, limit + 1 - len(body)) if decoder else chunk
         if len(body) > limit:
             raise UnblockError('source_too_large')
@@ -432,12 +461,13 @@ def _usable(raw, allow_plain):
 
 
 async def _collect_one(fetch, source, allow_plain, silent):
-    """Ask the addresses of one list, each a few seconds after the one before. The first whole answer wins.
+    """Ask the addresses of one list, the next one when nothing has come for a few seconds. The first whole answer wins.
 
     `silent` collects hosts that gave no answer to any list: a blocked host costs many seconds of waiting, so the
     lists learn from each other. Of a list that arrives nowhere whole its beginning is used, with a code of its own.
     """
-    async def ask(number, url):
+    async def ask(number, url, ear):
+        _ear.set(ear)
         try:
             async with asyncio.timeout(FETCH_TIMEOUT + NEXT_MIRROR + 1):      # It may try a second way itself.
                 raw = await download(fetch, url)
@@ -461,13 +491,16 @@ async def _collect_one(fetch, source, allow_plain, silent):
             if left:
                 left.sort(key=lambda item: item[2] in silent)
                 number, url, name = left.pop(0)
-                running[asyncio.ensure_future(ask(number, url))] = name
-            done, _ = await asyncio.wait(running, timeout=NEXT_MIRROR if left else None,
-                                         return_when=asyncio.FIRST_COMPLETED)
+                ear = Ear()
+                running[asyncio.ensure_future(ask(number, url, ear))] = name, ear
+            if left:
+                done = await silence(running, NEXT_MIRROR, [ear for _, ear in running.values()])
+            else:
+                done, _ = await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
             if not done:
-                silent.update(running.values())
+                silent.update(name for name, _ in running.values())
             for task in done:
-                name, (nodes, report) = running.pop(task), task.result()
+                (name, _), (nodes, report) = running.pop(task), task.result()
                 if report.code in _SILENT:
                     silent.add(name)
                 else:

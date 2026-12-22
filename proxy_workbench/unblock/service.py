@@ -555,9 +555,9 @@ class Service:
     def fetch(self, *, partial=False):
         """A download for subscriptions and lists: through the connection when there is one, else directly.
 
-        A network that blocks the host by its name gets one more try through the bypass without a server. It begins
-        beside the first one: a network that drops everything in silence would leave it no time after that.
-        `partial` takes what came of a list that was cut.
+        A network that blocks the host by its name gets one more try through the bypass without a server. For a list,
+        whose time is short, it begins beside a silent first one. A subscription is never asked for twice at once.
+        `partial` is for lists: it takes what came of one that was cut.
         """
         from . import desync, public_nodes
         view = self.connection.view()
@@ -567,10 +567,10 @@ class Service:
                 return await public_nodes.fetcher(proxy=f'http://127.0.0.1:{proxy.port}', partial=partial)(url)
 
         async def direct(url):
+            ear, second = public_nodes.Ear.of_this_task(), None
             first = asyncio.ensure_future(public_nodes.fetcher(partial=partial)(url))
-            second = None
             try:
-                await asyncio.wait({first}, timeout=_PATIENT)
+                await (public_nodes.silence({first}, _PATIENT, [ear]) if partial else asyncio.wait({first}))
                 if first.done() and first.exception() is None:
                     return first.result()
                 blocked = not first.done() or getattr(first.exception(), 'code', None) in _BLOCKED
