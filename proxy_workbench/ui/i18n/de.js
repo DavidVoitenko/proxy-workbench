@@ -9568,7 +9568,7 @@
     'workspace.unblock.phone.page': "Download-Seite hier öffnen",
     'workspace.unblock.phone.installed': "Die App ist installiert",
     'workspace.unblock.phone.a2': "Server übergeben",
-    'workspace.unblock.phone.a2Hint': "Öffnen Sie in der App {more}, wählen Sie „QR-Code scannen“ und richten Sie die Kamera auf diesen Code.",
+    'workspace.unblock.phone.a2Hint': "Öffnen Sie in der App {more} und dann {own}. Tippen Sie auf die Schaltfläche mit dem Scan-Symbol und richten Sie die Kamera auf diesen Code.",
     'workspace.unblock.phone.a2None': "Es muss nichts übergeben werden: Die App auf dem Telefon findet selbst einen Server.",
     'workspace.unblock.phone.scanned': "Fertig, weiter",
     'workspace.unblock.phone.goOn': "Weiter",

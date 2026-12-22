@@ -9569,7 +9569,7 @@ export default {
     'workspace.unblock.phone.page': "Open the download page here",
     'workspace.unblock.phone.installed': "The app is installed",
     'workspace.unblock.phone.a2': "Pass the servers",
-    'workspace.unblock.phone.a2Hint': "In the app open {more}, choose to scan a QR code and point the camera at this code.",
+    'workspace.unblock.phone.a2Hint': "In the app open {more}, then {own}, press the button with the scan sign and point the camera at this code.",
     'workspace.unblock.phone.a2None': "Nothing has to be passed: the app on the phone finds a server by itself.",
     'workspace.unblock.phone.scanned': "Scanned, go on",
     'workspace.unblock.phone.goOn': "Go on",

@@ -619,6 +619,26 @@ class ClientTests(Case):
 
 
 class CoreTests(Case):
+    def test_a_search_that_has_found_enough_does_not_fail_for_those_who_still_waited(self):
+        """Two batches run at once. One finds enough, and the threads of the other end while they wait for their turn."""
+        from proxy_workbench.unblock import controller
+        ended, found = threading.Event(), []
+
+        def work(name):
+            with mock.patch.object(pace.CURRENT, 'turn_blocking', lambda count, stopped: False):
+                return pace.through_core(lambda: name, '8.8.8.8', lambda _: 'open', ended.is_set)
+
+        def look(futures, **_):
+            done = {future for future in futures if future.exception(5)}
+            ended.set()                     # The other batch is ready in this very moment.
+            return done, futures - done
+        with mock.patch.object(controller, 'wait', look):
+            controller.measure(['a', 'b'], work, parallel=2, stopped=ended.is_set, found=found.append)
+        self.assertEqual(found, [])
+        # While the search goes on, the same error is a fault and stays one.
+        with self.assertRaises(InterruptedError):
+            controller.measure(['a'], work, parallel=1, stopped=lambda: False, found=found.append)
+
     def test_connections_of_a_core_leave_rows_and_teach_the_pace(self):
         item, runs = self.pace(), []
 

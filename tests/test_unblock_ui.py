@@ -2019,6 +2019,29 @@ class Desktop(unittest.TestCase):
         self.assertNotIn('start', self.stub.actions())
         self.assertNotIn('secret-pass', self.page.content())
 
+    def test_after_a_crash_the_settings_of_the_computer_come_first(self):
+        from playwright.sync_api import expect
+        self.stub.state['recovery'] = True
+        self.stub.replies['recover'] = dict(ok=False, code='system_proxy_failed', reason='settings_changed')
+        self.home()
+        expect(self.page.locator('#ob-note')).to_contain_text('network settings are not back')
+        # Neither another network nor a proxy helps here, so neither is offered.
+        expect(self.page.locator('#ob-helps')).to_be_hidden()
+        restore = self.page.locator('#ob-again')
+        expect(restore).to_have_text('Restore the settings')
+        restore.click()
+        message = self.page.locator('#ob-main-message')
+        expect(message).to_contain_text('press “Restore the settings” again')
+        expect(message.get_by_role('button', name='Keep the current settings')).to_be_visible()
+        # The service often manages it alone a moment later, and the page notices that by itself.
+        self.stub.state['recovery'] = False
+        self.page.reload()
+        self.stub.state['recovery'] = True
+        self.page.reload()
+        expect(restore).to_have_text('Restore the settings')
+        self.stub.state['recovery'] = False
+        expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites', timeout=6000)
+
     def test_a_blocked_site_is_opened_through_a_server(self):
         from playwright.sync_api import expect
         self.stub.replies['diagnose'] = dict(ok=True, code='sni_blocked', confidence='high', evidence=[], advice=[dict(action='desync')])
@@ -2076,7 +2099,7 @@ class Desktop(unittest.TestCase):
         # One code at a time: two at once would confuse a camera.
         expect(area.locator('.ob-qr-stage img:visible')).to_have_count(1)
         area.get_by_role('button', name='The app is installed').click()
-        expect(area.locator('#ob-android-how')).to_contain_text('scan a QR code')
+        expect(area.locator('#ob-android-how')).to_contain_text('My own proxy\u2069, press the button with the scan sign')
         expect(area.locator('#ob-android-place')).to_have_text('Code 1 of 2')
         area.locator('#ob-android-done').click()
         expect(area.locator('#ob-android-3')).to_contain_text('Allow VPN')
