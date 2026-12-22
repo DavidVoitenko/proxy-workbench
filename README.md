@@ -93,7 +93,7 @@ Free addresses for tests, scripts and programs.
 
 ## Free or with your own proxy or server
 
-The app is free in every case, and one button is enough. If you want one steady address, use a proxy that you bought. You bought a VPN? Then use the app of that VPN.
+The app is free in every case. Begin with one button. If you want one steady address, use a proxy that you bought. You bought a VPN? Then use the app of that VPN.
 
 |  | Free servers of other people | Your own proxy | Your own server, for experienced people |
 | --- | --- | --- | --- |
@@ -221,7 +221,7 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 - **[Help strangers reach Tor](docs/manual.en.md#open).** Your computer passes encrypted traffic on in the hours you choose.
 - **[Tell what works with your operator](docs/manual.en.md#open).** A text without personal data that you read before you post it.
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## Guides by wish
 

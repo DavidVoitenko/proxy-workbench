@@ -221,7 +221,7 @@ Linux · `sha256sum 'FILE'`
 - **[見知らぬ人が Tor を使えるように手伝う](docs/manual.en.md#open)。** 時間を決めて、暗号化された通信をパソコン経由で中継できます。
 - **[お使いの通信会社で使える方法を知らせる](docs/manual.en.md#open)。** 個人情報を含まない文章を、投稿前に確認できます。
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## 目的から探すガイド
 

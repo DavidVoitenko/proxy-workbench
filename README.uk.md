@@ -221,7 +221,7 @@ Linux · `sha256sum 'FILE'`
 - **[Допомогти незнайомим людям підключитися до Tor](docs/manual.en.md#open).** Ваш комп’ютер передає зашифрований трафік у вибраний вами час.
 - **[Розповісти, що працює у вашого оператора](docs/manual.en.md#open).** Текст без особистих даних ви прочитаєте перед надсиланням.
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## Інструкції для різних потреб
 

@@ -221,7 +221,7 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **[Yabancıların Tor’a erişmesine yardım edin](docs/manual.en.md#open).** Bilgisayarınız seçtiğiniz saatlerde şifreli trafiği aktarır.
 - **[Operatörünüzde neyin çalıştığını bildirin](docs/manual.en.md#open).** Göndermeden önce okuyabileceğiniz, kişisel veri içermeyen bir metin.
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## İhtiyacınıza göre kılavuzlar
 

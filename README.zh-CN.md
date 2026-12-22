@@ -221,7 +221,7 @@ Linux · `sha256sum 'FILE'`
 - **[帮助陌生人连接 Tor](docs/manual.en.md#open)。** 您可以选择时间，让电脑转发加密流量。
 - **[告诉大家您的运营商下哪些方式可用](docs/manual.en.md#open)。** 提交前可以先查看报告内容，不含个人信息。
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## 按需求查看指南
 

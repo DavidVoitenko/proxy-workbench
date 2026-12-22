@@ -45,7 +45,7 @@ Pick the line that sounds like you. Every page has a few short steps.
 
 ## For experienced people
 
-You do not need any of this to open sites.
+You do not need any of this to begin.
 
 - **Connect to a server of your own with a link such as `vless://…`:** [your own server](i-have-a-key.md).
 - **Rent a server and let the app set it up:** [a new server](own-server.md).

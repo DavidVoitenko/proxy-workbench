@@ -221,7 +221,7 @@ Personne ne peut garantir une solution sur ce type de réseau. Cela dépend de l
 - **[Aider des inconnus à accéder à Tor](docs/manual.en.md#open).** Votre ordinateur relaie du trafic chiffré aux heures que vous choisissez.
 - **[Indiquer ce qui fonctionne avec votre opérateur](docs/manual.en.md#open).** Un texte sans données personnelles, que vous relisez avant de le publier.
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## Guides selon vos besoins
 

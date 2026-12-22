@@ -221,7 +221,7 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 - **[Fremden den Zugang zu Tor erleichtern](docs/manual.en.md#open).** Ihr Computer leitet verschlüsselten Datenverkehr zu den von Ihnen gewählten Zeiten weiter.
 - **[Melden, was bei Ihrem Anbieter funktioniert](docs/manual.en.md#open).** Ein Text ohne persönliche Daten, den Sie vor dem Veröffentlichen lesen können.
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## Anleitungen nach Wunsch
 

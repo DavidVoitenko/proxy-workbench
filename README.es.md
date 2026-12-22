@@ -221,7 +221,7 @@ Nadie puede garantizar una forma de salir de una red así. Depende del operador 
 - **[Ayudar a otras personas a usar Tor](docs/manual.en.md#open).** Su ordenador retransmite tráfico cifrado durante las horas que elija.
 - **[Contar qué funciona con su operador](docs/manual.en.md#open).** Un texto sin datos personales que puede leer antes de publicarlo.
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## Guías según lo que quiera hacer
 

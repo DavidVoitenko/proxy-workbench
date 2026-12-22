@@ -221,7 +221,7 @@ Nikt nie może obiecać, że uda się ominąć takie ograniczenia. To zależy od
 - **[Pomóż nieznajomym korzystać z Tora](docs/manual.en.md#open).** Twój komputer przekazuje dalej zaszyfrowany ruch w wybranych przez Ciebie godzinach.
 - **[Napisz, co działa u Twojego operatora](docs/manual.en.md#open).** To tekst bez danych osobowych, który możesz przeczytać przed wysłaniem.
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## Instrukcje według potrzeb
 

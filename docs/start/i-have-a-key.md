@@ -11,7 +11,7 @@ order: 30
 
 [Русский](i-have-a-key.ru.md)
 
-You do not need this to open sites: [one button](connect.md) finds free servers by itself. You bought a VPN? Then use the app of that VPN. This page is for people who run a server.
+You do not need this to begin: [one button](connect.md) finds free servers by itself. You bought a VPN? Then use the app of that VPN. This page is for people who run a server.
 
 A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` or `wireguard://`. A link that starts with `https://` can bring several servers at once. No server yet? [The app sets one up](own-server.md).
 

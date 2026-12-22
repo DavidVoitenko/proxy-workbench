@@ -259,7 +259,7 @@ Open **All ways and settings** for these.
 
 ### For experienced people
 
-Nobody needs any of this to open sites. Most of it is under **All ways and settings → For experienced people**.
+You do not need any of this to begin. Most of it is under **All ways and settings → For experienced people**.
 
 - **Your own server.** The field of **I have my own proxy** takes links such as `vless://…` too. [Connect it](start/i-have-a-key.md) · [Set up a new one](start/own-server.md)
 - **Your internet for somebody close.** [Share it](start/help-relatives.md) under **Share my internet**. The other person pastes the invitation under **Internet from somebody close**.

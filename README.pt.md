@@ -221,7 +221,7 @@ Ninguém pode prometer uma saída dessa rede. Depende da operadora e da região 
 - **[Ajude desconhecidos a acessar o Tor](docs/manual.en.md#open).** Seu computador encaminha tráfego criptografado nos horários que você escolher.
 - **[Conte o que funciona com sua operadora](docs/manual.en.md#open).** Um texto sem dados pessoais que você lê antes de publicar.
 
-Nobody needs any of this to open sites: one button is enough.
+You do not need any of this to begin. Try the one button first.
 
 ## Guias para o que você precisa
 

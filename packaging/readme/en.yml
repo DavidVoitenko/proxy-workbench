@@ -52,7 +52,7 @@ proxies.alt: "The app has found working proxies and shows the button Copy"
 proxies.link: "How to find proxies, step by step"
 
 choice.title: "Free or with your own proxy or server"
-choice.text: "The app is free in every case, and one button is enough. If you want one steady address, use a proxy that you bought. You bought a VPN? Then use the app of that VPN."
+choice.text: "The app is free in every case. Begin with one button. If you want one steady address, use a proxy that you bought. You bought a VPN? Then use the app of that VPN."
 choice.free: "Free servers of other people"
 choice.paid: "Your own proxy"
 choice.own: "Your own server, for experienced people"
@@ -179,7 +179,7 @@ expert.psiphon: "**[Psiphon](@manual_open).** Works with the console client of P
 expert.last: "**[When nothing else gets through](@manual_open).** A tunnel through DNS or a server for calls (TURN)."
 expert.volunteer: "**[Help strangers reach Tor](@manual_open).** Your computer passes encrypted traffic on in the hours you choose."
 expert.report: "**[Tell what works with your operator](@manual_open).** A text without personal data that you read before you post it."
-expert.note: "Nobody needs any of this to open sites: one button is enough."
+expert.note: "You do not need any of this to begin. Try the one button first."
 
 guides.title: "Guides by wish"
 guides.text: "Not sure where to begin? [Four questions lead you to the right page](@start_choose)."
