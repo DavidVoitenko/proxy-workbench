@@ -13,7 +13,7 @@ independent parts:
   https subscription.
 * **A private pool** of one to eight Trojan/TLS servers with a strict DNS
   check. Everything below that mentions a pool, a server number or a DNS
-  resolver describes this part. It is behind **Settings → For advanced users**.
+  resolver describes this part. It is behind **More → For experienced users**.
 * [**USB mode**](#mobile-proxy-over-usb), on the same page, serves one approved HTTPS destination.
 
 The source supports an unsigned local APK (`./build.sh`), a disposable
@@ -361,7 +361,7 @@ sounds like a block, and no advice turns off a key that works. `Flag` reads the 
 the name of a key, and nobody is asked for it. Everything that
 comes from outside, a link, a shared text or a file, goes through `take` and
 `openFile` and ends on a page that asks the person. A page that holds
-somebody's keys is not restored after the process was stopped. `TunnelService.update`
+somebody's servers is not restored after the process was stopped. `TunnelService.update`
 gives new keys or rules to a running session behind the same interface.
 
 The app has no third-party library besides the core. Android itself cannot read QR
@@ -390,6 +390,29 @@ word about nodes, ways or modes. `MainActivity` refreshes the page after every c
 `trouble_*`, `help_*` and `step_*` in `strings.xml` belong to these enums. The model never says
 "key".
 
+### The look of the pages
+
+Every page outside of the main one is made of `Parts`: a page says what it shows, and this class how it
+looks. A page has one headline, at most two short sentences and one bright button. What only some people
+need is behind **More details**.
+
+| Part | For |
+| --- | --- |
+| `head`, `lead` | The way back, the sign of the app, the headline and the sentences below it |
+| `art`, `emblem` | A picture of `drawable-nodpi`, or a large sign in glass where there is none |
+| `card`, `group`, `row`, `toggle`, `answer`, `step` | Panes of glass and what lies on them. TalkBack reads a row once, as a button, a switch or a choice |
+| `main`, `second`, `danger`, `quiet`, `pair` | Buttons by their weight |
+| `Field`, `chips`, `details` | What is typed, small answers, and the rest behind one tap |
+| `busy`, `result`, `code` | Work in progress, its end with a picture, and a QR code |
+| `calm` | A short page: spreads the free height, called at the end of `build()` |
+
+Pictures move and rings turn only while the window is visible, and not at all when the person has
+turned animations off in Android. `line_*.xml` are icons of two strengths that take one tint, `site_*.xml` the
+signs of known sites, `art_*.webp` illustrations without a background, one for each theme. A QR code stays
+dark on white with nearly square corners and a border of four points: weak readers miss inverted codes and round
+corners. aapt2 adds a version to the names of the folders of the art, so `release/release.py` knows both names
+and compares every illustration with its source.
+
 ### Texts and languages
 
 Every text of the screen is in `res/values*/strings.xml`: English and the 11 other
@@ -397,12 +420,12 @@ languages of the desktop, with the same names everywhere. The code asks for a te
 by its name, `Lang.t("add_key")`, so the classes that run on the JVM use the same
 files. Values are numbered, `%1$s`. `TextsTest` fails when a name has no text, a
 text is not used, a language lacks one or changes its values, Russian words are
-left in another language, or a button is too long for a screen of 320 dp.
+left in another language, a button is too long for a screen of 320 dp, or a page for everybody says
+"key" instead of server, link, code or file.
 `tests/test_android_screens.py` in the repository root compares the main labels
 with the Open internet tab of the desktop and the list of permissions with the
 reviewed one. A phone with a language that is not among the 12 gets English, or
-Russian where that is understood more often. `resources.arsc` holds all of it, so
-the APK has no other new file.
+Russian where that is understood more often. `resources.arsc` holds all of it.
 
 ## Private pool quick start
 
@@ -424,7 +447,7 @@ the APK has no other new file.
 4. **Transfer privately.** Copy only `pool.pwb` to the phone over a private
    local channel and keep the transfer passphrase separate. After import,
    Desktop is not needed.
-5. **Import and check on the phone.** Open **Settings → For advanced users → Your own
+5. **Import and check on the phone.** Open **More → For experienced users → Your own
    server pool**. Tap **Open a file** (or
    **Replace the pool**), enter the passphrase and tap **Unlock** (cancel
    if **The open TXT…** appears unexpectedly). Review the servers, enter the
@@ -621,7 +644,7 @@ existing installs of `org.proxyworkbench.vpn.test` or
 `org.proxyworkbench.vpn.acceptance`. It installs both with `-t` and runs
 the following checks inside the test app's process.
 
-1. Check the first page of a new installation, then open **Settings → For advanced
+1. Check the first page of a new installation, then open **More → For experienced
    users → Your own server pool**. Supply a temporary pending Downloads document
    with two dummy entries and a random password as the result of **Open a file**. Confirm the
    review dialog and check both server rows. The system picker UI is skipped.
@@ -815,7 +838,7 @@ network again around each socket bind.
 
 Follow the [phone and ADB steps](../../docs/personal-vpn-android.md#mobile-proxy-over-usb)
 for **Mobile proxy over USB**. This is a separate, manually confirmed
-mode on the page **For advanced users**. Keep the panel visible, VPN disconnected and your
+mode on the page **For experienced users**. Keep the panel visible, VPN disconnected and your
 own validated cellular connection as the default. No pool is required.
 `ACCESS_NETWORK_STATE` allows the app to inspect the active network and
 monitor changes. The listener waits up to ten seconds for Android to report
@@ -907,7 +930,7 @@ IPv4, IPv6 and DNS leave only through the node, including during a change from
 Wi-Fi to mobile data. Without it confirm that an ordinary site sees your own
 address. Verify that an app marked in **Apps without the VPN** does not see a VPN.
 The test build starts in Russian so that the acceptance checks above find
-their labels. **Settings → Language** changes it.
+their labels. **More → Language** changes it.
 
 The pages have not run on a phone or an emulator yet, so check each of them by hand:
 
