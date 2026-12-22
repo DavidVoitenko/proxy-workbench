@@ -37,6 +37,33 @@ STARTED = []
 UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C0B2F1E-6C3B-4E3E-9E2B-7C7B1D0E5A21}_is1'
 
 
+def inspect(pid):
+    """What a process of Windows is waiting for: its windows, its threads and their native stacks."""
+    if not WIN:
+        return
+    import ctypes as c
+    from ctypes import wintypes as t
+    user, windows = c.WinDLL('user32'), []
+
+    def look(window, _):
+        owner = t.DWORD()
+        user.GetWindowThreadProcessId(t.HWND(window), c.byref(owner))
+        if owner.value == pid:
+            text, kind = c.create_unicode_buffer(300), c.create_unicode_buffer(80)
+            user.GetWindowTextW(t.HWND(window), text, 300)
+            user.GetClassNameW(t.HWND(window), kind, 80)
+            windows.append((kind.value, text.value, bool(user.IsWindowVisible(t.HWND(window)))))
+        return True
+    user.EnumWindows(c.WINFUNCTYPE(t.BOOL, t.HWND, t.LPARAM)(look), 0)
+    with contextlib.suppress(psutil.Error):
+        item = psutil.Process(pid)
+        print('PROCESS', pid, item.exe(), item.cpu_times()[:2], 'windows', windows, 'threads', item.num_threads(), 'parent', item.ppid(), flush=True)
+    debugger = Path(r'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe')
+    if debugger.exists():
+        text = run(debugger, '-pv', '-p', pid, '-c', '~*k 25;q', timeout=120)[1]
+        print('\n'.join(line for line in text.splitlines() if '!' in line or 'Id:' in line)[:6000], flush=True)
+
+
 class GitHub(ThreadingHTTPServer):
     """The answers of GitHub at the address that imitate.py has put into the builds."""
     daemon_threads = True
@@ -158,8 +185,9 @@ class Copy(w.App):
         code, text, error = run(*self.command, '--quit', timeout=300, env=self.env)
         left, _ = self.gone(100)
         if not check(f'{name}: the application ends', not left, f'{code}, {time.time() - begun:.1f} s, left {left}'):
+            w.desktop_picture('stays-' + name.replace(' ', '-'))
             for pid, *_ in left:
-                print(run('py-spy', 'dump', '--pid', pid)[1:], flush=True)
+                inspect(pid)
 
 
 class Page(w.Page):
