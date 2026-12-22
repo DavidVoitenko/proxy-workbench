@@ -114,7 +114,7 @@ class FilesOfThePhone(unittest.TestCase):
     def test_protected_keys_open_on_the_desktop(self):
         tools = Path(os.environ['JAVA_HOME'], 'bin')
         names = ('Json', 'Lang', 'Pool', 'PoolFile', 'OpenNodes', 'OpenLinks', 'WireGuardFile', 'SiteCheck', 'EntryTask', 'QrSeries', 'Handoff', 'Updates',
-                 'FieldReport', 'PublicLists', 'Incoming', 'LocalPage', 'Health', 'Recovery')
+                 'FieldReport', 'PublicLists', 'Incoming', 'LocalPage', 'Health', 'Recovery', 'ProxyLines', 'Exit', 'Flag')
         with tempfile.TemporaryDirectory() as work:
             sealed = Path(work, 'keys.pwb')
             subprocess.run([tools / 'javac', '-nowarn', '-encoding', 'UTF-8', '-d', work, *(f'src/{name}.java' for name in names),
