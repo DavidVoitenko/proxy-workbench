@@ -150,6 +150,19 @@ class ProxyCard(unittest.TestCase):
         expect(card).to_be_hidden()
         expect(more.locator('> summary')).to_be_hidden()
 
+    def test_a_flag_is_drawn_and_never_a_pair_of_letters(self):
+        # Windows has no flag signs: it shows "DE" where other systems show a flag.
+        self.show()
+        flag = self.page.locator('.shell-proxy-main .flag-round')
+        flag.wait_for()
+        self.assertEqual(flag.evaluate('item => [item.offsetWidth, getComputedStyle(item).borderRadius, item.textContent]'), [48, '50%', ''])
+        self.assertGreaterEqual(flag.locator('svg rect').count(), 3)
+        self.page.locator('.shell-proxy-main').click()
+        self.page.locator('#shell-detail .flag-round svg rect').first.wait_for()
+        signs = """() => [...document.querySelectorAll('body *')].filter(item => /[\\u{1F1E6}-\\u{1F1FF}]/u.test(item.textContent) && !item.children.length).length"""
+        self.assertEqual(self.page.evaluate(signs), 0)
+        self.assertIn('is-globe', self.page.evaluate("getCountryFlag('')"))
+
     def test_a_second_country_is_named_only_when_the_exit_is_known_and_differs(self):
         from playwright.sync_api import expect
         for exit_country, words in (('NL', 'Sites see: Netherlands'), ('DE', None)):

@@ -715,13 +715,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   // The side panel starts with what everybody looks for: the country, the speed, Copy and four
   // plain lines. The measurements stay unchanged below, folded in the simple view.
   const detailFold = $('shell-detail-more');
-  const countryNames = () => typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(lang, {type: 'region'});
   function countryText(code) {
-    return /^[A-Z]{2}$/.test(code) ? (countryNames() ? countryNames().of(code) : getCountryName(code)) : '';
-  }
-  function flagMarkup(code) {
-    const flag = getCountryFlag(code);
-    return flag === '🌐' ? pwIcon('globe', 18) : flag;
+    return /^[A-Z]{2}$/.test(code) ? getCountryName(code) : '';
   }
 
   function detailLines(row) {
@@ -754,7 +749,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const latency = Number.isFinite(row.latency_ms) ? ms(Math.round(row.latency_ms)) : '';
     head.hidden = false;
     head.innerHTML = '<div class="shell-detail-top">' +
-      `<span class="shell-flag pw-proxy-flag" aria-hidden="true"><i>${flagMarkup(code)}</i></span>` +
+      `${getCountryFlag(code)}` +
       `<span class="shell-detail-copy"><strong>${esc(country)}</strong>` +
       `<small>${esc([speed.word, latency].filter(Boolean).join(' · '))}</small>` +
       (differs ? `<small>${esc(t('shell.exitSees', {country: countryText(exit)}))}</small>` : '') + '</span>' +
@@ -860,7 +855,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const speed = speedMeta(row.latency_ms);
       const country = String(row.country || row.exit_country || '').toUpperCase();
       const countryLabel = countryText(country) || t('regions.unlocated');
-      const flagHtml = flagMarkup(country);
 
       const mainBtn = document.createElement('button');
       mainBtn.type = 'button';
@@ -868,7 +862,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       mainBtn.setAttribute('aria-haspopup', 'dialog');
       mainBtn.setAttribute('aria-label', [t('results.details'), displayAddr, speed.word, valid ? latency : '', protocol, countryLabel].filter(Boolean).join(' · '));
       mainBtn.innerHTML =
-        `<span class="shell-flag pw-proxy-flag"><i>${flagHtml}</i></span>` +
+        getCountryFlag(country) +
           `<span class="shell-host pw-proxy-host">${esc(displayAddr)}</span>` +
           `<span class="pw-proxy-metric">` +
             `<span class="pw-proxy-track" aria-hidden="true" ${valid ? '' : 'hidden'}><span class="pw-proxy-bar" data-speed="${speed.band}"></span></span>` +
