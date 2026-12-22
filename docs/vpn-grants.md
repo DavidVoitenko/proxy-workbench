@@ -386,7 +386,7 @@ error. Invalid command syntax returns code 2.
 
 ## Maintenance commands
 
-```
+```sh
 python -m proxy_workbench.vpn_grants --data DATA status
 python -m proxy_workbench.vpn_grants --data DATA activity
 python -m proxy_workbench.vpn_grants --data DATA attention --days 3
