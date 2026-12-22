@@ -8,6 +8,18 @@ layout: base
 {%- assign phones = "android iphone" | split: " " -%}
 {%- assign wishes = "open own proxies people trouble" | split: " " -%}
 <main class="front">
+  <script>
+    // On a narrow screen the long lists are folded, on a wide one everything is open. Without scripts all stays open.
+    (() => {
+      const narrow = matchMedia('(max-width: 48rem)');
+      const fit = () => {
+        const wanted = document.getElementById(location.hash.slice(1));
+        for (const item of document.querySelectorAll('.fold')) item.open = !narrow.matches || 'first' in item.dataset || !!wanted?.contains(item);
+      };
+      document.addEventListener('DOMContentLoaded', fit);
+      narrow.addEventListener('change', fit);
+    })();
+  </script>
   <section class="hero">
     <div class="site-wrap">
       {%- comment -%}Two sentences in every language: the promise and what it takes.{%- endcomment -%}
@@ -51,14 +63,14 @@ layout: base
     <p class="lead">{% include line.html key="choice.text" %}</p>
     <div class="choices">
       {%- for choice in front.choices %}{% capture title %}choice.{{ choice }}{% endcapture %}
-      <section class="card">
-        <h3>{{ f[title] }}</h3>
+      <details class="card fold"{% if forloop.first %} data-first{% endif %} open>
+        <summary><h3>{{ f[title] }}</h3></summary>
         <dl>
           {%- for row in front.rows %}{% capture label %}choice.row.{{ row }}{% endcapture %}{% capture value %}choice.{{ choice }}.{{ row }}{% endcapture %}
           <div><dt>{{ f[label] }}</dt><dd>{% include line.html key=value %}</dd></div>
           {%- endfor %}
         </dl>
-      </section>
+      </details>
       {%- endfor %}
     </div>
   </section>
@@ -69,14 +81,14 @@ layout: base
     {%- assign names = front.names[lang] | default: front.names.en %}
     <div class="parts">
       {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}
-      <section class="card part-{{ part.id }}">
-        <h3><a href="{{ all }}#{{ part.id }}">{{ f[title] }}</a></h3>
+      <details class="card fold"{% if forloop.first %} data-first{% endif %} open>
+        <summary><h3>{{ f[title] }}</h3> <span class="count">{{ part.lines.size }}</span></summary>
         <ul>
           {%- for key in part.lines %}{% assign name = names[key] %}
           <li>{% if name[1] == "" %}{{ name[0] }}{% else %}<a href="{{ name[1] }}">{{ name[0] }}</a>{% endif %}</li>
           {%- endfor %}
         </ul>
-      </section>
+      </details>
       {%- endfor %}
     </div>
     <p class="actions"><a class="button quiet" href="{{ all }}">{{ p.more }}</a></p>
@@ -86,39 +98,39 @@ layout: base
     <h2 id="phones-title">{{ p.phones.heading }}</h2>
     <div class="phones">
       {%- for phone in phones %}{% capture title %}{{ phone }}.title{% endcapture %}{% capture note %}{{ phone }}.note{% endcapture %}
-      <section class="card">
-        <h3>{{ f[title] }}</h3>
+      <details class="card fold" open>
+        <summary><h3>{{ f[title] }}</h3></summary>
         <ul class="plain">
           {%- for part in front.parts %}{% if part.id == phone %}{% for key in part.lines %}
           <li>{% include line.html key=key %}</li>
           {%- endfor %}{% endif %}{% endfor %}
         </ul>
         <p class="small">{% include line.html key=note %}</p>
-      </section>
+      </details>
       {%- endfor %}
     </div>
   </section>
 
-  <section class="site-wrap block" id="limits" aria-labelledby="limits-title">
-    <h2 id="limits-title">{{ f["limits.title"] }}</h2>
-    <div class="card calm">
-      <ul class="plain">{% for key in front.limits %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
-    </div>
+  <section class="site-wrap block" id="limits">
+    <details class="fold calm" open>
+      <summary><h2>{{ f["limits.title"] }}</h2></summary>
+      <ul class="card plain">{% for key in front.limits %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
+    </details>
   </section>
 
   <section class="site-wrap block closing" aria-label="{{ t.nav.guides }}">
-    <div id="documentation">
-      <h2>{{ f["guides.title"] }}</h2>
+    <details class="fold" id="documentation" open>
+      <summary><h2>{{ f["guides.title"] }}</h2></summary>
       <p>{% include line.html key="guides.text" %}</p>
       <ul class="plain">{% for name in wishes %}{% capture key %}guides.{{ name }}{% endcapture %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
-    </div>
+    </details>
     <div>
-      <section id="workspace">
-        <h2>{{ f["privacy.title"] }}</h2>
+      <details class="fold" id="workspace" open>
+        <summary><h2>{{ f["privacy.title"] }}</h2></summary>
         <p>{% include line.html key="privacy.local" %} {% include line.html key="privacy.others" %}</p>
-      </section>
-      <section id="api">
-        <h2>{{ p.developers.heading }}</h2>
+      </details>
+      <details class="fold" id="api" open>
+        <summary><h2>{{ p.developers.heading }}</h2></summary>
         <ul class="plain">
           {%- for item in p.developers.items %}
           {%- include link.html path=item.path %}
@@ -126,7 +138,7 @@ layout: base
           {%- endfor %}
         </ul>
         {% include link.html path="guides" %}<p><a href="{{ url }}#reference">{{ p.developers.more }}</a></p>
-      </section>
+      </details>
     </div>
   </section>
 </main>

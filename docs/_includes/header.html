@@ -35,10 +35,14 @@
   </div>
 </header>
 <script>
-  // A visitor who prefers another language of the site gets one line with a link to it.
+  // A visitor who prefers another language of the site gets one line with a link to it,
+  // until the person chooses a language in the menu. The choice stays in this browser.
   (() => {
     const short = code => code.toLowerCase().split('-')[0];
     const links = [...document.querySelectorAll('.site-lang a')];
+    const chosen = 'proxy-workbench-site-lang';
+    for (const item of links) item.addEventListener('click', () => { try { localStorage.setItem(chosen, item.lang); } catch {} });
+    try { if (localStorage.getItem(chosen)) return; } catch {}
     const link = (navigator.languages || []).map(code => links.find(item => short(item.lang) === short(code))).find(Boolean);
     if (!link || !link.dataset.offer) return;
     const line = document.createElement('p'), copy = link.cloneNode();
