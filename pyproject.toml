@@ -60,7 +60,8 @@ package-dir = {"proxy_workbench.demo" = "docs", "proxy_workbench.gallery" = "exa
 "proxy_workbench.gallery" = ["demo-public-api.json", "demo-status-page.json", "service-basic.json", "service-search.json"]
 "proxy_workbench.demo" = ["demo.html", "demo.css", "demo.js", "checksums-v3.2.0.txt", "checksums-v3.1.0.txt", "privacy.md", "privacy.ru.md", "assets/social-preview.png"]
 proxy_workbench = [
-  # Explicit package-relative staging inputs for private wheels and OpenWrt.
+  # Private wheels/OpenWrt staging and canonical nested-module list.
+  # After edits: python packaging/sync_scrapoxy_allowlists.py --write
   "scrapoxy/__init__.py", "scrapoxy/group.py", "scrapoxy/migration.py", "scrapoxy/inventory.py", "scrapoxy/port.py", "scrapoxy/profiles.py", "scrapoxy/saved.py",
   "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json",
   "data/exit-regions.json", "data/service_sets.json",

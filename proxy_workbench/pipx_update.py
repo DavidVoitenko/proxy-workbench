@@ -23,6 +23,11 @@ from .branding import PRODUCT_VERSION
 from .vpn_exits import VpnError
 
 
+# BEGIN generated: sync_scrapoxy_allowlists.py
+_SCRAPOXY_MODULES = ('__init__', 'group', 'inventory', 'migration', 'port', 'profiles', 'saved')
+# END generated: sync_scrapoxy_allowlists.py
+
+
 APP = 'proxy-workbench'
 _DIGEST = re.compile('[a-f0-9]{64}')
 _LOCKS = (desktop.INSTANCE_LOCK_NAME, 'gui-instance.lock', 'workbench.lock')
@@ -56,13 +61,12 @@ def _module_hashes(code):
     for p in code.glob('*.py'):
         raw = portable_wheels._read(p, portable_wheels.MAX_WHEEL)
         modules[p.name] = _sha(raw)
-        if p.name.startswith('scrapoxy_') and raw.startswith(b'"""Compatibility alias for proxy_workbench.scrapoxy.'):
+        if p.name == '__init__.py' and b'# pwb-package-layout: grouped-scrapoxy-v1' in raw.splitlines():
             uses_nested = True
     folder = code / 'scrapoxy'
     if uses_nested or os.path.lexists(folder):
         _owned(folder, directory=True)
-        names = {name + '.py' for name in
-                 ('__init__', 'group', 'migration', 'inventory', 'port', 'profiles', 'saved')}
+        names = {name + '.py' for name in _SCRAPOXY_MODULES}
         _require({p.name for p in folder.iterdir() if p.name != '__pycache__'} == names,
                  'unsupported_installation')
         for name in sorted(names):

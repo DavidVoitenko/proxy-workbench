@@ -13,6 +13,11 @@ import struct
 import zipfile
 
 
+# BEGIN generated: sync_scrapoxy_allowlists.py
+_SCRAPOXY_MODULES = ('__init__', 'group', 'inventory', 'migration', 'port', 'profiles', 'saved')
+# END generated: sync_scrapoxy_allowlists.py
+
+
 MANIFEST = 'portable-sha256.json'
 ZIP_ERRORS = (ValueError, zipfile.BadZipFile, zipfile.LargeZipFile, struct.error, NotImplementedError)
 
@@ -23,8 +28,7 @@ class DigestMismatch(ValueError):
 
 # Use only the shipped examples and public demo, never a user's gallery.
 CHECKSUMS = {'docs/checksums-v3.2.0.txt', 'docs/checksums-v3.1.0.txt'}
-SCRAPOXY = {f'proxy_workbench/scrapoxy/{name}.py' for name in
-            ('__init__', 'group', 'migration', 'inventory', 'port', 'profiles', 'saved')}
+SCRAPOXY = {f'proxy_workbench/scrapoxy/{name}.py' for name in _SCRAPOXY_MODULES}
 STATIC = CHECKSUMS | SCRAPOXY | {
     'LICENSE', 'requirements.txt', 'packaging/linux_portable.py', 'packaging/portable-source.md', 'proxy_workbench/openapi.json',
     'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json',
@@ -107,10 +111,9 @@ def inspect_zip(data, expected=None):
     # Earlier bundles predate the offline check and have neither list.
     lists = {bundle_name(name) for name in CHECKSUMS}
     required = REQUIRED if lists.intersection(files) else REQUIRED - lists
-    # Old flat bundles have neither alias shims nor a nested package.
-    if not SCRAPOXY.intersection(files) and not any(
-            data.startswith(b'"""Compatibility alias for proxy_workbench.scrapoxy.')
-            for name, data in files.items() if name.startswith('proxy_workbench/scrapoxy_')):
+    # Historical flat bundles predate the package-layout marker.
+    grouped = b'# pwb-package-layout: grouped-scrapoxy-v1' in files.get('proxy_workbench/__init__.py', b'').splitlines()
+    if not SCRAPOXY.intersection(files) and not grouped:
         required = required - SCRAPOXY
     if not required.issubset(files) or manifest != manifest_for(files):
         raise ValueError('missing files or incorrect ZIP manifest')

@@ -5,6 +5,11 @@ import sys
 import zipfile
 
 
+# BEGIN generated: sync_scrapoxy_allowlists.py
+_SCRAPOXY_MODULES = ('__init__', 'group', 'inventory', 'migration', 'port', 'profiles', 'saved')
+# END generated: sync_scrapoxy_allowlists.py
+
+
 def verify(path):
     with zipfile.ZipFile(path) as wheel:
         resources = set()
@@ -75,7 +80,7 @@ def verify(path):
                        'gui_views', 'gui_collections', 'gui_maintenance', 'workspace_move', 'host_vpn_panel', 'wireguard_panel',
                        'gui_result_pages', 'source_catalog_settings', 'api_sources', 'api_schedules', 'desktop_control',
                        'android_pool', 'app_routes_cli', 'vpn_app_routes_transport', 'vpn_app_routes_windows',
-                       'vpn_windows_profile_status', 'dns_gateway_region', 'scrapoxy_inventory', 'owner_fetch_receipts',
+                       'vpn_windows_profile_status', 'dns_gateway_region', 'owner_fetch_receipts',
                        'vpn_linux_home_resume', 'dns_lab_windows', 'export_events_repo',
                        'export_events_bundle', 'export_events_github', 'vpn_linux_portal', 'mcp_playwright_windows',
                        'change_monitor_snapshot', 'exit_screen', 'ipv6_pair_export', 'portable_upgrade', 'portable_appimage',
@@ -90,7 +95,7 @@ def verify(path):
                        'vpn_policy_review', 'source_provenance',
                        'saved_measurements', 'private_match_batch', 'api_pools', 'selection_personal', 'trusted_modems_watch', 'trusted_modems_desktop',
                        'vpn_preview_schedule', 'vpn_policy_profile', 'vpn_policy_profile_store', 'private_storage_windows', 'desktop_updates_startup',
-                       'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
+                       'desktop_updates_restart', 'device_bundle_linux', 'personal_dial',
                        'group_metrics_stability', 'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'api_job_digest', 'watch_jobs_digest', 'api_collections', 'api_stability',
                        'target_health_plan', 'target_health_pause', 'telegram_receive', 'telegram_files',
@@ -101,7 +106,7 @@ def verify(path):
                        'export_selection',
                        'asset_catalog_prepare', 'asset_catalog_resume', 'asset_catalog_core',
                        'desktop_updates_bundle', 'device_bundle_running', 'ssh_port_batch',
-                       'node_port_resume', 'scrapoxy_saved', 'scrapoxy_profiles', 'personal_vpn_macos',
+                       'node_port_resume', 'personal_vpn_macos',
                        'ipv6_pair_domain', 'vpn_subscription_dns', 'vpn_subscription_region',
                        'corporate_pac_policy',
                        'route_policy', 'vpn_leaks', 'vpn_wake', 'vpn_observe_pair',
@@ -116,7 +121,7 @@ def verify(path):
                        'device_bundle_loopback', 'device_bundle_linux',
                        'vpn_nodes', 'node_port', 'node_port_panel', 'ssh_port_saved', 'vpn_admission',
                        'vpn_windows_service', 'ipv6_pair_echo', 'mcp_browser_use', 'mcp_browser_use_client',
-                       'vpn_linux_resume', 'mcp_playwright_stdio', 'scrapoxy_group', 'target_health_dns',
+                       'vpn_linux_resume', 'mcp_playwright_stdio', 'target_health_dns',
                        'corporate_pac_kerberos', 'corporate_pac_sspi', 'portable_transfer', 'vpn_macos_control', 'vpn_macos_status_panel', 'vpn_reach_receipts',
                        'telegram_profile', 'whatsapp_proxy', 'wireguard_port', 'wireguard_port_runtime',
                        'system_proxy_gnome', 'personal_udp', 'owner_fetch_pause', 'personal_schedule_recovery',
@@ -147,21 +152,19 @@ def verify(path):
                        'host_vpn_macos', 'wireguard_profile', 'wireguard_nm', 'wireguard_register', 'wireguard_service'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
-        # Older flat wheels have no nested modules. A shimmed wheel must include
-        # every implementation even if an incomplete build omitted the entire folder.
-        aliases = {f'proxy_workbench/scrapoxy_{name}.py' for name in
-                   ('group', 'import', 'inventory', 'port', 'profiles', 'saved')}
-        members = set(wheel.namelist())
-        if (any(name.startswith('proxy_workbench/scrapoxy/') for name in members)
-                or any(wheel.read(name).startswith(b'"""Compatibility alias for proxy_workbench.scrapoxy.')
-                       for name in members & aliases)):
-            for name in sorted(aliases):
-                if not resource(name):
-                    raise ValueError(f'{name} is empty')
-            for module in ('__init__', 'group', 'migration', 'inventory', 'port', 'profiles', 'saved'):
-                name = f'proxy_workbench/scrapoxy/{module}.py'
-                if not resource(name):
-                    raise ValueError(f'{name} is empty')
+        # Classify without importing the artifact. Old flat wheels still have to
+        # supply their legacy implementations; a damaged new wheel cannot pass
+        # by merely omitting the complete folder.
+        grouped = b'# pwb-package-layout: grouped-scrapoxy-v1' in resource('proxy_workbench/__init__.py').splitlines()
+        members = wheel.namelist()
+        if grouped or any(name.startswith('proxy_workbench/scrapoxy/') for name in members):
+            required = [f'proxy_workbench/scrapoxy/{name}.py' for name in _SCRAPOXY_MODULES]
+        else:
+            required = [f'proxy_workbench/scrapoxy_{name}.py' for name in
+                        ('group', 'import', 'inventory', 'port', 'profiles', 'saved')]
+        for name in required:
+            if not resource(name):
+                raise ValueError(f'{name} is empty')
         for filename in ('sources.json', 'source-catalog.json', 'openapi.json', 'vpn-cores.json'):
             value = json.loads(resource(f'proxy_workbench/{filename}'))
             if not value:

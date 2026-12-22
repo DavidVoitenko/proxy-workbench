@@ -13,7 +13,9 @@ COPY requirements.txt ./
 RUN python -m pip install --requirement requirements.txt
 
 COPY proxy_workbench/*.py proxy_workbench/*.json ./proxy_workbench/
+# BEGIN generated: sync_scrapoxy_allowlists.py
 COPY proxy_workbench/scrapoxy/__init__.py proxy_workbench/scrapoxy/group.py proxy_workbench/scrapoxy/inventory.py proxy_workbench/scrapoxy/migration.py proxy_workbench/scrapoxy/port.py proxy_workbench/scrapoxy/profiles.py proxy_workbench/scrapoxy/saved.py ./proxy_workbench/scrapoxy/
+# END generated: sync_scrapoxy_allowlists.py
 COPY proxy_workbench/data/*.json ./proxy_workbench/data/
 COPY examples/gallery/*.json ./proxy_workbench/gallery/
 COPY proxytool.py service.example.json ./

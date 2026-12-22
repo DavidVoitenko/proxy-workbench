@@ -9,13 +9,15 @@ proxy_workbench/**
 !proxy_workbench/*.py
 !proxy_workbench/scrapoxy/
 proxy_workbench/scrapoxy/**
+# BEGIN generated: sync_scrapoxy_allowlists.py
 !proxy_workbench/scrapoxy/__init__.py
 !proxy_workbench/scrapoxy/group.py
-!proxy_workbench/scrapoxy/migration.py
 !proxy_workbench/scrapoxy/inventory.py
+!proxy_workbench/scrapoxy/migration.py
 !proxy_workbench/scrapoxy/port.py
 !proxy_workbench/scrapoxy/profiles.py
 !proxy_workbench/scrapoxy/saved.py
+# END generated: sync_scrapoxy_allowlists.py
 !proxy_workbench/openapi.json
 !proxy_workbench/source-catalog.json
 !proxy_workbench/sources.json
