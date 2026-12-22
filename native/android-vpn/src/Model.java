@@ -40,6 +40,8 @@ final class Model extends Moment {
         facts.wanted = country(app);
         facts.missed = AutoRun.missed();
         facts.others = others(app);
+        facts.tor = Tor.here(app) && !Tor.on(app);
+        facts.warp = !Warp.accepted(app);
         facts.readable = app.store != null;
         facts.starting = app.starting();
         facts.on = TunnelService.active >= 0;
@@ -87,8 +89,42 @@ final class Model extends Moment {
                     connect(app);
                 });
                 break;
+            case TOR: tor(app, () -> connect(app)); break;
+            case WARP: app.open(new WarpScreen()); break;
             case RESET: app.confirm(Lang.t("keys_delete_all_ask"), Lang.t("delete"), () -> KeysScreen.clear(app));
         }
+    }
+
+    // ---- Two more ways, each with its own question ----
+
+    /** Asks whether the Tor network may be used from now on, and then does the rest. */
+    static void tor(MainActivity app, Runnable then) {
+        app.confirm(Lang.join(Lang.t("tor_hint") + ".", Lang.t("tor_ask_more")), Lang.t("tor_yes"), () -> {
+            Tor.on(app, true);
+            then.run();
+        });
+    }
+
+    /** From the pages of these ways: a search that begins with this one. A connection that works goes on until then. */
+    static void first(MainActivity app, AutoWay.Way way) {
+        if (!app.readable()) return;
+        if (way == AutoWay.Way.TOR && !Tor.on(app)) {
+            tor(app, () -> first(app, way));
+            return;
+        }
+        if (TunnelService.active >= 0 && !TunnelService.openSession() || app.starting()) {
+            app.say(Lang.t("error_busy"), Ui.WAIT);
+            return;
+        }
+        if (AutoRun.view().running()) AutoRun.cancel(app);
+        app.home("", Ui.IDLE);
+        AutoRun.first(app, way);
+    }
+
+    /** WARP is given back, so nothing may go on through it. */
+    static void leave(MainActivity app) {
+        app.save(app.state().choose(app.state().nodes.isEmpty() ? OpenNodes.Mode.ALONE : OpenNodes.Mode.AUTO, null));
+        if (!app.idle()) app.disconnect();
     }
 
     // ---- The only question ----
@@ -171,7 +207,7 @@ final class Model extends Moment {
     static boolean alwaysHide(MainActivity app) { return app.state().hide; }
 
     static boolean alwaysHide(MainActivity app, boolean on) {
-        boolean bare = on && TunnelService.openSession() && app.state().mode == OpenNodes.Mode.ALONE;
+        boolean bare = on && TunnelService.openSession() && (app.state().mode == OpenNodes.Mode.ALONE || app.state().warp());
         if (!app.save(app.state().hide(on))) return false;
         if (bare) connect(app); // sites see this phone now, so look for a server
         return true;

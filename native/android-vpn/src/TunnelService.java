@@ -162,10 +162,13 @@ public final class TunnelService extends VpnService {
      * No server works any more, and the connection goes on without one. That happens by itself and mostly in a pocket,
      * so the page alone would not do.
      */
-    static void visible(Context context) { visible(context, "note_visible_more"); }
+    static void visible(Context context) { visible(context, "note_visible", "note_visible_more"); }
+
+    /** WARP has taken the place of a server that hid the address, and it does not promise the same. */
+    static void warp(Context context) { visible(context, "note_warp", "note_warp_more"); }
 
     /** The core has moved to a server that shares the address of this phone, such as one at home. */
-    static void home(Context context) { visible(context, "note_visible_home"); }
+    static void home(Context context) { visible(context, "note_visible", "note_visible_home"); }
 
     /** Whether Android would show that notice. A person who has refused notifications learns nothing from it. */
     static boolean tells(Context context) {
@@ -174,12 +177,12 @@ public final class TunnelService extends VpnService {
         return manager.areNotificationsEnabled() && (channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE);
     }
 
-    private static void visible(Context context, String why) {
+    private static void visible(Context context, String title, String why) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
         PendingIntent stop = PendingIntent.getService(context, 0, new Intent(context, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
-            .setContentTitle(Lang.t("note_visible")).setContentText(Lang.t(why))
+            .setContentTitle(Lang.t(title)).setContentText(Lang.t(why))
             .setStyle(new Notification.BigTextStyle().bigText(Lang.t(why))).setContentIntent(screen(context))
             .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build());
     }
@@ -249,7 +252,7 @@ public final class TunnelService extends VpnService {
         try {
             OpenStore saved = OpenStore.load(this);
             // Without keys only a person who has already done so goes on without a server: sites see their address.
-            if (saved.state.nodes.isEmpty() && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
+            if (saved.state.nodes.isEmpty() && saved.state.service == null && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }
@@ -518,7 +521,7 @@ public final class TunnelService extends VpnService {
             if (nodes != null) {
                 worked |= phase() == Phase.WORKS;
                 health = Health.of(nodes, phase(), report, health, now());
-                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
+                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.used().get(report.now).key, health.ms);
             }
             publish(index, words);
             if (nodes != null) {
@@ -545,7 +548,8 @@ public final class TunnelService extends VpnService {
         private void reported(OpenNodes.Report fresh) {
             report = fresh;
             exit = fresh.exit;
-            if (exit != null && fresh.now >= 0 && fresh.now < nodes.nodes.size())
+            if (fresh.form > 0) Where.form(TunnelService.this, false, fresh.form);
+            if (exit != null && nodes.service == null && fresh.now >= 0 && fresh.now < nodes.nodes.size())
                 Known.seen(TunnelService.this, nodes.nodes.get(fresh.now).key, exit.country);
             if (fresh.silentDns) silentDns = asked;
             else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;

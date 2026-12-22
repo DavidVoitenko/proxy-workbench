@@ -41,6 +41,9 @@ final class Look {
 
     interface Reader<T> { T read(Map<String, Object> answer); }
 
+    /** So many of so many places have been tried. On the main thread. */
+    interface Tried { void at(int done, int total); }
+
     private static final int MAX_ANSWER = 1 << 20;
     private static final long REST_MS = 5_000; // for the other lists after the first one. The person waits for a server
     private final Context context;
@@ -52,6 +55,7 @@ final class Look {
     private OutputStream target;            // of a download
     private LongConsumer progress;
     private BiPredicate<Integer, byte[]> taken; // of several lists
+    private Tried tried;                    // of a search for an address
     private volatile boolean cancelled;
     private Network network;
     private long deadline;
@@ -186,7 +190,7 @@ final class Look {
             if (carrier != null) {
                 task.put("Through", true);
                 if (only) task.put("Only", true);
-                nodes.add(carrier.outbound());
+                nodes.add(outbound(look, carrier));
             } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node.outbound());
             look.request.put("Nodes", nodes);
             look.target = target;
@@ -220,13 +224,36 @@ final class Look {
             task.put("Only", only);
             look.request.put("Lists", task);
             List<Object> nodes = new ArrayList<>();
-            if (carrier != null) nodes.add(carrier.outbound());
-            else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
+            if (carrier != null) nodes.add(outbound(look, carrier));
+            else {
+                // Where only Tor passes the lists come through it. WARP cannot help here: it knows one connection for this phone.
+                if (keys.tor() && TunnelService.openSession()) nodes.add(outbound(look, keys.service));
+                for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
+            }
             look.request.put("Nodes", nodes);
             look.taken = taken;
             running = look;
             if (cancelled) throw new IOException();
             try { look.ask(limitMs); }
+            finally { running = null; }
+        }
+
+        private Map<String, Object> outbound(Look look, OpenNodes.Node node) {
+            if (node == OpenNodes.TOR) look.request.putAll(Tor.task(context));
+            return node.outbound();
+        }
+
+        /** One step of the way through WARP. `helpers` may carry a request when the direct way to the service is closed. */
+        Map<String, Object> warp(Map<String, Object> task, OpenNodes helpers, Tried tried) throws IOException {
+            Look look = new Look(context, "warp");
+            look.request.put("Warp", task);
+            List<Object> nodes = new ArrayList<>();
+            for (OpenNodes.Node node : helpers.nodes) if (!helpers.strangers.contains(node.key) || node.key.equals(helpers.picked)) nodes.add(node.outbound());
+            look.request.put("Nodes", nodes);
+            look.tried = tried;
+            running = look;
+            if (cancelled) throw new IOException();
+            try { return look.ask(limitMs); }
             finally { running = null; }
         }
 
@@ -291,7 +318,7 @@ final class Look {
                     CoreProcess.bind(channel, networks, network, false, this::expired);
                     continue;
                 }
-                if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'R') break;
+                if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'P' && tag != 'R') break;
                 int size = input.readInt();
                 if (size < 0 || size > MAX_ANSWER) break;
                 byte[] body = new byte[size];
@@ -299,6 +326,10 @@ final class Look {
                 if (tag == 'R') return Json.read(new String(body, StandardCharsets.UTF_8));
                 if (tag == 'D') {
                     resolve(channel, Json.read(new String(body, StandardCharsets.UTF_8)));
+                } else if (tag == 'P') {
+                    Map<String, Object> seen = Json.read(new String(body, StandardCharsets.UTF_8));
+                    int done = (int) Json.number(seen, "done"), total = (int) Json.number(seen, "total");
+                    if (tried != null) main.post(() -> { if (!cancelled) tried.at(done, total); });
                 } else if (tag == 'L') {
                     Map<String, Object> head = Json.read(new String(body, StandardCharsets.UTF_8));
                     at = (int) Json.number(head, "at");

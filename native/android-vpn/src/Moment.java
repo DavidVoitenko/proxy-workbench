@@ -42,10 +42,11 @@ class Moment {
         final boolean serverless;       // sites open without a server and see this phone
         final boolean others;           // the server belongs to a stranger: no passwords, no bank
         final boolean cut;              // the network cuts long downloads
+        final AutoWay.Way service;      // TOR or WARP carries the traffic, or null
 
         // FAILED. Also in CONNECTED after the choice of a country that does not answer: the previous connection goes on.
         final Trouble.Reason reason;
-        final List<Trouble.Help> help;  // up to three buttons, the most useful first
+        final List<Trouble.Help> help;  // up to four buttons, the most useful first
 
         private Now(State state, Facts facts, Health health, Trouble.Reason reason) {
             boolean seeking = state == State.SEARCHING || state == State.WEAK, on = state == State.CONNECTED && health != null;
@@ -60,6 +61,7 @@ class Moment {
             exit = on ? facts.exit : null;
             country = !server ? null : exit != null && exit.country != null ? exit.country : Flag.code(health.server);
             this.server = server && !health.stranger ? Flag.plain(health.server) : null;
+            service = server && health.service ? health.stranger ? AutoWay.Way.TOR : AutoWay.Way.WARP : null;
             ms = on ? health.ms : 0;
             hidden = server && facts.nodes.everything && exit != null && Boolean.TRUE.equals(exit.hidden);
             serverless = on && !server;
@@ -67,7 +69,8 @@ class Moment {
             cut = on && health.cut;
             this.reason = reason;
             help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.MISSED
-                : Trouble.help(reason, facts.wanted != null, facts.others, facts.locked);
+                : Trouble.offered(Trouble.help(reason, facts.wanted != null, facts.others, facts.locked), reason,
+                    facts.tor && facts.wanted == null, facts.warp && facts.wanted == null && !facts.nodes.hide);
         }
     }
 
@@ -90,6 +93,7 @@ class Moment {
         boolean refused;        // the last start got no permission
         boolean locked;         // and asking again may only fail again
         boolean ended;          // the last session has ended by itself
+        boolean tor, warp;      // these ways are possible here, and the person has not been asked or has said no
     }
 
     Moment() { }

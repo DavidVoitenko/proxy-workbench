@@ -73,8 +73,8 @@ final class Known {
     }
 
     /** In the order to test them here and now. */
-    static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight) {
-        return OpenNodes.strangers(Queue.order(nodes.nodes, worked(context)::contains, sight));
+    static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight, Queue.Kind passes) {
+        return OpenNodes.strangers(Queue.order(nodes.nodes, worked(context)::contains, sight, passes));
     }
 
     /** Keys of servers that have carried a connection on this phone, as parts of hashes. */

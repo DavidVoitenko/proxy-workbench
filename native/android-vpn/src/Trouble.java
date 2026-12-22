@@ -21,6 +21,7 @@ final class Trouble {
         ENDED,              // Android or another VPN has ended the connection
         NO_SPACE,           // the choice could not be saved
         DAMAGED,            // what was saved cannot be read
+        CLOCK,              // the phone has another date than the rest of the world, and Tor checks dates
         UNKNOWN;
 
         /** One sentence about what has happened. */
@@ -36,12 +37,40 @@ final class Trouble {
         OWN_SERVER,         // opens the page "own server"
         ALLOW_OTHERS,       // asks for the consent to servers of other people
         SETTINGS,           // the VPN page of Android
-        RESET;              // asks, and then deletes what cannot be read
+        RESET,              // asks, and then deletes what cannot be read
+        TOR,                // asks whether the Tor network may be used
+        WARP;               // asks for the acceptance of the terms of WARP, with a link to them
 
         String text() { return Lang.t("help_" + name().toLowerCase(Locale.ROOT)); }
     }
 
+    private static final int MOST = 4; // buttons of one page
+
     private Trouble() { }
+
+    /** A word of the core as a reason of a search. */
+    static String code(String why) {
+        switch (why) {
+            case "offline": return "no_internet";
+            case "allowed_only": case "clock": case "no_network": case "vpn_is_on": case "consent_required": return why;
+            default: return "unclear";
+        }
+    }
+
+    /**
+     * Two more ways that nobody has asked this person about yet, before the last button. `tor` and `warp` are possible here and
+     * not allowed so far.
+     */
+    static List<Help> offered(List<Help> help, Reason reason, boolean tor, boolean warp) {
+        boolean usual = reason == Reason.SERVERS_SILENT || reason == Reason.BLOCKED || reason == Reason.UNKNOWN;
+        if (!tor && !warp || !usual && reason != Reason.ONLY_APPROVED) return help;
+        List<Help> all = new java.util.ArrayList<>(help);
+        int at = 0;
+        while (at < all.size() && (all.get(at) == Help.RETRY || all.get(at) == Help.ALLOW_OTHERS)) at++;
+        if (warp && usual) all.add(at, Help.WARP);
+        if (tor) all.add(usual ? at : all.size(), Help.TOR);
+        return all.subList(0, Math.min(MOST, all.size()));
+    }
 
     /** From a reason of AutoWay or a state of Health. */
     static Reason of(String code) {
@@ -58,6 +87,7 @@ final class Trouble {
             case "stopped": case "consent_required": return Reason.ENDED;
             case "not_saved": return Reason.NO_SPACE;
             case "unreadable": return Reason.DAMAGED;
+            case "clock": return Reason.CLOCK;
             default: return Reason.UNKNOWN;
         }
     }
@@ -78,7 +108,7 @@ final class Trouble {
             case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
-            case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
+            case ENDED: case NO_SPACE: case CLOCK: return Collections.singletonList(Help.RETRY);
             case DAMAGED: return Collections.singletonList(Help.RESET);
             default: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK, Help.OWN_SERVER) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OWN_SERVER);
         }

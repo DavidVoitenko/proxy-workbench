@@ -34,7 +34,7 @@ public final class AutoWayTest {
         final AutoWay run;
         final List<Way> uses = new ArrayList<>();
         long clock;
-        boolean own, allowed, limited, fresh, hide, hides, country, reserve;
+        boolean own, allowed, limited, fresh, hide, hides, country, reserve, warp, tor;
         int stops, downloads, rests, backs, looks;
         Way before; // the connection of a move
 
@@ -68,6 +68,8 @@ public final class AutoWayTest {
         @Override public void look() { looks++; }
         @Override public boolean hides() { return hides; }
         @Override public boolean reserve() { return reserve; }
+        @Override public boolean warp() { return warp; }
+        @Override public boolean tor() { return tor; }
         @Override public Way session() { return uses.isEmpty() ? null : uses.get(uses.size() - 1); }
         @Override public void rest() { rests++; }
         @Override public void collect() { expect(allowed); downloads++; }
@@ -79,6 +81,8 @@ public final class AutoWayTest {
             expect(!AutoWay.strange(way) || allowed);
             expect(way != WITHOUT_SERVER || !hide && !country);
             expect(way != RESERVE || reserve);
+            expect(way != WARP || warp && !hide && !country && !limited);
+            expect(way != TOR || tor && !country);
             uses.add(way);
         }
 
@@ -211,7 +215,7 @@ public final class AutoWayTest {
         p.trying(WITHOUT_SERVER);
         p.waitMs(1);
         p.failed("unclear");
-        for (Way way : Way.values()) expect(p.run.mark(way) == (way == RESERVE ? SKIPPED : FAILED));
+        for (Way way : Way.values()) expect(p.run.mark(way) == (way == RESERVE || way == WARP || way == TOR ? SKIPPED : FAILED));
         p.waitMs(120_000);
         p.failed("unclear");
         expect(p.run.share() == 0 && p.run.behind(.5) == 0);
@@ -855,6 +859,137 @@ public final class AutoWayTest {
         expect(AutoWay.of(mixed) == OWN && AutoWay.of(mixed.choose(OpenNodes.Mode.PICKED, OTHERS.nodes.get(0).key)) == PUBLIC);
     }
 
+    private static final Health WARP_OK = report(OpenNodes.EMPTY.through(OpenNodes.Node.build(OpenNodesTest.warp(), "WARP")), "\"real\":30");
+    private static final Health TOR_OK = report(OpenNodes.EMPTY.through(OpenNodes.TOR), "\"real\":900");
+
+    /** Two ways with a question of their own: WARP before the way without a server, and Tor when nothing else has helped. */
+    private static void warpAndTor() {
+        expect(TOR_OK.service && TOR_OK.stranger && TOR_OK.server.equals("Tor") && WARP_OK.service && !WARP_OK.stranger);
+        Phone p = new Phone(true, true, false, null, phone -> phone.warp = phone.tor = phone.reserve = true);
+        p.run.health(NO_KEY);
+        p.run.collected(8);
+        p.run.health(NO_KEY);
+        p.trying(WARP);
+        p.run.health(OWN_OK); // still of the session before
+        p.trying(WARP);
+        p.run.fail("unclear");
+        p.trying(WITHOUT_SERVER);
+        p.run.health(BLOCKED);
+        p.trying(RESERVE);
+        p.run.fail("no_key");
+        p.trying(TOR);
+        expect(p.uses.equals(Arrays.asList(OWN, PUBLIC, WARP, WITHOUT_SERVER, RESERVE, TOR)));
+        p.waitMs(200_000);
+        p.trying(TOR); // the way is slow, and its start goes on
+        p.run.moves();
+        p.waitMs(50_000);
+        p.run.moves();
+        p.waitMs(59_000);
+        p.trying(TOR);
+        p.run.health(PUBLIC_OK);
+        p.trying(TOR);
+        p.run.health(TOR_OK);
+        p.chosen(TOR);
+        expect(p.run.detour()); // a better way is looked for later
+
+        // Every one of them is closed without its own consent, and an answer in the middle of a search opens it.
+        p = new Phone(false, false);
+        p.trying(WITHOUT_SERVER);
+        p.tor = true;
+        p.run.health(BLOCKED);
+        p.trying(TOR); // the consent to servers of strangers is another one
+        p.tor = false;
+        p.run.tick();
+        p.failed("consent_required");
+
+        // The reason of the usual ways stays, except when the phone itself has to be put right.
+        for (String code : new String[]{"unclear", "clock"}) {
+            p = new Phone(false, false, false, null, phone -> phone.tor = true);
+            p.run.health(BLOCKED);
+            p.run.fail(code);
+            p.failed(code.equals("clock") ? "clock" : "bypass_fails");
+        }
+
+        // WARP cannot promise to hide, so a person who wants that never gets it, and after a server that has hidden the
+        // address everything that hides it goes first.
+        p = new Phone(true, true, false, null, phone -> phone.warp = phone.tor = phone.hide = true);
+        p.run.health(NO_KEY);
+        p.run.collected(0);
+        p.trying(TOR);
+        p = new Phone(true, true, false, null, phone -> phone.warp = phone.tor = phone.hides = true);
+        p.run.health(NO_KEY);
+        p.run.collected(0);
+        p.trying(TOR);
+        p.run.fail("unclear");
+        p.trying(WARP);
+        p.run.fail("unclear");
+        p.trying(WITHOUT_SERVER);
+
+        // Neither has servers of a chosen country, and datagrams of WARP do not pass where only approved sites open.
+        p = new Phone(true, true, false, null, phone -> phone.warp = phone.tor = phone.country = true);
+        p.run.health(NO_KEY);
+        p.run.collected(0);
+        p.failed("country_silent");
+        p = new Phone(true, true, true, null, phone -> phone.warp = phone.tor = true);
+        p.run.health(NO_KEY);
+        p.run.collected(0);
+        p.trying(TOR);
+
+        // What has worked in this network goes first the next time. Tor gets less time then, and another turn at the end.
+        p = new Phone(false, true, false, WARP, phone -> phone.warp = true);
+        p.trying(WARP);
+        p.run.health(WARP_OK);
+        p.chosen(WARP);
+        expect(!p.run.detour());
+        p = new Phone(false, true, false, TOR, phone -> phone.tor = true);
+        p.trying(TOR);
+        p.waitMs(90_000);
+        p.trying(PUBLIC);
+        p.run.collected(0);
+        p.trying(WITHOUT_SERVER);
+        p.run.health(BLOCKED);
+        p.trying(TOR);
+        p.waitMs(269_000);
+        p.trying(TOR);
+        p.waitMs(1_000);
+        p.failed("bypass_fails");
+        expect(p.uses.equals(Arrays.asList(TOR, WITHOUT_SERVER, TOR)));
+
+        // The person has pressed "through Tor" on its page: before everything else, also before a new server of their own.
+        p = new Phone(true, true, false, OWN, phone -> { phone.tor = phone.fresh = true; });
+        p.run.cancel();
+        AutoWay asked = new AutoWay(p, OWN).first(TOR);
+        asked.start();
+        expect(asked.current() == TOR);
+        asked.cancel();
+        asked.start();
+        expect(asked.current() == OWN); // only once
+
+        // A lost Tor is brought back by the core. Until then other ways have their turn, and the session stays.
+        p = new Phone(true, false, false, TOR, phone -> phone.tor = true);
+        p.run.health(TOR_OK);
+        p.chosen(TOR);
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        p.trying(OWN);
+        p.run.health(NO_KEY);
+        p.trying(WITHOUT_SERVER);
+        p.run.health(BLOCKED);
+        p.resting(p.run.chosen(), "bypass_fails");
+        // From the detour back to the ordinary way.
+        p = new Phone(true, true, false, TOR, phone -> phone.tor = true);
+        p.run.health(TOR_OK);
+        p.before = TOR;
+        p.run.better();
+        p.trying(OWN);
+        expect(p.run.quiet());
+        p.run.fail("no_key");
+        p.trying(PUBLIC);
+        p.run.collected(0);
+        p.chosen(TOR);
+        expect(p.run.detour());
+    }
+
     public static void main(String[] args) {
         origins();
         choices();
@@ -878,6 +1013,7 @@ public final class AutoWayTest {
         better();
         hiding();
         afterRestart();
+        warpAndTor();
         System.out.println("Automatic ways OK");
     }
 }

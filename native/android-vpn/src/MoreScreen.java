@@ -83,6 +83,8 @@ final class MoreScreen extends Screen {
             case "SupportScreen": return new SupportScreen();
             case "ExpertScreen": return new ExpertScreen();
             case "PoolScreen": return new PoolScreen();
+            case "TorScreen": return new TorScreen();
+            case "WarpScreen": return new WarpScreen();
             default: return null;
         }
     }
