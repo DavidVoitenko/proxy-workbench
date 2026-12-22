@@ -54,6 +54,9 @@
     <string name="connect">Se connecter</string>
     <string name="copied">Copié.</string>
     <string name="copy">Copier</string>
+    <string name="crash_title">L’application s’est fermée à cause d’une erreur</string>
+    <string name="crash_show">Voir ce qui s’est passé</string>
+    <string name="crash_more">Le texte ne cite ni sites, ni serveurs, ni adresses. L’application ne l’envoie à personne. Copiez-le si vous voulez signaler l’erreur.</string>
     <string name="delete">Supprimer</string>
     <string name="details">En savoir plus</string>
     <string name="details_hide">Masquer</string>

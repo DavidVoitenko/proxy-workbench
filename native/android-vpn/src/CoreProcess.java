@@ -20,6 +20,7 @@ final class CoreProcess {
     private final Context context;
     private volatile boolean stopped;
     private volatile Process child;
+    private File words;     // of this one process, for the case that it dies
 
     CoreProcess(Context context) { this.context = context.getApplicationContext(); }
 
@@ -40,7 +41,8 @@ final class CoreProcess {
         if (process == null) return true;
         process.destroyForcibly();
         try {
-            process.waitFor();
+            int code = process.waitFor();
+            if (words != null) Crash.core(context, code, words);
             return true;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -54,8 +56,9 @@ final class CoreProcess {
         String address = "workbench-" + UUID.randomUUID();
         try (LocalServerSocket server = new LocalServerSocket(address)) {
             File binary = new File(context.getApplicationInfo().nativeLibraryDir, "libowned.so");
+            words = Crash.words(context);
             ProcessBuilder builder = new ProcessBuilder(binary.getPath(), address)
-                .directory(context.getNoBackupFilesDir()).redirectErrorStream(true)
+                .directory(context.getNoBackupFilesDir()).redirectError(words)
                 .redirectOutput(new File("/dev/null"));
             child = builder.start();
             if (stopped) throw new IOException();

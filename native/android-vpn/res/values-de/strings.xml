@@ -54,6 +54,9 @@
     <string name="connect">Verbinden</string>
     <string name="copied">Kopiert.</string>
     <string name="copy">Kopieren</string>
+    <string name="crash_title">Die App wurde wegen eines Fehlers beendet</string>
+    <string name="crash_show">Zeigen, was passiert ist</string>
+    <string name="crash_more">Der Text nennt keine Seiten, Server oder Adressen. Die App sendet ihn an niemanden. Kopieren Sie ihn, wenn Sie den Fehler melden möchten.</string>
     <string name="delete">Löschen</string>
     <string name="details">Mehr erfahren</string>
     <string name="details_hide">Ausblenden</string>

@@ -54,6 +54,9 @@
     <string name="connect">接続</string>
     <string name="copied">コピーしました。</string>
     <string name="copy">コピー</string>
+    <string name="crash_title">エラーのためアプリが終了しました</string>
+    <string name="crash_show">何が起きたか表示</string>
+    <string name="crash_more">以下にはサイト、サーバー、アドレスは含まれません。アプリがどこかに送信することもありません。エラーを報告する場合はコピーしてください。</string>
     <string name="delete">削除</string>
     <string name="details">詳しく</string>
     <string name="details_hide">閉じる</string>
