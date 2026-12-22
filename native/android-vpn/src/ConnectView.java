@@ -3,83 +3,91 @@ package org.proxyworkbench.vpn;
 
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
-import org.proxyworkbench.vpn.AutoWay.Mark;
-import org.proxyworkbench.vpn.AutoWay.Way;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
-/** Everything is painted in lens coordinates. A unit is one hundredth of the glass radius. */
-final class ConnectView extends View {
-    /** WEAK: a connection that worked is being brought back. Amber like a failure, but alive. */
-    static final int OFF = 0, SEARCH = 1, ON = 2, TROUBLE = 3, WEAK = 4;
-    private static final Way[] WAYS = Way.values();
-    /** Every way has an orbit of its own, evenly turned. An ellipse looks the same after half a turn. */
-    private static final float TILT = -32, TURN = 180f / WAYS.length;
+/** Coordinates in hundredths of the lens radius. The label is a real, scalable text view. */
+final class ConnectView extends FrameLayout {
     private static final Shader.TileMode CLAMP = Shader.TileMode.CLAMP;
     private final Ui ui;
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Shader glass, lit, amber, rim, gleam, orbit, ambient, haze, sunset, spark, ribbon;
-    private final Path curtain = new Path(), reveal = new Path();
-    private final Mark[] marks = new Mark[WAYS.length];
-    private final long[] failed = new long[WAYS.length];
-    private final float[] from = new float[5], weight = new float[5];
-    private boolean visible, active = true;
-    private int state = -1;
-    private long begin, pressedAt = -1000, releasedAt = -1000;
-    private float pressDepth;
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Shader face, rim, gleam, reflected, glow, filled, amber, warm, arc;
+    private final LinearLayout words;
+    private final ImageView glyph;
+    private final TextView label;
     private final Runnable frame = this::invalidate;
+    private int diameter;
+    private Model.State state;
+    private boolean active, visible;
+    private float fraction, fromFraction, startLight, startWarm, startRing, light, heat, ring, shown;
+    private long began, counted, last, pressedAt = -1000;
+    private float size = 1, velocity;
+    private float previousCenter, previousDiameter;
+
+    @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed,left,top,right,bottom);
+        if (previousDiameter <= 0) return;
+        float ratio = previousDiameter / Math.max(1,getHeight()-ui.dp(50));
+        previousDiameter = 0;
+        if (!active || !Ui.motion()) return;
+        setTranslationY(previousCenter - (top + bottom)*.5f);
+        setScaleX(ratio);
+        setScaleY(ratio);
+        animate().translationY(0).scaleX(1).scaleY(1).setInterpolator(Ui.EASE).setDuration(400).start();
+    }
 
     ConnectView(Ui ui, Runnable press) {
         super(ui.activity);
         this.ui = ui;
+        setWillNotDraw(false);
         setFocusable(true);
         setFilterTouchesWhenObscured(true);
         setOnClickListener(v -> press.run());
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        boolean dark = ui.dark;
-        float[] depths = {0, .48f, .80f, .94f, 1};
-        glass = new RadialGradient(0, 6, 98, dark
-            ? new int[]{0xFF07121B, 0xFF091923, 0xFF102631, 0xFF264B57, 0xFF427784}
-            : new int[]{0xFF115441, 0xFF115E46, 0xFF216E56, 0xFF41876C, 0xFF82C2A6}, depths, CLAMP);
-        lit = new RadialGradient(0, 4, 96, dark
-            ? new int[]{0xFF006542, 0xFF007C50, 0xFF00B37A, 0xFF00E8A0, 0xFF7DFFDC}
-            : new int[]{0xFF03BE7B, 0xFF00AF6B, 0xFF00CE7C, 0xFF03E797, 0xFFA2FFDB}, depths, CLAMP);
-        amber = new RadialGradient(0, 6, 98, dark
-            ? new int[]{0xFF2D211F, 0xFF382821, 0xFF573823, 0xFF995D28, 0xFFF8B052}
-            : new int[]{0xFF673915, 0xFF864815, 0xFFA3601B, 0xFFBD7833, 0xFFF1C485}, depths, CLAMP);
-        rim = new SweepGradient(0, 0, new int[]{0x305BAAAB, 0xEEFFFFFF, 0x8068FFE0, 0x205B7587,
-            0x4084D0D9, 0xDCEDFFFF, 0x357EA6BE, 0x305BAAAB}, new float[]{0,.16f,.24f,.36f,.5f,.67f,.8f,1});
-        gleam = new RadialGradient(-33, -105, 105, new int[]{0xE9FFFFFF, 0x58D7F4FF, 0x13CAEEFF, 0},
-            new float[]{0,.34f,.67f,1}, CLAMP);
-        orbit = new SweepGradient(0, 0, new int[]{0x5873CABA, 0xEE8BEBD2, 0x5661C6BD, 0x8FA3D7F9,
-            0xFFE0FFF7, 0x6095DFD0, 0x5873CABA}, null);
-        ambient = glow(dark ? 0xBE276272 : 0xBF388967);
-        haze = glow(dark ? 0xEE00E996 : 0xF400DE85);
-        sunset = glow(0xCFF59E0B);
-        spark = new RadialGradient(0, 0, 25, new int[]{0xFFFFFFFF, 0xFF28FFB1, 0x6045FBC4, 0x0000C888},
-            new float[]{0,.2f,.44f,1}, CLAMP);
-        ribbon = new LinearGradient(-240, 0, 225, 0, new int[]{0x0000AA92, 0xAA00FFBC, 0x440980D8,
-            0xAA20FBCB, 0xFF00ED92, 0x001BE7B0}, null, CLAMP);
-        curtain.moveTo(-252, 55);
-        curtain.cubicTo(-182, -58, -91, 43, -11, 1);
-        curtain.cubicTo(74, -44, 146, 36, 236, -75);
+        words = ui.column(null);
+        words.setGravity(Gravity.CENTER);
+        words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        glyph = new ImageView(getContext());
+        words.addView(glyph);
+        label = ui.type(words,"",24,760);
+        label.setGravity(Gravity.CENTER);
+        addView(words,new LayoutParams(-2,-2,Gravity.CENTER));
+        p.setStrokeCap(Paint.Cap.ROUND);
+        float[] stops = {0,.58f,.86f,.975f,1};
+        face = new RadialGradient(0,0,100,ui.dark ?
+            new int[]{0xFF041317,0xFF082120,0xFF16403D,0xFF367369,0xFF1D5148} :
+            new int[]{0xFFF7FFFC,0xFFDCFFF1,0xFFAFF8DC,0xFF8CDEBE,0xFF499982},stops,CLAMP);
+        filled = new RadialGradient(0,7,102,new int[]{0xFF004732,0xFF00774D,0xFF00C77B,0xFF20F79F,0xFF90FFDA},stops,CLAMP);
+        amber = new RadialGradient(0,5,100,new int[]{0xFF45281C,0xFF64391A,0xFFB56612,0xFFFFAA32,0xFFFFDE8B},stops,CLAMP);
+        gleam = new RadialGradient(-68,-87,110,new int[]{0xFFFFFFFF,0x90D3FFF7,0x2CBAF6EE,0x00CFFFFF},
+            new float[]{0,.27f,.63f,1},CLAMP);
+        reflected = new RadialGradient(61,86,82,new int[]{0xEAFFFFFF,0x63C1FFF1,0x00BDFEF5},null,CLAMP);
+        rim = new SweepGradient(0,0,new int[]{0x605CA199,0xFFFFFFFF,0xB357E5C2,0x6681AFB2,0xFFFFFFFF,0x7490EEDC,0x605CA199},
+            new float[]{0,.16f,.26f,.47f,.66f,.83f,1});
+        glow = halo(0xFF00FFA2);
+        warm = halo(0xFFFFA323);
+        arc = new SweepGradient(0,0,new int[]{0xFF3EFFC3,0xFF00ED96,0xFF88FFE0,0xFF3EFFC3},null);
     }
 
-    private static Shader glow(int color) {
-        return new RadialGradient(0, 0, 1, new int[]{color, color & 0xFFFFFF | 0x83000000,
-            color & 0xFFFFFF | 0x28000000, color & 0xFFFFFF}, new float[]{0,.43f,.71f,1}, CLAMP);
+    private static Shader halo(int color) {
+        return new RadialGradient(0,0,140,new int[]{color,color,color & 0x69FFFFFF,color & 0x00FFFFFF},
+            new float[]{0,.65f,.76f,1},CLAMP);
     }
 
-    @Override public CharSequence getAccessibilityClassName() { return Button.class.getName(); }
+    @Override public CharSequence getAccessibilityClassName() {
+        return state == Model.State.SEARCHING ? TextView.class.getName() : Button.class.getName();
+    }
 
     void active(boolean value) {
         active = value;
@@ -99,220 +107,178 @@ final class ConnectView extends View {
         super.onDetachedFromWindow();
     }
 
-    void show(int next, AutoWay search) {
+    void show(Model.State next, float value, int dp) {
         long now = SystemClock.uptimeMillis();
-        if (state != next) {
-            System.arraycopy(weight, 0, from, 0, weight.length);
-            begin = state < 0 || !isLaidOut() || !Ui.motion() ? now - 400 : now;
+        if (next != state || diameter != ui.dp(dp)) {
+            boolean animate = state != null && isLaidOut() && Ui.motion();
+            if (animate) {
+                animate().cancel();
+                previousCenter = getY()+getHeight()*.5f;
+                previousDiameter = getScaleX()*(getHeight()-ui.dp(50));
+            }
+            startLight = light;
+            startWarm = heat;
+            startRing = ring;
+            began = animate ? now : now - 700;
+            diameter = ui.dp(dp);
+            boolean search = next == Model.State.SEARCHING;
+            boolean connected = next == Model.State.CONNECTED || next == Model.State.WEAK;
+            if (search && state != next) fraction = shown = 0;
             state = next;
+            String title = search ? Face.word("home_connecting") : Lang.t(connected ? "disconnect" : "connect");
+            int color = connected || ui.dark ? Color.WHITE : ui.text();
+            int icon = ui.dp(ui.large() ? 42 : connected ? 54 : 64);
+            glyph.setImageDrawable(ui.icon(search ? "find" : "power",60,color));
+            glyph.setLayoutParams(new LinearLayout.LayoutParams(icon,icon));
+            label.setTextColor(color);
+            label.setTextSize(ui.large() ? 18 : connected ? 23 : 26);
+            label.setPadding(0,ui.dp(10),0,0);
+            label.setText(title);
+            label.setMaxWidth(search && !ui.large() ? ui.dp(146) : diameter);
+            setClickable(!search);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            setFocusable(!search);
+            setContentDescription(title);
+            if (animate) ui.enter(words,0,false);
+            requestLayout();
         }
-        for (Way way : WAYS) {
-            int i = way.ordinal();
-            Mark mark = search.mark(way);
-            if (mark == Mark.FAILED && marks[i] != mark) failed[i] = now;
-            marks[i] = mark;
+        if (fraction != value) {
+            counted = now;
+            fromFraction = shown;
+            fraction = Math.max(0,Math.min(1,value));
         }
         invalidate();
     }
 
-    private float scale() {
-        return Math.min(ui.dp(100) / 100f, Math.min(getWidth() / 316f, getHeight() / 332f));
+    @Override protected void onMeasure(int w, int h) {
+        int width = MeasureSpec.getSize(w);
+        int d = Math.min(width-ui.dp(24),diameter);
+        int max = Math.round(d * .82f);
+        words.measure(MeasureSpec.makeMeasureSpec(max,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+        int height = Math.max(d, Math.round(words.getMeasuredHeight() * 1.35f));
+        setMeasuredDimension(width,height+ui.dp(50));
     }
 
-    @Override public boolean onTouchEvent(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            if (Math.hypot(event.getX() - getWidth() / 2f, event.getY() - getHeight() / 2f) > 129 * scale()) return false;
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN && isClickable()) {
+            if (Math.hypot(e.getX()-getWidth()/2f,e.getY()-getHeight()/2f) > (getHeight()-ui.dp(32))/2f) return false;
             performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             pressedAt = SystemClock.uptimeMillis();
-            invalidate();
-        } else if (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-            releasedAt = SystemClock.uptimeMillis();
-            pressDepth = Math.min(1, (releasedAt - pressedAt) / 120f);
-            invalidate();
+            velocity = -.15f;
         }
-        return super.onTouchEvent(event);
+        invalidate();
+        return super.onTouchEvent(e);
     }
 
-    private static float fraction(long ms, int duration) { return Math.min(1, Math.max(0, ms / (float) duration)); }
-
-    private void brush(Shader shader, int color, float alpha, float width) {
-        paint.setShader(shader);
-        paint.setColor(color);
-        paint.setAlpha(Math.round(Math.max(0, Math.min(1, alpha)) * Color.alpha(color)));
-        paint.setStyle(width > 0 ? Paint.Style.STROKE : Paint.Style.FILL);
-        paint.setStrokeWidth(width);
+    private static float ease(long ms, int duration) {
+        return Ui.EASE.getInterpolation(Math.min(1,Math.max(0,ms/(float)duration)));
     }
 
-    private void disk(Canvas c, float radius, Shader shader, float alpha) {
-        if (alpha <= 0) return;
-        brush(shader, Color.WHITE, alpha, 0);
-        c.drawCircle(0, 0, radius, paint);
+    private void brush(Shader shader,int color,float alpha,float width) {
+        p.setShader(shader);
+        p.setColor(color);
+        p.setAlpha(Math.round(Math.max(0,Math.min(1,alpha)) * Color.alpha(color)));
+        p.setStyle(width > 0 ? Paint.Style.STROKE : Paint.Style.FILL);
+        p.setStrokeWidth(width);
     }
 
-    private void halo(Canvas c, Shader shader, float x, float y, float w, float h, float alpha) {
-        if (alpha <= 0) return;
-        c.save();
-        c.translate(x, y);
-        c.scale(w, h);
-        disk(c, 1, shader, alpha);
-        c.restore();
+    private void disk(Canvas c, int r, Shader shader, float a) {
+        if (a <= 0) return;
+        brush(shader,Color.WHITE,a,0);
+        c.drawCircle(0,0,r,p);
     }
 
     @Override protected void onDraw(Canvas c) {
-        if (state < 0) return;
+        if (state == null) return;
         long now = SystemClock.uptimeMillis();
         boolean motion = Ui.motion();
-        float progress = motion ? fraction(now - begin, 400) : 1;
-        float blend = Ui.EASE.getInterpolation(progress);
-        for (int i = 0; i < weight.length; i++) weight[i] = from[i] * (1 - blend) + (i == state ? blend : 0);
-        float on = weight[ON], warm = weight[TROUBLE] + weight[WEAK], search = weight[SEARCH];
-        float time = motion ? now % 120000L * .001f : 0;
-        float pulse = (float) Math.sin(time * Math.PI / (state == WEAK ? 1.2 : 4)) * (1 - weight[TROUBLE]);
-        float ripple = motion ? fraction(now - pressedAt, 400) : 1;
-        float release = motion ? fraction(now - releasedAt, 220) : 1;
-        float depth = pressedAt > releasedAt ? fraction(now - pressedAt, 120)
-            : pressDepth * (1 - release) * (float) Math.cos(4 * release);
-
+        float blend = motion ? ease(now-began,400) : 1;
+        float track = motion ? ease(now-counted,220) : 1;
+        shown = fromFraction + (fraction-fromFraction)*track;
+        light = startLight*(1-blend)+(state == Model.State.CONNECTED ? blend : 0);
+        heat = startWarm*(1-blend)+(state == Model.State.WEAK ? blend : 0);
+        ring = startRing*(1-blend)+(state == Model.State.SEARCHING ? blend : 0);
+        float time = motion ? (now % 120000) * .001f : 0;
+        float pulse = (float)Math.sin(time*Math.PI/4);
+        float goal = motion && isPressed() ? .97f : 1;
+        float dt = Math.min(50,now-last)*.0005f;
+        last = now;
+        for (int i=0; i<2; i++) {
+            velocity += (420*(goal-size)-26*velocity)*dt;
+            size += velocity*dt;
+        }
+        if (!motion || Math.abs(goal-size)<.0001f && Math.abs(velocity)<.001f) { size=goal; velocity=0; }
+        words.setScaleX(size);
+        words.setScaleY(size);
         c.save();
-        c.translate(getWidth() / 2f, getHeight() / 2f);
-        float scale = scale();
-        c.scale(scale, scale);
-        halo(c, ambient, 0, ui.dark ? 0 : 22, 162, 140, (ui.dark ? .48f : .69f) * (1 - warm));
-        halo(c, sunset, 0, 3, 183, 157, warm * (.63f + .17f * pulse * weight[WEAK]));
-        halo(c, haze, 0, 4, 172, 150, search * .37f);
-        if (on > 0) aurora(c, on, pulse, state == ON ? progress : 1);
-        for (int i = 0; i < WAYS.length; i++) {
+        c.translate(getWidth()/2f,getHeight()/2f);
+        float scale = Math.min(getWidth()-ui.dp(24),getHeight()-ui.dp(50))/200f;
+        c.scale(scale*size,scale*size);
+        float idle = 1-light-heat;
+        disk(c,140,glow,(.14f+.05f*pulse)*idle + .75f*light + .15f*ring);
+        disk(c,140,warm,heat*(.74f+.1f*pulse));
+        disk(c,100,face,1);
+        if (light > 0) {
             c.save();
-            c.rotate(TILT + TURN * i + pulse * 4);
-            float a = 142 + pulse * 3, b = 115 - pulse * 2;
-            if (ui.dark && warm < 1) {
-                brush(orbit, Color.WHITE, (.38f + .17f * search + .46f * on) * (1 - warm), .83f);
-                c.drawOval(-a, -b, a, b, paint);
-            } else if (!ui.dark) {
-                brush(null, 0xFF007454, (.21f + .21f * on) * (1 - warm), 1);
-                c.drawOval(-a, -b, a, b, paint);
+            float level = 100 - 200*light;
+            if (light < 1) {
+                fill.rewind();
+                fill.moveTo(-100,level);
+                fill.cubicTo(-28,level+16,30,level-16,100,level);
+                fill.lineTo(100,100);
+                fill.lineTo(-100,100);
+                fill.close();
+                c.clipPath(fill);
             }
-            if (warm > 0) {
-                brush(null, ui.amber(), .42f * warm, .9f);
-                c.drawOval(-a, -b, a, b, paint);
-            }
+            disk(c,100,filled,Math.min(1,light*2));
             c.restore();
         }
-        if (ripple < 1) {
-            brush(null, ui.emerald(), 1 - ripple, 2);
-            c.drawCircle(0, 0, 97 + 64 * Ui.EASE.getInterpolation(ripple), paint);
+        disk(c,100,amber,heat);
+        disk(c,93,gleam,.93f*idle+.14f);
+        disk(c,93,reflected,.89f*idle);
+        brush(rim,Color.WHITE,1,.9f);
+        c.drawCircle(0,0,99.5f,p);
+        brush(rim,Color.WHITE,idle,.62f);
+        c.drawCircle(0,0,93,p);
+        brush(null,Color.WHITE,light+heat,1.25f);
+        c.drawCircle(0,0,99,p);
+        if (ring > 0) progress(c,time);
+        if (motion && now-pressedAt<400) {
+            float t = ease(now-pressedAt,400);
+            brush(null,Color.WHITE,1-t,2-t);
+            c.drawCircle(0,0,6+109*t,p);
         }
-        c.save();
-        float sink = motion ? 1 - .048f * depth : 1;
-        c.scale(sink, sink);
-        glass(c, warm, search, on, progress, pulse);
-        c.restore();
-        if (search > 0 || state == ON && progress < 1) nodes(c, time, pulse, now, search, progress, motion);
         c.restore();
         removeCallbacks(frame);
-        if (active && visible && motion && (state != TROUBLE || progress < 1 || ripple < 1 || release < 1))
-            postDelayed(frame, 33);
+        if (visible && active && motion && getLocalVisibleRect(viewport))
+            postDelayed(frame,ring>0 || blend<1 || size!=goal || now-pressedAt<400 ? 16 : 34);
     }
 
-    private void glass(Canvas c, float warm, float search, float on, float progress, float pulse) {
-        brush(null, ui.dark ? 0xFF08121A : 0xE5FFFFFF, 1, 0);
-        c.drawCircle(0, 0, 100, paint);
-        disk(c, 96, glass, 1);
-        disk(c, 96, amber, warm);
-        if (on > 0) {
-            c.save();
-            if (state == ON && progress < 1) {
-                reveal.rewind();
-                reveal.addCircle(0, 0, 100 * Ui.EASE.getInterpolation(progress), Path.Direction.CW);
-                c.clipPath(reveal);
-            }
-            disk(c, 96, lit, Math.min(1, on * 1.5f));
-            halo(c, haze, 2, 9, 84, 76, (.35f + .13f * pulse) * on);
-            c.restore();
-        }
-        disk(c, 95, gleam, ui.dark ? .84f : .55f);
-        brush(null, ui.dark ? 0xFF669BA8 : 0xFF519880, .58f * (1 - warm), 1.2f);
-        c.drawCircle(0, 0, 99, paint);
-        brush(rim, Color.WHITE, .95f, 1.45f);
-        c.drawCircle(0, 0, 99, paint);
-        brush(rim, Color.WHITE, .94f, 1.25f);
-        c.drawCircle(0, 0, 95, paint);
-        brush(null, ui.dark ? 0xFF29FFBA : 0xFF12A674, .53f * search + .96f * on, 2.3f);
-        c.drawCircle(0, 0, 97, paint);
-        brush(null, ui.amber(), warm, 2.1f);
-        c.drawCircle(0, 0, 97, paint);
-        c.save();
-        c.rotate(-29);
-        halo(c, haze, 0, 91, 62, 11, .18f * (1 - warm) + .35f * search + .47f * on);
-        halo(c, sunset, 0, 91, 62, 11, .43f * warm);
-        brush(null, Color.WHITE, .3f + .55f * on + .4f * warm, 1.4f);
-        c.drawArc(-95, -95, 95, 95, 72, 33, false, paint);
-        c.restore();
-        int face = ui.dark ? 0xFFAAC8D2 : Color.WHITE;
-        if (ui.dark) face = Color.rgb(Math.round(170 + 85 * (warm + on)),
-            Math.round(200 + 27 * warm + 55 * on), Math.round(210 - 33 * warm + 45 * on));
-        brush(null, face, 1, 5.3f);
-        c.drawArc(-25, -22, 25, 28, -53, 286, false, paint);
-        c.drawLine(0, -28, 0, -5, paint);
-    }
+    private final android.graphics.Path fill = new android.graphics.Path();
+    private final android.graphics.Rect viewport = new android.graphics.Rect();
 
-    private void aurora(Canvas c, float on, float pulse, float progress) {
-        float expand = Ui.EASE.getInterpolation(progress);
-        halo(c, haze, 0, 6, 136 + expand * 122, 154, on * (.91f + pulse * .08f));
-        c.save();
-        c.rotate(-14 + pulse * 3);
-        c.scale(.45f + expand * .64f, .94f);
-        // Each veil has a thin lower edge and trails off into the sky above it.
-        for (int band = 0; band < 2; band++) {
-            c.save();
-            c.translate(0, band == 0 ? -32 : 44);
-            if (band == 1) c.scale(1.12f, .49f);
-            for (int layer = 12; layer > 0; layer--) {
-                float density = (13 - layer) / 12f;
-                brush(ribbon, Color.WHITE, on * (ui.dark ? .088f : .032f) * (band == 0 ? 1 : .6f)
-                    * density, 4 + layer * layer * .49f);
-                c.drawPath(curtain, paint);
-                c.translate(0, 2);
+    private void progress(Canvas c,float time) {
+        float sweep = shown*360;
+        if (sweep > 0) {
+            for (int i=5;i>=1;i--) {
+                brush(null,ui.dark ? 0xFF00FFA5 : 0xFF00A876,ring * .105f,9+i*3);
+                c.drawArc(-96,-96,96,96,-90,sweep,false,p);
             }
+            brush(null,Color.WHITE,ring,10);
+            c.drawArc(-96,-96,96,96,-90,sweep,false,p);
+            brush(arc,Color.WHITE,ring,8);
+            c.drawArc(-96,-96,96,96,-90,sweep,false,p);
+            c.save();
+            c.rotate(sweep);
+            brush(null,Color.WHITE,ring,0);
+            c.drawCircle(0,-96,4,p);
             c.restore();
         }
-        if (ui.dark) {
-            halo(c, haze, 160, -48, 43, 75, on * .2f);
-            halo(c, haze, 181, -66, 16, 66, on * .18f);
-            halo(c, haze, -138, -16, 66, 33, on * .17f);
-            for (int i = 0; i < 22; i++) {
-                float x = 78 + i * 41 % 120, y = i * 73 % 169 - 95;
-                brush(null, 0xFF65FFD0, on * (.16f + .06f * (i % 5) + .1f * pulse), 0);
-                c.drawCircle(i % 2 == 0 ? x : -x, y, i % 3 == 0 ? .82f : .48f, paint);
-            }
-        }
-        c.restore();
-    }
-
-    private void nodes(Canvas c, float time, float pulse, long now, float search, float progress, boolean motion) {
-        for (int i = 0; i < WAYS.length; i++) {
-            boolean winner = marks[i] == Mark.CHOSEN;
-            float fall = marks[i] != Mark.FAILED ? 0 : motion ? fraction(now - failed[i], 400) : 1;
-            if (fall == 1 || marks[i] == Mark.SKIPPED && state != ON) continue;
-            float fly = winner ? progress * progress * (3 - 2 * progress) : 0;
-            float alpha = (winner ? 1 - fly * fly : search) * (1 - fall);
-            // One speed for all keeps the ways evenly apart, each on its own orbit.
-            double angle = (time / 10 + i / (2.0 * WAYS.length) + .04) * 2 * Math.PI;
-            c.save();
-            c.translate(0, fall * fall * 45);
-            c.rotate(TILT + TURN * i + pulse * 4);
-            float a = (142 + pulse * 3) * (1 - fly), b = (115 - pulse * 2) * (1 - fly);
-            if (fall == 0 && !winner) {
-                for (int n = 0; n < 14; n++) {
-                    brush(null, ui.emerald(), alpha * (14 - n) / 16, 2.4f - n * .13f);
-                    c.drawArc(-a, -b, a, b, (float) Math.toDegrees(angle) - (n + 1) * 2, 2, false, paint);
-                }
-            }
-            c.translate(a * (float) Math.cos(angle), b * (float) Math.sin(angle));
-            disk(c, 25, spark, alpha * (1 - fall));
-            brush(null, fall == 0 ? Color.WHITE : 0xFF8B9BB4, alpha, 0);
-            c.drawCircle(0, 0, 5.1f, paint);
-            c.restore();
+        for (int i=0;i<28;i++) {
+            double a = time*Math.PI*(i%2==0 ? .5 : .75) + i*2.39996;
+            float r = 104+i%5*1.9f;
+            brush(null,ui.emerald(),ring*(.35f+i%6*.105f),0);
+            c.drawCircle((float)Math.cos(a)*r,(float)Math.sin(a)*r,i%7==0 ? 1.45f : .7f,p);
         }
     }
 }

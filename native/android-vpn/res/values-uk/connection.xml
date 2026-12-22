@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="trouble_no_network">Немає мережі. Увімкніть Wi-Fi або мобільний інтернет.</string>
+    <string name="trouble_no_internet">Мережа є, але інтернет не відповідає.</string>
+    <string name="trouble_only_approved">У цій мережі зараз відкриваються лише дозволені сайти.</string>
+    <string name="trouble_country_silent">Жоден сервер цієї країни зараз не відповідає.</string>
+    <string name="trouble_servers_silent">Жоден сервер зараз не відповідає.</string>
+    <string name="trouble_blocked">Інтернет працює, але ця мережа блокує все, що ми спробували.</string>
+    <string name="trouble_other_vpn">Увімкнено інший VPN. Спершу вимкніть його.</string>
+    <string name="trouble_not_allowed">Android чекає вашого дозволу на підключення.</string>
+    <string name="trouble_ended">З’єднання було вимкнено.</string>
+    <string name="trouble_no_space">Не вдалося зберегти. Перевірте вільне місце.</string>
+    <string name="trouble_damaged">Збережені сервери не читаються.</string>
+    <string name="trouble_unknown">Не вдалося підключитися.</string>
+    <string name="help_retry">Спробувати знову</string>
+    <string name="help_other_network">Вибрати іншу мережу</string>
+    <string name="help_fastest">Узяти найшвидшу країну</string>
+    <string name="help_ask_friend">Отримати сервер від друга</string>
+    <string name="help_own_server">Додати свій сервер</string>
+    <string name="help_allow_others">Використати загальні сервери</string>
+    <string name="help_settings">Відкрити налаштування VPN</string>
+    <string name="help_reset">Видалити й почати заново</string>
+    <string name="step_network">Перевіряємо мережу</string>
+    <string name="step_servers">Шукаємо робочий сервер</string>
+    <string name="step_sites">Відкриваємо сайти</string>
+    <string name="rate_kb">%1$s КБ/с</string>
+    <string name="rate_mb">%1$s МБ/с</string>
+</resources>

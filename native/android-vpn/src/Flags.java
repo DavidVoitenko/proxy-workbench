@@ -60,7 +60,7 @@ final class Flags extends View {
 
     static void add(LinearLayout row,Ui ui,String code,int dp) {
         if (code==null || code.length()!=2 || !(BANDS.containsKey(code) || SPECIAL.contains(" "+code+" "))) {
-            row.addView(ui.image("globe",dp*3/5,ui.emerald()),new LinearLayout.LayoutParams(ui.dp(dp),ui.dp(dp)));
+            ui.tile(row,"globe",dp,false);
             return;
         }
         int size = ui.dp(dp);

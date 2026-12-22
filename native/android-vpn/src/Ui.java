@@ -16,7 +16,10 @@ import android.text.InputType;
 import android.text.Layout;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
+import android.animation.StateListAnimator;
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -46,24 +49,24 @@ final class Ui {
 
     int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
 
-    int background() { return dark ? 0xFF080C12 : 0xFFF6FBF8; }
-    int surface() { return dark ? 0xFF0F1622 : 0xFFFFFFFF; }
+    int background() { return dark ? 0xFF080C12 : 0xFFF3FAF6; }
+    int surface() { return dark ? 0xFF0C1518 : 0xFFFFFFFF; }
     int border() { return dark ? 0xFF263546 : 0xFFD2E3DC; }
-    int text() { return dark ? 0xFFF1F5F9 : 0xFF102320; }
-    int muted() { return dark ? 0xFF8B9BB4 : 0xFF49605C; }
+    int text() { return dark ? 0xFFF9FCFB : 0xFF102320; }
+    int muted() { return dark ? 0xFFACBEBD : 0xFF49605C; }
     int disabled() { return dark ? 0xFF94A3B8 : 0xFF50635D; }
     int line() { return dark ? 0x12FFFFFF : 0x12041E16; }
-    int accent() { return dark ? 0xFF34D399 : 0xFF047552; }
+    int accent() { return dark ? 0xFF36F1B0 : 0xFF047552; }
     int bad() { return dark ? 0xFFFF8DA0 : 0xFFB61C43; }
     int badSurface() { return dark ? 0xFF2D1918 : 0xFFFCEEEE; }
     int badBorder() { return dark ? 0xFF6E3430 : 0xFFEAB7B4; }
     int warn() { return dark ? 0xFFFAB246 : 0xFF8A5300; }
     int warnSurface() { return dark ? 0xFF2B2213 : 0xFFFEF6E7; }
     int warnBorder() { return dark ? 0xFF5E471F : 0xFFF0D5A0; }
-    int good() { return dark ? 0xFF34D399 : 0xFF047552; }
+    int good() { return dark ? 0xFF36F1B0 : 0xFF047552; }
 
-    int emerald() { return dark ? 0xFF34D399 : 0xFF059669; }
-    int ink() { return dark ? 0xFFB6C7DA : 0xFF304F47; }
+    int emerald() { return dark ? 0xFF36F1B0 : 0xFF059669; }
+    int ink() { return dark ? 0xFFD0DBDA : 0xFF304F47; }
     int amber() { return dark ? 0xFFF59E0B : 0xFF97550A; }
     int tone(int tone) { return tone == GOOD ? good() : tone == BAD ? bad() : tone == WAIT ? warn() : text(); }
 
@@ -77,6 +80,7 @@ final class Ui {
 
     /** The colours of a state. The words say the same, so nobody has to see colours. */
     void paint(View card, int tone) {
+        if (tone == IDLE) { Glass.apply(this, card, Glass.CARD, 24); return; }
         card.setBackground(tone == GOOD ? box(dark ? 0xFF15271D : 0xFFEDF7F0, dark ? 0xFF28523A : 0xFFBCE0C6, 14)
             : tone == WAIT ? box(warnSurface(), warnBorder(), 14) : tone == BAD ? box(badSurface(), badBorder(), 14)
             : box(surface(), border(), 14));
@@ -121,7 +125,7 @@ final class Ui {
 
     TextView label(LinearLayout parent, String text, int size) {
         TextView view = new TextView(activity);
-        view.setTextSize(size);
+        view.setTextSize(Math.max(size, 15));
         view.setText(text);
         view.setTextColor(text());
         view.setLineSpacing(0f, 1.25f);
@@ -172,12 +176,12 @@ final class Ui {
         b.setText(text);
         b.setAllCaps(false);
         b.setFilterTouchesWhenObscured(true);
-        b.setStateListAnimator(null);
+        sink(b);
         b.setElevation(0f);
         b.setMinHeight(dp(48));
         b.setMinimumHeight(dp(48));
         b.setPadding(dp(16), dp(12), dp(16), dp(12));
-        b.setTextSize(16);
+        b.setTextSize(19);
         b.setLineSpacing(0f, 1.15f);
         b.setGravity(Gravity.CENTER);
         b.setOnClickListener(v -> action.run());
@@ -207,7 +211,7 @@ final class Ui {
         } else if (style == PRIMARY) {
             fill = accent();
             stroke = 0;
-            text = dark ? 0xFF03271E : 0xFFFFFFFF;
+            text = 0xFF021612;
             ripple = dark ? 0x33000000 : 0x33FFFFFF;
         } else if (style == TONAL) {
             fill = dark ? 0xFF0C2926 : 0xFFE5F8EF;
@@ -235,19 +239,89 @@ final class Ui {
             text = text();
             ripple = dark ? 0x22FFFFFF : 0x14000000;
         }
-        GradientDrawable shape = box(fill, stroke, 17);
-        if (enabled && style == PRIMARY) {
-            shape.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
-            shape.setColors(dark ? new int[]{0xFF47E9B0, 0xFF10B981} : new int[]{0xFF048057, 0xFF006744});
+        if (enabled && (style == PRIMARY || style == SECONDARY)) {
+            Glass.apply(this, b, style == PRIMARY ? Glass.BUTTON : Glass.CARD, 24);
+            b.setMinHeight(dp(style == PRIMARY ? 64 : 56));
+            b.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, box(Color.WHITE, 0, 24)));
+        } else {
+            GradientDrawable shape = box(fill, stroke, 24);
+            b.setForeground(null);
+            b.setElevation(0);
+            b.setBackground(enabled ? new RippleDrawable(ColorStateList.valueOf(ripple), shape, null) : shape);
         }
-        b.setBackground(enabled ? new RippleDrawable(ColorStateList.valueOf(ripple), shape, null) : shape);
         b.setTextColor(text);
         b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
     }
 
+    private void sink(View target) {
+        StateListAnimator states = new StateListAnimator();
+        for (boolean down : new boolean[]{true, false}) {
+            float value = down ? .975f : 1;
+            ObjectAnimator move = ObjectAnimator.ofPropertyValuesHolder(target,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, value), PropertyValuesHolder.ofFloat(View.SCALE_Y, value));
+            move.setInterpolator(EASE);
+            move.setDuration(down ? 120 : 220);
+            states.addState(down ? new int[]{android.R.attr.state_pressed} : new int[0], move);
+        }
+        target.setStateListAnimator(motion() ? states : null);
+    }
+
+    boolean compact() { return activity.getResources().getConfiguration().screenWidthDp <= 355; }
+    boolean large() { return activity.getResources().getConfiguration().fontScale > 1.35f; }
+
+    TextView type(LinearLayout parent, String value, int size, int weight) {
+        TextView text = label(parent, value, size);
+        text.setPadding(0,0,0,0);
+        text.setIncludeFontPadding(false);
+        text.setLineSpacing(0,1.03f);
+        text.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
+        text.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        if (size >= 24) text.setLetterSpacing(-.025f);
+        return text;
+    }
+
+    void brand(LinearLayout parent) {
+        LinearLayout bar = horizontal(parent, 0);
+        bar.setGravity(Gravity.CENTER);
+        int side = dp(compact() ? 30 : 34);
+        bar.addView(image("layers", 34, emerald()), new LinearLayout.LayoutParams(side, side));
+        TextView name = type(bar, "Workbench", compact() ? 21 : 24, 750);
+        name.setPaddingRelative(dp(10), 0, 0, 0);
+        name.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+    }
+
+    ImageView tile(LinearLayout row, String icon, int size, boolean gold) {
+        ImageView image = new ImageView(activity);
+        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        image.setImageDrawable(new TileIcon(this,icon,size * 3 / 5,gold));
+        int inset = dp(size / 5);
+        image.setPadding(inset,inset,inset,inset);
+        Glass.apply(this,image,gold ? Glass.GOLD : Glass.TILE,size / 3);
+        row.addView(image, new LinearLayout.LayoutParams(dp(size), dp(size)));
+        return image;
+    }
+
+    LinearLayout pane(LinearLayout parent, int top, int height, Runnable action) {
+        LinearLayout row = horizontal(parent,top);
+        if (action != null) touch(row,action);
+        int edge = dp(large() ? 10 : compact() ? 13 : 17);
+        row.setPadding(edge,dp(9),edge,dp(9));
+        Glass.apply(this,row,Glass.CARD,24);
+        row.setMinimumHeight(dp(height));
+        return row;
+    }
+
+    void arrow(LinearLayout row) {
+        row.addView(image("next",24,ink()),new LinearLayout.LayoutParams(dp(24),dp(24)));
+    }
+
+    void space(LinearLayout parent, int min, float weight) {
+        parent.addView(new View(activity),new LinearLayout.LayoutParams(1,dp(min),weight));
+    }
+
     static boolean motion() { return ValueAnimator.areAnimatorsEnabled(); }
 
-    static final DecelerateInterpolator EASE = new DecelerateInterpolator(1.5f);
+    static final PathInterpolator EASE = new PathInterpolator(.22f, 1, .36f, 1);
 
     void enter(View view, int delay, boolean page) {
         if (!motion()) return;
@@ -280,6 +354,8 @@ final class Ui {
     void touch(View view, Runnable action) {
         view.setFilterTouchesWhenObscured(true);
         view.setMinimumHeight(dp(48));
+        view.setMinimumWidth(dp(48));
+        sink(view);
         view.setFocusable(true);
         view.setOnClickListener(v -> action.run());
         view.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669),
@@ -312,7 +388,7 @@ final class Ui {
         GradientDrawable face = box(surface(), selected ? emerald() : border(), 18);
         if (selected) face.setStroke(dp(2), emerald());
         face.setColors(dark ? selected ? new int[]{0xFF10352F, 0xFF0B2023}
-            : new int[]{0xFF15212E, 0xFF0E1722}
+            : new int[]{0xFF14221F, 0xFF0C1518}
             : selected ? new int[]{0xFFE0F9EE, 0xFFF1FCF6} : new int[]{Color.WHITE, 0xFFFAFDFB});
         return face;
     }

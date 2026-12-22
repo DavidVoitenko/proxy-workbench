@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">Главная</string>
+    <string name="face_countries">Страны</string>
+    <string name="face_more">Ещё</string>
+    <string name="face_welcome">Открывает заблокированные сайты</string>
+    <string name="face_free">Бесплатно. Без регистрации и настройки.</string>
+    <string name="face_tap">Одна кнопка</string>
+    <string name="face_auto">Сервер найдётся сам</string>
+    <string name="face_world">Работает в любой стране</string>
+    <string name="face_start">Начать</string>
+    <string name="face_off">VPN выключен</string>
+    <string name="face_fastest">Самая быстрая</string>
+    <string name="face_country">Страна</string>
+    <string name="face_home_site">Сайт не открывается?</string>
+    <string name="face_home_connecting">Ищем сервер</string>
+    <string name="face_network">Проверяем сеть</string>
+    <string name="face_servers">Ищем рабочие серверы</string>
+    <string name="face_sites">Открываем сайты</string>
+    <string name="face_cancel">Отменить</string>
+    <string name="face_progress">%1$s из %2$s</string>
+    <string name="face_way_title">Бесплатные серверы</string>
+    <string name="face_risk">Их открыли другие люди. Сайты и видео смотреть можно. Пароли и банк лучше без них.</string>
+    <string name="face_way_fast">Понятно, подключить</string>
+    <string name="face_way_own">Только без чужих серверов</string>
+    <string name="face_download">Загрузка</string>
+    <string name="face_upload">Отдача</string>
+    <string name="face_exit">Сайты видят %1$s, а не вас</string>
+    <string name="face_home_weak">Связь ослабла, переподключаемся</string>
+    <string name="face_home_stopped">Пока не получилось</string>
+    <string name="face_unreadable">Не удалось прочитать сохранённые серверы.</string>
+    <string name="face_home_own">Свои серверы</string>
+    <string name="face_cut">Сеть прерывает долгие загрузки.</string>
+    <string name="face_find">Найти страну</string>
+    <string name="face_empty">Пока нет серверов</string>
+    <string name="face_discover">Найти серверы</string>
+    <string name="face_nothing">Такая страна не найдена</string>
+    <string name="face_route_all">Все сайты идут через сервер.</string>
+    <string name="face_route_blocked">Только заблокированные сайты идут через сервер.</string>
+    <string name="face_unknown">Адрес выхода не подтверждён</string>
+</resources>

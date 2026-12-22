@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">Início</string>
+    <string name="face_countries">Países</string>
+    <string name="face_more">Mais</string>
+    <string name="face_welcome">Abra sites bloqueados</string>
+    <string name="face_free">Grátis. Sem cadastro nem configuração.</string>
+    <string name="face_tap">Basta um toque</string>
+    <string name="face_auto">Seleção automática de servidor</string>
+    <string name="face_world">Funciona em qualquer país</string>
+    <string name="face_start">Começar</string>
+    <string name="face_off">VPN desligada</string>
+    <string name="face_fastest">Mais rápido</string>
+    <string name="face_country">País</string>
+    <string name="face_home_site">O site não abre?</string>
+    <string name="face_home_connecting">Buscando servidor</string>
+    <string name="face_network">Verificando a rede</string>
+    <string name="face_servers">Buscando servidores</string>
+    <string name="face_sites">Abrindo sites</string>
+    <string name="face_cancel">Cancelar</string>
+    <string name="face_progress">%1$s de %2$s</string>
+    <string name="face_way_title">Servidores grátis</string>
+    <string name="face_risk">Outras pessoas os compartilham. Servem para sites e vídeos. Evite usar senhas ou acessar bancos.</string>
+    <string name="face_way_fast">Entendi, conectar</string>
+    <string name="face_way_own">Sem servidores de terceiros</string>
+    <string name="face_download">Download</string>
+    <string name="face_upload">Upload</string>
+    <string name="face_exit">Os sites veem %1$s em vez do seu endereço</string>
+    <string name="face_home_weak">Sinal fraco, reconectando</string>
+    <string name="face_home_stopped">Ainda sem conexão</string>
+    <string name="face_unreadable">Não foi possível ler os servidores salvos.</string>
+    <string name="face_home_own">Meus servidores</string>
+    <string name="face_cut">A rede interrompe downloads longos.</string>
+    <string name="face_find">Buscar país</string>
+    <string name="face_empty">Ainda não há servidores</string>
+    <string name="face_discover">Buscar servidores</string>
+    <string name="face_nothing">Nenhum país encontrado</string>
+    <string name="face_route_all">Todos os sites usam o servidor.</string>
+    <string name="face_route_blocked">Só os sites bloqueados usam o servidor.</string>
+    <string name="face_unknown">Endereço de saída não confirmado</string>
+</resources>

@@ -31,7 +31,7 @@ final class StateText extends FrameLayout {
         text.setIncludeFontPadding(false);
         text.setLineSpacing(0, 1.06f);
         text.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
-        if (size == 34) {
+        if (size == 34 || size == 30) {
             text.setLetterSpacing(-.025f);
             text.setAccessibilityHeading(true);
         }
@@ -57,7 +57,7 @@ final class StateText extends FrameLayout {
         current.setVisibility(VISIBLE);
         if (animate) {
             TextView outgoing = old;
-            outgoing.animate().alpha(0).translationY(-ui.dp(8)).setInterpolator(Ui.EASE).setDuration(120)
+            outgoing.animate().alpha(0).translationY(-ui.dp(8)).setInterpolator(Ui.EASE).setDuration(158)
                 .withEndAction(() -> outgoing.setVisibility(View.GONE)).start();
             ui.enter(current, 42, false);
         } else {

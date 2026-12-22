@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">Inicio</string>
+    <string name="face_countries">Países</string>
+    <string name="face_more">Más</string>
+    <string name="face_welcome">Abre sitios bloqueados</string>
+    <string name="face_free">Gratis. Sin registro ni ajustes.</string>
+    <string name="face_tap">Un solo toque</string>
+    <string name="face_auto">Busca el servidor por ti</string>
+    <string name="face_world">Funciona en cualquier país</string>
+    <string name="face_start">Empezar</string>
+    <string name="face_off">VPN desactivada</string>
+    <string name="face_fastest">El más rápido</string>
+    <string name="face_country">País</string>
+    <string name="face_home_site">¿No abre un sitio?</string>
+    <string name="face_home_connecting">Buscando servidor</string>
+    <string name="face_network">Comprobando la red</string>
+    <string name="face_servers">Buscando servidores</string>
+    <string name="face_sites">Abriendo sitios</string>
+    <string name="face_cancel">Cancelar</string>
+    <string name="face_progress">%1$s de %2$s</string>
+    <string name="face_way_title">Servidores gratuitos</string>
+    <string name="face_risk">Otras personas los comparten. Sirven para ver sitios y vídeos. Evita contraseñas y operaciones bancarias.</string>
+    <string name="face_way_fast">Entendido, conectar</string>
+    <string name="face_way_own">Sin servidores de otros</string>
+    <string name="face_download">Descarga</string>
+    <string name="face_upload">Subida</string>
+    <string name="face_exit">Los sitios ven %1$s en lugar de tu dirección</string>
+    <string name="face_home_weak">Señal débil. Reconectando</string>
+    <string name="face_home_stopped">Aún sin conexión</string>
+    <string name="face_unreadable">No se pudieron leer los servidores guardados.</string>
+    <string name="face_home_own">Mis servidores</string>
+    <string name="face_cut">La red corta las descargas largas.</string>
+    <string name="face_find">Buscar país</string>
+    <string name="face_empty">Todavía no hay servidores</string>
+    <string name="face_discover">Buscar servidores</string>
+    <string name="face_nothing">No se encontró el país</string>
+    <string name="face_route_all">Todos los sitios usan el servidor.</string>
+    <string name="face_route_blocked">Solo los sitios bloqueados usan el servidor.</string>
+    <string name="face_unknown">Dirección de salida sin confirmar</string>
+</resources>
