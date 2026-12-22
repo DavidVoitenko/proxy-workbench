@@ -34141,10 +34141,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const langName = t('lang.currentName') || lang.toUpperCase();
     const chevron = typeof pwIcon === 'function' ? pwIcon('chevronRight', 16) : '';
     const rows = [
-      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: () => {
-        const langBtn = $('shell-row-lang');
+      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: langBtn => {
         const langMenu = $('lang-menu');
-        if (typeof openLangMenu === 'function' && langBtn && langMenu) {
+        if (typeof openLangMenu === 'function' && langMenu) {
           if (langMenu.classList.contains('hidden')) openLangMenu(langBtn);
           else closeLangMenu();
         } else {
@@ -34188,7 +34187,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         `<span class="shell-setting-chev">${chevron}</span>`;
       btn.onclick = event => {
         event.stopPropagation();      // The page closes the list of languages at any click it hears of.
-        item.run();
+        item.run(btn);
       };
       return btn;
     }));
