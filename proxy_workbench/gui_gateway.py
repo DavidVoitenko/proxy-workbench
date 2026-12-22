@@ -10,6 +10,7 @@ import sqlite3
 from urllib.parse import quote
 
 from . import gateway
+from . import gateway_password
 from . import gateway_recovery
 from . import proxytool as core
 from .i18n import tr, state_detail_text
@@ -455,6 +456,32 @@ class GatewayMixin:
             self._gateway_recovery = None
             self.live_state.wake()
         return dict(stopped=True, address=None)
+
+    def new_gateway_password(self):
+        """Replace the saved password. A running listener starts again, so the old one stops working at once."""
+        with self.mutex:
+            if self.gateway_password_given:
+                raise ValueError(tr('Пароль задан при запуске: параметром --gateway-token или переменной '
+                                    'PROXY_WORKBENCH_GATEWAY_TOKEN. Измените его там.',
+                                    'The password was set at the start, with --gateway-token or the variable '
+                                    'PROXY_WORKBENCH_GATEWAY_TOKEN. Change it there.'))
+            runner = getattr(self, 'gateway', None)
+            if runner is not None and runner.lan:
+                raise ValueError(tr('Сначала выключите доступ из сети. У него свой пароль.',
+                                    'Turn off access from the network first. It has a password of its own.'))
+            try:
+                self.gateway_token = gateway_password.renew(self.data)
+            except OSError:
+                raise ValueError(tr('Не удалось сохранить новый пароль. Проверьте доступ к папке данных.',
+                                    'Could not save the new password. Check access to the data folder.')) from None
+            if runner is not None:
+                self.stop_gateway()
+                self.start_gateway()
+        return dict(renewed=True)
+
+    def gateway_passwords(self):
+        """The password in use and, while the network has access, also the saved one."""
+        return {self.gateway_token, getattr(self, '_local_gateway_token', self.gateway_token)}
 
     # --- gateway binding ----------------------------------------------------
 

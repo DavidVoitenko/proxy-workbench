@@ -13,8 +13,10 @@ import tempfile
 import threading
 import time
 
+from . import i18n
 from .desktop_control import _parse_control_address
 from .i18n import tr
+from .tray_texts import words
 
 TRAY_HELPER_NAME = 'proxy-workbench-tray'
 TRAY_READY_TIMEOUT_S = 25.0
@@ -691,123 +693,97 @@ def stop_process(pid, timeout=5.0):
     return False
 
 
-def _headline(run, available):
+def _headline(run, available, say):
     """The one line the menu bar shows: what is happening, in this order."""
     if run.get('error'):
-        return tr('фон: ошибка чтения состояния', 'background: the state could not be read')
+        return say('unreadable')
     phase = run['phase']
     progress = run['progress'] or {}
     done, total = progress.get('done'), progress.get('total')
     if run['running']:
         if phase == 'stopping':
-            return tr('останавливается…', 'stopping…')
+            return say('stopping')
         numbers = f' {done}/{total}' if isinstance(done, int) and isinstance(total, int) and total else ''
-        labels = {'scanning': tr('проверка прокси', 'checking proxies'),
-                  'collecting': tr('сбор источников', 'collecting sources'),
-                  'exporting': tr('экспорт', 'exporting'),
-                  'starting': tr('запуск', 'starting'),
-                  'waiting': tr('ожидание', 'waiting')}
-        return labels.get(phase, phase) + numbers
+        known = phase in ('scanning', 'collecting', 'exporting', 'starting', 'waiting')
+        return (say(phase) if known else phase) + numbers
     if phase == 'error':
-        return tr('последняя проверка завершилась ошибкой', 'the last check ended with an error')
-    if available:
-        return tr(f'готов: {available} прокси', f'ready: {available} proxies')
-    return tr('готов, проверок ещё не было', 'ready, no check has run yet')
+        return say('failed')
+    return say('ready', count=available) if available else say('idle')
 
 
-def _open_internet(state):
-    """The connection of "Open internet": with the page closed this menu is the only place that shows it."""
+def _open_internet(state, say):
+    """The connection of the page "Internet": with the page closed this menu is the only place that shows it."""
     if not state or state['phase'] == 'stopped' and not state['ready']:
         return []
     if state['phase'] == 'stopped':
-        why = [dict(label=tr('Не удалось подключиться. Причина — в интерфейсе.',
-                             'Could not connect. The interface tells why.'), enabled=False)] if state['failed'] else []
-        return [*why, dict(label=tr('Подключить открытый интернет', 'Connect to the open internet'),
-                           action='open-internet-start', enabled=True)]
+        why = [dict(label=say('internetFailed'), enabled=False)] if state['failed'] else []
+        return [*why, dict(label=say('internetConnect'), action='open-internet-start', enabled=True)]
     if state['stopping']:
-        return [dict(label=tr('Открытый интернет: отключение…', 'Open internet: disconnecting…'), enabled=False)]
-    now = {'connected': tr('подключён', 'connected'), 'starting': tr('подключение…', 'connecting…'),
-           'checking': tr('ищем рабочий способ…', 'looking for a working way…')}.get(
-        state['phase'], tr('связь пропала, восстанавливаем…', 'connection lost, restoring…'))
-    return [dict(label=tr('Открытый интернет: ', 'Open internet: ') + now, enabled=False),
-            dict(label=tr('Отключить открытый интернет', 'Disconnect from the open internet'),
-                 action='open-internet-stop', enabled=True)]
+        return [dict(label=say('internetStopping'), enabled=False)]
+    now = dict(connected='internetOn', starting='internetStarting', checking='internetSearching').get(state['phase'], 'internetLost')
+    return [dict(label=say(now), enabled=False),
+            dict(label=say('internetDisconnect'), action='open-internet-stop', enabled=True)]
 
 
 def tray_menu(status):
     """The menu, built here so the helper has no product knowledge at all."""
+    say = words(status.get('language') or i18n.LANG)
     run, pool = status['run'], status['pool']
     autostart = status['autostart'] or {}
     platform = status['platform'] or {}
     vault = status['vault'] or {}
     notice = status.get('migration')
     lines = [dict(label=status['headline'], enabled=False)]
-    lines += _open_internet(status.get('open_internet'))
+    lines += _open_internet(status.get('open_internet'), say)
     proxy = status.get('system_proxy') or {}
     phase = proxy.get('state')
     if phase == 'active':
-        name = (tr('личный шлюз', 'personal gateway') if proxy.get('personal')
-                else tr('общий шлюз', 'shared gateway'))
-        label = tr('Системный прокси включён', 'System proxy is on') + ' · ' + name
+        label = say('systemProxyPersonal' if proxy.get('personal') else 'systemProxyShared')
         port = proxy.get('port')
         if type(port) is int and 1 <= port <= 65535:
-            label += tr(f' · порт {port}', f' · port {port}')
+            label += ' · ' + say('port', port=port)
         lines.append(dict(label=label, enabled=False))
-        lines.append(dict(label=tr('Отключить системный прокси', 'Turn off system proxy'),
-                          action='system-proxy-stop', enabled=True))
+        lines.append(dict(label=say('systemProxyOff'), action='system-proxy-stop', enabled=True))
     elif phase in ('starting', 'stopping', 'recovery', 'error'):
-        label = {
-            'starting': tr('Включение системного прокси…', 'Turning on system proxy…'),
-            'stopping': tr('Отключение системного прокси…', 'Turning off system proxy…'),
-            'recovery': tr('Восстановите настройки системного прокси в интерфейсе.',
-                           'Restore system proxy settings in the interface.'),
-            'error': tr('Ошибка системного прокси. Откройте интерфейс.',
-                        'System proxy error. Open the interface.'),
-        }[phase]
-        lines.append(dict(label=label, enabled=False))
+        lines.append(dict(label=say('systemProxy' + phase.capitalize()), enabled=False))
     if (status.get('gateway') or {}).get('lan'):
-        lines.append(dict(label=tr('Доступ из сети включён', 'LAN access is on'), enabled=False))
-    parts = [tr(f'в пуле: {pool["available"]}', f'in the pool: {pool["available"]}')]
+        lines.append(dict(label=say('lan'), enabled=False))
+    parts = [say('pool', count=pool['available'])]
     if pool['in_use']:
-        parts.append(tr(f'занято {pool["in_use"]}', f'{pool["in_use"]} in use'))
+        parts.append(say('used', count=pool['in_use']))
     if pool['expired']:
-        parts.append(tr(f'просрочено {pool["expired"]}', f'{pool["expired"]} expired'))
+        parts.append(say('expired', count=pool['expired']))
     lines.append(dict(label=' · '.join(parts), enabled=False))
     extra = []
     if platform.get('last_wake'):
-        extra.append(tr(f'сон {platform.get("slept_s") or 0:.0f} с',
-                        f'slept {platform.get("slept_s") or 0:.0f} s'))
+        extra.append(say('slept', seconds=f'{platform.get("slept_s") or 0:.0f}'))
     if platform.get('network_changed_at'):
-        extra.append(tr('сеть сменилась', 'the network changed'))
+        extra.append(say('network'))
     if vault.get('state') in ('locked', 'unavailable'):
-        extra.append(tr('хранилище секретов недоступно', 'the secret store is unavailable'))
+        extra.append(say('secrets'))
     if extra:
         lines.append(dict(label=' · '.join(extra), enabled=False))
     if notice and notice.get('reason'):
         lines.append(dict(label=notice['reason'], enabled=False))
     version = status.get('available_version')
     if version and status.get('url'):
-        if status.get('update_ready'):
-            lines.append(dict(label=tr(f'Обновить до {version}', f'Update to {version}'), enabled=True, action='update'))
-        else:
-            lines.append(dict(label=tr(f'Доступна версия {version}', f'Version {version} available'),
-                              enabled=True, action='version'))
+        ready = bool(status.get('update_ready'))        # Then one click is enough.
+        lines.append(dict(label=say('update' if ready else 'version', version=version), enabled=True,
+                          action='update' if ready else 'version'))
     menu = list(lines) + [dict(separator=True),
-                          dict(label=tr('Открыть интерфейс', 'Open the interface'),
-                               action='activate', enabled=bool(status.get('url')))]
+                          dict(label=say('open'), action='activate', enabled=bool(status.get('url')))]
     gateway = status.get('gateway') or {}
     if gateway.get('controllable'):
         if gateway.get('running'):
-            menu.append(dict(label=tr('Приостановить шлюз', 'Pause gateway'), action='gateway-pause'))
+            menu.append(dict(label=say('gatewayPause'), action='gateway-pause'))
         else:
-            menu.append(dict(label=tr('Запустить локальный шлюз', 'Start local gateway'),
-                             action='gateway-resume'))
-    menu += [dict(label=tr('Пауза проверки', 'Pause the check'), action='pause',
+            menu.append(dict(label=say('gatewayStart'), action='gateway-resume'))
+    menu += [dict(label=say('checkPause'), action='pause',
                   enabled=bool(run.get('running')) and run.get('phase') != 'stopping'),
-             dict(label=tr('Запустить проверку', 'Start the check'), action='resume',
+             dict(label=say('checkStart'), action='resume',
                   enabled=not run.get('running') and not run.get('error')),
-             dict(label=tr('Запускать при входе', 'Start at login'), action='autostart',
+             dict(label=say('login'), action='autostart',
                   checked=bool(autostart.get('enabled')), enabled=bool(autostart.get('supported'))),
              dict(separator=True),
-             dict(label=tr('Выход', 'Quit'), action='quit')]
+             dict(label=say('quit'), action='quit')]
     return menu
