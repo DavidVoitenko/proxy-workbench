@@ -40,6 +40,8 @@ _REPORT_FRESH = 3600                # how long a diagnosis describes the network
 _MAX_REPLY = 64 * 1024 * 1024
 #: Failures of a download that a block of the host looks like.
 _BLOCKED = ('source_unreachable', 'source_timeout', 'source_tls_error', 'source_dns_error', 'source_private_address')
+#: Seconds without an answer until a download is also tried through the bypass.
+_PATIENT = 4.0
 # Names of the session's events for the interface. None hides a technical one.
 _EVENTS = dict(started=None, online=None, supervisor_error=None, node_found='connected')
 
@@ -550,27 +552,47 @@ class Service:
             rows.append(Attempt('telegram_ws', 1))
         return rows
 
-    def fetch(self):
+    def fetch(self, *, partial=False):
         """A download for subscriptions and lists: through the connection when there is one, else directly.
 
-        A network that blocks the host by its name gets one more try through the bypass without a server.
+        A network that blocks the host by its name gets one more try through the bypass without a server. It begins
+        beside the first one: a network that drops everything in silence would leave it no time after that.
+        `partial` takes what came of a list that was cut.
         """
         from . import desync, public_nodes
         view = self.connection.view()
 
+        async def bypass(url):                  # Its names come over encrypted DNS and never lead into this network.
+            async with desync.Proxy(self.strategy()) as proxy:
+                return await public_nodes.fetcher(proxy=f'http://127.0.0.1:{proxy.port}', partial=partial)(url)
+
         async def direct(url):
+            first = asyncio.ensure_future(public_nodes.fetcher(partial=partial)(url))
+            second = None
             try:
-                return await public_nodes.fetcher()(url)
-            except UnblockError as exc:
-                if exc.code not in _BLOCKED or not public_nodes.public_host(urlsplit(url).hostname or ''):
-                    raise
-                with suppress(UnblockError):        # Its names come over encrypted DNS and never lead into this network.
-                    async with desync.Proxy(self.strategy()) as proxy:
-                        return await public_nodes.fetcher(proxy=f'http://127.0.0.1:{proxy.port}')(url)
-                raise
+                await asyncio.wait({first}, timeout=_PATIENT)
+                if first.done() and first.exception() is None:
+                    return first.result()
+                blocked = not first.done() or getattr(first.exception(), 'code', None) in _BLOCKED
+                if not blocked or not public_nodes.public_host(urlsplit(url).hostname or ''):
+                    return await first
+                second = asyncio.ensure_future(bypass(url))
+                await asyncio.wait({first, second}, return_when=asyncio.FIRST_COMPLETED)
+                for one, other in ((first, second), (second, first)):
+                    if one.done() and one.exception() is None:
+                        return one.result()
+                    if one.done():
+                        with suppress(UnblockError):
+                            return await other
+                return await first                  # Both have failed. The plain one tells why.
+            finally:
+                running = [task for task in (first, second) if task is not None]
+                for task in running:
+                    task.cancel()
+                await asyncio.gather(*running, return_exceptions=True)
         if view['phase'] != 'connected':
             return direct
-        through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}')
+        through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}', partial=partial)
 
         async def fetch(url):
             try:
@@ -690,7 +712,7 @@ class Service:
                 report(exc, 'watch')
             with self._life:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
-                        and not self.auto.active):
+                        and not self.auto.active and not self.auto.hoping):
                     self._watching = False
                     pace.CURRENT.quiet_here = False
                     return
@@ -747,7 +769,8 @@ class Service:
             with suppress(OSError, ValueError, KeyError, TypeError):
                 manifest = json.loads(Path(vpn_distribution.__file__).with_name('vpn-cores.json').read_text('utf-8'))
                 target = manifest['targets'][status['platform']]
-                size, name = target['archive_size'], target['archive']
+                name = target['archive']
+                size = 0 if vpn_distribution.packed(name) else target['archive_size']
             self._core = stamp, dict(installed=status['ok'], version=status['version'], download_bytes=size,
                                      platform=status['platform'], archive=name)
         return dict(self._core[1])

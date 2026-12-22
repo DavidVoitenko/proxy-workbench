@@ -9649,6 +9649,8 @@
     'workspace.unblock.home.moment': "少しお待ちください",
     'workspace.unblock.home.momentHint': "通常 1 分以内に終わります。操作は不要です。",
     'workspace.unblock.home.troubleWhy': "インターネットはありますが、見つかったサーバーはすべて遮断されました。",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "無料サーバー",
     'workspace.unblock.home.fastNow': "高速な接続",
     'workspace.unblock.home.normalNow': "良好な接続",

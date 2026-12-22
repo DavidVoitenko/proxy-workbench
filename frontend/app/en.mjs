@@ -9650,6 +9650,8 @@ export default {
     'workspace.unblock.home.moment': "One moment, please",
     'workspace.unblock.home.momentHint': "This usually takes less than a minute. Nothing has to be done.",
     'workspace.unblock.home.troubleWhy': "There is internet, but this network has closed every server that was found.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "A free server",
     'workspace.unblock.home.fastNow': "Fast connection",
     'workspace.unblock.home.normalNow': "Good connection",

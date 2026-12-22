@@ -30,7 +30,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, server, service, service_jobs
+from proxy_workbench.unblock import controller, runtime, seed, server, service, service_jobs
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -159,6 +159,8 @@ class Case(unittest.TestCase):
         self.data = Path(folder.name).resolve()
         self.adapter = Adapter()
         self.sessions = []
+        self.packed = []                        # The public servers that came inside the package.
+        self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
         self.addCleanup(self.service.close)
@@ -418,7 +420,7 @@ class RequestTests(Case):
         from proxy_workbench.unblock import public_nodes
         asked = []
 
-        def fetcher(proxy=None):
+        def fetcher(proxy=None, partial=False):
             async def fetch(url):
                 asked.append(bool(proxy))
                 if not proxy or 'gone' in url:
@@ -1341,12 +1343,12 @@ class ToolTests(Case):
             asked.append((host, country))
             return diagnose.Report(host, 443, 'ok', 'high', redirect='www.example.net')
         with mock.patch.multiple(diagnose, whitelist=whitelist, diagnose=measure):
-            for country, code in ((None, 'whitelist_unclear'), ('RU', 'offline'), ('IR', 'whitelist_unclear')):
+            for country, code in ((None, 'whitelist_unclear'), ('RU', 'offline'), ('TM', 'whitelist_unclear')):
                 self.assertEqual(self.job('whitelist.check', country=country)['code'], code)
             active[0] = False
-            self.assertIs(self.job('whitelist.check', country='IR')['result']['active'], False)
-            result = self.job('diagnose', host='example.org', country='IR')['result']
-        self.assertEqual((asked, result['redirect']), ([None, 'RU', 'IR', 'IR', ('example.org', 'IR')], 'www.example.net'))
+            self.assertIs(self.job('whitelist.check', country='TM')['result']['active'], False)
+            result = self.job('diagnose', host='example.org', country='TM')['result']
+        self.assertEqual((asked, result['redirect']), ([None, 'RU', 'TM', 'TM', ('example.org', 'TM')], 'www.example.net'))
         self.assertEqual(self.job('diagnose', host='example.org', country='Iran')['code'], 'invalid_country')
 
     def test_an_address_copied_from_a_browser_is_a_site(self):

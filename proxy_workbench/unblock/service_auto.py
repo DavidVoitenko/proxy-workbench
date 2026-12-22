@@ -5,7 +5,7 @@ opens through it, tested before anything is switched on; while one step is teste
 Strangers' servers take one literal consent. Whoever has given it expects a server, so for him the way without one
 comes after them. What worked is remembered per network, as a salted hash.
 
-A network that lets only approved sites through cannot download anything. The reserve is for that day: live
+A network that lets only approved sites through can hardly download anything. The reserve is for that day: live
 public servers, collected while the network is still open. Whether one gets through is only known in that network.
 
 A mobile operator turns such limits on and off several times a day, in one and the same network. So every search
@@ -46,11 +46,16 @@ LOOK_FRESH = 60.0
 #: Seconds between looks whether the limits have ended, before the second look that has to agree, and after a
 #: return that found nothing better.
 LOOK_AGAIN, TWICE, NO_RETURN = 120.0, 15.0, 900.0
+#: After a search in vain: for how long another network starts the next one by itself, how long the new one has to
+#: stay, and how often to ask whether somebody has signed in meanwhile.
+HOPE, SETTLED, SIGNED_IN = 1800.0, 3.0, 10.0
 #: Programs ask through the bypass and not one byte comes back for this long: look at the sites now.
 SILENCE = 8.0
 #: Seconds after a change of the server when its country is asked, until there is an answer.
 LEARN = (0, 5, 20)
 _NETWORKS = 20
+#: A search ended with one of these because of the network, so another network is worth a new one.
+_NO_WAY = ('nothing_worked', 'entry_needed', 'download_failed', 'download_timeout')
 
 
 class Address(str):
@@ -103,6 +108,8 @@ class Auto(Steps):
         self._plain = self._country = None      # Settings without anything where nothing is closed. The exit's country.
         self._doubting, self._learn = False, []
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
+        self._early = asyncio.Event()           # The servers of the first lists are saved, others are on their way.
+        self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where, until when.
 
     # What the page shows
 
@@ -123,6 +130,11 @@ class Auto(Steps):
     @property
     def active(self):
         return self.running or self.way is not None
+
+    @property
+    def hoping(self):
+        """Nothing works in this network, and the watch waits for another one."""
+        return self._vain is not None
 
     def _mark(self, way, state, code=None):
         for row in self.steps:
@@ -171,9 +183,10 @@ class Auto(Steps):
 
     def _quiet(self, exc):
         """The search is over for the page at once. What is still being put back here is no search any more."""
-        self.running, self.way = False, None
+        self.running, self.way, self._vain = False, None, None
         if isinstance(exc, UnblockError):
             self.code = code_of(exc, 'auto')[0]
+            self._expect()
         else:
             self.steps = []
             self._drop_install()
@@ -224,6 +237,8 @@ class Auto(Steps):
             async with self._gate:
                 try:
                     await work()
+                except UnblockError as exc:
+                    self._quiet(exc)
                 except Exception as exc:        # Or the watch would wait for this search for ever.
                     report(exc, 'auto')
                     self.running = False
@@ -261,7 +276,7 @@ class Auto(Steps):
             self._task.cancel()
         self._generation += 1                   # Threads that are still looking see it.
         self._drop_install()
-        self.running, self.way, self._again, self._base = False, None, 0.0, None
+        self.running, self.way, self._again, self._base, self._vain = False, None, 0.0, None, None
         async with self._gate:
             self.running, self.way, self.steps, self.code, self._task = False, None, [], None, None
 
@@ -269,12 +284,12 @@ class Auto(Steps):
 
     async def _search(self, first=None):
         """Climb until there is an answer. Whoever cancels this coroutine ends everything that it has begun."""
-        connection = self._service.connection
+        connection, hope = self._service.connection, self._vain
         had = connection.session is not None
         while True:
             self._changed = False
             self.running, self.way, self.code, self.steps, self.network = True, None, None, _rows(self._order()), None
-            self._plain = None
+            self._plain = self._cause = self._vain = None
             self._again = self._dead = 0.0
             climb = self._climbing = asyncio.ensure_future(self._climb(first))
             try:
@@ -317,6 +332,8 @@ class Auto(Steps):
         if connection.session is not None:      # An old way is still held. It may come back, or another may appear.
             self._again = time.monotonic() + PAUSE[min(self._failures, len(PAUSE) - 1)]
             self._failures += 1
+        else:
+            self._expect(hope)
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
@@ -337,7 +354,12 @@ class Auto(Steps):
             left.remove(first)
             left.insert(0, first)
         self._prepare(left)
-        while left:
+        late = True
+        while left or late:
+            if not left:                        # A slow line may have brought the lists after their turn.
+                late = False
+                left = self._late()
+                continue
             # The reserve is for some states of the network only, so it always waits for the look.
             if self.network is None and (look.done() or left[0] == 'reserve' or left[0] not in ('own', remembered)):
                 self.network = await look
@@ -376,7 +398,7 @@ class Auto(Steps):
         if self.network != 'offline' and self._settings['must_open'] and 'sites_not_open' in failed:
             return 'sites_not_open', None       # Servers answer, and the sites of the person do not open there.
         # With a choice of a country the person can also take back that choice.
-        return 'nothing_worked', 'offline' if self.network == 'offline' else (
+        return 'nothing_worked', (self._cause or 'offline') if self.network == 'offline' else (
             'no_server_there' if self._settings['country'] else None)
 
     async def _chosen(self, way, left):
@@ -396,6 +418,12 @@ class Auto(Steps):
         service.sites.soon(20)                  # More nodes for the day when the first ones stop.
         return None, None
 
+    def _late(self):
+        """The public servers once more, when their lists were still on their way at their turn."""
+        lists, row = self._ready.get('public'), next((row for row in self.steps if row['way'] == 'public'), {})
+        found = lists is not None and lists.done() and not lists.cancelled() and not lists.exception()
+        return ['public'] if found and row.get('code') == 'timeout' else []
+
     def _order(self):
         order = WITH_SERVERS if self._consent else WAYS
         # After a way that hid the address every other one of that kind has its turn first.
@@ -405,6 +433,12 @@ class Auto(Steps):
     def _limits(self):
         """Whether only approved sites seem to open here. Where they are not known, nothing seems to."""
         return self.network in ('limited', 'offline')
+
+    @property
+    def _shut(self):
+        """Whether nothing can be downloaded here. Some networks with an approved list have GitHub on it."""
+        found = self._service.recent()
+        return self._limits and 'github.com' not in getattr(getattr(found, 'whitelist', found), 'opened', ())
 
     @property
     def _hides(self):
@@ -487,7 +521,7 @@ class Auto(Steps):
             jobs['without_server'] = self._bypass       # Its look needs no server and takes a while.
         # A search for proxies is work for others too, so it begins only when it is the very next step.
         for way in ways[:1] + [way for way in ways[1:2] if way == 'public']:
-            if way in jobs and self._consent and way not in self._ready and self.network not in ('limited', 'offline'):
+            if way in jobs and self._consent and way not in self._ready and not self._shut:
                 self._ready[way] = asyncio.ensure_future(jobs[way]())
                 self._ready[way].add_done_callback(lambda task: task.cancelled() or task.exception())
 
@@ -505,16 +539,23 @@ class Auto(Steps):
                 async with asyncio.timeout(BUDGET['network']):
                     found = await diagnose.whitelist(witness)
             except TimeoutError:                # A busy router gets a second look, and that may not end in time.
-                return 'unknown' if witness.answered else 'offline'
+                return 'unknown' if witness.answered else await self._silence(witness)
             except UnblockError:
                 return 'unknown'
             if found.active is not None:
                 service.found(found)
             else:
                 service.finding = None          # Neither state is proven now, so an older proof is of no use.
-                if not found.names and not found.addresses:
-                    return 'offline'
+                if not found.names and not found.addresses and not found.opened:
+                    return await self._silence(witness)
         return {True: 'limited', False: 'open'}.get(service.limits(), 'unknown')
+
+    async def _silence(self, witness):
+        """Nothing has opened. A network that wants a sign-in, or that lets names through and no site, is not dead."""
+        from . import diagnose
+        portal, names = await asyncio.gather(diagnose.portal(witness), diagnose.names_answer(witness))
+        self._cause = 'sign_in_first' if portal else 'names_only' if names else None
+        return 'offline'
 
     async def _test(self, only, budget, *, allow_public=False):
         """The nodes of one group that open every site. Those that worked here before come first."""
@@ -686,6 +727,8 @@ class Auto(Steps):
             if last.state == 'cancelled' and self.way is not None and not self.running:
                 generation = self._generation   # Pressed between the last step and the end of the job.
                 return self._spawn(lambda: self._undo(generation))
+        if self._vain is not None and not self.running and not self.active:
+            return self._hope(now)
         if self.running or not self.active and not self._again:
             return
         if self._again:
@@ -731,6 +774,40 @@ class Auto(Steps):
         if own - self._own and self.way != 'own' and not busy:
             self._own = own
             self._spawn(self._prefer_own)
+
+    def _expect(self, before=None):
+        """This press was in vain. `_hope` goes on from here when the network changes, half an hour long in all."""
+        if self.code in _NO_WAY:
+            now = time.monotonic()
+            self._vain = SimpleNamespace(place=self._service.network(), until=before.until if before else now + HOPE,
+                                         new=None, ask=now + SIGNED_IN)
+
+    def _hope(self, now):
+        """The last press found no way. Another network, or a sign-in in this one, is worth the same search again."""
+        vain, place = self._vain, self._service.network()
+        if now >= vain.until or self._base is None:
+            self._vain = None
+        elif not place or place == vain.place:
+            vain.new = None
+            if self._cause == 'sign_in_first' and now >= vain.ask and (self._task is None or self._task.done()):
+                vain.ask = now + SIGNED_IN
+                self._spawn(self._signed_in)
+        elif vain.new is None or vain.new[0] != place:
+            vain.new = place, now + SETTLED     # An address can change twice while a network comes up.
+        elif now >= vain.new[1]:
+            if not self._service.core()['installed']:
+                self._install()                 # It could not be downloaded in the other network.
+            self._resume()
+
+    async def _signed_in(self):
+        """The network has stopped to answer with its own page: go on from where the search had to end."""
+        from . import diagnose
+        network = self._service.sites.direct()
+        if self._vain is None or await diagnose.portal(network) or not await diagnose.names_answer(network):
+            return
+        if self._vain is not None and not self.running:
+            self._service.finding, self.running = None, True
+            await self._search()
 
     def _resume(self):
         if self._task is not None:              # It looks for something better, and now nothing works at all.

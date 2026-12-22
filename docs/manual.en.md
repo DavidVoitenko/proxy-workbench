@@ -219,6 +219,7 @@ If the [first launch after an update](update-preflight.md#first-launch-after-an-
 
 In versions newer than 4.0.0 the desktop app opens in a simple view. At the first start it asks what you want: **Open blocked sites** or **Find proxies**.
 
+- **Open blocked sites** is one button that looks for a way through your network. If there is none, leave the app open and join another network: it searches again by itself. When a network wants a sign-in or a payment first, the app says so. [Who sees your address meanwhile](privacy.md#open-internet).
 - **Check** has one field for the site, which is optional, and one button, **Find**. While it works, the button becomes **Stop** and the card counts the working proxies.
 - **Proxies** lists what was found. The button at the end of a row copies the address. Click the row for the country, speed, whether it hides your address, the sites it works for and the time of the last check.
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.

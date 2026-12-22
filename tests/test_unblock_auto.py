@@ -36,6 +36,14 @@ class Case(base.Case):
         super().setUp()
         self.opens, self.bypass, self.active, self.asked = set(), set(), False, []
         self.lists, self.publication, self.slow = [stranger('Public', 444)], [], 0
+        self.first = []                                         # Servers of the lists that come before the others.
+        self.portal = self.resolves = False
+
+        async def portal(network):
+            return self.portal
+
+        async def names_answer(network):
+            return self.resolves
         base.Session.alive = self.opens
 
         def look(found, nodes, sites, options, stopped, want, in_order=False):
@@ -54,8 +62,10 @@ class Case(base.Case):
             names = () if self.active is None else ('vk.com',)
             return diagnose.WhitelistReport(self.active, 'high', names=names)
 
-        async def collect(fetch, *, consent, limit=0, exclude=(), sources=None):
+        async def collect(fetch, *, consent, limit=0, exclude=(), sources=None, early=None):
             self.asked.append(('collect', consent, sources))
+            if early is not None and self.first:
+                await early(self.first)
             await asyncio.sleep(self.slow)
             if not self.lists:
                 raise UnblockError('public_sources_unavailable')
@@ -80,6 +90,8 @@ class Case(base.Case):
                       mock.patch.object(service_sites.Sites, '_look', look),
                       mock.patch.object(service_auto.Auto, 'probe', probe),
                       mock.patch.object(diagnose, 'whitelist', whitelist),
+                      mock.patch.object(diagnose, 'portal', portal),
+                      mock.patch.object(diagnose, 'names_answer', names_answer),
                       mock.patch.object(public_nodes, 'collect', collect),
                       mock.patch.object(service_proxies, 'search', search),
                       mock.patch.object(service_proxies.Found, 'rows', lambda found: (
