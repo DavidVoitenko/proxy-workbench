@@ -39,12 +39,12 @@ The other person cannot open the download page or a message with a key. Bring bo
 4. Type the password. Click **Check the file**, then **Add the keys and save the files**.
 5. Click **Connect**.
 
-The first connection still fetches about 20 MB from GitHub, so that computer needs an open network once.
+The first connection still fetches about 20 MB from GitHub or from a copy at SourceForge, so that computer needs an open network once.
 
 ## If it did not work
 
 - **You cannot find the saved file.** Its folder may be hidden. Click **Copy** next to the path. On a Mac, press Cmd+Shift+G in Finder and paste. On Windows, paste into the address bar of a folder, delete the name of the file at the end and press Enter.
-- **“The connection component did not download.”** GitHub is closed there. Connect that computer to another network once, for example at a friend's home.
+- **“The connection component did not download.”** GitHub and its copy are closed there. Connect that computer to another network once, for example at a friend's home.
 - **The password does not fit.** Compare it with the paper, group by group. It never has the letters I, L, O or U.
 - **Both devices are in one room.** **Share over Wi-Fi** does the same without a stick.
 - **The other person has a phone.** Copy the Android file to the phone by cable. It [works without a key](phone-android.md). A key for an iPhone fits into [a code on your screen](phone-iphone.md).

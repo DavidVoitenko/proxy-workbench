@@ -67,7 +67,8 @@ class IntegrityResults(unittest.TestCase):
         for state, job, label in [
                 ('unverified', missing, 'Reference check incomplete'), ('changed', changed, 'Content modified')]:
             page.locator('[data-filter=reference_' + state + ']').click()
-            expect(badges).to_have_count(0)
+            # The table shows the last check of an address, also a failed one. What an older job found is not in it.
+            expect(badges).to_have_text([label] if job == missing else [])
             page.locator('#result-filter-help [data-result-filter=reference-issues]').click()
             dialog.locator('select').first.select_option(job)
             expect(dialog.locator('[data-reason=reference_' + state + ']')).to_have_attribute('aria-pressed', 'true')
