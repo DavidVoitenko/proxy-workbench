@@ -367,18 +367,19 @@ def kind_of(row, timeout=5.0):
     Most HTTP proxies wait for the rest of a greeting they do not know, so asking in turn costs all of `timeout`.
     """
     connect = b'CONNECT www.gstatic.com:443 HTTP/1.1\r\nHost: www.gstatic.com:443\r\n\r\n'
-    end = time.monotonic() + timeout
     with selectors.DefaultSelector() as waiting, ExitStack() as opened:
         for kind, greeting, answer in (('socks5', b'\5\2\0\2', b'\5'), ('http', connect, b'HTTP/')):
             try:
                 sock = opened.enter_context(socket.create_connection((row.host, row.port), timeout))
-                sock.settimeout(timeout)
-                sock.sendall(greeting)
             except OSError:
                 if not waiting.get_map():
                     raise UnblockError('proxy_silent') from None    # Nobody is there.
                 continue                        # Only one connection at a time is allowed.
+            sock.settimeout(timeout)
+            with suppress(OSError):             # Hung up at once: reading tells it again below.
+                sock.sendall(greeting)
             waiting.register(sock, selectors.EVENT_READ, (kind, answer))
+        end = time.monotonic() + timeout
         while waiting.get_map() and (left := end - time.monotonic()) > 0:
             for key, _ in waiting.select(left):
                 kind, answer = key.data
