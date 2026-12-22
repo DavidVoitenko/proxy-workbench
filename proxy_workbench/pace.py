@@ -21,7 +21,6 @@ from collections import OrderedDict, deque
 from concurrent.futures import Future
 from contextlib import asynccontextmanager, contextmanager, suppress
 import hashlib
-import ipaddress
 import json
 import os
 from pathlib import Path
@@ -33,7 +32,7 @@ import threading
 import time
 from weakref import WeakKeyDictionary
 
-from .pace_line import LINGER, answer_time, knock, surroundings
+from .pace_line import LINGER, _numeric, answer_time, knock, outside, proxy_outside as proxy_outside, surroundings
 
 
 #: Seconds that a row stays: after an attempt without an answer or an ordinary end, and after a reset (Linux).
@@ -54,7 +53,10 @@ REPEATS, KEPT_S = 3, 7 * 86400
 #: Whoever answers does it within `SOON` seconds. So many of the last attempts are compared with the usual share.
 SOON, WINDOW, FEWER, REFUSED = .7, 40, .5, .45
 #: Ask so many witnesses, and believe them when this part is lost, or half of fewer. One alone has no say.
-ASKED, FEW, LOST = 8, 3, .3
+ASKED, LOST = 8, .3
+#: They answer everywhere and always, so they are asked first whether this line keeps up. A connection is opened and
+#: closed at once, and nothing is sent. Asked only when many connections are made, see `WATCHED`.
+CONTROL = tuple((host, port) for port in (443, 853) for host in ('1.1.1.1', '8.8.8.8', '1.0.0.1', '8.8.4.4'))
 #: A smaller loss shows only in several looks: more than LIGHT of the last SURE questions. The pace then goes back to
 #: what gets through and stays there for HOLD seconds. While it is fast there is a look every GLANCE seconds.
 LIGHT, SURE, HOLD, GLANCE = .1, 40, 300.0, 2.0
@@ -68,25 +70,6 @@ DOUBT, SETTLE = 30.0, 1.0
 WATCHED = 20
 _SLOTS, _ROW = 64, struct.Struct('<IdddddB')        # pid, time, rows, own rows, half-open, speed, flags
 _QUIET, _FULL = 1, 2
-
-
-def outside(host):
-    """Whether a connection to this address passes the home router."""
-    try:
-        return ipaddress.ip_address(host.strip('[]').partition('%')[0]).is_global
-    except ValueError:
-        return host.lower() != 'localhost'
-
-
-def proxy_outside(proxy):
-    host = proxy.partition('://')[2].rpartition('@')[2].rpartition(':')[0]
-    return bool(host) and outside(host)
-
-
-def _numeric(host, port):
-    with suppress(ValueError):
-        return str(ipaddress.ip_address(host.strip('[]'))), int(port)
-    return None
 
 
 class Pace:
@@ -112,6 +95,7 @@ class Pace:
         self._last, self._usual, self._starts = deque(maxlen=WINDOW), dict(all=0, refused=0, answered=0), OrderedDict()
         self._speeds, self._again, self._accepted, self._fell = deque(maxlen=900), 0.0, 0.0, None
         self._looks, self._fell_before = 0, None
+        self._control, self._sure = list(CONTROL), False
         self._few, self._held = deque(maxlen=SURE // ASKED), float('-inf')      # Those of the witnesses that were silent.
         self._guess = None                              # when `limit` was only concluded and not told by the router
         self._others = 0.0, 0, False                    # rows, half-open and "full" of the other processes
@@ -295,7 +279,7 @@ class Pace:
                 return .05
             if self._next > now:
                 return self._next - now
-            if self.rate >= DOUBT and self._asked < now - GLANCE and len(self._good) >= ASKED:
+            if self.rate >= DOUBT and self._asked < now - GLANCE and self._known and self._count >= WATCHED:
                 self._look()
             near = self.knee is not None and self.rate > KNEE * self.knee
             if now < self._held and near:
@@ -303,9 +287,9 @@ class Pace:
             if self._next > now - .5 and now - self._faster >= (LONG if near else STEP):
                 # The rate is what holds us. It rises when the witnesses have just answered, and not on hope.
                 if self._proof > now - 2 and not self.strange and not self._slow() and self.rate < RATE_MOST:
-                    if self.rate >= DOUBT and self._asked < self._faster + .5 and len(self._good) >= ASKED:
+                    if self.rate >= DOUBT and self._asked < self._faster + .5 and self._known:
                         self._look()
-                    if not self.full and (self.rate < DOUBT or self._asked > self._faster or len(self._good) < ASKED):
+                    if not self.full and (self.rate < DOUBT or self._asked > self._faster or not self._known):
                         self._faster, self.rate = now, min(RATE_MOST, self.rate * (SLOW if near else FAST))
                 if self.full:
                     return .05
@@ -462,7 +446,7 @@ class Pace:
             if self._asked >= began:
                 return False                    # The witnesses answered after it.
             if near:
-                if len(self._good) >= 2:
+                if len(self._good) >= 2 or self._sure:
                     return None
                 if len(self._near) >= 4 and self._near[-4] > max(self._proof, self._clock() - 1):
                     self._fall(1.0, True)       # Nobody has answered yet, so there is nobody to ask.
@@ -494,27 +478,53 @@ class Pace:
         work()
         return None
 
-    def _witnesses(self, timeout=1.5):
-        """(the part that is lost, whether the router itself refused), or None when nobody can tell."""
+    @property
+    def _known(self):
+        """Whether there is somebody to ask."""
+        return bool(self._controls()) or len(self._good) >= ASKED
+
+    def _controls(self):
+        many = self._count >= WATCHED and len(self._control) >= ASKED // 2
+        return list(self._control) if many else []
+
+    def _witnesses(self, timeout=1.2):
+        """(the part that is lost, whether the router itself refused), or None when nobody can tell.
+
+        Where `CONTROL` is blocked these are proxies that have answered twice. They come and go. So whoever is silent
+        is asked once more: one that has gone stays silent, and a busy line loses now these and now those. Of `heard`
+        that answered at once and `late` that answered the second time the line has lost late / heard.
+        """
         with self._lock:
-            twice = [name for name, count in self._good.items() if count > 1]
-            names = random.sample(twice, min(ASKED, len(twice)))
-            if len(names) < ASKED:              # The latest that have answered once. This is their second time.
-                names += [name for name, count in reversed(self._good.items()) if count == 1][:ASKED - len(names)]
-            near, tried = self.nearness, {name for name in names if self._good[name] > 1}
+            near, names = self.nearness, self._controls()
+            if not (control := bool(names)):
+                twice = [name for name, count in self._good.items() if count > 1]
+                names = random.sample(twice, min(ASKED, len(twice)))
+                if len(names) < ASKED:          # The latest that have answered once. This is their second time.
+                    names += [name for name, count in reversed(self._good.items()) if count == 1][:ASKED - len(names)]
+            self._next = max(self._next, self._clock()) + len(names) / self.rate        # They take part in the pace.
         if len(names) < 2:
             return None
         answers = knock(names, timeout)
-        if any(how == 'refused' and took <= near for how, took in answers.values()):
+        silent = [name for name in names if answers[name][0] != 'open']
+        again = knock(silent, timeout) if silent else {}
+        if any(how == 'refused' and took <= near for how, took in (*answers.values(), *again.values())):
             return 1.0, True
-        believed = tried if len(tried) >= FEW else set(names)
-        lost = sum(answers[name][0] != 'open' for name in believed) / len(believed)
-        fine = lost <= (LOST if len(believed) >= ASKED else .5)
+        late = [name for name in silent if again[name][0] == 'open']
+        heard = len(names) - len(silent)
+        if control and not self._sure:          # The first time: who is silent now is blocked in this network.
+            self._control = [name for name in names if name not in silent or name in late]
+            self._sure = len(self._control) >= ASKED // 2
+            if not self._sure or not heard:
+                self._control, self._sure = [], False
+                return self._witnesses(timeout)
+            names = self._control
+        lost = min(1.0, len(late) / heard) if heard > len(names) / 4 else 1 - heard / len(names)
+        fine = lost <= (LOST if len(names) >= ASKED // 2 else .5)
         with self._lock:
-            if len(believed) >= ASKED:
+            if len(names) >= ASKED // 2:
                 self._few.append(lost)
-            for name, (how, _) in answers.items():
-                if how == 'open':
+            for name in () if control else names:
+                if answers[name][0] == 'open' or name in late:
                     self._answered(name)
                 elif fine:
                     self._good.pop(name, None)  # It has gone by itself.
@@ -527,7 +537,7 @@ class Pace:
             self._again, self._looks = now + ROUND, self._looks + 1
             if answer is None or not answer[0]:
                 self._recover(now)
-            elif now - self._fell[0] > (PATIENCE if len(self._good) >= ASKED else 10):
+            elif now - self._fell[0] > (PATIENCE if self._known else 10):
                 self._good.clear()              # They may have gone for good. Go on slowly and find others.
                 self._recover(now)
             return
@@ -542,7 +552,7 @@ class Pace:
             self._asked = max(self._asked, began)
             return
         if answer[0]:
-            return self._fall(*answer)
+            return self._fall(*answer, began)
         if len(self._few) == self._few.maxlen and (light := sum(self._few) / len(self._few)) > LIGHT:
             # Nobody stops for that. What failed meanwhile is asked again.
             self.knee = max(RATE_LEAST, (1 - light) * self.speed)
@@ -555,12 +565,13 @@ class Pace:
             self._last.clear()
         self._asked = max(self._asked, began)
 
-    def _fall(self, lost, router):
+    def _fall(self, lost, router, asked=None):
         """Stop, and remember where it was. How it goes on is decided when the line is well again."""
         if self.full:
             return
         now, speed = self._clock(), self.speed
-        start = min(now, max(now - 2, self._proof if router else float('-inf')))
+        # It was lost before somebody asked, and the question itself takes a moment.
+        start = min(now, max(now - 2 if asked is None else asked - 1, self._proof if router else float('-inf')))
         # What was begun since then may have no row. The account still keeps it: too low would fill the router again.
         rows = self._rows(now) + self._others[0] - sum(at >= start for at in self._speeds)
         self.full, self.falls = True, self.falls + 1
