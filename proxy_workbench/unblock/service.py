@@ -764,8 +764,7 @@ class Service:
                             at=int(time.time()))
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
-                               **dict(_place(promised.get(public['id']), seen.get(public['id'])),
-                                      country=service_countries.of(self, entry.node)),
+                               **{**_place(promised.get(public['id']), seen.get(public['id'])), 'country': service_countries.of(self, entry.node)},
                                checks=self.sites.about(entry.node, place)))
         for tool in list(self.tools.values()):
             if tool.node is not None:

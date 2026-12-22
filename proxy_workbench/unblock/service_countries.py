@@ -1,8 +1,8 @@
 """A choice of a country instead of a server: where the known servers are, and how fast the best one there is.
 
-The place of a server is what a check has seen, else what its seller promises, else what the country database of the
-application says about its address, else a flag, a code or a name of a country in its title. A title is only a claim
-of its owner, so it counts last. Nothing is asked over the network for this.
+The place of a server is what a check has seen, else what the seller has named, else what the country database of the application
+says about its address, else a flag, a code or a name of a country in its title. A title is only a claim of its
+owner, so it counts last. Nothing is asked over the network for this.
 
 Points of contact with the other modules: `of` gives the country of a row in the list, `only` keeps the servers of
 the chosen country, and the saved option `country` ("" is the fastest one) belongs to `start` and `auto.start`.
@@ -68,12 +68,11 @@ def _database(service, load=False):
 
 def of(service, node):
     """The country of one server as two letters, or None."""
-    ident, written = node.key[:16], service.private.get('countries', {})
-    for places in (service.private.get('seen', {}), written, service.private.get('promised', {})):
-        if places.get(ident):
-            return places[ident]
-    if ident in written:
-        return None
+    ident = node.key[:16]
+    # Seen by a check of this proxy, noted by the search for proxies, named by the seller.
+    for name in ('seen', 'countries', 'promised'):
+        if found := service.private.get(name, {}).get(ident):
+            return found
     cache, database = _known.setdefault(service, {}), _database(service)
     key = node.key, node.name, database is not None
     if key not in cache:
