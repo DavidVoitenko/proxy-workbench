@@ -203,6 +203,7 @@ auto.api: "**[API](@api).** Запуск проверок и чтение рез
 auto.mcp: "**[MCP](@mcp).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее."
 auto.n8n: "**[n8n](@n8n).** Узлы сообщества `n8n-nodes-proxy-workbench`."
 auto.docker: "**[Docker](@docker).** Проверки, API и шлюз на сервере или NAS."
+auto.action: "**[GitHub Action](@action).** Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами."
 auto.more: "**[Расширение для браузера](@extension)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](@homeassistant), [Grafana](@grafana) и [Crawlee](@crawlee)."
 auto.cli: "**[Командная строка](@cli).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows."
 

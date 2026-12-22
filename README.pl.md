@@ -228,6 +228,7 @@ Nikt nie może obiecać, że uda się ominąć takie ograniczenia. To zależy od
 - **[MCP](docs/mcp-status.md).** Lokalny serwer dla agentów AI. Odczytuje dane, dopóki nie pozwolisz mu na więcej.
 - **[n8n](docs/n8n.md).** Społecznościowe węzły `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Testy, API i brama na serwerze lub NAS-ie.
+- **[GitHub Action](docs/github-action.md).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - **[Rozszerzenie do przeglądarki](docs/browser-extension.md)** do Chrome i Firefoksa. Są też gotowe pliki dla [Home Assistant](docs/home-assistant.md), [Grafany](docs/group-metrics.md) i [Crawlee](docs/crawlee.md).
 - **[Wiersz poleceń](docs/guide.md).** Prawie wszystko działa też w terminalu: `proxy-workbench --help` w pakiecie Pythona, `proxy-workbench-cli --help` w instalatorze Windows.
 

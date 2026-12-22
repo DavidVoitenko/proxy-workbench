@@ -6,10 +6,20 @@ Thanks for helping. Bug reports, new public proxy sources, translations, documen
 
 ## Quick ways to help
 
-- **Report a bug:** open an [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) with your OS, the app version and what you expected to happen. The diagnostics in **How it works** help a lot.
-- **Suggest a source:** add it to [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) with the URL and the format it serves.
+**In five minutes, without code.** What you post on GitHub is public and shows your GitHub name. If that can harm you, do not post.
+
+- **[Tell whether it works in your network](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml).** Four choices. The answers become the table [Where it works](README.md#where-it-works).
+- **[Vote for an idea](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop)** with the arrow beside it, or add your own.
+- **[Send a list](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml)** of free proxies or servers that keeps itself up to date.
+- **[Name a phrase that sounds wrong](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml)** in your language.
+
+**With more time**
+
+- **Report a bug:** use the [form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=bug_report.yml) and name your system, the version and what you expected to happen. The diagnostics in **How it works** help a lot.
 - **Improve a translation.** Follow the [one-page translation guide](docs/translating.md). Run `python packaging/locale_coverage.py --summary` to see which of the 12 UI dictionaries need help.
-- **Pick up a task:** look for issues labelled [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
+- **Take a task** with the label [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
+
+Everybody whose change is merged is named in the text of the next version and shown on the front page. If you do not want that, say so in the pull request. Please read [how we treat each other](CODE_OF_CONDUCT.md).
 
 ## Your first pull request
 
@@ -31,6 +41,13 @@ normal user profile does not establish that donations are available. Follow
 If you maintain a fork, review the recipient before enabling sponsorships.
 Workbench does not process payments, display affiliate offers or change
 the checks available to contributors.
+
+## For maintainers: the page on GitHub
+
+The files are in `packaging/community`. `python packaging/community/setup_github.py` compares the labels, the opening posts
+of the Discussions and the first tasks with the page and changes nothing. Name one part and add `--apply` to write it.
+Every Monday the workflow **Where it works** counts the network reports and refreshes the table and the pictures in the
+README. A report with the label `invalid` is left out. The text of a release names the people behind its commits by itself.
 
 ## Keep the guide current
 

@@ -228,6 +228,7 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 - **[MCP](docs/mcp-status.md).** Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.
 - **[n8n](docs/n8n.md).** Community-Nodes `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Prüfungen, API und Gateway auf einem Server oder NAS.
+- **[GitHub Action](docs/github-action.md).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - **[Browser-Erweiterung](docs/browser-extension.md)** für Chrome und Firefox. Fertige Dateien gibt es auch für [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) und [Crawlee](docs/crawlee.md).
 - **[Kommandozeile](docs/guide.md).** Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.
 

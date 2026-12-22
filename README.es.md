@@ -228,6 +228,7 @@ Nadie puede garantizar una forma de salir de una red así. Depende del operador 
 - **[MCP](docs/mcp-status.md).** Un servidor local para agentes de IA. Solo lee datos hasta que le dé permiso para hacer más.
 - **[n8n](docs/n8n.md).** Nodos comunitarios `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Comprobaciones, API y puerta de enlace en un servidor o NAS.
+- **[GitHub Action](docs/github-action.md).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - **[Extensión para el navegador](docs/browser-extension.md)** para Chrome y Firefox. También hay archivos listos para [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) y [Crawlee](docs/crawlee.md).
 - **[Línea de comandos](docs/guide.md).** Casi todo funciona también en una terminal: `proxy-workbench --help` con el paquete de Python, `proxy-workbench-cli --help` con el instalador de Windows.
 

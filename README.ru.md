@@ -228,6 +228,7 @@ Linux · `sha256sum 'FILE'`
 - **[MCP](docs/mcp-status.md).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
 - **[n8n](docs/n8n.md).** Узлы сообщества `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Проверки, API и шлюз на сервере или NAS.
+- **[GitHub Action](docs/github-action.ru.md).** Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.
 - **[Расширение для браузера](docs/browser-extension.md)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](docs/home-assistant.ru.md), [Grafana](docs/group-metrics.md) и [Crawlee](docs/crawlee.md).
 - **[Командная строка](docs/guide.ru.md).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.
 

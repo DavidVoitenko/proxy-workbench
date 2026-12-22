@@ -1,10 +1,11 @@
 {
-  "description": "Free VPN and free proxies in one app. Press one button and blocked sites open, without an account. Or find proxies that really work, check them on your sites and use them through one local address. Free servers or your own. Windows, macOS, Linux, Android, iPhone through apps from the store. API, MCP, n8n, Docker. Open source.",
+  "description": "Free VPN and free proxies in one app. Press one button and blocked sites open, without an account. Or find proxies that really work, check them on your sites and use them through one local address. VLESS, Shadowsocks, WireGuard, Hysteria 2. Windows, macOS, Linux, Android. API, MCP, n8n, Docker and a GitHub Action. Open source.",
   "homepage_from_pages": true,
   "has_discussions": true,
   "has_issues": true,
   "has_wiki": false,
   "has_projects": false,
-  "topics": ["vpn", "free-vpn", "vpn-client", "free-proxy", "proxy", "proxy-list", "proxy-checker", "rotating-proxy", "socks5", "anti-censorship", "censorship-circumvention", "vless", "hysteria2", "telegram-proxy", "mcp-server", "n8n", "android", "windows", "macos", "linux"],
+  "private_vulnerability_reporting": true,
+  "topics": ["vpn", "free-vpn", "vpn-client", "v2ray", "vless", "wireguard", "shadowsocks", "hysteria2", "anti-censorship", "censorship-circumvention", "dpi-bypass", "free-proxy", "proxy", "proxy-list", "proxy-checker", "rotating-proxy", "socks5", "telegram-proxy", "android", "mcp-server"],
   "pages": {"branch": "main", "path": "/docs"}
 }

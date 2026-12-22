@@ -206,6 +206,7 @@ auto.api: "**[API](@api).** Start checks and read results over local HTTP."
 auto.mcp: "**[MCP](@mcp).** A local server for AI agents. It only reads until you allow more."
 auto.n8n: "**[n8n](@n8n).** Community nodes `n8n-nodes-proxy-workbench`."
 auto.docker: "**[Docker](@docker).** Checks, API and gateway on a server or NAS."
+auto.action: "**[GitHub Action](@action).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers."
 auto.more: "**[Browser extension](@extension)** for Chrome and Firefox. There are ready files for [Home Assistant](@homeassistant), [Grafana](@grafana) and [Crawlee](@crawlee) too."
 auto.cli: "**[Command line](@cli).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer."
 

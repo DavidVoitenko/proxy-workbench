@@ -6,11 +6,21 @@
 
 ## Быстрые способы помочь
 
-- **Сообщить об ошибке.** Откройте [issue](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) и укажите систему, версию приложения и что вы ожидали увидеть.
-- **Предложить источник.** Добавьте его в [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) с адресом и форматом списка.
+**За пять минут и без кода.** Всё, что вы пишете на GitHub, видно всем вместе с вашим именем там. Если это может вам навредить, не пишите.
+
+- **[Рассказать, работает ли в вашей сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml).** Четыре ответа на выбор. Из них складывается таблица [«Где работает»](README.ru.md#where-it-works).
+- **[Проголосовать за идею](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop)** стрелкой рядом с ней или предложить свою.
+- **[Прислать список](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml)** бесплатных прокси или серверов, который обновляется сам.
+- **[Назвать фразу, которая звучит неправильно](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml)** на вашем языке.
+
+**Если времени больше**
+
+- **Сообщить об ошибке.** Заполните [форму](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=bug_report.yml): система, версия программы и что вы ожидали увидеть.
 - **Улучшить перевод.** Следуйте [инструкции по переводу](docs/translating.md).
-- **Задать вопрос или предложить идею.** Пишите в [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions).
-- **Взять задачу.** Ищите issue с метками [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) и [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted).
+- **Задать вопрос.** Пишите в [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+- **Взять задачу** с меткой [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) или [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted).
+
+Каждый, чьё изменение принято, назван в тексте следующей версии и показан на главной странице. Не хотите — напишите об этом в pull request. Прочитайте, пожалуйста, [как мы общаемся](CODE_OF_CONDUCT.md).
 
 ## Первый pull request
 

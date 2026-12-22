@@ -1,32 +1,34 @@
-# Text for the GitHub page of the repository. Nothing here is applied automatically.
+# Text for the GitHub page of the repository. Nothing here is applied automatically. The workflow "Repository settings"
+# writes the copy in .github/repo-settings.json to GitHub when its owner starts it.
 # GitHub: About → gear for the description, website and topics, Settings → Social preview for the picture.
 
 # GitHub allows 350 characters.
-description: "Free VPN and free proxies in one app. Press one button and blocked sites open, without an account. Or find proxies that really work, check them on your sites and use them through one local address. Free servers or your own. Windows, macOS, Linux, Android, iPhone through apps from the store. API, MCP, n8n, Docker. Open source."
+description: "Free VPN and free proxies in one app. Press one button and blocked sites open, without an account. Or find proxies that really work, check them on your sites and use them through one local address. VLESS, Shadowsocks, WireGuard, Hysteria 2. Windows, macOS, Linux, Android. API, MCP, n8n, Docker and a GitHub Action. Open source."
 homepage: "https://davidvoitenko.github.io/proxy-workbench/"
 
-# GitHub allows 20 topics: lowercase letters, digits and hyphens.
+# GitHub allows 20 topics: lowercase letters, digits and hyphens. Chosen by what people look for: a page of the topic
+# windows or linux holds more than 100 000 projects, one such as vless or dpi-bypass between 500 and 5000 (23.12.2026).
 topics:
   - vpn
   - free-vpn
   - vpn-client
+  - v2ray
+  - vless
+  - wireguard
+  - shadowsocks
+  - hysteria2
+  - anti-censorship
+  - censorship-circumvention
+  - dpi-bypass
   - free-proxy
   - proxy
   - proxy-list
   - proxy-checker
   - rotating-proxy
   - socks5
-  - anti-censorship
-  - censorship-circumvention
-  - vless
-  - hysteria2
   - telegram-proxy
-  - mcp-server
-  - n8n
   - android
-  - windows
-  - macos
-  - linux
+  - mcp-server
 
 # The picture is docs/assets/social-preview.png, 1280×640. It is shown small in chats, so keep these three lines only.
 social_preview:

@@ -228,6 +228,7 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **[MCP](docs/mcp-status.md).** Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.
 - **[n8n](docs/n8n.md).** Topluluk düğümleri: `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Sunucu veya NAS üzerinde kontroller, API ve gateway.
+- **[GitHub Action](docs/github-action.md).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - Chrome ve Firefox için **[tarayıcı eklentisi](docs/browser-extension.md)**. [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) ve [Crawlee](docs/crawlee.md) için de hazır dosyalar var.
 - **[Komut satırı](docs/guide.md).** Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.
 

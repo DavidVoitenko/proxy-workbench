@@ -228,6 +228,7 @@ GitHub не відкривається? [Передайте застосунок
 - **[MCP](docs/mcp-status.md).** Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.
 - **[n8n](docs/n8n.md).** Вузли спільноти `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Перевірки, API і шлюз на сервері або NAS.
+- **[GitHub Action](docs/github-action.md).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - **[Розширення для браузера](docs/browser-extension.md)** для Chrome і Firefox. Також є готові файли для [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) та [Crawlee](docs/crawlee.md).
 - **[Командний рядок](docs/guide.md).** Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.
 

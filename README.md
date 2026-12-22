@@ -228,6 +228,7 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 - **[MCP](docs/mcp-status.md).** A local server for AI agents. It only reads until you allow more.
 - **[n8n](docs/n8n.md).** Community nodes `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Checks, API and gateway on a server or NAS.
+- **[GitHub Action](docs/github-action.md).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - **[Browser extension](docs/browser-extension.md)** for Chrome and Firefox. There are ready files for [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) and [Crawlee](docs/crawlee.md) too.
 - **[Command line](docs/guide.md).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer.
 

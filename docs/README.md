@@ -34,7 +34,7 @@ Native clients, optional dependencies and system services have separate installa
 | VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |
 | Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
 | Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Антидетект-браузеры](antidetect.ru.md) · [Antidetect browsers](antidetect.md) · [Templates](export-templates.md) |
-| Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |
+| Автоматизация · Automation | [API](api.md) · [GitHub Action](github-action.md) · [GitHub Action, по-русски](github-action.ru.md) · [Docker](docker.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |
 | Восстановление · Recovery | [База данных](storage.md) · [Backups](workspace-transfer.md) |
 
 <details markdown="1">

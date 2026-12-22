@@ -228,6 +228,7 @@ Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真�
 - **[MCP](docs/mcp-status.md)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
 - **[n8n](docs/n8n.md)。** 社区节点 `n8n-nodes-proxy-workbench`。
 - **[Docker](docs/docker.md)。** 在服务器或 NAS 上运行检查、API 和网关。
+- **[GitHub Action](docs/github-action.md).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - 适用于 Chrome 和 Firefox 的**[浏览器扩展](docs/browser-extension.md)**。也提供 [Home Assistant](docs/home-assistant.md)、[Grafana](docs/group-metrics.md) 和 [Crawlee](docs/crawlee.md) 的现成文件。
 - **[命令行](docs/guide.md)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。
 

@@ -189,6 +189,8 @@ links:
     default: docs/n8n.md
   docker:
     default: docs/docker.md
+  action:
+    default: docs/github-action.md
   cli:
     default: docs/guide.md
   extension:

@@ -228,6 +228,7 @@ Android アプリは Android 10 と 14 のエミュレーターでテストし�
 - **[MCP](docs/mcp-status.md)。** AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。
 - **[n8n](docs/n8n.md)。** コミュニティノード `n8n-nodes-proxy-workbench` を使えます。
 - **[Docker](docs/docker.md)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。
+- **[GitHub Action](docs/github-action.md).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - Chrome と Firefox 用の**[ブラウザー拡張機能](docs/browser-extension.md)**もあります。[Home Assistant](docs/home-assistant.md)、[Grafana](docs/group-metrics.md)、[Crawlee](docs/crawlee.md)用のファイルも用意しています。
 - **[コマンドライン](docs/guide.md)。** ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。
 

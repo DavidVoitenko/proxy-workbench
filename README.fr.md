@@ -228,6 +228,7 @@ Personne ne peut garantir une solution sur ce type de réseau. Cela dépend de l
 - **[MCP](docs/mcp-status.md).** Un serveur local pour les agents IA. Il ne fait que lire tant que vous n’autorisez pas davantage.
 - **[n8n](docs/n8n.md).** Nœuds communautaires `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Vérifications, API et passerelle sur un serveur ou un NAS.
+- **[GitHub Action](docs/github-action.md).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - **[Extension de navigateur](docs/browser-extension.md)** pour Chrome et Firefox. Des fichiers prêts à l’emploi existent aussi pour [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) et [Crawlee](docs/crawlee.md).
 - **[Ligne de commande](docs/guide.md).** Presque tout fonctionne aussi dans un terminal : `proxy-workbench --help` avec le paquet Python, `proxy-workbench-cli --help` avec le programme d’installation Windows.
 
