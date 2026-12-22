@@ -67,8 +67,9 @@ def _open(service, minutes, accept_public):
     if proxy is not None and proxy.open and proxy.host == place['host'] and not minutes:
         return proxy
     saved = proxy.memory() if proxy is not None else service.private.get('home', {})
-    if saved.get('network') != place['network']:
-        saved = dict(port=saved.get('port'))        # Addresses of another network belong to other devices here.
+    if (saved.get('host'), saved.get('network')) != (place['host'], place['network']):
+        # Another network, even one with the same numbers: its addresses belong to other devices. Everybody asks again.
+        saved = dict(port=saved.get('port'))
     proxy = _make(service, saved, minutes or None, place, accept_public)
     service.loop.run(_keep(service, proxy), 20)
     return proxy

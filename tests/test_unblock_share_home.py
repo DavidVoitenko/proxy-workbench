@@ -585,6 +585,12 @@ class ServiceTests(base.Case):
         self.ok('share.allow', address='127.0.0.1')
         saved = self.service.private.get('home', {})
         self.assertEqual((['127.0.0.1'], True, home['port']), (saved['devices'], saved['on'], saved['port']))
+        # The same numbers in another network are other devices: there everybody asks again.
+        elsewhere = [dict(host='127.0.0.2', name='', network='127.0.0.0/24')]
+        with mock.patch.object(share_page, 'addresses', return_value=elsewhere), \
+                mock.patch.object(service_devices, '_keep', mock.AsyncMock()) as keep:
+            self.assertEqual('127.0.0.2', self.ok('share.home')['host'])
+            self.assertEqual({}, keep.await_args.args[1].devices)
         # After a restart it is back by itself, and after the person has turned it off it is not.
         self.service.loop.run(self.service.drop('wifi'))
         self.service.loop.run(service_devices.come_back(self.service))

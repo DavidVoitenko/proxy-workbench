@@ -24,7 +24,7 @@ Open **Internet → Other devices** on the computer and choose what you want to 
 
 Nobody gets in without this press. The page lists every allowed device, and **Remove** takes the access away at once. **Turn off for all** closes the port and forgets the devices.
 
-It stays on until you turn it off. After a restart of the computer it comes back with the same address and port as soon as the app is connected. If your router gives the computer another address, the page shows the new one: enter it on the console again.
+It stays on until you turn it off. After a restart of the computer it comes back with the same address and port as soon as the app is connected. If your router gives the computer another address, the page shows the new one: enter it on the console and let it in once more.
 
 What to know:
 
