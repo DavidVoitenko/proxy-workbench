@@ -18,12 +18,14 @@ import (
 	"net/netip"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/metacubex/mihomo/component/ca"
 	"github.com/metacubex/mihomo/transport/socks5"
 )
 
@@ -94,6 +96,7 @@ type crowd struct {
 	visits         map[string]int
 	ways           map[string]string // the connection that the site sees: which proxy it comes from
 	delay          time.Duration
+	certificate    *x509.Certificate // of the site
 }
 
 const (
@@ -199,6 +202,7 @@ func world(t *testing.T, lists ...string) (*crowd, *proxyTask) {
 	t.Cleanup(func() { server.CloseClientConnections(); server.Close() })
 	roots := x509.NewCertPool()
 	roots.AddCert(server.Certificate())
+	c.certificate = server.Certificate()
 	swap(t, &testRoots, roots)
 	swap(t, &testURL, "https://example.com/generate_204")
 	swap(t, &traceURL, "https://example.com/trace")
@@ -367,6 +371,69 @@ func TestSearchWithoutLists(t *testing.T) {
 		if bad.valid() {
 			t.Fatal(bad)
 		}
+	}
+}
+
+// "Always hide my address": the server of the person brings the lists and stands before every proxy. These addresses lead
+// nowhere on the network of the phone, so whatever is found has come through it.
+func TestSearchBehindTheOwnServer(t *testing.T) {
+	c, task := world(t, "203.0.113.1:101\n203.0.113.6:201\n203.0.113.9:80\n")
+	task.Lists[0].Addresses, task.Only = []string{"https://example.com/list/1"}, true
+	if err := ca.AddCertificate(string(c.certificate.Raw)); err != nil { // the core looks for a live server with its own list
+		t.Fatal(err)
+	}
+	defer ca.ResetCertificate()
+	server, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	var mu sync.Mutex
+	asked := map[string]int{}
+	carry := func(conn net.Conn) {
+		defer conn.Close()
+		head, one := "", make([]byte, 1)
+		for !strings.HasSuffix(head, "\r\n\r\n") {
+			if !read(conn, one) {
+				return
+			}
+			head += string(one)
+		}
+		host, port, _ := net.SplitHostPort(strings.Fields(head)[1])
+		mu.Lock()
+		asked[host]++
+		mu.Unlock()
+		number, _ := strconv.Atoi(port)
+		if host != "example.com" && number == nobody {
+			return
+		}
+		io.WriteString(conn, "HTTP/1.1 200 OK\r\n\r\n")
+		if host != "example.com" {
+			c.serve(conn, host, number)
+			return
+		}
+		if site, err := net.Dial("tcp", c.site); err == nil {
+			go func() { io.Copy(site, conn); site.Close() }()
+			io.Copy(conn, site)
+		}
+	}
+	go func() {
+		for {
+			conn, err := server.Accept()
+			if err != nil {
+				return
+			}
+			go carry(conn)
+		}
+	}()
+	sent := &bytes.Buffer{}
+	own := openRequest{Pick: -1, Nodes: []map[string]any{{"name": "own", "type": "http", "server": "127.0.0.1", "port": float64(server.Addr().(*net.TCPAddr).Port)}}}
+	end := task.run(context.Background(), own, sent)
+	found, _, _ := told(t, sent)
+	mu.Lock()
+	defer mu.Unlock()
+	if end != (proxyEnd{1, 2, "all"}) || len(found) != 2 || asked["203.0.113.1"] == 0 || asked["203.0.113.6"] == 0 || asked["203.0.113.9"] == 0 {
+		t.Fatal(end, found, asked)
 	}
 }
 

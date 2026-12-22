@@ -172,7 +172,8 @@ final class ReviewScreen extends Screen {
         // Whoever adds a server wants to use it, also after trying to go without one and after a search that has pinned another.
         if (next.mode == OpenNodes.Mode.PICKED && next.strangers.contains(next.picked) && !AutoRun.strangers(app)) next = next.remove(next.picked);
         if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next)) next = next.choose(OpenNodes.Mode.AUTO, null);
-        boolean only = alone && next.nodes.size() - next.strangers.size() > 1;
+        // Neither the person's other servers nor a country chosen for the search take the place of a proxy that was just tapped.
+        boolean only = alone && (next.nodes.size() - next.strangers.size() > 1 || AutoRun.country(app) != null);
         if (only) next = next.choose(OpenNodes.Mode.PICKED, this.list.nodes.get(0).key);
         if (!app.save(next)) return;
         int count = list.nodes.size(), picked = app.state().index();
