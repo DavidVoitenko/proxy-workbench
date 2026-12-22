@@ -28,10 +28,12 @@ def dataclass_as_dict(value):
 
 
 def read_json(path, fallback):
+    """The document, or `fallback` when the file is missing, damaged or holds another kind of value."""
     try:
-        return json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, ValueError):
+        found = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError, RecursionError):
         return fallback
+    return found if type(found) is type(fallback) else fallback
 
 
 class Sidecar:

@@ -759,7 +759,8 @@ class Auto:
         rows = {**self._service.private.get('auto_ways', {}),
                 self._hash(): dict(way=way, at=int(time.time()), node=current and current['id'])}
         keep = sorted(rows, key=lambda name: rows[name]['at'])[-_NETWORKS:]
-        self._service.private.set(auto_ways={name: rows[name] for name in keep})
+        with suppress(UnblockError):            # A full disk must not end a connection that works.
+            self._service.private.set(auto_ways={name: rows[name] for name in keep})
 
     # The watch
 
