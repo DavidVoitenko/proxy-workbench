@@ -206,9 +206,9 @@ class Steps:
             return await self._test('public', BUDGET['public'], allow_public=True)
         except UnblockError as exc:
             # Fresh is not alive: a network can close whole lists by address. Under limits the reserve had them already.
-            if exc.code != 'sites_not_open' or self._limits or not await self._packed(fresh=True):
+            if exc.code != 'sites_not_open' or self._limits or not (fresh := await self._packed(fresh=True)):
                 raise
-        return await self._test('public', BUDGET['public'], allow_public=True)
+        return await self._test('public', BUDGET['public'] / 2, allow_public=True, among=fresh)
 
     async def _first(self, lists):
         """Whether the servers of some lists have come. Waits a moment for them."""
@@ -220,17 +220,18 @@ class Steps:
         return self._early.is_set() or lists.done() and not lists.cancelled() and not lists.exception()
 
     async def _packed(self, fresh=False):
-        """Save the public servers of the package. The first complete download takes their place.
+        """Save the public servers of the package and return their keys. The first complete download takes their place.
 
-        With `fresh` only when some of them are not on the list yet.
+        With `fresh` only those that are not on the list yet.
         """
         from . import seed
         nodes = await blocking(seed.nodes)
-        if fresh and {node.key for node in nodes} <= {entry.node.key for entry, _ in self._service.entries()}:
-            return False
+        if fresh:
+            known = {entry.node.key for entry, _ in self._service.entries()}
+            nodes = [node for node in nodes if node.key not in known]
         if nodes:
             await blocking(self._service.store.save_public, nodes, replace=False)
-        return bool(nodes)
+        return frozenset(node.key for node in nodes)
 
     async def _collect(self):
         from . import public_nodes

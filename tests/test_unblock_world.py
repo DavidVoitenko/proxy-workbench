@@ -302,6 +302,8 @@ class FirstPress(Case):
         self.opens.add('Packed')
         self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
         self.assertEqual(self.view()['current']['name'], 'Packed')
+        looks = [item for item in self.asked if type(item) is list and set(item) & {'Packed', 'Public'}]
+        self.assertEqual(looks, [['Public'], ['Packed']], 'the dead ones are not asked a second time')
 
     def test_they_bridge_a_slow_line_and_a_complete_list_takes_their_place(self):
         self.packed, self.slow = [stranger('Packed', 1)], .4

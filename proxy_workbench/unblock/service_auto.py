@@ -569,20 +569,23 @@ class Auto(Steps):
         self._cause = 'sign_in_first' if portal else 'names_only' if names else None
         return 'offline'
 
-    async def _test(self, only, budget, *, allow_public=False):
-        """The nodes of one group that open every site. Those that worked here before come first."""
+    async def _test(self, only, budget, *, allow_public=False, among=None):
+        """The nodes of one group that open every site. Those that worked here before come first.
+
+        `among` leaves only these keys: the others of the group have just been tested in vain.
+        """
         service, generation = self._service, self._generation
         settings = {**self._settings, 'only': only, 'allow_public': allow_public}
         nodes = self._usable(allow_public, ordered=False, only=only)
         if nodes and self._installing is not None:
             await self._component()
             nodes = self._usable(allow_public, ordered=False, only=only)      # A minute can have passed.
+        nodes = [node for node in nodes if among is None or node.key in among]
         if not nodes:
             raise UnblockError('no_nodes')
         last = self._memory().get('node')
         checks = {entry.node.key: entry.check for entry, _ in service.entries()}
-        # Those that were silent a moment ago come last: they take the most time.
-        nodes.sort(key=lambda node: (node.key[:16] != last, (checks.get(node.key) or {}).get('ok') is False))
+        nodes.sort(key=lambda node: node.key[:16] != last)
         head = [node for node in nodes if node.key[:16] == last or (checks.get(node.key) or {}).get('ok')][:12]
         options, end = service.connection.options(settings), time.monotonic() + budget
         first = service.connection.session is None
