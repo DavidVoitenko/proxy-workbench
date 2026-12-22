@@ -12,6 +12,7 @@ from unittest.mock import patch
 import httpx
 
 from proxy_workbench import __main__, gui, proxytool as core, source_catalog, version_notice
+from proxy_workbench.gui_panels import OwnerPanelsMixin
 from tests.offline_guard import offline_network
 from tests.web_support import ServerFixture
 
@@ -86,6 +87,8 @@ class QuickStartFixture(unittest.TestCase):
         self.addCleanup(self.assertEqual, guard, [])
         self.addCleanup(guard.collect_children)
         self.enterContext(patch.object(version_notice.VersionNotice, 'start'))
+        # As in the desktop application: without its host there is no first choice to make.
+        self.enterContext(patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True))
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.server = self.enterContext(closing(ServerFixture(self.home)))
         self.app = self.server.app

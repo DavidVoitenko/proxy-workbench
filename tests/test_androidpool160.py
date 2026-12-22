@@ -122,7 +122,7 @@ class ProtectedPool(unittest.TestCase):
         invalid.write_bytes(android_pool.encrypt(duplicate, self.password).to_bytes())
         src = Path(__file__).resolve().parents[1] / 'native' / 'android-vpn'
         bin_dir = Path(os.environ['JAVA_HOME']) / 'bin'
-        subprocess.run([bin_dir / 'javac', '-encoding', 'UTF-8', '-d', self.home, src / 'src/Pool.java',
+        subprocess.run([bin_dir / 'javac', '-encoding', 'UTF-8', '-d', self.home, src / 'src/Lang.java', src / 'src/Pool.java',
                         src / 'src/PoolFile.java', src / 'tests/PoolFileTest.java'], check=True, timeout=60)
         subprocess.run([bin_dir / 'java', '-cp', self.home, 'org.proxyworkbench.vpn.PoolFileTest',
                         self.out / 'pool.pwb', invalid], input=self.password.encode() + b'\n' + pool.EXPORT,
