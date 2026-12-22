@@ -64,6 +64,7 @@
             </div>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
             <div class="ob-helps" id="ob-helps" hidden>
+              <button type="button" class="ob-glass ob-place" id="ob-help-fastest"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.fastest">Take the fastest country</b></span></button>
               <button type="button" class="ob-glass ob-place" id="ob-help-network" aria-expanded="false"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0m-8.6 3.4a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.6" r=".7"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.network">Switch to another network</b><small data-i18n="workspace.unblock.help.networkHow">Turn on the hotspot of your phone, choose it in the Wi‑Fi list of this computer and try again.</small></span></button>
               <button type="button" class="ob-glass ob-place" id="ob-help-friend" data-ob-open="invite"><span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20v-.6a6.4 5.6 0 0 1 12.8 0v.6M16 4.7a3.6 3.6 0 0 1 0 6.7m2.2 2.9q3.2 1 3.2 5"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.friend">Ask somebody close to share</b></span></button>
               <button type="button" class="ob-glass ob-place" id="ob-help-list" data-ob-open="entry"><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><path d="m16 17.4 1.8 1.8 3.4-3.6"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.list">Only a few sites open here</b></span></button>
@@ -115,7 +116,21 @@
         </details>
         <details id="ob-more-keys" hidden>
           <summary id="ob-more-keys-summary" data-i18n="workspace.unblock.addMore">Add another key</summary>
-          <div id="ob-later"></div>
+          <div id="ob-own-start">
+            <img class="ob-art" id="ob-own-art" alt="">
+            <p class="ob-lead" data-i18n="workspace.unblock.own.optional">This is optional. The app finds servers by itself.</p>
+            <div class="ob-lines">
+              <button type="button" class="ob-line" id="ob-own-bought"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="m3.6 7 8.4 6 8.4-6"/></svg></span><span class="ob-line-text"><b data-i18n="workspace.unblock.own.bought">Bought a VPN?</b><small data-i18n="workspace.unblock.own.boughtHint">Paste the link from the letter</small></span></button>
+              <button type="button" class="ob-line" id="ob-own-friend"><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.4"/><rect x="14" y="4" width="6" height="6" rx="1.4"/><rect x="4" y="14" width="6" height="6" rx="1.4"/><path d="M14 14h2.4v2.4M20 14v6h-6v-2.4"/></svg></span><span class="ob-line-text"><b data-i18n="workspace.unblock.own.friend">Got it from a friend?</b><small data-i18n="workspace.unblock.own.friendHint">A code or a file</small></span></button>
+              <button type="button" class="ob-line" id="ob-own-seller"><span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.2-3.2a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg></span><span class="ob-line-text"><b data-i18n="workspace.unblock.own.seller">Have a proxy?</b><small data-i18n="workspace.unblock.own.sellerHint">Paste the line from the seller</small></span></button>
+            </div>
+            <button type="button" class="ob-link" id="ob-own-list" data-ob-open="keys" hidden></button>
+          </div>
+          <div id="ob-own-form" hidden>
+            <button type="button" class="ob-link ob-return" id="ob-own-return" data-i18n="workspace.unblock.home.back">Back</button>
+            <button type="button" class="ob-line" id="ob-own-open" hidden><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4.5 4.5V21H6z"/><path d="M14 3v5h4.5"/></svg></span><span class="ob-line-text"><b data-i18n="workspace.unblock.own.openFile">Open the file</b></span></button>
+            <div id="ob-later"></div>
+          </div>
         </details>
       </section>
 
@@ -179,6 +194,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20M4 6.5h16M4 17.5h16"/></svg>
               <span data-i18n="workspace.unblock.ways.w.free">Connect without my own key</span>
             </button>
+            <button type="button" data-ob-open="ai">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>
+              <span data-i18n="workspace.unblock.ai.tile">For AI services: ChatGPT, Claude, Gemini</span>
+            </button>
             <button type="button" data-ob-open="ip">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8m0-5v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16m0 5v-5h5"/></svg>
               <span data-i18n="workspace.unblock.ways.w.ip">Get another IP address</span>
@@ -232,6 +251,28 @@
         <button type="button" class="ob-go" id="ob-find-agree" aria-describedby="ob-find-risk"><span data-i18n="workspace.unblock.free.yes">Fine, connect</span><small id="ob-find-size"></small></button>
         <button type="button" class="ob-quiet" id="ob-find-private" data-i18n="workspace.unblock.free.no">Only without other people’s servers</button>
       </dialog>
+
+      <details class="card ob-group" id="ob-countries">
+        <summary><span><b data-i18n="workspace.unblock.countries.title">Countries</b></span></summary>
+        <label class="ob-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.8 15.8 5 5"/></svg><span class="ob-sr" data-i18n="workspace.unblock.countries.find">Find a country</span><input id="ob-country-find" type="search" maxlength="60" spellcheck="false" autocomplete="off" data-i18n-placeholder="workspace.unblock.countries.find" placeholder="Find a country"></label>
+        <button type="button" class="ob-fastest" id="ob-country-fastest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg><b data-i18n="workspace.unblock.home.fastest">The fastest one</b><i aria-hidden="true"></i></button>
+        <div class="ob-job" data-ob-job="countries" hidden></div>
+        <div id="ob-countries-message" role="status"></div>
+        <div id="ob-country-lists"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-ai">
+        <summary><span><b data-i18n="workspace.unblock.ai.title">For AI services</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.ai.which">Which services do you need?</p>
+        <div id="ob-ai-list" class="ob-picks" role="group"></div>
+        <p class="hint" data-i18n="workspace.unblock.ai.few">Choose only what you need: the more there are, the harder it is to find one server for all.</p>
+        <button type="button" class="ob-go" id="ob-ai-run"><span data-i18n="workspace.unblock.auto.run">Find a way and connect</span><small id="ob-ai-size"></small></button>
+        <button type="button" class="ob-quiet" id="ob-ai-check"></button>
+        <div class="ob-job" data-ob-job="sites.check" hidden></div>
+        <div id="ob-ai-message" role="status"></div>
+        <ul id="ob-ai-result" class="ob-tried" role="status"></ul>
+        <div id="ob-ai-notes"></div>
+      </details>
 
       <details class="card ob-group" id="ob-why">
         <summary><span><b data-i18n="workspace.unblock.why.title">Why does this site not open?</b><small data-i18n="workspace.unblock.group.why">Find the reason and one way around it</small></span></summary>

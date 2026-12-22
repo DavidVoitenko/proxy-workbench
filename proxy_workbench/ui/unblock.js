@@ -3252,7 +3252,7 @@
         if (id === 'routes') link.append(el('routes-now'));
         section.before(link);
       }
-      sheets.set(id, {parent: parent?.id.slice(3), title: () => id === 'more-keys' ? label('home.key') : title.textContent});
+      sheets.set(id, {parent: parent?.id.slice(3), title: () => id === 'more-keys' ? label('own.title') : title.textContent});
       section.classList.remove('card');
       section.open = false;
       body.append(section);
@@ -3323,14 +3323,16 @@
       const target = field?.matches('details') ? field.querySelector('summary') : field;
       (target || el('panel-title')).focus({preventScroll: true});
       if (target) target.scrollIntoView({block: 'nearest', behavior: 'instant'});
-      if (id === 'more-keys') loadOwnProxies();
+      if (id === 'more-keys') {
+        showOwn(focus === 'text' ? ownWay || 'bought' : '');
+        loadOwnProxies();
+      }
     } else {
       if (panel.open) panel.close();
       if (previous && returnTo?.isConnected && returnTo.checkVisibility()) returnTo.focus({preventScroll: true});
       else if (switched || previous) (ways ? el('ways-title') : el('connect')).focus({preventScroll: true});
     }
     placeMainMessage();
-    if (id === 'more-keys' && !focus) el('text').focus({preventScroll: true});
     if (id === 'why' && !focus) el('host').focus({preventScroll: true});
     syncLens();
   }
@@ -3677,7 +3679,7 @@
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? label('home.troubleWhy') : message ? '' : full;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = label('home.momentHint');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
@@ -3691,7 +3693,8 @@
     el('helps').hidden = !pictured || offline;
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-list').hidden = !limitedHere;
-    el('help-network').hidden = limitedHere;
+    el('help-fastest').hidden = limitedHere || !wantedCountry();
+    el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
     // Where the connection comes out, and how fast it is, in words.
     el('place').hidden = !(on && current);
@@ -3788,7 +3791,7 @@
     target.scrollIntoView({block: focus ? 'center' : 'start', behavior: 'instant'});
   }
   function openAdd() {
-    if (homeReady) return goTo('more-keys');
+    if (homeReady) return goTo('more-keys', inWays, false, 'text');
     if (el('add').closest('#ob-more-keys')) {
       el('more-keys').hidden = false;
       el('more-keys').open = true;
@@ -4561,6 +4564,152 @@
     }
   }
 
+  // ---- Countries --------------------------------------------------------------
+
+  let places = null;
+  async function loadCountries() {
+    if (working.has('countries')) return;
+    await work('countries', async () => { places = await task('countries'); });
+    renderCountries();
+  }
+  /** Bars of a signal say the same as the word beside them. */
+  function speedBars(ms) {
+    const level = !Number.isFinite(ms) ? 0 : ms <= 120 ? 4 : ms <= 200 ? 3 : ms <= 320 ? 2 : 1, svg = elSvg('svg', {viewBox: '0 0 30 22', class: 'ob-bars', 'aria-hidden': 'true'});
+    for (let at = 0; at < 4; at++) svg.append(elSvg('rect', {x: at * 8, y: 16 - at * 5, width: 5, height: 6 + at * 5, rx: 1.6, ...(at < level && {class: 'ob-lit'})}));
+    return svg;
+  }
+  const speedWord = ms => !Number.isFinite(ms) ? '' : label(ms <= 120 ? 'speed.w.fast' : ms <= 320 ? 'speed.w.normal' : 'speed.w.slow');
+  function placeRow({code, title, small, ms, chosen, run}) {
+    const line = node('button', 'ob-line'), flag = node('span', 'ob-flag'), text = node('span', 'ob-line-text');
+    line.type = 'button';
+    putFlag(flag, code || '');
+    flag.classList.toggle('ob-globe', !code);
+    text.append(node('b', '', title), node('small', '', small));
+    line.append(flag, text, chosen ? node('i', 'ob-check') : speedBars(ms));
+    line.setAttribute('aria-pressed', String(Boolean(chosen)));
+    line.addEventListener('click', run);
+    return line;
+  }
+  function renderCountries() {
+    const wanted = wantedCountry(), typed = el('country-find').value.trim().toLocaleLowerCase(lang), fits = title => !typed || title.toLocaleLowerCase(lang).includes(typed);
+    const busy = working.has('main') || Boolean(flow);
+    el('country-fastest').setAttribute('aria-pressed', String(!wanted));
+    const groups = [], own = ownKeys();
+    const block = (key, rows) => { if (rows.length) groups.push(...(key ? [node('h3', '', label(key))] : []), lines(rows)); };
+    const lines = rows => {
+      const box = node('div', 'ob-lines');
+      box.append(...rows.map(placeRow));
+      return box;
+    };
+    // Servers of the person come first and are named as the person knows them.
+    block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && fits(countryName(countryOf(item))))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
+      small: item.last?.ok ? speedWord(item.last.latency_ms) : label(item.last ? 'countries.silent' : 'countries.new'), ms: item.last?.ok ? item.last.latency_ms : NaN,
+      chosen: options().strategy === 'manual' && view.session.selected === item.id, run: () => work('countries', async () => { goTo('', false, true); await useKey(item.id); })})));
+    const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => fits(item.title));
+    block(own.length ? 'countries.title' : '', rows.map(item => ({code: item.country, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.country,
+      small: item.working ? speedWord(item.latency_ms) : label('countries.new'), run: () => chooseCountry(item.country, item.own > 0)})));
+    const usual = list(places?.usual).map(code => ({code, title: countryName(code)})).filter(item => fits(item.title)).sort((a, b) => a.title.localeCompare(b.title, lang));
+    block(rows.length || own.length ? 'countries.more' : '', usual.map(item => ({code: item.code, title: item.title, ms: NaN, chosen: wanted === item.code, small: label('countries.search'), run: () => chooseCountry(item.code, false)})));
+    if (places && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
+    const signature = JSON.stringify([lang, typed, wanted, busy, places, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, options().strategy]);
+    if (el('country-lists').dataset.signature === signature) return;
+    el('country-lists').dataset.signature = signature;
+    el('country-lists').replaceChildren(...groups);
+  }
+  /** The choice is the connection as well: nobody opens this page to press another button afterwards. */
+  async function chooseCountry(code, own) {
+    let saved = false;
+    await work('countries', async () => {
+      await act('save_options', {...options(), country: code, strategy: 'auto', chain: []});
+      saved = true;
+    });
+    if (!saved) return;
+    goTo('', false, true);
+    await refresh();
+    return own || !findsWay() && !code ? connect({}, true) : openAuto();
+  }
+
+  // ---- AI services ------------------------------------------------------------
+
+  let aiServices = null, aiChosen = new Set(['chatgpt', 'claude', 'gemini']), aiResult = null;
+  const aiCodes = {site_country: 'country', site_refused: 'refused', site_captcha: 'human', site_rate_limited: 'wait', site_error: 'down', site_unreachable: 'silent', throttled: 'stalls',
+    tls_intercepted: 'intercepted', block_page: 'silent', site_unclear: 'unclear'};
+  async function loadAi() {
+    if (aiServices || working.has('ai')) return;
+    await work('ai', async () => { aiServices = await act('ai.services'); });
+    // What is needed already stays chosen.
+    const now = list(aiServices?.services).filter(item => mustOpen().includes(item.site)).map(item => item.id);
+    if (now.length) aiChosen = new Set(now);
+    renderAi();
+  }
+  function renderAi() {
+    const rows = list(aiServices?.services);
+    const signature = JSON.stringify([lang, rows.length, [...aiChosen], aiResult]);
+    write(el('ai-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
+    write(el('ai-check'), label(session().phase === 'connected' ? 'ai.checkThrough' : 'ai.check'));
+    el('ai-run').disabled = !aiChosen.size || working.has('ai');
+    el('ai-check').disabled = !aiChosen.size || working.has('ai');
+    if (el('ai-list').dataset.signature === signature) return;
+    el('ai-list').dataset.signature = signature;
+    el('ai-list').replaceChildren(...rows.map(item => {
+      const pick = node('button', 'ob-pick', item.name);
+      pick.type = 'button';
+      pick.setAttribute('aria-pressed', String(aiChosen.has(item.id)));
+      pick.addEventListener('click', () => {
+        if (!aiChosen.delete(item.id)) aiChosen.add(item.id);
+        aiResult = null;
+        renderAi();
+        [...el('ai-list').children].find(other => other.textContent === item.name)?.focus({preventScroll: true});
+      });
+      return pick;
+    }));
+    const tongue = lang === 'ru' ? 'ru' : 'en', notes = list(aiServices?.notes).filter(item => item.id !== 'free' || !ownKeys().length);
+    el('ai-notes').replaceChildren(...(aiResult ? notes : []).map(item => node('p', 'hint', item[tongue] || item.en)));
+    const place = aiResult?.country ? countryName(aiResult.country) : '';
+    el('ai-result').replaceChildren(...(aiResult ? [node('li', 'ob-title', label(aiResult.through ? 'ai.through' : 'ai.from', {country: place || label('ai.somewhere')})),
+      ...list(aiResult.checks).map(({site, ok, code, service}) => {
+        const known = rows.find(item => item.id === service || item.site === site), soft = ['human', 'wait', 'down', 'unclear'].includes(aiCodes[code]);
+        const line = node('li', ok ? 'ob-done' : soft ? 'ob-maybe' : 'ob-failed');
+        line.append(node('span', '', known?.name || site), node('span', 'hint', label('ai.c.' + (ok ? 'works' : aiCodes[code] || 'silent'))));
+        if (code === 'site_country' && /^https:/.test(known?.source || '')) {
+          const link = node('a', '', label('ai.source'));
+          link.href = known.source;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          line.append(link);
+        }
+        return line;
+      })] : []));
+  }
+  function connectAi() {
+    const wantedSites = [...aiChosen];
+    return work('ai', async () => {
+      await act('save_options', {...options(), must_open: wantedSites});
+      goTo('', false, true);
+      await refresh();
+    }).then(() => findsWay() ? openAuto() : connect({must_open: options().must_open}, true));
+  }
+
+  // ---- Own servers: three questions instead of one empty field ------------------
+
+  let ownWay = '';
+  function showOwn(way) {
+    ownWay = way;
+    el('own-start').hidden = Boolean(way);
+    el('own-form').hidden = !way;
+    el('own-open').hidden = way !== 'friend';
+    write(el('add').querySelector('label'), label(way ? `own.${way}Hint` : 'home.field'));
+    delete el('add').querySelector('label').dataset.i18n;
+    if (way) el('text').focus({preventScroll: true});
+  }
+  function renderOwn() {
+    show('own-art', 'server', sheet === 'more-keys');
+    const count = ownKeys().length;
+    el('own-list').hidden = !count;
+    write(el('own-list'), label('own.list', {count}));
+    if (el('add').querySelector('label').textContent !== label(ownWay ? `own.${ownWay}Hint` : 'home.field')) write(el('add').querySelector('label'), label(ownWay ? `own.${ownWay}Hint` : 'home.field'));
+  }
+
   // ---- Which sites ------------------------------------------------------------
 
   const mode = () => el('routes-form').elements['ob-mode'].value;
@@ -4926,6 +5075,16 @@
     const title = node('h3', '', host), text = node('p', code === 'ok' ? 'ob-message ob-good' : 'ob-message', label(absent ? 'err.noSite' : 'why.' + code));
     title.dir = 'ltr';
     box.replaceChildren(title, ...(typeof result.redirect === 'string' && result.redirect ? [node('p', 'hint', label('why.redirect', {host: quoted(result.redirect)}))] : []), text);
+    const blockedHere = ['dns_poisoned', 'ip_blocked', 'sni_blocked', 'throttled', 'tls_intercepted', 'block_page', 'quic_blocked', 'whitelist_only'].includes(code), art = node('img', 'ob-art');
+    art.alt = '';
+    art.src = pictureName(code === 'ok' ? 'open' : 'blocked');
+    box.prepend(art);
+    if (blockedHere && code !== 'whitelist_only' && 'auto' in view) {
+      const open = node('button', 'ob-go', label('why.open'));
+      open.type = 'button';
+      open.addEventListener('click', () => openThrough(host));
+      box.append(node('p', 'ob-soft', label('why.willOpen')), open);
+    }
     const low = result.confidence === 'low' || (typeof result.confidence === 'number' && result.confidence < 0.6);
     if (low && !['ok', 'unknown'].includes(code)) box.append(node('p', 'hint', label('why.unsure')));
     const fixes = absent ? [] : fixesFor(result, host);
@@ -4938,6 +5097,14 @@
     }
     box.append(technical([['code', codeText(result.code)], ['confidence', result.confidence],
       ...list(result.evidence).slice(0, 40).map(item => ['probe', [item?.probe, item?.stage, item?.outcome, item?.target, item?.detail].filter(Boolean).map(String).join(' · ')])]));
+  }
+  /** From now on this site has to open, and the search takes only a way that opens it. */
+  function openThrough(host) {
+    return work('why', async () => {
+      await act('save_options', {...options(), must_open: [...new Set([...mustOpen(), host])].slice(-MUST)});
+      goTo('', false, true);
+      await refresh();
+    }).then(() => findsWay() ? openAuto() : connect({must_open: options().must_open}, true));
   }
   function diagnose() {
     const host = siteName(el('host').value);
@@ -6420,6 +6587,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderReserve();
     renderMust();
     el('main-actions').hidden = [...el('main-actions').children].every(item => item.hidden);
+    if (sheet === 'countries') renderCountries();
+    if (sheet === 'ai') renderAi();
+    if (sheet === 'more-keys') renderOwn();
     if (opened('phone')) {
       fillPhone();
       renderPhoneRoad();
@@ -6478,6 +6648,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('find-agree', () => findWay(true));
   click('find-private', () => findWay(false));
   click('find-cancel', closeConsent);
+  click('help-fastest', () => chooseCountry('', false));
   click('help-network', () => el('help-network').setAttribute('aria-expanded', String(el('help-network').getAttribute('aria-expanded') !== 'true')));
   click('again', () => findsWay() ? openAuto() : connect({}, true));
   click('device-switch', async () => {
@@ -6504,6 +6675,16 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('android-done', () => goAndroid(3));
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
+  for (const [id, way] of [['own-bought', 'bought'], ['own-friend', 'friend'], ['own-seller', 'seller']]) click(id, () => showOwn(way));
+  click('own-return', () => {
+    showOwn('');
+    el('own-bought').focus({preventScroll: true});
+  });
+  click('own-open', () => openSection('receive', 'receive-file'));
+  click('country-fastest', () => chooseCountry('', false));
+  el('country-find').addEventListener('input', renderCountries);
+  click('ai-run', connectAi);
+  click('ai-check', () => work('ai', async () => { aiResult = await task('sites.check', {sites: [...aiChosen]}); }).then(renderAi));
   click('ios-find', iosFree);
   click('ios-other', () => {
     forgetIos();
@@ -6780,7 +6961,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();

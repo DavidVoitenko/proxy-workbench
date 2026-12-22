@@ -459,8 +459,9 @@ class Service:
         `only` is one group: `found`, `own` or `public` of the store, `keys` for everything of the person,
         `reserve`, or `tor` for the running Tor.
         """
+        from . import service_countries
         if only == 'reserve':
-            return self.reserve.nodes() if public else []
+            return service_countries.only(self, self.reserve.nodes()) if public else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -475,7 +476,7 @@ class Service:
         if not ordered and (found := self.recent()) is not None:
             from .diagnose import rank_nodes
             nodes = rank_nodes(nodes, found)
-        return nodes
+        return service_countries.only(self, nodes)
 
     def find(self, ident):
         """One node by its public id, whether it is saved or belongs to a running tool."""
@@ -699,6 +700,9 @@ class Service:
         """Remember what the person chose, and only that: a default must stay a default."""
         if 'must_open' in changes:
             changes = dict(changes, must_open=self.sites.clean(changes['must_open']))
+        if 'country' in changes:
+            from .service_countries import clean
+            changes = dict(changes, country=clean(changes['country']))
         self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
@@ -739,7 +743,8 @@ class Service:
         return self._tor[1]
 
     def rows(self):
-        health, result, countries = self.connection.health(), [], self.private.get('countries', {})
+        from . import service_countries
+        health, result = self.connection.health(), []
         place = self.network()
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
@@ -748,7 +753,7 @@ class Service:
                 last = dict(ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time()))
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
-                               country=countries.get(public['id']),
+                               country=service_countries.of(self, entry.node),
                                checks=self.sites.about(entry.node, place)))
         for tool in list(self.tools.values()):
             if tool.node is not None:
