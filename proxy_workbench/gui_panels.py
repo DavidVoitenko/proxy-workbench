@@ -214,7 +214,7 @@ class OwnerPanelsMixin:
         elif path == '/api/provider-ledger':
             from .provider_ledger import handler
         elif path == '/api/scrapoxy-import':
-            from .scrapoxy_import import handler
+            from .scrapoxy.migration import handler
         elif path == '/api/archive-panel':
             from .archive_panel import handler
         elif path == '/api/workspace-panel':

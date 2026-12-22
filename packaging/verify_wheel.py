@@ -147,6 +147,10 @@ def verify(path):
                        'host_vpn_macos', 'wireguard_profile', 'wireguard_nm', 'wireguard_register', 'wireguard_service'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
+        for module in ('__init__', 'group', 'migration', 'inventory', 'port', 'profiles', 'saved'):
+            name = f'proxy_workbench/scrapoxy/{module}.py'
+            if not resource(name):
+                raise ValueError(f'{name} is empty')
         for filename in ('sources.json', 'source-catalog.json', 'openapi.json', 'vpn-cores.json'):
             value = json.loads(resource(f'proxy_workbench/{filename}'))
             if not value:

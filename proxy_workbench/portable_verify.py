@@ -23,7 +23,9 @@ class DigestMismatch(ValueError):
 
 # Use only the shipped examples and public demo, never a user's gallery.
 CHECKSUMS = {'docs/checksums-v3.2.0.txt', 'docs/checksums-v3.1.0.txt'}
-STATIC = CHECKSUMS | {
+SCRAPOXY = {f'proxy_workbench/scrapoxy/{name}.py' for name in
+            ('__init__', 'group', 'migration', 'inventory', 'port', 'profiles', 'saved')}
+STATIC = CHECKSUMS | SCRAPOXY | {
     'LICENSE', 'requirements.txt', 'packaging/linux_portable.py', 'packaging/portable-source.md', 'proxy_workbench/openapi.json',
     'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json',
     'proxy_workbench/vpn-cores.json', 'proxy_workbench/data/exit-regions.json',
@@ -105,6 +107,11 @@ def inspect_zip(data, expected=None):
     # Earlier bundles predate the offline check and have neither list.
     lists = {bundle_name(name) for name in CHECKSUMS}
     required = REQUIRED if lists.intersection(files) else REQUIRED - lists
+    # Old flat bundles have neither alias shims nor a nested package.
+    if not SCRAPOXY.intersection(files) and not any(
+            data.startswith(b'"""Compatibility alias for proxy_workbench.scrapoxy.')
+            for name, data in files.items() if name.startswith('proxy_workbench/scrapoxy_')):
+        required = required - SCRAPOXY
     if not required.issubset(files) or manifest != manifest_for(files):
         raise ValueError('missing files or incorrect ZIP manifest')
     # Reject extra data, local/central header disagreements and alternate

@@ -1074,7 +1074,7 @@ class PersonalDesk(PersonalChecksMixin, PersonalListenerMixin):
         if action == 'list':
             return self.listing()
         if action == 'scrapoxy-selection':
-            from . import scrapoxy_import
+            from .scrapoxy import migration as scrapoxy_import
             return scrapoxy_import.selection(self, body)
         if action in ('provider-usage', 'provider-budget'):
             storage = body.get('storage')
@@ -1231,7 +1231,7 @@ class PersonalDesk(PersonalChecksMixin, PersonalListenerMixin):
             return library(self.path.parent, body)
         batch = None
         if action == 'check' and 'scrapoxy_batch' in body:
-            from . import scrapoxy_import
+            from .scrapoxy import migration as scrapoxy_import
             batch, items = scrapoxy_import.check_items(self, body)
         else:
             items = self._selected(body, manual_check=manual)

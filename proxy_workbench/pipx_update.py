@@ -50,6 +50,28 @@ def _owned(path, directory=False):
     return info
 
 
+def _module_hashes(code):
+    modules = {}
+    uses_nested = False
+    for p in code.glob('*.py'):
+        raw = portable_wheels._read(p, portable_wheels.MAX_WHEEL)
+        modules[p.name] = _sha(raw)
+        if p.name.startswith('scrapoxy_') and raw.startswith(b'"""Compatibility alias for proxy_workbench.scrapoxy.'):
+            uses_nested = True
+    folder = code / 'scrapoxy'
+    if uses_nested or os.path.lexists(folder):
+        _owned(folder, directory=True)
+        names = {name + '.py' for name in
+                 ('__init__', 'group', 'migration', 'inventory', 'port', 'profiles', 'saved')}
+        _require({p.name for p in folder.iterdir() if p.name != '__pycache__'} == names,
+                 'unsupported_installation')
+        for name in sorted(names):
+            p = folder / name
+            _owned(p)
+            modules['scrapoxy/' + name] = _sha(portable_wheels._read(p, portable_wheels.MAX_WHEEL))
+    return modules
+
+
 def _launcher(prefix, version):
     """Only a normal, dedicated pipx venv for this application can be switched."""
     prefix = dist._local(prefix)
@@ -67,8 +89,7 @@ def _launcher(prefix, version):
     # A previous installation must still be the one approved for rollback,
     # even when another installer has kept the same generated console script.
     code = prefix / Path(__file__).resolve().parent.relative_to(Path(sys.prefix).resolve())
-    modules = {p.name: _sha(portable_wheels._read(p, portable_wheels.MAX_WHEEL))
-               for p in code.glob('*.py')}
+    modules = _module_hashes(code)
     _require('__main__.py' in modules and 'pipx_update.py' in modules, 'unsupported_installation')
     return launcher, _sha(_json([_sha(portable_wheels._read(launcher, 65536)), modules]))
 
