@@ -183,7 +183,7 @@ def _prior_successes(conn, profile, window, *, first_only=False):
         f"{limit}", (profile, *bindings))}
 
 
-#: In how many lists an address is found says most about it. Of 18,900 addresses tried on 2026-12-22 one in 1,000
+#: In how many lists an address is found says most about it. Of 20,100 addresses tried on 2026-12-22 one in 1,000
 #: worked when a single list had it, one in 140 with four to nine lists and one in 50 with ten or more.
 LISTED = (10, 4)
 FRESH_LIST = 86400
