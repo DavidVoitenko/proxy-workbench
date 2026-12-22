@@ -240,6 +240,7 @@
     <string name="step_sites">Siteler açılıyor</string>
     <string name="note_visible">Siteler adresinizi yeniden görüyor</string>
     <string name="note_visible_more">Şu an hiçbir sunucu yanıt vermiyor, bu yüzden siteler sunucusuz açılıyor.</string>
+    <string name="note_visible_home">Şu anda çalışan sunucunun adresi bu telefonunkiyle aynı.</string>
     <string name="error_socks4">Bu SOCKS4, burada çalışmaz. Satıcıdan SOCKS5 veya HTTP isteyin.</string>
     <string name="error_telegram">Bu proxy yalnızca Telegram içinde çalışır. Bağlantıyı orada açın.</string>
     <string name="error_brackets">IPv6 adresini köşeli paranteze alın: [2001:db8::1]:1080.</string>

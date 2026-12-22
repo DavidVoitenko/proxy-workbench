@@ -259,8 +259,12 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   sites see the phone, such as one at home, is refused. The way without a server comes last, after the
   reserve, and never when the address must stay hidden. It is tested while the traffic is still closed,
   and a server that has come back meanwhile stays. When it does take over, a notification says **Sites
-  see your address again** and offers to disconnect, because hardly anybody looks at the page then. It
-  comes again when Android starts the VPN in that state after a restart of the phone.
+  see your address again** and offers to disconnect, because hardly anybody looks at the page then. Where
+  that notification cannot appear, because the person has refused notifications or its channel, this way is closed
+  while no page is on the screen: the VPN stays on, sites stay closed, and the search goes on. The
+  notification comes again when Android starts the VPN in that state after a restart of the phone. The core moves
+  among several own servers by itself, and a move from one that was proven to hide the address to one that does not
+  is told in the same way.
 * A setting or a server that the person changes while connected ends neither the search nor the watch,
   and a search in vain does not take it back. Another server chosen by hand is the one to watch from then on.
 * When the chosen way is silent for 15 seconds, the search goes on, with another server of

@@ -240,6 +240,7 @@
     <string name="step_sites">Відкриваємо сайти</string>
     <string name="note_visible">Сайти знову бачать вашу адресу</string>
     <string name="note_visible_more">Сервери зараз не відповідають, тому сайти відкриваються без них.</string>
+    <string name="note_visible_home">Сервер, який працює зараз, має ту саму адресу, що й телефон.</string>
     <string name="error_socks4">Це SOCKS4, він тут не працює. Попросіть у продавця SOCKS5 або HTTP.</string>
     <string name="error_telegram">Цей проксі працює лише в самому Telegram. Відкрийте посилання там.</string>
     <string name="error_brackets">Адресу IPv6 візьміть у дужки: [2001:db8::1]:1080.</string>
