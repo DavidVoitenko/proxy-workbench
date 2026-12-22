@@ -12,14 +12,15 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 
-/** A warm or cool highlight on the upper strokes of a vector, with the same silhouette in both themes. */
+/** A warm or cool highlight on the upper strokes of a line_ icon, with the same silhouette in both themes. */
 final class TileIcon extends Drawable {
     private final Drawable mask;
     private final Paint paint = new Paint();
     private final int top, bottom;
 
     TileIcon(Ui ui,String icon,int size,boolean gold) {
-        mask = ui.icon(icon,size,0xFFFFFFFF);
+        mask = ui.line(icon);
+        mask.setBounds(0,0,ui.dp(size),ui.dp(size));
         top = gold ? (ui.dark ? 0xFFFFF4B2 : 0xFFB75000) : (ui.dark ? 0xFFAAFFEC : 0xFF058C62);
         bottom = gold ? (ui.dark ? 0xFFFFAA32 : 0xFF6A3000) : (ui.dark ? 0xFF00ED91 : 0xFF00593F);
         paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));

@@ -37,8 +37,8 @@ final class HomeScreen extends Screen {
         FrameLayout stage = new FrameLayout(app);
         stage.setClipChildren(false);
         page.addView(stage,new LinearLayout.LayoutParams(-1,-2,1));
-        night = new Scene(ui,"night");
-        stage.addView(night);
+        night = ui.dark ? new Scene(ui,"night") : null; // by day the paper and the ribbons of the shell are the scene
+        if (night != null) stage.addView(night);
         aurora = new Scene(ui,"aurora");
         stage.addView(aurora);
         LinearLayout column = ui.column(null);
@@ -141,11 +141,18 @@ final class HomeScreen extends Screen {
         boolean trouble = now.state == Model.State.FAILED || app.store == null;
         boolean pool = TunnelService.active >= 0 && !TunnelService.openSession();
         if (watching && (!on || pool)) { Model.unwatch(); watching = false; }
-        night.setVisibility(trouble ? View.INVISIBLE : View.VISIBLE);
+        if (night != null) night.setVisibility(trouble ? View.INVISIBLE : View.VISIBLE);
         if (changed) aurora.animate().cancel();
         float alpha = trouble || pool ? 0 : on ? 1 : weak ? .46f : 0;
-        if (animate) aurora.animate().alpha(alpha).setDuration(on ? 700 : 220).setInterpolator(Ui.EASE).start();
-        else if (changed || !active || !Ui.motion() || !aurora.hasTransientState()) aurora.setAlpha(alpha);
+        boolean sky = night != null && !trouble || alpha > 0;
+        if (animate) {
+            // By day the ribbons stay until the sky has covered them.
+            if (!sky || night != null) app.sky(sky);
+            aurora.animate().alpha(alpha).setDuration(on ? 700 : 220).setInterpolator(Ui.EASE).withEndAction(() -> { if (app.top() == this) app.sky(sky); }).start();
+        } else if (changed || !active || !Ui.motion() || !aurora.hasTransientState()) {
+            aurora.setAlpha(alpha);
+            app.sky(sky);
+        }
         timer.setVisibility(on && !pool && now.since > 0 ? View.VISIBLE : View.GONE);
         if (changed) {
             timer.animate().cancel();
@@ -186,15 +193,15 @@ final class HomeScreen extends Screen {
                 ui.button(foot,t("pool_open"),Ui.PRIMARY,() -> app.open(new PoolScreen()));
             } else if (app.store == null) {
                 Face.title(ui,foot,Face.word("home_stopped"));
-                ui.note(foot,Face.word("unreadable"));
+                ui.note(foot,t("keys_unreadable"));
                 ui.button(foot,Face.word("home_own"),Ui.SECONDARY,() -> app.open(new KeysScreen()));
             } else if (trouble) trouble();
             else if (search) searching();
             else if (on || weak) connected(code,weak);
             else {
                 country(code,Face.word("country"),code == null ? Face.word("fastest") : Countries.name(code));
-                LinearLayout site = ui.pane(foot,compact ? 13 : 19,compact ? 68 : 76,() -> app.open(new WhyScreen()));
-                Face.action(ui,site,"chain",Face.word("home_site"),false);
+                LinearLayout site = ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new WhyScreen()));
+                Face.action(ui,site,"link",t("site_title"),false);
             }
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
@@ -236,7 +243,7 @@ final class HomeScreen extends Screen {
             steps();
             return;
         }
-        pair = ui.horizontal(foot,compact ? 10 : 14);
+        pair = ui.horizontal(foot,compact ? 10 : 13);
         pair.setClipChildren(false);
         boolean vertical = ui.large() || app.getResources().getConfiguration().fontScale>1.13f;
         if (vertical) pair.setOrientation(LinearLayout.VERTICAL);
@@ -271,10 +278,7 @@ final class HomeScreen extends Screen {
 
     private void searching() {
         steps();
-        Button cancel = ui.button(foot,Face.word("cancel"),Ui.SECONDARY,() -> Model.press(app));
-        cancel.setMinHeight(ui.dp(60));
-        cancel.setTextSize(21);
-        cancel.setLayoutParams(Ui.wide(ui.dp(17)));
+        ui.button(foot,t("cancel"),Ui.SECONDARY,() -> Model.press(app)).setLayoutParams(Ui.wide(ui.dp(13)));
     }
 
     private void steps() {
@@ -282,7 +286,6 @@ final class HomeScreen extends Screen {
         card.setLayoutParams(Ui.wide(ui.dp(now.state == Model.State.WEAK ? 12 : 0)));
         card.setPadding(ui.dp(compact ? 12 : 17),ui.dp(4),ui.dp(compact ? 12 : 17),ui.dp(4));
         int current = now.step == null ? 0 : now.step.ordinal();
-        String[] labels = {Face.word("network"),Face.word("servers"),Face.word("sites")};
         for (int i=0;i<3;i++) {
             if (i>0) {
                 View line = new View(app);
@@ -300,7 +303,7 @@ final class HomeScreen extends Screen {
             int side = ui.dp(compact ? 24 : 28);
             row.addView(indicator,new LinearLayout.LayoutParams(side,side));
             LinearLayout text = Face.words(ui,row);
-            TextView word = ui.type(text,labels[i],compact ? 16 : 17,600);
+            TextView word = ui.type(text,Moment.Step.values()[i].text(),compact ? 16 : 17,600);
             if (i>current) word.setTextColor(ui.muted());
             if (i==current) {
                 word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -320,19 +323,18 @@ final class HomeScreen extends Screen {
     }
 
     private void trouble() {
-        Scene art = new Scene(ui,"trouble");
-        foot.addView(art,new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : compact ? 171 : 224)));
+        foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : compact ? 171 : 224)));
         Face.title(ui,foot,Face.word("home_stopped"));
         TextView why = ui.type(foot,now.reason.text(),compact ? 17 : 19,400);
         why.setGravity(Gravity.CENTER);
         why.setTextColor(ui.ink());
         why.setPadding(ui.dp(4),ui.dp(11),ui.dp(4),ui.dp(15));
-        ui.button(foot,t("home_retry"),Ui.PRIMARY,() -> Model.take(app,Trouble.Help.RETRY));
+        ui.button(foot,Trouble.Help.RETRY.text(),Ui.PRIMARY,() -> Model.take(app,Trouble.Help.RETRY));
         for (Trouble.Help help : now.help) {
             if (help == Trouble.Help.RETRY) continue;
             boolean friend = help == Trouble.Help.ASK_FRIEND;
-            String icon = friend ? "people" : help == Trouble.Help.OTHER_NETWORK ? "wlan" :
-                help == Trouble.Help.FASTEST ? "flash" : help == Trouble.Help.SETTINGS ? "gear" : "globe";
+            String icon = friend ? "people" : help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
+                help == Trouble.Help.SETTINGS ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
             Face.action(ui,ui.pane(foot,13,compact ? 68 : 79,() -> Model.take(app,help)),icon,help.text(),friend);
         }
     }

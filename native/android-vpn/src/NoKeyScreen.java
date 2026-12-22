@@ -3,7 +3,7 @@ package org.proxyworkbench.vpn;
 
 /** Somebody close, whose internet is open, shares it. Three steps, and the last one is here. */
 final class NoKeyScreen extends Screen {
-    @Override String title() { return t("friend_title"); }
+    @Override String title() { return t("help_ask_friend"); }
 
     @Override void build() {
         Parts p = new Parts(this);

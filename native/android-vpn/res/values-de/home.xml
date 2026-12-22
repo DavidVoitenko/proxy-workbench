@@ -3,7 +3,6 @@
 <resources>
     <string name="face_home">Start</string>
     <string name="face_countries">Länder</string>
-    <string name="face_more">Mehr</string>
     <string name="face_welcome">Gesperrte Seiten öffnen</string>
     <string name="face_free">Kostenlos. Ohne Anmeldung oder Einrichtung.</string>
     <string name="face_tap">Ein Tipp genügt</string>
@@ -13,12 +12,7 @@
     <string name="face_off">VPN ist aus</string>
     <string name="face_fastest">Schnellstes Land</string>
     <string name="face_country">Land</string>
-    <string name="face_home_site">Seite lädt nicht?</string>
     <string name="face_home_connecting">Serversuche</string>
-    <string name="face_network">Netz prüfen</string>
-    <string name="face_servers">Server suchen</string>
-    <string name="face_sites">Seiten öffnen</string>
-    <string name="face_cancel">Abbrechen</string>
     <string name="face_progress">%1$s von %2$s</string>
     <string name="face_way_title">Kostenlose Server</string>
     <string name="face_risk">Andere stellen diese Server bereit. Seiten und Videos sind in Ordnung. Passwörter und Bankgeschäfte besser ohne.</string>
@@ -29,7 +23,6 @@
     <string name="face_exit">Seiten sehen %1$s statt Ihrer Adresse</string>
     <string name="face_home_weak">Schwaches Signal. Neuer Versuch</string>
     <string name="face_home_stopped">Noch keine Verbindung</string>
-    <string name="face_unreadable">Gespeicherte Server sind nicht lesbar.</string>
     <string name="face_home_own">Eigene Server</string>
     <string name="face_cut">Das Netz bricht lange Downloads ab.</string>
     <string name="face_find">Land suchen</string>

@@ -145,7 +145,7 @@ public final class TextsTest {
             expect(row.getKey().startsWith("pool_") || !KEY.matcher(row.getValue()).find(), "A key in " + language + " " + row.getKey());
             expect(!language.equals("de") || !DU.matcher(row.getValue()).find(), "Not \"Sie\" in " + row.getKey());
         }
-        for (String name : new String[]{"home_retry", "home_key", "give_hotspot", "menu_always"}) shown(name, BUTTON);
+        for (String name : new String[]{"help_retry", "give_hotspot", "cancel"}) shown(name, BUTTON);
         for (String code : SiteCheck.CODES) expect(english.containsKey("why_" + code), "No text for " + code);
         for (String action : SiteCheck.ACTIONS) expect(english.containsKey("advice_" + action), "No text for " + action);
         for (String region : FieldReport.REGIONS.keySet()) expect(english.containsKey("region_" + region.replace('-', '_')), "No text for " + region);

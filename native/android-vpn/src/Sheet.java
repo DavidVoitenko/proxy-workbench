@@ -54,6 +54,12 @@ final class Sheet extends FrameLayout {
         page.addView(handle, Ui.wide(0));
     }
 
+    /** The height of the bar below the last button. */
+    void foot(int bar) {
+        View page = scroll.getChildAt(0);
+        page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), ui.dp(28) + bar);
+    }
+
     private boolean drag(View view, MotionEvent event) {
         if (velocity == null) velocity = VelocityTracker.obtain();
         velocity.addMovement(event);

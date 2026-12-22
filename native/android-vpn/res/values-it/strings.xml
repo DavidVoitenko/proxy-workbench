@@ -99,7 +99,6 @@
     <string name="friend_step_install">Il tuo amico installa Proxy Workbench su un computer</string>
     <string name="friend_step_send">Ti manda un invito: un link o un codice</string>
     <string name="friend_step_share">Lì sceglie «Il telefono e altre persone» → «Aiuta una persona cara»</string>
-    <string name="friend_title">Internet da un amico</string>
     <string name="give_app_share">Invia l’app</string>
     <string name="give_closed">La pagina è chiusa.</string>
     <string name="give_codes">Mostra i codici dei server</string>
@@ -239,13 +238,13 @@
     <string name="help_retry">Riprova</string>
     <string name="help_other_network">Scegli un’altra rete</string>
     <string name="help_fastest">Usa il Paese più veloce</string>
-    <string name="help_ask_friend">Ricevi un server da un amico</string>
+    <string name="help_ask_friend">Chiedi a una persona cara di condividere</string>
     <string name="help_own_server">Aggiungi il mio server</string>
     <string name="help_allow_others">Usa server pubblici</string>
     <string name="help_settings">Apri le impostazioni VPN</string>
     <string name="help_reset">Elimina e ricomincia</string>
     <string name="step_network">Controllo della rete</string>
-    <string name="step_servers">Ricerca di un server funzionante</string>
+    <string name="step_servers">Ricerca di server attivi</string>
     <string name="step_sites">Apertura dei siti</string>
     <string name="note_visible">I siti vedono di nuovo il tuo indirizzo</string>
     <string name="note_visible_more">Nessun server risponde ora, quindi i siti si aprono senza.</string>
@@ -582,7 +581,6 @@
     <string name="why_via_vpn">È attiva un’altra VPN, quindi il risultato riguarda il suo percorso.</string>
     <string name="why_whitelist_only">In questa rete ora si aprono solo i siti autorizzati. I server normali potrebbero non funzionare.</string>
     <string name="home_change">Cambia server</string>
-    <string name="home_retry">Riprova</string>
     <string name="home_alone">Prova senza server</string>
     <string name="home_public">Verifica dei server di altre persone</string>
     <string name="home_progress">Verifica dei server, %1$s di %2$s</string>

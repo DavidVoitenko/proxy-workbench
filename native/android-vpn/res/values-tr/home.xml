@@ -3,7 +3,6 @@
 <resources>
     <string name="face_home">Ana sayfa</string>
     <string name="face_countries">Ülkeler</string>
-    <string name="face_more">Diğer</string>
     <string name="face_welcome">Engellenen siteleri açın</string>
     <string name="face_free">Ücretsiz. Kayıt ve ayar gerekmez.</string>
     <string name="face_tap">Tek dokunuş</string>
@@ -13,12 +12,7 @@
     <string name="face_off">VPN kapalı</string>
     <string name="face_fastest">En hızlı</string>
     <string name="face_country">Ülke</string>
-    <string name="face_home_site">Site açılmıyor mu?</string>
     <string name="face_home_connecting">Sunucu aranıyor</string>
-    <string name="face_network">Ağ denetleniyor</string>
-    <string name="face_servers">Sunucular aranıyor</string>
-    <string name="face_sites">Siteler açılıyor</string>
-    <string name="face_cancel">İptal</string>
     <string name="face_progress">%2$s içinde %1$s</string>
     <string name="face_way_title">Ücretsiz sunucular</string>
     <string name="face_risk">Başkaları paylaşıyor. Siteler ve videolar için uygun. Parolalar ve bankacılık için kullanmayın.</string>
@@ -29,7 +23,6 @@
     <string name="face_exit">Siteler adresiniz yerine %1$s görüyor</string>
     <string name="face_home_weak">Bağlantı zayıf, yeniden bağlanılıyor</string>
     <string name="face_home_stopped">Henüz bağlanamadık</string>
-    <string name="face_unreadable">Kayıtlı sunucular okunamadı.</string>
     <string name="face_home_own">Sunucularım</string>
     <string name="face_cut">Ağ uzun indirmeleri kesiyor.</string>
     <string name="face_find">Ülke ara</string>

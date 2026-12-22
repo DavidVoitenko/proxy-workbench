@@ -99,7 +99,6 @@
     <string name="friend_step_install">Votre proche installe Proxy Workbench sur un ordinateur</string>
     <string name="friend_step_send">Il vous envoie une invitation : un lien ou un code</string>
     <string name="friend_step_share">Il y choisit « Le téléphone et les autres » → « Aider un proche »</string>
-    <string name="friend_title">Internet d’un proche</string>
     <string name="give_app_share">Envoyer l’application</string>
     <string name="give_closed">La page est fermée.</string>
     <string name="give_codes">Montrer les codes des serveurs</string>
@@ -239,13 +238,13 @@
     <string name="help_retry">Réessayer</string>
     <string name="help_other_network">Choisir un autre réseau</string>
     <string name="help_fastest">Prendre le pays le plus rapide</string>
-    <string name="help_ask_friend">Recevoir le serveur d’un ami</string>
+    <string name="help_ask_friend">Demander à un proche de partager</string>
     <string name="help_own_server">Ajouter mon serveur</string>
     <string name="help_allow_others">Utiliser des serveurs publics</string>
     <string name="help_settings">Ouvrir les réglages VPN</string>
     <string name="help_reset">Supprimer et recommencer</string>
     <string name="step_network">Vérification du réseau</string>
-    <string name="step_servers">Recherche d’un serveur qui fonctionne</string>
+    <string name="step_servers">Recherche de serveurs actifs</string>
     <string name="step_sites">Ouverture des sites</string>
     <string name="note_visible">Les sites voient de nouveau votre adresse</string>
     <string name="note_visible_more">Aucun serveur ne répond, donc les sites s’ouvrent sans serveur.</string>
@@ -582,7 +581,6 @@
     <string name="why_via_vpn">Un autre VPN est activé, le résultat décrit donc son chemin.</string>
     <string name="why_whitelist_only">Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant. Les serveurs ordinaires peuvent ne pas marcher.</string>
     <string name="home_change">Changer de serveur</string>
-    <string name="home_retry">Réessayer</string>
     <string name="home_alone">Essai sans serveur</string>
     <string name="home_public">Vérification des serveurs d’autres personnes</string>
     <string name="home_progress">Vérification des serveurs, %1$s sur %2$s</string>

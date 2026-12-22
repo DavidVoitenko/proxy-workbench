@@ -3,7 +3,6 @@
 <resources>
     <string name="face_home">Головна</string>
     <string name="face_countries">Країни</string>
-    <string name="face_more">Ще</string>
     <string name="face_welcome">Відкриває заблоковані сайти</string>
     <string name="face_free">Безплатно. Без реєстрації й налаштувань.</string>
     <string name="face_tap">Одна кнопка</string>
@@ -13,12 +12,7 @@
     <string name="face_off">VPN вимкнено</string>
     <string name="face_fastest">Найшвидша</string>
     <string name="face_country">Країна</string>
-    <string name="face_home_site">Сайт не відкривається?</string>
     <string name="face_home_connecting">Шукаємо сервер</string>
-    <string name="face_network">Перевіряємо мережу</string>
-    <string name="face_servers">Шукаємо робочі сервери</string>
-    <string name="face_sites">Відкриваємо сайти</string>
-    <string name="face_cancel">Скасувати</string>
     <string name="face_progress">%1$s із %2$s</string>
     <string name="face_way_title">Безплатні сервери</string>
     <string name="face_risk">Їх відкрили інші люди. Сайти й відео дивитися можна. Паролі та банк краще без них.</string>
@@ -29,7 +23,6 @@
     <string name="face_exit">Сайти бачать %1$s замість вас</string>
     <string name="face_home_weak">Зв’язок ослаб, підключаємося знову</string>
     <string name="face_home_stopped">Поки не вдалося</string>
-    <string name="face_unreadable">Не вдалося прочитати збережені сервери.</string>
     <string name="face_home_own">Свої сервери</string>
     <string name="face_cut">Мережа перериває довгі завантаження.</string>
     <string name="face_find">Знайти країну</string>

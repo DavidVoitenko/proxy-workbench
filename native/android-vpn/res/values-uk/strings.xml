@@ -99,7 +99,6 @@
     <string name="friend_step_install">Близька людина встановлює Proxy Workbench на комп’ютер</string>
     <string name="friend_step_send">Надсилає вам запрошення: посилання або код</string>
     <string name="friend_step_share">Там вибирає «Телефон та інші люди» → «Допомогти близькій людині»</string>
-    <string name="friend_title">Інтернет від близької людини</string>
     <string name="give_app_share">Надіслати застосунок</string>
     <string name="give_closed">Сторінку закрито.</string>
     <string name="give_codes">Показати коди серверів</string>
@@ -236,16 +235,16 @@
     <string name="trouble_no_space">Не вдалося зберегти. Перевірте вільне місце.</string>
     <string name="trouble_damaged">Збережені сервери не читаються.</string>
     <string name="trouble_unknown">Не вдалося підключитися.</string>
-    <string name="help_retry">Спробувати знову</string>
+    <string name="help_retry">Спробувати ще раз</string>
     <string name="help_other_network">Вибрати іншу мережу</string>
     <string name="help_fastest">Узяти найшвидшу країну</string>
-    <string name="help_ask_friend">Отримати сервер від друга</string>
+    <string name="help_ask_friend">Попросити близького поділитися</string>
     <string name="help_own_server">Додати свій сервер</string>
     <string name="help_allow_others">Використати загальні сервери</string>
     <string name="help_settings">Відкрити налаштування VPN</string>
     <string name="help_reset">Видалити й почати заново</string>
     <string name="step_network">Перевіряємо мережу</string>
-    <string name="step_servers">Шукаємо робочий сервер</string>
+    <string name="step_servers">Шукаємо робочі сервери</string>
     <string name="step_sites">Відкриваємо сайти</string>
     <string name="note_visible">Сайти знову бачать вашу адресу</string>
     <string name="note_visible_more">Сервери зараз не відповідають, тому сайти відкриваються без них.</string>
@@ -582,7 +581,6 @@
     <string name="why_via_vpn">Увімкнено інший VPN, тому результат стосується його шляху.</string>
     <string name="why_whitelist_only">У цій мережі зараз відкриваються лише дозволені сайти. Звичайні сервери можуть не працювати.</string>
     <string name="home_change">Змінити сервер</string>
-    <string name="home_retry">Спробувати ще раз</string>
     <string name="home_alone">Пробуємо без сервера</string>
     <string name="home_public">Перевіряємо сервери інших людей</string>
     <string name="home_progress">Перевіряємо сервери, %1$s із %2$s</string>

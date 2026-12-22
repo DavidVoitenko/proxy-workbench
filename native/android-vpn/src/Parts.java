@@ -98,7 +98,6 @@ final class Parts {
         boolean sheet = window != null && window.getParent() instanceof Sheet;
         int from = sheet ? 1 : 0;       // the grip of a sheet
         while (page.getChildCount() > from + 1) page.removeViewAt(from);
-        if (!sheet && window instanceof ScrollView) window.setBackground(new Backdrop(this));
 
         LinearLayout bar = new LinearLayout(app);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -153,14 +152,20 @@ final class Parts {
 
     /** A picture made of light. It has no edge, so it lies on any pane, and it floats a little while it is seen. */
     ImageView art(LinearLayout parent, String name, int height) {
-        ImageView view = new Floating(app, dp(3));
-        view.setImageDrawable(app.getDrawable(id("art_" + name)));
-        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        ImageView view = picture(ui, name);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, dp(flat() ? Math.min(height, 130) : height));
         place.topMargin = dp(8);
         place.bottomMargin = dp(8);
         parent.addView(view, place);
+        return view;
+    }
+
+    /** The same for a page that is not made of Parts. */
+    static ImageView picture(Ui ui, String name) {
+        ImageView view = new Floating(ui.activity, ui.dp(3));
+        view.setImageDrawable(ui.activity.getDrawable(ui.activity.getResources().getIdentifier("art_" + name, "drawable", ui.activity.getPackageName())));
+        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return view;
     }
 
@@ -471,7 +476,7 @@ final class Parts {
     /** One of a few big answers. TalkBack reads them as radio buttons. */
     LinearLayout answer(LinearLayout parent, String icon, String picture, String title, String hint, boolean chosen, Runnable action) {
         LinearLayout row = bare(parent, action);
-        if (chosen) row.setBackground(new Pane(this, Pane.CHOSEN, 24, null));
+        if (chosen) row.setBackground(new Pane(this, Pane.SELECTED, 24, null));
         row.setPadding(dp(picture == null ? 15 : 12), dp(16), dp(14), dp(16));
         boolean small = narrow() || large();
         if (picture == null) {
@@ -483,8 +488,9 @@ final class Parts {
             view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             row.addView(view, new LinearLayout.LayoutParams(dp(small ? 64 : 98), dp(small ? 64 : 98)));
         }
-        text(row, title, hint);
-        Drawable mark = chosen ? new Mark(this) : null;
+        LinearLayout words = text(row, title, hint);
+        if (chosen) bright(words);
+        Drawable mark = chosen ? new Mark(this, true) : null;
         View place = new View(app);
         if (mark != null) place.setBackground(mark);
         else place.setBackground(ui.box(0, dark ? 0x669DB5AF : 0x88527168, 14));
@@ -498,6 +504,11 @@ final class Parts {
             }
         });
         return row;
+    }
+
+    /** The quiet line on the bright glass of a chosen row. */
+    void bright(LinearLayout words) {
+        if (words.getChildCount() > 1) ((TextView) words.getChildAt(1)).setTextColor(dark ? 0xFFDDFBEF : 0xFF1D4537);
     }
 
     /** A step that the person does, with its number in the place of an icon. */
@@ -739,6 +750,13 @@ final class Parts {
 
         String text() { return edit.getText().toString().trim(); }
 
+        /** The lower form above a list. */
+        void search() {
+            row.setMinimumHeight(dp(52));
+            row.setPadding(dp(16), dp(2), dp(6), dp(2));
+            edit.setTextSize(18);
+        }
+
         void password() {
             edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             edit.setTypeface(Typeface.DEFAULT);
@@ -943,7 +961,10 @@ final class Parts {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** The night or the morning behind a page: two ribbons of light that fall away softly and never show a border. */
+    /**
+     * The night or the morning behind every page: two ribbons of light that fall away softly and never show a border. It belongs
+     * to the window and not to a page, so it stays still while pages move, scroll or shrink behind a sheet.
+     */
     static final class Backdrop extends Drawable {
         private static final int COARSE = 4;    // the soft light needs no more points than every fourth
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
@@ -951,12 +972,33 @@ final class Parts {
         private final RectF place = new RectF();
         private final boolean dark;
         private final float unit;
+        private final int ground;
+        // Pages with the bar of tabs and those without it take turns, so both pictures are kept.
+        private final java.util.LinkedHashMap<String, android.graphics.Bitmap> drawn = new java.util.LinkedHashMap<>();
         private android.graphics.Bitmap light;
         private Shader spark, shore;
+        private int from, to;
+        private boolean plain;
 
-        Backdrop(Parts parts) {
-            dark = parts.dark;
-            unit = parts.dp(100) / 100f;
+        Backdrop(Ui ui) {
+            dark = ui.dark;
+            ground = ui.background();
+            unit = ui.dp(100) / 100f;
+        }
+
+        /** The part of the window that a page has, without the bars of the system and the tabs. */
+        void frame(int top, int bottom) {
+            if (top == from && bottom == to) return;
+            from = top;
+            to = bottom;
+            paint();
+        }
+
+        /** Only the colour, below a scene that brings a light of its own. */
+        void plain(boolean on) {
+            if (plain == on) return;
+            plain = on;
+            invalidateSelf();
         }
 
         private static int with(int alpha, int color) { return alpha << 24 | color & 0xFFFFFF; }
@@ -978,9 +1020,12 @@ final class Parts {
             return v * v * (3 - 2 * v);
         }
 
-        @Override protected void onBoundsChange(Rect b) {
+        @Override protected void onBoundsChange(Rect b) { paint(); }
+
+        private void paint() {
+            Rect b = getBounds();
             if (b.isEmpty()) return;
-            float w = b.width(), h = b.height(), top = 34 * unit, wide = Math.min(w, 460 * unit), left = w - wide;
+            float w = b.width(), h = to > from ? to - from : b.height(), top = 34 * unit, wide = Math.min(w, 460 * unit), left = w - wide;
             float[] first = {w + 20 * unit, top, left + wide * .88f, top + 6 * unit, left + wide * .76f, top + 44 * unit, left + wide * .62f, top + 104 * unit};
             float[] second = {-20 * unit, h - 34 * unit, w * .18f, h - 108 * unit, w * .4f, h - 66 * unit, w * .78f, h - 122 * unit};
             upper.reset();
@@ -997,23 +1042,30 @@ final class Parts {
             spark = new LinearGradient(left + wide * .62f, 0, w, 0, new int[]{with(0, bright), with(0x99, bright), with(dark ? 0xB3 : 0x99, bright), with(0x40, bright)}, new float[]{0, .4f, .72f, 1}, clamp);
             shore = new LinearGradient(0, 0, w * .78f, 0, new int[]{with(0x40, bright), with(dark ? 0x8C : 0x99, bright), with(dark ? 0x59 : 0x73, bright), with(0, bright)}, new float[]{0, .35f, .7f, 1}, clamp);
 
-            int columns = Math.max(1, Math.round(w / COARSE)), rows = Math.max(1, Math.round(h / COARSE));
+            place.set(b);
+            invalidateSelf();
+            String form = b.width() + " " + b.height() + " " + from + " " + to;
+            light = drawn.get(form);
+            if (light != null) return;
+            int columns = Math.max(1, Math.round(w / COARSE)), rows = Math.max(1, Math.round(b.height() / (float) COARSE));
+            float shift = to > from ? from / (float) COARSE : 0;
             int[] points = new int[columns * rows];
             float[] over = heights(first, columns), under = heights(second, columns);
             float ground = unit / COARSE, far = wide / COARSE;
             float r0 = dark ? 8 : 243, g0 = dark ? 12 : 250, b0 = dark ? 18 : 246, r1 = dark ? 18 : 116, g1 = dark ? 186 : 230, b1 = dark ? 132 : 186;
             java.util.Random grain = new java.util.Random(7);
-            for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++) {
-                float haze = fade(1 - (float) Math.hypot(columns * .98f - x, y - 96 * ground) / (far * .95f)) * (dark ? .2f : .34f);
+            for (int line = 0; line < rows; line++) for (int x = 0; x < columns; x++) {
+                float y = line - shift, haze = fade(1 - (float) Math.hypot(columns * .98f - x, y - 96 * ground) / (far * .95f)) * (dark ? .2f : .34f);
                 float down = y - over[x], up = y - under[x];
                 float fold = down < 0 ? 0 : fade(down / 2) * (float) Math.exp(-down / (34 * ground)) * fade((x - columns + far * .38f) / (far * .3f)) * (dark ? .34f : .5f);
                 float tide = low || up < 0 ? 0 : fade(up / 2) * (float) Math.exp(-up / (38 * ground)) * fade((columns * .78f - x) / (columns * .4f)) * (dark ? .24f : .42f);
                 float all = Math.min(1, haze + fold + tide), dust = grain.nextFloat() - .5f; // without it large even areas show steps
-                points[y * columns + x] = 0xFF000000 | Math.max(0, Math.min(255, Math.round(r0 + (r1 - r0) * all + dust))) << 16
+                points[line * columns + x] = 0xFF000000 | Math.max(0, Math.min(255, Math.round(r0 + (r1 - r0) * all + dust))) << 16
                     | Math.max(0, Math.min(255, Math.round(g0 + (g1 - g0) * all + dust))) << 8 | Math.max(0, Math.min(255, Math.round(b0 + (b1 - b0) * all + dust)));
             }
             light = android.graphics.Bitmap.createBitmap(points, columns, rows, android.graphics.Bitmap.Config.ARGB_8888);
-            place.set(b);
+            if (drawn.size() > 2) drawn.remove(drawn.keySet().iterator().next());
+            drawn.put(form, light);
         }
 
         private void edge(Canvas canvas, Path path, Shader shader) {
@@ -1028,12 +1080,16 @@ final class Parts {
         }
 
         @Override public void draw(Canvas canvas) {
-            if (light == null) return;
             brush.setShader(null);
             brush.setStyle(Paint.Style.FILL);
+            if (plain || light == null) {
+                brush.setColor(ground);
+                canvas.drawRect(getBounds(), brush);
+                return;
+            }
             canvas.drawBitmap(light, null, place, brush);
             canvas.save();
-            canvas.translate(place.left, place.top);
+            canvas.translate(place.left, place.top + (to > from ? from : 0));
             edge(canvas, upper, spark);
             edge(canvas, lower, shore);
             canvas.restore();
@@ -1213,13 +1269,19 @@ final class Parts {
     static final class Mark extends Drawable {
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path tick = new Path();
-        private final boolean dark;
-        Mark(Parts parts) { dark = parts.dark; }
+        private final int disc, line;
+        Mark(Parts parts) { this(parts, false); }
+
+        /** White on the bright glass of a chosen row, green on all other panes. */
+        Mark(Parts parts, boolean white) {
+            disc = white ? 0xFFFFFFFF : parts.dark ? 0xFF36F1B0 : 0xFF059669;
+            line = white ? parts.dark ? 0xFF006442 : 0xFF047552 : parts.dark ? 0xFF03150F : 0xFFFFFFFF;
+        }
         @Override public void draw(Canvas canvas) {
             Rect b = getBounds();
             float r = Math.min(b.width(), b.height()) / 2f, x = b.exactCenterX(), y = b.exactCenterY();
             brush.setStyle(Paint.Style.FILL);
-            brush.setColor(dark ? 0xFF36F1B0 : 0xFF059669);
+            brush.setColor(disc);
             canvas.drawCircle(x, y, r, brush);
             tick.reset();
             tick.moveTo(x - r * .42f, y + r * .02f);
@@ -1229,7 +1291,7 @@ final class Parts {
             brush.setStrokeWidth(r * .2f);
             brush.setStrokeCap(Paint.Cap.ROUND);
             brush.setStrokeJoin(Paint.Join.ROUND);
-            brush.setColor(dark ? 0xFF03150F : 0xFFFFFFFF);
+            brush.setColor(line);
             canvas.drawPath(tick, brush);
         }
         @Override public void setAlpha(int value) { }

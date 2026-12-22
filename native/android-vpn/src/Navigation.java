@@ -30,7 +30,7 @@ final class Navigation extends LinearLayout {
         setPadding(ui.dp(4),ui.dp(5),ui.dp(4),ui.dp(5));
         Glass.apply(ui,this,Glass.CARD,26);
         String[] icons = {index == 0 ? "activehouse" : "house","globe","dots"};
-        String[] names = {Face.word("home"), Face.word("countries"), Face.word("more")};
+        String[] names = {Face.word("home"), Face.word("countries"), Lang.t("more")};
         boolean shortBar = app.getResources().getConfiguration().screenHeightDp < 480 || ui.large();
         for (int i = 0; i < 3; i++) {
             boolean selected = index == i;

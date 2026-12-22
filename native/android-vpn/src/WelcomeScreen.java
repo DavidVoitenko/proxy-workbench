@@ -28,7 +28,7 @@ final class WelcomeScreen extends Screen {
             page.setBaselineAligned(false);
             art = new LinearLayout.LayoutParams(ui.dp(width*43/100),ui.dp(322));
         }
-        page.addView(new Scene(ui,"welcome"),art);
+        page.addView(Parts.picture(ui,"welcome"),art);
         LinearLayout col = ui.column(page);
         col.setPadding(edge,0,edge,ui.dp(22));
         col.setLayoutParams(new LinearLayout.LayoutParams(wide ? 0 : -1,-2,1));

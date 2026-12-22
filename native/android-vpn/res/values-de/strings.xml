@@ -99,7 +99,6 @@
     <string name="friend_step_install">Die Person installiert Proxy Workbench auf einem Computer</string>
     <string name="friend_step_send">Sie schickt Ihnen eine Einladung: Link oder Code</string>
     <string name="friend_step_share">Dort wählt sie „Handy und andere Menschen“ → „Nahestehenden helfen“</string>
-    <string name="friend_title">Internet von Freunden</string>
     <string name="give_app_share">App senden</string>
     <string name="give_closed">Die Seite ist geschlossen.</string>
     <string name="give_codes">Codes der Server zeigen</string>
@@ -236,17 +235,17 @@
     <string name="trouble_no_space">Speichern nicht möglich. Prüfen Sie den freien Speicher.</string>
     <string name="trouble_damaged">Die gespeicherten Server sind nicht lesbar.</string>
     <string name="trouble_unknown">Verbindung nicht möglich.</string>
-    <string name="help_retry">Noch einmal versuchen</string>
+    <string name="help_retry">Erneut versuchen</string>
     <string name="help_other_network">Anderes Netz wählen</string>
     <string name="help_fastest">Schnellstes Land nehmen</string>
-    <string name="help_ask_friend">Server von Freunden bekommen</string>
+    <string name="help_ask_friend">Jemand Vertrauten um Hilfe bitten</string>
     <string name="help_own_server">Eigenen Server hinzufügen</string>
     <string name="help_allow_others">Öffentliche Server nutzen</string>
     <string name="help_settings">VPN-Einstellungen öffnen</string>
     <string name="help_reset">Löschen und neu beginnen</string>
     <string name="step_network">Netz wird geprüft</string>
-    <string name="step_servers">Funktionierender Server wird gesucht</string>
-    <string name="step_sites">Seiten werden geöffnet</string>
+    <string name="step_servers">Funktionierende Server suchen</string>
+    <string name="step_sites">Webseiten öffnen</string>
     <string name="note_visible">Seiten sehen Ihre Adresse wieder</string>
     <string name="note_visible_more">Gerade antwortet kein Server, deshalb öffnen sich Seiten ohne Server.</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
@@ -582,7 +581,6 @@
     <string name="why_via_vpn">Ein anderes VPN ist eingeschaltet, das Ergebnis beschreibt also dessen Weg.</string>
     <string name="why_whitelist_only">In diesem Netz öffnen sich gerade nur erlaubte Seiten. Gewöhnliche Server funktionieren vielleicht nicht.</string>
     <string name="home_change">Server wechseln</string>
-    <string name="home_retry">Erneut versuchen</string>
     <string name="home_alone">Wir versuchen es ohne Server</string>
     <string name="home_public">Wir prüfen fremde Server</string>
     <string name="home_progress">Serverprüfung, %1$s von %2$s</string>

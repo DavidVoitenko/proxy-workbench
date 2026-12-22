@@ -13,7 +13,7 @@ final class FirstScreen extends Screen {
 
     @Override void build() {
         String permission = app.permitted() ? null : t("vpn_permission");
-        page.addView(new Scene(ui,"gift"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 156 : 196)));
+        page.addView(Parts.picture(ui,"gift"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 156 : 196)));
         TextView risk = ui.type(page,Face.word("risk"),ui.compact() ? 18 : 20,500);
         risk.setGravity(Gravity.CENTER);
         risk.setLineSpacing(0,1.13f);
@@ -39,7 +39,6 @@ final class FirstScreen extends Screen {
             button.setCompoundDrawablesRelative(ui.icon(icon,24,others ? 0xFF041B15 : ui.emerald()),null,null,null);
             button.setCompoundDrawablePadding(ui.dp(7));
         }
-        button.setTextSize(others ? 21 : 18);
         button.setLayoutParams(Ui.wide(ui.dp(12)));
     }
 }

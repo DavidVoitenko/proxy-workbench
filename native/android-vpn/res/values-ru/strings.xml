@@ -47,7 +47,7 @@
     <string name="bypass_on">Включить без сервера</string>
     <string name="bypass_test">Проверить сайты без сервера</string>
     <string name="bypass_worked">Проверено: без сервера этот сайт открылся.</string>
-    <string name="cancel">Отмена</string>
+    <string name="cancel">Отменить</string>
     <string name="check">Проверить</string>
     <string name="clipboard_empty">Буфер обмена пуст. Сначала скопируйте ссылку, потом вернитесь сюда.</string>
     <string name="close">Закрыть</string>
@@ -99,7 +99,6 @@
     <string name="friend_step_install">Близкий ставит Proxy Workbench на компьютер</string>
     <string name="friend_step_send">Присылает вам приглашение: ссылку или код</string>
     <string name="friend_step_share">Там выбирает «Телефон и другие люди» → «Помочь близкому»</string>
-    <string name="friend_title">Интернет от близкого</string>
     <string name="give_app_share">Отправить приложение</string>
     <string name="give_closed">Страница закрыта.</string>
     <string name="give_codes">Показать коды серверов</string>
@@ -236,16 +235,16 @@
     <string name="trouble_no_space">Не удалось сохранить. Проверьте свободное место.</string>
     <string name="trouble_damaged">Сохранённые серверы не читаются.</string>
     <string name="trouble_unknown">Не удалось подключиться.</string>
-    <string name="help_retry">Попробовать снова</string>
+    <string name="help_retry">Попробовать ещё раз</string>
     <string name="help_other_network">Выбрать другую сеть</string>
     <string name="help_fastest">Взять самую быструю страну</string>
-    <string name="help_ask_friend">Получить сервер от друга</string>
+    <string name="help_ask_friend">Попросить близкого поделиться</string>
     <string name="help_own_server">Добавить свой сервер</string>
     <string name="help_allow_others">Использовать общие серверы</string>
     <string name="help_settings">Открыть настройки VPN</string>
     <string name="help_reset">Удалить и начать заново</string>
     <string name="step_network">Проверяем сеть</string>
-    <string name="step_servers">Ищем рабочий сервер</string>
+    <string name="step_servers">Ищем рабочие серверы</string>
     <string name="step_sites">Открываем сайты</string>
     <string name="note_visible">Сайты снова видят ваш адрес</string>
     <string name="note_visible_more">Серверы сейчас не отвечают, поэтому сайты открываются без них.</string>
@@ -582,7 +581,6 @@
     <string name="why_via_vpn">Включён другой VPN, поэтому результат относится к его пути.</string>
     <string name="why_whitelist_only">Сейчас в этой сети открываются только разрешённые сайты. Обычные серверы могут не работать.</string>
     <string name="home_change">Сменить сервер</string>
-    <string name="home_retry">Попробовать ещё раз</string>
     <string name="home_alone">Пробуем без сервера</string>
     <string name="home_public">Проверяем серверы других людей</string>
     <string name="home_progress">Проверяем серверы, %1$s из %2$s</string>

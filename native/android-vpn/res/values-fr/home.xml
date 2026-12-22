@@ -3,7 +3,6 @@
 <resources>
     <string name="face_home">Accueil</string>
     <string name="face_countries">Pays</string>
-    <string name="face_more">Plus</string>
     <string name="face_welcome">Ouvrez les sites bloqués</string>
     <string name="face_free">Gratuit. Sans inscription ni réglages.</string>
     <string name="face_tap">Un seul geste</string>
@@ -13,12 +12,7 @@
     <string name="face_off">VPN désactivé</string>
     <string name="face_fastest">Le plus rapide</string>
     <string name="face_country">Pays</string>
-    <string name="face_home_site">Un site ne s’ouvre pas ?</string>
     <string name="face_home_connecting">Recherche du serveur</string>
-    <string name="face_network">Vérification du réseau</string>
-    <string name="face_servers">Recherche de serveurs</string>
-    <string name="face_sites">Ouverture des sites</string>
-    <string name="face_cancel">Annuler</string>
     <string name="face_progress">%1$s sur %2$s</string>
     <string name="face_way_title">Serveurs gratuits</string>
     <string name="face_risk">D’autres personnes les partagent. Pour les sites et les vidéos, ça va. Évitez les mots de passe et la banque.</string>
@@ -29,7 +23,6 @@
     <string name="face_exit">Les sites voient %1$s au lieu de votre adresse</string>
     <string name="face_home_weak">Signal faible, reconnexion</string>
     <string name="face_home_stopped">Échec de la connexion</string>
-    <string name="face_unreadable">Impossible de lire les serveurs enregistrés.</string>
     <string name="face_home_own">Mes serveurs</string>
     <string name="face_cut">Ce réseau coupe les longs téléchargements.</string>
     <string name="face_find">Chercher un pays</string>

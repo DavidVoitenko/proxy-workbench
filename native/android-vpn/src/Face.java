@@ -31,7 +31,7 @@ final class Face {
 
     static TextView action(Ui ui, LinearLayout row, String icon, String label, boolean gold) {
         if (!ui.large()) ui.tile(row,icon,ui.compact() ? 41 : 48,gold);
-        TextView view = ui.type(words(ui,row),label,19,650);
+        TextView view = ui.type(words(ui,row),label,19,600);
         ui.arrow(row);
         row.setContentDescription(label);
         row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);

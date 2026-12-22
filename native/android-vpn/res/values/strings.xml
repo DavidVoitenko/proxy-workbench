@@ -99,7 +99,6 @@
     <string name="friend_step_install">Your friend installs Proxy Workbench on a computer</string>
     <string name="friend_step_send">They send you an invitation: a link or a code</string>
     <string name="friend_step_share">There they choose “Phone and other people” → “Help someone close”</string>
-    <string name="friend_title">Internet from a friend</string>
     <string name="give_app_share">Send the app</string>
     <string name="give_closed">The page is closed.</string>
     <string name="give_codes">Show the codes of the servers</string>
@@ -239,13 +238,13 @@
     <string name="help_retry">Try again</string>
     <string name="help_other_network">Choose another network</string>
     <string name="help_fastest">Take the fastest country</string>
-    <string name="help_ask_friend">Get a server from a friend</string>
+    <string name="help_ask_friend">Ask somebody close to share</string>
     <string name="help_own_server">Add my own server</string>
     <string name="help_allow_others">Use public servers</string>
     <string name="help_settings">Open VPN settings</string>
     <string name="help_reset">Delete and start again</string>
     <string name="step_network">Checking the network</string>
-    <string name="step_servers">Looking for a working server</string>
+    <string name="step_servers">Looking for working servers</string>
     <string name="step_sites">Opening sites</string>
     <string name="note_visible">Sites see your address again</string>
     <string name="note_visible_more">No server answers now, so sites open without one.</string>
@@ -582,7 +581,6 @@
     <string name="why_via_vpn">Another VPN is on, so this describes its route.</string>
     <string name="why_whitelist_only">Only approved sites open in this network now. Ordinary servers may not work.</string>
     <string name="home_change">Change server</string>
-    <string name="home_retry">Try again</string>
     <string name="home_alone">Trying without a server</string>
     <string name="home_public">Checking other people’s servers</string>
     <string name="home_progress">Checking servers, %1$s of %2$s</string>

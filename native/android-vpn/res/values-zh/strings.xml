@@ -99,7 +99,6 @@
     <string name="friend_step_install">朋友在电脑上安装 Proxy Workbench</string>
     <string name="friend_step_send">把邀请发给您：链接或二维码</string>
     <string name="friend_step_share">在其中选择“手机和其他人” → “帮助亲友”</string>
-    <string name="friend_title">使用朋友的网络</string>
     <string name="give_app_share">发送应用</string>
     <string name="give_closed">页面已关闭。</string>
     <string name="give_codes">显示服务器二维码</string>
@@ -239,14 +238,14 @@
     <string name="help_retry">重试</string>
     <string name="help_other_network">选择其他网络</string>
     <string name="help_fastest">使用最快的国家/地区</string>
-    <string name="help_ask_friend">从朋友处获取服务器</string>
+    <string name="help_ask_friend">请亲友分享</string>
     <string name="help_own_server">添加自己的服务器</string>
     <string name="help_allow_others">使用公共服务器</string>
     <string name="help_settings">打开 VPN 设置</string>
     <string name="help_reset">删除并重新开始</string>
-    <string name="step_network">正在检查网络</string>
-    <string name="step_servers">正在寻找可用的服务器</string>
-    <string name="step_sites">正在打开网站</string>
+    <string name="step_network">检查网络</string>
+    <string name="step_servers">寻找可用的服务器</string>
+    <string name="step_sites">打开网站</string>
     <string name="note_visible">网站又能看到你的地址了</string>
     <string name="note_visible_more">目前没有服务器响应，因此网站在没有服务器的情况下打开。</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
@@ -582,7 +581,6 @@
     <string name="why_via_vpn">已开启其他 VPN，因此结果反映的是它的线路。</string>
     <string name="why_whitelist_only">此网络目前只能打开获准的网站。普通服务器可能无法使用。</string>
     <string name="home_change">更换服务器</string>
-    <string name="home_retry">重试</string>
     <string name="home_alone">正在尝试不使用服务器连接</string>
     <string name="home_public">正在检查他人的服务器</string>
     <string name="home_progress">正在检查服务器，已检查 %1$s 个，共 %2$s 个</string>

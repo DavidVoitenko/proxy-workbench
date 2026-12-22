@@ -65,6 +65,7 @@ final class AppsScreen extends Screen {
         p.lead(page, t("apps_lead"), false);
         Parts.Field search = p.new Field(page, "search", t("apps_search"), t("apps_search"), false);
         search.edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        search.search();
         search.edit.setText(query);
         list = p.column(page);
         fill(p);

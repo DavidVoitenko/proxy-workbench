@@ -44,6 +44,7 @@ public final class MainActivity extends Activity {
     private Ui ui;
     private FrameLayout root;
     private ScrollView scroll;
+    private Parts.Backdrop light;   // behind all pages
     private Screen displayed;
     private Sheet sheet;
     private TextView banner;
@@ -67,8 +68,15 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ui = new Ui(this);
         root = new FrameLayout(this);
-        root.setBackgroundColor(ui.background());
-        root.setOnApplyWindowInsetsListener(MainActivity::fit);
+        light = new Parts.Backdrop(ui);
+        root.setBackground(light);
+        root.setClipToPadding(false);
+        root.setClipChildren(false);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            fit(view, insets);
+            cover();
+            return insets;
+        });
         setContentView(root);
         load();
         stack.add(new HomeScreen());
@@ -204,6 +212,7 @@ public final class MainActivity extends Activity {
                 .setInterpolator(Ui.EASE).setDuration(220).start();
             sheet = new Sheet(this, ui, page);
             root.addView(sheet);
+            cover();
             scroll = sheet.scroll;
             TextView heading = ui.heading(page, screen.title(), ui.compact() ? 27 : 30);
             heading.setGravity(Gravity.CENTER);
@@ -215,9 +224,14 @@ public final class MainActivity extends Activity {
             scroll = new ScrollView(this);
             scroll.setFillViewport(true);
             scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            light.plain(false);
             LinearLayout body = ui.column(null);
-            body.setClipChildren(true);
+            body.setClipChildren(false); // the tabs keep their whole shadow, and only the page is cut at its place
             root.addView(body);
+            scroll.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                view.setClipBounds(new android.graphics.Rect(0, 0, r - l, b - t));
+                light.frame(body.getTop() + t, body.getTop() + b);
+            });
             body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
             if (destination >= 0) {
                 LinearLayout.LayoutParams bar = Ui.wide(ui.dp(4));
@@ -245,6 +259,18 @@ public final class MainActivity extends Activity {
         screen.refresh();
         keepAwake();
     }
+
+    /** The shade and the glass of a sheet reach below the bars of the system, its words do not. */
+    private void cover() {
+        if (sheet == null) return;
+        FrameLayout.LayoutParams whole = (FrameLayout.LayoutParams) sheet.getLayoutParams();
+        whole.setMargins(-root.getPaddingLeft(), -root.getPaddingTop(), -root.getPaddingRight(), -root.getPaddingBottom());
+        sheet.setLayoutParams(whole);
+        sheet.foot(root.getPaddingBottom());
+    }
+
+    /** The main page has a sky of its own, or takes it away again. */
+    void sky(boolean own) { light.plain(own); }
 
     int place() { return scroll.getScrollY(); }
 

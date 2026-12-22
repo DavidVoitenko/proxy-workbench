@@ -248,7 +248,8 @@ final class Ui {
         }
         if (enabled && (style == PRIMARY || style == SECONDARY)) {
             Glass.apply(this, b, style == PRIMARY ? Glass.BUTTON : Glass.CARD, 24);
-            b.setMinHeight(dp(style == PRIMARY ? 64 : 56));
+            b.setMinHeight(dp(style == PRIMARY ? 64 : 58));
+            b.setTextSize(style == PRIMARY ? compact() ? 19 : 21 : 18);
             b.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, box(Color.WHITE, 0, 24)));
         } else {
             GradientDrawable shape = box(fill, stroke, 24);
@@ -334,7 +335,13 @@ final class Ui {
     }
 
     void arrow(LinearLayout row) {
-        row.addView(image("next",24,ink()),new LinearLayout.LayoutParams(dp(24),dp(24)));
+        Drawable next = line("next");
+        next.setTint(ink());
+        next.setAutoMirrored(true);
+        ImageView view = new ImageView(activity);
+        view.setImageDrawable(next);
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(view,new LinearLayout.LayoutParams(dp(22),dp(22)));
     }
 
     /** A text of two lines is as wide as the longer one, so that its icon stands beside the words and both in the centre. */
@@ -374,8 +381,12 @@ final class Ui {
         Drawable image = activity.getDrawable(id).mutate();
         image.setTint(color);
         image.setBounds(0, 0, dp(size), dp(size));
-        if (name.equals("back") || name.equals("next")) image.setAutoMirrored(true);
         return image;
+    }
+
+    /** An icon of two strengths, the same ones on the tiles of all pages. */
+    Drawable line(String name) {
+        return activity.getDrawable(activity.getResources().getIdentifier("line_" + name, "drawable", activity.getPackageName())).mutate();
     }
 
     ImageView image(String name, int size, int color) {
@@ -394,16 +405,6 @@ final class Ui {
         view.setOnClickListener(v -> action.run());
         view.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669),
             null, box(Color.WHITE, 0, 16)));
-    }
-
-    ImageView tool(LinearLayout bar, String name, String title, Runnable action) {
-        ImageView icon = image(name, 24, ink());
-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        icon.setContentDescription(title);
-        icon.setPadding(dp(12), dp(12), dp(12), dp(12));
-        touch(icon, action);
-        bar.addView(icon, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        return icon;
     }
 
     LinearLayout horizontal(LinearLayout parent, int top) {

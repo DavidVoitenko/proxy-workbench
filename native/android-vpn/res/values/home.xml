@@ -3,7 +3,6 @@
 <resources>
     <string name="face_home">Home</string>
     <string name="face_countries">Countries</string>
-    <string name="face_more">More</string>
     <string name="face_welcome">Open blocked sites</string>
     <string name="face_free">Free. No sign-up or setup.</string>
     <string name="face_tap">One tap</string>
@@ -13,12 +12,7 @@
     <string name="face_off">VPN is off</string>
     <string name="face_fastest">Fastest</string>
     <string name="face_country">Country</string>
-    <string name="face_home_site">A site won’t open?</string>
     <string name="face_home_connecting">Finding a server</string>
-    <string name="face_network">Checking network</string>
-    <string name="face_servers">Finding servers</string>
-    <string name="face_sites">Opening sites</string>
-    <string name="face_cancel">Cancel</string>
     <string name="face_progress">%1$s of %2$s</string>
     <string name="face_way_title">Free servers</string>
     <string name="face_risk">Other people share these servers. Use them for sites and videos. Avoid passwords and banking.</string>
@@ -29,7 +23,6 @@
     <string name="face_exit">Sites see %1$s instead of you</string>
     <string name="face_home_weak">Weak connection, reconnecting</string>
     <string name="face_home_stopped">Couldn’t connect yet</string>
-    <string name="face_unreadable">Couldn’t read your saved servers.</string>
     <string name="face_home_own">My servers</string>
     <string name="face_cut">This network cuts off long downloads.</string>
     <string name="face_find">Find a country</string>

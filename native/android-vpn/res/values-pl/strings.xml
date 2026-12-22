@@ -99,7 +99,6 @@
     <string name="friend_step_install">Znajomy instaluje Proxy Workbench na komputerze</string>
     <string name="friend_step_send">Przysyła ci zaproszenie: link albo kod</string>
     <string name="friend_step_share">Wybiera tam „Telefon i inne osoby” → „Pomóż bliskiej osobie”</string>
-    <string name="friend_title">Internet od znajomego</string>
     <string name="give_app_share">Wyślij aplikację</string>
     <string name="give_closed">Strona jest zamknięta.</string>
     <string name="give_codes">Pokaż kody serwerów</string>
@@ -239,13 +238,13 @@
     <string name="help_retry">Spróbuj ponownie</string>
     <string name="help_other_network">Wybierz inną sieć</string>
     <string name="help_fastest">Wybierz najszybszy kraj</string>
-    <string name="help_ask_friend">Weź serwer od znajomego</string>
+    <string name="help_ask_friend">Poproś bliską osobę o udostępnienie</string>
     <string name="help_own_server">Dodaj własny serwer</string>
     <string name="help_allow_others">Użyj serwerów publicznych</string>
     <string name="help_settings">Otwórz ustawienia VPN</string>
     <string name="help_reset">Usuń i zacznij od nowa</string>
     <string name="step_network">Sprawdzamy sieć</string>
-    <string name="step_servers">Szukamy działającego serwera</string>
+    <string name="step_servers">Szukamy działających serwerów</string>
     <string name="step_sites">Otwieramy strony</string>
     <string name="note_visible">Strony znów widzą twój adres</string>
     <string name="note_visible_more">Żaden serwer teraz nie odpowiada, więc strony otwierają się bez niego.</string>
@@ -582,7 +581,6 @@
     <string name="why_via_vpn">Włączony jest inny VPN, więc wynik dotyczy jego trasy.</string>
     <string name="why_whitelist_only">W tej sieci otwierają się teraz tylko dozwolone strony. Zwykłe serwery mogą nie działać.</string>
     <string name="home_change">Zmień serwer</string>
-    <string name="home_retry">Spróbuj ponownie</string>
     <string name="home_alone">Próbujemy bez serwera</string>
     <string name="home_public">Sprawdzamy serwery innych osób</string>
     <string name="home_progress">Sprawdzamy serwery, %1$s z %2$s</string>

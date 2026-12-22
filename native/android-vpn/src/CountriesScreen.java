@@ -38,6 +38,7 @@ final class CountriesScreen extends Screen {
         search.setCompoundDrawablesRelative(ui.icon("find",23,ui.ink()),null,null,null);
         search.setCompoundDrawablePadding(ui.dp(12));
         search.setTextSize(18);
+        search.setMinHeight(ui.dp(52));
         search.setPadding(ui.dp(16),ui.dp(12),ui.dp(16),ui.dp(12));
         Glass.apply(ui,search,Glass.CARD,24);
         search.setText(query);
@@ -73,7 +74,7 @@ final class CountriesScreen extends Screen {
                 ui.note(rows,Face.word("home_connecting")).setGravity(Gravity.CENTER);
                 return;
             }
-            rows.addView(new Scene(ui,"empty"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 232 : 300)));
+            rows.addView(Parts.picture(ui,"empty"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 232 : 300)));
             TextView info = ui.type(rows,Face.word("empty"),19,500);
             info.setTextColor(ui.ink());
             info.setGravity(Gravity.CENTER);
@@ -99,12 +100,13 @@ final class CountriesScreen extends Screen {
             Integer delay = KeysScreen.delay(node.key);
             Countries.Speed speed = Countries.Speed.of(delay == null ? Known.speed(node.key) : delay);
             String label = Lang.quoted(plain);
-            LinearLayout row = ui.pane(rows,8,67,() -> app.open(new KeyScreen(node.key)));
+            LinearLayout row = ui.pane(rows,9,67,() -> app.open(new KeyScreen(node.key)));
             Flags.add(row,ui,code,ui.large() ? 33 : 44);
             LinearLayout words = Face.words(ui,row);
-            ui.type(words,label,19,650);
-            String detail = Lang.join(Face.word("home_own"),speed.word());
-            ui.type(words,detail,15,400).setTextColor(ui.ink());
+            ui.type(words,label,19,600);
+            String place = code == null ? Face.word("home_own") : Countries.name(code), pace = speed.word();
+            String detail = pace.isEmpty() ? place : place + " · " + pace;
+            ui.type(words,detail,16,400).setTextColor(ui.muted());
             ui.arrow(row);
             row.setContentDescription(Lang.join(label,detail));
         }
@@ -120,7 +122,7 @@ final class CountriesScreen extends Screen {
     private void option(String code,String name,Countries.Speed speed,boolean selected) {
         boolean auto = code == null;
         boolean small = ui.compact();
-        LinearLayout row = ui.pane(rows,auto ? 16 : 8,auto ? 63 : small ? 62 : 72,() -> {
+        LinearLayout row = ui.pane(rows,auto ? 14 : 9,auto ? 63 : small ? 62 : 68,() -> {
             Model.choose(app,code);
             if (app.top()==this) app.home("",Ui.IDLE);
         });
@@ -131,8 +133,8 @@ final class CountriesScreen extends Screen {
         if (auto) row.addView(ui.image("flash",34,selected ? ui.text() : ui.emerald()),new LinearLayout.LayoutParams(size,ui.dp(32)));
         else Flags.add(row,ui,code,ui.large() ? 33 : 44);
         LinearLayout text = Face.words(ui,row);
-        ui.type(text,name,auto && !small ? 23 : small ? 19 : 21,720);
-        if (speed != Countries.Speed.UNKNOWN) ui.type(text,speed.word(),16,400).setTextColor(ui.ink());
+        ui.type(text,name,auto && !small ? 21 : 19,auto ? 700 : 600);
+        if (speed != Countries.Speed.UNKNOWN) ui.type(text,speed.word(),16,400).setTextColor(selected ? ui.text() : ui.muted());
         row.setContentDescription(Lang.join(name,speed.word()));
         if (selected) {
             View check = ui.image("complete",23,ui.dark ? 0xFF006442 : ui.good());

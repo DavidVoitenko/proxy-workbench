@@ -3,7 +3,6 @@
 <resources>
     <string name="face_home">ホーム</string>
     <string name="face_countries">国</string>
-    <string name="face_more">その他</string>
     <string name="face_welcome">ブロックされたサイトを開く</string>
     <string name="face_free">無料。登録も設定も不要。</string>
     <string name="face_tap">ワンタップで接続</string>
@@ -13,12 +12,7 @@
     <string name="face_off">VPN はオフです</string>
     <string name="face_fastest">最速の国</string>
     <string name="face_country">国</string>
-    <string name="face_home_site">サイトが開かない場合</string>
     <string name="face_home_connecting">サーバーを検索中</string>
-    <string name="face_network">ネットワークを確認中</string>
-    <string name="face_servers">サーバーを検索中</string>
-    <string name="face_sites">サイトを開いています</string>
-    <string name="face_cancel">キャンセル</string>
     <string name="face_progress">%2$s 件中 %1$s 件</string>
     <string name="face_way_title">無料サーバー</string>
     <string name="face_risk">他の人が提供しています。サイトや動画の閲覧に使えます。パスワードの入力や銀行取引は避けてください。</string>
@@ -29,7 +23,6 @@
     <string name="face_exit">サイトにはあなたの代わりに %1$s が表示されます</string>
     <string name="face_home_weak">接続が不安定です。再接続中</string>
     <string name="face_home_stopped">接続できませんでした</string>
-    <string name="face_unreadable">保存したサーバーを読み込めません。</string>
     <string name="face_home_own">自分のサーバー</string>
     <string name="face_cut">長いダウンロードは途中で切断されます。</string>
     <string name="face_find">国を検索</string>

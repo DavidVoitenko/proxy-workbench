@@ -99,7 +99,6 @@
     <string name="friend_step_install">Tu amigo instala Proxy Workbench en un ordenador</string>
     <string name="friend_step_send">Te envía una invitación: un enlace o un código</string>
     <string name="friend_step_share">Allí elige «El teléfono y otras personas» → «Ayudar a alguien cercano»</string>
-    <string name="friend_title">Internet de un amigo</string>
     <string name="give_app_share">Enviar la aplicación</string>
     <string name="give_closed">La página está cerrada.</string>
     <string name="give_codes">Mostrar los códigos de los servidores</string>
@@ -236,16 +235,16 @@
     <string name="trouble_no_space">No se pudo guardar. Revisa el espacio libre.</string>
     <string name="trouble_damaged">No se pueden leer los servidores guardados.</string>
     <string name="trouble_unknown">No se pudo conectar.</string>
-    <string name="help_retry">Intentar de nuevo</string>
+    <string name="help_retry">Volver a intentarlo</string>
     <string name="help_other_network">Elegir otra red</string>
     <string name="help_fastest">Usar el país más rápido</string>
-    <string name="help_ask_friend">Recibir un servidor de un amigo</string>
+    <string name="help_ask_friend">Pedir a alguien cercano que comparta</string>
     <string name="help_own_server">Añadir mi servidor</string>
     <string name="help_allow_others">Usar servidores públicos</string>
     <string name="help_settings">Abrir ajustes de VPN</string>
     <string name="help_reset">Borrar y empezar de nuevo</string>
     <string name="step_network">Comprobando la red</string>
-    <string name="step_servers">Buscando un servidor que funcione</string>
+    <string name="step_servers">Buscando servidores que funcionen</string>
     <string name="step_sites">Abriendo sitios</string>
     <string name="note_visible">Los sitios vuelven a ver tu dirección</string>
     <string name="note_visible_more">Ningún servidor responde ahora, así que los sitios se abren sin él.</string>
@@ -582,7 +581,6 @@
     <string name="why_via_vpn">Hay otra VPN activada, así que esto describe su ruta.</string>
     <string name="why_whitelist_only">En esta red ahora solo se abren sitios autorizados. Los servidores normales quizá no funcionen.</string>
     <string name="home_change">Cambiar de servidor</string>
-    <string name="home_retry">Volver a intentar</string>
     <string name="home_alone">Probando sin servidor</string>
     <string name="home_public">Comprobando servidores de otras personas</string>
     <string name="home_progress">Comprobando servidores, %1$s de %2$s</string>

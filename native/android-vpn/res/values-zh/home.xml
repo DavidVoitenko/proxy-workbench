@@ -3,7 +3,6 @@
 <resources>
     <string name="face_home">首页</string>
     <string name="face_countries">国家</string>
-    <string name="face_more">更多</string>
     <string name="face_welcome">打开受限网站</string>
     <string name="face_free">免费。无需注册或设置。</string>
     <string name="face_tap">一键连接</string>
@@ -13,12 +12,7 @@
     <string name="face_off">VPN 已关闭</string>
     <string name="face_fastest">最快</string>
     <string name="face_country">国家</string>
-    <string name="face_home_site">网站打不开？</string>
     <string name="face_home_connecting">正在查找服务器</string>
-    <string name="face_network">正在检查网络</string>
-    <string name="face_servers">正在查找可用服务器</string>
-    <string name="face_sites">正在打开网站</string>
-    <string name="face_cancel">取消</string>
     <string name="face_progress">%1$s / %2$s</string>
     <string name="face_way_title">免费服务器</string>
     <string name="face_risk">由其他人提供。可以用来浏览网站和观看视频。请避免输入密码或使用网上银行。</string>
@@ -29,7 +23,6 @@
     <string name="face_exit">网站看到的是%1$s，而非你的地址</string>
     <string name="face_home_weak">连接较弱，正在重新连接</string>
     <string name="face_home_stopped">暂时无法连接</string>
-    <string name="face_unreadable">无法读取已保存的服务器。</string>
     <string name="face_home_own">我的服务器</string>
     <string name="face_cut">此网络会中断耗时较长的下载。</string>
     <string name="face_find">查找国家</string>
