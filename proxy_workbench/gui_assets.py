@@ -133,4 +133,7 @@ UI_ASSETS = {
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
     '/demo.js': (DEMO_DIR / 'demo.js', 'text/javascript'),
     '/demo.css': (DEMO_DIR / 'demo.css', 'text/css'),
+    # Pictures of the simple pages. The style names them, so a browser asks only for those it shows.
+    **{f'/art/shell-{name}-{theme}.webp': (ROOT / 'ui' / 'art' / f'shell-{name}-{theme}.webp', 'image/webp')
+       for name in ('scene', 'welcome', 'beacon', 'server', 'lists', 'trouble') for theme in ('dark', 'light')},
 }

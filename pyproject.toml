@@ -77,6 +77,7 @@ proxy_workbench = [
   "ui/service-catalog.js",
   "ui/source-catalog.js",
   "ui/index.html", "ui/style.css",
+  "ui/art/shell-scene-dark.webp", "ui/art/shell-scene-light.webp", "ui/art/shell-welcome-dark.webp", "ui/art/shell-welcome-light.webp", "ui/art/shell-beacon-dark.webp", "ui/art/shell-beacon-light.webp", "ui/art/shell-server-dark.webp", "ui/art/shell-server-light.webp", "ui/art/shell-lists-dark.webp", "ui/art/shell-lists-light.webp", "ui/art/shell-trouble-dark.webp", "ui/art/shell-trouble-light.webp",
   "ui/asset-review.js", "ui/allowlist-from-usage.js", "ui/attempt-report.js", "ui/network-trust.js",
   "ui/collection-find.js", "ui/desktop-batch.js", "ui/scrapoxy-import.js", "ui/archive-panel.js",
   "ui/workspace-panel.js", "ui/outage-retry.js", "ui/renewal-panel.js",

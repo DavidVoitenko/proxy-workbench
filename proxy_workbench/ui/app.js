@@ -9492,6 +9492,12 @@ const messages = {
     'workspace.unblock.reserve.note': "A reserve for the day when only approved sites open. Nothing can be downloaded then, so the app collects working public servers in advance and tries those at approved addresses first.",
     'shell.moreSettings': "More settings",
     'shell.foundMinute': "Found this minute",
+    'shell.checkedOf': "Checked {done} of {total}",
+    'shell.openList': "Open the list",
+    'shell.gatewayAddress': "Address for apps and browsers",
+    'shell.gatewayIsOn': "On",
+    'shell.gatewayIsOff': "Off",
+    'shell.sourcesHint': "Free addresses that other people share",
     'shell.speedFast': "fast",
     'shell.speedNormal': "normal",
     'shell.speedSlow': "slow",
@@ -18996,6 +19002,12 @@ const messages = {
     'workspace.unblock.reserve.note': "Запас на день, когда открываются только одобренные сайты. Тогда уже ничего не скачать, поэтому приложение заранее собирает рабочие публичные серверы и сначала пробует те, у которых одобренный адрес.",
     'shell.moreSettings': "Ещё настройки",
     'shell.foundMinute': "Найдено за минуту",
+    'shell.checkedOf': "Проверено {done} из {total}",
+    'shell.openList': "Открыть список",
+    'shell.gatewayAddress': "Адрес для программ и браузеров",
+    'shell.gatewayIsOn': "Включён",
+    'shell.gatewayIsOff': "Выключен",
+    'shell.sourcesHint': "Бесплатные адреса, которыми делятся другие люди",
     'shell.speedFast': "быстро",
     'shell.speedNormal': "нормально",
     'shell.speedSlow': "медленно",
@@ -33196,7 +33208,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const stateEl = $('shell-gateway-state');
     if (stateEl && !gatewayStateWord && globalThis.PWKit?.createStateText) {
       gatewayStateWord = PWKit.createStateText(stateEl, {
-        initial: t(online ? 'gateway.online' : 'gateway.offline')
+        initial: t(online ? 'shell.gatewayIsOn' : 'shell.gatewayIsOff')
       });
     }
   }
@@ -33335,7 +33347,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('quick-address'), $('shell-site'));
     move($('quick-run'), $('shell-submit'));
     move($('phase'), $('shell-phase'));
-    move($('stop'), $('shell-phase'));
+    move($('stop'), $('shell-submit'));
     move($('quick-status'), $('shell-feedback'));
     move($('quick-output'), $('shell-feedback'));
     move($('quick-form'), options);
@@ -33512,7 +33524,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   $('quick-run').addEventListener('click', completeHost);
   address.addEventListener('keydown', event => { if (event.key === 'Enter') completeHost(); });
 
-  let run, samples = [0];
+  let run, samples = [0], shownPath = '';
   function progress() {
     if (activeMode === 'advanced' || !activeMode || document.hidden || currentTab !== 'scan') return;
     const job = state.job || {}, reading = state.progress || {};
@@ -33522,11 +33534,22 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const visible = state.running || (job.action !== 'collect' && (count > 0 || job.id));
     $('shell-progress').hidden = !visible;
     $('shell-phase').hidden = !state.running && (count > 0 || !job.id || Boolean($('quick-status').textContent));
+    // One button at a time: Find turns into Stop, and the keyboard stays on it.
+    const focused = document.activeElement;
     $('shell-scan').classList.toggle('checking', Boolean(state.running));
+    if (focused === $('quick-run') && state.running) $('stop').focus({preventScroll: true});
     if (!visible) return;
+    const total = Number(reading.candidates) || 0, done = Math.min(Number(reading.checked) || 0, total);
+    const known = state.running && total > 0;
+    const caption = $('shell-caption');
+    caption.textContent = known ? t('shell.checkedOf', {done: fmt(done), total: fmt(total)})
+      : state.running ? $('phase').textContent : t('shell.openList');
+    $('shell-bar').hidden = !state.running;
+    $('shell-bar').classList.toggle('waiting', !known);
+    $('shell-bar').firstElementChild.style.transform = known ? `scaleX(${Math.max(.02, done / total).toFixed(3)})` : '';
     if (run !== job.id) { run = job.id; samples = [0]; }
     $('shell-working').setAttribute('aria-label', t('shell.working') + ' ' + fmt(count) + ' · ' + t('shell.results'));
-    if (samples.length > 1 && samples.at(-1) === count) return;
+    if (samples.length > 1 && samples.at(-1) === count && shownPath) return;
     samples.push(count);
     samples = samples.slice(-20);
     const high = Math.max(...samples, 1);
@@ -33538,7 +33561,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       path += ' C' + [mid, last, mid, y, x, y];
     }
     const [x, y] = points.at(-1);
-    $('shell-line').setAttribute('d', path);
+    $('shell-line').setAttribute('d', shownPath = path);
     if (!reduce.matches) {
       $('shell-line').animate([{strokeDashoffset:1}, {strokeDashoffset:0}], {duration:400, easing:'cubic-bezier(0.22, 1, 0.36, 1)'});
     }
@@ -33557,10 +33580,11 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const swBtn = $('shell-gateway-switch-row')?.querySelector('.pw-switch');
     if (swBtn) swBtn.setAttribute('aria-label', t('shell.gatewaySwitch'));
     if (gatewayStateWord) {
-      gatewayStateWord.set(t(online ? 'gateway.online' : 'gateway.offline'), online ? 1 : -1);
+      gatewayStateWord.set(t(online ? 'shell.gatewayIsOn' : 'shell.gatewayIsOff'), online ? 1 : -1);
     } else if ($('shell-gateway-state')) {
-      $('shell-gateway-state').textContent = t(online ? 'gateway.online' : 'gateway.offline');
+      $('shell-gateway-state').textContent = t(online ? 'shell.gatewayIsOn' : 'shell.gatewayIsOff');
     }
+    $('shell-gateway').classList.toggle('on', online);
     const hintEl = $('shell-gateway-hint');
     if (hintEl) hintEl.textContent = t(online ? 'shell.gatewayOnHint' : 'shell.gatewayOffHint');
     const usersText = $('shell-gateway-users-text');
@@ -33677,7 +33701,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       swBtnEl.type = 'button';
       swBtnEl.setAttribute('aria-label', def.label);
       ctrl.append(swBtnEl);
-      row.append(copy, ctrl);
+      const tile = document.createElement('span');
+      tile.className = 'shell-tile';
+      tile.dataset.kind = def.key;
+      tile.setAttribute('aria-hidden', 'true');
+      tile.innerHTML = pwIcon({public: 'globe', http: 'link', socks5: 'bolt', socks4: 'clock', other: 'layers'}[def.key], 22);
+      row.append(tile, copy, ctrl);
       host.append(row);
       const sw = PWKit.createSwitch(swBtnEl, {
         checked,
@@ -33746,6 +33775,30 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (prev) clearTimeout(prev);
     const id = setTimeout(() => { delete btn.dataset.copied; rowCopyTimers.delete(btn); }, 1800);
     rowCopyTimers.set(btn, id);
+  }
+
+  // The side panel starts with what everybody looks for: the country, the speed and Copy.
+  function detailHead(row, flag, country, speed, latency, full) {
+    const dialog = $('details-dialog');
+    let head = $('shell-detail');
+    if (!head) {
+      head = document.createElement('div');
+      head.id = 'shell-detail';
+      $('details-body').before(head);
+      dialog.addEventListener('close', () => { head.hidden = true; });
+    }
+    head.hidden = false;
+    head.innerHTML = `<span class="shell-flag pw-proxy-flag" aria-hidden="true"><i>${flag}</i></span>` +
+      `<span class="shell-detail-copy"><strong>${esc(country)}</strong>` +
+      `<small>${esc([speed.word, latency].filter(Boolean).join(' · '))}</small></span>` +
+      `<button type="button" class="pw-btn pw-btn-primary pw-copy-btn"><span class="pw-copy-icons" aria-hidden="true">${pwIcon('copy', 20)}${pwIcon('check', 20)}</span><span>${esc(t('shell.copyProxy'))}</span></button>`;
+    const button = head.querySelector('button');
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(full);
+        showCopyFeedback(button);
+      } catch { toast(t('toast.copyFailed'), true); }
+    };
   }
 
   let displayedOffset = 0;
@@ -33832,15 +33885,17 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       mainBtn.setAttribute('aria-haspopup', 'dialog');
       mainBtn.setAttribute('aria-label', [t('results.details'), displayAddr, speed.word, valid ? latency : '', protocol, countryLabel].filter(Boolean).join(' · '));
       mainBtn.innerHTML =
-        `<span class="shell-flag pw-proxy-flag">${flagHtml}</span>` +
+        `<span class="shell-flag pw-proxy-flag"><i>${flagHtml}</i></span>` +
           `<span class="shell-host pw-proxy-host">${esc(displayAddr)}</span>` +
           `<span class="pw-proxy-metric">` +
-            `<span class="pw-proxy-track" aria-hidden="true" ${valid ? '' : 'hidden'}><span class="pw-proxy-bar" data-speed="${speed.band}" style="transform:scaleX(${speed.ratio.toFixed(3)})"></span></span>` +
+            `<span class="pw-proxy-track" aria-hidden="true" ${valid ? '' : 'hidden'}><span class="pw-proxy-bar" data-speed="${speed.band}"></span></span>` +
             `<span class="pw-proxy-ms">${speed.word ? esc(speed.word) + ' · ' : ''}${esc(latency)}</span>` +
           `</span>` +
         `<span class="shell-protocol pw-proto-pill">${esc(protocol.toUpperCase())}</span>` +
         `<span class="shell-country">${esc(countryLabel)}</span>`;
-      mainBtn.onclick = () => details(row);
+      // The page's own policy refuses style attributes in markup, so the length is set here.
+      mainBtn.querySelector('.pw-proxy-bar').style.transform = `scaleX(${speed.ratio.toFixed(3)})`;
+      mainBtn.onclick = () => { detailHead(row, flagHtml, countryLabel, speed, latency, fullAddr); details(row); };
 
       const copyBtn = document.createElement('button');
       copyBtn.type = 'button';
