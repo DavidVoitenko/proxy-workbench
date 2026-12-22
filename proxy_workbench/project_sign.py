@@ -66,7 +66,7 @@ def _path(data=None):
 def _read(data=None):
     try:
         state = json.loads(_path(data).read_text(encoding='utf-8'))
-    except (OSError, ValueError, RuntimeError):
+    except Exception:       # Also a data folder that cannot be found: the sign never stops a file or a page.
         return {}
     return state if isinstance(state, dict) else {}
 
