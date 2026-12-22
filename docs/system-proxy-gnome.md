@@ -3,8 +3,9 @@
 ## Linux desktop
 
 Use **Gateway → Use for the whole computer** with the
-[usual confirmation and recovery steps](system-proxy.md). Only a personal
-gateway on `127.0.0.1` is eligible. The switch starts off. Leave the GNOME
+[usual confirmation and recovery steps](system-proxy.md). On that page only a personal
+gateway on `127.0.0.1` is eligible. The page **Internet** uses the same switch for its
+connection, also through free servers once you have agreed to them. The switch starts off. Leave the GNOME
 proxy turned off before starting. Do not edit the system proxy during use.
 
 Desktop requires a regular GNOME login, the standard session bus at

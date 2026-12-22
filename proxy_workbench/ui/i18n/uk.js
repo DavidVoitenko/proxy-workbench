@@ -9763,6 +9763,7 @@
     'workspace.unblock.ways.w.tunnel': "Тунелі для мереж із жорсткими обмеженнями",
     'workspace.unblock.home.strangersOff': "Ви не дозволили безкоштовні сервери, тому без них сайти тут не відкрилися.",
     'workspace.unblock.home.allowFree': "Дозволити безкоштовні сервери",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
     'tray.unreadable': "Не вдалося прочитати стан",
     'tray.stopping': "Зупинення…",
     'tray.scanning': "Перевірка проксі",

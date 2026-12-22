@@ -50,6 +50,21 @@ def run(operation):
     return asyncio.run(operation)
 
 
+class QuestionTests(unittest.TestCase):
+    """How a site is asked. Wikipedia tells nameless programs and the cipher list of a Linux distribution apart."""
+
+    def test_the_same_list_of_ciphers_on_every_system(self):
+        names = [row['name'] for row in net._context('system').get_ciphers()]
+        # Python's own list, 17 with those of TLS 1.3. The one of Ubuntu has 60.
+        self.assertEqual(len(names), 17, names)
+        self.assertFalse([name for name in names if 'CCM' in name or name.endswith('-SHA') or 'RSA-AES' in name and 'DHE' not in name], names)
+
+    def test_wikipedia_is_told_who_asks_and_no_other_site(self):
+        self.assertIn(b'User-Agent: ProxyWorkbench (https://github.com/', net._request('GET', 'www.wikipedia.org'))
+        for site in ('www.youtube.com', 'wikipedia.org.example', 'bank.example'):
+            self.assertIn(b'User-Agent: Mozilla/5.0\r\n', net._request('GET', site))
+
+
 class Fake(net.Network):
     """Scripted answers. A list is consumed one item per call and its last item repeats."""
 
