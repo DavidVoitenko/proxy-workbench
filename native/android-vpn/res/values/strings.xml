@@ -631,7 +631,7 @@
     <string name="safe_plain_wait">Checking that pages without encryption are stopped</string>
     <string name="safe_plain_unproven">It could not be checked that pages without encryption are stopped</string>
     <string name="safe_plain_open">Pages without encryption are open</string>
-    <string name="safe_sites">Open: %1$s</string>
+    <string name="safe_sites">These sites open: %1$s</string>
     <string name="safe_sites_none">YouTube, Discord and Instagram did not open through this server</string>
     <string name="safe_strangers">On other people’s servers</string>
     <string name="safe_plain">Stop pages without encryption</string>

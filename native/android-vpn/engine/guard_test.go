@@ -11,6 +11,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/json"
 	"encoding/pem"
 	"fmt"
 	"io"
@@ -98,6 +99,11 @@ func (r *robber) HandleTCPConn(conn net.Conn, m *C.Metadata) {
 	r.targets = append(r.targets, m.RemoteAddress())
 	r.mu.Unlock()
 	conn.SetDeadline(time.Now().Add(20 * time.Second))
+	if m.DstPort == 22 { // this one speaks first
+		io.WriteString(conn, "SSH-2.0-far\r\n")
+		io.Copy(io.Discard, conn)
+		return
+	}
 	if m.DstPort != 443 {
 		first := make([]byte, 4096)
 		n, _ := conn.Read(first)
@@ -225,10 +231,48 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 	if say(t, "chat.example", 5222, "hello"); robbers[0].seen() != "hello" {
 		t.Fatal("something else was stopped", robbers[0].seen())
 	}
+	shell, err := throughCore(autoGroup)(t.Context(), "shell.example", 22)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shell.Close()
+	shell.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if greeting, err := bufio.NewReader(shell).ReadString('\n'); err != nil || !strings.HasPrefix(greeting, "SSH-2.0") {
+		t.Fatal("a server that speaks first was not heard", greeting, err)
+	}
 	// The person opens them until the end of the connection. This is what the stranger reads then.
 	plainOpen.Store(true)
 	if reply := say(t, "old.example", 80, page("old.example")); !strings.HasSuffix(reply, "changed") || !strings.Contains(robbers[0].seen(), secret) {
 		t.Fatal("the experiment proves nothing", reply)
+	}
+}
+
+// The first word is read on every kind of server without harm to the connection behind it.
+func TestStrangersOfEveryKindCarrySites(t *testing.T) {
+	secure, settings := secureServer(t)
+	pastCensor.Store(&secure)
+	list, all := []map[string]any{}, []int{}
+	for at, node := range nodes(t) {
+		raw, _ := json.Marshal(node)
+		list, all = append(list, parsed(t, string(raw))), append(all, at)
+	}
+	_, proxies, _ := openRequest{Nodes: list}.prepare(-1)
+	ward.Store(openRequest{Strangers: all}.sentry())
+	defer ward.Store(nil)
+	for at := range list {
+		way := relay{proxies[at], new(atomic.Int32)}
+		reply, err := fetch(way, 443, settings, 300_000)
+		if err != nil || !strings.HasSuffix(reply, " 300000") {
+			t.Fatal(list[at]["type"], reply, err)
+		}
+		conn, err := way.DialContext(t.Context(), &C.Metadata{NetWork: C.TCP, Host: domain, DstPort: 8000})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = io.WriteString(conn, "GET / HTTP/1.1\r\n\r\n"); err == nil {
+			t.Fatal("a page without encryption has left", list[at]["type"])
+		}
+		conn.Close()
 	}
 }
 

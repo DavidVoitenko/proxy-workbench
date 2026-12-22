@@ -697,6 +697,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     @Override public void stop() {
+        Safety.over();
         clearWork();
         restore();
         origin = null;
@@ -716,6 +717,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     @Override public void use(Way way) {
+        if (AutoWay.strange(way)) Safety.agree(); // it was allowed when it began, and a change on a page must not end the session
         cancelCheck();
         pending = null;
         applied = null;
@@ -858,6 +860,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
      * and those of an earlier search. The person waits for a download only when all of them are silent.
      */
     @Override public void collect() {
+        Safety.agree();
         cancelDownload();
         if (search.current() == Way.PUBLIC) {
             cancelCheck();

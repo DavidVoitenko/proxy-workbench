@@ -178,6 +178,9 @@ final class Safety {
     /** For this connection. */
     static void agree() { agreed = true; }
 
+    /** The search has ended without a connection, so the next one asks again. */
+    static void over() { agreed = false; }
+
     /** The own server is silent, and everything stays closed until the person answers. */
     static void silent(Context context) {
         boolean first = !told;
