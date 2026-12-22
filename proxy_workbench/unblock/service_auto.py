@@ -589,6 +589,11 @@ class Auto(Steps):
             found = await exit_address()
             self._direct = (place, found) if found else None
 
+    async def own_address(self):
+        """The address of this computer for a check that the person asks for, or None when it is not known."""
+        await self._ask_direct()
+        return self._direct[1] if self._direct is not None and self._direct[0] == self._service.network() else None
+
     async def _measure(self):
         """Whether the present node shows another address: True, False, or None when nobody can tell."""
         view = self._service.connection.view()
