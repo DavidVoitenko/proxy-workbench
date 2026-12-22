@@ -1,0 +1,159 @@
+// "Other devices" of the Internet tab: a television or a console, a router, and everybody who goes online through
+// this computer. `unblock.js` owns the page and the two roads for phones; it hands its helpers over in `host`.
+(() => {
+  'use strict';
+
+  window.homeDevices = host => {
+    const {el, label, node, button, write, work, act, inThisNetwork, refresh, quoted} = host;
+    const TV = ['app', 'address', 'screen'], ROUTERS = ['wireguard', 'openclash', 'none'];
+    let tvWay = '', routerWay = '', listed = '', installed = '';
+
+    const list = value => Array.isArray(value) ? value : [];
+    const wifi = () => host.wifi() || {};
+    const open = () => wifi().running === true && wifi().state !== 'paused';
+
+    // ---- Television and console -------------------------------------------------
+
+    function openTv(way) {
+      tvWay = way;
+      host.notice();
+      if (way === 'app') loadPage();
+      host.render();
+      if (way) el('tv-' + way + '-step').scrollIntoView({block: 'nearest', behavior: 'instant'});
+    }
+    /** All packages of the release stand on one page: a television often needs another one than a phone. */
+    async function loadPage() {
+      const app = installed ? null : await host.ownApp().catch(() => null);
+      installed ||= String(app?.install_url || '').replace(/\/download\/([^/]+)\/[^/]+$/, '/tag/$1');
+      el('tv-page').hidden = !installed.startsWith('https://');
+      if (!el('tv-page').hidden) el('tv-page').href = installed;
+    }
+    function showAddress(accepted = false) {
+      if (!host.connected()) return host.connectFirst('devices.first');
+      return work(async () => {
+        if (await inThisNetwork('share.home', accepted ? {accept_public: true} : {}, () => showAddress(true))) await refresh();
+      });
+    }
+    function renderTv() {
+      for (const way of TV) {
+        el('tv-' + way).setAttribute('aria-pressed', String(tvWay === way));
+        el('tv-' + way + '-step').hidden = tvWay !== way;
+      }
+      el('road-tv').classList.toggle('ob-picked', Boolean(tvWay));
+      el('tv-other').hidden = !tvWay;
+      const {host: address, port, devices} = wifi(), on = open(), moved = wifi().running && !on;
+      el('tv-start').hidden = on;
+      el('tv-start').disabled = host.busy();
+      el('tv-on').hidden = !on;
+      write(el('tv-host'), on ? String(address ?? '') : '');
+      write(el('tv-port'), on ? String(port ?? '') : '');
+      const mine = list(devices).filter(item => item.by === 'hand');
+      write(el('tv-state'), moved ? label('devices.paused') : !on ? '' :
+        mine.some(item => item.state === 'working') ? label('devices.tvWorks') : mine.length ? label('devices.tvAgain') : label('devices.tvWait'));
+    }
+
+    // ---- Router -----------------------------------------------------------------
+
+    const fitting = () => host.ownKeys().filter(item => routerWay !== 'wireguard' || item.kind === 'wireguard');
+    function openRouter(way) {
+      if (way === 'none') return host.takeRoad('tv');
+      routerWay = way;
+      host.notice();
+      host.render();
+      if (way) el('router-step').scrollIntoView({block: 'nearest', behavior: 'instant'});
+    }
+    function renderRouter() {
+      for (const way of ROUTERS) el('router-' + way).setAttribute('aria-pressed', String(routerWay === way));
+      el('road-router').classList.toggle('ob-picked', Boolean(routerWay));
+      el('router-step').hidden = el('router-other').hidden = !routerWay;
+      if (!routerWay) return;
+      const keys = fitting(), select = el('router-key'), before = select.value;
+      // OpenClash changes to the next server by itself, so it gets all of them. WireGuard knows only one.
+      const single = routerWay === 'wireguard' && keys.length > 1;
+      const names = keys.map(item => [item.id, host.nameOf(item)]), mark = JSON.stringify([routerWay, names]);
+      if (select.dataset.mark !== mark) {
+        select.dataset.mark = mark;
+        select.replaceChildren(...names.map(([id, name]) => new Option(name, id)));
+        if (names.some(([id]) => id === before)) select.value = before;
+      }
+      select.closest('label').hidden = !single;
+      el('router-ready').hidden = !keys.length;
+      el('router-empty').hidden = Boolean(keys.length);
+      write(el('router-empty-text'), label(routerWay === 'wireguard' ? 'devices.noWireguard' : 'devices.noServer'));
+      el('router-save').disabled = host.busy();
+      write(el('router-2'), label('devices.r2.' + routerWay));
+      write(el('router-3'), label('devices.r3.' + routerWay));
+    }
+    function saveRouter() {
+      const keys = fitting(), chosen = el('router-key').value;
+      const ids = routerWay === 'wireguard' ? [keys.some(item => item.id === chosen) ? chosen : keys[0].id] : host.goodKeys(keys);
+      return work(async () => {
+        const reply = await act('share', {ids, client: 'router-' + routerWay});
+        const code = list(reply.skipped)[0]?.code;
+        if (!reply.file?.content) {
+          if (['unsupported_amnezia', 'unsupported_reserved'].includes(code)) return host.notice({key: 'devices.masked', tone: 'bad', code});
+          throw host.fault(code || 'unsupported_node');
+        }
+        host.saveFile(reply.file);
+        host.notice({key: 'devices.saved', values: {file: quoted(reply.file.name)}});
+      });
+    }
+
+    // ---- Everybody who goes through this computer ---------------------------------
+
+    const says = item => item.says ? quoted(item.says) : '';
+    function question(item) {
+      const box = node('div', 'ob-step ob-asks'), row = node('div', 'ob-actions');
+      const yes = () => work(async () => { await act('share.allow', {address: item.address}); await refresh(); });
+      const no = () => work(async () => { await act('share.forget', {address: item.address}); await refresh(); });
+      box.append(node('p', '', label('devices.asks', {address: quoted(item.address)}) + ' ' + label(host.road() === 'tv' ? 'devices.isTv' : 'devices.isYours')));
+      if (item.says) box.append(node('small', 'hint', label('devices.says', {name: says(item)})));
+      row.append(button('devices.yes', yes, 'button primary'), button('devices.no', no));
+      box.append(row);
+      return box;
+    }
+    function member(item) {
+      const row = node('li'), text = node('span');
+      text.append(node('b', '', says(item) || label(item.by === 'code' ? 'devices.aPhone' : 'devices.aDevice')),
+        node('small', '', [quoted(item.address), label(item.state === 'working' ? 'devices.works' : 'devices.idle')].join(' · ')));
+      row.append(text, button('devices.remove', () => work(async () => { await act('share.forget', {address: item.address}); await refresh(); }), 'button light compact'));
+      return row;
+    }
+    function renderList() {
+      const {running, asking, devices} = wifi(), road = host.road();
+      const known = running ? list(devices) : [], asks = open() ? list(asking) : [];
+      const here = !road || road === 'tv' && tvWay === 'address' || road === 'ios' && host.iosWay() === 'wifi';
+      el('home-list').hidden = !running || !here || !road && !known.length && !asks.length;
+      // The rows are built again only after a change, so that a poll never takes a button from under the finger.
+      const mark = JSON.stringify([asks, known, road, lang]);
+      if (mark === listed) return;
+      listed = mark;
+      el('home-asks').replaceChildren(...asks.map(question));
+      el('home-members').replaceChildren(...known.map(member));
+      write(el('home-count'), known.length ? label('devices.count', {count: known.length}) : '');
+    }
+    function stop() {
+      return work(async () => { await act('share.wifi_stop'); host.forgetIos(); await refresh(); });
+    }
+
+    // ---- What the page calls ------------------------------------------------------
+
+    function render() {
+      renderTv();
+      renderRouter();
+      renderList();
+    }
+    function leave() {
+      tvWay = routerWay = '';
+    }
+    for (const way of TV) el('tv-' + way).addEventListener('click', () => openTv(way));
+    for (const way of ROUTERS) el('router-' + way).addEventListener('click', () => openRouter(way));
+    el('tv-other').addEventListener('click', () => openTv(''));
+    el('router-other').addEventListener('click', () => openRouter(''));
+    el('tv-start').addEventListener('click', () => showAddress());
+    for (const id of ['tv-router', 'tv-router-too']) el(id).addEventListener('click', () => host.takeRoad('router'));
+    el('router-save').addEventListener('click', saveRouter);
+    el('home-stop').addEventListener('click', stop);
+    return {render, leave};
+  };
+})();

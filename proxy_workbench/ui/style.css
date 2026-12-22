@@ -25302,6 +25302,23 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 }
 .ob-passed .ob-step-num { font-size: 0; }
 .ob-passed .ob-step-num::before { content: "✓"; font-size: 16px; }
+/* Television, console and router: the address in digits that can be read from across the room */
+.ob-digits { display: flex; flex-wrap: wrap; gap: 12px 34px; margin: 0 0 18px; }
+.ob-digits dt { font-size: 14px; color: var(--pw-muted); }
+.ob-digits dd { margin: 2px 0 0; font-size: clamp(30px, 8.4vw, 42px); font-weight: 680; line-height: 1.15; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: var(--ink); user-select: all; }
+.ob-plain-steps { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: step; font-size: 15.5px; line-height: 1.5; color: var(--ink); }
+.ob-plain-steps li { position: relative; min-height: 28px; padding-inline-start: 42px; counter-increment: step; }
+.ob-plain-steps li::before { content: counter(step); position: absolute; inset: 0 auto auto 0; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--pw-accent); border-radius: 50%; background: var(--pw-accent-soft); color: var(--pw-accent); font-size: 14px; font-weight: 700; }
+.ob-plain-steps li > :is(label, .ob-actions) { display: flex; margin-top: 10px; }
+#ob-router-ready, #ob-router-empty { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+:is(#ob-router-ready, #ob-router-empty, #ob-tv-on, .ob-plain-steps label)[hidden] { display: none; }
+#ob-tv-on { width: 100%; }
+.ob-asks { margin-bottom: 14px; border-color: var(--pw-accent); }
+.ob-members { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ob-members li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid var(--pw-border); border-radius: 16px; background: var(--ob-tile); }
+.ob-members span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ob-members small { color: var(--pw-muted); font-size: 13.5px; }
+#ob-home-count:empty, #ob-home-asks:empty, .ob-members:empty { display: none; }
 #ob-phone-other { margin-top: 6px; }
 #page-unblock #ob-phone-other > summary { min-height: 44px; padding-block: 12px; font-size: 14.5px; }
 #ob-phone-other[open] > :not(summary) { margin-top: 12px; }

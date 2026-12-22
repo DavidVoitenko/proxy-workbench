@@ -14,7 +14,8 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from proxy_workbench.unblock import controller, handoff_page, ios_profile, service, share, share_home, share_page
+from proxy_workbench.unblock import (controller, handoff_page, ios_profile, service, service_devices, share, share_home,
+                                     share_page)
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.share_words import WORDS
@@ -85,6 +86,7 @@ class WifiTests(Case):
         self.now, self.up = 0.0, (self.local.port, True)
         self.proxy = share_home.WifiProxy(lambda: self.up, minutes=5, clock=lambda: self.now, **HERE)
         await self.proxy.start()
+        self.proxy.invite()
         self.addAsyncCleanup(self.proxy.close)
 
     async def open(self):
@@ -97,13 +99,13 @@ class WifiTests(Case):
             self.assertEqual(404, (await self.get(port, path))[0])
         self.assertEqual(404, (await self.get(port, '/' + self.proxy.token, host='evil.example'))[0])
         self.assertEqual(403, (await self.get(port, '/' + self.proxy.token + '.pac'))[0])   # not before the page
-        self.assertEqual((None, 'waiting'), (self.proxy.device, self.proxy.view()['state']))
+        self.assertEqual(([], 'waiting'), (self.proxy.view()['devices'], self.proxy.view()['state']))
         await self.open()
-        self.assertEqual('127.0.0.1', self.proxy.device)
+        self.assertEqual([dict(address='127.0.0.1', state='opened', by='code', says=None)], self.proxy.view()['devices'])
         head, echo = await self.say(port, tunnel, size=39, more=b'hello')
         self.assertEqual((b'HTTP/1.1 200 Connection established\r\n\r\n', b'<hello>'), (head, echo))
         self.assertEqual('working', self.proxy.view()['state'])
-        self.proxy.device = '127.0.0.9'
+        self.other('127.0.0.9')
         self.assertIn(b' 403 ', await self.say(port, tunnel))
         for path in ('.pac', '.json'):
             self.assertEqual((403, b''), (await self.get(port, '/' + self.proxy.token + path))[::2])
@@ -112,6 +114,92 @@ class WifiTests(Case):
         self.assertEqual((403, share_home._PAGE), (status, body))
         self.assertNotIn(self.proxy._check, head)
         self.assertEqual(b'\x05\xff', await self.say(port, b'\x05\x01\x00'))
+
+    def other(self, address):
+        """The phone that this test has been so far lives at another address now, as if it were somebody else."""
+        self.proxy.devices = {address: self.proxy.devices.pop('127.0.0.1')}
+        self.proxy._codes = dict.fromkeys(self.proxy._codes, address)
+
+    async def test_several_phones_each_with_a_code_of_its_own(self):
+        port, first = self.proxy.port, self.proxy.token
+        self.assertEqual(self.proxy.url, self.proxy.invite())           # nobody has used it yet
+        await self.open()
+        self.other('127.0.0.9')
+        self.proxy.invite()
+        self.assertEqual((port, False), (self.proxy.port, first == self.proxy.token))
+        self.assertEqual('waiting', self.proxy.view()['state'])         # The state is that of the new code.
+        await self.open()
+        self.assertEqual({'127.0.0.9', '127.0.0.1'}, set(self.proxy.devices))
+        self.assertIn(self.proxy.token.encode(), (await self.get(port, f'/{self.proxy.token}.json'))[2])
+        # A code that nobody used in time ends: somebody may have photographed it.
+        self.proxy.invite()
+        self.now += share_home.INVITE + 1
+        self.assertEqual(404, (await self.get(port, '/' + self.proxy.token))[0])
+        for number in range(20, 26):
+            self.proxy.devices[f'127.0.0.{number}'] = dict(state='opened', by='hand', says=None)
+        with self.assertRaisesRegex(UnblockError, 'too_many_devices'):
+            self.proxy.invite()
+
+    async def test_a_console_asks_and_a_person_lets_it_in(self):
+        port, tunnel = self.proxy.port, b'CONNECT example.org:443 HTTP/1.1\r\nUser-Agent: Mozilla/5.0 (PlayStation 5)\r\n\r\n'
+        self.assertEqual([], self.proxy.view()['asking'])
+        with self.assertRaisesRegex(UnblockError, 'unknown_device'):
+            self.proxy.allow('127.0.0.1')                               # Nobody has asked from there.
+        self.assertIn(b' 403 ', await self.say(port, tunnel))
+        self.assertEqual([dict(address='127.0.0.1', says='PlayStation')], self.proxy.view()['asking'])
+        self.assertEqual([], self.local.heads)
+        self.proxy.allow('127.0.0.1')
+        self.assertEqual(([], ['hand']), (self.proxy.view()['asking'], [row['by'] for row in self.proxy.view()['devices']]))
+        self.assertEqual(b'<x>', (await self.say(port, tunnel, size=39, more=b'x'))[1])
+        self.assertEqual('working', self.proxy.view()['devices'][0]['state'])
+        # Without the access its open connections end as well.
+        reader, writer = await asyncio.open_connection('127.0.0.1', port)
+        writer.write(tunnel)
+        await reader.readexactly(39)
+        await self.proxy.remove('127.0.0.1')
+        self.assertEqual(b'', await asyncio.wait_for(reader.read(), 2))
+        writer.close()
+        # A no is a no: the same device is not shown again.
+        self.assertIn(b' 403 ', await self.say(port, tunnel))
+        self.assertEqual(1, len(self.proxy.view()['asking']))
+        await self.proxy.remove('127.0.0.1')
+        self.assertIn(b' 403 ', await self.say(port, tunnel))
+        self.assertEqual([], self.proxy.view()['asking'])
+
+    async def test_it_stays_on_and_opens_again_under_the_same_number(self):
+        saved, tunnel = [], b'CONNECT example.org:443 HTTP/1.1\r\n\r\n'
+        proxy = share_home.WifiProxy(lambda: self.up, minutes=None, clock=lambda: self.now,
+                                     changed=lambda: saved.append(proxy.memory()), **HERE)
+        await proxy.start()
+        self.addAsyncCleanup(proxy.close)
+        port = proxy.port
+        proxy.invite()
+        self.assertEqual(200, (await self.get(port, '/' + proxy.token))[0])
+        self.assertEqual((True, None), (proxy.view()['running'], proxy.view()['seconds']))
+        self.now, self.up = 1e6, None
+        for _ in range(30):
+            await asyncio.sleep(.1)
+            if not proxy.open:
+                break
+        # Closed, and not forgotten: the phone goes on with its usual internet meanwhile.
+        self.assertEqual((True, 'paused', False), (proxy.view()['running'], proxy.view()['state'], proxy.open))
+        self.up = self.local.port, True
+        for _ in range(30):
+            await asyncio.sleep(.1)
+            if proxy.open:
+                break
+        self.assertEqual((True, port), (proxy.open, proxy.port))
+        self.assertIn(b' 200 ', (await self.say(port, tunnel, size=39, more=b'x'))[0])
+        await proxy.close()
+        # The next start of the application knows the phone, its code and the port.
+        again = share_home.WifiProxy(lambda: self.up, minutes=None, clock=lambda: self.now, saved=saved[-1],
+                                     ports=(saved[-1]['port'],), **HERE)
+        await again.start(wait=True)
+        self.addAsyncCleanup(again.close)
+        self.assertEqual((False, 'paused'), (again.open, again.view()['state']))
+        await asyncio.sleep(1.3)
+        self.assertEqual((True, port), (again.open, again.port))
+        self.assertEqual(200, (await self.get(port, f'/{proxy.token}.pac'))[0])
 
     async def test_nothing_of_this_computer_or_of_the_home_is_lent(self):
         await self.open()
@@ -453,12 +541,61 @@ class ServiceTests(base.Case):
         reply = self.ok('share.wifi', minutes=5)
         self.assertTrue(reply['qr_svg'].startswith('<svg') and reply['url'].startswith('http://127.0.0.1:'))
         found = self.ok('state')['tools']['wifi']
-        self.assertEqual((True, 'waiting', None), (found['running'], found['state'], found['device']))
+        self.assertEqual((True, 'waiting', []), (found['running'], found['state'], found['devices']))
         self.assertNotIn(reply['url'].rpartition('/')[2], json.dumps(self.ok('state')))
         port = int(reply['address'].rpartition(':')[2])
         self.ok('share.wifi_stop')
+        self.assertFalse((self.ok('state')['tools'].get('wifi') or {}).get('running'))
         with socket.socket() as probe:
             self.assertNotEqual(0, probe.connect_ex(('127.0.0.1', port)))
+
+    def test_the_second_phone_and_a_console_join_the_first(self):
+        self.connect('One')
+        with mock.patch.object(share_home, 'PORTS', (0,)):
+            first = self.ok('share.wifi')
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            self.assertEqual(200, opener.open(first['url'], timeout=5).status)
+            second, home = self.ok('share.wifi'), self.ok('share.home')
+        self.assertEqual(first['address'], second['address'])
+        self.assertNotEqual(first['url'], second['url'])
+        self.assertEqual(first['address'], f'{home["host"]}:{home["port"]}')
+        tools = lambda: self.ok('state')['tools']['wifi']           # noqa: E731
+        self.assertEqual((1, None), (len(tools()['devices']), tools()['seconds']))
+        self.assertEqual('unknown_device', self.act('share.allow', address='127.0.0.7')['code'])
+        self.ok('share.forget', address='127.0.0.1')
+        proxied = urllib.request.build_opener(urllib.request.ProxyHandler({'http': 'http://' + first['address']}))
+        with self.assertRaisesRegex(urllib.error.HTTPError, '403'):
+            proxied.open('http://example.org/', timeout=5)
+        self.assertEqual(['127.0.0.1'], [row['address'] for row in tools()['asking']])
+        self.ok('share.allow', address='127.0.0.1')
+        saved = self.service.private.get('home', {})
+        self.assertEqual((['127.0.0.1'], True, home['port']), (saved['devices'], saved['on'], saved['port']))
+        # After a restart it is back by itself, and after the person has turned it off it is not.
+        self.service.loop.run(self.service.drop('wifi'))
+        self.service.loop.run(service_devices.come_back(self.service))
+        base.until(lambda: tools()['state'] != 'paused', 10)
+        self.assertEqual((home['port'], 1), (tools()['port'], len(tools()['devices'])))
+        self.ok('share.wifi_stop')
+        self.service.loop.run(service_devices.come_back(self.service))
+        self.assertNotIn('wifi', self.service.tools)
+        self.assertEqual(dict(port=home['port']), self.service.private.get('home', {}))
+
+    def test_a_router_gets_a_file(self):
+        self.ok('add', text=KEY + 'One')
+        ident = self.ok('state')['nodes'][0]['id']
+        reply = self.ok('share', ids=[ident], client='router-openclash')
+        body = json.loads(reply['file']['content'])
+        self.assertEqual((1, None, None), (len(body['proxies']), reply['qr_svg'], reply['deeplink']))
+        self.assertNotIn('external-controller', body)
+        # A server of another kind says why there is no file, and AmneziaWG is not plain WireGuard.
+        self.assertEqual('unsupported_protocol', self.ok('share', ids=[ident], client='router-wireguard')['skipped'][0]['code'])
+        tunnel = dict(type='wireguard', server='192.0.2.5', port=51820, ip='10.0.0.2', udp=True,
+                      **{'private-key': 'A' * 43 + '=', 'public-key': 'B' * 43 + '='})
+        text = share.export([Node.build(tunnel, 'Home', 'personal')], 'router-wireguard').file
+        self.assertTrue(text.name.endswith('.conf') and b'[Peer]' in text.content)
+        with self.assertRaisesRegex(UnblockError, 'nothing_supported'):
+            share.export([Node.build(dict(tunnel, **{'amnezia-wg-option': dict(jc=4, jmin=40, jmax=70)}), 'Home', 'personal')],
+                         'router-wireguard')
 
     def test_servers_are_found_for_a_person_without_a_key(self):
         from proxy_workbench.unblock import public_nodes

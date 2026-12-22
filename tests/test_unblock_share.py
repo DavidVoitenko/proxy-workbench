@@ -123,7 +123,7 @@ class ClientTests(unittest.TestCase):
         self.assertIn(('happ', 'https://apps.apple.com/app/id6504287215'),
                       [(row['id'], row['install_url']) for row in rows])
         self.assertNotIn('v2rayng', [row['id'] for row in rows])
-        self.assertEqual({'ios', 'android', 'desktop'}, {row['platform'] for row in share.clients()})
+        self.assertEqual({'ios', 'android', 'desktop', 'router'}, {row['platform'] for row in share.clients()})
         json.dumps(rows)
         for row in share.clients():
             self.assertTrue(row['install_url'].startswith('https://') and row['source'].startswith('https://'))
