@@ -39,9 +39,10 @@ RESERVED = frozenset({OPEN, AUTO, DESYNC, STOPPED, 'DIRECT', 'REJECT', 'REJECT-D
                       'PASS-RULE', 'GLOBAL'})
 DEFAULT_DNS = ('https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'https://9.9.9.9/dns-query')
 
-#: Where programs send everything unencrypted: files, terminals, mail, pages, directories, devices, screens.
-PLAIN_PORTS = (21, 23, 25, 80, 110, 143, 389, 587, 1883, 5900, 8080)
-PAGE_PORTS = (80, 8080)
+#: Where programs send everything unencrypted: files, terminals, mail, pages, news, directories, devices, screens. Other
+#: ports stay open, because encrypted traffic uses them too.
+PLAIN_PORTS = (21, 23, 25, 80, 81, 110, 119, 143, 389, 587, 591, 1883, 2323, 5900, 8000, 8008, 8080, 8081)
+PAGE_PORTS = (80, 81, 591, 8000, 8008, 8080, 8081)
 
 STRATEGIES = {'auto': 'url-test', 'fallback': 'fallback', 'balance': 'load-balance', 'manual': None}
 MODES = ('all', 'blocked', 'except')
@@ -96,6 +97,7 @@ class Options:
     chain: tuple = ()                   # node keys or their public ids, entry first
     allow_public: bool = False
     allow_plain_http: bool = False      # the ports of `PLAIN_PORTS`, when a public node can read the traffic
+    strangers: tuple = ()               # keys of own nodes behind which a stranger stands all the same, as with Tor
     plain_port: int | None = None       # our own port that tells the person what was stopped there
     plain_sites: tuple = ()             # pages without encryption that the person has opened all the same
     ipv6: bool = False
@@ -292,7 +294,7 @@ class Link(NamedTuple):
 class Plan(NamedTuple):
     links: tuple                        # every outbound of the configuration
     exits: tuple                        # names a person can choose from
-    readable: bool                      # a public server can read unencrypted traffic
+    readable: bool                      # a stranger's server can read unencrypted traffic
 
 
 def carries_udp(node):
@@ -361,10 +363,10 @@ def is_local(address):
         return address == 'localhost' or address.endswith('.localhost')
 
 
-def _readable(route):
-    """Can a public server on this route see the traffic after the last encryption is removed?"""
+def _readable(route, strangers=()):
+    """Can a stranger's server on this route see the traffic after the last encryption is removed?"""
     for node in reversed(route):
-        if node.source == 'public':
+        if node.source == 'public' or node.key in strangers:
             return True
         if _encrypted(node):
             return False
@@ -380,7 +382,7 @@ def plan(nodes, options):
     pool = named(nodes)
     if not options.chain:
         return Plan(tuple(Link(node.name, node, None) for node in pool), tuple(node.name for node in pool),
-                    any(_readable((node,)) for node in pool))
+                    any(_readable((node,), options.strangers) for node in pool))
     if len(options.chain) < 2:
         raise UnblockError('chain_too_short')
     route = []
@@ -398,7 +400,7 @@ def plan(nodes, options):
         if needs_udp(node) and not carries_udp(before):
             raise UnblockError('chain_needs_udp')
     names = [node.name for node in route]
-    return Plan(tuple(map(Link, names, route, [None, *names])), (names[-1],), _readable(route))
+    return Plan(tuple(map(Link, names, route, [None, *names])), (names[-1],), _readable(route, options.strangers))
 
 
 def with_own_dns(proxy, dns=DEFAULT_DNS):

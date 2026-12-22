@@ -40,6 +40,11 @@ _NEXT = ('no_working_node', 'sites_not_open', 'invalid_node')
 NOBODY = Node.build(dict(type='trojan', server='192.0.2.1', port=443, password='-'), '-')
 
 
+def everywhere(settings):
+    """To hide the address everything has to go through the server: a site that is not listed would see it."""
+    return {**settings, 'mode': 'all'} if settings['hide_address'] and settings['mode'] == 'blocked' else settings
+
+
 def broken_promise(settings):
     """Why the way without a server must not be chosen for these settings, or None. Only the person can take them back."""
     return next((code for name, code in KEPT.items() if settings.get(name)), None)
@@ -64,6 +69,7 @@ class Connection:
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
         self._own = False                           # A server of the person carried the traffic last.
+        self._shut = ()                             # Two servers in a row that were closed by the protection.
 
     # What a person asked for, checked before anything starts
 
@@ -204,6 +210,7 @@ class Connection:
             session.decline()               # A window of the system that still waits asks about the old wish.
         self.code = self.reason = None
         self._refused = self._spare = False
+        self._shut = ()
         if self.session is None:
             self.settings = dict(settings)
         self._wanted = dict(settings)
@@ -246,11 +253,13 @@ class Connection:
         settings = dict(self.settings)
         if settings.get('ladder') and settings.get('without_server'):
             return False                        # `service_auto` decides what comes after it.
+        if self._shut and self._shut == tuple(settings['chain']):
+            return False                        # This pair was closed for a reason. Only the person opens it again.
         if settings.get('without_server'):
             saved = self._service.options()
             if self._keys(saved) <= self._used:
                 return False
-            settings = dict(saved, system_proxy=settings['system_proxy'], once=settings.get('once'))
+            settings = dict(everywhere(saved), system_proxy=settings['system_proxy'], once=settings.get('once'))
         self.generation += 1
         self._service.loop.submit(self._start(self.generation, settings))
         return True
@@ -259,19 +268,22 @@ class Connection:
         """Go on without a server that shows the address, with what ran before it. The connection never ends for it.
 
         Ending it would take the protection away: "stay offline if the connection drops" and the system proxy. When
-        nothing is left that answers, the session refuses, as after the death of the last server.
+        nothing is left that answers, the session refuses, as after the death of the last server. Two servers in a row
+        have only one way out. They stay what the person has asked for, so nothing shorter takes their place.
         """
         async with self._turn:
             if self.session is None or self.stopping:
                 return
             self.generation += 1                # A start that still waits has to look again.
             self.starting = False
-            nodes = [node for node in nodes if node.key[:16] != ident]
-            if not nodes and not settings.get('without_server'):
-                nodes = [NOBODY]
+            nodes, shown = [node for node in nodes if node.key[:16] != ident], settings
+            broken = any(item[:16] == ident for item in settings['chain'])
+            if broken or not nodes and not settings.get('without_server'):
+                nodes, shown = [NOBODY], {**settings, 'chain': []}
+                self._shut = tuple(settings['chain'])
             port = await self._bypass(settings['use_desync'], settings.get('plain'))
             self._left, self.settings = None, dict(settings)        # Nothing may finish on the server that is left.
-            await self._reload(nodes, self.options(self.settings, port, nodes))
+            await self._reload(nodes, self.options(shown, port, nodes))
             self.code = self.reason = None
 
     def _owned(self):
@@ -333,7 +345,8 @@ class Connection:
                 self._tell_left_out(settings)
                 sites, watch, self._opening = self._service.sites.wanted(settings), self._service.sites, first
                 state, steps = None, self._order(nodes, settings) if nodes else [(nodes, settings)]
-                if (asks := len(steps) > 1 and not first and self._owned() and not self._service.guard.may()):
+                if (asks := len(steps) > 1 and (settings.get('loyal') if first else self._owned())
+                        and not self._service.guard.may()):
                     steps = steps[:1]           # Strangers do not replace an own server in silence.
                 for nodes, now in steps:
                     last = now is steps[-1][1]
@@ -374,13 +387,16 @@ class Connection:
                     self._service.guard.settled()
             except Exception as exc:
                 code, reason = code_of(exc, 'start')
-                if first or code in ('no_nodes', 'public_nodes_need_consent', 'node_unavailable'):
+                if first and asks and code in (*_NEXT, 'auth') and generation == self.generation and (
+                        await self._ask_first(steps[0][0], settings)):
+                    code = None                 # The question on the page says it all.
+                elif first or code in ('no_nodes', 'public_nodes_need_consent', 'node_unavailable'):
                     await self._end()
                 elif generation == self.generation:
                     self.settings = before          # A failed reload keeps the old ones.
                     if self._pinned and settings['strategy'] == 'manual' and self._service.private.get('selected'):
                         self._service.private.set(selected=self._pinned)
-                if generation == self.generation:   # Otherwise the person has already asked for something else.
+                if generation == self.generation and code:  # Otherwise the person has already asked for something else.
                     self.code, self.reason = code, reason
                     self._service.event(code, reason=reason)
                     if asks and code in _NEXT and not settings.get('ladder'):
@@ -388,6 +404,37 @@ class Connection:
             finally:
                 if generation == self.generation:
                     self.starting = self._opening = False
+
+    async def _ask_first(self, nodes, settings):
+        """The application comes back after a restart, and the own server is silent: the connection opens closed.
+
+        It is then as it would be without the restart. The person is asked, and an answer of the server ends the
+        question. False when even that is impossible.
+        """
+        guard = self._service.guard
+        try:
+            if self.session is None:
+                await self._open(nodes, self.options(settings, self.bypass_port(), nodes))
+            self.session.held = self._own = True
+            self.wants_system = settings['system_proxy'] and not settings['device'] and not self._refused
+            await self._switch()
+            await self._service.connected(self.session.port)
+        except UnblockError:
+            return False
+        answers = guard.answers()               # It does, and a needed site stays closed through it.
+        self.code, self.reason = 'sites_not_open' if answers else None, None
+        guard.helps('sites' if answers else None)
+        return True
+
+    async def wait(self, settings):
+        """The same for the search, which has ended its own attempts."""
+        async with self._turn:
+            self.generation += 1
+            self.starting, self.settings = False, dict(settings)
+            nodes, _ = await blocking(self.prepare, settings, await self._bypass(settings['use_desync']))
+            self._used = frozenset(node.key for node in nodes)
+            if not await self._ask_first(nodes, settings):
+                await self._end()
 
     async def _connect(self, nodes, settings, port, sites, stopped, first):
         """Open a session with these nodes, or give them to the one that runs. Returns its state."""

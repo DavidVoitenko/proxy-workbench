@@ -3,12 +3,16 @@
 Four things are looked at while a connection runs, and each keeps the time of its last answer:
 
 * `address`: whether sites see another address, measured by the search or here.
-* `sites`: whether the server leaves certificates alone. Two well-known sites, chosen by chance, are asked every few
-  minutes. A server that forges both is left at once and never taken again, unless this computer or its network is to
-  blame. Not caught: a server that forges only one chosen site. There the warning of the browser remains.
+* `sites`: whether the server leaves certificates alone. Two well-known sites, chosen by chance, or one of them and one
+  that the person needs, are asked every few minutes. A server that forges both is left at once and never taken again,
+  unless this computer or its network is to blame. What arrived forged once is asked first from then on. Not caught: an
+  owner who leaves these sites alone and forges others. There the warning of the browser remains.
 * `server`: whether somebody on the way to the server could pretend to be it. That follows from the working node.
 * `plain`: whether traffic without encryption really ends on this computer, see `plain_gate`. Asked with a name that
   nobody has.
+
+Tor and Psiphon run on this computer, but the last computer of their way belongs to a stranger. So both are treated like
+strangers' servers here.
 
 A person with a server of his own is asked before strangers replace it. Until he answers, the connection stays closed.
 
@@ -20,13 +24,15 @@ from __future__ import annotations
 import asyncio
 import base64
 from contextlib import suppress
+from functools import partial
 import hashlib
 import secrets
 import time
 
+from .. import ai_services
 from .model import UnblockError
 from .plain_gate import Gate
-from .profile import proven
+from .profile import country_names, plan, proven, targets
 from .service_jobs import action, blocking
 
 
@@ -40,6 +46,8 @@ PERIOD, FIRST, AGAIN, PATIENCE = 420.0, 2.0, 60.0, 8.0
 #: Asked without the connection. The search asks it as well, so nobody new learns anything.
 WITNESS = '1.1.1.1'
 MOST = 500
+#: Helpers on this computer whose traffic leaves through a computer of somebody unknown.
+STRANGERS = ('tor', 'psiphon')
 #: Transports behind which one address may belong to very many servers.
 _SHARED = frozenset({'ws', 'grpc', 'xhttp', 'httpupgrade', 'h2', 'http'})
 
@@ -51,6 +59,12 @@ def _place(node):
     return hashlib.sha256(f'{node.server.lower()}:{node.port}'.encode()).hexdigest()[:16]
 
 
+def _covers(names, site):
+    """Whether a list of names holds this site or a domain above it."""
+    parts = site.split('.')
+    return any('.'.join(parts[index:]) in names for index in range(len(parts)))
+
+
 class Guard:
     """The protection of one service."""
 
@@ -59,12 +73,15 @@ class Guard:
     def __init__(self, service):
         self._service, self.gate = service, Gate()
         self._bad = (None, frozenset())
+        self._true = None                       # The network in which this computer has seen a true certificate by itself.
+        self._read = (None, None, False)        # Whether strangers can read this configuration: (nodes, options, answer)
         self._reset(None)
 
     def _reset(self, session):
         """Another connection: what was allowed until the end of the last one is over."""
         self._session, self._ident, self._wish, self._due, self._task = session, None, None, 0.0, None
         self.seen, self.sites, self._strangers = {}, (), (None, False)
+        self._lies, self._fresh = {}, False     # Server -> sites that it has forged. The person wants a new look.
         self.allowed = self.waiting = False     # Strangers may replace the own server; the person waits for his own.
         # The own server that is of no use now: (name, time, why). None: it does not answer. 'sites': it does, and a
         # needed site stays closed. 'address': the wish to hide the address is not kept.
@@ -83,14 +100,34 @@ class Guard:
             await self.gate.start()
         connection = self._service.connection
         if connection._whole(settings) and not connection.captured():
-            asked = asyncio.ensure_future(self._service.auto._ask_direct())
+            asked = asyncio.ensure_future(asyncio.gather(self._service.auto._ask_direct(), self._compare()))
             asked.add_done_callback(lambda task: task.cancelled() or task.exception())
             end = time.monotonic() + (12.0 if settings['hide_address'] else 1.5)
             while not asked.done() and time.monotonic() < end and not stopped():
                 await asyncio.wait({asked}, timeout=.1)
 
+    async def _compare(self):
+        """Whether a true certificate reaches this computer without any server. True, or None when that is not clear."""
+        place, connection = self._service.network(), self._service.connection
+        if not self.known or connection.captured():
+            return None
+        tls = (await self._service.sites.direct().visit(WITNESS, 443, WITNESS, fetch=False, timeout=PATIENCE)).tls
+        if tls != 'ok' or connection.captured():        # Began meanwhile, so this may be the way through the server.
+            return None
+        self._true = place
+        return True
+
     def options(self):
-        return dict(plain_port=self.gate.port, plain_sites=self.sites)
+        return dict(plain_port=self.gate.port, plain_sites=self.sites, strangers=self.strangers())
+
+    def strangers(self):
+        """Keys of the nodes that stand on this computer and lead out through somebody unknown."""
+        return tuple(tool.node.key for name, tool in list(self._service.tools.items())
+                     if name in STRANGERS and tool.node is not None)
+
+    def own(self, node):
+        """Whether the person himself answers for this server."""
+        return node.source == 'personal' and node.key not in self.strangers()
 
     @staticmethod
     def completed(chosen):
@@ -122,10 +159,10 @@ class Guard:
 
     # What was measured
 
-    def note(self, name, ok, ident=None):
+    def note(self, name, ok, ident=None, sites=()):
         """`ident` is the server it was measured for. An answer about another one says nothing about this one."""
         if ident is None or ident == self._ident or self._ident is None:
-            self.seen[name] = dict(ok=ok, at=int(time.time()), id=ident or self._ident)
+            self.seen[name] = dict(ok=ok, at=int(time.time()), id=ident or self._ident, sites=list(sites))
 
     def tick(self):
         """Once a second."""
@@ -175,13 +212,13 @@ class Guard:
             self._task.cancel()
 
     async def _look(self, ident):
-        connection = self._service.connection
+        connection, (again, self._fresh) = self._service.connection, (self._fresh, False)
         with suppress(UnblockError, OSError):
             node = self._service.find(ident)
             self.note('server', proven(node), ident)
             if self._guards():
                 self.note('plain', await self._stops(connection.session), ident)
-            await self._address(ident)
+            await self._address(ident, again)
             if self._ident == ident:
                 await self.certificates(node)
 
@@ -189,11 +226,47 @@ class Guard:
         """Whether the running configuration sends traffic without encryption to our port."""
         options = getattr(self._service.connection.session, '_options', None)
         nodes = getattr(self._service.connection.session, '_live', ())
-        return getattr(options, 'plain_port', None) is not None and any(node.source == 'public' for node in nodes)
+        if getattr(options, 'plain_port', None) is None or not nodes:
+            return False
+        if self._read[0] is not nodes or self._read[1] is not options:
+            readable = False
+            with suppress(UnblockError):
+                readable = plan(nodes, options).readable and not options.allow_plain_http
+            self._read = nodes, options, readable
+        return self._read[2]
+
+    def _names(self):
+        """Which sites the server is asked for now: (those with a certificate that is known to be good, others, a test
+        whether a site goes through the server).
+
+        A site that does not go through the server says nothing about it. Where only listed sites do, the list itself
+        is asked. Nobody knows whether each of its names has a good certificate, so only a good answer counts there.
+        """
+        connection = self._service.connection
+        settings, pick = connection.settings, secrets.SystemRandom()
+        options = connection.options(settings)
+        tunnel, direct = targets(options.domains)[0], (*targets(options.direct_domains)[0],
+                                                       *country_names(options.direct_countries))
+
+        def through(site):
+            if options.mode == 'blocked':
+                return _covers(tunnel, site) and not _covers(direct, site)
+            return options.mode == 'all' or _covers(tunnel, site) or not _covers(direct, site)
+        needed = [site for site in self._service.sites.wanted(settings)
+                  if self.known and ai_services.service(site) is None and through(site)]
+        known = [site for site in self.known if through(site)]
+        sure = [*pick.sample(needed, min(1, len(needed))), *pick.sample(known, min(4, len(known)))]
+        listed = [name for name in tunnel if through(name)] if options.mode == 'blocked' and self.known else []
+        return sure, pick.sample(listed, min(4, len(listed))), through
 
     async def _stops(self, session):
         """Send a page request without encryption into the connection, like any program, and see where it ends."""
-        name, login = f'{secrets.token_hex(8)}.invalid', session.credentials()
+        name, login, settings = f'{secrets.token_hex(8)}.invalid', session.credentials(), self._service.connection.settings
+        if settings['mode'] == 'blocked':       # Another name would go past the server and prove nothing.
+            listed = targets(tuple(settings['domains']))[0]
+            if not listed:
+                return None
+            name = f'{secrets.token_hex(8)}.{listed[0]}'
 
         async def ask():
             reader, writer = await asyncio.open_connection('127.0.0.1', session.port)
@@ -207,13 +280,15 @@ class Guard:
                 writer.close()
         return await self.gate.expect(name, ask)
 
-    async def _address(self, ident):
+    async def _address(self, ident, again=False):
         """A start without the search measures the address here. The search does it itself, and more often."""
         auto, connection = self._service.auto, self._service.connection
         settings, known = connection.settings, auto.hidden(ident)
-        if auto.active or 'address' in self.seen and (known or known is False and not settings['hide_address']):
+        if auto.active:
+            return auto.again() if again else None
+        if not again and 'address' in self.seen and (known or known is False and not settings['hide_address']):
             return
-        hides = await self.proved(auto._measure)
+        hides = await self.proved(partial(auto._measure, again))
         while connection.session is not None and (connection.starting or connection._turn.locked()):
             await asyncio.sleep(.05)            # The system proxy is being set, for example. That is no reason to let go.
         session, settings = connection.session, connection.settings
@@ -227,7 +302,7 @@ class Guard:
         nodes = [] if settings['chain'] else auto._running_nodes()
         self._service.event(code)
         self._ident = None                      # Another press can bring it back at once, and then it is asked again.
-        await connection.without(ident, {**settings, 'chain': []}, nodes)
+        await connection.without(ident, settings, nodes)
         if not any(node.key[:16] != ident for node in nodes):
             connection.code = code              # Nothing is left, and the page has to say why.
 
@@ -240,26 +315,40 @@ class Guard:
             found = await measure()
         return found
 
-    async def certificates(self, node):
-        """Ask two well-known sites through the running connection whether their certificates arrive untouched."""
+    async def certificates(self, node, lied=()):
+        """Ask sites through the running connection whether their certificates arrive untouched.
+
+        `lied`: sites that have just arrived forged through this server. They and every earlier one have to arrive true
+        before anything good is said about it again: other sites prove nothing about them.
+        """
         service, ident = self._service, node.key[:16]
         connection = service.connection
-        network, forged, good = service.sites.network(connection.session.port), [], 0
-        for name in secrets.SystemRandom().sample(self.known, min(4, len(self.known))):
-            tls = (await network.visit(name, 443, name, fetch=False, timeout=PATIENCE)).tls
-            good += tls == 'ok'
-            if tls in FORGED:
-                forged.append(name)
-            if 2 in (good, len(forged)):
+        lies = self._lies.setdefault(ident, {})
+        lies.update(dict.fromkeys(lied))
+        sure, others, through = self._names()
+        network, forged, good = service.sites.network(connection.session.port), list(lied), []
+        for name in dict.fromkeys((*lies, *sure, *others)):
+            if len(forged) > 1 or len(good) > 1 and name not in lies:
                 break
+            if name in forged or not through(name):
+                continue
+            tls = (await network.visit(name, 443, name, fetch=False, timeout=PATIENCE)).tls
+            if tls == 'ok':
+                good.append(name)
+                lies.pop(name, None)
+            elif tls in FORGED and (name in sure or name in lies):
+                forged.append(name)
+                lies[name] = None
         if len(forged) < 2:
             # One forged site: its country may close it this way. Silence is no proof, nor is an expired certificate.
-            self.note('sites', None if not good and not forged else not forged, ident)
-            if forged or not good:
+            self.note('sites', False if lies else True if good else None, ident, lies or good)
+            if lies or not good:
                 self._due = time.monotonic() + AGAIN
+            if not lied and set(forged) & {*service.sites.wanted(connection.settings)}:
+                service.sites.soon(0)           # A needed site. Another server may open it as it is.
             return None
-        self.note('sites', False, ident)
-        if node.source == 'personal':           # A filter of the owner's own company is possible. He decides.
+        self.note('sites', False, ident, forged)
+        if self.own(node):                      # A filter of the owner's own company is possible. He decides.
             return service.event('own_server_forges', node.name)
         others = [item for item in service.auto._running_nodes() if item.key != node.key]
         here = await self._honest(others, forged)
@@ -268,23 +357,41 @@ class Guard:
             return                              # This computer sees no true certificate anywhere, or the server has changed.
         self.left = int(time.time())
         service.event('server_forged')
-        if here:
+        if here and node.source != 'personal':
             await self._condemn(node)
         service.sites.drop([node], 'tls_intercepted')
-        settings = connection.settings
-        await connection.without(ident, {**settings, 'chain': []}, [] if settings['chain'] else others)
-        if service.auto.active and not others:
+        settings, client = connection.settings, self._client(node)
+        others = [] if settings['chain'] else others
+        self._ident = None                      # Should it come back, it is asked again.
+        await connection.without(ident, settings, others)
+        if not others:
+            connection.code = 'server_forged'   # Nothing is left, and the page has to say why.
+        if client is not None:                  # Another last computer, or the same one would come back at once.
+            with suppress(UnblockError):
+                await blocking(client.new_identity, True)
+                self.seen, _ = {}, self._lies.pop(ident, None)      # They were about the one that is left.
+        if others:
+            return
+        if service.auto.active:
             service.auto.lost()
+        elif client is not None and connection.code == 'server_forged':
+            connection.renew()
+
+    def _client(self, node):
+        """The Tor behind this node, which can leave through another computer, or None."""
+        tool = self._service.tools.get('tor')
+        if tool is None or tool.node is None or tool.node.key != node.key:
+            return None
+        return getattr(tool, 'holder', {}).get('client')
 
     async def _honest(self, others, names):
         """Whether true certificates reach this computer another way: True, False, or None when nobody can tell."""
-        service = self._service
-        if not service.connection.captured():
-            tls = (await service.sites.direct().visit(WITNESS, 443, WITNESS, fetch=False, timeout=PATIENCE)).tls
-            if tls == 'ok':
-                return True
+        captured = self._service.connection.captured()
+        if self._true == self._service.network() if captured else await self._compare():
+            return True
         found = await blocking(self._through, others[:3], names) if others else set()
-        return True if None in found else False if 'tls_intercepted' in found else None
+        # Inside the connection of the whole computer these answers have passed the very server that is in doubt.
+        return True if None in found else False if 'tls_intercepted' in found and not captured else None
 
     def _through(self, nodes, names):
         """The same sites through other servers, in a core of its own. Blocks."""
@@ -359,7 +466,8 @@ class Guard:
     def view(self):
         connection, gate = self._service.connection, self.gate
         session = connection.session
-        rows = {name: dict(ok=row['ok'], at=row['at']) for name, row in list(self.seen.items())} if session else {}
+        rows = {name: {key: row[key] for key in ('ok', 'at', 'sites')} for name, row in list(self.seen.items())
+                } if session else {}
         return dict(
             seen=rows, guards=session is not None and self._guards(),
             stopped=dict(total=gate.total, pages=[dict(site=site, at=at) for site, at in reversed(gate.pages.items())][:3],
@@ -425,4 +533,4 @@ def guard_look(service):
     """Measure again now."""
     if service.connection.session is None:
         raise UnblockError('not_running')
-    service.guard._due = 0.0
+    service.guard._due, service.guard._fresh = 0.0, True

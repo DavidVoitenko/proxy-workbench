@@ -15,15 +15,17 @@ import struct
 import tempfile
 import threading
 import time
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
 from proxy_workbench import system_proxy
-from proxy_workbench.unblock import (diagnose_net, plain_gate, profile, runtime, server, service, service_auto,
-                                     service_guard, service_sites)
+from proxy_workbench.unblock import (diagnose_net, plain_gate, profile, public_nodes, runtime, server, service, service_auto,
+                                     service_files, service_guard, service_sites)
 from proxy_workbench.unblock.links import parse_link
-from proxy_workbench.unblock.model import Node
+from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.plain_gate import Gate
+from proxy_workbench.unblock.service_tools import Tool
 from tests import test_unblock_auto as auto, test_unblock_service as base
 from tests.test_unblock_service import link, until
 
@@ -361,6 +363,337 @@ class ForgedTests(auto.Case):
         self.assertEqual(self.forged(), {})
 
 
+class Judged(auto.Case):
+    """`verdict(server, site)` is what a site shows through a server. `direct` is what this computer sees by itself."""
+
+    def setUp(self):
+        super().setUp()
+        self.verdict, self.direct, self.visited = lambda server, site: 'ok', 'ok', []
+        case = self
+
+        class Net:
+            def __init__(self, port=None, login=None):
+                self.port = port
+
+            async def visit(self, ip, port, name, **options):
+                if self.port is None:
+                    return diagnose_net.Visit('ok', case.direct)
+                now = case.sessions[-1].now
+                case.visited.append(name)
+                tls = case.verdict(now and now.name, name)
+                return diagnose_net.Visit('ok', tls, diagnose_net.HTTP(status=200, outcome='complete') if tls == 'ok' else None)
+        self.service.sites.network = self.service.sites.direct = Net
+        self.service.guard.known = ('one.test', 'two.test', 'three.test')
+        self.service.guard._through = lambda nodes, names: {'site_unreachable'}
+        for name, value in dict(FIRST=.05, AGAIN=.1).items():
+            patch = mock.patch.object(service_guard, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def seen(self, name='sites'):
+        return self.ok('state')['guard']['seen'].get(name)
+
+    def look(self):
+        """One more look, to its end."""
+        guard = self.service.guard
+        until(lambda: guard._task is None or guard._task.done())
+        done = guard._task
+        self.ok('guard.look')
+        until(lambda: guard._task is not done and guard._task.done())
+        return self.seen()
+
+
+class PairTests(Judged):
+    """Two servers in a row never become one."""
+
+    def setUp(self):
+        super().setUp()
+        real = base.Session.settle
+
+        def settle(session):                    # The imitated session knows no chain: its way out is the last server.
+            real(session)
+            if (chain := session.options.chain) and session.now:
+                session.now = next((node for node in session.nodes if node.key[:16] == chain[-1]), None)
+                session.phase = 'on' if session.now else 'no_node'
+        patch = mock.patch.object(base.Session, 'settle', settle)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.rows = [auto.stranger('Entry', 444), auto.stranger('Exit', 445, '198.51.100.8'),
+                     auto.stranger('Third', 446, '198.51.100.9')]
+        self.service.store.save_public(self.rows)
+        self.opens |= {'Entry', 'Exit', 'Third', 'New'}
+
+    def begin(self, **options):
+        self.pair = [self.ident('Entry'), self.ident('Exit')]
+        self.ok('start', allow_public=True, system_proxy=False, chain=self.pair, **options)
+
+    def stays_closed(self, code):
+        """Also when the list of servers changes, as it does every day."""
+        until(lambda: self.view()['code'] == code and self.view()['phase'] in ('blocked', 'reconnecting'))
+        nodes = [node.name for node in self.sessions[-1].nodes]
+        self.assertEqual(nodes, ['-'], 'something else carries the traffic')
+        self.service.store.save_public([*self.rows, auto.stranger('New', 447, '198.51.100.10')])
+        for _ in range(30):
+            time.sleep(.02)
+            self.assertEqual([node.name for node in self.sessions[-1].nodes], ['-'])
+        self.assertEqual((self.view()['code'], self.view()['current']), (code, None))
+        self.assertEqual(self.service.connection.settings['chain'], self.pair)
+        self.assertEqual(self.ok('state')['options']['chain'], self.pair)
+
+    def test_the_last_server_forges(self):
+        self.begin()
+        until(lambda: (self.seen() or {}).get('ok'))
+        self.verdict = lambda server, site: 'untrusted' if server == 'Exit' else 'ok'
+        self.ok('guard.look')
+        self.stays_closed('server_forged')
+        self.assertNotIn('Exit', [node['name'] for node in self.ok('state')['nodes']])
+
+    def test_nobody_can_tell_the_address_of_the_last_server(self):
+        self.exits = {None: '203.0.113.5', 'Entry': '198.51.100.7', 'Third': '198.51.100.9', 'New': '198.51.100.10'}
+        self.begin(hide_address=True)
+        self.stays_closed('address_unknown')
+        self.exits['Exit'] = '198.51.100.8'     # Only a press opens it again, and as a pair.
+        self.ok('start')
+        until(lambda: self.view()['phase'] == 'connected' and self.view()['address_hidden'])
+        self.assertEqual((self.view()['way'], self.view()['current']['name']), ('chain', 'Exit'))
+
+
+class LieTests(Judged):
+    """What was forged once is not forgotten because of other sites."""
+
+    def test_one_forged_site_keeps_the_tick_away_until_it_arrives_true(self):
+        self.lists = [auto.stranger('Bad', 444)]
+        self.opens.add('Bad')
+        self.service.guard.known = service_guard.KNOWN
+        self.verdict = lambda server, site: 'untrusted' if site == 'github.com' else 'ok'
+        self.start(allow_public=True)
+        for _ in range(60):
+            if (row := self.look())['ok'] is False:
+                break
+        self.assertEqual((row['ok'], row['sites']), (False, ['github.com']))
+        self.assertEqual({(row := self.look())['ok'] for _ in range(12)}, {False}, 'other sites have acquitted it')
+        self.verdict = lambda server, site: 'timeout' if site == 'github.com' else 'ok'
+        self.assertIs(self.look()['ok'], False, 'silence has acquitted it')
+        self.verdict = lambda server, site: 'ok'
+        self.assertIs(self.look()['ok'], True)
+
+    def test_a_needed_site_that_arrives_forged(self):
+        self.lists = [auto.stranger('Bad', 444)]
+        self.opens.add('Bad')
+        self.start(allow_public=True, must_open=['bank.test'])
+        until(lambda: (self.seen() or {}).get('ok'))
+        self.verdict = lambda server, site: 'untrusted' if site == 'bank.test' else 'ok'
+        self.service.loop.run(self.service.sites.recheck(), 30)
+        until(lambda: self.view()['current'] and self.seen())
+        self.assertEqual((self.seen()['ok'], self.seen()['sites']), (False, ['bank.test']))
+
+    def test_the_needed_site_is_always_asked(self):
+        self.lists = [auto.stranger('Bad', 444)]
+        self.opens.add('Bad')
+        self.start(allow_public=True, must_open=['bank.test'])
+        until(lambda: self.seen())
+        self.assertIn('bank.test', self.look()['sites'])
+
+    def test_a_whole_computer_does_not_believe_answers_through_the_server_in_doubt(self):
+        self.lists = [auto.stranger('Bad', 444), auto.stranger('Plain', 445, '198.51.100.8')]
+        self.opens |= {'Bad', 'Plain'}
+        self.verdict = lambda server, site: 'untrusted' if server == 'Bad' else 'ok'
+        self.service.guard._through = lambda nodes, names: {'tls_intercepted'}
+        self.start(allow_public=True)
+        with mock.patch.object(self.service.connection, 'captured', lambda *_: True):
+            self.ok('guard.look')
+            until(lambda: (self.view()['current'] or {}).get('name') == 'Plain')
+        self.assertEqual(self.service.private.get('forged', {}), {}, 'without a proof nobody is remembered')
+
+    def test_look_again_measures_the_address_too(self):
+        self.opens.add('Public')
+        self.start(allow_public=True)
+        until(lambda: (self.seen('address') or {}).get('ok'))
+        until(lambda: self.service.auto._task is None or self.service.auto._task.done())
+        for _ in range(2):                      # The server shows the address now, and then hides it again.
+            hidden = self.view()['address_hidden']
+            self.exits = {None: '203.0.113.5', 'Public': '203.0.113.5' if hidden else '203.0.113.9'}
+            self.service.auto._direct = None
+            self.ok('guard.look')
+            until(lambda: self.seen('address')['ok'] is not hidden and self.view()['address_hidden'] is not hidden)
+
+    def test_the_same_without_the_search(self):
+        self.opens.add('Mine')
+        self.ok('add', text=link('Mine'))
+        self.ok('start', system_proxy=False)
+        until(lambda: (self.seen('address') or {}).get('ok'))
+        self.asked.clear()
+        self.look()
+        self.assertIn('address', self.asked)
+
+    def test_a_condemned_server_is_handed_to_nobody(self):
+        bad, good = auto.stranger('Bad', 444), auto.stranger('Good', 445, '198.51.100.8')
+        self.service.save_options(dict(allow_public=True))
+        self.service.reserve.save([bad, good], 1000)
+        self.service.private.set(forged={bad.key[:16]: service_guard._place(bad)})
+        for nodes in (service_files._reserved(self.service, True), service_files._group(self.service, 'reserve'),
+                      self.service.usable(True, only='reserve')):
+            self.assertEqual([node.name for node in nodes], ['Good'])
+
+    def test_a_refused_download_does_not_go_around_a_connection_that_hides(self):
+        self.opens.add('Public')
+        calls = []
+
+        def fetcher(proxy=None, partial=False):
+            async def get(url):
+                calls.append(bool(proxy))
+                if proxy:
+                    raise UnblockError('source_unavailable')
+                return b'x'
+            return get
+
+        def fetch():
+            calls.clear()
+            with mock.patch.object(public_nodes, 'fetcher', fetcher):
+                return self.service.loop.run(self.service.fetch()('https://list.example/keys'), 10)
+        self.start(allow_public=True)
+        self.assertEqual((fetch(), calls), (b'x', [True, False]))
+        for wish in ('hide_address', 'kill_switch'):
+            self.ok('stop')
+            self.phase('stopped')
+            self.start(allow_public=True, **{'hide_address': False, 'kill_switch': False, wish: True})
+            with self.assertRaises(UnblockError):
+                fetch()
+            self.assertEqual(calls, [True], wish)
+
+    def test_to_hide_the_address_every_site_goes_through_the_server(self):
+        self.opens |= {'Mine', 'Other'}
+        self.ok('add', text=link('Mine') + '\n' + link('Other', 444))
+        self.ok('start', mode='blocked', domains=['listed.test'], hide_address=True, system_proxy=False)
+        self.phase('connected')
+        until(lambda: (self.seen('address') or {}).get('ok'))
+        self.assertEqual((self.view()['mode'], len(self.sessions[-1].nodes)), ('all', 2))
+        self.ok('start', hide_address=False)    # The choice of the person is still there.
+        until(lambda: self.view()['mode'] == 'blocked')
+
+    def test_a_listed_site_is_asked_where_only_listed_sites_go_through_the_server(self):
+        self.opens.add('Mine')
+        self.ok('add', text=link('Mine'))
+        self.ok('start', mode='blocked', domains=['bank.test'], system_proxy=False)
+        until(lambda: self.seen())
+        self.assertEqual((self.seen()['ok'], set(self.visited)), (True, {'bank.test'}))
+        self.verdict = lambda server, site: 'mismatch'      # Nobody knows whether this name ever had a certificate.
+        self.assertIsNone(self.look()['ok'])
+        self.visited.clear()
+        self.ok('start', mode='except', domains=[], direct_domains=['one.test', 'two.test'])
+        until(lambda: self.service.connection.settings['mode'] == 'except' and not self.service.connection.starting)
+        self.look()
+        self.assertEqual(set(self.visited), {'three.test'})
+
+
+class TorTests(Judged):
+    """Tor runs on this computer, and the last computer of its way belongs to a stranger."""
+
+    def setUp(self):
+        super().setUp()
+        self.node = Node.build(dict(type='socks5', server='127.0.0.1', port=9150, udp=False), 'Tor')
+        self.opens.add('Tor')
+        self.exit, case = 1, self
+
+        class Client:
+            def new_identity(self, wait=False):
+                case.exit += 1
+        tool = Tool(lambda: dict(status='ready'), mock.AsyncMock(), node=self.node)
+        tool.holder = dict(client=Client())
+        self.service.loop.run(self.service.hold('tor', tool))
+
+    def test_its_configuration_keeps_unencrypted_pages_away(self):
+        guard, options = self.service.guard, self.service.connection.options(self.service.options())
+        self.assertEqual(options.strangers, (self.node.key,))
+        self.assertTrue(profile.plan([self.node], options).readable)
+        mine = Node('Mine', parse_link(link('Mine')).options, 'personal')
+        self.assertFalse(profile.plan([mine], options).readable)
+        self.assertFalse(profile.plan([self.node, mine], self.service.connection.options(
+            {**self.service.options(), 'chain': [self.node.key, mine.key]})).readable, 'an own server behind Tor is encrypted')
+        self.assertEqual((guard.own(mine), guard.own(self.node)), (True, False))
+
+    def test_a_forging_exit_is_left_for_another_one(self):
+        self.verdict = lambda server, site: 'untrusted' if self.exit == 1 else 'ok'
+        self.ok('start', system_proxy=False)
+        until(lambda: self.exit == 2 and (self.seen() or {}).get('ok'))
+        self.assertEqual((self.view()['phase'], self.view()['current']['name'], self.view()['code']), ('connected', 'Tor', None))
+        self.assertEqual(self.service.private.get('forged', {}), {})
+        self.assertIn('server_forged', self.codes())
+        self.assertNotIn('own_server_forges', self.codes())
+
+
+class ReturnTests(auto.Case):
+    """The computer was restarted while the own server carried the traffic, and that server is silent now."""
+
+    def restart(self, **options):
+        self.service.application = SimpleNamespace()
+        self.service.store.save_public([auto.stranger('Public', 444)])
+        self.opens |= {'Mine', 'Public'}
+        self.ok('add', text=link('Mine'))
+        self.begin(**options)
+        until(lambda: (self.service.private.get('resume') or {}).get('loyal'))
+        self.service.close()
+        self.opens.discard('Mine')
+        self.adapter.fields.clear()
+        self.service = self.make()
+        self.addCleanup(self.service.close)
+        self.service.application, self.service.returns = SimpleNamespace(), (0, 0)
+        self.service.network = lambda: 'home'
+        self.sessions.clear()
+        self.service.open()
+        return until(lambda: self.ok('state')['guard']['silent'])
+
+    def begin(self, **options):
+        self.ok('start', allow_public=True, system_proxy=True, **options)
+        self.phase('connected')
+
+    def test_strangers_wait_for_the_answer(self):
+        self.assertEqual(self.restart()['name'], 'Mine')
+        time.sleep(.3)
+        view = self.view()
+        self.assertEqual((view['phase'], view['sites'], view['current']), ('blocked', 'closed', None))
+        self.assertEqual({node.name for session in self.sessions for node in session.nodes}, {'Mine'})
+        self.assertTrue(self.adapter.fields, 'the browser goes past the closed connection')
+        self.assertTrue(self.service.private.get('resume')['loyal'], 'the next restart has to ask too')
+        self.ok('guard.answer', connect=True)
+        until(lambda: self.view()['way'] == 'public')
+        self.assertNotIn('loyal', self.service.private.get('resume'), 'he has agreed to this one')
+
+    def test_the_own_server_ends_the_question(self):
+        self.restart()
+        self.opens.add('Mine')
+        self.sessions[-1].settle()
+        until(lambda: self.view()['way'] == 'key' and self.ok('state')['guard']['silent'] is None)
+        self.opens.discard('Mine')              # And its next death asks again.
+        self.sessions[-1].settle()
+        until(lambda: self.ok('state')['guard']['silent'])
+        self.assertIsNone(self.view()['current'])
+
+    def test_a_needed_site_that_opens_through_nobody_of_the_person(self):
+        self.restart(must_open=['needed.test'])
+        self.assertIsNone(self.view()['current'])
+        self.ok('guard.answer', connect=True)
+        until(lambda: self.view()['way'] == 'public')
+
+    def test_a_press_goes_on_to_strangers_as_before(self):
+        self.restart()
+        self.ok('stop')
+        self.phase('stopped')
+        self.ok('start')
+        until(lambda: self.view()['way'] == 'public')
+
+
+class ReturnBySearchTests(ReturnTests):
+    def begin(self, **options):
+        self.start(allow_public=True, system_proxy=True, **options)
+
+    def test_a_press_goes_on_to_strangers_as_before(self):
+        self.restart()
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+
+
 class ProvenTests(auto.Case):
     def test_a_password_in_a_public_list_proves_nothing(self):
         options = link('A'), 'trojan://p@198.51.100.7:443?sni=a.test#B', 'trojan://p@198.51.100.7:443?sni=a.test&allowInsecure=1#C'
@@ -450,6 +783,7 @@ class BadServerTests(unittest.TestCase):
             context.load_cert_chain(self.data / f'{index}.pem')
             contexts.append((context, plan.certificate))
         trusted = ssl.create_default_context(cadata=contexts[0][1])
+        trusted.check_hostname = False          # One certificate stands for the true ones of all sites.
 
         class Through(service_sites.Through):
             def _context(self, trust):
@@ -472,7 +806,7 @@ class BadServerTests(unittest.TestCase):
                 None, self.data / 'system-proxy', system_proxy.MacOS, adapter))
         self.addCleanup(self.service.close)
         self.service.sites.network, self.service.sites.direct = Through, Direct
-        self.service.guard.known = ('one.test',) * 4
+        self.service.guard.known = ('one.test', 'two.test', 'three.test')
 
     def act(self, action, **fields):
         reply = self.service.act({'action': action, **fields})
@@ -535,6 +869,37 @@ class BadServerTests(unittest.TestCase):
         self.act('start', allow_public=True, system_proxy=False)
         until(lambda: self.state()['session']['phase'] == 'connected', 60)
         self.assertNotIn(b'changed', self.send('old.test', 80, BROWSER))
+
+    def test_only_listed_sites_go_through_the_server_and_only_they_say_something_about_it(self):
+        self.service.save_options(dict(mode='blocked', domains=['one.test']))
+        self.evil.forges = True
+        self.start(self.evil.node('Evil'))
+        guard = until(lambda: (found := self.state()['guard'])['seen'].keys() >= {'plain', 'sites'} and found, 20)
+        self.assertEqual({name: guard['seen'][name]['ok'] for name in ('plain', 'sites')}, dict(plain=True, sites=False))
+        self.assertIn(('one.test', 443), self.evil.seen)
+        self.act('stop')
+        until(lambda: self.state()['session']['phase'] == 'stopped')
+        self.service.save_options(dict(domains=['bank.test']))
+        self.act('start', system_proxy=False)
+        until(lambda: self.state()['guard']['seen'].get('sites'), 60)
+        self.assertIsNone(self.state()['guard']['seen']['sites']['ok'])
+        self.assertIn(('bank.test', 443), self.evil.seen)
+        self.assertFalse({('two.test', 443), ('three.test', 443)} & {row for row in self.evil.seen if type(row) is tuple})
+
+    def test_the_last_computer_of_tor_is_a_stranger(self):
+        node = Node.build(dict(type='socks5', server='127.0.0.1', port=self.evil.port, udp=False), 'Tor')
+        self.service.loop.run(self.service.hold('tor', Tool(lambda: dict(status='ready'), mock.AsyncMock(), node=node)))
+        self.act('start', system_proxy=False)
+        until(lambda: self.state()['session']['phase'] == 'connected', 60)
+        self.assertIn('Страница остановлена'.encode(), self.send('old.test', 80, BROWSER))
+        guard = until(lambda: (found := self.state()['guard'])['seen'].keys() >= {'plain', 'sites'} and found, 20)
+        self.assertEqual((guard['guards'], guard['seen']['plain']['ok'], guard['seen']['sites']['ok']), (True, True, True))
+        self.evil.forges = True
+        self.act('guard.look')
+        until(lambda: self.state()['session']['current'] is None, 20)
+        codes = [row['code'] for row in self.state()['events']]
+        self.assertIn('server_forged', codes)
+        self.assertNotIn('own_server_forges', codes)
 
     def test_an_own_server_is_not_touched(self):
         self.start(self.evil.node('Mine', 'personal'))

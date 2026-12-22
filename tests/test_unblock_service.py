@@ -72,7 +72,7 @@ class Adapter:
 
 class Session:
     """What `Connection` uses of `runtime.Session`. Nodes answer when their name is in `alive`."""
-    alive, gate, answer = set(), None, 'auth'
+    alive, gate, answer, held = set(), None, 'auth', False
 
     def __init__(self, kill_switch, on_event):
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
@@ -138,7 +138,7 @@ class Session:
                     traffic=dict(up_total=3, down_total=4))
 
     def serving(self):
-        return self.phase == 'on' or self.kill_switch and self.phase != 'off'
+        return self.phase == 'on' or (self.kill_switch or self.held) and self.phase != 'off'
 
     def credentials(self):
         return None

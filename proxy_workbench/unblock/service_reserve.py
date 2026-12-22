@@ -103,7 +103,7 @@ class Reserve:
                 self._packed = _likely(seed.nodes(limited=True))[0]
             known = {node.key for node in nodes}
             nodes += [node for node in self._packed if node.key not in known]
-        return nodes
+        return [node for node in nodes if not self._service.guard.bad(node)]    # Neither here nor for somebody else.
 
     def _worked(self):
         found = self._read()[0].get('worked')

@@ -489,8 +489,7 @@ class Service:
         """
         from . import service_countries
         if only == 'reserve':
-            return service_countries.only(self, [node for node in self.reserve.nodes(packed=True)
-                                                 if not self.guard.bad(node)], country) if public else []
+            return service_countries.only(self, self.reserve.nodes(packed=True), country) if public else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -572,7 +571,8 @@ class Service:
 
         A network that blocks the host by its name gets one more try through the bypass without a server. For a list,
         whose time is short, it begins beside a silent first one. A subscription is never asked for twice at once.
-        `partial` is for lists: it takes what came of one that was cut.
+        `partial` is for lists: it takes what came of one that was cut. While the address has to stay hidden, or nothing
+        may go past the connection, a refusal there is the end, and the next renewal tries again.
         """
         from . import desync, public_nodes
         view = self.connection.view()
@@ -613,6 +613,10 @@ class Service:
             try:
                 return await through(url)
             except UnblockError:
+                # A server can refuse on purpose, and the site of the list would then see who asks.
+                if self.connection.session is not None and (
+                        self.connection.settings['hide_address'] or self.connection.settings['kill_switch']):
+                    raise
                 return await direct(url)
         return fetch
 
@@ -669,6 +673,11 @@ class Service:
             way = dict(action='start', without_server=True)
         else:
             way = dict(action='start', only=settings.get('only'))
+        if way is not None and settings is not None and not settings.get('without_server'):
+            # A return is no press: strangers' servers do not replace a silent own one then without a question.
+            current = self.connection.view()['current']
+            if (current['source'] == 'personal' if current else (self.private.get('resume') or {}).get('loyal')):
+                way['loyal'] = True
         with suppress(UnblockError):
             self.private.set(resume=way)
 

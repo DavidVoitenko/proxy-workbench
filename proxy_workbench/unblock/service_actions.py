@@ -20,7 +20,7 @@ from . import (service_auto, service_countries, service_files, service_guard, se
                service_programs, service_proxies, service_servers, service_sites)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
-from .service_connection import KEPT, WITHOUT_SERVER
+from .service_connection import KEPT, WITHOUT_SERVER, everywhere
 from .service_tools import Tool, agreed, given, stopper
 
 
@@ -190,8 +190,8 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  hide_address=(bool, None), country=(str, None))
 
 
-@action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), **_SETTINGS)
-def start(service, remember, without_server, only, **changes):
+@action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False), **_SETTINGS)
+def start(service, remember, without_server, only, loyal, **changes):
     """Connect, or replace the settings of a running connection.
 
     With `"without_server": true` the listed sites open through the DPI bypass and all others directly.
@@ -200,6 +200,9 @@ def start(service, remember, without_server, only, **changes):
 
     With `"remember": false` the values are for this time only, and the settings of the
     computer change only by an explicit `system_proxy` or by a choice saved earlier.
+
+    `loyal` is for the return after a restart, which nobody has pressed: when no server of the person answers, the
+    connection opens closed and asks before a stranger's server takes over.
     """
     changes = given(changes)
     if 'must_open' in changes:
@@ -211,7 +214,7 @@ def start(service, remember, without_server, only, **changes):
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     service.loop.run(service.auto.leave())
-    asked = {**service.options(changes), 'once': not remember}
+    asked = {**service.options(changes), 'once': not remember, 'loyal': loyal}
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)
@@ -224,8 +227,9 @@ def start(service, remember, without_server, only, **changes):
         service.connection.start({**service.options(changes), **WITHOUT_SERVER, 'domains': domains,
                                   'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
-    settings = service.options(changes)
-    service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember},
+    settings = everywhere(service.options(changes))
+    service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember,
+                              'loyal': loyal},
                              changes if remember else None)
 
 

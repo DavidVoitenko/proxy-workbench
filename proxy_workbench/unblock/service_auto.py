@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+from functools import partial
 import hashlib
 import hmac
 import ipaddress
@@ -170,7 +171,8 @@ class Auto(Steps):
                 raise asyncio.CancelledError
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
             self._last, self._failures, self.running, self.way, self._until = job, 0, True, None, None
-            self._loyal = self._hid = self.exposed = False    # A press is the wish of the person, whatever was on before.
+            # A press is the wish of the person, whatever was on before. A return after a restart is no press.
+            self._loyal, self._hid, self.exposed = bool(settings.get('loyal')), False, False
             self.code, self.steps = None, _rows(self._order())
             connection.code = connection.reason = None
             service.sites.clear()
@@ -346,11 +348,16 @@ class Auto(Steps):
             self._service.sites.reset()         # The rows of a server that died would say that all is well.
         if code != 'own_silent':                # That one is a question, asked once.
             self._service.event(code, reason=reason)
+        why = dict(own_silent=None, sites_not_open='sites', address_visible='address', address_unknown='address')
+        asks = self._faithful and self.network != 'offline' and code in why
+        if asks and connection.session is None:     # After a restart. The way stays closed until the answer.
+            with suppress(UnblockError):
+                await connection.wait({**self._settings, 'only': 'keys'})
+            connection.code = code
         if connection.session is not None:      # An old way is still held. It may come back, or another may appear.
             self._again = time.monotonic() + PAUSE[min(self._failures, len(PAUSE) - 1)]
             self._failures += 1
-            why = dict(own_silent=None, sites_not_open='sites', address_visible='address', address_unknown='address')
-            if self._faithful and self.network != 'offline' and code in why:
+            if asks:
                 self._service.guard.helps(why[code])    # After the next try has its time: the answer brings it forward.
         else:
             self._expect()
@@ -675,11 +682,15 @@ class Auto(Steps):
                 return
             self._direct = (place, found) if found else None
 
-    async def _measure(self):
-        """Whether the present node shows another address: True, False, or None when nobody can tell."""
+    async def _measure(self, again=False):
+        """Whether the present node shows another address: True, False, or None when nobody can tell.
+
+        `again`: the person wants to know it once more. The last answer stands until there is a new one.
+        """
         view = self._service.connection.view()
         ident, task = view['current'] and view['current']['id'], self._ready.get('direct')
-        self._exit, self._country = (ident, None), None
+        if not again or self._exit[0] != ident:
+            self._exit, self._country = (ident, None), None
         if view['way'] in (None, 'without_server') or ident is None:
             return None
         if task is not None:
@@ -720,9 +731,16 @@ class Auto(Steps):
         """What was measured for this node, or None."""
         return self._exit[1] if ident is not None and self._exit[0] == ident else None
 
-    async def _follow(self):
+    def again(self):
+        """The person wants the address to be measured once more. The answer counts like that about a new server."""
+        if not self.running and self.way not in (None, 'without_server') and (self._task is None or self._task.done()):
+            self._learn = []
+            self._spawn(lambda: self._follow(again=True))
+
+    async def _follow(self, again=False):
         """The connection has moved to another node. It has to hide the address as well, if that was asked for."""
-        code = self._refused(await self._measure())
+        measure = self._service.guard.proved(partial(self._measure, True)) if again else self._measure()
+        code = self._refused(await measure)
         if code == 'address_unknown' and self._learn:
             code = None                         # The last of three questions decides.
         if code or self._elsewhere():
@@ -981,12 +999,12 @@ def _rows(order=WAYS):
 
 @job('auto.start', key='auto', allow_public=(bool, None), remember=(bool, True), must_open=(list, None),
      system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None),
-     country=(str, None))
-async def auto_start(service, job, remember, **changes):
+     country=(str, None), loyal=(bool, False))
+async def auto_start(service, job, remember, loyal, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
 
     The component is installed when it is missing: the button says its size. With `hide_address` only a way
-    counts that shows the sites another address, also where nothing is blocked.
+    counts that shows the sites another address, also where nothing is blocked. `loyal` is explained at `start`.
     """
     changes = given(changes)
     if 'must_open' in changes:
@@ -998,7 +1016,7 @@ async def auto_start(service, job, remember, **changes):
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
         service.private.set(auto_asked=True)
-    return await service.auto.work(job, service.options(changes))
+    return await service.auto.work(job, {**service.options(changes), 'loyal': loyal})
 
 
 @job('reserve.refresh', key='reserve')
