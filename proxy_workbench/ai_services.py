@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 import re
+from urllib.parse import urlsplit
 
 from . import servicecatalog
 
@@ -57,6 +58,12 @@ def _hosts():
 def service(site):
     """The preset of a site such as `chat.openai.com`, or None."""
     return _hosts().get(site)
+
+
+def hosts(site):
+    """Every address of the service of this site: its own and those that its rule asks. Empty for other sites."""
+    preset = service(site)
+    return preset and (*preset.access.hosts, *(urlsplit(probe.url).hostname for probe in preset.probes)) or ()
 
 
 def chosen(sites):

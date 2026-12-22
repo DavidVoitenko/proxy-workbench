@@ -10,9 +10,10 @@ import io
 import json
 import unittest
 from unittest import mock
+from urllib.parse import urlsplit
 
 from proxy_workbench import ai_services as ai, cli_parser, probe_config, servicecatalog
-from proxy_workbench.unblock import cli, diagnose_net as net, service_proxies, service_sites, service_texts
+from proxy_workbench.unblock import blocked_sites, cli, diagnose_net as net, service_proxies, service_sites, service_texts
 from proxy_workbench.unblock.model import UnblockError
 from tests import test_unblock_service as base
 from tests.test_unblock_service import link
@@ -136,6 +137,13 @@ class Definitions(unittest.TestCase):
                            ('openai.com', None), ('notclaude.ai', None)):
             preset = ai.service(site)
             self.assertEqual(preset and preset.preset_id, name, site)
+
+    def test_a_bypass_takes_every_address_that_a_rule_asks(self):
+        for preset in ai.services():
+            names = blocked_sites.domains([preset.access.site, *blocked_sites.BLOCKED])
+            for probe in preset.probes:
+                host = urlsplit(probe.url).hostname
+                self.assertTrue(any(host == name or host.endswith('.' + name) for name in names), host)
 
     def test_only_these_presets_carry_an_access_rule_and_others_keep_their_digest(self):
         catalog = servicecatalog.load_catalog()
