@@ -2,7 +2,8 @@
 package org.proxyworkbench.vpn;
 
 import android.content.Context;
-import java.util.Collections;
+import android.net.TrafficStats;
+import android.os.SystemClock;
 import java.util.List;
 
 /**
@@ -11,129 +12,165 @@ import java.util.List;
  * A page asks now() in refresh(), which MainActivity calls after every change, and draws what it gets. Every value
  * is immutable. No text of this class has the word "key".
  */
-final class Model {
-    enum State {
-        OFF,            // nothing runs
-        SEARCHING,      // after the press, until sites open
-        CONNECTED,      // sites open
-        WEAK,           // a connection that worked is being brought back
-        FAILED          // it did not work: `reason` and `help`
-    }
+final class Model extends Moment {
+    /** A change of the network takes a moment, and that is no failure. */
+    private static final long CHANGE_MS = 6_000;
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable AGAIN = () -> { if (TunnelService.changed != null) TunnelService.changed.run(); };
 
-    /** Of a search, in this order. The text of a step: Lang.t("step_network"), "step_servers", "step_sites". */
-    enum Step { NETWORK, SERVERS, SITES }
-
-    /** The main page at one moment. Fields that do not belong to `state` are null, zero or empty. */
-    static final class Now {
-        final State state;
-
-        // SEARCHING and WEAK
-        final Step step;
-        final int done, total;          // servers tested so far, "12 of 80". Without a total only the step is known
-        final float fraction;           // 0..1 for the ring. Never goes back in one search
-
-        // CONNECTED
-        final long since;               // SystemClock.elapsedRealtime() of the connection, for a timer
-        final String country;           // two letters of the country that sites see, or null
-        final String server;            // the name of the person's own server, or null for all others
-        final int ms;                   // of a page, for Countries.Speed.of(ms)
-        final Exit exit;                // null until it is known, a second or two after CONNECTED
-        final boolean hidden;           // all sites see the server and not this phone. Only then say "not you"
-        final boolean serverless;       // sites open without a server and see this phone
-        final boolean others;           // the server belongs to a stranger: no passwords, no bank
-        final boolean cut;              // the network cuts long downloads
-
-        // FAILED
-        final Trouble.Reason reason;
-        final List<Trouble.Help> help;  // one or two buttons, the most useful first
-
-        Now(State state, Step step, int done, int total, float fraction, long since, String country, String server, int ms, Exit exit,
-            boolean hidden, boolean serverless, boolean others, boolean cut, Trouble.Reason reason, List<Trouble.Help> help) {
-            this.state = state;
-            this.step = step;
-            this.done = done;
-            this.total = total;
-            this.fraction = fraction;
-            this.since = since;
-            this.country = country;
-            this.server = server;
-            this.ms = ms;
-            this.exit = exit;
-            this.hidden = hidden;
-            this.serverless = serverless;
-            this.others = others;
-            this.cut = cut;
-            this.reason = reason;
-            this.help = help;
-        }
-    }
+    private static Rate rate = new Rate();
+    private static Runnable meter;
 
     private Model() { }
 
     // ---- The main page ----
 
     static Now now(MainActivity app) {
-        return new Now(State.OFF, null, 0, 0, 0, 0, null, null, 0, null, false, false, false, false, null, Collections.emptyList());
+        Facts facts = new Facts();
+        Health health = facts.health = TunnelService.health;
+        facts.nodes = app.state();
+        facts.search = AutoRun.view();
+        facts.progress = AutoRun.progress();
+        facts.exit = TunnelService.exit;
+        facts.wanted = country(app);
+        facts.missed = AutoRun.missed();
+        facts.others = others(app);
+        facts.readable = app.store != null;
+        facts.starting = app.starting();
+        facts.on = TunnelService.active >= 0;
+        if (facts.on && !TunnelService.openSession()) facts.pool = TunnelService.phase();
+        long changing = health.since + CHANGE_MS - SystemClock.elapsedRealtime();
+        facts.changing = facts.on && health.worked && health.state == Health.State.NO_NETWORK && changing > 0;
+        MAIN.removeCallbacks(AGAIN);
+        if (facts.changing) MAIN.postDelayed(AGAIN, changing);
+        facts.refused = !app.failure.isEmpty();
+        facts.locked = app.locked;
+        facts.ended = TunnelService.broke();
+        return at(facts);
     }
 
-    /** The big button: connects, cancels a search or disconnects. When asked() is false, show the question instead. */
-    static void press(MainActivity app) { }
+    /** The big button: cancels a search, disconnects or connects. When asked() is false, show the question instead. */
+    static void press(MainActivity app) {
+        if (AutoRun.view().running()) AutoRun.cancel(app);
+        else if (!app.idle()) app.disconnect();
+        else if (asked(app)) connect(app);
+    }
+
+    private static void connect(MainActivity app) {
+        app.say("", Ui.IDLE);
+        AutoRun.start(app, others(app));
+    }
 
     /** A button of a failure. */
-    static void take(MainActivity app, Trouble.Help help) { }
+    static void take(MainActivity app, Trouble.Help help) {
+        switch (help) {
+            case RETRY:
+                if (AutoRun.missed() == null) connect(app);
+                else choose(app, AutoRun.missed());
+                break;
+            case FASTEST:
+                choose(app, null);
+                if (app.idle()) connect(app);
+                break;
+            case OTHER_NETWORK: app.networks(); break;
+            case SETTINGS: app.vpnSettings(); break;
+            case ASK_FRIEND: app.open(new ReceiveScreen(null)); break;
+            case OWN_SERVER: app.open(new AddScreen()); break;
+            case ALLOW_OTHERS:
+                app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
+                    AutoRun.strangers(app, true);
+                    connect(app);
+                });
+                break;
+            case RESET: app.confirm(Lang.t("keys_delete_all_ask"), Lang.t("delete"), () -> KeysScreen.clear(app));
+        }
+    }
 
     // ---- The only question ----
 
     /** Whether the person has answered if servers of other people may be used. */
-    static boolean asked(Context context) { return false; }
+    static boolean asked(Context context) { return AutoRun.asked(context); }
 
-    /** The answer. `others` can be changed later in the settings with the same call. */
-    static void agree(MainActivity app, boolean others) { }
+    /** The answer. The first one connects at once. Later the settings change it with the same call. */
+    static void agree(MainActivity app, boolean others) {
+        boolean first = !asked(app);
+        AutoRun.strangers(app, others);
+        if (first && app.idle() && app.readable()) connect(app);
+    }
 
     static boolean others(Context context) { return AutoRun.strangers(context); }
 
     // ---- Countries ----
 
     /** Own countries first, then by speed, then by name. Empty while nothing is known: see loading(). */
-    static List<Countries.Country> countries(Context context) { return Countries.list(); }
+    static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), country(app)); }
+
+    private static List<Countries.Server> servers(MainActivity app) { return Known.servers(app, app.state(), others(app)); }
 
     /** The chosen country, or null for the fastest of all. */
-    static String country(Context context) { return null; }
+    static String country(MainActivity app) { return AutoRun.wanted(app, app.state()); }
 
     /**
      * Two letters, or null for the fastest. Remembered. When something runs or a search is under way it moves there
-     * at once, otherwise the next press uses it.
+     * at once, otherwise the next press uses it. If no server there answers, the connection before the move goes on,
+     * now() is CONNECTED with COUNTRY_SILENT, and the choice is the previous one again.
      */
-    static void choose(MainActivity app, String code) { }
+    static void choose(MainActivity app, String code) { AutoRun.choose(app, code); }
 
     /**
      * Call when the page Countries opens. Loads the list of servers if none is here and the person allows servers of
      * other people. The page is refreshed when it comes.
      */
-    static void openCountries(MainActivity app) { }
+    static void openCountries(MainActivity app) { Known.open(app); }
 
     /** The list is on its way: show a quiet line instead of an empty page. */
-    static boolean loading() { return false; }
+    static boolean loading() { return Known.loading(); }
 
     /** Servers that say nothing about their country. They serve only the choice "fastest". */
-    static int elsewhere(Context context) { return 0; }
+    static int elsewhere(MainActivity app) { return Countries.elsewhere(servers(app)); }
 
     // ---- Speed ----
 
     /** From resumed() of the page with the graphs. `drawn` runs once a second after a new sample. */
-    static void watch(Context context, Runnable drawn) { }
+    static void watch(Context context, Runnable drawn) {
+        unwatch();
+        rate = new Rate();
+        meter = new Runnable() {
+            @Override public void run() {
+                int uid = android.os.Process.myUid();
+                rate.sample(TrafficStats.getUidRxBytes(uid), TrafficStats.getUidTxBytes(uid), SystemClock.elapsedRealtime());
+                MAIN.postDelayed(this, 1000);
+                drawn.run();
+            }
+        };
+        meter.run();
+    }
 
     /** From leave() and paused(). Nothing is counted in the background. */
-    static void unwatch() { }
+    static void unwatch() {
+        if (meter != null) MAIN.removeCallbacks(meter);
+        meter = null;
+    }
 
-    static Rate rate() { return new Rate(); }
+    static Rate rate() { return rate; }
 
     // ---- Settings ----
 
     /** All sites go through the server. This is the default. False: only blocked sites do, the others see this phone. */
     static boolean everything(MainActivity app) { return app.state().everything; }
 
-    static void everything(MainActivity app, boolean all) { }
+    /** False when it could not be saved: draw the old value again. "Only blocked sites" also ends alwaysHide(). */
+    static boolean everything(MainActivity app, boolean all) { return app.save(app.state().rules(all, app.state().quic)); }
+
+    /** "Always hide my address": without a server nothing opens, and all sites go through it. Off by default. */
+    static boolean alwaysHide(MainActivity app) { return app.state().hide; }
+
+    static boolean alwaysHide(MainActivity app, boolean on) {
+        boolean bare = on && TunnelService.openSession() && app.state().mode == OpenNodes.Mode.ALONE;
+        if (!app.save(app.state().hide(on))) return false;
+        if (bare) connect(app); // sites see this phone now, so look for a server
+        return true;
+    }
 
     /** Apps that stay outside, such as banks. The page AppsScreen changes them, the sentence is Lang.t("apps_hint"). */
     static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }

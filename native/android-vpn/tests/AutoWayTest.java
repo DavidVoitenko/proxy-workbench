@@ -33,8 +33,9 @@ public final class AutoWayTest {
         final AutoWay run;
         final List<Way> uses = new ArrayList<>();
         long clock;
-        boolean own, allowed, limited, fresh, everything, reserve;
-        int stops, downloads, rests;
+        boolean own, allowed, limited, fresh, hide, country, reserve;
+        int stops, downloads, rests, backs;
+        Way before; // the connection of a move
 
         Phone(boolean own, boolean allowed, boolean limited, Way last) {
             this.own = own;
@@ -60,7 +61,9 @@ public final class AutoWayTest {
         @Override public boolean strangersAllowed() { return allowed; }
         @Override public boolean limited() { return limited; }
         @Override public boolean freshKeys() { return fresh; }
-        @Override public boolean everything() { return everything; }
+        @Override public boolean hide() { return hide; }
+        @Override public boolean country() { return country; }
+        @Override public Way back() { backs++; return before; }
         @Override public boolean reserve() { return reserve; }
         @Override public Way session() { return uses.isEmpty() ? null : uses.get(uses.size() - 1); }
         @Override public void rest() { rests++; }
@@ -71,7 +74,7 @@ public final class AutoWayTest {
             expect(way != OWN || own);
             expect(way != WITHOUT_SERVER || !limited);
             expect(!AutoWay.strange(way) || allowed);
-            expect(way != WITHOUT_SERVER || !everything);
+            expect(way != WITHOUT_SERVER || !hide && !country);
             expect(way != RESERVE || reserve);
             uses.add(way);
         }
@@ -129,62 +132,62 @@ public final class AutoWayTest {
         p.chosen(OWN);
         expect(p.run.mark(WITHOUT_SERVER) == SKIPPED && p.run.mark(PUBLIC) == SKIPPED);
 
+        // "Connect" means a server. The way without one is for the case that none answers.
         p = new Phone(false, true);
         expect(p.run.mark(OWN) == SKIPPED && p.downloads == 1);
-        p.run.health(OWN_OK);
+        p.trying(PUBLIC);
+        p.run.collected(8);
+        p.run.health(NO_KEY);
         p.trying(WITHOUT_SERVER);
         p.run.health(BYPASS);
-        p.run.collected(8); // too late
         p.chosen(WITHOUT_SERVER);
-        expect(p.uses.equals(Arrays.asList(WITHOUT_SERVER)) && p.stops == 0);
+        expect(p.uses.equals(Arrays.asList(PUBLIC, WITHOUT_SERVER)) && p.stops == 0);
         p.run.cancel();
-        p.own = true;
         p.run.start();
+        p.trying(PUBLIC); // the fallback of the last time does not come first
+        p.run.cancel();
+        p.allowed = false;
+        p.run.start();
+        p.trying(WITHOUT_SERVER);
+
+        p = new Phone(true, false, false, WITHOUT_SERVER);
         p.trying(WITHOUT_SERVER); // remembered, even though a key is now present
         p.run.health(BLOCKED);
         p.trying(OWN);
         p.run.health(NO_KEY);
-        p.trying(PUBLIC);
-        expect(p.downloads == 2);
+        p.failed("no_key");
+        expect(p.downloads == 0);
     }
 
     private static void download() {
-        for (boolean early : new boolean[]{true, false}) {
-            for (int count : new int[]{-1, 0, 3}) {
-                Phone p = new Phone(true, true);
-                p.run.health(NO_KEY);
+        for (int count : new int[]{-1, 0, 3}) {
+            Phone p = new Phone(true, true);
+            p.run.health(NO_KEY);
+            p.trying(PUBLIC);
+            expect(p.run.mark(OWN) == FAILED && p.downloads == 1);
+            p.run.health(BLOCKED); // still of the session before
+            p.run.health(PUBLIC_OK);
+            p.trying(PUBLIC);
+            expect(p.uses.size() == 1);
+            p.run.collected(count);
+            p.run.collected(9);
+            if (count <= 0) {
                 p.trying(WITHOUT_SERVER);
-                expect(p.run.mark(OWN) == FAILED && p.downloads == 1);
-                if (early) p.run.collected(count);
-                p.trying(WITHOUT_SERVER);
-                p.run.health(BLOCKED);
-                if (!early) {
-                    p.run.health(BLOCKED);
-                    p.run.health(PUBLIC_OK);
-                    p.trying(PUBLIC);
-                    expect(p.uses.size() == 2);
-                    p.run.collected(count);
-                }
-                expect(p.run.mark(WITHOUT_SERVER) == FAILED && p.downloads == 1);
-                p.run.collected(9);
-                if (count <= 0) {
-                    p.failed("subscription_unreachable");
-                    expect(p.uses.size() == 2 && p.run.mark(PUBLIC) == FAILED);
-                } else {
-                    p.trying(PUBLIC);
-                    expect(p.uses.equals(Arrays.asList(OWN, WITHOUT_SERVER, PUBLIC)) && p.stops == 0);
-                    p.run.health(OWN_OK);
-                    p.trying(PUBLIC);
-                    p.run.health(PUBLIC_OK);
-                    p.chosen(PUBLIC);
-                    p.run.cancel();
-                    p.run.start();
-                    p.trying(PUBLIC);
-                    expect(p.downloads == 2);
-                    p.run.collected(0);
-                    p.trying(OWN);
-                }
+                expect(p.run.mark(PUBLIC) == FAILED && p.uses.equals(Arrays.asList(OWN, WITHOUT_SERVER)));
+                continue;
             }
+            p.trying(PUBLIC);
+            expect(p.uses.equals(Arrays.asList(OWN, PUBLIC)) && p.stops == 0);
+            p.run.health(OWN_OK);
+            p.trying(PUBLIC);
+            p.run.health(PUBLIC_OK);
+            p.chosen(PUBLIC);
+            p.run.cancel();
+            p.run.start();
+            p.trying(PUBLIC);
+            expect(p.downloads == 2);
+            p.run.collected(0);
+            p.trying(OWN);
         }
     }
 
@@ -192,28 +195,30 @@ public final class AutoWayTest {
         Phone p = new Phone(true, true);
         p.waitMs(19_999);
         p.trying(OWN);
-        p.waitMs(1);
-        p.trying(WITHOUT_SERVER);
-        p.waitMs(14_999);
-        p.run.collected(7);
-        p.trying(WITHOUT_SERVER);
+        expect(p.run.share() > .99 && p.run.share() < 1);
         p.waitMs(1);
         p.trying(PUBLIC);
         p.waitMs(39_999);
+        p.run.collected(7);
         p.trying(PUBLIC);
         p.clock++;
         p.run.health(PUBLIC_OK); // late, even if the timer has not run yet
+        p.trying(WITHOUT_SERVER);
+        p.waitMs(14_999);
+        p.trying(WITHOUT_SERVER);
+        p.waitMs(1);
         p.failed("unclear");
         for (Way way : Way.values()) expect(p.run.mark(way) == (way == RESERVE ? SKIPPED : FAILED));
         p.waitMs(120_000);
         p.failed("unclear");
+        expect(p.run.share() == 0 && p.run.behind(.5) == 0);
 
         p = new Phone(false, true);
-        p.waitMs(15_000);
         p.waitMs(40_000); // download itself has not returned
+        p.trying(WITHOUT_SERVER);
         p.run.collected(6);
-        p.failed("subscription_unreachable");
-        expect(p.uses.size() == 1);
+        p.trying(WITHOUT_SERVER);
+        expect(p.uses.size() == 1 && p.run.reason().equals("subscription_unreachable"));
     }
 
     private static void rules() {
@@ -225,7 +230,7 @@ public final class AutoWayTest {
         p.trying(OWN);
         p.run.health(NO_KEY);
         p.trying(PUBLIC);
-        expect(p.downloads == 1 && p.run.mark(WITHOUT_SERVER) == SKIPPED);
+        expect(p.downloads == 1);
         p.run.collected(3);
         p.run.health(PUBLIC_OK);
         p.chosen(PUBLIC);
@@ -236,7 +241,6 @@ public final class AutoWayTest {
         p = new Phone(true, true);
         p.run.health(LIMITED);
         p.trying(PUBLIC);
-        expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
         p.run.collected(0);
         p.failed("allowed_only");
 
@@ -248,8 +252,8 @@ public final class AutoWayTest {
         p = new Phone(false, true);
         p.run.collected(3);
         p.allowed = false;
-        p.run.health(BLOCKED);
-        p.failed("bypass_fails");
+        p.run.health(PUBLIC_OK);
+        p.failed("consent_required");
         expect(p.uses.size() == 1);
     }
 
@@ -258,40 +262,35 @@ public final class AutoWayTest {
         p.allowed = false;
         p.run.refused();
         p.run.collected(7);
-        p.allowed = true;
-        p.run.health(BLOCKED);
-        p.trying(PUBLIC);
-        expect(p.downloads == 2 && p.uses.size() == 1);
-        p.allowed = false;
-        p.run.collected(9);
         p.failed("consent_required");
+        expect(p.uses.isEmpty());
 
-        p = new Phone(false, true);
-        p.run.collected(2);
+        // A download for an open network takes the wrong lists where only approved sites open.
+        p = new Phone(true, true);
         p.limited = true;
-        p.waitMs(1);
+        p.run.health(LIMITED);
         p.trying(PUBLIC);
-        expect(p.downloads == 2 && p.uses.size() == 1);
+        expect(p.downloads == 1 && p.uses.size() == 1 && p.run.mark(WITHOUT_SERVER) == WAITING);
         p.run.collected(2);
         p.run.health(PUBLIC_OK);
         p.chosen(PUBLIC);
 
         p = new Phone(false, true);
-        p.run.health(LIMITED);
-        p.trying(PUBLIC);
-        expect(p.downloads == 2);
         p.run.collected(0);
+        p.trying(WITHOUT_SERVER);
+        p.run.health(LIMITED);
         p.failed("allowed_only");
+        expect(p.downloads == 1);
     }
 
     private static void rememberedBypass() {
-        Phone p = new Phone(true, true, false, WITHOUT_SERVER);
-        p.run.collected(3);
+        Phone p = new Phone(true, false, false, WITHOUT_SERVER);
         p.run.health(BLOCKED);
         p.trying(OWN);
+        p.allowed = true; // the person agrees while the search runs
         p.run.health(LIMITED);
         p.trying(PUBLIC);
-        expect(p.downloads == 2 && p.uses.size() == 2);
+        expect(p.downloads == 1 && p.uses.size() == 2);
         p.run.collected(1);
         p.run.health(PUBLIC_OK);
         p.chosen(PUBLIC);
@@ -302,8 +301,8 @@ public final class AutoWayTest {
             for (int step = 0; step < 4; step++) {
                 Phone p = new Phone(true, true);
                 if (step > 0) p.run.health(NO_KEY);
-                if (step > 1) p.run.health(BLOCKED);
-                if (step > 2) p.run.collected(6);
+                if (step > 1) p.run.collected(6);
+                if (step > 2) p.run.health(NO_KEY);
                 int calls = p.uses.size();
                 if (cancel) p.run.cancel();
                 else p.run.health(NO_NETWORK);
@@ -336,14 +335,17 @@ public final class AutoWayTest {
         p.waitMs(14_999);
         p.chosen(OWN);
         p.waitMs(1);
-        p.trying(WITHOUT_SERVER);
+        p.trying(PUBLIC);
         expect(p.run.mark(OWN) == FAILED);
+        p.run.collected(0);
+        p.trying(WITHOUT_SERVER);
         p.run.health(BYPASS);
         p.run.health(BLOCKED);
         p.waitMs(59_999);
         p.chosen(WITHOUT_SERVER);
         p.waitMs(1);
-        p.trying(PUBLIC);
+        p.trying(OWN); // after a loss as in a search: servers first
+        p.run.health(NO_KEY);
         p.run.collected(1);
         p.run.health(PUBLIC_OK);
         p.chosen(PUBLIC);
@@ -354,7 +356,7 @@ public final class AutoWayTest {
         expect(p.downloads == 3);
         p.run.collected(0);
         p.trying(OWN);
-        expect(p.uses.equals(Arrays.asList(OWN, WITHOUT_SERVER, PUBLIC, OWN)) && p.stops == 0);
+        expect(p.uses.equals(Arrays.asList(OWN, WITHOUT_SERVER, OWN, PUBLIC, OWN)) && p.stops == 0);
     }
 
     private static void rests() {
@@ -384,7 +386,7 @@ public final class AutoWayTest {
         p.run.cancel(); // only the person ends it
         expect(p.stops == 1 && p.run.due() == -1 && !p.run.failed());
 
-        p = new Phone(true, true);
+        p = new Phone(true, false);
         p.run.health(OWN_OK);
         p.run.health(NO_KEY);
         p.waitMs(15_000);
@@ -400,7 +402,6 @@ public final class AutoWayTest {
 
         p = new Phone(false, true);
         p.run.collected(1);
-        p.run.health(BLOCKED);
         p.run.health(PUBLIC_OK);
         p.allowed = false;
         p.run.refused(); // a withdrawn consent ends a stranger's session, whatever has worked before
@@ -409,7 +410,7 @@ public final class AutoWayTest {
 
     /** The amber words come between a connection that worked and either another one or a failure, never before the first. */
     private static void recovers() {
-        Phone p = new Phone(true, true);
+        Phone p = new Phone(true, false);
         expect(!p.run.recovering());
         p.run.health(OWN_OK);
         expect(!p.run.recovering());
@@ -433,15 +434,113 @@ public final class AutoWayTest {
         expect(p.run.recovering());
     }
 
-    private static void everything() {
-        Phone p = new Phone(true, true, false, WITHOUT_SERVER, it -> it.everything = true);
-        expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
+    private static void hidden() {
+        Phone p = new Phone(true, true, false, WITHOUT_SERVER, it -> it.hide = true);
         p.trying(OWN);
         p.run.health(OWN_OK);
         p.run.health(NO_KEY);
         p.waitMs(15_000);
         p.trying(PUBLIC);
-        expect(!p.uses.contains(WITHOUT_SERVER));
+        p.run.collected(0);
+        p.resting(OWN, "subscription_unreachable");
+        p = new Phone(false, false, false, null, it -> it.hide = true);
+        p.failed("unclear");
+    }
+
+    /** The choice of a country is no wish for another one, nor for the way without a server. */
+    private static void country() {
+        Phone p = new Phone(true, true, false, null, it -> it.country = it.reserve = true);
+        p.run.health(NO_KEY);
+        p.trying(PUBLIC);
+        p.run.collected(2);
+        p.run.fail("no_key");
+        p.trying(RESERVE);
+        p.run.fail("no_key");
+        p.failed("country_silent");
+        expect(p.run.mark(WITHOUT_SERVER) == SKIPPED && p.backs == 0);
+        p = new Phone(false, false, false, null, it -> it.country = true);
+        p.failed("country_silent");
+        p = new Phone(true, false, false, null, it -> it.country = true);
+        p.run.health(NO_NETWORK);
+        p.failed("no_network"); // the country is not to blame
+        p = new Phone(true, false, true, null, it -> it.country = true);
+        p.run.health(NO_KEY);
+        p.failed("allowed_only");
+    }
+
+    /** To another country while a connection works. */
+    private static void moves() {
+        for (String end : new String[]{"silent", "cancelled", "gone", "consent", "works"}) {
+            Phone p = new Phone(false, true, false, null);
+            p.run.collected(3);
+            p.run.health(PUBLIC_OK);
+            p.before = PUBLIC;
+            p.country = true;
+            p.run.move();
+            expect(p.run.moving() && !p.run.recovering());
+            p.trying(PUBLIC);
+            if (end.equals("cancelled")) expect(p.run.giveUp());
+            else if (end.equals("consent")) {
+                p.allowed = false;
+                p.run.refused();
+                p.failed("consent_required");
+                expect(p.backs == 0);
+                continue;
+            } else {
+                p.run.collected(1);
+                if (end.equals("gone")) p.before = null;
+                if (end.equals("works")) p.run.health(PUBLIC_OK);
+                else p.run.fail("no_key");
+            }
+            if (end.equals("gone")) {
+                p.failed("country_silent");
+                continue;
+            }
+            p.chosen(PUBLIC); // the new one, or the old one that goes on
+            expect(p.backs == (end.equals("works") ? 0 : 1) && p.stops == 0 && !p.run.moving() && !p.run.giveUp());
+            p.run.health(PUBLIC_OK);
+            expect(p.run.due() == -1);
+        }
+        // Not even the first step is possible. The connection stays all the same.
+        Phone p = new Phone(false, false);
+        p.run.health(BYPASS);
+        p.before = WITHOUT_SERVER;
+        p.country = true;
+        p.run.move();
+        p.chosen(WITHOUT_SERVER);
+        expect(p.stops == 0 && p.backs == 1);
+    }
+
+    /** The ring: every way that is over counts, and those that this person has no use for do not. */
+    private static void share() {
+        Phone p = new Phone(true, true, false, null, it -> it.reserve = true);
+        expect(p.run.behind(0) == 0 && p.run.behind(1) == .25);
+        p.run.health(NO_KEY);
+        expect(p.run.behind(0) == .25);
+        p.waitMs(20_000);
+        expect(p.run.share() == .5 && p.run.behind(p.run.share()) == .375);
+        p = new Phone(false, false);
+        expect(p.run.behind(.5) == .5);
+        Progress ring = new Progress();
+        p = new Phone(true, true);
+        ring.begin();
+        expect(ring.step() == Moment.Step.NETWORK && ring.fraction() == 0);
+        float last = 0;
+        for (int tested = 0; tested <= 10; tested++) {
+            ring.look(p.run, false, tested, 10);
+            expect(ring.step() == Moment.Step.SERVERS && ring.done() == tested && ring.total() == 10 && ring.fraction() >= last);
+            last = ring.fraction();
+        }
+        ring.look(p.run, true, 10, 10);
+        expect(ring.step() == Moment.Step.SITES && ring.total() == 0 && ring.fraction() >= last);
+        last = ring.fraction();
+        p.run.health(NO_KEY);
+        ring.look(p.run, false, 0, 0);
+        expect(ring.step() == Moment.Step.SERVERS && ring.fraction() >= last);
+        p.run.collected(0);
+        p.waitMs(14_999);
+        ring.look(p.run, false, 0, 0);
+        expect(ring.step() == Moment.Step.SITES && ring.fraction() > .9 && ring.fraction() < 1);
     }
 
     private static void ownKeysFirst() {
@@ -474,7 +573,8 @@ public final class AutoWayTest {
         p.trying(OWN);
         p.run.health(NO_KEY);
         p.trying(PUBLIC);
-        expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
+        p.run.collected(0);
+        expect(!p.uses.contains(WITHOUT_SERVER) && p.run.mark(WITHOUT_SERVER) != FAILED);
 
         // Without a consent or a server in it there is no such step, and in an open network it is the last one.
         p = new Phone(false, false, true, RESERVE, it -> it.reserve = true);
@@ -482,15 +582,17 @@ public final class AutoWayTest {
         p = new Phone(false, true, true, RESERVE);
         p.trying(PUBLIC);
         p = new Phone(false, true, false, RESERVE, it -> it.reserve = true);
+        p.trying(PUBLIC);
+        p.run.collected(0);
         p.trying(WITHOUT_SERVER);
         p.run.health(BLOCKED);
-        p.run.collected(0);
         p.trying(RESERVE);
         p.waitMs(40_000);
         p.failed("unclear");
 
         // The answer about the network comes during another step.
         p = new Phone(false, true, false, null, it -> it.reserve = true);
+        p.run.collected(0);
         p.trying(WITHOUT_SERVER);
         p.limited = true;
         p.waitMs(250);
@@ -547,7 +649,10 @@ public final class AutoWayTest {
         watch();
         rests();
         recovers();
-        everything();
+        hidden();
+        country();
+        moves();
+        share();
         ownKeysFirst();
         reserve();
         afterRestart();

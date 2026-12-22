@@ -17,6 +17,7 @@ public final class TextsTest {
     private static final Pattern LITERAL = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""), NAME = Pattern.compile("[a-z][a-z0-9]*(?:_[a-z0-9]+)*"),
         CYRILLIC = Pattern.compile("[А-Яа-яЁёІіЇїЄєҐґ]");
     private static final Pattern HELPER = Pattern.compile("(?<![\\w.])(?:main|more|also|row|choice)\\(\"(\\w+)\"");
+    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ|schlüssel|clave|\\bclés?\\b|chiav|キー|klucz|chave|anahtar|密钥");
     /** Texts of buttons, which must stay readable in three lines of a button on a screen of 320 dp. */
     private static final int BUTTON = 70, HEADING = 60;
 
@@ -92,7 +93,7 @@ public final class TextsTest {
             }
         }
         for (String name : english.keySet())
-            expect(literals.contains(name) || name.matches("(?:health|why|advice|region|report)_.*"), "Nothing shows " + name);
+            expect(literals.contains(name) || name.matches("(?:health|why|advice|region|report|trouble|help|step)_.*"), "Nothing shows " + name);
     }
 
     private static void shown(String name, int limit) throws Exception {
@@ -104,12 +105,23 @@ public final class TextsTest {
         }
     }
 
+    private static String name(Enum<?> value) { return value.name().toLowerCase(java.util.Locale.ROOT); }
+
     /** Names that the code puts together from the codes of other classes. */
     private static void parts(Map<String, String> english) throws Exception {
         for (Health.State state : Health.State.values()) {
             String name = "health_" + state.name().toLowerCase(java.util.Locale.ROOT);
             expect(english.containsKey(name), "No text " + name);
         }
+        for (Trouble.Reason reason : Trouble.Reason.values()) expect(english.containsKey("trouble_" + name(reason)), "No text for " + reason);
+        for (Moment.Step step : Moment.Step.values()) expect(english.containsKey("step_" + name(step)), "No text for " + step);
+        for (Trouble.Help help : Trouble.Help.values()) {
+            expect(english.containsKey("help_" + name(help)), "No text for " + help);
+            shown("help_" + name(help), 40);
+        }
+        // A newcomer has never heard of a key.
+        for (String language : Texts.LANGUAGES) for (java.util.Map.Entry<String, String> row : Texts.load(language).entrySet())
+            expect(!row.getKey().matches("(?:trouble|help|step)_.*") || !KEY.matcher(row.getValue()).find(), "A key in " + language + " " + row.getKey());
         for (String name : new String[]{"home_retry", "home_key", "give_hotspot", "menu_always"}) shown(name, BUTTON);
         for (String code : SiteCheck.CODES) expect(english.containsKey("why_" + code), "No text for " + code);
         for (String action : SiteCheck.ACTIONS) expect(english.containsKey("advice_" + action), "No text for " + action);

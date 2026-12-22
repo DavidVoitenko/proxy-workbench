@@ -44,6 +44,8 @@ public final class TunnelService extends VpnService {
     private static String[] notes = {IDLE}; // names of texts about the private pool and about the end of a session
     /** What the screen may say about an open session. Read on main, after `changed` ran. */
     static Health health = Health.OFF;
+    /** What sites see through the connection of now, or null until somebody has told. Never written to a file. */
+    static Exit exit;
     private static String lastKey; // of the node that worked last, never written to a file
     private static Network silentDns; // where the encrypted resolvers do not answer, or null
     static boolean usesBackup, usesCellularOnly;
@@ -89,6 +91,9 @@ public final class TunnelService extends VpnService {
             ? "\n" + Lang.t("pool_apps_inside") + "\n" + live.request.names() : "";
     }
     static boolean starting() { return queued != null; }
+
+    /** How many servers of the saved choice the core has tested in this start. */
+    static int tested() { return live == null || live.report == null ? 0 : live.report.delays.size(); }
 
     /** The person looks at the screen, so check the connection now instead of at the next interval. */
     static void look() {

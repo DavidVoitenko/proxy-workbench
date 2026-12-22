@@ -8,17 +8,21 @@ import java.util.Locale;
 
 /** One search and the watch over its result. All events are serialized by the phone. */
 final class AutoWay {
-    enum Way { OWN, WITHOUT_SERVER, PUBLIC, RESERVE }
+    /** In the order of a search. A person who connects expects a server, so the way without one only follows. */
+    enum Way { OWN, PUBLIC, WITHOUT_SERVER, RESERVE }
     enum Mark { WAITING, TRYING, CHOSEN, FAILED, SKIPPED }
 
     interface Phone {
+        /** With a chosen country: a server of the person there. */
         boolean ownKeys();
         /** Some key of the person is new since the last search in which none of them worked. */
         boolean freshKeys();
         boolean strangersAllowed();
         boolean limited();
-        /** All sites were promised to see the address of a key, so there is no way without a server. */
-        boolean everything();
+        /** The person never wants to show the address of this phone, so there is no way without a server. */
+        boolean hide();
+        /** Only servers of one country are wanted. No other way may take their place. */
+        boolean country();
         boolean reserve();
         /** The way of the session that runs now, or null without one. */
         Way session();
@@ -27,6 +31,8 @@ final class AutoWay {
         void stop();
         /** The search is over for now, and the session of the last way goes on. */
         void rest();
+        /** The connection before move() goes on. Its way, or null when there is none any more. */
+        Way back();
         long now();
     }
 
@@ -42,8 +48,9 @@ final class AutoWay {
     private Download download = Download.NONE;
     private boolean failed, limited;
     private boolean held; // a way has worked, so a search in vain must not switch the VPN off behind the person's back
+    private boolean moving;
     private int failures;
-    private long end, badSince = -1, again;
+    private long limit = 1, end, badSince = -1, again;
     private String reason = "", lostReason = "";
 
     AutoWay(Phone phone) { this(phone, null); }
@@ -57,9 +64,7 @@ final class AutoWay {
 
     /** Check-only requests ignore PICKED and spare priority, so send just the requested group. */
     static OpenNodes candidates(OpenNodes nodes, boolean strangers) {
-        OpenNodes result = nodes;
-        for (OpenNodes.Node node : nodes.nodes)
-            if (nodes.strangers.contains(node.key) != strangers) result = result.remove(node.key);
+        OpenNodes result = nodes.only(node -> nodes.strangers.contains(node.key) == strangers);
         return result.nodes.isEmpty() ? result : result.choose(OpenNodes.Mode.AUTO, null);
     }
 
@@ -80,11 +85,28 @@ final class AutoWay {
     Mark mark(Way way) { return marks.getOrDefault(way, Mark.WAITING); }
     String reason() { return reason; }
 
-    void start() {
+    void start() { start(false); }
+
+    /** To another country while a connection works. When no server there does, that connection goes on. */
+    void move() { start(true); }
+
+    boolean moving() { return moving; }
+
+    private void start(boolean from) {
         again = 0;
         held = false;
         failures = 0;
+        moving = from;
         begin(null);
+    }
+
+    /** The person does not want to wait for the other country. */
+    boolean giveUp() {
+        if (!moving) return false;
+        moving = false;
+        Way before = phone.back();
+        if (before != null) watch(before);
+        return before != null;
     }
 
     /** Android has ended the app during a search and started the session again. */
@@ -132,15 +154,15 @@ final class AutoWay {
             // What has worked before goes first, but not before a key that the person has just added, and the
             // reserve only where it is needed.
             boolean known = last != null && (last == Way.OWN || !phone.ownKeys() || !phone.freshKeys())
-                && (last != Way.RESERVE || limited);
+                && (last != Way.RESERVE || limited) && (last != Way.WITHOUT_SERVER || !phone.strangersAllowed());
             if (known) left.add(last);
             for (Way way : Way.values()) if (!known || way != last) left.add(way);
         } else {
             // Another stranger's server is likely to work where the last one has. Any other way that was lost waits
             // for the next round.
-            Way[] ways = Way.values();
-            for (int i = strange(lost) ? 0 : 1; i < ways.length; i++) left.add(ways[(lost.ordinal() + i) % ways.length]);
-            if (!strange(lost)) marks.put(lost, Mark.FAILED);
+            if (strange(lost)) left.add(lost);
+            else marks.put(lost, Mark.FAILED);
+            for (Way way : Way.values()) if (way != lost) left.add(way);
         }
         if (limited && lost != Way.RESERVE) reserveFirst();
         next();
@@ -154,7 +176,7 @@ final class AutoWay {
 
     private void cancelled() {
         current = chosen = null;
-        failed = held = false;
+        failed = held = moving = false;
         download = Download.NONE;
         badSince = -1;
         marks.clear();
@@ -171,40 +193,54 @@ final class AutoWay {
         if (own) left.addFirst(Way.OWN);
     }
 
+    /** This way is not open to this person, whatever the network is like. */
+    private boolean closed(Way way) {
+        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.country())
+            || strange(way) && !phone.strangersAllowed() || way == Way.RESERVE && !phone.reserve();
+    }
+
+    /** How much of the time of the present way is over, 0..1. */
+    double share() { return running() ? Math.max(0, Math.min(1, 1 - (end - phone.now()) / (double) limit)) : 0; }
+
+    /** How much of the search is over when `inside` of the present way is, 0..1. */
+    double behind(double inside) {
+        int over = 0, ahead = 0;
+        for (Mark mark : marks.values()) if (mark == Mark.FAILED) over++;
+        for (Way way : left) if (!closed(way)) ahead++;
+        return running() ? (over + inside) / (over + 1 + ahead) : 0;
+    }
+
     private void next() {
         if (phone.limited()) restrict();
         while (!left.isEmpty()) {
             current = left.remove();
-            if (current == Way.OWN && !phone.ownKeys() || current == Way.WITHOUT_SERVER && (limited || phone.everything())
-                    || strange(current) && !phone.strangersAllowed() || current == Way.RESERVE && !phone.reserve()) {
+            if (closed(current)) {
                 marks.put(current, Mark.SKIPPED);
                 current = null;
                 continue;
             }
             marks.put(current, Mark.TRYING);
-            end = phone.now() + (current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 15_000 : 40_000);
+            limit = current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 15_000 : 40_000;
+            end = phone.now() + limit;
             if (current == Way.PUBLIC) {
                 if (download == Download.READY) phone.use(current);
                 else if (download == Download.EMPTY) fail("subscription_unreachable");
                 else collect();
-            } else {
-                phone.use(current);
-                if (current == Way.WITHOUT_SERVER && left.contains(Way.PUBLIC) && phone.strangersAllowed()) collect();
-            }
+            } else phone.use(current);
             return;
         }
-        finish(limited ? "allowed_only" : reason.isEmpty() ? "unclear" : reason);
+        boolean silent = reason.isEmpty() || reason.equals("no_key") || reason.equals("unclear") || reason.equals("subscription_unreachable");
+        finish(limited ? "allowed_only" : silent && phone.country() ? "country_silent" : reason.isEmpty() ? "unclear" : reason);
     }
 
-    /** Discard a speculative result as soon as the person withdraws consent. */
+    /** The person has withdrawn the consent. */
     void refused() {
         download = Download.NONE;
         if (strange(current) || strange(chosen)) finish("consent_required");
     }
 
     private void restrict() {
-        // A speculative download on an apparently open network used the wrong catalog.
-        if (!limited) {
+        if (!limited) { // a download for an open network takes the wrong lists
             download = Download.NONE;
             reserveFirst();
         }
@@ -237,6 +273,8 @@ final class AutoWay {
 
     /** `consent_required` and `stopped` end the session. After any other end a session that has worked before stays. */
     void finish(String code) {
+        if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
+        moving = false;
         Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
         if (session != null) {
             if (running()) marks.put(current, Mark.FAILED);
@@ -304,6 +342,7 @@ final class AutoWay {
             left.clear();
             reason = "";
             held = true;
+            moving = false;
             failures = 0;
         } else if (health.state == Health.State.ALLOWED_ONLY) {
             restrict();

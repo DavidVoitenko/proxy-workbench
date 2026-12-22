@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
 /** Why it did not work and what helps, in words that need no knowledge. */
@@ -16,6 +19,7 @@ final class Trouble {
         NOT_ALLOWED,        // Android did not get the permission, or gave no window for it
         ENDED,              // Android or another VPN has ended the connection
         NO_SPACE,           // the choice could not be saved
+        DAMAGED,            // what was saved cannot be read
         UNKNOWN;
 
         /** One sentence about what has happened. */
@@ -27,13 +31,51 @@ final class Trouble {
         RETRY,              // try again
         OTHER_NETWORK,      // Wi-Fi and mobile data, in the small window of Android
         FASTEST,            // give up the chosen country and take the fastest server of any
-        ASK_FRIEND,         // somebody close shares their internet: opens the page about it
+        ASK_FRIEND,         // somebody close gives a server that works: opens the page about it
         OWN_SERVER,         // opens the page "own server"
         ALLOW_OTHERS,       // asks for the consent to servers of other people
-        SETTINGS;           // the VPN page of Android
+        SETTINGS,           // the VPN page of Android
+        RESET;              // asks, and then deletes what cannot be read
 
         String text() { return Lang.t("help_" + name().toLowerCase(Locale.ROOT)); }
     }
 
     private Trouble() { }
+
+    /** From a reason of AutoWay or a state of Health. */
+    static Reason of(String code) {
+        switch (code) {
+            case "no_network": case "network_changed": return Reason.NO_NETWORK;
+            case "no_internet": return Reason.NO_INTERNET;
+            case "allowed_only": return Reason.ONLY_APPROVED;
+            case "country_silent": return Reason.COUNTRY_SILENT;
+            case "no_key": case "subscription_unreachable": return Reason.SERVERS_SILENT;
+            case "bypass_fails": return Reason.BLOCKED;
+            case "vpn_is_on": return Reason.OTHER_VPN;
+            case "refused": return Reason.NOT_ALLOWED;
+            case "stopped": case "consent_required": return Reason.ENDED;
+            case "not_saved": return Reason.NO_SPACE;
+            case "unreadable": return Reason.DAMAGED;
+            default: return Reason.UNKNOWN;
+        }
+    }
+
+    /**
+     * `country`: the person wants one country. `others`: servers of other people are allowed. `own`: there is a server of
+     * the person. `locked`: Android has refused before anybody could answer, or for the second time.
+     */
+    static List<Help> help(Reason reason, boolean country, boolean others, boolean own, boolean locked) {
+        switch (reason) {
+            case NO_NETWORK: case NO_INTERNET: return Arrays.asList(Help.OTHER_NETWORK, Help.RETRY);
+            case ONLY_APPROVED: return Arrays.asList(country ? Help.FASTEST : others ? Help.ASK_FRIEND : Help.ALLOW_OTHERS, Help.OTHER_NETWORK);
+            case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY);
+            case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
+            case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
+            case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
+            case DAMAGED: return Collections.singletonList(Help.RESET);
+            default:
+                if (!others) return Arrays.asList(Help.ALLOW_OTHERS, own ? Help.RETRY : Help.OWN_SERVER);
+                return Arrays.asList(Help.RETRY, reason == Reason.UNKNOWN ? Help.OTHER_NETWORK : Help.ASK_FRIEND);
+        }
+    }
 }

@@ -342,11 +342,11 @@ word about nodes, ways or modes. `MainActivity` refreshes the page after every c
 | The main page | `Model.now(app)`: `state`, and only the fields that belong to it |
 | The big button | `Model.press(app)`. While `Model.asked(app)` is false, show the question and call `Model.agree(app, others)` |
 | The ring of a search | `now.step`, `now.done` of `now.total`, `now.fraction`, which never goes back |
-| "Sites see the Netherlands, not you" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address` |
-| A failure | `now.reason.text()` and one or two buttons `now.help`: `help.text()`, `Model.take(app, help)` |
+| "Sites see the Netherlands, not you" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address`. With `now.serverless` sites see this phone, and the page says so |
+| A failure | `now.reason.text()` and one or two buttons `now.help`: `help.text()`, `Model.take(app, help)`. Also in `CONNECTED`, when the country just chosen does not answer and the connection before goes on |
 | Countries | `Model.openCountries(app)` once, then `Model.countries(app)`, `Model.loading()`, `Model.choose(app, code)`. A null code is the fastest server |
 | Speed graphs | `Model.watch(app, drawn)` in `resumed()`, `Model.unwatch()` in `paused()` and `leave()`, `Model.rate()` in between |
-| Settings | `Model.everything(app)`, `Model.others(app)`, `Model.apart(app)` for the apps that stay outside |
+| Settings | `Model.everything(app)`, `Model.alwaysHide(app)`, `Model.others(app)`, `Model.apart(app)` for the apps that stay outside |
 
 `trouble_*`, `help_*` and `step_*` in `strings.xml` belong to these enums. The model never says
 "key".
