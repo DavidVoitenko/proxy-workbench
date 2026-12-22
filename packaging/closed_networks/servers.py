@@ -118,7 +118,7 @@ def make(core):
     for number, (kind, mask) in enumerate({'wireguard': None, 'amneziawg': MASK}.items()):
         theirs, ours = _keys(core, 'wg-keypair')[:2], _keys(core, 'wg-keypair')[:2]
         add(kind, 'rare', {'type': 'wireguard', 'private-key': ours[0], 'public-key': theirs[1], 'mtu': 1280,
-                           'ip': f'10.66.{number}.2', **({'amnezia-wg-option': mask} if mask else {})}, None, port=51820)
+                           'ip': f'10.66.{number}.2', **({'amnezia-wg-option': mask} if mask else {})}, None, port=51820 + number)
         found[-1].tunnel = dict(number=number, private=theirs[0], peer=ours[1], mask=mask, listen=found[-1].options['server'])
     return found
 

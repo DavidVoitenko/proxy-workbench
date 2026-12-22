@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: closed-networks-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"

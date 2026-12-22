@@ -244,7 +244,7 @@ class Lab:
         else:
             raise SystemExit(f'{device} does not start: ' + (self.work / f'{device}.log').read_text())
         words = lambda key: base64.b64decode(key).hex()         # noqa: E731
-        lines = ['set=1', f'private_key={words(tunnel["private"])}', 'listen_port=51820',
+        lines = ['set=1', f'private_key={words(tunnel["private"])}', f'listen_port={51820 + tunnel["number"]}',
                  *(f'{key}={value}' for key, value in (tunnel['mask'] or {}).items()), 'replace_peers=true',
                  f'public_key={words(tunnel["peer"])}', f'allowed_ip=10.66.{tunnel["number"]}.2/32']
         with socket.socket(socket.AF_UNIX) as link:
@@ -289,7 +289,8 @@ class Lab:
                      person=places.PERSON, exit=places.EXIT, trace='https://1.1.1.1/cdn-cgi/trace')
         seat.joinpath('order.json').write_text(json.dumps(order))
         environment = dict(PATH=os.environ['PATH'], HOME=str(seat), LANG='C.UTF-8', PYTHONDONTWRITEBYTECODE='1', PYTHONUTF8='1',
-                           PYTHON_KEYRING_BACKEND='keyring.backends.null.Keyring')
+                           PYTHON_KEYRING_BACKEND='keyring.backends.null.Keyring',
+                           LD_LIBRARY_PATH=os.environ.get('LD_LIBRARY_PATH', ''))
         if app.startswith('computer'):
             copy = seat / 'app'
             shutil.copytree(HERE.parents[1] / 'proxy_workbench', copy / 'proxy_workbench', ignore=shutil.ignore_patterns('__pycache__'))
