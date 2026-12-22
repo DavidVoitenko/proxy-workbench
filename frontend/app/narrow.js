@@ -213,7 +213,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     setLabel($('quick-results'), useShell ? 'shell.results' : 'nav.results');
     $('page-label').textContent = t((useShell && primary.includes(currentTab) ? 'shell.' : 'nav.') + currentTab);
     for (const [id, key, legacy] of [['result-search', 'recovery.search', 'filter.searchPlaceholder'],
-        ['result-country-typeahead', 'geo.countries', 'geo.inputPlaceholder']]) {
+        ['result-country-typeahead', 'geo.countries', 'geo.countries']]) {
       const field = $(id);
       field.dataset.i18nPlaceholder = useShell ? key : legacy;
       field.placeholder = t(field.dataset.i18nPlaceholder);
@@ -276,7 +276,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       move($(id).closest('label'), compactFilters.matches ? $('shell-common') : common);
     }
     for (const label of document.querySelectorAll('.results-tb-row-2 .tb-mini-field')) {
-      move(label, $('shell-secondary'));
+      move(label.closest('.field-with-mark') || label, $('shell-secondary'));
     }
     move($('network-type-notice'), $('shell-secondary'));
     move($('result-stability-notice'), $('shell-secondary'));

@@ -5,6 +5,12 @@ let catalogLimit = CATALOG_PAGE;
 let catalogDetailId = null;
 let catalogTimer = null;
 
+// The sets of the application have a name in every language. A set of the person keeps its own.
+function catalogSetName(set) {
+  const key = 'cat.setName.' + set?.id;
+  return t(key) === key ? set?.name || set?.id || '' : t(key);
+}
+
 function catalogRowHtml(row) {
   const runtime = row.runtime || {};
   const stateLabel = t(`cat.state.${row.state}`);
@@ -21,7 +27,7 @@ function catalogRowHtml(row) {
       <div class="catalog-publisher">${esc(row.publisher.name || row.publisher.id || '—')} · ${esc(row.category)}</div>
       ${row.custom ? `<span class="badge subtle">${esc(t('cat.state.custom'))}</span>` : ''}
       ${row.retired ? `<div class="text-muted-warn">${esc(t('cat.retiredNote'))}</div>` : ''}
-      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(id => `<span class="badge subtle">${esc(catalogData?.sets?.find(set => set.id === id)?.name || id)}</span>`).join('')}</div>` : ''}
+      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(id => `<span class="badge subtle">${esc(catalogSetName(catalogData?.sets?.find(set => set.id === id) || {id}))}</span>`).join('')}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-format">
       <span class="badge subtle">${esc(row.adapter)}</span>
