@@ -57,7 +57,7 @@ public final class MomentTest {
         change.accept(facts);
         Now now = Moment.at(facts);
         expect((now.state == State.FAILED) == (now.reason != null) || now.state == State.CONNECTED, "Only a failure has a reason");
-        expect((now.reason == null) == now.help.isEmpty() && now.help.size() <= 2, "One or two buttons");
+        expect((now.reason == null) == now.help.isEmpty() && now.help.size() <= 3, "One to three buttons");
         expect((now.step != null) == (now.state == State.SEARCHING || now.state == State.WEAK), "Only a search has steps");
         return now;
     }
@@ -79,7 +79,7 @@ public final class MomentTest {
         now = now(f -> { f.on = true; f.health = bare; f.exit = new Exit("NL", "192.0.2.1", true); });
         expect(now.state == State.CONNECTED && now.serverless && !now.hidden && now.country == null && now.server == null, "Without a server nothing is hidden");
         now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.missed = "NL"; f.wanted = null; });
-        expect(now.state == State.CONNECTED && now.reason == Reason.COUNTRY_SILENT && now.help.get(0) == Help.FASTEST, "The move was in vain, and the page says so");
+        expect(now.state == State.CONNECTED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY)), "The move was in vain, and the page says so");
 
         // A connection that has worked is weak, and one that has not is a search.
         Health lost = health(MINE, Recovery.Phase.CHECKING, null, own), begun = health(MINE, Recovery.Phase.CHECKING, null, Health.OFF);
@@ -117,7 +117,7 @@ public final class MomentTest {
         expect(calm.state == State.CONNECTED && calm.country.equals("DE") && calm.reason == null, "The detour goes on");
         run.finish("no_key");
         now = now(f -> { f.search = run; f.others = true; f.nodes = MINE; });
-        expect(now.state == State.FAILED && now.reason == Reason.SERVERS_SILENT && now.help.equals(Arrays.asList(Help.RETRY, Help.ASK_FRIEND)), "Silent");
+        expect(now.state == State.FAILED && now.reason == Reason.SERVERS_SILENT && now.help.equals(Arrays.asList(Help.RETRY, Help.OTHER_NETWORK, Help.OWN_SERVER)), "Silent");
 
         // The country says more than the last server that was asked.
         phone.session = Way.PUBLIC;
@@ -126,7 +126,7 @@ public final class MomentTest {
         run.finish("country_silent");
         Health silent = works(OTHERS, "\"why\":\"keys\"");
         now = now(f -> { f.search = run; f.on = true; f.health = silent; f.nodes = OTHERS; f.wanted = "NL"; f.others = true; });
-        expect(now.state == State.FAILED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY)), "The country is silent");
+        expect(now.state == State.FAILED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER)), "The country is silent");
         expect(now.on && !now(f -> f.refused = true).on, "The big button switches off what is still on");
     }
 
@@ -136,15 +136,17 @@ public final class MomentTest {
             expect(Trouble.of(code) != Reason.UNKNOWN, "No reason for " + code);
         for (Health.State state : new Health.State[]{Health.State.NO_NETWORK, Health.State.NO_INTERNET, Health.State.ALLOWED_ONLY, Health.State.NO_KEY, Health.State.BYPASS_FAILS})
             expect(Trouble.of(state.name().toLowerCase(java.util.Locale.ROOT)) != Reason.UNKNOWN, "No reason for " + state);
-        for (Reason reason : Reason.values()) for (int bits = 0; bits < 16; bits++) {
-            boolean country = (bits & 1) > 0, others = (bits & 2) > 0, own = (bits & 4) > 0;
-            List<Help> help = Trouble.help(reason, country, others, own, (bits & 8) > 0);
-            expect(!help.isEmpty() && help.size() <= 2 && (help.size() == 1 || help.get(0) != help.get(1)), "Buttons of " + reason);
+        for (Reason reason : Reason.values()) for (int bits = 0; bits < 8; bits++) {
+            boolean country = (bits & 1) > 0, others = (bits & 2) > 0;
+            List<Help> help = Trouble.help(reason, country, others, (bits & 4) > 0);
+            expect(!help.isEmpty() && help.size() <= 3 && new java.util.HashSet<>(help).size() == help.size(), "Buttons of " + reason);
+            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
+            expect(server == (help.get(help.size() - 1) == Help.OWN_SERVER) && server == help.contains(Help.OWN_SERVER), "Where a server can help, one's own is the last way: " + reason);
+            expect(!help.contains(Help.ASK_FRIEND), "The page about a friend belongs to the expert pages");
             expect(!others || !help.contains(Help.ALLOW_OTHERS), "The consent is there already");
-            expect(!own || !help.contains(Help.OWN_SERVER), "An own server is there already");
             expect(country || reason == Reason.COUNTRY_SILENT || !help.contains(Help.FASTEST), "No country to give up");
         }
-        expect(Trouble.help(Reason.UNKNOWN, false, false, false, false).equals(Arrays.asList(Help.ALLOW_OTHERS, Help.OWN_SERVER)), "Nothing to connect with");
+        expect(Trouble.help(Reason.UNKNOWN, false, false, false).equals(Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OWN_SERVER)), "Nothing to connect with");
     }
 
     private static void countries() throws Exception {

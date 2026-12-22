@@ -45,7 +45,7 @@ class Moment {
 
         // FAILED. Also in CONNECTED after the choice of a country that does not answer: the previous connection goes on.
         final Trouble.Reason reason;
-        final List<Trouble.Help> help;  // one or two buttons, the most useful first
+        final List<Trouble.Help> help;  // up to three buttons, the most useful first
 
         private Now(State state, Facts facts, Health health, Trouble.Reason reason) {
             boolean seeking = state == State.SEARCHING || state == State.WEAK, on = state == State.CONNECTED && health != null;
@@ -66,8 +66,8 @@ class Moment {
             others = server && health.stranger;
             cut = on && health.cut;
             this.reason = reason;
-            help = reason == null ? Collections.emptyList()
-                : Trouble.help(reason, facts.wanted != null, facts.others, AutoWay.hasOwn(facts.nodes), facts.locked);
+            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.MISSED
+                : Trouble.help(reason, facts.wanted != null, facts.others, facts.locked);
         }
     }
 

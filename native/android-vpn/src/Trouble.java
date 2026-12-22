@@ -60,22 +60,24 @@ final class Trouble {
         }
     }
 
+    /** After a country that does not answer, while the previous connection goes on. */
+    static final List<Help> MISSED = Arrays.asList(Help.FASTEST, Help.RETRY);
+
     /**
-     * `country`: the person wants one country. `others`: servers of other people are allowed. `own`: there is a server of
-     * the person. `locked`: Android has refused before anybody could answer, or for the second time.
+     * `country`: the person wants one country. `others`: servers of other people are allowed. `locked`: Android has refused
+     * before anybody could answer, or for the second time. Where a server can help, one's own is the last way.
      */
-    static List<Help> help(Reason reason, boolean country, boolean others, boolean own, boolean locked) {
+    static List<Help> help(Reason reason, boolean country, boolean others, boolean locked) {
         switch (reason) {
             case NO_NETWORK: case NO_INTERNET: return Arrays.asList(Help.OTHER_NETWORK, Help.RETRY);
-            case ONLY_APPROVED: return Arrays.asList(country ? Help.FASTEST : others ? Help.ASK_FRIEND : Help.ALLOW_OTHERS, Help.OTHER_NETWORK);
-            case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY);
+            case ONLY_APPROVED: return country || !others ? Arrays.asList(country ? Help.FASTEST : Help.ALLOW_OTHERS, Help.OTHER_NETWORK, Help.OWN_SERVER)
+                : Arrays.asList(Help.OTHER_NETWORK, Help.OWN_SERVER);
+            case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
             case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
             case DAMAGED: return Collections.singletonList(Help.RESET);
-            default:
-                if (!others) return Arrays.asList(Help.ALLOW_OTHERS, own ? Help.RETRY : Help.OWN_SERVER);
-                return Arrays.asList(Help.RETRY, reason == Reason.UNKNOWN ? Help.OTHER_NETWORK : Help.ASK_FRIEND);
+            default: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK, Help.OWN_SERVER) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OWN_SERVER);
         }
     }
 }
