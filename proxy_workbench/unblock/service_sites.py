@@ -188,11 +188,11 @@ class Sites:
         """Forget everything: another network, or a way that has just died."""
         self._known = {}
 
-    def drop(self, nodes):
-        """These nodes have passed and do not work any more."""
+    def drop(self, nodes, code='site_unreachable'):
+        """These nodes have passed and must not be chosen any more."""
         for node in nodes:
             if (found := self._recent(node)) is not None and not any(found.values()):
-                self.keep(node, dict.fromkeys(self._sites, 'site_unreachable'))
+                self.keep(node, dict.fromkeys(self._sites, code))
 
     def show(self, sites, found):
         """Rows of a way that has no node."""
@@ -263,7 +263,8 @@ class Sites:
             self.busy = True
             try:
                 end = None if budget is None else time.monotonic() + budget
-                good += self._look(rest, sites, options, lambda: stopped() or end and time.monotonic() > end, need)
+                good += self._look(rest, sites, options, lambda: stopped() or end and time.monotonic() > end, need,
+                                   in_order=settings.get('only') == 'reserve')
             finally:
                 self.busy = False
         if stopped():
@@ -276,7 +277,7 @@ class Sites:
         order = {node.key: index for index, node in enumerate(nodes)}
         return tuple(sorted(good, key=lambda node: order[node.key]))
 
-    def _look(self, nodes, sites, options, stopped, want):
+    def _look(self, nodes, sites, options, stopped, want, in_order=False):
         from . import profile, runtime
         partial = {}
 
@@ -303,7 +304,8 @@ class Sites:
                 rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
                                         cores=cores, **url)
                 self._service.remember(rows)
-                nodes = [row.node for row in controller.rank(rows)]
+                # `check` keeps the order it got. For the reserve that says more than a delay.
+                nodes = [row.node for row in (rows if in_order else controller.rank(rows)) if row.ok]
                 self.done, self.total = 0, len(nodes)
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network)

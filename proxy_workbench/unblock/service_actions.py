@@ -157,7 +157,8 @@ async def test(service, job, ids):
 
 _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), direct_domains=(list, None),
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
-                 use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None))
+                 use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
+                 hide_address=(bool, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), **_SETTINGS)
@@ -196,7 +197,10 @@ def start(service, remember, without_server, only, **changes):
 
 @action('save_options', **_SETTINGS)
 def save_options(service, **changes):
+    before = service.options()['hide_address']
     service.save_options(given(changes))
+    if (wish := service.options()['hide_address']) != before:
+        service.loop.submit(service.auto.change(hide_address=wish))
 
 
 @action('stop')

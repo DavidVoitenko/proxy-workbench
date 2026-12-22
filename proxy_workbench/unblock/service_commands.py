@@ -204,9 +204,10 @@ def _reserve(args):
             client.job('reserve.refresh')
         found = client.act('state')['reserve']
         client.show(dict(reserve=found), tr('Резерв пуст.', 'The reserve is empty.') if found is None else tr(
-            f'В резерве серверов: {found["count"]}. Проверено, что они живы. Откроются ли они в сети с белым списком, станет '
-            'известно только там.', f'Servers in the reserve: {found["count"]}. They were seen alive. Whether they open in a '
-            'network with an approved list can only be found out there.'))
+            f'В резерве живых серверов: {found["count"]}, из них с разрешёнными адресами: {found["approved"]}. Откроются ли они '
+            'в сети с белым списком, станет известно только там.',
+            f'Live servers in the reserve: {found["count"]}, at approved addresses: {found["approved"]}. Whether they open in '
+            'a network with an approved list can only be found out there.'))
 
 
 def checks(rows):

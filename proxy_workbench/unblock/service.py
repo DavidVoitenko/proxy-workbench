@@ -363,9 +363,9 @@ class Service:
         return self._list[1]
 
     def ranked(self, nodes, settings):
-        """In a network with an approved list the nodes at approved addresses come first."""
+        """In a network with an approved list the nodes at approved addresses come first. The reserve is in order."""
         nodes = list(nodes)
-        if not self.limits() or settings['strategy'] in ('fallback', 'manual'):
+        if not self.limits() or settings['strategy'] in ('fallback', 'manual') or settings.get('only') == 'reserve':
             return nodes
         from . import whitelist
         if self._approved is None:

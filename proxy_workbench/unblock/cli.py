@@ -72,6 +72,8 @@ def _parser():
     add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
     add('--must-open', action='append', metavar='SITE', help=tr(
         'подключаться только через то, что открывает этот сайт. Можно до 8 раз', 'connect only through what opens this site. Up to 8 times'))
+    add('--hide-address', action='store_true', default=None, help=tr(
+        'только способ, при котором сайты видят другой адрес', 'only a way that shows the sites another address'))
     add('--device', action='store_true', default=None, help=tr('VPN для всего компьютера', 'a VPN for the whole computer'))
     add('--kill-switch', action=argparse.BooleanOptionalAction,
         help=tr('не выходить в сеть, если сервер пропал', 'stay offline when the server is gone'))
@@ -292,7 +294,8 @@ def _up(args):
     options = dict(mode=args.mode, strategy='manual' if args.node else args.strategy, domains=args.site,
                    direct_domains=args.direct, chain=args.chain.split(',') if args.chain else None,
                    system_proxy=args.system_proxy, kill_switch=args.kill_switch, allow_public=args.allow_public,
-                   use_desync=args.desync, must_open=args.must_open, device=args.device, remember=False)
+                   use_desync=args.desync, must_open=args.must_open, device=args.device,
+                   hide_address=args.hide_address, remember=False)
     if args.found:
         options.update(only='found', allow_public=True)
     with Client(args, control=True) as client:
@@ -313,7 +316,7 @@ def _up(args):
                 with suppress(Failed):          # A no leaves the ways without strangers.
                     service_commands.stranger(client, args)
                     args.agree = True
-            wanted = ('system_proxy', 'must_open', 'device', 'kill_switch', 'remember')
+            wanted = ('system_proxy', 'must_open', 'device', 'kill_switch', 'hide_address', 'remember')
             client.act('auto.start', allow_public=args.agree, **{name: options[name] for name in wanted})
         else:
             client.act('start', **options)
@@ -366,6 +369,9 @@ def _up(args):
             if session['phase'] == 'connected' and session['current']:
                 line += f': {session["current"]["name"]} {latency(session["current"]["latency_ms"])}'.rstrip()
             lines = [line, *([say(TEXT, 'auth')] if session['code'] == 'auth' else [])]
+            if session['phase'] == 'connected' and session['address_hidden'] is False:
+                lines.append(tr('Сайты видят ваш настоящий адрес. Нужен другой: up --auto --hide-address',
+                                'Sites see your real address. For another one: up --auto --hide-address'))
             if session['phase'] == 'connected':
                 address = f'127.0.0.1:{session["port"]}'
                 lines.append(tr(f'Прокси для программ: {address}. Отключиться: Ctrl+C.',

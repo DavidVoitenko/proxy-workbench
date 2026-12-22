@@ -54,6 +54,7 @@ TEXT = {
     'entry_needed': ('Здесь открываются только разрешённые сайты, и ни один сервер из резерва не прошёл. Нужен вход: unblock relay',
                      'Only approved sites open here, and no server of the reserve got through. An entry is needed: unblock relay'),
     'nothing_worked': ('Ни один способ не сработал.', 'No way worked.'),
+    'address_visible': ('сайты видели бы ваш адрес', 'sites would see your address'),
     'already_open': ('сайты открываются и так', 'the sites open as they are'), 'not_needed': ('здесь не нужно', 'not needed here'),
     'reserve_empty': ('резерв пуст', 'the reserve is empty'),
     'whitelist_only': ('открываются только разрешённые сайты', 'only approved sites open'),

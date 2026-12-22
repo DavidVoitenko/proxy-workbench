@@ -36,7 +36,7 @@ class Case(base.Case):
         self.lists, self.publication, self.slow = [stranger('Public', 444)], [], 0
         base.Session.alive = self.opens
 
-        def look(found, nodes, sites, options, stopped, want):
+        def look(found, nodes, sites, options, stopped, want, in_order=False):
             self.asked.append(sorted(node.name for node in nodes))
             for node in nodes:
                 found.keep(node, dict.fromkeys(sites, None if node.name in self.opens else 'throttled'))
@@ -66,13 +66,24 @@ class Case(base.Case):
                 self.asked.append('search stopped')
             self.publication = [dict(protocol='http', host='1.1.1.9', port=80, country='DE')]
 
-        for patch in (mock.patch.object(service_sites.Sites, '_look', look),
+        self.exits = {}                                         # What 1.1.1.1 would see: a node, or None for direct.
+
+        async def exit_address(proxy=None):
+            self.asked.append('address')
+            session = self.sessions[-1] if proxy else None
+            return self.exits.get(session.now.name if session else None)
+
+        self.real_look = service_sites.Sites._look
+        for patch in (mock.patch.object(service_auto, 'exit_address', exit_address),
+                      mock.patch.object(service_sites.Sites, '_look', look),
                       mock.patch.object(service_auto.Auto, 'probe', probe),
                       mock.patch.object(diagnose, 'whitelist', whitelist),
                       mock.patch.object(public_nodes, 'collect', collect),
                       mock.patch.object(service_proxies, 'search', search),
                       mock.patch.object(service_proxies.Found, 'rows', lambda found: (
                           self.publication, list(self.publication), 'one')),
+                      # The addresses of documentation stand for the internet here.
+                      mock.patch.object(public_nodes, 'public_host', lambda name: not name.startswith(('192.168.', '127.'))),
                       mock.patch.object(service_auto, 'PATIENCE', .1)):
             patch.start()
             self.addCleanup(patch.stop)
@@ -240,13 +251,161 @@ class LadderTests(Case):
                 raise UnblockError('no_working_node')
             return start(session, nodes, options)
 
-        def look(found, nodes, sites, options, stopped, want):      # One server at a time.
+        def look(found, nodes, sites, options, stopped, want, in_order=False):      # One server at a time.
             node = nodes[0]
             found.keep(node, dict.fromkeys(sites))
             return [node]
         with mock.patch.object(base.Session, 'start', fragile), mock.patch.object(service_sites.Sites, '_look', look):
             self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
         self.assertEqual(sorted(name for names in tried for name in names), ['First', 'Second'])
+
+
+class AddressTests(Case):
+    def hidden(self):
+        return self.view()['address_hidden']
+
+    def test_an_open_network_does_not_end_the_search(self):
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        self.opens.add('Public')
+        self.assertIsNone(self.hidden())
+        self.start(allow_public=True)
+        self.assertEqual((self.view()['way'], self.hidden()), ('without_server', False))
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertEqual(self.start(hide_address=True)['result'], dict(way='public'))
+        self.assertEqual(self.steps()['without_server'], ('skipped', 'address_visible'))
+        self.assertEqual((self.hidden(), self.ok('state')['options']['hide_address']), (True, True))
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertEqual(self.start(hide_address=False)['result'], dict(way='without_server'))     # Two memories.
+
+    def test_without_another_way_nothing_stays_on(self):
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        self.assertEqual(self.start(hide_address=True)['code'], 'nothing_worked')
+        self.assertFalse(self.view()['running'])
+        self.assertNotIn('already_open', json.dumps(self.ok('state')['auto']))
+
+    def test_a_change_while_connected_looks_again(self):
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        self.opens.add('Public')
+        self.start(allow_public=True)
+        port = self.view()['port']
+        self.ok('save_options', hide_address=True)
+        until(lambda: self.view()['way'] == 'public' and not self.ok('state')['auto']['running'])
+        self.assertEqual((self.view()['port'], self.hidden(), len(self.sessions)), (port, True, 1))
+        self.asked.clear()
+        self.ok('save_options', hide_address=True)
+        time.sleep(.2)
+        self.assertNotIn('network', self.asked, 'the same value is not a change')
+        self.ok('save_options', hide_address=False)
+        until(lambda: self.view()['way'] == 'without_server')
+        self.assertFalse(self.hidden())
+
+    def test_a_change_during_the_search_does_not_end_the_job(self):
+        self.slow = .5
+        self.opens.add('Public')
+        self.bypass.add(None)
+        ident = self.ok('auto.start', allow_public=True, system_proxy=False, must_open=['needed.test'])['job']
+        until(lambda: self.steps())
+        self.ok('save_options', hide_address=True)
+        row = until(lambda: next((row for row in self.ok('state')['jobs'] if row['id'] == ident
+                                  and row['state'] != 'running'), None))
+        self.assertEqual(row['result'], dict(way='public'), row)
+
+    def test_a_present_way_that_hides_is_kept(self):
+        self.opens.add('Public')
+        self.start(allow_public=True)
+        self.assertTrue(self.hidden())
+        self.asked.clear()
+        self.ok('save_options', hide_address=True)
+        time.sleep(.3)
+        self.assertNotIn('network', self.asked)
+        self.assertEqual((self.view()['phase'], self.view()['way']), ('connected', 'public'))
+
+    def test_a_server_in_the_same_network_does_not_count(self):
+        self.ok('add', text='\n'.join((link('Home'), link('Abroad', 444))))
+        self.opens |= {'Home', 'Abroad'}
+        self.exits = {None: '203.0.113.5', 'Home': '203.0.113.5', 'Abroad': '203.0.113.99'}
+        self.assertEqual(self.start(hide_address=True)['result'], dict(way='own'))
+        self.assertEqual((self.view()['current']['name'], self.hidden()), ('Abroad', True))
+        checks = {node['name']: node['checks'][0]['code'] for node in self.ok('state')['nodes']}
+        self.assertEqual(checks, dict(Home='address_visible', Abroad=None))
+        self.assertNotIn('203.0.113', json.dumps(self.ok('state')) + (self.data / 'unblock/service.json').read_text())
+
+    def test_it_is_measured_without_the_wish_too(self):
+        self.ok('add', text=link('Home'))
+        self.opens.add('Home')
+        self.exits = {None: '203.0.113.5', 'Home': '203.0.113.5'}
+        self.start()
+        until(lambda: self.hidden() is False)
+        self.assertEqual((self.view()['phase'], self.view()['way']), ('connected', 'key'))      # It was not asked for.
+
+    def test_a_new_node_is_measured_and_replaced(self):
+        self.ok('add', text='\n'.join((link('Abroad'), link('Home', 444), link('Other', 445))))
+        self.opens |= {'Abroad', 'Home', 'Other'}
+        self.exits = {None: '203.0.113.5', 'Abroad': '203.0.113.9', 'Home': '203.0.113.5', 'Other': '203.0.113.7'}
+        self.start(hide_address=True)
+        self.assertEqual(self.view()['current']['name'], 'Abroad')
+        self.opens.discard('Abroad')
+        self.sessions[0].settle()                               # The core moves on by itself.
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Other' and self.hidden())
+
+    def test_only_listed_sites_leave_the_address_visible(self):
+        self.ok('add', text=link('Mine'))
+        self.opens.add('Mine')
+        self.ok('start', mode='blocked', domains=['needed.test'], system_proxy=False)
+        self.phase('connected')
+        self.assertIs(self.hidden(), False)
+        self.ok('start', mode='all', system_proxy=False)
+        until(lambda: self.hidden() is True)
+        self.assertNotIn('address', self.asked, 'an ordinary connection asks nobody')
+        self.ok('stop')
+        self.phase('stopped')
+        self.start(hide_address=True)
+        self.ok('save_options', mode='blocked')
+        self.start(hide_address=True)
+        self.assertEqual((self.view()['mode'], self.hidden()), ('all', True))
+
+    def test_what_nobody_can_know(self):
+        self.ok('add', text=link('Near', host='192.168.1.5'))
+        self.opens.add('Near')
+        self.ok('start', system_proxy=False)
+        self.phase('connected')
+        self.assertIsNone(self.hidden())
+        for server, known in (('162.159.193.7', None), ('engage.cloudflareclient.com', None), ('198.51.100.9', True)):
+            node = Node('Tunnel', parse_link('wireguard://'
+                        'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE%3D@' + server + ':2408?publickey='
+                        'YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI%3D&address=172.16.0.2/32#Tunnel').options, 'personal')
+            with mock.patch.object(self.service, 'find', return_value=node):
+                self.assertIs(self.hidden(), known, server)
+
+
+class ExitAddressTests(unittest.TestCase):
+    def ask(self, text, status=200):
+        class Client:
+            def __init__(self, **options):
+                self.options = options
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_):
+                pass
+
+            async def get(self, url):
+                asked.append((url, self.options['proxy'], self.options['trust_env']))
+                return SimpleNamespace(status_code=status, text=text)
+        asked = []
+        with mock.patch('httpx.AsyncClient', Client):
+            found = asyncio.run(service_auto.exit_address('http://127.0.0.1:1'))
+        self.assertEqual(asked, [('https://1.1.1.1/cdn-cgi/trace', 'http://127.0.0.1:1', False)])
+        return found
+
+    def test_the_answer(self):
+        self.assertEqual(self.ask('fl=1\nip=203.0.113.5\nwarp=off\n'), '203.0.113.5')
+        self.assertIsNone(self.ask('ip=203.0.113.5\nwarp=on\n'))
+        self.assertIsNone(self.ask('ip=203.0.113.5\nwarp=off\n', 403))
+        self.assertIsNone(self.ask('<html>sign in</html>'))
 
 
 class WatchTests(Case):
@@ -314,33 +473,92 @@ class ReserveTests(Case):
         self.lists = nodes
 
         def check(data, given, **options):
-            return [controller.Result(node, 9 if node.name in alive else None, None if node.name in alive else 'timeout')
+            return [controller.Result(node, alive.get(node.name), None if node.name in alive else 'timeout')
                     for node in given]
         with mock.patch.object(controller, 'check', check):
             return self.job('reserve.refresh')
 
-    def test_only_approved_addresses_and_the_alive_first(self):
-        nodes = [stranger('Foreign', 1, '1.1.1.1'), stranger('Dead', 2, '5.255.255.70'), stranger('Alive', 3, '5.255.255.71'),
-                 stranger('Name', 4, 'example.org')]
+    def approved(self, *starts):
+        lists = SimpleNamespace(find_address=lambda address: (('listed',) if str(address).startswith(starts) else (), ()))
+        return mock.patch('proxy_workbench.unblock.whitelist.Lists', return_value=lists)
+
+    def names(self):
+        return [node.name for node in self.service.reserve.nodes()]
+
+    def test_every_live_server_with_the_likely_ones_first(self):
+        delays = dict(Slow=90, Fast=5, Approved=50, Name=20)
+        nodes = [stranger('Slow', 1, '1.1.1.1'), stranger('Fast', 2, '1.1.1.2'), stranger('Dead', 3, '5.255.255.70'),
+                 stranger('Approved', 4, '5.255.255.71'), stranger('Name', 5, 'example.org')]
         self.assertIsNone(self.ok('state')['reserve'])
-        self.assertEqual(self.refresh(nodes, {'Alive'})['code'], 'consent_required')
+        self.assertEqual(self.refresh(nodes, delays)['code'], 'consent_required')
         self.ok('save_options', allow_public=True)
-        lists = SimpleNamespace(find_address=lambda address: (('listed',) if str(address).startswith('5.') else (), ()))
-        with mock.patch('proxy_workbench.unblock.whitelist.Lists', return_value=lists):
-            self.assertEqual(self.refresh(nodes, {'Alive'})['result'], dict(count=2))
-            self.assertEqual([node.name for node in self.service.reserve.nodes()], ['Alive', 'Dead'])
+        with self.approved('5.'):
+            self.assertEqual(self.refresh(nodes, delays)['result'], dict(count=4))
+            self.assertEqual(self.names(), ['Approved', 'Fast', 'Name', 'Slow'])
             self.assertIn(('collect', True, service_auto.RESERVE_SOURCES), self.asked)
             shown = self.ok('state')
-            self.assertEqual(shown['reserve']['count'], 2)
+            self.assertEqual((shown['reserve']['count'], shown['reserve']['approved']), (4, 1))
             self.assertLess(abs(shown['reserve']['checked_at'] - time.time()), 60)
             self.assertNotIn(base.PASSWORD, json.dumps(shown))
-            self.assertEqual(self.refresh([], set())['code'], 'public_sources_unavailable')
-        self.assertEqual(self.ok('state')['reserve']['count'], 2, 'a failure must not empty it')
+            self.service.reserve.mark(nodes[0].key[:16])
+            self.assertEqual(self.names(), ['Approved', 'Slow', 'Fast', 'Name'])
+            self.refresh(nodes, delays)
+            self.assertEqual(self.names(), ['Approved', 'Slow', 'Fast', 'Name'], 'what has worked is not forgotten')
+            self.assertEqual(self.refresh([], {})['code'], 'public_sources_unavailable')
+            self.assertEqual(self.refresh(nodes, {})['code'], 'no_working_node')
+        self.assertEqual(self.ok('state')['reserve']['count'], 4, 'a failure must not empty it')
         if os.name == 'posix':
             self.assertEqual(self.service.reserve.path.stat().st_mode & 0o777, 0o600)
         self.active = True
         self.service.found(diagnose.WhitelistReport(True, 'high'))
-        self.assertEqual(self.refresh(nodes, {'Alive'})['code'], 'whitelist_only')
+        self.assertEqual(self.refresh(nodes, delays)['code'], 'whitelist_only')
+
+    def test_it_is_bounded(self):
+        with self.approved('5.'):
+            self.service.reserve.save([*(stranger(f'N{number}', 1000 + number) for number in range(250)),
+                                       stranger('Approved', 4, '5.255.255.71')], 1000)
+        self.assertEqual((len(self.names()), self.names()[0]), (service_auto.RESERVE_SIZE, 'Approved'))
+
+    def test_a_limited_network_tries_them_in_that_order(self):
+        self.active = True
+        with self.approved('5.'):
+            self.service.reserve.save([stranger('Unknown', 1, '1.1.1.1'), stranger('Approved', 2, '5.255.255.71')], 1000)
+        self.opens.add('Unknown')                               # It gets through for a reason nobody knows.
+        order = []
+        choose = service_sites.Sites.choose
+
+        def watched(found, nodes, *args, **options):
+            order.append([node.name for node in found._service.ranked(nodes, args[0])])
+            return choose(found, nodes, *args, **options)
+        with mock.patch.object(service_sites.Sites, 'choose', watched), self.approved('5.'):
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='reserve'))
+        self.assertEqual(order[0], ['Approved', 'Unknown'])
+        self.assertEqual(self.view()['current']['name'], 'Unknown')
+        self.assertEqual(self.service.reserve._worked(), [self.view()['current']['id']])
+
+    def test_a_long_reserve_keeps_its_order_in_the_first_test(self):
+        nodes = [stranger(f'N{number}', 1000 + number) for number in range(40)]
+        rows = [controller.Result(node, 100 - number, None) for number, node in enumerate(nodes)]
+        seen = []
+
+        class Scan:
+            results = {}
+
+            def __init__(self, *args, **options):
+                pass
+
+            def stopped(self):
+                return False
+
+            def run(self, part):
+                seen.append([node.name for node in part])
+        sites = service_sites.Sites(self.service)
+        with mock.patch.object(controller, 'check', return_value=rows), mock.patch.object(controller, 'Cores'), \
+                mock.patch.object(service_sites, '_Scan', Scan):
+            options = self.service.connection.options(self.service.options())
+            for in_order in (True, False):
+                self.real_look(sites, nodes, ('a.test',), options, lambda: False, 3, in_order=in_order)
+        self.assertEqual((seen[0][:2], seen[1][:2]), (['N0', 'N1'], ['N39', 'N38']))
 
     def test_the_known_sources_exist(self):
         rows = {item.id: item for item in public_nodes.catalog()}

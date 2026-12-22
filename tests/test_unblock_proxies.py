@@ -352,7 +352,7 @@ class GroupTests(base.Case):
         base.Session.alive = {node.name for node in nodes}
         opened = [set(node.key for node in nodes)]
 
-        def look(found, given, sites, options, stopped, want):
+        def look(found, given, sites, options, stopped, want, in_order=False):
             for node in given:
                 found.keep(node, dict.fromkeys(sites, None if node.key in opened[0] else 'throttled'))
             return [node for node in given if node.key in opened[0]]
@@ -395,7 +395,7 @@ class GroupTests(base.Case):
 
 class ChoiceTests(base.Case):
     def look(self, answers):
-        def fake(found, nodes, sites, options, stopped, want):
+        def fake(found, nodes, sites, options, stopped, want, in_order=False):
             for node in nodes:
                 found.keep(node, answers[node.name])
                 found._show(answers[node.name])

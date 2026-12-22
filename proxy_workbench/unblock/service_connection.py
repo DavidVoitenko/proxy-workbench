@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+import ipaddress
 import sys
 import time
 
@@ -18,7 +19,7 @@ from .service_jobs import Reported, blocking, code_of
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False)
+               auto=False, hide_address=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -28,6 +29,16 @@ _LIVE = 200                         # the longest list that a session keeps whol
 _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline='reconnecting')
 # Why our switch cannot return the settings when somebody else has changed them, or another network is in use.
 _FOREIGN = ('settings_changed', 'scope_changed', 'unsupported_settings', 'pac_in_use')
+
+
+def _warp(node):
+    from .warp import NETWORKS
+    with suppress(ValueError):
+        address = ipaddress.ip_address(node.server)
+        return node.kind == 'wireguard' and any(
+            address in ipaddress.ip_network(f'{four}/24') or address in ipaddress.ip_network(f'{six}/48')
+            for four, six in NETWORKS)
+    return node.server.endswith('.cloudflareclient.com')
 
 
 class Connection:
@@ -447,7 +458,9 @@ class Connection:
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
             code=self.code or ('auth' if running and not on and self._why == 'auth' else None), reason=self.reason,
-            way=way if on else None, sites=sites, checks=self._service.sites.rows(), device=on and settings['device'],
+            way=way if on else None, sites=sites,
+            address_hidden=self._hidden(settings, way, current, tool) if on else None,
+            checks=self._service.sites.rows(), device=on and settings['device'],
             domains=list(settings['domains']), direct_domains=list(settings['direct_domains']),
             current=dict(id=current['id'], name=current['name'], latency_ms=current['delay'], tool=tool,
                          source=current['source']) if current else None,
@@ -457,6 +470,23 @@ class Connection:
             up=traffic.get('up_total', 0), down=traffic.get('down_total', 0),
             since=int(row['started_at']) if running and row and row['started_at'] else None,
             stopping=self.stopping, selected=self._service.private.get('selected'))
+
+    def _hidden(self, settings, way, current, tool):
+        """Whether sites see another address behind this connection: True, False, or None when it is not known."""
+        if settings.get('without_server') or settings['mode'] == 'blocked':
+            return False                            # All sites, or all that are not listed, are opened directly.
+        if way is None or current is None:
+            return None
+        if (measured := self._service.auto.hidden(current['id'])) is not None:
+            return measured
+        if tool:
+            return True
+        from . import public_nodes
+        with suppress(UnblockError):
+            node = self._service.find(current['id'])
+            # A server inside this network has its address, and Cloudflare may tell its own sites who uses WARP.
+            return True if public_nodes.public_host(node.server) and not _warp(node) else None
+        return None
 
     def health(self):
         """The latest result of each node of the session, by id."""
