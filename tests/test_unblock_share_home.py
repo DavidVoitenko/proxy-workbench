@@ -713,6 +713,50 @@ class LiveTests(unittest.TestCase):
                                  capture_output=True, text=True, timeout=40).stdout)
         self.assertEqual('working', ok('state')['tools']['wifi']['state'])
 
+    def test_a_console_asks_goes_through_and_is_known_after_a_restart(self):
+        _, key = self.mihomo('A')
+
+        def start():
+            # Never the real settings of this computer.
+            found = service.Service(self.data, extra=self.extra, manager=base.runtime._Manager(
+                None, self.data / 'system-proxy', base.system_proxy.MacOS, base.Adapter()))
+            self.addCleanup(found.close)
+            return found
+
+        def ok(found, action, **fields):
+            reply = found.act({'action': action, **fields})
+            self.assertTrue(reply['ok'], reply)
+            return reply
+
+        def fetch(address):
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({'http': 'http://' + address}))
+            with opener.open(f'http://target.test:{self.ports[0]}/', timeout=10) as answer:
+                return answer.read()
+        self.enterContext(mock.patch.object(share_page, 'addresses', return_value=[
+            dict(host='127.0.0.1', name='lo', network='127.0.0.0/24')]))
+        first = start()
+        ok(first, 'add', text=key)
+        ok(first, 'start', system_proxy=False)
+        base.until(lambda: ok(first, 'state')['session']['phase'] == 'connected', 30)
+        with mock.patch.object(share_home, 'PORTS', (0,)):
+            reply = ok(first, 'share.home')
+        address = f'{reply["host"]}:{reply["port"]}'
+        with self.assertRaisesRegex(urllib.error.HTTPError, '403'):
+            fetch(address)
+        ok(first, 'share.allow', address='127.0.0.1')
+        self.assertEqual(b'the target', fetch(address))
+        self.assertEqual('working', ok(first, 'state')['tools']['wifi']['devices'][0]['state'])
+        first.close()
+        with self.assertRaises(OSError):                # Nothing listens for the home network when the application is closed.
+            socket.create_connection((reply['host'], reply['port']), 2).close()
+        second = start()
+        second.loop.run(service_devices.come_back(second))
+        with self.assertRaises(OSError):                # and nothing until there is a connection to lend
+            socket.create_connection((reply['host'], reply['port']), 2).close()
+        ok(second, 'start', system_proxy=False)
+        base.until(lambda: ok(second, 'state')['tools']['wifi']['state'] != 'paused', 40)
+        self.assertEqual(b'the target', fetch(address))     # the same address and port, and no new question
+
 
 class GapTests(unittest.TestCase):
     def test_a_wireguard_key_goes_to_an_application_that_scans_it(self):

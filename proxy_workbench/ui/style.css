@@ -25279,7 +25279,7 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 }
 .ob-phone-os-card:hover { border-color: var(--pw-accent); }
 .ob-phone-os-card:active { transform: scale(.98); }
-.ob-phone-art { width: 64px; height: 64px; color: var(--pw-accent); }
+.ob-phone-art { flex: none; width: 64px; height: 64px; color: var(--pw-accent); }
 .ob-phone-os-card b { font-size: 18px; font-weight: 640; }
 .ob-chosen .ob-phone-os-card { flex-direction: row; min-height: 60px; padding: 8px 12px; }
 .ob-chosen .ob-phone-art { width: 32px; height: 32px; }
