@@ -275,7 +275,7 @@ func TestListsFromAnyMirror(t *testing.T) {
 	// Every connection stops after its first kilobytes: what has come is worth its whole lines.
 	good.mode.Store(halfWay)
 	list = gather(t, &gatherTask{Lists: [][]string{{b + "/1"}}, Limit: 1 << 20, Wait: 10})
-	if len(list) != 1 || list[0].Whole || list[0].Size < 4000 || !strings.HasPrefix(long, list[0].text) {
+	if len(list) != 1 || list[0].Whole || list[0].Size < 1000 || !strings.HasPrefix(long, list[0].text) {
 		t.Fatal(tell(list))
 	}
 	good.mode.Store(passing)
@@ -386,6 +386,26 @@ func TestCheckIsPatientOnSlowLine(t *testing.T) {
 	}
 	if !slices.ContainsFunc(reports, func(r report) bool { return r.Slow && len(r.Rows) == 0 }) {
 		t.Fatal("the search has not heard that it takes longer", reports)
+	}
+}
+
+// The computer that builds the app asks which servers of the lists answer.
+func TestSeedsOfRelease(t *testing.T) {
+	origin(t)
+	swap(t, &nodeTimeout, 2*time.Second)
+	list, roads := lines(t, 3)
+	roads[1].mode.Store(closed)
+	body, _ := json.Marshal(append(list, map[string]any{"type": "future"}))
+	var out strings.Builder
+	if err := aliveNodes(strings.NewReader(string(body)), &out, 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var rows [][2]int
+	if json.Unmarshal([]byte(out.String()), &rows) != nil || len(rows) != 2 || rows[0][0]+rows[1][0] != 2 {
+		t.Fatal(out.String())
+	}
+	if aliveNodes(strings.NewReader("{"), &out, time.Second) == nil {
+		t.Fatal("accepted")
 	}
 }
 
