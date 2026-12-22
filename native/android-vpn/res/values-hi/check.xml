@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">रफ़्तार और पता</string>
     <string name="check_first">पहले जुड़ें। फिर एक टैप से रफ़्तार, साइटों को दिखने वाला आपका पता और VPN से बाहर जा रही चीज़ें पता चलेंगी।</string>
     <string name="check_start">जाँचें</string>
     <string name="check_stop">रोकें</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">VPN जैसा लगता है</string>
     <string name="check_clean_seen_more">ChatGPT और दुकानें आपसे साबित करने को कह सकती हैं कि आप रोबोट नहीं हैं।</string>
     <string name="check_clean_listed_more">कुछ साइटें आपको अंदर नहीं आने देंगी।</string>
-    <string name="check_clean_unknown">पता नहीं चल पाया</string>
     <string name="check_clean_unknown_more">सेवाओं ने जवाब नहीं दिया या उनके जवाब अलग हैं। बाद में फिर जाँचें।</string>
     <string name="check_clean_own">यह आपका अपना पता है</string>
     <string name="check_clean_own_more">साइटों को आपका फ़ोन ही दिखता है। इसे छिपाने के लिए सर्वर चुनें।</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">आपने “कौन-सी साइटें VPN इस्तेमाल करें” में यह चुना है। बाकी साइटों को आपका पता दिखता है।</string>
     <string name="check_leaks_open">लीक हो रही है</string>
     <string name="check_leaks_open_more">कुछ VPN से बाहर जा रहा है। फिर से जुड़ें।</string>
-    <string name="check_leaks_unknown">पता नहीं चल पाया</string>
     <string name="check_leaks_unknown_more">हर सवाल का जवाब नहीं मिला। बाद में फिर जाँचें।</string>
     <string name="check_leaks_own">आपका पता छिपा नहीं है</string>
     <string name="check_leaks_own_more">साइटें खुलती हैं, लेकिन उन्हें आपका पता दिखता है।</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">बंद, कुछ भी बाहर नहीं जाता</string>
     <string name="check_state_visible">दिख रहा है</string>
     <string name="check_asked">रफ़्तार के बारे में ऐप ने Cloudflare या CacheFly से पूछा। सर्वर के पते के बारे में proxycheck.io, IPQuery, Tor Project और तीन ब्लैकलिस्ट से पूछा। हमें कुछ नहीं भेजा जाता।</string>
-    <string name="check_title">कनेक्शन जाँचें</string>
-    <string name="check_clean_listed">खराब साख</string>
+    <string name="check_title">गति और पता</string>
+    <string name="check_clean_listed">काली सूची में</string>
 </resources>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">速度とアドレス</string>
     <string name="check_first">先に接続してください。接続後にタップすると、速度、サイトから見えるアドレス、VPNを通らない通信があるかを確認できます。</string>
     <string name="check_start">確認</string>
     <string name="check_stop">停止</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">VPNの可能性あり</string>
     <string name="check_clean_seen_more">ChatGPTやショップで、ロボットではないことの確認を求められる場合があります。</string>
     <string name="check_clean_listed_more">一部のサイトにアクセスできない場合があります。</string>
-    <string name="check_clean_unknown">確認できませんでした</string>
     <string name="check_clean_unknown_more">サービスから応答がないか、結果が一致しません。後でもう一度確認してください。</string>
     <string name="check_clean_own">自分のアドレスです</string>
     <string name="check_clean_own_more">サイトにはスマートフォンのアドレスが見えています。隠すにはサーバーを選んでください。</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">「VPNを使うサイト」で選んだ設定です。それ以外のサイトにはアドレスが見えます。</string>
     <string name="check_leaks_open">通信が漏れています</string>
     <string name="check_leaks_open_more">VPNを通らない通信があります。再接続してください。</string>
-    <string name="check_leaks_unknown">確認できませんでした</string>
     <string name="check_leaks_unknown_more">回答が得られなかった項目があります。後でもう一度確認してください。</string>
     <string name="check_leaks_own">アドレスは隠れていません</string>
     <string name="check_leaks_own_more">サイトは開けますが、アドレスが見えています。</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">遮断中、外部への通信なし</string>
     <string name="check_state_visible">表示</string>
     <string name="check_asked">速度はCloudflareまたはCacheFlyに、サーバーのアドレスはproxycheck.io、IPQuery、Tor Project、3つのブラックリストに問い合わせました。情報が当社に送信されることはありません。</string>
-    <string name="check_title">接続を確認</string>
-    <string name="check_clean_listed">評価に問題あり</string>
+    <string name="check_title">速度とアドレス</string>
+    <string name="check_clean_listed">ブラックリストに登録</string>
 </resources>

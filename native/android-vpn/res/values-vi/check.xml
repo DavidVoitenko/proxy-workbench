@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">Tốc độ và địa chỉ</string>
     <string name="check_first">Kết nối trước. Sau đó, chạm một lần để xem tốc độ, trang web nhìn thấy địa chỉ của bạn thế nào và có gì đi ra ngoài VPN không.</string>
     <string name="check_start">Kiểm tra</string>
     <string name="check_stop">Dừng</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">Có vẻ là VPN</string>
     <string name="check_clean_seen_more">ChatGPT và các cửa hàng có thể yêu cầu bạn xác nhận mình không phải robot.</string>
     <string name="check_clean_listed_more">Một số trang web có thể không cho bạn truy cập.</string>
-    <string name="check_clean_unknown">Không xác định được</string>
     <string name="check_clean_unknown_more">Các dịch vụ không phản hồi hoặc không thống nhất. Hãy thử lại sau.</string>
     <string name="check_clean_own">Đây là địa chỉ của bạn</string>
     <string name="check_clean_own_more">Trang web thấy chính điện thoại của bạn. Hãy chọn máy chủ để ẩn địa chỉ.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">Bạn đã chọn mục này trong “Trang web nào dùng VPN”. Các trang khác sẽ thấy địa chỉ của bạn.</string>
     <string name="check_leaks_open">Có rò rỉ</string>
     <string name="check_leaks_open_more">Có dữ liệu đi ngoài VPN. Hãy kết nối lại.</string>
-    <string name="check_leaks_unknown">Không xác định được</string>
     <string name="check_leaks_unknown_more">Một số câu hỏi chưa có lời đáp. Hãy thử lại sau.</string>
     <string name="check_leaks_own">Địa chỉ của bạn chưa được ẩn</string>
     <string name="check_leaks_own_more">Trang web mở được nhưng vẫn thấy địa chỉ của bạn.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">đã chặn, không có gì được gửi đi</string>
     <string name="check_state_visible">hiển thị</string>
     <string name="check_asked">Ứng dụng hỏi Cloudflare hoặc CacheFly về tốc độ, và hỏi proxycheck.io, IPQuery, Tor Project cùng ba danh sách đen về địa chỉ máy chủ. Không có dữ liệu nào được gửi cho chúng tôi.</string>
-    <string name="check_title">Kiểm tra kết nối</string>
-    <string name="check_clean_listed">Uy tín kém</string>
+    <string name="check_title">Tốc độ và địa chỉ</string>
+    <string name="check_clean_listed">Có trong danh sách đen</string>
 </resources>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">Швидкість і адреса</string>
     <string name="check_first">Спершу підключіться. Потім одним натисканням можна перевірити швидкість, яку адресу бачать сайти та чи не йде щось повз VPN.</string>
     <string name="check_start">Перевірити</string>
     <string name="check_stop">Зупинити</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">Схожа на VPN</string>
     <string name="check_clean_seen_more">ChatGPT і магазини можуть попросити довести, що ви не робот.</string>
     <string name="check_clean_listed_more">Деякі сайти можуть не пустити.</string>
-    <string name="check_clean_unknown">Не вдалося дізнатися</string>
     <string name="check_clean_unknown_more">Служби не відповіли або дають різні відповіді. Перевірте ще раз пізніше.</string>
     <string name="check_clean_own">Це ваша власна адреса</string>
     <string name="check_clean_own_more">Сайти бачать сам телефон. Щоб приховати його, виберіть сервер.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">Так вибрано в налаштуванні «Які сайти через VPN». Інші сайти бачать вашу адресу.</string>
     <string name="check_leaks_open">Є витік</string>
     <string name="check_leaks_open_more">Щось проходить повз VPN. Підключіться ще раз.</string>
-    <string name="check_leaks_unknown">Не вдалося дізнатися</string>
     <string name="check_leaks_unknown_more">Не на всі запитання отримали відповідь. Перевірте ще раз пізніше.</string>
     <string name="check_leaks_own">Вашу адресу не приховано</string>
     <string name="check_leaks_own_more">Сайти відкриваються, але бачать вашу адресу.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">закрито, нічого не виходить назовні</string>
     <string name="check_state_visible">видно</string>
     <string name="check_asked">Про швидкість застосунок запитав Cloudflare або CacheFly, а про адресу сервера — proxycheck.io, IPQuery, Tor Project і три чорні списки. Нам нічого не надсилається.</string>
-    <string name="check_title">Перевірити підключення</string>
-    <string name="check_clean_listed">Погана репутація</string>
+    <string name="check_title">Швидкість і адреса</string>
+    <string name="check_clean_listed">У чорному списку</string>
 </resources>

@@ -251,7 +251,7 @@ final class HomeScreen extends Screen {
         if (first) exit(code);
         graphs();
         if (!first) exit(code);
-        Face.action(ui,ui.pane(foot,compact ? 12 : 16,compact ? 62 : 68,() -> app.open(new ConnectionScreen())),"bolt",t("check_home"),false);
+        Face.action(ui,ui.pane(foot,compact ? 12 : 16,compact ? 62 : 68,() -> app.open(new ConnectionScreen())),"gauge",t("check_title"),false);
         if (now.reason != null) {
             ui.note(foot,now.reason.text()).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)

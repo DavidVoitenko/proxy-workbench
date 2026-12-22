@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">Vitesse et adresse</string>
     <string name="check_first">Connectez-vous d’abord. Ensuite, une seule pression affiche la vitesse, l’adresse que voient les sites et si quelque chose passe en dehors du VPN.</string>
     <string name="check_start">Vérifier</string>
     <string name="check_stop">Arrêter</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">Semble être un VPN</string>
     <string name="check_clean_seen_more">ChatGPT et les boutiques peuvent vous demander de prouver que vous n’êtes pas un robot.</string>
     <string name="check_clean_listed_more">Certains sites peuvent vous refuser l’accès.</string>
-    <string name="check_clean_unknown">Impossible à déterminer</string>
     <string name="check_clean_unknown_more">Les services n’ont pas répondu ou ne sont pas d’accord. Réessayez plus tard.</string>
     <string name="check_clean_own">C’est votre propre adresse</string>
     <string name="check_clean_own_more">Les sites voient directement votre téléphone. Pour le masquer, choisissez un serveur.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">Vous avez choisi cette option dans « Quels sites utilisent le VPN ». Les autres sites voient votre adresse.</string>
     <string name="check_leaks_open">Il y a une fuite</string>
     <string name="check_leaks_open_more">Quelque chose passe en dehors du VPN. Reconnectez-vous.</string>
-    <string name="check_leaks_unknown">Impossible à déterminer</string>
     <string name="check_leaks_unknown_more">Certaines questions sont restées sans réponse. Réessayez plus tard.</string>
     <string name="check_leaks_own">Votre adresse n’est pas masquée</string>
     <string name="check_leaks_own_more">Les sites s’ouvrent, mais ils voient votre adresse.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">bloquée, rien ne passe</string>
     <string name="check_state_visible">visible</string>
     <string name="check_asked">L’application a interrogé Cloudflare ou CacheFly sur la vitesse, et proxycheck.io, IPQuery, Tor Project ainsi que trois listes noires sur l’adresse du serveur. Rien ne nous est envoyé.</string>
-    <string name="check_title">Vérifier la connexion</string>
-    <string name="check_clean_listed">Mauvaise réputation</string>
+    <string name="check_title">Vitesse et adresse</string>
+    <string name="check_clean_listed">Sur une liste noire</string>
 </resources>

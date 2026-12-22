@@ -63,7 +63,7 @@ final class AddressCheck {
         }
 
         private String name() { return "check_clean_" + verdict.name().toLowerCase(Locale.ROOT); }
-        String word() { return Lang.t(name()); }
+        String word() { return Lang.t(verdict == Verdict.UNKNOWN ? "check_unknown" : name()); }
         String advice() { return Lang.t(name() + "_more"); }
 
         /** One line for every fact. What two services do not confirm is said to be unknown. */
@@ -110,7 +110,7 @@ final class AddressCheck {
         }
 
         private String name() { return "check_leaks_" + verdict.name().toLowerCase(Locale.ROOT); }
-        String word() { return Lang.t(name()); }
+        String word() { return Lang.t(verdict == Verdict.UNKNOWN ? "check_unknown" : name()); }
         String advice() { return verdict == Verdict.NONE && apart > 0 ? Lang.t("check_leaks_apart", apart) : Lang.t(name() + "_more"); }
 
         String facts() {

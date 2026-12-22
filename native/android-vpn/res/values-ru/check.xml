@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_title">Проверить подключение</string>
-    <string name="check_home">Скорость и чистота</string>
+    <string name="check_title">Скорость и чистота</string>
     <string name="check_first">Сначала подключитесь. Потом одно нажатие покажет скорость, каким сайты видят ваш адрес и не идёт ли что-то мимо VPN.</string>
     <string name="check_start">Проверить</string>
     <string name="check_stop">Остановить</string>
@@ -38,9 +37,8 @@
     <string name="check_clean_quiet_more">В чёрных списках его нет, и никто не назвал его VPN.</string>
     <string name="check_clean_seen">Похоже на VPN</string>
     <string name="check_clean_seen_more">ChatGPT и магазины могут попросить доказать, что вы не робот.</string>
-    <string name="check_clean_listed">На плохом счету</string>
+    <string name="check_clean_listed">В чёрном списке</string>
     <string name="check_clean_listed_more">Некоторые сайты могут не пустить.</string>
-    <string name="check_clean_unknown">Не удалось узнать</string>
     <string name="check_clean_unknown_more">Службы не ответили или говорят разное. Проверьте ещё раз позже.</string>
     <string name="check_clean_own">Это ваш собственный адрес</string>
     <string name="check_clean_own_more">Сайты видят сам телефон. Чтобы скрыть его, выберите сервер.</string>
@@ -52,7 +50,6 @@
     <string name="check_leaks_part_more">Так выбрано в настройке «Какие сайты через VPN». Остальные сайты видят ваш адрес.</string>
     <string name="check_leaks_open">Есть утечка</string>
     <string name="check_leaks_open_more">Что-то идёт мимо VPN. Подключитесь заново.</string>
-    <string name="check_leaks_unknown">Не удалось узнать</string>
     <string name="check_leaks_unknown_more">Не на все вопросы пришёл ответ. Проверьте ещё раз позже.</string>
     <string name="check_leaks_own">Ваш адрес не скрыт</string>
     <string name="check_leaks_own_more">Сайты открываются, но видят ваш адрес.</string>

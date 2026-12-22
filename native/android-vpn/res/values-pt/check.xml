@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_home">Velocidade e endereço</string>
     <string name="check_first">Conecte-se primeiro. Depois, um toque mostra a velocidade, como os sites veem seu endereço e se algo passa fora da VPN.</string>
     <string name="check_start">Verificar</string>
     <string name="check_stop">Parar</string>
@@ -38,7 +37,6 @@
     <string name="check_clean_seen">Parece uma VPN</string>
     <string name="check_clean_seen_more">O ChatGPT e lojas podem pedir que você prove que não é um robô.</string>
     <string name="check_clean_listed_more">Alguns sites podem não permitir seu acesso.</string>
-    <string name="check_clean_unknown">Não foi possível descobrir</string>
     <string name="check_clean_unknown_more">Os serviços não responderam ou não chegaram a um acordo. Tente de novo mais tarde.</string>
     <string name="check_clean_own">Este é seu próprio endereço</string>
     <string name="check_clean_own_more">Os sites veem o próprio celular. Para ocultar seu endereço, escolha um servidor.</string>
@@ -50,7 +48,6 @@
     <string name="check_leaks_part_more">Você escolheu isso em “Quais sites usam a VPN”. Os outros sites veem seu endereço.</string>
     <string name="check_leaks_open">Há um vazamento</string>
     <string name="check_leaks_open_more">Algo está passando fora da VPN. Conecte-se de novo.</string>
-    <string name="check_leaks_unknown">Não foi possível descobrir</string>
     <string name="check_leaks_unknown_more">Nem todas as perguntas tiveram resposta. Tente de novo mais tarde.</string>
     <string name="check_leaks_own">Seu endereço não está oculto</string>
     <string name="check_leaks_own_more">Os sites abrem, mas veem seu endereço.</string>
@@ -81,6 +78,6 @@
     <string name="check_state_closed">bloqueado, nada sai</string>
     <string name="check_state_visible">visível</string>
     <string name="check_asked">O app consultou a Cloudflare ou a CacheFly sobre a velocidade e proxycheck.io, IPQuery, o Tor Project e três listas de bloqueio sobre o endereço do servidor. Nada é enviado para nós.</string>
-    <string name="check_title">Verificar a conexão</string>
-    <string name="check_clean_listed">Má reputação</string>
+    <string name="check_title">Velocidade e endereço</string>
+    <string name="check_clean_listed">Na lista de bloqueio</string>
 </resources>
