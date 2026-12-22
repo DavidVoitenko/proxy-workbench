@@ -40,7 +40,7 @@ final class Safety {
     private static Fact<Boolean> left;        // a server has shown false certificates. True when that is certain
     private static int stopped, raised, before, beforeRaised; // of this core, and of those before it in the same connection
     private static long stoppedAt;            // SystemClock.elapsedRealtime() of the last one
-    private static boolean lockdown;          // "Block connections without VPN" of Android, as Android says it
+    private static Boolean lockdown;          // "Block connections without VPN", as Android says it. Null before the first connection
 
     private static volatile boolean open;     // pages without encryption, until the end of the connection
     private static volatile boolean agreed;   // to a stranger's server while the own one is silent
@@ -198,7 +198,7 @@ final class Safety {
     // ---- For the page ----
 
     static boolean plain() { return open; }
-    static boolean lockdown() { return lockdown; }
+    static Boolean lockdown() { return lockdown; }
     static int stopped() { return before + stopped; }
     /** Somebody may be looking for the reason now. Apps in the background ask as well, so this is only for a moment. */
     static boolean recent() { return stopped > 0 && SystemClock.elapsedRealtime() - stoppedAt < 120_000; }

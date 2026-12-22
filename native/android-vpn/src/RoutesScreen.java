@@ -24,6 +24,10 @@ final class RoutesScreen extends Screen {
             if (app.top() == this) page.post(this::redrawHere); // it also takes all sites through the server
             return true;
         });
+        if (state.hide && !Boolean.TRUE.equals(Safety.lockdown())) {
+            p.hint(page, "help", t("safe_hide_gap"), Parts.AMBER);
+            p.second(page, t("auto_open"), app::vpnSettings);
+        }
 
         LinearLayout more = p.details(page, !state.sites.isEmpty());
         p.section(more, t("routes_sites"));

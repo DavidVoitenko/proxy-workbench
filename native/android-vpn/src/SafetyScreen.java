@@ -71,12 +71,12 @@ final class SafetyScreen extends Screen {
         }
 
         p.section(page, Lang.t("safe_closing"));
-        boolean locked = Safety.lockdown();
-        if (locked) {
+        Boolean locked = Safety.lockdown(); // Android tells only a VPN that has been started
+        if (Boolean.TRUE.equals(locked)) {
             LinearLayout row = p.tall(p.bare(page, null));
             p.tile(row, "check", Parts.GREEN, 46);
             p.text(row, Lang.t("safe_locked"), Lang.t("safe_locked_hint"));
-        } else p.tall(p.row(page, "power", Parts.AMBER, Lang.t("safe_unlocked"), Lang.t("safe_unlocked_hint"), "", app::vpnSettings));
+        } else p.tall(p.row(page, "power", Parts.AMBER, Lang.t(locked == null ? "safe_unlocked_perhaps" : "safe_unlocked"), Lang.t("safe_unlocked_hint"), "", app::vpnSettings));
 
         p.section(page, Lang.t("safe_limits"));
         p.note(page, Lang.t("safe_limits_hint"));

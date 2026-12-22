@@ -100,6 +100,9 @@ class Service(unittest.TestCase):
         self.assertIn('areNotificationsEnabled()', tells)
         self.assertIn('getNotificationChannel(SEEN)', tells)
         self.assertIn('return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
+        # While the own server is silent and nobody has answered, neither a stranger's server nor the way without one opens.
+        self.assertIn('public boolean strangersAllowed() { return strangers(context) && !asks(); }', run)
+        self.assertIn('if (asks()) return true;', run)
         self.assertIn('if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails");', run)
 
     def test_every_connection_through_a_server_is_watched(self):
