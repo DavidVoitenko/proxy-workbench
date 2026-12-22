@@ -122,6 +122,7 @@ public final class MomentTest {
         Health silent = works(OTHERS, "\"why\":\"keys\"");
         now = now(f -> { f.search = run; f.on = true; f.health = silent; f.nodes = OTHERS; f.wanted = "NL"; f.others = true; });
         expect(now.state == State.FAILED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY)), "The country is silent");
+        expect(now.on && !now(f -> f.refused = true).on, "The big button switches off what is still on");
     }
 
     private static void troubles() {

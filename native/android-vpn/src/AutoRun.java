@@ -85,8 +85,6 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** A country that was chosen in vain while the connection before goes on. The choice is the previous one again. */
     static String missed() { return RUN.missed; }
 
-    static void missedSeen() { RUN.missed = null; }
-
     /** Remembered. What runs moves there at once, otherwise the next search uses it. */
     static void choose(MainActivity app, String code) {
         if (RUN.search.moving()) RUN.back(); // the last country had no time to answer
@@ -151,6 +149,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         previousPick = prefs(context).getString("auto_pick", null);
         remember("search");
         if (ownsSession && TunnelService.health.good()) search.move();
+        else if (ownsSession && origin.hide) search.resume(); // another try in vain must not open the traffic
         else if (Look.link(context) == null) search.finish("no_network");
         else search.start();
         refresh();

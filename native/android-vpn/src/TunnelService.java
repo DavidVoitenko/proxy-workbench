@@ -470,7 +470,7 @@ public final class TunnelService extends VpnService {
             if (nodes != null) {
                 worked |= phase() == Phase.WORKS;
                 health = Health.of(nodes, phase(), report, health, now());
-                if (health.state == Health.State.CONNECTED) lastKey = nodes.nodes.get(report.now).key;
+                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
             }
             publish(index, words);
             if (nodes != null) ReserveKeeper.consider(TunnelService.this);

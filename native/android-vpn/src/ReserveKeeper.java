@@ -142,7 +142,10 @@ final class ReserveKeeper {
             rows.removeIf(row -> row.getValue() <= 0 || row.getKey() < 0 || row.getKey() >= list.nodes.size());
             rows.sort(Map.Entry.comparingByValue());
             List<OpenNodes.Node> alive = new ArrayList<>();
-            for (Map.Entry<Integer, Integer> row : rows) alive.add(list.nodes.get(row.getKey()));
+            for (Map.Entry<Integer, Integer> row : rows) {
+                alive.add(list.nodes.get(row.getKey()));
+                Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
+            }
             later(() -> {
                 try {
                     Approved open = approved(context);

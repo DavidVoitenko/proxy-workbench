@@ -25,6 +25,7 @@ class Moment {
     /** The main page at one moment. Fields that do not belong to `state` are null, zero or empty. */
     static final class Now {
         final State state;
+        final boolean on;               // the VPN is on, also after a failure: the big button switches it off
 
         // SEARCHING and WEAK
         final Step step;                // can go back from SITES to SERVERS when a server opens no page
@@ -50,6 +51,7 @@ class Moment {
             boolean seeking = state == State.SEARCHING || state == State.WEAK, on = state == State.CONNECTED && health != null;
             boolean server = on && health.state == Health.State.CONNECTED;
             this.state = state;
+            this.on = facts.on;
             step = seeking ? facts.progress.step() : null;
             done = seeking ? facts.progress.done() : 0;
             total = seeking ? facts.progress.total() : 0;
