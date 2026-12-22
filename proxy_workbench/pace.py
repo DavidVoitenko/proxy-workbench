@@ -163,7 +163,8 @@ class Pace:
                     self._ends[RESET].append(now + RESET)
             else:
                 self._ends[SILENT].append(now + SILENT)
-            if how == 'open':
+            # An address that is known to refuse by itself has let the connection pass the line as well.
+            if how == 'open' or how == 'refused' and not near and self._accepted > REFUSED:
                 self._proof = max(self._proof, began)
             if began in self._starts:
                 self._starts[began] = how
@@ -357,7 +358,8 @@ class Pace:
         losses = doubts = 0
         while True:
             await self.turn(check=check)
-            began, how, answer, doubtful = self.begin(), 'silent', False, self.speed >= DOUBT
+            began, how, answer = self.begin(), 'silent', False
+            doubtful = self.speed >= DOUBT and self._accepted <= REFUSED
             try:
                 answer = await dial()
                 how = 'open' if answer else 'refused' if answer is None else 'silent'
@@ -491,7 +493,9 @@ class Pace:
         if answer is None:                      # Nobody to ask. Many refusals at once are enough of a sign by themselves.
             if self._share('refused') > max(REFUSED, 1.5 * self._accepted) and len(self._last) == WINDOW:
                 if self.rate <= 1.5 * RATE_LEAST:
-                    self._accepted = self._share('refused')     # Going slowly has not changed it.
+                    # Going slowly has not changed it, so it was never the line.
+                    self._accepted, self.knee, self.rate = self._share('refused'), None, RATE
+                    self._last.clear()
                 else:
                     return self._fall(self._share('refused'), False)
             self._asked = max(self._asked, began)
@@ -802,7 +806,8 @@ def through_core(work, server, how, stopped, count=1):
     while True:
         CURRENT.turn_blocking(count, stopped)
         with CURRENT.batch(count - 1):
-            began, said, doubtful = CURRENT.begin(), 'silent', CURRENT.speed >= DOUBT
+            began, said = CURRENT.begin(), 'silent'
+            doubtful = CURRENT.speed >= DOUBT and CURRENT._accepted <= REFUSED
             try:
                 found = work()
                 said = how(found)

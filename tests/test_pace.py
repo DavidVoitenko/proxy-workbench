@@ -452,6 +452,13 @@ class LineTests(unittest.TestCase):
         self.assertEqual((item.falls, line.lost, self.kept(found)), (0, 0, 1.0))
         self.assertLess(seconds, 14)
 
+    def test_servers_that_all_refuse_cost_seconds_and_not_minutes(self):
+        """A firewall, or a list of closed ports: nobody has ever answered, and going slowly changes nothing."""
+        item, line, found, seconds = self.run_line(['refused'] * 1200, workers=256)
+        self.assertEqual({answer for _, answer in found}, {None})
+        self.assertLess(line.tries, 1700)
+        self.assertLess(seconds, 30)
+
     def test_a_list_that_refuses_by_itself_is_read_at_full_speed(self):
         item, line, found, seconds = self.run_line(['refused' if number % 10 else 'open' for number in range(1200)])
         self.assertEqual((item.falls, self.kept(found)), (0, 1.0))
