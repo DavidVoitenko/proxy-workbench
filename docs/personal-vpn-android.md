@@ -40,7 +40,7 @@ The app is for televisions and boxes with Android TV or Google TV too. It stands
 
 The arrows reach every control, and **Back** returns to the row from which you came. Below the last row the arrow down leads to
 **Home**, **Countries** and **More**. A television has no camera: open a picture of a code or a file instead. Some boxes
-come without the window in which Android asks about a VPN. The app then says so, and no VPN app can work there.
+come without the window in which Android asks about a VPN. The app then says so. Other VPN apps usually do not work there either.
 
 The packages for television boxes and Chromebooks are new. They were not tried on real devices yet. The walk with the keys
 was tested on a computer, page by page.
