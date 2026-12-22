@@ -51,6 +51,8 @@ class Rate:
         self._targets = {id(target): i for i, target in enumerate(targets or ())}
         self._interrupted = asyncio.Event()
         self.backoff = {}
+        #: The pace of new connections, once the quick connects have made one.
+        self.pace = None
 
     def check(self):
         if self.backoff:
@@ -126,6 +128,9 @@ class Rate:
     async def wait(self, *, budget=None, max_bytes=0):
         """Share pacing and body reservations without serializing responses."""
         self.check()
+        if self.pace is not None:
+            await self.pace.opened()
+            self.check()
         if not self.interval:
             return await budget.reserve(max_bytes) if budget is not None else None
         async with self.lock:

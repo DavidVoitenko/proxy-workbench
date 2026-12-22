@@ -1068,9 +1068,7 @@ def _dispatch(p, args, resources=None):
                         row['speed'] = await measure_speed(proxy, scan_config, limiter)
                     return row
 
-            # Whether the cheap stage runs at all.  Its size used to be this
-            # number of connections; it is now the chain's derived worker count,
-            # like everything else (F12, resources not workers).
+            # How many quick connects may wait at once beside the full checks.
             prefilter = fit_prefilter(workers, args.prefilter)
 
             async def run_scan(*, batches=None, limits=None, **options):

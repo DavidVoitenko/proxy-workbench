@@ -59,8 +59,12 @@ def _requests_per_item(config, pending, maximum, *, judge=False):
 
 
 def _check_budgets(config, workers, *, source_bytes, max_requests, max_bytes, deadline_s,
-                   max_stored_results=4096):
-    """Direct tests and database scans share one set of resource limits."""
+                   max_stored_results=4096, connects=0):
+    """Direct tests and database scans share one set of resource limits.
+
+    ``connects`` is how many quick TCP connects may run beside the checks. They
+    get what the descriptor limit leaves once every check has its own share.
+    """
     from .proxytool import DEFAULT_RAM_PER_INFLIGHT, FDS_PER_REQUEST, open_fd_budget, scan_ram_budget
     from . import pipeline as chain
     from .memory_limits import available_memory_bytes
@@ -69,9 +73,11 @@ def _check_budgets(config, workers, *, source_bytes, max_requests, max_bytes, de
     available = available_memory_bytes() if workers > 1 else None
     budget = scan_ram_budget(workers, ram, available_bytes=available)
     slots = min(workers, budget // ram)
-    fds = open_fd_budget(slots)
+    fds = open_fd_budget(slots - (-connects // FDS_PER_REQUEST))
+    connects = max(0, min(connects, fds - slots * FDS_PER_REQUEST))
+    fds -= connects
     return chain.Budgets(
-        max_inflight=workers, max_open_fds=fds,
+        max_inflight=workers, max_open_fds=fds, cheap_inflight=connects,
         fds_per_request=FDS_PER_REQUEST, max_ram_bytes=budget,
         ram_per_inflight_bytes=ram, max_queue_items=max(2 * min(slots, fds // FDS_PER_REQUEST), 64),
         max_results_pending=64, max_stored_results=max_stored_results, max_source_bytes=source_bytes,

@@ -13,6 +13,7 @@ import sys
 
 from . import core, diagnostics
 from . import db as schema
+from .connect_pace import RETRIES, ConnectPace, passes_router
 from .i18n import tr
 from .pipeline import MeasurementDeferred
 from .probe_results import check_proxy
@@ -54,6 +55,12 @@ def as_access(value):
         return core.Access(str(value[0]), int(value[1] or 0))
     raise ValueError('Не удалось прочитать идентичность доступа: ожидается Access, '
                      '(access_id, access_revision) или None')
+
+
+def _unanswered(row):
+    """Whether the last request of a check got no HTTP status at all."""
+    samples = row.get('samples') if isinstance(row, dict) else None
+    return bool(samples) and not samples[-1].get('ok') and samples[-1].get('status') is None
 
 
 # The measurement row is written with every key column named:
@@ -113,9 +120,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
 
     * ``cheap`` — a TCP connect, when ``prefilter`` is on.  Most public
       addresses are dead, and dropping them there is far faster than a full
-      request with its own connect timeout.  ``prefilter`` says *whether* the
-      stage runs; how many connects it makes at once is a consequence of the
-      budgets like everything else.
+      request with its own connect timeout.  ``prefilter`` is how many connects
+      may wait at once, beside the full checks and as far as the descriptors go.
     * ``basic`` — the reputation screen and then one request through every
       target of the profile.  This is ``probe``, unchanged, so a caller that
       injects its own probe still gets exactly the measurements it injected.
@@ -519,7 +525,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     pending_count = total - initial if needs_more else 0
     workers = _check_workers(workers, pending_count, config.get('targets') or (), max_per_host, min_host_interval_s)
     budgets = _check_budgets(config, workers, source_bytes=source_bytes,
-                             max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s)
+                             max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s,
+                             connects=max(0, min(int(prefilter), pending_count)))
     # One target: the expensive stage's.  The judge is somebody else's service
     # and the bandwidth test reads a body, so the share it may take is bounded
     # separately from the run's own total.
@@ -611,7 +618,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
 
     # One queue, the same number parked on busy hosts, plus the active
     # workers. Unfinished attempts must not grow the history cache forever.
-    history_capacity = 2 * budgets.max_queue_items + workers
+    history_capacity = 2 * budgets.max_queue_items + workers + budgets.cheap_inflight
     unread = set()
     ready = {}
 
@@ -854,6 +861,25 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         finish(proxy, False)
         return chain.StageOutcome(stage, False, code='LOCAL_DENIED', failed_stage='reputation')
 
+    async def accepts(proxy):
+        """Whether the address accepts a connection, on a network that carries it."""
+        if not passes_router(proxy):
+            return await reachable(proxy, prefilter_timeout)
+        pace = limiter.pace
+        if pace is None:
+            pace = limiter.pace = ConnectPace(reachable)
+        for _ in range(RETRIES + 1):
+            await pace.turn()
+            limiter.check()
+            began = time.monotonic()
+            if await reachable(proxy, prefilter_timeout):
+                pace.answered(proxy)
+                return True
+            if not await pace.lost(began):
+                break
+            limiter.check()
+        return False
+
     async def cheap_stage(item, *, stage, limit):
         """The cheap stage: does anything accept a connection at this address?
 
@@ -870,7 +896,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             return denied
         try:
             with limit.budget:
-                if await reachable(proxy, prefilter_timeout):
+                if await accepts(proxy):
                     return chain.StageOutcome(stage, True)
         except OSError as exc:
             if _network_down(exc):
@@ -941,8 +967,15 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             limiter.check()
         try:
             with limit.budget:
+                began = time.monotonic()
                 row = await probe(proxy, config, limiter)
                 limit.budget.check()
+                if (limiter.pace is not None and limiter.pace.lost_since(began)
+                        and _unanswered(row) and not result_allowed(row, min_success)):
+                    # The network dropped connections meanwhile. It says
+                    # nothing about a proxy that has just accepted one.
+                    row = await probe(proxy, config, limiter)
+                    limit.budget.check()
         except (chain.BudgetExhausted, MeasurementDeferred):
             raise
         except Exception as exc:
