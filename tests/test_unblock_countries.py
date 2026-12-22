@@ -25,7 +25,7 @@ class Countries(Case):
         return node
 
     def test_a_title_is_read_as_a_flag_a_word_or_a_code(self):
-        for title, code in (('🇳🇱 Fast 1', 'NL'), ('🇪🇺 🇫🇮 Fast', 'FI'), ('🇪🇺 Fast', None), ('德国_DBD265', 'DE'), ('Амстердам, Нидерланды', 'NL'), ('Frankfurt #2', 'DE'), ('US-east 3', 'US'), ('[PL] warsaw', 'PL'),
+        for title, code in (('🇳🇱 Fast 1', 'NL'), ('🇪🇺 🇫🇮 Fast', 'FI'), ('🇪🇺 Fast', None), ('🇺🇸_US_美国->🇫🇷_FR_法国', 'FR'), ('德国_DBD265', 'DE'), ('Амстердам, Нидерланды', 'NL'), ('Frankfurt #2', 'DE'), ('US-east 3', 'US'), ('[PL] warsaw', 'PL'),
                             ('Hong Kong 1', 'HK'), ('Южная Корея', 'KR'), ('WS in TLS', None), ('My server', None), ('PLUS plan', None)):
             with self.subTest(title=title):
                 self.assertEqual(service_countries.from_title(title), code)
@@ -102,7 +102,7 @@ class ListsTests(Case):
         self.found = [server('🇳🇱 a', 1), server('🇳🇱 b', 2), server('🇳🇱 same server', 2), server('🇰🇭 c', 3), server('Who knows', 4)]
         reply = self.ok('countries')
         self.assertEqual((reply['countries'], reply['due'], reply['read_at']), ([], False, None))
-        self.assertGreaterEqual(len(reply['usual']), 75)
+        self.assertGreaterEqual(set(reply['usual']), set(service_countries.NAMES), 'every one can be found before that')
         self.assertEqual(self.job('countries.read')['code'], 'consent_required')
         self.assertEqual(self.asked, 0)
         self.ok('save_options', allow_public=True)

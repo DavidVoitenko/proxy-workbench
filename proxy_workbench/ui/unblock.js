@@ -3631,6 +3631,8 @@
     else if (reconnecting) text = nowText || label('note.reconnecting');
     else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), auto().keeps && label('countries.keeps'), auto().running && !flow && nowText].filter(Boolean).join(' ');
+    // The page was opened anew in the middle of a search beside the connection.
+    else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
@@ -4329,10 +4331,11 @@
       if (error.code !== 'cancelled' && !view?.core?.installed) el('core-file').hidden = false;
       if (mine.replaced) return;
       // The connection from before is still on: that is the first thing to know.
-      if (error.code === 'nothing_worked' && session().phase === 'connected') {
-        const tried = auto().country?.country;
+      const tried = auto().country?.country;
+      if ((error.code === 'nothing_worked' || tried && error.code === 'sites_not_open') && session().phase === 'connected') {
         notice('main', {key: tried && tried !== wantedCountry() ? 'countries.stayed' : 'countries.noOther', values: () => tried ? {country: countryName(tried)} : {}, tone: 'bad',
           buttons: [...(auto().country?.more ? [['countries.searchMore', () => { nextCountry = tried; return findWay(true); }]] : []), ['home.changeCountry', () => openSection('countries')]]});
+        el('main-message').scrollIntoView({block: 'center', behavior: 'instant'});     // On a small window it is below the edge.
       } else report('main', error);
     } finally { mine.end(); }
   }

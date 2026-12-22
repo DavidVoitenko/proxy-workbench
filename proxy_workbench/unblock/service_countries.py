@@ -50,25 +50,27 @@ NAMES = {
     'US': 'united states|usa|america|new york|los angeles|chicago|dallas|miami|сша|америк|美国|美國',
     'VN': 'vietnam|вьетнам|越南', 'ZA': 'south africa|юар|南非',
 }
-#: Every country that a server of the public lists named on 2026-12-22. Offered before the lists are read here.
+#: Every country that a server of the public lists named in December 2026, and the others of `NAMES`. They can be found on the
+#: page also before the lists are read, and when no server names them today: one that names no country may be there.
 USUAL = tuple("""
     US DE NL FR JP GB SG CA HK CH FI ES SE RU PL IT BE KR TW RO BR AE AT LT EE TR UA IL AU IN BG MX CZ NO SK IE VN PT CN
     MY ZA LV HR GR MD SC TH IR AL AR KH IS HU NZ NG LK RS KZ DK PH CO EG TM NP PE BA LU CY BY VE CL ME MO LI SA MK NE EC
-    JO AM""".split())
+    JO AM ID IQ AZ GE SI""".split())
 #: Two letters on a flag or in a title that are no country.
 NOWHERE = frozenset({'AP', 'EU', 'UN', 'XX', 'ZZ'})
 #: Servers that one search for a country looks at, and how many it may show in the list of a country.
 PORTION, SHOWN = 300, 12
 _WORDS = re.compile('|'.join(f'(?P<{code}>{words})' for code, words in NAMES.items()), re.I)
 _CODES = re.compile(r'(?<![A-Za-z0-9])(' + '|'.join(sorted(set(NAMES) - {'IN', 'IS', 'NO', 'BE', 'AT', 'AM'})) + r')(?![A-Za-z])')
-_FLAG = re.compile('[\U0001F1E6-\U0001F1FF]{2}')
+_FLAG, _WAY = re.compile('[\U0001F1E6-\U0001F1FF]{2}'), re.compile('->|→|➜')
 _PLACES = 5000                                      # Countries of servers that are remembered after a check.
 _known: WeakKeyDictionary = WeakKeyDictionary()     # service -> {(node key, title): code or None}
 
 
 def from_title(title):
     """The country that a title claims, or None."""
-    for flag in _FLAG.findall(title):
+    flags = _FLAG.findall(title)
+    for flag in reversed(flags) if _WAY.search(title) else flags:       # "A -> B" comes out in B.
         code = ''.join(chr(ord(sign) - 0x1F1E6 + 65) for sign in flag)
         if code not in NOWHERE:
             return code

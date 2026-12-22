@@ -2100,6 +2100,19 @@ class Desktop(unittest.TestCase):
         expect(message).to_contain_text('Japan')
         self.assertEqual([call['country'] for call in self.stub.calls if call['action'] == 'auto.start'], ['JP', 'JP'])
 
+    def test_a_page_opened_during_a_search_beside_the_connection_tells_of_both(self):
+        from playwright.sync_api import expect
+        self.abroad(running=True, keeps=True, country=dict(country='JP', known=None, left=None, more=False))
+        expect(self.page.locator('#ob-headline')).to_have_text('You are connected')
+        expect(self.page.locator('#ob-note')).to_have_text('Looking for a working server: Japan. We check the real country before connecting. The present connection stays on until then.')
+        # An own server that nobody has looked at makes no checked country.
+        self.stub.replies['countries']['countries'].append(dict(country='SE', count=1, own=1, working=0, latency_ms=None))
+        self.page.locator('#ob-place').click()
+        area = self.page.locator('#ob-country-lists')
+        expect(area.locator('.ob-line').filter(has_text='Sweden')).to_contain_text('Servers: 1, not checked yet')
+        self.assertEqual(area.locator('h3').all_text_contents(), ['Servers: Netherlands', 'Checked countries', 'More countries'])
+        self.assertNotIn('Sweden', area.locator('h3', has_text='Checked countries').evaluate('item => item.nextElementSibling.textContent'))
+
     def test_another_server_and_a_star(self):
         from playwright.sync_api import expect
         self.needs('countries.other')
