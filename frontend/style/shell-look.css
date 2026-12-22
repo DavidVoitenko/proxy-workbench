@@ -336,6 +336,13 @@
   :is(#shell-gateway-hint, #shell-sources-summary-wrap small) { font: 400 17px/1.4 var(--font) !important; color: var(--ink-secondary) !important; }
   #shell-gateway-switch-row .pw-switch { transform: scale(1.36); transform-origin: 100% 50%; }
   .shell-home .pw-switch[aria-checked="true"] .pw-switch-track { background: var(--shell-fill) !important; }
+  #shell-gateway-switch-card + .button-row {
+    display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 12px !important; height: auto !important; margin: 0 !important; padding: 20px 26px !important;
+    border: 1px solid var(--pw-amber-border) !important; border-radius: 22px !important; background: linear-gradient(168deg, var(--pw-amber-soft), transparent), var(--bg-card) !important;
+  }
+  #shell-gateway-switch-card + .button-row > strong { flex: 1 1 100%; font: 600 17px/1.4 var(--font); color: var(--ink); }
+  #shell-gateway-switch-card + .button-row > .button { min-height: 52px !important; height: auto !important; padding: 10px 22px !important; border-radius: 16px !important; font: 650 16px/1.25 var(--font) !important; white-space: normal !important; }
+  #shell-gateway-switch-card + .button-row > .button:last-child { background: var(--shell-fill) !important; color: var(--shell-fill-ink) !important; border-color: transparent !important; }
   .shell-home-gateway:not(.on) :is(#shell-endpoint, .shell-users-card) { display: none !important; }
   /* Until the first answer the card keeps its size and says nothing. */
   .shell-home-gateway.waiting :is(#shell-gateway-state, #shell-gateway-hint) { width: 9ch; border-radius: 10px; background: var(--shell-edge); color: transparent !important; user-select: none; }

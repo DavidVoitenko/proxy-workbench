@@ -136,7 +136,7 @@ class SeriesBrowser(unittest.TestCase):
         page = self.page
         requests, downloads, prompts = [], [], []
         page.on('request', lambda r: requests.append(r) if r.url.endswith((URL, '/api/fetch')) else None)
-        page.on('download', downloads.append)
+        page.on('download', lambda item: downloads.append(item))
         page.locator('button.nav[data-tab=results]').click()
         panel = page.locator('#owner-exchange-panel')
         panel.locator('summary').click()

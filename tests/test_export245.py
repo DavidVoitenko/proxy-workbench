@@ -88,7 +88,7 @@ class LocalCSVHeader(unittest.TestCase):
     def test_damage_after_api_check_blocks_download(self):
         from playwright.sync_api import expect
         downloads = []
-        self.page.on('download', downloads.append)
+        self.page.on('download', lambda item: downloads.append(item))
         # Corrupt the generated Blob, leaving API replies and the preview intact.
         self.page.evaluate(r"""() => {
           window.Blob = class extends Blob {

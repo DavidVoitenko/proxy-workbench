@@ -548,7 +548,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (activeMode === 'advanced' || !activeMode || currentTab !== 'sources') return;
     const request = ++catalogRequest;
     try {
-      const view = await api('/api/source-catalog?limit=500');
+      const view = await api('/api/source-catalog?limit=500&state=collectable');
       if (request !== catalogRequest) return;
       shellCatalog = Array.isArray(view?.sources) ? view.sources : [];
     } catch {
