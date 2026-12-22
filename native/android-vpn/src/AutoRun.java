@@ -325,7 +325,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** The next session starts without the window. When its server is silent, another one is looked for, as after a press in the app. */
     static void searchNext(Context context) {
-        if (!prefs(context).contains("auto")) prefs(context).edit().putString("auto", "search").apply();
+        SharedPreferences.Editor edit = prefs(context).edit().remove("services_rest"); // as start() does
+        if (!prefs(context).contains("auto")) edit.putString("auto", "search");
+        edit.apply();
     }
 
     /** From the window, which may show a session that no search has started. */
