@@ -1,11 +1,11 @@
 ---
 layout: guide
 lang: en
-title: "Use Playwright with the local proxy gateway and verify a browser fixture"
+title: "How to test a Playwright proxy with Chromium and a local fixture"
 description: "Keep transport failures separate from rendering failures when testing your own web app."
 ---
 
-# Use Playwright with the local proxy gateway and verify a browser fixture
+# How to test a Playwright proxy with Chromium and a local fixture
 
 Keep transport failures separate from rendering failures when testing your own web app.
 
@@ -40,5 +40,9 @@ with sync_playwright() as pw:
 ```
 
 Passing verifies browser startup, local gateway availability and the selector. `set_content` makes **no upstream request**: to verify actual routing, compare one approved staging request, as described above, with the gateway counters.
+
+## Distinguish a routing test from a rendering test
+
+The checkout's `python -m tests.local_clients` additionally navigates Chromium to the non-forwarding fixture and checks the response status and page title. A page populated with `set_content` proves neither routing nor target reachability. If Chromium reports a proxy connection error, check the listener port and credentials. If it reports a certificate error, stop and check the approved upstream. Never disable browser certificate verification to make this check pass.
 
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

@@ -1,11 +1,11 @@
 ---
 layout: guide
 lang: en
-title: "Configure the Scrapy proxy middleware for one authorized staging check"
+title: "How to set a Scrapy proxy and verify the downloader middleware"
 description: "Use a single permitted test URL to distinguish a broken Scrapy callback from a gateway configuration problem."
 ---
 
-# Configure the Scrapy proxy middleware for one authorized staging check
+# How to set a Scrapy proxy and verify the downloader middleware
 
 Use a single permitted test URL to distinguish a broken Scrapy callback from a gateway configuration problem.
 
@@ -36,5 +36,9 @@ scrapy settings --get DOWNLOADER_MIDDLEWARES
 ```
 
 Look for the Workbench middleware at 760. For a live smoke test, use one start URL on your own staging host and a callback that reads one marker and yields no follow-up requests. Do not log request headers: they may carry local gateway authentication.
+
+## Check the callback on the non-forwarding fixture
+
+For the fixture used by `python -m tests.local_clients`, use one start URL, `http://workbench.invalid/local-only`, and assert `response.css("title::text").get() == "ok-fixture"`. The fixture implements the response itself; the hostname is not resolved publicly. For a real staging check, replace both the URL and the marker with values approved by the owner. Do not follow links from the response or retry a refusal. A single observed request and one expected item are stronger evidence than a crawler that exits without an error.
 
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

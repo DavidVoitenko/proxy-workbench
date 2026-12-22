@@ -37,4 +37,15 @@ proxy-workbench run --no-sources --input approved.txt --data ./fixture-run --url
 
 Use the Scan screen described above when you also need a specific response marker. To explore discovery instead of importing addresses, review the Sources catalog first and select only sources and proxies you are authorized to use.
 
+## Read the result before exporting
+
+| What you see | Interpretation |
+| --- | --- |
+| Expected status and your unique marker | The target check passed at this time. |
+| HTTP 200 without your marker | Something responded, but not the expected content. Inspect your fixture directly. |
+| Certificate or hostname mismatch | Keep TLS verification on and investigate the configured hostname and chain. |
+| Refusal or challenge | Stop. Do not switch upstreams to continue. |
+
+An echo service reporting an address is not proof that your target serves the right page. Use a short marker controlled by the target owner rather than comparing a whole page containing timestamps.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

@@ -37,4 +37,8 @@ curl --noproxy '*' --max-time 3 -i http://127.0.0.1:8760/health.txt
 
 Expect HTTP 200 and your marker. Request `/missing.txt` instead: expect 404 and no marker. Stop the fixture with Ctrl+C. This proves that the checks distinguish the two responses; it does not prove a remote proxy can reach your laptop.
 
+## When the protocol is wrong
+
+HTTP and SOCKS5 describe different proxy protocols, not just different port numbers. Match the scheme to the specification from your approved proxy operator. Do not infer the protocol from a port or disable verification because a TLS handshake failed. If the same entry passed yesterday, check the last measurement time and repeat a single authorized health check before relying on it today.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

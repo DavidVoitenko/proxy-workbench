@@ -44,4 +44,38 @@ with httpx_client() as client:
 
 These checks initialize the clients without fetching a remote page. Install Requests in your application environment if the optional dependency is missing.
 
+## Make one request through a controlled gateway
+
+For the project's non-forwarding loopback fixture below, the target URL is intentionally under `.invalid`: the fixture acts as the upstream, returns synthetic HTML itself and never resolves the hostname. This is not a public test URL. For a live deployment, supply your own authorized staging URL, one approved private upstream and no credentials in the request.
+
+```python
+from proxy_workbench.clients import httpx_client
+with httpx_client() as client:
+    result = client.get("http://workbench.invalid/local-only",
+                         timeout=4, follow_redirects=False)
+    if result.status_code in (403, 429):
+        raise SystemExit(f"Stopped: status {result.status_code}")
+    if result.status_code != 200 or "ok-fixture" not in result.text:
+        raise SystemExit("Stopped: unexpected page")
+```
+
+### Python Requests: one GET, no redirects
+
+Use this **instead of**, not after, the HTTPX example for the same smoke test.
+
+```python
+from proxy_workbench.clients import requests_session
+with requests_session() as session:
+    result = session.get("http://workbench.invalid/local-only",
+                         timeout=4, allow_redirects=False)
+    if result.status_code in (403, 429):
+        raise SystemExit(f"Stopped: status {result.status_code}")
+    if result.status_code != 200 or "ok-fixture" not in result.text:
+        raise SystemExit("Stopped: unexpected page")
+```
+
+A 403 is an access refusal; a 429 requests a pause. Stop the whole run on either, or on an unexpected challenge page even if it returns HTTP 200. Don't switch upstreams or turn on automatic retries.
+
+Connection reuse is normal: one Session can reuse a TCP connection. Neither a persistent connection nor a fresh one guarantees a particular IP. The goal here is one correctly routed request, not a new identity. In a trusted checkout with the optional clients and Chrome installed, `python -m tests.local_clients` sets up the local fixture and exercises all four clients.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

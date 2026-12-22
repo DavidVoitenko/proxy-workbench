@@ -1,11 +1,11 @@
 ---
 layout: guide
 lang: en
-title: "Export a Clash or Mihomo proxy profile for an Android test app"
+title: "How to import a checked proxy list into Clash or Mihomo on Android"
 description: "Check the selected proxies and app scope before turning on a client on your phone."
 ---
 
-# Export a Clash or Mihomo proxy profile for an Android test app
+# How to import a checked proxy list into Clash or Mihomo on Android
 
 Check the selected proxies and app scope before turning on a client on your phone.
 
@@ -27,5 +27,9 @@ A client showing Android's VPN indicator does not turn a public proxy into your 
 | Client imports the YAML | It recognized the profile format; connectivity is still unproven. |
 | Your authorized fixture receives the expected request | The selected route worked for this test. |
 | VPN indicator is present | Android has a local VPN interface, not proof of your exit identity or an encrypted end-to-end tunnel. |
+
+## If the imported profile appears empty
+
+Check the date of the export and whether the checked results include HTTP or SOCKS5 entries supported by the Clash export. A list made up only of SOCKS4 entries is not a meaningful Clash test. Re-open the **local** YAML and compare the server names with your approved inventory before importing again. If the client accepts the file but your fixture does not respond, disconnect before troubleshooting; keep other apps off the test route.
 
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)
