@@ -757,6 +757,10 @@ class DesktopHost:
                     result['available_version'] = local['version']
                 elif release.get('available'):
                     result['available_version'] = release['version']
+        opened = getattr(self.app, '_unblock', None)
+        if opened is not None:
+            with contextlib.suppress(Exception):
+                result['open_internet'] = opened.brief()
         result['menu'] = tray_menu(result)
         return result
 
@@ -803,6 +807,8 @@ class DesktopHost:
                              'Could not turn off the system proxy. Open the interface.'), enabled=False))
                 return reply
             return self.status()
+        if action in ('open-internet-start', 'open-internet-stop'):
+            return self.open_internet_action(action)
         if action == 'autostart':
             with self.tray_lock:
                 if 'enabled' not in request:
@@ -819,6 +825,15 @@ class DesktopHost:
         if action == 'state':
             return self.status()
         return dict(ok=False, error=f'unknown action: {action}')
+
+    def open_internet_action(self, action):
+        """Connect or stop from the menu. The page opens when a click is not enough and it knows the reason."""
+        opened, on = getattr(self.app, '_unblock', None), action == 'open-internet-start'
+        state = opened.brief() if opened is not None and not self._quitting else None
+        if state is not None and on == (state['phase'] == 'stopped'):       # Otherwise the menu was out of date.
+            if not opened.switch(on)['ok'] and self.url:
+                self.open_interface(self.url + '#unblock')
+        return self.status()
 
     def gateway_action(self, action):
         """A stale click can never switch direction or restore a LAN listener."""

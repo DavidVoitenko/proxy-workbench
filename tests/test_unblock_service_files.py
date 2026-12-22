@@ -102,7 +102,7 @@ class CoreTests(Case):
         pin = SimpleNamespace(archive_size=len(CORE), archive_sha256=hashlib.sha256(CORE).hexdigest(), archive='core.gz')
         self.taken = []
 
-        def install(data, *, guard, archive=None, cpu=None, download=False):
+        def install(data, *, guard, archive=None, cpu=None, download=False, progress=None, detours=()):
             self.taken.append((archive.read_bytes(), cpu))
             return dict(ok=True, version='v9')
         for patch in (mock.patch.object(service_files, '_pins', return_value={pin.archive_sha256: (pin, 'compatible')}),

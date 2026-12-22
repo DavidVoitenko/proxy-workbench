@@ -388,6 +388,55 @@ class RequestTests(Case):
         self.assertEqual(self.ok('answer', job=ident)['password'], PASSWORD)
         self.assertEqual(self.ok('answer', job=ident), dict(ok=True, count=1))
 
+    def test_a_subscription_without_encryption_is_tried_with_it(self):
+        async def fetch(url):
+            if url != 'https://sub.example.org/token':
+                raise UnblockError('source_unreachable')
+            return link('One').encode()
+        with mock.patch.object(self.service, 'fetch', return_value=fetch):
+            self.assertEqual(self.job('subscribe', url='http://sub.example.org/token')['result']['added'], 1)
+            self.assertEqual(self.job('subscribe', url='http://old.example.org/token')['code'], 'https_required')
+        self.assertEqual([row['host'] for row in self.ok('state')['subscriptions']], ['sub.example.org'])
+
+    def test_a_list_on_a_blocked_host_comes_through_the_bypass(self):
+        from proxy_workbench.unblock import public_nodes
+        asked = []
+
+        def fetcher(proxy=None):
+            async def fetch(url):
+                asked.append(bool(proxy))
+                if not proxy or 'gone' in url:
+                    raise UnblockError('source_not_found' if 'missing' in url else 'source_unreachable')
+                return b'the list'
+            return fetch
+
+        def get(url):
+            asked.clear()
+            return asyncio.run(self.service.fetch()(url))
+        with mock.patch.object(public_nodes, 'fetcher', fetcher):
+            self.assertEqual((get('https://lists.example.org/a'), asked), (b'the list', [False, True]))
+            for url, code, count in (('https://lists.example.org/gone', 'source_unreachable', 2),
+                                     ('https://lists.example.org/missing', 'source_not_found', 1),
+                                     ('https://192.168.1.1/a', 'source_unreachable', 1)):
+                with self.assertRaisesRegex(UnblockError, code):
+                    get(url)
+                self.assertEqual(len(asked), count, url)
+
+    def test_a_page_that_is_no_subscription_leaves_no_dead_row(self):
+        async def page(url):
+            return b'<html>Sign in</html>'
+
+        async def silent(url):
+            raise UnblockError('source_timeout')
+        with mock.patch.object(self.service, 'fetch', return_value=page):
+            self.assertEqual(self.job('subscribe', url='https://shop.example.org/cabinet')['state'], 'failed')
+        self.assertEqual(self.ok('state')['subscriptions'], [])
+        with mock.patch.object(self.service, 'fetch', return_value=silent):      # It may answer in another network.
+            self.assertEqual(self.job('subscribe', url='https://sub.example.org/token')['state'], 'failed')
+        with mock.patch.object(self.service, 'fetch', return_value=page):        # And this one worked before.
+            self.job('subscribe', url='https://sub.example.org/token')
+        self.assertEqual([row['host'] for row in self.ok('state')['subscriptions']], ['sub.example.org'])
+
     def test_a_subscription_is_loaded_and_its_failure_keeps_the_nodes(self):
         bodies = [link('One').encode(), UnblockError('source_timeout')]
 
@@ -443,12 +492,24 @@ class RequestTests(Case):
             self.assertEqual(self.job('core.install', confirm=True)['result'], dict(version='v1'))
             guard = install.call_args.kwargs['guard']
             guard(None)
-            begun = threading.Event()
-            install.side_effect = lambda data, guard, download: (begun.set(), time.sleep(.2), guard(None))
+            begun, ended = threading.Event(), threading.Event()
+
+            def slow(data, guard, download, progress, detours):
+                try:
+                    for done in range(1, 500):
+                        progress(done, 500)
+                        begun.set()
+                        time.sleep(.02)
+                finally:
+                    ended.set()
+            install.side_effect = slow
             ident = self.ok('core.install', confirm=True)['job']
             self.assertTrue(begun.wait(10))         # Later the real installer would be back in its place.
+            row = self.ok('state')['jobs'][-1]
+            self.assertEqual((row['total'], row['done'] > 0), (500, True))
             self.ok('cancel', job=ident)
             self.assertEqual(self.ok('state')['jobs'][-1]['state'], 'cancelled')
+            self.assertTrue(ended.wait(2))          # The download itself has stopped, not only the job.
 
     def test_consents(self):
         self.assertEqual(self.job('public.collect')['code'], 'consent_required')
@@ -786,6 +847,140 @@ class OwnerTests(Case):
                 self.assertNotEqual(probe.connect_ex(('127.0.0.1', number)), 0)
         self.assertEqual(self.sessions[0].phase, 'off')
         self.assertEqual(self.act('state')['code'], 'disabled')
+
+
+class ReturnTests(Case):
+    """The application was closed, or the computer restarted, while connected."""
+
+    def setUp(self):
+        super().setUp()
+        self.service.application = SimpleNamespace()
+
+    def again(self):
+        """Another start of the desktop application over the same folder."""
+        self.service.close()
+        self.sessions.clear()
+        self.service = self.make()
+        self.service.returns, self.service.application = (0, 0, 0), SimpleNamespace()
+        self.service.network = lambda: 'home'
+        self.addCleanup(self.service.close)
+        waiting = self.service.waiting()
+        if waiting:
+            self.service.open()                 # What `Panel` does at the start of the application.
+        return waiting
+
+    def connected(self):
+        return self.ok('state')['session']['phase'] == 'connected'
+
+    def connect(self, **fields):
+        self.ok('add', text=link('One'))
+        self.ok('start', system_proxy=True, **fields)
+        until(self.connected)
+
+    def test_it_connects_again_with_the_settings_of_the_computer(self):
+        self.connect()
+        until(lambda: self.adapter.fields)
+        self.assertTrue(self.again())
+        until(self.connected)
+        self.assertTrue(until(lambda: self.adapter.fields))
+
+    def test_not_after_a_stop_and_not_what_was_for_one_time(self):
+        self.connect()
+        self.ok('stop')
+        until(lambda: self.ok('state')['session']['phase'] == 'stopped' and not self.service.private.get('resume'))
+        self.assertFalse(self.again())
+        self.ok('start', remember=False)
+        until(self.connected)
+        self.assertFalse(self.again())
+
+    def test_a_terminal_and_a_card_that_asks_for_a_password_do_not(self):
+        self.connect()
+        self.again()
+        self.service.application = None
+        self.assertFalse(self.service.waiting())
+        self.service.application = SimpleNamespace()
+        self.assertTrue(self.service.waiting())
+        self.service.private.set(options=dict(device=True))
+        self.assertFalse(self.service.waiting())
+
+    def test_not_when_it_was_no_longer_connected(self):
+        self.connect()
+        self.ok('remove', ids=[self.ident('One')])      # Nothing is left to connect to, so the connection ends.
+        until(lambda: self.view()['phase'] == 'stopped' and self.view()['code'] == 'no_nodes')
+        self.assertFalse(self.again())
+
+    def test_a_terminal_leaves_nothing_for_the_application(self):
+        self.service.application = None
+        self.connect()
+        self.assertFalse(self.again())
+
+    def test_a_search_for_one_time_is_not_repeated(self):
+        self.ok('save_options', auto=True)
+        with mock.patch.object(self.service.auto, 'work', new_callable=mock.AsyncMock) as work:
+            self.ok('start', remember=False)
+            until(lambda: work.called)
+        self.service._keep_way(dict(work.call_args.args[1], ladder=True))
+        self.assertFalse(self.again())
+
+    def test_a_cancelled_search_is_not_repeated_but_an_interrupted_one_is(self):
+        async def work(job, settings):
+            await asyncio.sleep(60)
+
+        def search():
+            self.service.private.set(resume=dict(action='auto.start'))
+            self.assertTrue(self.again())
+            with mock.patch.object(self.service.auto, 'work', work):
+                return until(lambda: next((row['id'] for row in self.ok('state')['jobs']), None))
+        self.ok('cancel', job=search())
+        until(lambda: self.service.returning is None)
+        self.assertFalse(self.again())
+        search()
+        self.assertTrue(self.again())
+
+    def test_one_time_stays_one_time_with_a_new_key(self):
+        self.ok('start', remember=False, without_server=True, domains=['example.org'], system_proxy=False)
+        until(self.connected)
+        self.ok('add', text=link('One'))
+        until(lambda: self.view()['way'] == 'key')
+        until(self.service.connection.steady)
+        self.assertFalse(self.again())
+
+    def test_a_connection_made_while_the_network_was_missing_stays(self):
+        self.connect()
+        self.service.close()
+        self.service, place = self.make(), ['']
+        self.service.returns, self.service.application = (0,), SimpleNamespace()
+        self.service.network = lambda: place[0]
+        self.addCleanup(self.service.close)
+        self.service.open()
+        time.sleep(.1)
+        self.ok('start', system_proxy=False)
+        until(self.connected)
+        generation, place[0] = self.service.connection.generation, 'home'
+        time.sleep(1.3)
+        self.assertEqual(self.service.connection.generation, generation)
+
+    def test_a_network_that_appears_later(self):
+        self.connect()
+        Session.alive, Session.answer = set(), 'timeout'
+        self.assertTrue(self.again())
+        until(lambda: self.sessions)
+        Session.alive = {'One'}
+        until(self.connected)
+
+    def test_a_stop_ends_the_attempts(self):
+        self.connect()
+        Session.alive, Session.answer = set(), 'timeout'
+        self.service.close()
+        self.service = self.make()
+        self.service.returns, self.service.application = (0, .3), SimpleNamespace()
+        self.addCleanup(self.service.close)
+        self.service.open()
+        until(lambda: self.ok('state')['session']['code'] == 'no_working_node')
+        self.ok('stop')
+        count = len(self.sessions)
+        time.sleep(.6)
+        self.assertEqual(len(self.sessions), count)
 
 
 class ToolTests(Case):

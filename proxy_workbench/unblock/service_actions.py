@@ -13,11 +13,12 @@ programs and the network around are in the modules imported below.
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 
 from . import (service_auto, service_files, service_network, service_programs,      # noqa: F401  (they register more)
                service_proxies, service_servers, service_sites)
-from .model import MAX_NAME, UnblockError
+from .model import MAX_NAME, MAX_NODES, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import WITHOUT_SERVER
 from .service_tools import Tool, agreed, given, stopper
@@ -34,32 +35,45 @@ def state(service):
 def add(service, text, kind):
     """Save keys, links and proxies. A plain `host:port` does not say its kind: `detecting` is the job that asks it.
 
-    What stays unclear there is sent again with `kind`: `socks5`, `http` or `https`.
+    Proxies are read in the spelling of the seller, see `pasted`, and a kind that is named there is not asked for.
+    What stays unclear is sent again with `kind`: `socks5`, `http` or `https`.
     """
-    from . import formats
+    from . import formats, pasted
     if kind not in (None, 'socks5', 'http', 'https'):
         raise UnblockError('invalid_request')
-    rows, refused, rest = formats.split_plain(text)
-    reply = dict(added=0, duplicates=0, subscriptions=[], detecting=None,
-                 skipped=[dict(line=row.line, code=row.code) for row in refused])
+    rows, refused, rest = pasted.split(text)
+    plain, unclear, rest = formats.split_plain(rest)
+    rows, refused = rows + plain, refused + unclear
+    reply = dict(added=0, duplicates=0, subscriptions=[], detecting=None, skipped=[])
     if rest.strip() or not rows and not refused:
         try:
             found = service.store.add_text(rest)
         except UnblockError as exc:
-            if exc.code != 'nothing_recognized' or not rows:
+            if exc.code != 'nothing_recognized':
+                raise
+            more, unclear = pasted.rescue(rest)
+            if not (rows or refused or more or unclear):
                 raise
         else:
             repeated = [item for item in found.skipped if item.code == 'duplicate']
             reply.update(added=found.added, duplicates=found.known + len(repeated),
                          subscriptions=list(found.subscriptions))
-            reply['skipped'] += [dict(line=item.line, code=item.code) for item in found.skipped if item not in repeated]
-    if rows and kind:
-        nodes = [service_proxies.plain_node(row, kind) for row in rows]
-        known = {node.key for node in service.store.nodes(enabled=None)}
-        reply['added'] += len({node.key for node in nodes} - known)
-        reply['duplicates'] += len({node.key for node in nodes} & known)
+            unread = [item for item in found.skipped if item not in repeated]
+            more, unclear = pasted.rescue(rest, {item.line for item in unread}) if (
+                found.kind in ('links', 'subscription')) else ([], [])
+            read = {row.line for row in (*more, *unclear)}
+            reply['skipped'] = [dict(line=item.line, code=item.code) for item in unread if item.line not in read]
+        rows, refused = rows + more, refused + unclear
+    reply['skipped'] = [dict(line=row.line, code=row.code) for row in refused] + reply['skipped']
+    rows = list(dict.fromkeys(rows))[:MAX_NODES]
+    known = [row for row in rows if row.kind or kind]
+    if known:
+        nodes = [service_proxies.plain_node(row, row.kind or kind) for row in known]
+        saved = {node.key for node in service.store.nodes(enabled=None)}
+        reply['added'] += len({node.key for node in nodes} - saved)
+        reply['duplicates'] += len({node.key for node in nodes} & saved)
         service.save_nodes(nodes)
-    elif rows:
+    if rows := [row for row in rows if not (row.kind or kind)]:
         found = service.jobs.start('proxies.detect', lambda job: service_proxies.detect(service, job, rows))
         reply['detecting'] = found.id
     service.connection.renew()
@@ -73,11 +87,28 @@ async def _refresh(service, only):
     return rows
 
 
+#: The address answers and will not become a subscription later. A new one is not kept as a dead row.
+_NO_SUBSCRIPTION = ('nothing_recognized', 'source_not_found', 'source_invalid', 'source_too_large')
+
+
 @job('subscribe', url=str)
 async def subscribe(service, job, url):
-    ident = await blocking(service.store.add_subscription, url)
+    """Save the address of a subscription and load it. A proxy in a link of Telegram looks like one and is no address."""
+    from . import pasted
+    if row := pasted.telegram(url):
+        known = len(service.entries())
+        await blocking(service.save_nodes, [service_proxies.plain_node(row, row.kind)])
+        service.connection.renew()
+        return dict(id=None, added=len(service.entries()) - known, total=1)
+    before = {item['id'] for item in service.store.subscriptions()}
+    address = re.sub(r'^\s*http://', 'https://', url, flags=re.I)   # Many sites answer both, and only one is private.
+    ident = await blocking(service.store.add_subscription, address)
     row, = await _refresh(service, [ident])
     if row.state == 'failed':
+        if ident not in before and (row.code in _NO_SUBSCRIPTION or address != url):
+            await blocking(service.store.remove, ident)
+        if address != url:
+            raise UnblockError('https_required')
         raise UnblockError(row.code)
     return dict(id=ident, added=row.added, total=row.total)
 
@@ -180,7 +211,7 @@ def start(service, remember, without_server, only, **changes):
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     service.loop.run(service.auto.leave())
-    asked = {**service.options(), **changes}
+    asked = {**service.options(), **changes, 'once': not remember}
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False)):
         if remember:
             service.save_options(changes)
@@ -190,9 +221,11 @@ def start(service, remember, without_server, only, **changes):
         without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
-        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains})
+        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains,
+                                  'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
-    service.connection.start({**service.options(), **changes, 'only': only}, changes if remember else None)
+    service.connection.start({**service.options(), **changes, 'only': only, 'once': not remember},
+                             changes if remember else None)
 
 
 @action('save_options', **_SETTINGS)
@@ -210,8 +243,10 @@ def stop(service):
 
 
 async def _stopped(service):
+    service.returning = None
     await service.auto.leave()
     await service.connection.stop()
+    service.private.set(resume=None)        # Also when the application is being closed at the same moment.
     return True
 
 

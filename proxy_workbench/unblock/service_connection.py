@@ -160,7 +160,7 @@ class Connection:
             saved = self._service.options()
             if self._keys(saved) <= self._used:
                 return False
-            settings = dict(saved, system_proxy=settings['system_proxy'])
+            settings = dict(saved, system_proxy=settings['system_proxy'], once=settings.get('once'))
         self.generation += 1
         self._service.loop.submit(self._start(self.generation, settings))
         return True

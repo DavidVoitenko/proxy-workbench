@@ -23,14 +23,14 @@ Una clave es una línea de texto que permite a su ordenador usar un servidor de 
 
 1. Abra Proxy Workbench y elija **Internet abierto** a la izquierda. La primera vez, pulse **Abrir sitios bloqueados**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download) (en inglés).
 2. Copie la clave entera, de la primera letra a la última. Empieza por `vless://`, `ss://`, `trojan://` o algo parecido.
-3. Péguela en el cuadro grande y pulse **Añadir una clave**. Aparece un botón verde grande.
+3. Péguela en el cuadro grande y pulse **Añadir una clave**. Aparece un botón verde grande. También sirve un proxy, tal como lo escribió el vendedor: `dirección:puerto:usuario:contraseña`, una tabla o líneas como «Login: …».
 4. Pulse ese botón. Dice **Conectar**. La primera vez dice **Descargar y conectar**: la aplicación descarga una parte que le falta, de unos 20 MB. Es normal.
 5. Espere a que aparezca **Conectado. Ya puedes abrir sitios**.
 6. Abra el sitio que antes no se abría.
 
 <!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: La aplicación dice: Conectado. Ya puedes abrir sitios -->
 
-**¿Ha terminado? Pulse siempre Desconectar.** Mientras dura la conexión, la aplicación cambia los ajustes de red del ordenador. Si se queda sin internet después de un fallo o un corte de luz, abra la aplicación: volverá a poner los ajustes como estaban. Si ve **Restaurar los ajustes**, púlselo. Haga una foto de este párrafo: sin internet no podrá abrirlo.
+**¿Ha terminado? Pulse siempre Desconectar.** Mientras dura la conexión, la aplicación cambia los ajustes de red del ordenador. Si se queda sin internet después de un fallo o un corte de luz, abra la aplicación: volverá a poner los ajustes como estaban. Si ve **Restaurar los ajustes**, púlselo. Haga una foto de este párrafo: sin internet no podrá abrirlo. ¿Cerró la aplicación sin desconectar? Al abrirla de nuevo, se conecta sola.
 
 > El dueño del servidor puede ver qué sitios abre usted. Use solo claves de personas y servicios de confianza.
 >

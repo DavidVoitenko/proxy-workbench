@@ -24,6 +24,7 @@ import socket
 import threading
 import time
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 import weakref
 
 from .model import UnblockError
@@ -36,6 +37,8 @@ _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dic
               tor=dict(running=False, progress=0), sharing=dict(running=False, guests=0, used=0))
 _REPORT_FRESH = 3600                # how long a diagnosis describes the network
 _MAX_REPLY = 64 * 1024 * 1024
+#: Failures of a download that a block of the host looks like.
+_BLOCKED = ('source_unreachable', 'source_timeout', 'source_tls_error', 'source_dns_error', 'source_private_address')
 # Names of the session's events for the interface. None hides a technical one.
 _EVENTS = dict(started=None, online=None, supervisor_error=None, node_found='connected')
 
@@ -85,6 +88,7 @@ class Service:
 
     tick = 1.0                      # seconds between two looks at the connection and the tools
     patience = 5.0                  # for the recovery process of the system proxy after a crash
+    returns = 0, 15, 60, 300        # pauses before the attempts to connect again after a restart
 
     def __init__(self, data, *, manager=None, timing=None, extra=None, control=False):
         self.data = Path(data)
@@ -97,6 +101,7 @@ class Service:
         self.tools, self.edges, self.finding = {}, {}, None
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
+        self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = None
@@ -127,7 +132,7 @@ class Service:
             atexit.register(_close, weakref.ref(self))
             if self._want_control:
                 self._listen()
-        if self.marks.get('system_proxy') or self.marks.get('sharing'):
+        if self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected():
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
             self.loop.submit(self._volunteer())
@@ -160,7 +165,8 @@ class Service:
 
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
-        return self.left_behind() or (self.folder / 'volunteer.json').exists() or self.reserve_wanted()
+        return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.reserve_wanted()
+                or self._left_connected())
 
     def _listen(self):
         from ..desktop_control import ControlServer
@@ -175,6 +181,41 @@ class Service:
         if self.marks.get('system_proxy'):
             await self.give_back()
         await self.close_ports()
+        if self._left_connected():
+            await self._come_back()
+
+    def _left_connected(self):
+        """Whether the application ended while connected. A VPN card needs the person: the system asks for a password."""
+        return self.application is not None and bool(self.private.get('resume')) and not self.options()['device']
+
+    async def _come_back(self):
+        """Connect again after a restart of the application or of the computer, as the person left it.
+
+        After a login the network appears a little later than the application, so a few attempts follow.
+        Any command of the person ends them.
+        """
+        connection, self.returning = self.connection, self.private.get('resume')
+        try:
+            for pause in self.returns:
+                await asyncio.sleep(pause)
+                for _ in range(120):
+                    if await blocking(self.network):
+                        break
+                    await asyncio.sleep(1)
+                if (connection.session is not None or connection.starting or self.auto.active
+                        or not self._left_connected()):
+                    return
+                reply = await blocking(self.act, self.returning)
+                job = self.jobs.get(reply['job']) if 'job' in reply else None
+                while connection.starting or job is not None and job.state == 'running':
+                    await asyncio.sleep(.2)
+                if job is not None and job.state == 'cancelled' and not self._closed:
+                    self.private.set(resume=None)       # By the person, not by the end of the application.
+                if not reply['ok'] or connection.session is not None or connection.code not in (
+                        'no_working_node', 'nothing_worked', 'offline'):
+                    return
+        finally:
+            self.returning = None
 
     async def close_ports(self):
         with suppress(UnblockError):
@@ -476,9 +517,23 @@ class Service:
         return rows
 
     def fetch(self):
-        """A download for subscriptions and lists: through the connection when there is one, else directly."""
-        from . import public_nodes
-        direct, view = public_nodes.fetcher(), self.connection.view()
+        """A download for subscriptions and lists: through the connection when there is one, else directly.
+
+        A network that blocks the host by its name gets one more try through the bypass without a server.
+        """
+        from . import desync, public_nodes
+        view = self.connection.view()
+
+        async def direct(url):
+            try:
+                return await public_nodes.fetcher()(url)
+            except UnblockError as exc:
+                if exc.code not in _BLOCKED or not public_nodes.public_host(urlsplit(url).hostname or ''):
+                    raise
+                with suppress(UnblockError):        # Its names come over encrypted DNS and never lead into this network.
+                    async with desync.Proxy(self.strategy()) as proxy:
+                        return await public_nodes.fetcher(proxy=f'http://127.0.0.1:{proxy.port}')(url)
+                raise
         if view['phase'] != 'connected':
             return direct
         through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}')
@@ -513,6 +568,7 @@ class Service:
         if port:
             with suppress(UnblockError):        # Programs keep the address, so the next start asks for it again.
                 self.private.set(port=port)
+            self._keep_way(self.connection.settings)
             await blocking(self.remember, self.connection.health().values())
             current = self.connection.view()['current']
             if current and self.connection.settings['chain']:
@@ -520,7 +576,27 @@ class Service:
             from .service_network import entry_follow
             await entry_follow(self)
         else:
+            self._keep_way(None)
             await self.drop('entry')
+
+    def _keep_way(self, settings):
+        """Note how to connect again if the application ends now. The end of the connection (None) removes the note,
+        unless the application is what ends it. A connection for one time and one of the terminal are not repeated.
+        """
+        if self.application is None or settings is None and self._closed:
+            return
+        if settings is None:
+            way = self.returning
+        elif settings.get('once'):
+            way = None
+        elif settings.get('ladder'):
+            way = dict(action='auto.start') if self.options()['auto'] else None
+        elif settings.get('without_server'):
+            way = dict(action='start', without_server=True)
+        else:
+            way = dict(action='start', only=settings.get('only'))
+        with suppress(UnblockError):
+            self.private.set(resume=way)
 
     def strategy(self):
         """The way of sending that worked last, or the lightest one."""
@@ -744,6 +820,23 @@ class Panel:
     def _recover(self):
         with suppress(UnblockError):
             self.service.open()
+
+    def brief(self):
+        """For the menu of the computer: the phase, and whether one click there is enough to connect."""
+        if self.service is None or self.closed:
+            return None
+        service, view = self.service, self.service.connection.view()
+        return dict(phase=view['phase'], stopping=view['stopping'], failed=view['code'] is not None, ready=bool(
+            service.options()['auto'] or service.usable(True) or service.private.get('without_server')))
+
+    def switch(self, on):
+        """Connect as the last time, or stop. Returns the reply of the service."""
+        service = self.service
+        if not on:
+            return service.act(dict(action='stop'))
+        if service.options()['auto']:
+            return service.act(dict(action='auto.start'))
+        return service.act(dict(action='start', without_server=not service.usable(True)))
 
     def close(self):
         self.closed = True

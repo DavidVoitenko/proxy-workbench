@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from functools import lru_cache
 import hashlib
 import os
@@ -344,6 +344,29 @@ async def core_install(service, job, confirm, archive, upload, password):
     return dict(version=version)
 
 
+@contextmanager
+def _detours(service):
+    """Ways to a download where the network blocks its host by name: the bypass that opens sites without a server."""
+    from . import desync
+    started = []
+
+    def way(strategy):
+        def port():
+            if not started:
+                proxy = desync.Proxy(strategy)
+                service.loop.run(proxy.start())
+                started.append(proxy)
+            started[0].use(strategy)
+            return started[0].port
+        return port
+    try:
+        yield [way(item) for item in dict.fromkeys((service.strategy(), *desync.DEFAULTS[::2]))][:4]
+    finally:
+        for proxy in started:
+            with suppress(UnblockError):
+                service.loop.run(proxy.close())
+
+
 def install_core(service, job, path=None):
     """Install the pinned core from GitHub or from a file, and return its version. Blocks."""
     from .. import vpn_distribution
@@ -351,9 +374,15 @@ def install_core(service, job, path=None):
     def guard(pin):
         if job.stopped():
             raise UnblockError('cancelled')
+
+    def progress(done, total):
+        guard(None)             # A cancelled download ends at the next piece of it.
+        job.progress(done, total)
     guard(None)                 # A job that was cancelled before it began contacts nobody.
     if path is None:
-        result = vpn_distribution.install(service.data, guard=guard, download=True)
+        with _detours(service) as detours:
+            result = vpn_distribution.install(service.data, guard=guard, download=True, progress=progress,
+                                              detours=detours)
     else:
         service.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='core-', dir=service.folder) as folder:
@@ -361,6 +390,8 @@ def install_core(service, job, path=None):
             result = vpn_distribution.install(service.data, guard=guard, archive=source.resolve(), cpu=cpu)
     if not result['ok']:
         raise UnblockError(result['code'])
+    if job.action != 'core.install':
+        job.done, job.total = 0, None       # The bytes are not the progress of what comes after them.
     return result['version']
 
 
