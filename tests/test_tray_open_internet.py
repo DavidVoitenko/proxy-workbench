@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from proxy_workbench import desktop, i18n, platform_tray, tray_texts
-from proxy_workbench.unblock import service
+from proxy_workbench.unblock import service, service_actions  # noqa: F401  (it registers the actions)
 from tests.offline_guard import offline_network
 from tests.test_unblock_service import Case, link, until
 
@@ -189,3 +189,13 @@ class PanelTests(Case):
         self.assertFalse(panel.moving)
         self.assertTrue(panel.switch(False)['ok'])
         until(lambda: panel.brief()['phase'] == 'stopped')
+
+    @unittest.skipUnless('countries.other' in service.ACTIONS, 'the action comes with the window Countries')
+    def test_another_server_from_the_menu(self):
+        panel = service.Panel(SimpleNamespace(app=SimpleNamespace()))
+        panel.service = self.service
+        self.connect('One', 'Two')
+        before = until(lambda: panel.brief()['other'] and self.view()['current']['id'])
+        self.assertTrue(panel.other()['ok'])
+        until(lambda: self.view()['current']['id'] != before)
+        self.assertFalse(panel.moving)
