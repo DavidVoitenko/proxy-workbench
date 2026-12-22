@@ -57,10 +57,12 @@ jobs:
           cp "$OUT_DIR"/build.*/workbench-vpn-arm64-test.apk "$OUT_DIR/test.apk"
       - name: Start Android
         run: |
+          export ANDROID_AVD_HOME="$OUT_DIR/avd"  # avdmanager and the emulator look in different places otherwise
+          mkdir "$ANDROID_AVD_HOME"
           "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n phone -d pixel_6 -k "$IMAGE" < /dev/null
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-back emulated -memory 3072 -cores 4 > "$OUT_DIR/emulator.log" 2>&1 &
-          timeout 420 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
+          timeout 240 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
       - name: Use the app as a person does
         run: |
