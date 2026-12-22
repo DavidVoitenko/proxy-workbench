@@ -466,7 +466,7 @@ async def public_collect(service, job, consent, restore):
     from . import public_nodes
     agreed(consent)
     away = frozenset() if restore else await blocking(service.store.unwanted)
-    found = await public_nodes.collect(service.fetch(), consent=True, exclude=away)
+    found = await public_nodes.collect(service.fetch(partial=True), consent=True, exclude=away)
     # A list that did not answer today must not take away its servers from yesterday.
     saved = await blocking(service.store.save_public, found.nodes, replace=found.complete, restore=restore)
     removed = found.removed + await blocking(service.store.removed, found.nodes)    # Also during the download.

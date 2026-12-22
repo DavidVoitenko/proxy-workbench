@@ -460,7 +460,7 @@ class Hiding(Case):
 
     def test_the_check_does_not_call_an_unknown_country_offline(self):
         self.unknown_country()
-        for country, code in ((None, 'whitelist_unclear'), ('IR', 'whitelist_unclear'), ('RU', 'offline')):
+        for country, code in ((None, 'whitelist_unclear'), ('TM', 'whitelist_unclear'), ('RU', 'offline')):
             with mock.patch.object(diagnose, 'whitelist', mock.AsyncMock(
                     return_value=diagnose.WhitelistReport(None, 'low', names=()))):
                 self.assertEqual(self.job('whitelist.check', **({} if country is None else dict(country=country)))['code'],

@@ -7,6 +7,7 @@ and every returned node is marked `source='public'`. The addresses come from
 from __future__ import annotations
 
 import asyncio
+import base64
 from contextvars import ContextVar
 from dataclasses import dataclass
 import functools
@@ -38,6 +39,12 @@ CONNECT_TIMEOUT = 6.0
 FETCH_TIMEOUT = 20.0
 COLLECT_TIMEOUT = 60.0
 PARALLEL = 8
+#: Seconds without an answer until the next address of the same list is asked beside this one.
+NEXT_MIRROR = 4.0
+#: Silence in the middle of a list. Some networks stop every foreign connection after its first 16 KB.
+SILENCE = 5.0
+#: Seconds until the servers of the lists that have arrived are handed over, while others are still on their way.
+EARLY = 3.0
 USER_AGENT = 'proxy-workbench'
 #: Reply headers a subscription may carry. Nothing else is kept.
 HEADERS = ('subscription-userinfo', 'profile-title', 'profile-update-interval')
@@ -66,7 +73,9 @@ for _name in ('httpx', *(f'httpcore.{part}' for part in ('connection', 'http11',
 
 
 class Fetched(bytes):
-    """A reply body that also remembers the subscription headers."""
+    """A reply body that also remembers the subscription headers. `cut`: the connection ended before the body did."""
+
+    cut = False
 
     def __new__(cls, body=b'', headers=None):
         item = super().__new__(cls, body)
@@ -144,7 +153,8 @@ def _refuse(status):
     raise UnblockError('source_http_error', status)
 
 
-async def _read(response, limit):
+async def _read(response, limit, body):
+    """The whole reply. What has arrived is in `body` also after a failure."""
     declared = response.headers.get('content-length', '')
     if declared.isdigit() and int(declared) > limit:
         raise UnblockError('source_too_large')
@@ -153,7 +163,6 @@ async def _read(response, limit):
         decoder = zlib.decompressobj(zlib.MAX_WBITS | 32)
     elif encoding not in ('', 'identity'):
         raise UnblockError('source_invalid')
-    body = bytearray()
     # Unpacked here and not by httpx, which has no limit: a reply of 1 KB can hold gigabytes.
     async for chunk in response.aiter_raw():
         body += decoder.decompress(chunk, limit + 1 - len(body)) if decoder else chunk
@@ -175,16 +184,16 @@ def _tls():
 class _Fetcher:
     """`await fetch(url)`: https only, bounded size, time and redirects."""
 
-    def __init__(self, proxy, allow_private, max_bytes, timeout, verify, user_agent):
-        self.proxy, self.allow_private = proxy, allow_private
+    def __init__(self, proxy, allow_private, max_bytes, timeout, verify, user_agent, partial=False):
+        self.proxy, self.allow_private, self.partial = proxy, allow_private, partial
         self.max_bytes, self.timeout = max_bytes, timeout
         self.verify, self.user_agent = verify, user_agent
 
     async def __call__(self, url):
-        token, detail = _quiet.set(True), None
+        token, detail, body = _quiet.set(True), None, bytearray()
         try:
             async with asyncio.timeout(self.timeout):
-                return await self._follow(httpx.URL(clean_url(url)))
+                return await self._follow(httpx.URL(clean_url(url)), body)
         except UnblockError as exc:
             code, detail = exc.code, exc.detail
         except (TimeoutError, httpx.TimeoutException):
@@ -195,46 +204,51 @@ class _Fetcher:
             code = 'source_tls_error' if _is_tls(exc) else 'source_unreachable'
         finally:
             _quiet.reset(token)
+        if self.partial and body and code in ('source_timeout', 'source_unreachable'):
+            found = Fetched(body)
+            found.cut = True
+            return found
         # Raised outside the handler: httpx exceptions keep the request and its address.
         raise UnblockError(code, detail)
 
-    async def _follow(self, url):
+    async def _follow(self, url, body):
+        silence = min(self.timeout, SILENCE) if self.partial else self.timeout
         async with pace.paced(httpx.AsyncClient(
                 proxy=self.proxy, verify=self.verify or _tls(), trust_env=False, follow_redirects=False,
-                timeout=httpx.Timeout(self.timeout, connect=CONNECT_TIMEOUT))) as client:
+                timeout=httpx.Timeout(self.timeout, connect=CONNECT_TIMEOUT, read=silence))) as client:
             for _ in range(MAX_REDIRECTS + 1):
-                reply = await self._get(client, url)
+                reply = await self._get(client, url, body)
                 if isinstance(reply, Fetched):
                     return reply
                 url = httpx.URL(clean_url(str(url.join(reply))))
         raise UnblockError('source_redirects')
 
-    async def _get(self, client, url):
+    async def _get(self, client, url, body):
         """The body, or the address the server redirects to."""
         host = url.raw_host.decode('ascii')
         if self.proxy:
             # The proxy resolves the name, so the local resolver never sees it.
             if not self.allow_private and not public_host(host.strip('[]')):
                 raise UnblockError('source_private_address')
-            return await self._request(client, url, {}, {})
+            return await self._request(client, url, {}, {}, body)
         addresses = await _resolve(host.strip('[]'), url.port or 443, self.allow_private)
         for number, address in enumerate(addresses, 1):
             try:
                 # Connect to the address that was checked, so a second lookup cannot replace it.
                 return await self._request(client, url.copy_with(host=address),
-                                           {'Host': url.netloc.decode('ascii')}, {'sni_hostname': host})
+                                           {'Host': url.netloc.decode('ascii')}, {'sni_hostname': host}, body)
             except (httpx.ConnectError, httpx.ConnectTimeout):
                 if number == len(addresses):
                     raise
 
-    async def _request(self, client, url, headers, extensions):
+    async def _request(self, client, url, headers, extensions, body):
         headers = {'User-Agent': self.user_agent, 'Accept': '*/*', 'Accept-Encoding': 'gzip', **headers}
         async with client.stream('GET', url, headers=headers, extensions=extensions) as response:
             if response.status_code in (301, 302, 303, 307, 308) and response.headers.get('location'):
                 return response.headers['location']
             if response.status_code != 200:
                 _refuse(response.status_code)
-            return await _read(response, self.max_bytes)
+            return await _read(response, self.max_bytes, body)
 
 
 def _is_tls(exc):
@@ -246,9 +260,13 @@ def _is_tls(exc):
 
 
 def fetcher(*, proxy=None, allow_private=False, max_bytes=MAX_BYTES, timeout=FETCH_TIMEOUT,
-            verify=None, user_agent=USER_AGENT):
-    """The default `fetch`. `proxy` sends the request through a running node, names included."""
-    return _Fetcher(proxy, allow_private, max_bytes, timeout, verify, user_agent)
+            verify=None, user_agent=USER_AGENT, partial=False):
+    """The default `fetch`. `proxy` sends the request through a running node, names included.
+
+    `partial` is for lists of strangers' servers: what came before a cut is returned with `cut` set. A subscription
+    has to come whole, or servers of the person would disappear without a word.
+    """
+    return _Fetcher(proxy, allow_private, max_bytes, timeout, verify, user_agent, partial)
 
 
 async def download(fetch, url):
@@ -360,7 +378,7 @@ class Collected:
     @property
     def complete(self):
         """False if a list did not answer: `Store.save_public(nodes, replace=found.complete)`."""
-        return all(report.state == 'ok' for report in self.reports)
+        return all(report.state == 'ok' and report.code is None for report in self.reports)
 
     def public(self):
         return dict(nodes=[node.public() for node in self.nodes], reports=[r.public() for r in self.reports],
@@ -385,9 +403,18 @@ def plain(node):
     return node.kind == 'ss' and options.get('cipher') in ('none', 'plain', 'dummy')
 
 
+def _whole(raw):
+    """The complete entries of a list that was cut: whole lines, and of base64 whole groups of four."""
+    text = bytes(raw).rstrip()
+    if re.fullmatch(rb'[A-Za-z0-9+/_\s-]+', text):
+        text = b''.join(text.split())
+        text = base64.b64decode(text[:len(text) // 4 * 4], altchars=b'-_' if set(text) & set(b'-_') else None)
+    return text.rpartition(b'\n')[0]
+
+
 def _usable(raw, allow_plain):
     """Parse one list and drop entries a stranger should not be able to hand us."""
-    parsed = parse(raw, 'public')
+    parsed = parse(_whole(raw) if getattr(raw, 'cut', False) else raw, 'public')
     nodes, skipped = [], {}
     for item in parsed.skipped:
         skipped[item.code] = skipped.get(item.code, 0) + 1
@@ -405,20 +432,19 @@ def _usable(raw, allow_plain):
 
 
 async def _collect_one(fetch, source, allow_plain, silent):
-    """Try the addresses of one list. `silent` collects hosts that gave no answer to any list."""
-    code, skipped = 'source_failed', {}
-    left = [(number, url, httpx.URL(url).host) for number, url in enumerate((source.url, *source.mirrors))]
-    while left:
-        # A blocked host costs many seconds of waiting, so the lists learn from each other.
-        left.sort(key=lambda item: item[2] in silent)
-        number, url, name = left.pop(0)
+    """Ask the addresses of one list, each a few seconds after the one before. The first whole answer wins.
+
+    `silent` collects hosts that gave no answer to any list: a blocked host costs many seconds of waiting, so the
+    lists learn from each other. Of a list that arrives nowhere whole its beginning is used, with a code of its own.
+    """
+    async def ask(number, url):
         try:
-            async with asyncio.timeout(FETCH_TIMEOUT):
+            async with asyncio.timeout(FETCH_TIMEOUT + NEXT_MIRROR + 1):      # It may try a second way itself.
                 raw = await download(fetch, url)
             nodes, skipped = await asyncio.to_thread(_usable, raw, allow_plain)
-            if nodes:
-                return nodes, Report(source.id, 'ok', None, len(nodes), skipped, number)
-            code = 'source_empty'
+            cut = getattr(raw, 'cut', False)
+            return nodes, Report(source.id, 'ok' if nodes else 'failed', 'source_cut' if cut else None if nodes
+                                 else 'source_empty', len(nodes), skipped, number if nodes else None)
         except UnblockError as exc:
             code = exc.code
         except TimeoutError:
@@ -426,9 +452,35 @@ async def _collect_one(fetch, source, allow_plain, silent):
         except Exception:
             # One broken list or a faulty custom fetch must not stop the others.
             code = 'source_failed'
-        if code in _SILENT:
-            silent.add(name)
-    return [], Report(source.id, 'failed', code, 0, skipped)
+        return [], Report(source.id, 'failed', code, 0, {})
+
+    best, running = ([], Report(source.id, 'failed', 'source_failed', 0, {})), {}
+    left = [(number, url, httpx.URL(url).host) for number, url in enumerate((source.url, *source.mirrors))]
+    try:
+        while left or running:
+            if left:
+                left.sort(key=lambda item: item[2] in silent)
+                number, url, name = left.pop(0)
+                running[asyncio.ensure_future(ask(number, url))] = name
+            done, _ = await asyncio.wait(running, timeout=NEXT_MIRROR if left else None,
+                                         return_when=asyncio.FIRST_COMPLETED)
+            if not done:
+                silent.update(running.values())
+            for task in done:
+                name, (nodes, report) = running.pop(task), task.result()
+                if report.code in _SILENT:
+                    silent.add(name)
+                else:
+                    silent.discard(name)
+                if nodes and report.code is None:
+                    return nodes, report
+                if len(nodes) >= len(best[0]):
+                    best = nodes, report
+        return best
+    finally:
+        for task in running:
+            task.cancel()
+        await asyncio.gather(*running, return_exceptions=True)
 
 
 def _merge(groups, limit, exclude=frozenset()):
@@ -448,13 +500,16 @@ def _merge(groups, limit, exclude=frozenset()):
 
 
 async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLLECT_TIMEOUT,
-                  allow_plain=False, exclude=frozenset()):
+                  allow_plain=False, exclude=frozenset(), early=None):
     """Download the chosen lists and return `Collected(nodes, reports)`.
 
     `consent` must be literally True, after `warning()` was shown. A list that fails
     is reported and does not affect the others. Servers reached without encryption
     are left out unless `allow_plain` is set. Servers whose keys are in `exclude` are only
     counted: others take their places within `limit`.
+
+    One slow list holds up the whole answer. So `early(nodes)`, a coroutine function, gets what has arrived while
+    others are still on their way: first after `EARLY` seconds, then whenever there is more.
     """
     if consent is not True:
         raise UnblockError('public_nodes_need_consent')
@@ -466,10 +521,23 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
         async with gate:
             return await _collect_one(fetch, source, allow_plain, silent)
 
+    async def report():
+        known = 0
+        while True:
+            await asyncio.sleep(EARLY)
+            groups = [task.result()[0] for task in tasks if task.done() and not task.cancelled()]
+            if (ready := sum(map(bool, groups))) > known:
+                known = ready
+                await early(await asyncio.to_thread(_merge, groups, limit, exclude))
+
     tasks = [asyncio.create_task(one(source)) for source in chosen]
+    meanwhile = asyncio.create_task(report()) if early is not None else None
     try:
         await asyncio.wait(tasks, timeout=timeout)
     finally:
+        if meanwhile is not None:
+            meanwhile.cancel()
+            await asyncio.gather(meanwhile, return_exceptions=True)
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
