@@ -38,7 +38,7 @@ final class ProxiesScreen extends Screen {
         working = progress = null;
         boolean first = FINDER.found.isEmpty() && !searching;
         if (first) {
-            p.art(page, "open", p.narrow() ? 150 : 184);
+            if (!p.large()) p.art(page, "open", p.narrow() ? 150 : 184); // the button stays in sight
             p.lead(page, t("proxies_lead"), true);
         }
         p.hint(page, "people", t("proxies_risk"), Parts.AMBER);
