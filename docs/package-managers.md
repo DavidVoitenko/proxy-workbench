@@ -415,7 +415,7 @@ verified on this machine into manifests for three package managers. It writes
 text for a person to review. It downloads nothing, uploads nothing and opens no
 pull request anywhere.
 
-```
+```sh
 python packaging/package_managers.py --dist dist --out build/package-managers
 python packaging/package_managers.py --dist dist --out out --target winget --target scoop
 ```
