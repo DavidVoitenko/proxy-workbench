@@ -58,6 +58,13 @@ def share_clients(service):
                               install_qr=_install_qr(row['install_url'])) for row in rows])
 
 
+def _chosen(service, ids):
+    """The keys to hand over. A running Tor or tunnel answers only on this computer, so among others it is left out."""
+    from .profile import is_local
+    nodes = [service.find(ident) for ident in dict.fromkeys(ids)]
+    return [node for node in nodes if not is_local(node.server)] or nodes
+
+
 def _reserved(service, wanted, limit=None):
     """Servers of the reserve for somebody else. They are strangers' servers there too, and are marked as such."""
     if not wanted:
@@ -71,10 +78,11 @@ def _reserved(service, wanted, limit=None):
 
 def _for_phone(service, ids, reserve):
     """Codes that our Android application joins. They are readable keys: only for a screen shown face to face."""
-    from . import handoff, share
+    from . import handoff, profile, share
     allowed, nodes, skipped = service.options()['allow_public'], [], []
     for node in (service.find(ident) for ident in dict.fromkeys(ids)):
         code = ('public_nodes_need_consent' if node.source == 'public' and not allowed else
+                'local_only' if profile.is_local(node.server) else
                 None if node.kind in _PHONE_KINDS else 'unsupported_node')
         if code:
             skipped.append(dict(id=node.key[:16], code=code))
@@ -405,7 +413,7 @@ async def handoff_create(service, job, ids, files, components, days, reserve):
     servers for a network that lets only approved sites through. The password is only in this reply.
     """
     from . import handoff
-    nodes = [service.find(ident) for ident in dict.fromkeys(ids)] + _reserved(service, reserve)
+    nodes = _chosen(service, ids) + _reserved(service, reserve)
     password = handoff.new_password() if nodes else None
 
     def make():
@@ -463,7 +471,7 @@ async def handoff_open(service, job, path, upload, password, keep, allow_unverif
 async def handoff_codes(service, job, ids, password):
     """Keys as a series of QR codes. With `password` other people may see the screen."""
     from . import handoff, share
-    nodes, secret = [service.find(ident) for ident in dict.fromkeys(ids)], handoff.new_password() if password else None
+    nodes, secret = _chosen(service, ids), handoff.new_password() if password else None
     texts = await blocking(lambda: handoff.qr_chunks(handoff.pack_nodes(nodes, secret)))
     job.answer = dict(codes=await blocking(lambda: [share.qr_svg(text) for text in texts]), texts=texts,
                       password=secret)
@@ -493,7 +501,7 @@ async def handoff_page(service, job, ids, client, files, minutes, people, accept
         sources = [local_path(item) for item in files]
         if ids or reserve:
             password = handoff.new_password()
-            packed = handoff.pack_nodes([*map(service.find, dict.fromkeys(ids)), *_reserved(service, reserve)], password)
+            packed = handoff.pack_nodes(_chosen(service, ids) + _reserved(service, reserve), password)
             sources.append(share.File(handoff.KEYS, handoff.MIME, packed))
         return HandoffPage(sources, export=export, minutes=minutes, people=people, accept_public=accept_public)
     page = await blocking(make)             # It reads every installer to the end.

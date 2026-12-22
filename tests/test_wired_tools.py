@@ -195,6 +195,17 @@ class Antidetect(Case):
         self.assertEqual((code, len(browser.proxies)), (0, 3), output)
         self.assertEqual(browser.requests[0]['headers']['Authorization'], 'Bearer k1')
 
+    def test_command_says_that_a_row_without_an_answer_may_exist(self):
+        browser = self.browser()
+        source = self.home / 'in.txt'
+        source.write_text(LIST)
+        base = ['antidetect', 'send', '--browser', 'adspower', '--input', str(source), '--address', str(browser.port)]
+        confirm = re.search(r'--confirm (\S+)', command(*base)[1])[1]
+        browser.after = lambda request, answer: 'drop' if browser.writes else None      # The work is done, the answer is lost.
+        code, _, errors = command(*base, '--confirm', confirm)
+        self.assertEqual((code, len(browser.proxies)), (1, 3))
+        self.assertIn('Row 1: the connection to the browser was lost, look in the browser whether it was done', errors)
+
 
 class Prefix(Case):
     PATH = '/api/ipv6-prefix'
@@ -284,6 +295,13 @@ class Wiring(unittest.TestCase):
         for code in [*re.findall(r"return '(\w+)'", body), 'duplicate', 'exists', 'password_hidden']:
             self.assertIn(code, antidetect_cli.REASONS)
             self.assertIn(code, script)
+
+    def test_every_fault_of_sending_has_a_text(self):
+        from proxy_workbench import antidetect_cli
+        source = Path(antidetect_push.__file__).read_text()
+        codes = set(re.findall(r"(?:_Fault|UnblockError)\('(\w+)'", source)) | antidetect_push._STOP | {
+            'row_skipped', 'proxy_missing', 'profile_has_proxy', 'profile_unavailable', 'api_missing', 'invalid_port'}
+        self.assertEqual(codes - {'unknown_service'} - (antidetect_cli.REASONS | antidetect_cli.ERRORS).keys(), set())
 
     def test_published_refuses_a_broken_address(self):
         with self.assertRaises(UnblockError):

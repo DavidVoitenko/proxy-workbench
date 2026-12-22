@@ -462,6 +462,10 @@ def run_gateway(args, countries):
             print(f'  curl -x http://{address} https://example.org/', flush=True)
             print(f'  curl http://{address}/status', flush=True)
         if rotation is not None:
+            own, paid = (len(rotation.pools[name].matching()) if name in rotation.pools else 0
+                         for name in ('personal', 'paid'))
+            if own or paid:
+                print(tr(f'Ваши прокси: свои {own}, платные {paid}.', f'Your proxies: own {own}, paid {paid}.'), flush=True)
             print(tr('Выход меняется автоматически. В HTTPS шлюз не видит страницу, поэтому замечает только обрыв '
                      'соединения. Если сайт показал отказ, смените выход сами:',
                      'The exit changes automatically. Inside HTTPS the gateway cannot see the page, so it notices '
@@ -970,6 +974,12 @@ def _dispatch(p, args, resources=None):
                     print(tr(f'В выбранной коллекции {report["collection_size"]} адресов, добавлено {report["added"]}.',
                              f'Selected collection has {report["collection_size"]} addresses, {report["added"]} added.'),
                           flush=True)
+                    invalid = sum(row.get('invalid') or 0 for row in report.get('sources', ())
+                                  if str(row.get('input', '')).startswith('local-input-'))
+                    if invalid:
+                        print(tr(f'В вашем списке пропущено строк: {invalid}. Здесь нужны адреса в интернете без логина и пароля.',
+                                 f'Lines skipped in your list: {invalid}. Internet addresses without a login are needed here.'),
+                              file=sys.stderr, flush=True)
 
             if not args.check_as_collected or scan_workbench is None:
                 async def collect_first():
@@ -1308,7 +1318,7 @@ def _dispatch(p, args, resources=None):
                 else:
                     update_progress(last_report)
             if current_published and last_report:
-                cli_export.print_export_summary(last_report)
+                cli_export.print_export_summary(last_report, args.command)
         finally:
             phase = 'stopped' if code == 130 else 'error' if code else 'complete'
             if code == 1 and last_scan_state and (last_scan_state.get('target_status') or

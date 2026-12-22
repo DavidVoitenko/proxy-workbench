@@ -254,7 +254,8 @@ async def recover(service, job, keep):
 async def diagnose(service, job, host, country):
     """`country` is a two-letter code. Without it only the Russian list of approved sites is tried."""
     from . import diagnose as module
-    report = await module.diagnose(host, country=country)
+    from .service_sites import typed
+    report = await module.diagnose(typed(host), country=country)
     service.found(report)
     server = service.private.get('server')
     advice = module.advise(report, has_nodes=bool(service.usable(True)), has_own_server=bool(server),
@@ -304,6 +305,8 @@ def _strategy(value):
 @job('desync.find', host=str)
 async def desync_find(service, job, host):
     from . import desync
+    from .service_sites import typed
+    host = typed(host)
     result = await desync.find(host)
     if result.strategy is not None:
         service.private.set(desync=result.strategy.to_dict())

@@ -294,6 +294,7 @@ class Command(Case):
             self.assertEqual(proxytool.run_gateway(args, []), 0)
         self.assertEqual((statuses, own.logins), ([200], ['me:pw']))
         self.assertIn('/rotate', output.getvalue())
+        self.assertRegex(output.getvalue(), '(own|свои) 1, (paid|платные) 0')
 
     def test_a_mistake_is_explained_without_a_start(self):
         errors = io.StringIO()
