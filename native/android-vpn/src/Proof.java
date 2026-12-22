@@ -13,12 +13,14 @@ import java.util.TreeMap;
 
 /** One look of the core at the certificates of well-known sites through a server of strangers, see engine/guard.go. */
 final class Proof {
-    static final int DOUBTS = 3;       // servers in a row that nobody can judge. Then the reason is this phone
+    /** The watched sites of engine/guard.go, in its order. */
+    static final String[] WATCHED = {"Wikipedia", "Apple", "GitHub", "Mozilla", "Microsoft", "Cloudflare"};
     private static final int DAYS = 30; // a phone may stop knowing the issuer of a site after so long
 
     final int at;               // the server in the list of the session
-    final String word;          // genuine, partly, forged, doubt, unclear or silent
+    final String word;          // genuine, forged, doubt, unclear, silent or mute
     final List<Integer> sites;  // watched sites with a good certificate
+    final List<Integer> lost;   // those that this phone knew before and does not recognise any more
     final List<Integer> opened; // of Health.SITES
     final boolean first;        // through this server: only then sites were opened
     final boolean closed;       // the core has stopped a page without encryption, as a trial
@@ -27,6 +29,7 @@ final class Proof {
         at = (int) Json.number(document, "at");
         word = Json.string(document, "word");
         sites = positions(document, "sites");
+        lost = positions(document, "lost");
         opened = positions(document, "opened");
         first = Json.flag(document, "first");
         closed = Json.flag(document, "closed");
@@ -38,33 +41,35 @@ final class Proof {
         return Collections.unmodifiableList(result);
     }
 
-    /** The server has shown the certificate of somebody else for sites that this phone knows. It never comes back. */
+    /** The server has certainly shown false certificates. It never comes back. */
     boolean forged() { return word.equals("forged"); }
 
+    /** Again and again it has opened other pages but none of the watched sites. */
+    boolean mute() { return word.equals("mute"); }
+
     /** Nothing goes through this server any more, in this session or for good. */
-    boolean over() { return forged() || word.equals("doubt"); }
+    boolean over() { return forged() || mute() || word.equals("doubt"); }
 
     // ---- What the core has to know ----
 
     /**
      * The request of a session with what this phone knows about the servers of strangers in it. `ask`: the person has a server
-     * and wants to be asked before one of a stranger is used. `notice` is the page in place of one without encryption.
+     * and wants to be asked before one of a stranger is used. `bad` are servers by Node.place(), because a list may name the
+     * same one with other accounts. `notice` is the page in place of one without encryption.
      */
-    static byte[] guarded(byte[] frame, OpenNodes open, Set<String> bad, boolean ask, String proven, long day, int doubts, boolean plain, String... notice) {
+    static byte[] guarded(byte[] frame, OpenNodes open, Set<String> bad, boolean ask, String proven, long day, boolean plain, String... notice) {
         if (open.mode == OpenNodes.Mode.ALONE || open.strangers.isEmpty()) return frame;
         List<Object> strangers = new ArrayList<>(), closed = new ArrayList<>(), known = new ArrayList<>();
         for (int i = 0; i < open.nodes.size(); i++) {
-            String key = open.nodes.get(i).key;
-            if (!open.strangers.contains(key)) continue;
+            if (!open.strangers.contains(open.nodes.get(i).key)) continue;
             strangers.add((long) i);
-            if (ask || bad.contains(brief(key))) closed.add((long) i);
+            if (ask || bad.contains(open.nodes.get(i).place())) closed.add((long) i);
         }
         for (int site : days(proven, day).keySet()) known.add((long) site);
         Map<String, Object> more = new LinkedHashMap<>();
         more.put("Strangers", strangers);
         if (!closed.isEmpty()) more.put("Bad", closed);
         if (!known.isEmpty()) more.put("Proven", known);
-        if (doubts >= DOUBTS) more.put("Tired", true);
         if (plain) more.put("Plain", true);
         List<Object> words = new ArrayList<>();
         Collections.addAll(words, (Object[]) notice);
@@ -74,8 +79,6 @@ final class Proof {
         whole.putInt(frame.length - 5 + tail.length).put(frame, 4, frame.length - 5).put((byte) ',').put(tail, 1, tail.length - 1);
         return whole.array();
     }
-
-    static String brief(String key) { return key.substring(0, 16); }
 
     /** "3:20440 5:20444", a site and the day on which this phone has recognised it. */
     private static Map<Integer, Long> days(String saved, long day) {
@@ -87,9 +90,11 @@ final class Proof {
         return days;
     }
 
-    static String proven(String saved, List<Integer> sites, long day) {
+    /** What this phone knows after a look, whatever that says about the server: nobody can make up a good certificate. */
+    String proven(String saved, long day) {
         Map<Integer, Long> days = days(saved, day);
         for (int site : sites) days.put(site, day);
+        days.keySet().removeAll(lost);
         StringBuilder text = new StringBuilder();
         for (Map.Entry<Integer, Long> item : days.entrySet()) text.append(text.length() == 0 ? "" : " ").append(item.getKey()).append(':').append(item.getValue());
         return text.toString();

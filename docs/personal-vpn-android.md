@@ -93,24 +93,35 @@ The rest works by itself, for servers of strangers only. Your own server is neve
   When the site has the same page with encryption, the browser goes there by itself. Otherwise it says that the page was
   stopped. Unprotected mail, file transfer, terminals and remote screens are stopped too (ports 21, 23, 25, 80, 110, 143, 389, 587,
   1883, 5900 and 8080, and web pages on any other port). Turn the switch off to open all of them until you disconnect. The app asks
-  first, and the next connection is closed again.
-* **A server that replaces sites is left.** While you use the connection, the app checks every 5 to 10 minutes whether a known
-  site shows its own certificate. After two false ones nothing goes through this server any more, the app never uses it again
-  and looks for another one at once. A wrong clock of the phone is no reason, and neither is a site that the phone has not
-  recognised before.
+  first, and the next connection is closed again. When you turn the switch on again yourself, everything that goes through the
+  server starts anew, so a download may stop.
+* **A server that replaces sites is left.** While you use the connection, the app checks every 5 to 10 minutes whether six
+  well-known sites show their own certificates: Wikipedia, Apple, GitHub, Mozilla, Microsoft and Cloudflare. The tick appears only
+  when none of them was false, and names those that have answered. When the app leaves a server, nothing goes through it any more
+  and the search for another one begins at once:
+  * Two sites that the phone knows were false, or one that another server shows as genuine. The app never uses a server at this address
+    again, under whatever name a list has it.
+  * One site that the phone knows was false, or three new to it. The server is not used until the app starts anew.
+  * The server opens other pages, but none of the six sites answers three times in a row. The same.
+
+  One or two false sites that are new to the phone are no proof: an old phone may not know who has signed them. The server stays then,
+  without a tick, and the main page says that the app could not check whether sites are genuine. A wrong clock of the phone
+  is no reason to leave.
 * **A server that does not encrypt is not taken** from the public lists, and neither is an address inside a home network.
 * **Before the first connection** a server has to open two of four sites that are often blocked, not only a small test page:
   Wikipedia, YouTube, Telegram and the BBC.
 * **Ask before another person's server.** If you have a server of your own and it stops answering, everything stays closed. The
-  app keeps trying it and asks whether to connect a free server of strangers. Your answer counts for this connection. The next
-  time you connect, your own server is tried first again. The question also comes when the AI services that you have
+  app keeps trying it and asks whether to connect a free server of strangers. Your answer counts for this connection, also when
+  Android interrupts it and starts it again. The next time you connect, your own server is tried first, and the app asks again if
+  it is silent. The question also comes when the AI services that you have
   ticked do not work through it. For a country in which you have no server the app takes a free one without asking. Turn the switch off if the app may change over without asking.
 * **If Android closes the app**, sites open without protection until the VPN is back. Only the setting **Block connections without VPN**
   of Android prevents that. The page shows whether it is on and opens the right place. Apps that you left outside the VPN, such as a
   bank, have no internet under this setting.
 
-What this does not do: the owner of a stranger's server still sees which sites you open and when. A server that replaces one
-rare site only is not noticed here. Your browser warns you then, so do not go on past that warning.
+What this does not do: the owner of a stranger's server still sees which sites you open and when. The app checks only
+the six sites above. A server that leaves them alone can replace any other site, and the app does not notice it. Your browser warns
+you then, so do not go on past that warning.
 
 ### What the main page says
 
@@ -326,23 +337,35 @@ phone, and every control has a name for TalkBack.
   изменить. Если у сайта есть такая же страница с шифрованием, браузер сам перейдёт на неё, если нет — скажет, что страница
   остановлена. Почта, передача файлов, терминалы и удалённые экраны без защиты тоже останавливаются (порты 21, 23, 25, 80, 110,
   143, 389, 587, 1883, 5900 и 8080, а веб-страницы — на любом порту). Переключатель открывает всё это до отключения. Приложение сначала
-  спросит, а в следующем подключении они снова закрыты.
-* **С сервера, который подменяет сайты, приложение уходит.** Пока вы пользуетесь подключением, оно раз в 5–10 минут проверяет, свой ли
-  сертификат показывает известный сайт. После двух чужих через этот сервер больше ничего не идёт, приложение никогда его не
-  возьмёт и сразу ищет другой. Неверные часы телефона не причина, как и сайт, который телефон раньше не узнавал.
+  спросит, а в следующем подключении они снова закрыты. Если вернуть переключатель самому, всё, что идёт через сервер, начнётся
+  заново, и загрузка может прерваться.
+* **С сервера, который подменяет сайты, приложение уходит.** Пока вы пользуетесь подключением, оно раз в 5–10 минут проверяет, свои ли
+  сертификаты показывают шесть известных сайтов: Википедия, Apple, GitHub, Mozilla, Microsoft и Cloudflare. Галочка появляется,
+  только если ни один не оказался чужим, и рядом названы те, что ответили. Когда приложение уходит с сервера, через него больше
+  ничего не идёт и сразу начинается поиск другого:
+  * Чужими оказались два сайта, которые телефон знает, или один, который через другой сервер настоящий. Сервер с таким адресом
+    приложение больше никогда не возьмёт, как бы он ни назывался в списке.
+  * Чужим оказался один сайт, который телефон знает, или три новых для него. Сервер не используется, пока приложение не запустится заново.
+  * Сервер открывает другие страницы, но ни один из шести сайтов не отвечает три раза подряд. То же самое.
+
+  Один или два чужих сертификата у сайтов, новых для телефона, ничего не доказывают: старый телефон может не знать, кто их подписал.
+  Тогда сервер остаётся, но без галочки, а главная страница говорит, что проверить сайты не удалось. Неверные часы телефона —
+  не причина уходить.
 * **Сервер без шифрования** из открытых списков не берётся, как и адрес внутри домашней сети.
 * **До первого подключения** через сервер должны открыться два из четырёх сайтов, которые часто блокируют, а не только маленькая
   проверочная страница: Википедия, YouTube, Telegram и BBC.
 * **Спрашивать перед чужим сервером.** Если у вас есть свой сервер и он перестал отвечать, всё остаётся закрытым. Приложение
   продолжает его пробовать и спрашивает, подключить ли бесплатный сервер незнакомых людей. Ответ действует на это
-  подключение, а в следующий раз первым снова проверяется ваш сервер. Вопрос появляется и тогда, когда через ваш
+  подключение, даже если Android прервёт его и запустит снова. В следующий раз первым проверяется ваш сервер, и если он молчит,
+  приложение спросит ещё раз. Вопрос появляется и тогда, когда через ваш
   сервер не работают отмеченные вами ИИ-сервисы. Для страны, где у вас нет сервера, приложение берёт бесплатный без вопроса. Выключите переключатель, если спрашивать не нужно.
 * **Если Android закроет приложение**, сайты откроются без защиты, пока VPN не вернётся. От этого спасает только настройка Android
   **Блокировать соединения без VPN**. Страница показывает, включена ли она, и открывает нужное место. Приложения вне VPN, например
   банк, с этой настройкой остаются без интернета.
 
-Чего это не даёт: владелец чужого сервера по-прежнему видит, какие сайты вы открываете и когда. Подмену только одного
-редкого сайта приложение не заметит. Тогда предупредит браузер, и пропускать такое предупреждение нельзя.
+Чего это не даёт: владелец чужого сервера по-прежнему видит, какие сайты вы открываете и когда. Приложение проверяет
+только шесть сайтов, названных выше. Сервер, который их не трогает, может подменить любой другой, и приложение этого не заметит.
+Тогда предупредит браузер, и пропускать такое предупреждение нельзя.
 
 По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Какие сайты через VPN** можно выбрать
 **Только заблокированные**: остальные откроются напрямую и увидят ваш адрес. Банки и государственные приложения,

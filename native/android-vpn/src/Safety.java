@@ -34,11 +34,11 @@ final class Safety {
     }
 
     private static String server;             // the key that the facts are about
-    private static Fact<String> certificates; // the word of the last look
+    private static Fact<Proof> certificates;  // the last look
     private static Fact<List<Integer>> opened; // Health.SITES
     private static Fact<Boolean> address;     // sites see the server and not this phone
     private static Fact<Boolean> plainClosed; // the core has stopped a page without encryption, as a trial
-    private static Fact<Boolean> left;        // a server has shown false certificates. True when that is certain
+    private static Fact<Proof> left;          // a server is closed because of this look
     private static int stopped, raised, before, beforeRaised; // of this core, and of those before it in the same connection
     private static int pages;                 // of this core: those of `stopped` that a browser was opening
     private static long stoppedAt;            // SystemClock.elapsedRealtime() of the last page, or 0
@@ -47,8 +47,7 @@ final class Safety {
     private static volatile boolean open;     // pages without encryption, until the end of the connection
     private static volatile boolean agreed;   // to a stranger's server while the own one is silent
     private static boolean told;              // that the own server is silent
-    private static volatile int doubts;       // servers in a row that nobody could judge
-    private static volatile Set<String> bad;  // for good
+    private static volatile Set<String> bad;  // for good, as Node.place()
     private static final Set<String> doubtful = java.util.Collections.synchronizedSet(new HashSet<>()); // until the app ends
 
     private Safety() { }
@@ -69,12 +68,15 @@ final class Safety {
 
     static boolean any(Context context) { return !bad(context).isEmpty() || !doubtful.isEmpty(); }
 
-    /** Any thread. */
-    static boolean bad(Context context, String key) { return bad(context).contains(Proof.brief(key)) || doubtful.contains(Proof.brief(key)); }
+    /** Any thread. The server may stand in the lists with other accounts too, so its address decides. */
+    static boolean bad(Context context, OpenNodes.Node node) {
+        String place = node.place();
+        return bad(context).contains(place) || doubtful.contains(place);
+    }
 
-    private static void condemn(Context context, String key) {
+    private static void condemn(Context context, String place) {
         Set<String> next = new LinkedHashSet<>(bad(context));
-        next.add(Proof.brief(key));
+        next.add(place);
         while (next.size() > KEPT) next.remove(next.iterator().next());
         bad = next;
         memory(context).edit().putString(BAD, String.join(" ", next)).apply();
@@ -88,7 +90,7 @@ final class Safety {
     static byte[] guarded(Context context, OpenNodes nodes, byte[] request) {
         Set<String> closed = new HashSet<>(bad(context));
         synchronized (doubtful) { closed.addAll(doubtful); }
-        return Proof.guarded(request, nodes, closed, AutoRun.asks(context, nodes), memory(context).getString("proven", ""), day(), doubts, open,
+        return Proof.guarded(request, nodes, closed, AutoRun.asks(context, nodes), memory(context).getString("proven", ""), day(), open,
             Lang.t("safe_home_stopped"), Lang.t("safe_page_text"));
     }
 
@@ -138,25 +140,21 @@ final class Safety {
         }
         Proof proof = report.proof;
         if (proof == null || proof.at < 0 || proof.at >= nodes.nodes.size()) return;
-        String key = nodes.nodes.get(proof.at).key;
+        OpenNodes.Node node = nodes.nodes.get(proof.at);
+        memory(context).edit().putString("proven", proof.proven(memory(context).getString("proven", ""), day())).apply();
         if (!proof.over()) {
-            if (!key.equals(server)) return;
-            if (!proof.word.equals("silent")) certificates = new Fact<>(proof.word);
+            if (!node.key.equals(server)) return;
+            // A false certificate that was seen once does not become a tick again, whatever this server shows later.
+            if (certificates == null || !certificates.value.word.equals("unclear") || proof.word.equals("unclear")) certificates = new Fact<>(proof);
             if (proof.first) opened = new Fact<>(proof.opened);
             plainClosed = new Fact<>(proof.closed);
-            if (!proof.word.equals("genuine")) return;
-            doubts = 0;
-            memory(context).edit().putString("proven", Proof.proven(memory(context).getString("proven", ""), proof.sites, day())).apply();
             return;
         }
-        left = new Fact<>(proof.forged());
+        left = new Fact<>(proof);
         if (proof.forged()) {
-            condemn(context, key);
+            condemn(context, node.place());
             tell(context, LEFT, Lang.t("safe_left"), Lang.t("safe_left_more"));
-        } else {
-            doubts++;
-            doubtful.add(Proof.brief(key));
-        }
+        } else doubtful.add(node.place());
         AutoRun.betrayed();
     }
 
@@ -179,8 +177,7 @@ final class Safety {
 
     /** Whether a stranger's server has to wait for an answer, because the person has one of their own. */
     static boolean asks(Context context, OpenNodes state) {
-        return !agreed && AutoWay.hasOwn(state) && asking(context)
-            && !(state.mode == OpenNodes.Mode.PICKED && state.strangers.contains(state.picked)); // the answer was given before
+        return !agreed && AutoWay.hasOwn(state) && asking(context); // the saved choice may be a stranger's server of the last connection
     }
 
     static boolean asking(Context context) { return memory(context).getBoolean(ASK, true); }
@@ -189,6 +186,11 @@ final class Safety {
 
     /** For this connection. */
     static void agree() { agreed = true; }
+
+    /** Android or an update has interrupted a connection, and it goes on without a press. The answer of that time still counts. */
+    static void resumed(OpenNodes state) {
+        if (state.mode == OpenNodes.Mode.PICKED && state.strangers.contains(state.picked)) agree();
+    }
 
     /** The search has ended without a connection or on the own server, so the next one asks again. */
     static void over() { agreed = false; }
@@ -212,8 +214,16 @@ final class Safety {
     static boolean plain() { return open; }
     static Boolean lockdown() { return lockdown; }
     static int stopped() { return before + stopped; }
-    /** Somebody may be looking for the reason now. Only pages of a browser count, not what apps ask in the background. */
-    static boolean recent() { return stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt < 120_000; }
+    /**
+     * What the main page has to say, or null: a page was stopped a moment ago, and somebody may be looking for the reason (only
+     * pages of a browser count, not what apps ask in the background), or nobody knows whether this server shows genuine sites.
+     */
+    static String notice() {
+        if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt < 120_000) return Lang.t("safe_home_stopped");
+        Health health = TunnelService.health;
+        return health.state == Health.State.CONNECTED && health.stranger && certificates != null && !certificates.value.word.equals("genuine")
+            ? Lang.t("safe_certificates_unclear") : null;
+    }
     static int raised() { return beforeRaised + raised; }
     static int condemned(Context context) { return bad(context).size(); }
 
@@ -229,6 +239,12 @@ final class Safety {
         }
     }
 
+    private static String names(List<Integer> sites, String[] all) {
+        StringBuilder names = new StringBuilder();
+        for (int site : sites) if (site < all.length) names.append(names.length() == 0 ? "" : ", ").append(all[site]);
+        return names.toString();
+    }
+
     private static String at(Context context, String more, long time) { return Lang.join(more, at(context, time)); }
 
     private static String at(Context context, long time) {
@@ -239,7 +255,8 @@ final class Safety {
     static List<Line> lines(Context context, boolean everything) {
         List<Line> lines = new java.util.ArrayList<>();
         Health health = TunnelService.health;
-        if (left != null) lines.add(new Line(Line.BAD, Lang.t(left.value ? "safe_left" : "safe_left_doubt"), Lang.t(left.value ? "safe_left_more" : "safe_left_doubt_more")));
+        if (left != null) lines.add(new Line(Line.BAD, Lang.t(left.value.forged() ? "safe_left" : left.value.mute() ? "safe_left_mute" : "safe_left_doubt"),
+            Lang.t(left.value.forged() ? "safe_left_more" : "safe_left_doubt_more")));
         if (health.state != Health.State.CONNECTED) return lines;
         if (address == null) lines.add(new Line(Line.WAIT, Lang.t("safe_address_wait"), ""));
         else if (!address.value) lines.add(new Line(Line.BAD, Lang.t("safe_address_bad"), at(context, address.at)));
@@ -247,16 +264,14 @@ final class Safety {
         else lines.add(new Line(Line.GOOD, Lang.t("safe_address_some"), at(context, Lang.t("safe_address_some_more"), address.at)));
         if (!health.stranger) return lines; // the rest is about servers of strangers
         if (certificates == null) lines.add(new Line(Line.WAIT, Lang.t("safe_certificates_wait"), ""));
-        else if (certificates.value.equals("genuine")) lines.add(new Line(Line.GOOD, Lang.t("safe_certificates"), at(context, certificates.at)));
-        else lines.add(new Line(Line.BAD, Lang.t(certificates.value.equals("partly") ? "safe_certificates_partly" : "safe_certificates_unclear"),
-            at(context, Lang.t("safe_browser"), certificates.at)));
+        else if (certificates.value.word.equals("genuine")) lines.add(new Line(Line.GOOD, Lang.t("safe_certificates"), at(context, names(certificates.value.sites, Proof.WATCHED) + ".", certificates.at)));
+        else lines.add(new Line(Line.BAD, Lang.t("safe_certificates_unclear"), at(context, Lang.t("safe_browser"), certificates.at)));
         if (open) lines.add(new Line(Line.BAD, Lang.t("safe_plain_open"), Lang.t("safe_plain_open_more")));
         else if (plainClosed != null && plainClosed.value) lines.add(new Line(Line.GOOD, Lang.t("safe_plain_closed"), at(context, plainClosed.at)));
         else lines.add(new Line(plainClosed == null ? Line.WAIT : Line.BAD, Lang.t(plainClosed == null ? "safe_plain_wait" : "safe_plain_unproven"), ""));
         if (opened != null) {
-            StringBuilder names = new StringBuilder();
-            for (int site : opened.value) if (site < Health.SITES.length) names.append(names.length() == 0 ? "" : ", ").append(Health.SITES[site]);
-            lines.add(names.length() == 0 ? new Line(Line.BAD, Lang.t("safe_sites_none"), at(context, opened.at))
+            String names = names(opened.value, Health.SITES);
+            lines.add(names.isEmpty() ? new Line(Line.BAD, Lang.t("safe_sites_none"), at(context, opened.at))
                 : new Line(Line.GOOD, Lang.t("safe_sites", names), at(context, opened.at)));
         }
         return lines;

@@ -277,6 +277,7 @@ public final class TunnelService extends VpnService {
             VpnRequest request = VpnRequest.open(saved.identity(), saved.state.outside, getPackageName(), android.os.Process.myUid(),
                 new AndroidApps(this), SystemClock.elapsedRealtime());
             request.confirmOpen(saved.identity());
+            Safety.resumed(saved.state);
             return request;
         } catch (Exception unreadable) {
             stopped = new String[]{"note_not_started", "note_check_keys"};

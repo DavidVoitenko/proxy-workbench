@@ -50,6 +50,7 @@ final class KeyScreen extends Screen {
     }
 
     private void choose(OpenNodes.Mode mode) {
+        if (mode == OpenNodes.Mode.PICKED && app.state().strangers.contains(key)) Safety.agree(); // the question before a stranger's server is answered with this
         if (!app.save(app.state().choose(mode, mode == OpenNodes.Mode.PICKED ? key : null))) return;
         app.home(!app.idle() ? "" : t(mode == OpenNodes.Mode.PICKED ? "key_chosen" : "keys_automatic"), Ui.GOOD);
     }

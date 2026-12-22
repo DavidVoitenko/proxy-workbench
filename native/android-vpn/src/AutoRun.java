@@ -193,7 +193,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private OpenNodes there(OpenNodes list) {
         String wanted = wanted(context, saved.state);
         return wanted == null && bare.isEmpty() && !Safety.any(context) ? list
-            : list.only(node -> !bare.contains(node.key) && !(list.strangers.contains(node.key) && Safety.bad(context, node.key)) && (wanted == null || wanted.equals(Known.place(context, node))));
+            : list.only(node -> !bare.contains(node.key) && !(list.strangers.contains(node.key) && Safety.bad(context, node)) && (wanted == null || wanted.equals(Known.place(context, node))));
     }
 
     static void start(MainActivity app, boolean strangers) {

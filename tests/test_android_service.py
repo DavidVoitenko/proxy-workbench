@@ -109,10 +109,28 @@ class Service(unittest.TestCase):
         # The answer counts for one search and its connection. In the next one the own server is the first again.
         self.assertIn('public boolean freshKeys() { return Safety.asking(context) ||', run)
         self.assertIn('if (search.chosen() == Way.OWN) Safety.over();', run)
+        # A stranger's server that the last connection has left in the saved choice is no answer. Only a connection that goes on
+        # without a press, or a server that the person picks by hand, needs no question.
+        safety = (PHONE / 'src/Safety.java').read_text(encoding='utf-8')
+        self.assertIn('return !agreed && AutoWay.hasOwn(state) && asking(context);', safety)
+        self.assertIn('agreed = false;', safety[safety.index('static void ended('):safety.index('static void heard(')])
+        self.assertIn('Safety.resumed(saved.state);', self.method('private VpnRequest again(boolean killed)'))
+        self.assertIn('app.state().strangers.contains(key)) Safety.agree();', (PHONE / 'src/KeyScreen.java').read_text(encoding='utf-8'))
         back = run[run.index('@Override public Way back()'):run.index('@Override public void stop()')]
         self.assertIn('if (applied == Way.OWN) Safety.over();', back)
         # A server that the person has added is never thrown out because a stranger's list had it as well.
-        self.assertIn('!(list.strangers.contains(node.key) && Safety.bad(context, node.key))', run)
+        self.assertIn('!(list.strangers.contains(node.key) && Safety.bad(context, node))', run)
+
+    def test_page_and_core_know_the_same_watched_sites(self):
+        core = (PHONE / 'engine/guard.go').read_text(encoding='utf-8')
+        page = (PHONE / 'src/Proof.java').read_text(encoding='utf-8')
+        sites = re.findall(r'"([^"]+)"', re.search(r'watchedSites = \[\]string\{(.*?)\}', core).group(1))
+        names = re.findall(r'"([^"]+)"', re.search(r'WATCHED = \{(.*?)\}', page).group(1))
+        self.assertEqual([site.removeprefix('www.').rsplit('.', 1)[0] for site in sites], [name.lower() for name in names])
+        for guide in ('privacy.md', 'privacy.ru.md'):
+            text = (PHONE.parents[1] / 'docs' / guide).read_text(encoding='utf-8')
+            for site in sites:
+                self.assertIn(f'`{site}`', text)
 
     def test_notifications_do_not_replace_each_other(self):
         numbers = []

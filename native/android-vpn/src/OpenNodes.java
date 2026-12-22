@@ -228,8 +228,15 @@ final class OpenNodes {
         private static String identity(Map<String, Object> options) {
             StringBuilder body = new StringBuilder("pwb-unblock-node-v1\0");
             Json.write(body, options, true, false);
+            return hash(body.toString());
+        }
+
+        /** Part of a hash of the address of the server, the same for every account and every way to it. */
+        String place() { return hash("server\0" + ((String) options.get("server")).replaceFirst("\\.$", "").toLowerCase(Locale.ROOT)).substring(0, 16); }
+
+        private static String hash(String body) {
             try {
-                byte[] hash = MessageDigest.getInstance("SHA-256").digest(body.toString().getBytes(StandardCharsets.UTF_8));
+                byte[] hash = MessageDigest.getInstance("SHA-256").digest(body.getBytes(StandardCharsets.UTF_8));
                 StringBuilder text = new StringBuilder(); // String.format() takes longer than all the rest of a server
                 for (byte b : hash) text.append(Character.forDigit(b >> 4 & 15, 16)).append(Character.forDigit(b & 15, 16));
                 return text.toString();
