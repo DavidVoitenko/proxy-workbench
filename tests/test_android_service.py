@@ -132,6 +132,13 @@ class Service(unittest.TestCase):
             for site in sites:
                 self.assertIn(f'`{site}`', text)
 
+    def test_a_switch_that_was_turned_while_the_core_started_reaches_it(self):
+        run = (PHONE / 'src/CoreSession.java').read_text(encoding='utf-8')
+        run = run[run.index('@Override public void run()'):]
+        places = [run.index(text) for text in ('allowed = Safety.plain()', 'Safety.guarded(context, open, request())', 'control(output);',
+                                               '!heeds && allowed != Safety.plain()) plain(!allowed);', 'heeds = true;')]
+        self.assertEqual(places, sorted(places))
+
     def test_notifications_do_not_replace_each_other(self):
         numbers = []
         for name in ('TunnelService', 'AutoUpdate', 'Safety'):

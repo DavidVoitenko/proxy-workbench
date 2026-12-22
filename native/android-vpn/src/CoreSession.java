@@ -188,6 +188,7 @@ final class CoreSession implements Runnable {
                 output.write(kind);
                 channel.setFileDescriptorsForSend(null);
             }
+            boolean allowed = Safety.plain(), heeds = false;
             output.write(descriptor == null || open == null ? request() : Safety.guarded(context, open, request()));
             long heard = SystemClock.uptimeMillis(), limitMs = silenceMs;
             byte[] signal = new byte[1];
@@ -222,6 +223,9 @@ final class CoreSession implements Runnable {
                     break;
                 }
                 if (open != null) control(output);
+                // The person may have closed connections without encryption again while the core was starting and heard nothing.
+                if (open != null && !heeds && allowed != Safety.plain()) plain(!allowed);
+                heeds = true;
                 main.post(() -> { if (!cancelled && core.alive()) ready.run(); });
                 heard = SystemClock.uptimeMillis();
                 limitMs = BEAT_MS;

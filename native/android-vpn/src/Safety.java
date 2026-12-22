@@ -222,7 +222,7 @@ final class Safety {
         if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt < 120_000) return Lang.t("safe_home_stopped");
         Health health = TunnelService.health;
         return health.state == Health.State.CONNECTED && health.stranger && certificates != null && !certificates.value.word.equals("genuine")
-            ? Lang.t("safe_certificates_unclear") : null;
+            ? Lang.t("safe_home_unclear") : null;
     }
     static int raised() { return beforeRaised + raised; }
     static int condemned(Context context) { return bad(context).size(); }

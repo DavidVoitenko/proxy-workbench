@@ -238,6 +238,15 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 			t.Fatal("a page came through", port, reply)
 		}
 	}
+	pieces, err := throughCore(autoGroup)(t.Context(), "old.example", 8000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, piece := range []string{"G", "ET", " /a HTTP/1.1\r\nHost: old.example\r\n" + secret + "\r\n\r\n"} {
+		io.WriteString(pieces, piece)
+		time.Sleep(50 * time.Millisecond)
+	}
+	pieces.Close()
 	// A messenger with its own encryption learns at once that port 80 is closed, and an app in the background is no page.
 	began := time.Now()
 	if reply := say(t, "talk.example", 80, "WA\x06\x03"+strings.Repeat("\x17", 60)); reply != "" || time.Since(began) > 3*time.Second {
@@ -246,15 +255,16 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 	if reply := say(t, "old.example", 80, "GET /ping HTTP/1.1\r\nHost: old.example\r\n\r\n"); !strings.HasPrefix(reply, "HTTP/1.1 403") {
 		t.Fatal("an app came through", reply)
 	}
-	if seen := robbers[0].seen(); seen != "" {
+	if seen := robbers[0].seen(); strings.Trim(seen, "GET") != "" {
 		t.Fatalf("the stranger has read %q", seen)
 	}
-	// Two pages, the circle, the form, nine ports, two unusual ones, the messenger and an app. Five of them were in a browser.
-	if r := s.until("the count", func(event any) bool { r, ok := event.(report); return ok && r.Plain != nil && r.Plain[0] >= 17 }).(report); *r.Plain != [3]int32{17, 3, 5} {
+	before := robbers[0].seen()
+	// Two pages, the circle, the form, nine ports, two unusual ones, the one in pieces, the messenger and an app. Five of them were in a browser.
+	if r := s.until("the count", func(event any) bool { r, ok := event.(report); return ok && r.Plain != nil && r.Plain[0] >= 18 }).(report); *r.Plain != [3]int32{18, 3, 5} {
 		t.Fatal("wrong count", *r.Plain)
 	}
 	// Other protocols go on.
-	if say(t, "chat.example", 5222, "hello"); robbers[0].seen() != "hello" {
+	if say(t, "chat.example", 5222, "hello"); robbers[0].seen() != before+"hello" {
 		t.Fatal("something else was stopped", robbers[0].seen())
 	}
 	shell, err := throughCore(autoGroup)(t.Context(), "shell.example", 22)

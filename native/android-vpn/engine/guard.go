@@ -184,6 +184,7 @@ type listened struct {
 	guard *sentry
 	plain bool // of one of the ports above, opened while the person allowed them
 	begun bool
+	head  []byte // the beginning of a method, when an app writes it in pieces
 }
 
 var spoken = [][]byte{[]byte("GET "), []byte("POST "), []byte("HEAD "), []byte("PUT "), []byte("DELETE "), []byte("OPTIONS "),
@@ -196,6 +197,10 @@ func (h *listened) allows(first []byte) bool {
 	if h.begun || len(first) == 0 {
 		return true
 	}
+	h.head = append(h.head, first[:min(len(first), 16)]...)
+	if !h.plain && slices.ContainsFunc(spoken, func(word []byte) bool { return len(h.head) < len(word) && bytes.HasPrefix(word, h.head) }) {
+		return true // three letters tell nobody anything, and the next piece decides
+	}
 	h.begun = true
 	if plainOpen.Load() {
 		return true
@@ -206,7 +211,7 @@ func (h *listened) allows(first []byte) bool {
 		return false
 	}
 	for _, word := range spoken {
-		if rest, found := bytes.CutPrefix(first, word); found && (len(rest) == 0 || bytes.IndexByte([]byte("/*h\r"), rest[0]) >= 0) {
+		if rest, found := bytes.CutPrefix(h.head, word); found && (len(rest) == 0 || bytes.IndexByte([]byte("/*h\r"), rest[0]) >= 0) {
 			h.guard.stopped.Add(1)
 			if bytes.Contains(first, []byte(readable)) {
 				h.guard.pages.Add(1)

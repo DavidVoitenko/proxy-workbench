@@ -671,6 +671,7 @@
     <string name="safe_plain_open_more">The owner of the server can read and change them.</string>
     <string name="safe_left_doubt_more">We left it.</string>
     <string name="safe_home_stopped">A page without encryption was stopped</string>
+    <string name="safe_home_unclear">Sites could not be checked</string>
     <string name="safe_unlocked_perhaps">Sites may open without protection</string>
     <string name="safe_hide_gap">If Android closes the app, sites open directly. Only the Android setting “Block connections without VPN” prevents that.</string>
 </resources>

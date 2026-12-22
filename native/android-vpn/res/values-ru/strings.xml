@@ -671,6 +671,7 @@
     <string name="safe_plain_open_more">Владелец сервера может их прочитать и изменить.</string>
     <string name="safe_left_doubt_more">Мы ушли с него.</string>
     <string name="safe_home_stopped">Незащищённая страница остановлена</string>
+    <string name="safe_home_unclear">Не удалось проверить сайты</string>
     <string name="safe_unlocked_perhaps">Сайты могут открыться без защиты</string>
     <string name="safe_hide_gap">Если Android закроет приложение, сайты откроются напрямую. От этого спасает только настройка Android «Блокировать соединения без VPN».</string>
 </resources>
