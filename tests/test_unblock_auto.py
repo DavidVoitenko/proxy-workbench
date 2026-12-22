@@ -14,7 +14,7 @@ from unittest import mock
 
 from proxy_workbench.unblock import (blocked_sites, controller, desync, diagnose, handoff, public_nodes, service,
                                      service_auto, service_files, service_proxies, service_programs, service_sites,
-                                     share)
+                                     share, whitelist)
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_tools import Tool
@@ -491,11 +491,14 @@ class ReserveTests(Case):
         def check(data, given, **options):
             return [controller.Result(node, alive.get(node.name), None if node.name in alive else 'timeout')
                     for node in given]
-        with mock.patch.object(controller, 'check', check):
+        with mock.patch.object(controller, 'check', check), \
+                mock.patch.object(desync.Resolver, 'resolve', side_effect=UnblockError('dns_failed')):
             return self.job('reserve.refresh')
 
     def approved(self, *starts):
-        lists = SimpleNamespace(find_address=lambda address: (('listed',) if str(address).startswith(starts) else (), ()))
+        listed = whitelist.Listed('one', 'sim', '2026-12-01', '5.0.0.0/8', False)
+        lists = SimpleNamespace(find_name=lambda name: (), find_address=lambda address: (
+            (listed,) if str(address).startswith(starts) else (), ()))
         return mock.patch('proxy_workbench.unblock.whitelist.Lists', return_value=lists)
 
     def names(self):
