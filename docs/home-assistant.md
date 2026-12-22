@@ -1,46 +1,48 @@
-# Панель Proxy Workbench в Home Assistant
+# Proxy Workbench panel in Home Assistant
 
-[Локальное приложение](../integrations/home-assistant/proxy_workbench) показывает в боковой панели Home Assistant число свежих результатов, нехватку до заданного минимума и загрузку очереди. Оно только читает данные. Проверки, выдача адресов и управление заданиями из панели недоступны.
+[Русский](home-assistant.ru.md)
 
-## Снимок из LXC
+[The local app](../integrations/home-assistant/proxy_workbench) shows the number of fresh results, the shortfall below the configured minimum, and the queue load in the Home Assistant sidebar. It is read-only. Running checks, issuing addresses, and managing jobs are not available from the panel.
 
-Для [обычной установки в Proxmox](proxmox.md#снимок-для-home-assistant) API слушает только внутри гостя. В этом случае используйте локальный снимок. Нужен Home Assistant с Supervisor на amd64 или aarch64.
+## Snapshot from LXC
 
-1. Выполните пункты 1 и 2 установки ниже. В настройках оставьте только `port` и `minimum`. Удалите поле `workbench_ipv4` целиком, если оно уже заполнено. Порт при чтении файла не используется.
-2. Скопируйте экспортированный `snapshot.json` в `app_configs/local_proxy_workbench/snapshot.json`. Запустите дополнение и включите **Показывать на боковой панели**. Откройте **Proxy Workbench** под администратором.
-3. Сверьте время снимка в UTC и счётчики. Панель перечитывает файл каждые 30 секунд при открытой вкладке. Для новых данных замените файл свежим экспортом вручную. Через час с момента экспорта панель скрывает числа. Время внизу страницы относится к обновлению страницы.
+In a [standard Proxmox installation](proxmox.md#снимок-для-home-assistant), the API listens only inside the guest. In this case, use a local snapshot. You need Home Assistant with Supervisor on amd64 or aarch64.
 
-В этом режиме ключ, HTTPS и наблюдение за заданиями не используются. Снимок не подписан. Переносите его только из собственного доверенного гостя. При указанном IPv4 панель использует исключительно HTTPS, даже если соединение недоступно.
+1. Complete steps 1 and 2 of the installation below. In the settings, keep only `port` and `minimum`. Remove the `workbench_ipv4` field completely if it is already filled in. The port is not used when reading a file.
+2. Copy the exported `snapshot.json` to `app_configs/local_proxy_workbench/snapshot.json`. Start the add-on and enable **Show in sidebar**. Open **Proxy Workbench** as an administrator.
+3. Verify the snapshot timestamp in UTC and the counters. The panel re-reads the file every 30 seconds while the tab is open. For new data, replace the file manually with a fresh export. One hour after the export time, the panel hides the numbers. The timestamp at the bottom of the page refers to the page refresh.
 
-## Что понадобится для живых данных
+In this mode, the key, HTTPS, and job monitoring are not used. The snapshot is unsigned. Transfer it only from your own trusted guest. When an IPv4 address is specified, the panel uses HTTPS exclusively, even if the connection is unavailable.
 
-- Home Assistant с Supervisor и поддержкой локальных приложений на `amd64` или `aarch64`.
-- Уже доступный из контейнера **внутренний HTTPS-сервис** Workbench. Сертификат должен включать его частный IPv4 в поле IP SAN. Сервис должен принимать этот адрес в заголовке Host. Обычный HTTP-сервер на `127.0.0.1` другого компьютера для этого не подходит. Приложение не меняет сетевые настройки Workbench.
-- Отдельный ключ [API Workbench](api.md) с правом `read.status`. На сетевом адресе Workbench требует ключ даже для проверки состояния. Не используйте административный ключ или пароль шлюза.
+## What you need for live data
 
-## Комплект локального приложения
+- Home Assistant with Supervisor and support for local apps on `amd64` or `aarch64`.
+- An **internal HTTPS Workbench service** already reachable from the container. The certificate must include its private IPv4 address in the IP SAN field. The service must accept that address in the Host header. A plain HTTP server on `127.0.0.1` of another computer is not suitable. The app does not change Workbench network settings.
+- A dedicated [Workbench API](api.md) key with the `read.status` permission. On a network address, Workbench requires a key even for status checks. Do not use an administrative key or a gateway password.
 
-Если у вас уже есть ZIP из доверенного источника, переходите к установке. Чтобы собрать комплект самостоятельно, выполните в корне исходников Workbench на компьютере с Python 3.11 или новее.
+## Local app package
+
+If you already have a ZIP from a trusted source, proceed to installation. To build the package yourself, run the following in the Workbench source root on a computer with Python 3.11 or newer:
 
 ```sh
 python3 integrations/home-assistant/package.py
 ```
 
-Для обоих профилей сборщик приводит окончания строк CRLF к LF внутри ZIP. Исходные файлы остаются без изменений.
+For both profiles, the packager converts CRLF line endings to LF inside the ZIP. The source files remain unchanged.
 
-Файлы настроек, ключа и сертификата должны быть обычными файлами. Если
-заменить файл или изменять его во время чтения, панель прервёт загрузку.
-Завершите запись и повторите запуск. В Windows поддерживается чтение
-локальных файлов с CRLF при подготовке и проверке конфигурации. Само
-дополнение запускается в контейнере Home Assistant.
+The settings, key, and certificate files must be regular files. If a file
+is replaced or modified while being read, the panel aborts loading.
+Finish writing and restart. On Windows, reading local files with CRLF is
+supported when preparing and validating the configuration. The add-on
+itself runs inside the Home Assistant container.
 
-Команда создаст `proxy_workbench-0.5.2.zip` в текущем каталоге и выведет SHA-256 для проверки после переноса. Для другой существующей папки укажите `--output-dir ПАПКА`. Готовый файл с тем же именем не перезаписывается. В ZIP одна папка `proxy_workbench` с манифестом, исходниками для сборки контейнера, инструкциями, лицензией и переводами. Файлы ключей, снимки и локальные настройки не входят в комплект. По умолчанию доступ к API Core выключен.
+The command creates `proxy_workbench-0.5.2.zip` in the current directory and prints its SHA-256 checksum for verification after transfer. To use another existing directory, pass `--output-dir DIR`. An existing file with the same name is not overwritten. The ZIP contains a single `proxy_workbench` folder with the manifest, container build sources, instructions, license, and translations. Key files, snapshots, and local settings are not included in the package. Access to the Core API is disabled by default.
 
-## Установка
+## Installation
 
-1. Распакуйте ZIP на компьютере и перенесите папку `proxy_workbench` целиком в каталог локальных приложений Home Assistant. При прямой установке из исходников используйте `integrations/home-assistant/proxy_workbench`. Проверьте путь `local_apps/proxy_workbench/config.yaml`. Рядом должны быть `Dockerfile` и `panel.py`. Если получится ещё один уровень `proxy_workbench` или останется только ZIP, исправьте структуру до обновления списка.
-2. В **Настройки → Приложения → Установить приложение** откройте меню и проверьте обновления. Выберите **Proxy Workbench** среди локальных приложений и установите его. Supervisor собирает образ на устройстве. Для сборки нужны доступ к реестру контейнеров, базовый образ Python и образ Docker CLI с Buildx. См. [официальный порядок установки](https://contributors.home-assistant.io/apps/first-app/).
-3. В конфигурации укажите `workbench_ipv4` без схемы и порта, HTTPS-порт `port` и желаемый минимум `minimum`. Допустимы только адреса из сетей 10/8, 172.16/12 и 192.168/16, кроме адреса Supervisor. Например, для собственного сервиса настройки могут выглядеть так.
+1. Unpack the ZIP on your computer and transfer the entire `proxy_workbench` folder into the Home Assistant local apps directory. For a direct installation from source, use `integrations/home-assistant/proxy_workbench`. Check the path `local_apps/proxy_workbench/config.yaml`. `Dockerfile` and `panel.py` must be next to it. If you end up with an extra nested `proxy_workbench` level or only the ZIP file, fix the structure before refreshing the list.
+2. In **Settings → Apps → Install app**, open the menu and check for updates. Select **Proxy Workbench** under local apps and install it. Supervisor builds the image on the device. Building requires access to the container registry, the Python base image, and the Docker CLI image with Buildx. See [the official installation guide](https://contributors.home-assistant.io/apps/first-app/).
+3. In the configuration, specify `workbench_ipv4` without a scheme or port, the HTTPS `port`, and the desired `minimum`. Only addresses from the 10/8, 172.16/12, and 192.168/16 networks are allowed, excluding the Supervisor address. For example, for your own service the settings might look like this:
 
    ```yaml
    workbench_ipv4: "192.168.10.8"
@@ -48,111 +50,111 @@ python3 integrations/home-assistant/package.py
    minimum: 5
    ```
 
-4. В [папку конфигурации приложения](https://contributors.home-assistant.io/apps/guides/options/) `app_configs/local_proxy_workbench` положите файл `workbench.key` с одной строкой ключа без префикса Bearer. Для собственного центра сертификации рядом положите его публичный сертификат `workbench-ca.pem`. Без этого файла используется доверенное хранилище контейнера. Не копируйте приватный ключ сертификата. Ограничьте доступ к папке и резервным копиям. Другие приложения с доступом ко всем конфигурациям могут прочесть эти файлы.
-5. Сохраните настройки, запустите приложение и включите показ в боковой панели. После замены ключа, сертификата или адреса перезапустите приложение. При смене сервера убедитесь, что ключ предназначен именно для него.
+4. In [the app configuration directory](https://contributors.home-assistant.io/apps/guides/options/) `app_configs/local_proxy_workbench`, place a `workbench.key` file containing a single line with the key and no `Bearer` prefix. For a private certificate authority, place its public certificate `workbench-ca.pem` next to it. Without this file, the container's trusted certificate store is used. Do not copy the certificate's private key. Restrict access to the directory and backups. Other apps with access to all configurations can read these files.
+5. Save the settings, start the app, and enable showing it in the sidebar. After replacing the key, certificate, or address, restart the app. When switching servers, make sure the key belongs to that server.
 
-## Обновление установленного приложения
+## Updating an installed app
 
-1. Сохраните резервную копию приложения с конфигурацией. Отметьте версию и используемый профиль. При обновлении профиля с событиями выберите комплект с `--events`.
-2. Остановите дополнение. Перенесите старую папку `proxy_workbench` за пределы каталога локальных приложений. На её место положите свежую папку из ZIP. Сохраните прежнее имя и оставьте `app_configs/local_proxy_workbench` без изменений. Удалять установленное приложение не нужно.
-3. Проверьте обновления в магазине приложений. В карточке **Proxy Workbench** сверьте номер новой версии, выберите обновление и дождитесь сборки. Если номер прежний и требуется повторная сборка тех же исходников, используйте действие пересборки в меню приложения. При ошибке сборки проверьте журнал и доступность базового образа.
-4. Запустите дополнение и откройте его заново из боковой панели. Сверьте **Проверку установки**, минимум и данные выбранного источника. Для отката верните прежний каталог и восстановите резервную копию.
+1. Save a backup of the app together with its configuration. Note the version and active profile. When updating the events profile, choose the package built with `--events`.
+2. Stop the add-on. Move the old `proxy_workbench` folder outside the local apps directory. Put the new folder from the ZIP in its place. Keep the same folder name and leave `app_configs/local_proxy_workbench` unchanged. You do not need to uninstall the app.
+3. Check for updates in the app store. On the **Proxy Workbench** card, verify the new version number, select update, and wait for the build to finish. If the version number is unchanged and you need to rebuild the same sources, use the rebuild action in the app menu. If the build fails, check the log and the availability of the base image.
+4. Start the add-on and reopen it from the sidebar. Check **Setup check**, the minimum, and the data from the selected source. To roll back, restore the previous directory and the backup.
 
-## Проверка установки
+## Setup check
 
-Откройте **Proxy Workbench** под администратором и найдите внизу **Проверка установки**. После изменения настроек перезапустите дополнение. Для замены снимка достаточно обновить страницу. Дополнительные права и доступ браузера к Workbench для этой проверки не нужны.
+Open **Proxy Workbench** as an administrator and look at **Setup check** at the bottom. After changing settings, restart the add-on. After replacing a snapshot, refreshing the page is enough. No extra permissions or browser access to Workbench are required for this check.
 
-| Показание | Что проверить |
+| Indicator | What to check |
 | --- | --- |
-| Панель работает | Внутренний HTTP приложения отвечает. Состояние источника показано отдельно. |
-| Настройки приняты | Приложение прочитало параметры при запуске. Для HTTPS оно также загрузило ключ и хранилище доверенных сертификатов. Если проверка не пройдена, исправьте указанный файл или параметры и перезапустите приложение. |
-| API доступен | Получен ответ о состоянии сервиса. Даже при таком ответе может отсутствовать публикация. При отказе проверьте `read.status`, при ошибке TLS проверьте сертификат и IP SAN. |
-| Личный пул и задания | Дождитесь первого фонового опроса. Запросы проверяются независимо. При сбое одного проверьте соответствующее право, идентификаторы и область доступа ключа. Общие счётчики наблюдения доступны только после успеха обоих запросов. |
-| Снимок актуален | Время экспорта не старше часа. Для просроченного файла повторите экспорт. При ошибке чтения проверьте формат и часы на обоих устройствах. |
-| События | По умолчанию выключены. «Разрешены приложением» означает, что запрошены события, включён профиль с событиями и доступен токен Supervisor. Доставка в Core и срабатывание правила этим не подтверждаются. Ошибка реальной отправки отображается отдельно. |
+| Panel is running | The app's internal HTTP server is responding. The data source status is shown separately. |
+| Settings accepted | The app read its parameters on startup. For HTTPS, it also loaded the key and the trusted certificate store. If this check fails, fix the indicated file or parameters and restart the app. |
+| API reachable | A service status response was received. Even with this response, a publication may still be missing. On denial, check `read.status`; on a TLS error, check the certificate and IP SAN. |
+| Personal pool and jobs | Wait for the first background poll. Requests are checked independently. If one fails, check the corresponding permission, IDs, and key scope. Combined monitoring counters are only available after both requests succeed. |
+| Snapshot is current | The export timestamp is less than an hour old. For an expired file, export it again. On a read error, check the format and the clocks on both devices. |
+| Events | Disabled by default. "Allowed by app" means events were requested, the events profile is installed, and the Supervisor token is available. Delivery to Core and rule triggering are not confirmed by this. Real delivery errors are shown separately. |
 
-Образ содержит Docker `HEALTHCHECK`. Каждые 30 секунд команда `python3 -I -B /opt/proxy_workbench/panel.py --healthcheck` внутри контейнера запрашивает `GET http://127.0.0.1:8099/healthz`. Ответ `200` с единственной строкой `ok` даёт код выхода 0, сбой даёт 1. Проверка не читает файлы настроек или снимка, не опрашивает API и не отправляет события. Ошибки источника оставляют панель доступной для диагностики.
+The image includes a Docker `HEALTHCHECK`. Every 30 seconds, the command `python3 -I -B /opt/proxy_workbench/panel.py --healthcheck` inside the container requests `GET http://127.0.0.1:8099/healthz`. A `200` response with the single line `ok` exits with code 0; a failure exits with 1. The check does not read settings or snapshot files, does not poll the API, and does not send events. Data source errors leave the panel available for diagnostics.
 
-## Восстановление связи
+## Reconnecting
 
-Когда запрос состояния Workbench не проходит, панель скрывает прежние числа общей сводки. Она показывает время последнего успешного ответа API с запуска дополнения или «Пока нет». Проверьте строку **API**. Если изменили ключ или сертификат, перезапустите дополнение. При обычном перерыве связи достаточно вернуть HTTPS-сервис на прежний адрес и порт.
+When the Workbench status request fails, the panel hides the previous summary numbers. It shows the time of the last successful API response since the add-on started, or "Not yet". Check the **API** row. If you changed the key or certificate, restart the add-on. For an ordinary connection interruption, bringing the HTTPS service back on the same address and port is enough.
 
-Оставьте вкладку открытой для повторного запроса через 30 секунд или нажмите **Проверить API снова**. Первый повтор после ошибки может обойти десятисекундный кэш. Частые нажатия используют общий результат. После успешного ответа вернутся свежие показания либо статус самой публикации. Наблюдение за заданиями и пулом продолжает собственный опрос. Перехода на снимок при сбое нет.
+Leave the tab open for an automatic retry after 30 seconds, or click **Check API again**. The first retry after an error can bypass the 10-second cache. Repeated clicks reuse the shared result. After a successful response, fresh numbers or the publication status itself will return. Job and pool monitoring continues its own polling. There is no fallback to a snapshot on failure.
 
-Ссылка работает внутри текущего сеанса Ingress. При ошибке самого Ingress откройте дополнение заново из боковой панели. Не сохраняйте и не пересылайте адрес сеанса. Панель проверяет адрес непосредственного соединения Supervisor. Если передан `X-Ingress-Path`, приложение проверяет его формат и принимает путь страницы с этим префиксом или уже без него. Подмена `X-Forwarded-For` доступа не даёт.
+The link works within the current Ingress session. If Ingress itself fails, reopen the add-on from the sidebar. Do not save or share the session URL. The panel verifies the direct Supervisor connection address. If `X-Ingress-Path` is provided, the app validates its format and accepts the page path either with or without that prefix. Spoofing `X-Forwarded-For` does not grant access.
 
-## Как читать показания
+## How to read the indicators
 
-Панель обновляется каждые 30 секунд. В течение 10 секунд после запроса общая сводка сервиса берётся из кэша. При каждом открытии страницы блок заданий и личного пула показывает результат последнего фонового опроса без этой задержки. Время внизу — время получения сводки в UTC. Это не время проверки прокси.
+The panel refreshes every 30 seconds. For 10 seconds after a request, the overall service summary is served from cache. On each page load, the jobs and personal pool block shows the result of the latest background poll without this delay. The timestamp at the bottom is the time the summary was retrieved in UTC. It is not the proxy check time.
 
-- **Доступно сейчас** берётся из `GET /v1/health`. Ноль при исправной публикации означает отсутствие свежих строк. Отсутствующая или повреждённая публикация обозначается отдельно. При ошибке старое число не подставляется.
-- **Не хватает** равно разнице между минимумом и числом свежих строк, если она положительна. Фактическую доступность сайта панель не проверяет.
-- **Очередь** из `GET /v1/queue` относится ко всему сервису. Задания на паузе занимают места. Если разбивка недоступна, панель показывает только глубину и вместимость. Отказ чтения очереди не скрывает исправную сводку пула.
+- **Available now** comes from `GET /v1/health`. Zero with a healthy publication means there are no fresh entries. A missing or corrupted publication is indicated separately. On error, the old number is not substituted.
+- **Shortfall** is the difference between the minimum and the number of fresh entries, when positive. The panel does not check actual website reachability.
+- **Queue** from `GET /v1/queue` applies to the entire service. Paused jobs occupy slots. If the breakdown is unavailable, the panel shows only the depth and capacity. A failure to read the queue does not hide a healthy pool summary.
 
-В браузер передаются фиксированные подписи и проверенные числа. Панель не пересылает заголовки браузера в Workbench и не раскрывает адрес сервиса, прокси, имена поколений, ключ или текст ошибок. Запросы к сервису имеют фиксированные пути. Переходов по перенаправлениям нет. При ошибке HTTPS проверьте сертификат и IP SAN. При отказе API проверьте ключ и разрешённый адрес сервера.
+Only fixed labels and validated numbers are sent to the browser. The panel does not forward browser headers to Workbench and does not expose the service address, proxies, generation names, key, or error text. Requests to the service use fixed paths. Redirects are not followed. On an HTTPS error, check the certificate and IP SAN. On an API denial, check the key and the allowed server address.
 
-## Наблюдать за своими заданиями и личным пулом
+## Monitoring your jobs and personal pool
 
-По умолчанию доступна сводка всего сервиса. Включите отдельное наблюдение, если хотите видеть, какие из ваших заданий ещё выполняются и сколько участников недостаёт конкретному пулу. Для этого нужны работающие маршруты [API Workbench](api.md) и ключ с правами `read.status`, `jobs.read` и `pools.read`. Ограничьте ключ нужными коллекциями и пулом. Не передавайте его в автоматизацию.
+By default, a summary of the whole service is shown. Enable separate monitoring if you want to see which of your jobs are still running and how many members a specific pool is short of. This requires working [Workbench API](api.md) routes and a key with the `read.status`, `jobs.read`, and `pools.read` permissions. Restrict the key to the needed collections and pool. Do not pass it to automations.
 
-1. Скопируйте [пример настроек](../integrations/home-assistant/watch.example.json) в `app_configs/local_proxy_workbench/watch.json`. Замените идентификаторы примера своими.
-2. Укажите в `jobs` от 1 до 50 разных идентификаторов вида `job-` и 16 строчных шестнадцатеричных цифр. В `pool` укажите идентификатор одного существующего пула частной коллекции. Пул и задания выбираются независимо. Дополнение не определяет автоматически, какое задание пополняет этот пул.
-3. Выберите `stale_seconds` от 90 до 3600 секунд. По умолчанию действует порог 180 секунд. Оставьте `events` равным `false`, если достаточно панели.
-4. Перезапустите приложение. Для восстановления наблюдения после перезагрузки Home Assistant включите запуск приложения при загрузке.
+1. Copy [the example settings](../integrations/home-assistant/watch.example.json) to `app_configs/local_proxy_workbench/watch.json`. Replace the example IDs with your own.
+2. In `jobs`, list from 1 to 50 distinct IDs of the form `job-` followed by 16 lowercase hexadecimal digits. In `pool`, specify the ID of one existing pool in a private collection. The pool and jobs are chosen independently. The add-on does not automatically determine which job refills that pool.
+3. Choose `stale_seconds` from 90 to 3600 seconds. The default threshold is 180 seconds. Leave `events` as `false` if the panel alone is enough.
+4. Restart the app. To resume monitoring after a Home Assistant reboot, enable start on boot for the app.
 
-После запуска дополнение выполняет первый опрос и затем ждёт 60 секунд после каждого цикла. Открытая вкладка не требуется. В блоке **Выбранные задания и личный пул** показаны дата и время последнего полного запроса в UTC.
+After startup, the add-on performs the first poll and then waits 60 seconds after each cycle. An open tab is not required. The **Selected jobs and personal pool** block shows the date and time of the last complete request in UTC.
 
-- `GET /v1/jobs/progress?ids=…` возвращает общие счётчики видимых заданий. Позиции с отказом в доступе или отсутствующей записью учитываются как недоступные. Число обработанных элементов включает неудачные и заблокированные проверки. Отдельно видны задания на паузе, ожидающие запуска, выполняющиеся и успешно завершённые. В группу проблемных завершений входят частичные, отменённые, неудачные и просроченные задания.
-- `GET /v1/pools/{id}/status` даёт цель пула `desired` и количество обслуживающих участников `served`. **Нужно пополнить** показывает `shortfall`, то есть положительную разницу между этими величинами или ноль. Это отдельное показание. Оно не выводится из числа выполненных проверок или порога `minimum` общей публикации. Публичный пул отклоняется.
-- При недоступности одного из запросов старые счётчики скрываются при ближайшем обновлении страницы. После восстановления доступа они возвращаются при первом обновлении страницы после успешного опроса. После истечения порога с последнего полного запроса панель помечает данные как устаревшие. Если успешного чтения ещё не было, дата остаётся неизвестной. Это возраст опроса, а не возраст отдельных измерений.
+- `GET /v1/jobs/progress?ids=…` returns aggregate counters for visible jobs. Entries with denied access or a missing record are counted as unavailable. The processed items count includes failed and blocked checks. Paused, queued, running, and succeeded jobs are shown separately. The problem outcomes group includes partial, cancelled, failed, and timed-out jobs.
+- `GET /v1/pools/{id}/status` provides the pool target `desired` and the number of serving members `served`. **Needs refill** shows `shortfall`, which is the positive difference between these values or zero. This is an independent indicator. It is not derived from the number of completed checks or the `minimum` threshold of the public publication. A public pool is rejected.
+- If one of the requests is unavailable, old counters are hidden on the next page refresh. Once access is restored, they return on the first page refresh after a successful poll. Once the threshold elapses after the last complete request, the panel marks the data as stale. If no successful read has occurred yet, the date remains unknown. This is the age of the poll, not the age of individual measurements.
 
-В приватной папке приложения `/data` хранится один атомарно заменяемый файл со временем, итоговыми числами, последним подтверждённым состоянием уведомления и контрольным значением. Имена заданий, их идентификаторы, адреса и ключи в файл не попадают. После перезапуска дата и состояние уведомления восстанавливаются только при совпадении настроек наблюдения, сервиса и ключа. Повреждённая запись игнорируется. Счётчики снова появляются после получения новых данных. Удалите `watch.json` из конфигурации и перезапустите приложение, чтобы прекратить опрос.
+Inside the app's private `/data` directory, a single atomically replaced file stores the timestamp, summary numbers, the last confirmed notification state, and a checksum. Job names, their IDs, addresses, and keys are never written to this file. After a restart, the date and notification state are restored only if the monitoring settings, service, and key match. A corrupted record is ignored. Counters reappear once new data is received. Delete `watch.json` from the configuration and restart the app to stop polling.
 
-## Автоматизация при проблемах
+## Automation on problems
 
-Обычная установка не запрашивает доступ к Home Assistant Core. Для отправки событий требуется отдельное решение администратора. Вариант установки ниже предоставляет приложению доступ к API Core. Используйте его только в доверенной установке.
+A standard installation does not request access to Home Assistant Core. Sending events requires a separate administrator decision. The installation option below grants the app access to the Core API. Use it only in a trusted installation.
 
-1. Выполните `python3 integrations/home-assistant/package.py --events` и используйте `proxy_workbench-events-0.5.3.zip` при установке или обновлении. В нём [манифест с событиями](../integrations/home-assistant/config-events.yaml.example) уже записан как `config.yaml`. Включены `homeassistant_api` и запуск при загрузке. Идентификатор совпадает с базовым вариантом, поэтому держите только один профиль в каталоге локальных приложений.
-2. Создайте автоматизацию в Home Assistant, откройте редактор YAML, вставьте [готовое правило](../integrations/home-assistant/automation.yaml) целиком и сохраните. Это описание одной автоматизации.
-3. Задайте в `watch.json` поле `"events": true` и перезапустите приложение. Адрес получателя и ключ Workbench в правило не вставляются.
+1. Run `python3 integrations/home-assistant/package.py --events` and use `proxy_workbench-events-0.5.3.zip` when installing or updating. In it, [the events manifest](../integrations/home-assistant/config-events.yaml.example) is already saved as `config.yaml`. Both `homeassistant_api` and start on boot are enabled. The slug matches the base variant, so keep only one profile in the local apps directory.
+2. Create an automation in Home Assistant, open the YAML editor, paste [the ready-made rule](../integrations/home-assistant/automation.yaml) in full, and save. It describes a single automation.
+3. Set `"events": true` in `watch.json` and restart the app. Neither the target address nor the Workbench key is placed into the rule.
 
-Дополнение отправляет событие `proxy_workbench_attention` во внутренний API Core через Supervisor. В событии есть `state`, время `sampled_at` в Unix-секундах или `null` и только при полном опросе — числовые счётчики. Внешние вебхуки не используются.
+The add-on sends the `proxy_workbench_attention` event to the internal Core API through Supervisor. The event contains `state`, `sampled_at` in Unix seconds or `null`, and numeric counters only on a complete poll. External webhooks are not used.
 
-| Состояние | Действие правила |
+| State | Rule action |
 | --- | --- |
-| `attention` | Показывает нехватку в пуле и число остановленных, приостановленных или недоступных заданий |
-| `unavailable` | Предлагает проверить доступ и настройки наблюдения |
-| `stale` | Предупреждает, что последняя полная сводка устарела |
-| `ok` | Убирает предыдущее уведомление |
+| `attention` | Shows the pool shortfall and the number of stopped, paused, or unavailable jobs |
+| `unavailable` | Suggests checking access and monitoring settings |
+| `stale` | Warns that the last complete summary is stale |
+| `ok` | Clears the previous notification |
 
-Первый исправный опрос не вызывает уведомления. Затем событие отправляется при переходе между состояниями. Неудачная отправка повторяется при следующем опросе, если проблема сохраняется. Правило обновляет одно местное уведомление. Оно не пополняет пул и не изменяет задания. Остановленное приложение само сообщить об остановке не сможет. Чтобы отключить отправку, верните `events` в `false` и перезапустите приложение. Для снятия доступа к API Core вернитесь к базовому манифесту.
+The first healthy poll does not trigger a notification. After that, an event is sent on state transitions. A failed send is retried on the next poll if the problem persists. The rule updates a single local notification. It does not refill the pool or modify jobs. A stopped app cannot report that it has stopped. To disable sending, set `events` back to `false` and restart the app. To remove Core API access, switch back to the base manifest.
 
-## Отключение и возврат
+## Disabling and rolling back
 
-Чтобы вернуться к снимкам, уберите параметр IPv4, сохраните настройки и перезапустите дополнение. Для живых данных верните адрес и настройки HTTPS. Чтобы полностью отключить панель, отключите автоматизацию событий, автозапуск и отображение в боковой панели, затем остановите приложение. Для возврата к предыдущей версии сохраняйте перед обновлением резервную копию приложения с конфигурацией и прежний каталог исходников. Верните каталог и восстановите приложение из копии. При окончательном удалении отзовите выделенный ключ Workbench, если он применялся.
+To switch back to snapshots, remove the IPv4 parameter, save the settings, and restart the add-on. For live data, restore the address and HTTPS settings. To disable the panel completely, turn off the event automation, start on boot, and sidebar display, then stop the app. To roll back to a previous version, keep a backup of the app with its configuration and the previous source directory before updating. Restore the directory and restore the app from the backup. When removing permanently, revoke the dedicated Workbench key if one was used.
 
-## Что проверено
+## What is tested
 
-Запустите из корня проекта в окружении с тестовыми зависимостями.
+Run from the project root in an environment with the test dependencies installed.
 
 ```sh
 python -m unittest tests.test_home_assistant135 tests.test_home_assistant153 tests.test_ha_setup184 tests.test_homeassistant201
 ```
 
-Проверка запускает приложение и HTTPS API Workbench на loopback с временной БД, сертификатами и ключом чтения, ограниченным коллекцией и пулом. Через HTTP проверяются обновление публикации, пауза задания, изменение цели пула, остановка API, перезапуск приложения во время сбоя и восстановление связи. Для ускорения теста сокращена пауза между опросами и принудительно обновляется общая сводка. Локальный приёмник проверяет запросы событий `attention` → `unavailable` → `ok`. Дополнительно проверяются отсутствие секретов в результатах, замена и устаревание снимка, отказ от перехода на снимок при ошибке настройки HTTPS.
+The check starts the app and the Workbench HTTPS API on loopback with a temporary database, certificates, and a read key scoped to a collection and pool. Over HTTP, it verifies publication updates, pausing a job, changing the pool target, stopping the API, restarting the app during an outage, and reconnecting. To speed up the test, the pause between polls is shortened and the overall summary is refreshed forcibly. A local receiver verifies the `attention` → `unavailable` → `ok` event requests. In addition, it checks that no secrets appear in the output, snapshot replacement and expiration, and refusal to fall back to a snapshot when HTTPS configuration fails.
 
-Тест установки проверяет ответ `/healthz` и отказ при остановленной панели, отсутствие доступа к странице через loopback, ошибки настроек, раздельные результаты чтения заданий и пула и статусы событий.
+The setup test checks the `/healthz` response and failure when the panel is stopped, denial of page access over loopback, configuration errors, separate job and pool read results, and event statuses.
 
-Тест комплекта запускает упаковку обоих профилей, проверяет состав ZIP и распаковывает базовое приложение вместо предыдущих исходников в тестовых каталогах. Из распакованного кода запускается HTTP-сервер с сохранёнными настройками. Локальный HTTP-посредник воспроизводит передачу пути Ingress. Проверяются отказ при подмене адреса и префикса, потеря HTTPS API и повторный запрос из панели после возвращения API.
+The package test runs packaging for both profiles, verifies the ZIP contents, and unpacks the base app in place of previous sources in test directories. An HTTP server is started from the unpacked code with preserved settings. A local HTTP proxy reproduces Ingress path forwarding. It verifies rejection of spoofed addresses and prefixes, loss of the HTTPS API, and retrying from the panel after the API returns.
 
-### Проверка через Supervisor
+### Verification with Supervisor
 
-[Отдельный тест](../tests/test_supervisor215.py) прошёл в одноразовой Linux ARM64 ВМ без внешнего сетевого адаптера. Запускались компоненты [Supervisor 2026.12.4](https://github.com/home-assistant/supervisor/releases/tag/2026.12.4) из официального образа, Docker 28.5.2 и Buildx. Образ Python предоставлял локальный Docker Registry. ВМ использовала пустой каталог данных и собственный Docker. Для этой проверки в ней отключены проверки свободного места, доступа к интернету и обновлений Supervisor и плагинов. На рабочей установке оставьте их включёнными.
+[A separate test](../tests/test_supervisor215.py) passed in a disposable Linux ARM64 VM with no external network adapter. It ran components of [Supervisor 2026.12.4](https://github.com/home-assistant/supervisor/releases/tag/2026.12.4) from the official image, Docker 28.5.2, and Buildx. The Python image was served by a local Docker Registry. The VM used an empty data directory and its own Docker instance. For this check, free-space, internet-access, and Supervisor/plugin update checks were disabled. Leave them enabled on a production installation.
 
-- Локальный магазин обнаружил распакованный комплект. Через REST API Supervisor установлена версия 0.5.2, задан минимум 9, запущена панель и выполнено обновление до профиля 0.5.3 с событиями. Оба образа собраны из ZIP с обычным Dockerfile. Оба контейнера получили статус `healthy`. При обновлении и остановке процесс завершился с кодом 0.
-- В обоих профилях `/ingress/panels` вернул активную панель только для администраторов. Настройка показа задана внутри Supervisor. Без сеанса Ingress вернул 401, обычному пользователю 403, владельцу 200. На странице сохранились минимум 9 и нехватка 7 при двух доступных строках из снимка. Каталог `/config` смонтирован только для чтения, порты на хосте не опубликованы.
-- Пользователи и снимок синтетические. ВМ не загружала Home Assistant OS и Core. Отдельно на устройстве проверьте вход, переключатель и открытие панели в боковом меню, а также доставку события и выполнение автоматизации.
+- The local store discovered the unpacked package. Through the Supervisor REST API, version 0.5.2 was installed, the minimum was set to 9, the panel was started, and an update to the 0.5.3 events profile was performed. Both images were built from the ZIP with the standard Dockerfile. Both containers reached `healthy` status. During updates and shutdown, the process exited with code 0.
+- In both profiles, `/ingress/panels` returned an active panel for administrators only. The display setting was configured inside Supervisor. Without a session, Ingress returned 401; for a regular user, 403; for the owner, 200. The page retained the minimum of 9 and a shortfall of 7 with two available entries from the snapshot. The `/config` directory was mounted read-only, and no host ports were published.
+- The users and snapshot are synthetic. The VM did not boot Home Assistant OS or Core. Separately on a real device, verify login, the sidebar toggle, and opening the panel in the sidebar menu, as well as event delivery and automation execution.
 
-Для повторения нужен отдельный стенд с указанными версиями и внутренней сетью `hassio`. В чистый контейнер Supervisor передайте тест как `/cases/test_supervisor215.py`, оба ZIP как `/cases/app.zip` и `/cases/events.zip`, а также стандартные каталоги данных, сокетов и Docker этой ВМ. Запуск внутри контейнера — `PWB_SUPERVISOR_LAB=1 python3 -B /cases/test_supervisor215.py` вместо штатного процесса Supervisor. Тест управляет Docker и устанавливает оба профиля. Не подключайте к нему сокет Docker или данные рабочей системы. При обычном запуске тестов вне стенда эта проверка пропускается.
+To reproduce, you need a separate lab with the specified versions and an internal `hassio` network. Pass the test into a clean Supervisor container as `/cases/test_supervisor215.py`, both ZIPs as `/cases/app.zip` and `/cases/events.zip`, along with the standard data, socket, and Docker directories of that VM. Inside the container, run `PWB_SUPERVISOR_LAB=1 python3 -B /cases/test_supervisor215.py` instead of the standard Supervisor process. The test controls Docker and installs both profiles. Do not attach the Docker socket or data of a production system to it. During normal test runs outside the lab, this check is skipped.
 
-[Ingress](https://contributors.home-assistant.io/apps/guides/ingress/) использует порт 8099 только внутри контейнера. Панель доступна только через Supervisor и объявлена для администраторов. С `127.0.0.1` дополнительно доступен только `GET /healthz`. [Конфигурация приложения](https://contributors.home-assistant.io/apps/reference/configuration/) не публикует порты хоста и не запрашивает управление Supervisor.
+[Ingress](https://contributors.home-assistant.io/apps/guides/ingress/) uses port 8099 only inside the container. The panel is accessible only through Supervisor and is declared for administrators. From `127.0.0.1`, only `GET /healthz` is additionally accessible. [The app configuration](https://contributors.home-assistant.io/apps/reference/configuration/) publishes no host ports and does not request Supervisor control.
