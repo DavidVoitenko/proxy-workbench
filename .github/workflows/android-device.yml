@@ -55,6 +55,15 @@ jobs:
           native/android-vpn/build.sh --test-only
           wait "$sdk" || { tail -40 "$OUT_DIR/sdk.log"; exit 1; }
           cp "$OUT_DIR"/build.*/workbench-vpn-arm64-test.apk "$OUT_DIR/test.apk"
+      - name: Name every call that Android 10 does not know
+        if: matrix.api == 29
+        run: |
+          # The app is built with the API of Android 15. Each line here needs a question about the version in the source.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-29' < /dev/null > "$OUT_DIR/platform.log" 2>&1 \
+            || { tail -5 "$OUT_DIR/platform.log"; exit 0; }
+          mkdir "$OUT_DIR/old"
+          javac -proc:none -Xmaxerrs 1000 -encoding UTF-8 -cp "$ANDROID_HOME/platforms/android-29/android.jar" -d "$OUT_DIR/old" \
+            native/android-vpn/src/*.java 2>&1 | tee "$OUT_DIR/newer-than-10.txt" || true
       - name: Start Android
         run: |
           export ANDROID_AVD_HOME="$OUT_DIR/avd"  # avdmanager and the emulator look in different places otherwise
@@ -76,6 +85,7 @@ jobs:
           path: |
             ${{ env.OUT_DIR }}/walk
             ${{ env.OUT_DIR }}/emulator.log
+            ${{ env.OUT_DIR }}/newer-than-10.txt
             ${{ env.OUT_DIR }}/test.apk
           retention-days: 5
           if-no-files-found: ignore
