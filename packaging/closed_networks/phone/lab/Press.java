@@ -182,6 +182,7 @@ public final class Press {
             if (!told.add(callback)) continue;
             callback.onAvailable(network);
             callback.onCapabilitiesChanged(network, caps);
+            callback.onBlockedStatusChanged(network, false);        // Android always tells this one as well.
         }
     }
 
