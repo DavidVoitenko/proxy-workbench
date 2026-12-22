@@ -62,7 +62,9 @@ public final class MainActivity extends Activity {
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Locales.wrap(base)); }
 
     @Override public void onCreate(Bundle state) {
+        Theme.apply(this);
         super.onCreate(state);
+        Crash.watch(this);
         Locales.load(this);
         // Keys, server names and passwords stay out of screenshots, recordings and the list of recent apps.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -91,6 +93,7 @@ public final class MainActivity extends Activity {
         else if (stack.size() == 1 && state != null && state.getBoolean("countries")) stack.add(new CountriesScreen());
         show(top());
         if (state == null) handle(getIntent());
+        root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null) Crash.ask(this); });
     }
 
     private static WindowInsets fit(View view, WindowInsets insets) {
@@ -328,7 +331,7 @@ public final class MainActivity extends Activity {
     }
 
     void refresh() {
-        AutoRun.changed();
+        AutoRun.changed(this);
         if (TunnelService.active >= 0) {
             failure = "";
             locked = false;

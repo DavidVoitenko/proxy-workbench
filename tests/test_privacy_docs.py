@@ -99,8 +99,8 @@ def file_destinations(path):
     elif path.suffix in {'.html', '.js'}:
         for zones in re.findall(r"""["']dnsbl-zones["'][:,]\s*["']([^"']+)["']""", text):
             yield from zones.split(r'\n')
-    # An SVG namespace in markup or an embedded CSS icon is inert.
-    text = re.sub(r"""(?:xmlns=|SVG_NS = )["']http://www\.w3\.org/2000/svg["']""", '', text)
+    # The namespace of SVG is a name, wherever it stands. Nothing contacts it.
+    text = re.sub(r"""["']http://www\.w3\.org/2000/svg["']""", '', text)
     yield from destinations(text)
 
 

@@ -54,6 +54,9 @@
     <string name="connect">接続</string>
     <string name="copied">コピーしました。</string>
     <string name="copy">コピー</string>
+    <string name="crash_title">エラーのためアプリが終了しました</string>
+    <string name="crash_show">何が起きたか表示</string>
+    <string name="crash_more">以下にはサイト、サーバー、アドレスは含まれません。アプリがどこかに送信することもありません。エラーを報告する場合はコピーしてください。</string>
     <string name="delete">削除</string>
     <string name="details">詳しく</string>
     <string name="details_hide">閉じる</string>
@@ -237,12 +240,16 @@
     <string name="step_sites">サイトを開く</string>
     <string name="note_visible">サイトに再びあなたのアドレスが見えています</string>
     <string name="note_visible_more">今はどのサーバーも応答しないため、サーバーなしでサイトを開いています。</string>
+    <string name="note_visible_home">現在使えるサーバーのアドレスは、この端末と同じです。</string>
     <string name="error_socks4">SOCKS4 はここでは使えません。販売元に SOCKS5 か HTTP を依頼してください。</string>
     <string name="error_telegram">このプロキシは Telegram 内でのみ動作します。リンクを Telegram で開いてください。</string>
     <string name="error_brackets">IPv6 アドレスは角かっこで囲んでください：[2001:db8::1]:1080。</string>
     <string name="proxy_open">プロキシは暗号化しません。どのサイトを開いたかは引き続きプロバイダーに見えます</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">スマホと同じ</string>
+    <string name="theme">テーマ</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="theme_light">ライト</string>
     <string name="license">GPL-3.0 のフリーソフトウェア。コア：Mihomo 1.19.35。</string>
     <string name="minutes">%1$s 分</string>
     <string name="more">その他</string>
@@ -575,6 +582,7 @@
     <string name="why_whitelist_only">このネットワークでは今、許可されたサイトしか開けません。普通のサーバーは使えないことがあります。</string>
     <string name="home_change">サーバーを変更</string>
     <string name="home_alone">サーバーなしで試行中</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">他の人のサーバーを確認中</string>
     <string name="home_progress">サーバーを確認中（%2$s 件中 %1$s 件）</string>
     <string name="address_hidden">アドレスは非公開です</string>
@@ -593,6 +601,7 @@
     <string name="home_weak_more">再接続しています</string>
     <string name="home_reserve">予備のサーバーを確認中</string>
     <string name="home_reserve_progress">予備のサーバーを確認中（%2$s 件中 %1$s 件）</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">速い</string>
     <string name="speed_normal">普通</string>
     <string name="speed_slow">遅い</string>

@@ -4,9 +4,8 @@ macOS keeps its own native menu bar helper (``desktop.Tray``); this module never
 replaces it and refuses to run on ``darwin``.  On Windows and Linux the tray is
 an in-process icon built with the optional ``pystray`` package, and its image is
 decoded by the optional ``Pillow`` package from a file that already exists:
-the operator's own icon (``--tray-icon PATH``), a packaged ``tray/tray-icon.*``
-resource, or, in a source checkout, the repository's existing
-``docs/assets/social-preview.png``.  No image is drawn here.
+the operator's own icon (``--tray-icon PATH``) or the packaged
+``tray/tray-icon.*`` resource.  No image is drawn here.
 
 The tray holds no product knowledge.  It talks to the running instance over the
 same authenticated control channel the macOS helper and a second launch use
@@ -62,8 +61,8 @@ PREFERENCE_KEY = 'platform_tray'
 SUPPORTED_PLATFORMS = ('win32', 'linux')
 #: Packaged resources looked up via ``desktop.resource_path('tray', name)``.
 PACKAGED_ICONS = ('tray-icon.png', 'tray-icon.ico')
-#: An image that already exists in a source checkout.
-CHECKOUT_ICON = PACKAGE.parent / 'docs' / 'assets' / 'social-preview.png'
+#: The same resource beside the modules, where wheels and frozen programs keep it.
+PACKAGE_ICON = PACKAGE / 'tray' / 'tray-icon.png'
 ICON_SIZE = 64
 #: NOTIFYICONDATAW.szTip holds 128 UTF-16 code units, including the terminator.
 TITLE_MAX = 127
@@ -171,7 +170,7 @@ def resolve_icon(explicit=None):
             candidates.append(desktop.resource_path('tray', name))
         except OSError:
             continue
-    candidates.extend((PACKAGE / 'demo' / 'assets' / 'social-preview.png', CHECKOUT_ICON))
+    candidates.append(PACKAGE_ICON)
     for path in candidates:
         if path.is_file():
             return path

@@ -59,13 +59,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     node.textContent = t(key);
   }
 
-  function ensureBrandMark() {
-    const brandIcon = document.querySelector('.brand-icon');
-    if (!brandIcon || brandIcon.dataset.pwBrand) return;
-    brandIcon.dataset.pwBrand = '1';
-    brandIcon.innerHTML = typeof pwIcon === 'function' ? pwIcon('layers', 26) : brandIcon.innerHTML;
-  }
-
   function ensureFocusRing() {
     if (!focusRing && globalThis.PWKit?.createFocusRing) {
       focusRing = PWKit.createFocusRing(document);
@@ -200,7 +193,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const useShell = small || simpleWide;
 
     document.documentElement.dataset.shellLayout = mode;
-    ensureBrandMark();
     ensureFocusRing();
     wireFirstRunTiles();
 
