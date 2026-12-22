@@ -29758,5 +29758,6 @@ main:has(> #page-unblock.active) { position: relative; }
   #gh-updated { flex-wrap: nowrap; }
   #gh-updated .gh-thanks { display: none; }
   main:has(> #page-unblock.active) > #gh-updated { top: 60px; }
+  #gh-updated:not([hidden]) ~ #page-unblock.ob-ready .ob-hero { padding-top: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .gh-dialog[open], #gh-invite { animation: none; } }
