@@ -1246,6 +1246,10 @@ Choose a local DB-IP Country Lite CSV or its gzip file in the country database s
 
 Yes. The [Docker guide](docker.md) covers the source checkout. Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet. [Issue 4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
 
+### How do I connect a TV, a console, several iPhones or a router?
+
+Open **Internet → Other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](other-devices.md)
+
 ### How do I suggest a source?
 
 A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).

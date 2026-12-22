@@ -3797,7 +3797,7 @@
     }
   }
   const active = () => running() || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
+    ['desync', 'telegram', 'tor', 'sharing', 'wifi'].some(name => tools()[name]?.running);
 
   async function read() {
     for (;;) {
