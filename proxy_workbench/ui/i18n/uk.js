@@ -9730,6 +9730,8 @@
     'workspace.unblock.ways.w.invite': "Інтернет від когось поруч",
     'workspace.unblock.ways.w.help': "Поділитися своїм інтернетом",
     'workspace.unblock.ways.w.tunnel': "Тунелі для мереж із жорсткими обмеженнями",
+    'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
+    'workspace.unblock.home.allowFree': "Allow free servers",
     'tray.unreadable': "Не вдалося прочитати стан",
     'tray.stopping': "Зупинення…",
     'tray.scanning': "Перевірка проксі",

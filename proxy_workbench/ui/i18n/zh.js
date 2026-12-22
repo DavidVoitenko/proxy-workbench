@@ -9730,6 +9730,8 @@
     'workspace.unblock.ways.w.invite': "使用亲友的网络",
     'workspace.unblock.ways.w.help': "分享我的网络",
     'workspace.unblock.ways.w.tunnel': "适用于严格封锁网络的隧道",
+    'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
+    'workspace.unblock.home.allowFree': "Allow free servers",
     'tray.unreadable': "后台：无法读取状态",
     'tray.stopping': "正在停止…",
     'tray.scanning': "正在检测代理",

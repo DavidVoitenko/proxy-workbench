@@ -3698,7 +3698,7 @@
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
@@ -3762,7 +3762,7 @@
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('again').hidden = !pictured;
-    write(el('again'), unrestored ? label('recoverRun') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -4235,7 +4235,7 @@
     if (mustDirty && !await saveMust()) return false;
     if (homeReady && (sheet || inWays)) goTo('', false, true);
     if (!keepsNews()) notice('main');
-    const mine = flow = {stopped: false, job: null};
+    const mine = begin();
     render();
     try {
       await refresh();
@@ -4272,10 +4272,7 @@
       }
       stopping = true;
       await act('stop');
-    } catch (error) { report('main', error); } finally {
-      flow = null;
-      render();
-    }
+    } catch (error) { if (!mine.replaced) report('main', error); } finally { mine.end(); }
   }
   /** The component from somebody else's hands, when its own download is blocked. */
   function installFromFile() {
@@ -4325,9 +4322,36 @@
     if (options().allow_public || enabledKeys().some(item => item.source !== 'public')) return findWay(options().allow_public);
     return askStrangers();
   }
-  function openAuto() {
+  /** The last search has failed without the servers of strangers, because the person did not want them. */
+  const strangersOff = () => Boolean(auto().code) && !options().allow_public && list(auto().steps).some(row => row.code === 'consent_required');
+  /** Nothing is asked twice while the answer still helps. A country or a service (`needed`) takes a server, and so does
+      a search that has failed without one: then the question comes again, or the same search would fail for ever. */
+  function openAuto(needed = false) {
     hiding = false;
-    return auto().asked ? findWay(options().allow_public) : askStrangers();
+    return auto().asked && (options().allow_public || !needed && !strangersOff()) ? findWay(options().allow_public) : askStrangers();
+  }
+  /** One search or start of this page. `ended` lets a new choice wait for the old one. */
+  function begin() {
+    const mine = {stopped: false, replaced: false, job: null};
+    mine.ended = new Promise(resolve => {
+      mine.end = () => { flow = null; resolve(); render(); };
+    });
+    return flow = mine;
+  }
+  const halt = async mine => {
+    mine.stopped = true;
+    if (mine.job && waiters.has(mine.job)) await act('cancel', {job: mine.job});
+  };
+  /** What the person has just chosen counts from now on. A search with the old choice ends first. */
+  async function startAnew(run) {
+    if (flow) {
+      const old = flow;
+      old.replaced = true;
+      await halt(old).catch(() => {});
+      await old.ended;
+    } else if (auto().running && session().phase !== 'connected') await act('stop').catch(() => {});
+    await refresh();
+    return run();
   }
   function askStrangers() {
     if (panel.open) goTo('', false, true);
@@ -4343,7 +4367,7 @@
     consent.hidden = true;
     consent.close();
     notice('main');
-    const mine = flow = {stopped: false, job: null};
+    const mine = begin();
     render();
     showState();
     try {
@@ -4351,11 +4375,8 @@
       if (mine.stopped) await act('stop');
     } catch (error) {
       if (error.code !== 'cancelled' && !view?.core?.installed) el('core-file').hidden = false;
-      report('main', error);
-    } finally {
-      flow = null;
-      render();
-    }
+      if (!mine.replaced) report('main', error);
+    } finally { mine.end(); }
   }
   /** The way to the other end, in the words of its buttons. */
   function renderInvite() {
@@ -4401,12 +4422,9 @@
   }
   async function mainButton() {
     if (!view || failed) return refresh();
+    // First of all: a start after "Check and connect" holds the lock of that form during its whole download.
+    if (flow) return halt(flow).catch(error => report('main', error));
     if (working.has('main')) return;
-    if (flow) {
-      flow.stopped = true;
-      if (flow.job && waiters.has(flow.job)) await act('cancel', {job: flow.job}).catch(error => report('main', error));
-      return;
-    }
     if (auto().running && session().phase !== 'connected') {
       // The page was opened in the middle, or the application looks for another way by itself.
       stopping = true;
@@ -4654,8 +4672,7 @@
     });
     if (!saved) return;
     goTo('', false, true);
-    await refresh();
-    return own || !findsWay() && !code ? connect({}, true) : openAuto();
+    return startAnew(() => own || !findsWay() && !code ? connect({}, true) : openAuto(Boolean(code)));
   }
 
   // ---- AI services ------------------------------------------------------------
@@ -4715,8 +4732,7 @@
     return work('ai', async () => {
       await act('save_options', {...options(), must_open: wantedSites});
       goTo('', false, true);
-      await refresh();
-    }).then(() => findsWay() ? openAuto() : connect({must_open: options().must_open}, true));
+    }).then(() => startAnew(() => findsWay() ? openAuto(true) : connect({must_open: options().must_open}, true)));
   }
 
   // ---- Own servers: three questions instead of one empty field ------------------
@@ -5123,8 +5139,7 @@
     return work('why', async () => {
       await act('save_options', {...options(), must_open: [...new Set([...mustOpen(), host])].slice(-MUST)});
       goTo('', false, true);
-      await refresh();
-    }).then(() => findsWay() ? openAuto() : connect({must_open: options().must_open}, true));
+    }).then(() => startAnew(() => findsWay() ? openAuto(true) : connect({must_open: options().must_open}, true)));
   }
   function diagnose() {
     const host = siteName(el('host').value);

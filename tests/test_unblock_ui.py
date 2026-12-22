@@ -1785,15 +1785,15 @@ class Desktop(unittest.TestCase):
     def test_when_no_way_works_the_card_says_what_was_tried(self):
         from playwright.sync_api import expect
         self.needs('auto.start')
-        self.looking(('own', 'skipped', 'no_nodes'), ('without_server', 'failed', 'sites_not_open'), ('public', 'skipped', 'consent_required'), ('proxies', 'failed', 'no_free_proxies'),
+        self.looking(('own', 'skipped', 'no_nodes'), ('without_server', 'failed', 'sites_not_open'), ('public', 'failed', 'timeout'), ('proxies', 'failed', 'no_free_proxies'),
                      code='nothing_worked')
         self.stub.replies['entry.state'] = dict(ok=True, entry=dict(step=None))
         self.open()
         self.page.locator('#ob-connect').click()
-        self.page.locator('#ob-find-private').click()
+        self.page.locator('#ob-find-agree').click()
         note, again = self.page.locator('#ob-note'), self.page.get_by_role('button', name='Try again')
         expect(note).to_have_text('There is internet, but this network has closed every server that was found.', timeout=20000)
-        self.assertIs(self.last('auto.start')['allow_public'], False)
+        self.assertIs(self.last('auto.start')['allow_public'], True)
         # One sentence, one large button, a word about another network, and the door for an own proxy.
         expect(self.page.locator('#ob-headline')).to_have_text('Not yet')
         expect(self.page.locator('#ob-main-message')).to_be_hidden()
@@ -1804,12 +1804,94 @@ class Desktop(unittest.TestCase):
         self.assertEqual(self.page.get_by_role('button', name='I have my own proxy').count(), 1)
         # The exact ways stay in the details.
         steps = self.page.locator('#ob-find-steps li')
-        self.assertEqual(steps.evaluate_all('rows => rows.map(row => row.textContent)'), ['Your own serversnone yet', 'Without a serverdid not help', 'Public serversturned off by you', 'Free proxiesnone found'])
+        self.assertEqual(steps.evaluate_all('rows => rows.map(row => row.textContent)'), ['Your own serversnone yet', 'Without a serverdid not help', 'Public serversno answer', 'Free proxiesnone found'])
         # The same result is still there after the page was closed, and a restricted network leads to the wizard.
         self.stub.state['auto']['code'] = self.stub.state['session']['code'] = 'entry_needed'
         self.page.reload()
         self.page.locator('#ob-help-few').click()
         expect(self.page.locator('#ob-panel-title')).to_have_text('Only a few sites open here')
+
+    def test_a_refusal_of_free_servers_is_said_and_can_be_taken_back(self):
+        from playwright.sync_api import expect
+        self.needs('auto.start')
+        self.needs('countries')
+        self.looking(('own', 'skipped', 'no_nodes'), ('without_server', 'failed', 'sites_not_open'), ('public', 'skipped', 'consent_required'), code='nothing_worked')
+        self.stub.state['options'] = dict(country='', must_open=[], device=False, allow_public=False)
+        self.stub.replies['countries'] = dict(ok=True, countries=[dict(country='NL', count=5, own=0, working=3, latency_ms=40)], usual=[], chosen='')
+        self.open()
+        note, sheet, again = self.page.locator('#ob-note'), self.page.locator('#ob-find'), self.page.locator('#ob-again')
+        self.page.locator('#ob-connect').click()
+        sheet.get_by_role('button', name='Only without other people’s servers').click()
+        # No server was tried, so no network has closed any. The person has switched them off and can switch them on.
+        expect(note).to_have_text('You have not allowed free servers, and without them the sites did not open here.', timeout=20000)
+        expect(again).to_have_text('Allow free servers')
+        again.click()
+        expect(sheet).to_be_visible()
+        sheet.get_by_role('button', name='Cancel').click()
+        # A country takes a server, so the same question comes with it.
+        self.page.locator('#ob-tile-country').click()
+        self.page.locator('#ob-countries').get_by_role('button', name='Netherlands').click()
+        expect(sheet).to_be_visible()
+        self.assertEqual(self.stub.actions().count('auto.start'), 1)
+        sheet.locator('#ob-find-agree').click()
+        expect(sheet).to_be_hidden()
+        self.assertEqual((self.last('save_options')['country'], self.last('auto.start')['allow_public']), ('NL', True))
+
+    def test_a_download_after_check_and_connect_can_be_cancelled(self):
+        from playwright.sync_api import expect
+        self.stub.state['core'].update(installed=False)
+        self.stub.replies['add'] = lambda body: self.stub.state['nodes'].append(node(1, name='203.0.113.5:8080', kind='http')) or dict(ok=True, added=1, duplicates=0, skipped=[], subscriptions=[], detecting=None)
+        self.stub.replies['core.install'] = lambda body: self.stub.job('core.install', lambda: None)
+        self.home()
+        self.stub.state['core'].update(installed=False)
+        self.page.reload()
+        self.stub.steps = 500
+        for press in ('#ob-cancel', '#ob-connect'):
+            self.page.locator('#ob-home-own').click()
+            self.page.locator('#ob-text').fill('http://203.0.113.5:8080')
+            self.page.locator('#ob-add-run').click()
+            expect(self.page.locator('#ob-progress')).to_contain_text('Downloading a part of the app')
+            before = self.stub.actions().count('cancel')
+            self.page.locator(press).click()
+            expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
+            self.assertEqual(self.stub.actions().count('cancel'), before + 1)
+        self.assertNotIn('start', self.stub.actions())
+
+    def test_a_choice_during_a_search_begins_it_anew(self):
+        from playwright.sync_api import expect
+        self.needs('auto.start')
+        self.needs('countries')
+        self.needs('ai.services')
+        self.looking(('public', 'chosen', None), allowed=True)
+        self.stub.state['options'] = dict(country='', must_open=[], device=False, allow_public=True)
+        self.stub.steps = 500
+        self.stub.replies['countries'] = dict(ok=True, countries=[dict(country='CA', count=5, own=0, working=3, latency_ms=40)], usual=[], chosen='')
+        self.stub.replies['ai.services'] = dict(ok=True, all='ai', services=[dict(id='claude', name='Claude', site='claude.com', source='https://example.org/', terms=None)], notes=[])
+        cancel = self.stub.do_cancel
+        self.stub.replies['cancel'] = lambda body: cancel(body) or self.stub.state['auto'].update(running=False) or self.stub.state['session'].update(running=False, phase='stopped') or dict(ok=True)
+        self.open()
+        searching = self.page.locator('#ob-progress')
+        self.page.locator('#ob-connect').click()
+        expect(searching).to_be_visible()
+        self.page.locator('#ob-tile-country').click()
+        self.page.locator('#ob-countries').get_by_role('button', name='Canada').click()
+        self.until("!document.querySelector('#ob-panel').open")
+        expect(searching).to_be_visible()
+        self.page.wait_for_timeout(700)
+        self.assertEqual(self.stub.actions().count('auto.start'), 2)
+        order = [name for name in self.stub.actions() if name in ('auto.start', 'cancel', 'save_options')]
+        self.assertEqual(order[-4:], ['auto.start', 'save_options', 'cancel', 'auto.start'])
+        self.assertEqual(self.last('save_options')['country'], 'CA')
+        # The old search leaves no word behind: only its place was taken.
+        expect(self.page.locator('#ob-main-message')).not_to_contain_text('ancelled')
+        self.page.locator('#ob-home-ai').click()
+        self.page.locator('#ob-ai-run').click()
+        self.page.wait_for_timeout(700)
+        self.assertEqual(self.stub.actions().count('auto.start'), 3)
+        self.assertEqual(self.last('save_options')['must_open'], ['chatgpt', 'claude', 'gemini'])
+        self.stub.steps = 1
+        self.page.locator('#ob-connect').click()
+        expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
 
     def test_a_search_can_be_cancelled_and_older_services_keep_their_first_screen(self):
         from playwright.sync_api import expect
