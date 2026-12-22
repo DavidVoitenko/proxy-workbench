@@ -17,6 +17,8 @@ final class MoreScreen extends Screen {
         share(p);
         // In groups, so that a page with many rows is read by its headings. A new row belongs in one of them.
         LinearLayout check = group(p, "more_check");
+        if (TunnelService.active < 0 || TunnelService.openSession()) // the private pool has checks of its own
+            slim(p, p.row(check, "bolt", Parts.GREEN, t("check_title"), () -> app.open(new ConnectionScreen())));
         slim(p, p.row(check, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen())));
 
         LinearLayout way = group(p, "more_connection");
@@ -105,6 +107,7 @@ final class MoreScreen extends Screen {
             case "ServicesScreen": return new ServicesScreen();
             case "SupportScreen": return new SupportScreen();
             case "ExpertScreen": return new ExpertScreen();
+            case "ConnectionScreen": return new ConnectionScreen();
             case "PoolScreen": return new PoolScreen();
             default: return null;
         }

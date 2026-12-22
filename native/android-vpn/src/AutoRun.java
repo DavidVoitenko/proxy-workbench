@@ -38,6 +38,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private boolean furthest;       // no list is left that could bring others
     private Queue.Sight sight = Queue.Sight.NOTHING; // what this network was seen to close
     private CoreSession checking;
+    private Object sorting;         // of the test whose servers are being put in order
     private int done, total;
     private boolean refreshing, ownsSession, stopOnGrant;
     private long paused, waited;
@@ -76,6 +77,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private Network signIn;         // the last one whose own page the person has been told about
     private ConnectivityManager.NetworkCallback watcher; // after a search in vain
     private boolean visible, chance; // a page of the app is open, and the network has changed since the failure
+    private boolean over;           // the session of that search has ended, so any other one is of the person's making
     private long judgedAt;
     private boolean closed;
     // ---- One country: servers that have shown it before, then a portion of those that claim it or say nothing ----
@@ -401,6 +403,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** Called with every message of the service. Never switch the core inside its own status callback. */
     static void changed() {
         MainActivity app = RUN.activity();
+        RUN.overtaken();
         if (app != null && !RUN.active()) ReserveKeeper.consider(app);
         if (!RUN.refreshing && (RUN.active() || RUN.stopOnGrant)) {
             RUN.main.removeCallbacks(RUN.pulse);
@@ -772,6 +775,17 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         try { networks.registerDefaultNetworkCallback(mine, main); }
         catch (RuntimeException full) { return; }
         watcher = mine;
+        over = TunnelService.active < 0;
+    }
+
+    /** Somebody has started another connection since the search in vain. When that one ends, nothing may begin by itself. */
+    private void overtaken() {
+        if (watcher == null) return;
+        if (TunnelService.active < 0) over = true;
+        else if (over) {
+            unwatch();
+            if (!active()) search.cancel(); // the failure is an old one
+        }
     }
 
     /** The clock on the wall against the one that nobody can change. */
@@ -807,6 +821,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private void cancelCheck() {
         if (checking != null) checking.cancel();
         checking = null;
+        sorting = null;
         main.removeCallbacks(settleFor);
         done = total = 0;
     }
@@ -1252,6 +1267,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         }
         // What the network was seen to close since the last test decides the order.
         Queue.Sight now = sight;
+        Object mine = sorting = new Object();
         if (hunted != null) { // it has an order of its own
             check(all, way, network, more);
             return;
@@ -1260,11 +1276,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         new Thread(() -> {
             OpenNodes some = Known.ordered(context, list, now);
             OpenNodes wave = some.nodes.size() <= WAVE ? some : OpenNodes.strangers(some.nodes.subList(0, WAVE));
-            main.post(() -> { if (run == search && run.current() == way && checking == null) check(wave, way, network, more); });
+            main.post(() -> { if (run == search && run.current() == way && sorting == mine) check(wave, way, network, more); });
         }, "test-keys").start();
     }
 
     private void check(OpenNodes list, Way way, Network network, boolean more) {
+        sorting = null;
         boolean strange = AutoWay.strange(way);
         Set<String> services = needed(context, saved.state);
         boolean asks = strange || !services.isEmpty(); // a free server has to open sites that are often blocked, and what is wanted

@@ -167,6 +167,18 @@ class Manifest(unittest.TestCase):
                     self.assertIn(prefix + name, drawable, path.name)
         self.assertGreater(seen, 60)
 
+    def test_the_page_of_the_check_never_ends_a_connection(self):
+        # HomeScreen.press() switches off what runs. This page had that button also over a connection without a server and
+        # over a search, under the word "Connect".
+        page = (PHONE / 'src/ConnectionScreen.java').read_text(encoding='utf-8')
+        self.assertEqual(page.count('HomeScreen.press('), 1)
+        self.assertIn('if (rests) HomeScreen.press(app);', page)
+        self.assertIn('boolean resting() { return app.idle() && !AutoRun.view().running(); }', page)
+        check = (PHONE / 'src/Checkup.java').read_text(encoding='utf-8')
+        self.assertIn('return TunnelService.openSession() && TunnelService.health.good();', check)    # also without a server
+        # The title of a server is a claim, and Moment falls back to it. Beside a result stands only what was seen.
+        self.assertNotIn('Model.now(', check)
+
     def test_nothing_moves_a_view_for_ever(self):
         # A View that changes its place, its size or its alpha sends an event for TalkBack with every frame. What never ends may only draw.
         endless = 0

@@ -443,12 +443,29 @@ the physical network, so the answer never describes the tunnel.
   or a subscription would stop at the block that the VPN goes around.
 
 * **`lists`** loads several lists in one child, three at a time. The addresses of a list race: the next one begins after
-  two seconds of silence, and after five the nodes help. A host that has failed goes last for the next list, and
+  two seconds in which hardly anything comes, and after five the nodes help. A list that keeps coming has the line for
+  itself, and it comes packed, which is an eighth of its size. A host that has failed goes last for the next list, and
   the form of the first bytes that opened one host is the first for the others. A list that the network cuts is worth its
   whole lines. While a session is on (`Only`), the nodes are the only way.
 
 The encrypted resolvers judge names with the root certificates inside the core.
 A root that somebody installed on the phone is therefore noticed.
+
+### Questions about the connection
+
+The page "Check the connection" asks the core of the running session, with `Q`, a length and `{"ID","Kind"}`. The answers have the same letter,
+a 16-bit length and the number of the question. A new question ends the one before. `speed.go` and `clean.go` answer:
+
+* **`speed`** takes at most 10 seconds and 25 MB: a delay, four downloads, four uploads. It reports every 200 ms. An upload counts after the
+  server has confirmed it, because the buffers of the phone take bytes at once. The test files are those of `speed.cloudflare.com`, whose
+  own open-source test uses the same addresses, and of `cachefly.cachefly.net`, the public test file of that network. The test hosts of Hetzner are not used: they close every request from a hosting address. An unmeasured value is missing, never zero.
+* **`clean`** learns the exit from `1.1.1.1` and asks [proxycheck.io](https://proxycheck.io/api/) (100 questions a day without a key),
+  [IPQuery](https://ipquery.io/) (single addresses without a key; its page states no further terms), the Tor Project and three black lists that anybody
+  may ask through a public resolver. Spamhaus refuses such resolvers, so it is not asked. The rules for answers of a list are those of `probe_dnsbl.py`.
+* **`leaks`** compares the address, its IPv6 twin and the resolver behind two test names with and without the session. The address of the phone stays in the
+  core. `Checkup.routes` adds what Android says about the routes of the VPN.
+
+`SpeedTest` and `AddressCheck` turn the answers into words, and `CheckTest` keeps silence from becoming a good word.
 
 ### Parts of the source
 
@@ -737,7 +754,7 @@ runs it, and keeps up to 240 of many kinds and places. This makes hundreds of sh
 Without a network the file is empty.
 
 Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
-(six verified payload entries, v2/v3 signatures only, no
+(only the verified entries of `PAYLOAD` in `release/release.py`, v2/v3 signatures only, no
 `android:testOnly` or `android:debuggable`). For CI (real tag push by the
 repository owner only), `apksigner` verification against
 `release/certificate.sha256`, attestation and `keytool` validity checks,

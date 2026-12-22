@@ -125,6 +125,9 @@ class Service(unittest.TestCase):
         desk = (PHONE / 'src/ServiceDesk.java').read_text(encoding='utf-8')
         self.assertIn('if (shows(app)) app.confirm(', desk)
         self.assertIn('return app.state().hide && server(app) == null;', desk)
+        page = (PHONE / 'src/ConnectionScreen.java').read_text(encoding='utf-8')
+        self.assertIn('if (app.state().hide) app.confirm(t("shows_address"), t("check_start"), this::data);', page)
+        self.assertEqual((page.count('Checkup.start('), page.count('this::start'), page.count('start();')), (1, 1, 1))
         self.assertIn('if (alone && app.state().hide && !agreed)', (PHONE / 'src/TestScreen.java').read_text(encoding='utf-8'))
 
     def test_every_connection_through_a_server_is_watched(self):

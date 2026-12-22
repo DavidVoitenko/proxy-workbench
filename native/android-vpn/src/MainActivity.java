@@ -534,9 +534,9 @@ public final class MainActivity extends Activity {
 
     void vpnSettings() { launch(new Intent(Settings.ACTION_VPN_SETTINGS), -1, "error_generic"); }
 
-    /** Wi-Fi and mobile data in one small window, or the whole page of the settings where a phone has no such window. */
     /** Any page over plain http leads to the one that the network wants to show. This one is empty and asks for nothing. */
 
+    /** Wi-Fi and mobile data in one small window, or the whole page of the settings where a phone has no such window. */
     void networks() {
         try { startActivityForResult(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), -1); }
         catch (RuntimeException missing) { launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic"); }

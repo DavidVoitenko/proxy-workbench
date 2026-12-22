@@ -179,7 +179,10 @@ final class ReserveKeeper {
         test = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + TEST_MS, report -> last[0] = report, null, result -> {
             if (turn != mine) return;
             stop();
-            if (last[0] == null || result != Pool.Check.PASSED) return;
+            if (last[0] == null) return;
+            // Also when all of them are silent: another test within the day would only cost data and battery.
+            memory(context).edit().putLong("collected", System.currentTimeMillis() / 1000).apply();
+            if (result != Pool.Check.PASSED) return;
             List<Map.Entry<Integer, Integer>> rows = new ArrayList<>(last[0].delays.entrySet());
             rows.removeIf(row -> row.getValue() <= 0 || row.getKey() < 0 || row.getKey() >= list.nodes.size());
             rows.sort(Map.Entry.comparingByValue());
@@ -192,7 +195,6 @@ final class ReserveKeeper {
                 try {
                     Approved open = approved(context);
                     change(context, old -> old.fill(alive, open::covers, System.currentTimeMillis() / 1000));
-                    memory(context).edit().putLong("collected", System.currentTimeMillis() / 1000).apply();
                 } catch (IOException | RuntimeException broken) { /* the old one stays */ }
             });
         });

@@ -140,6 +140,26 @@ The same page says when notifications of the app are off, and opens the battery 
 the VPN. To turn all of this off, open the same place. With **Block connections without VPN**, apps that you keep outside the VPN have no internet, and
 casting to a TV may stop working. The private pool never starts this way.
 
+### Check speed, address and leaks
+
+While you are connected, tap **Speed and address** on the main page, or **More → Check the connection**, and then **Check**.
+Three cards fill one after another. It takes about half a minute and up to 25 MB, and on mobile data the app asks first.
+
+| Card | What it measures |
+| --- | --- |
+| Speed | Download, upload and delay through the present connection, and what that is enough for: from 25 Mbit/s 4K video, from 6 Mbit/s HD video and calls, below that only sites and messages. Upload counts only what the other side has confirmed |
+| Clean address | How sites see the address of the server: country, provider, a home or a data center, known as a VPN, proxy or Tor or not, and how many of three black lists name it. The country, the kind of address and Tor need two services that agree. Otherwise the app says **Could not find out** |
+| Leaks | Whether your real address, its IPv6 twin or the lookup of site names goes past the VPN, and whether Android sends everything into it |
+
+There is no score, only facts, under **More details**. **Looks like a VPN** is normal for a free server: ChatGPT and shops may ask
+you to prove that you are not a robot. When a card is bad, **Another server** opens the list of countries. The last result
+stays on the page with its time and without any address, and the list of your servers shows the measured speed. When you are
+connected without a server, the page measures the speed and says that sites see your own address, which goes to none of the services.
+
+What the check cannot see: a leak inside a browser (WebRTC). This app is outside its own VPN, so a page opened in it
+would prove nothing. Android sends the packets of every other app into the VPN, and the card checks exactly that. If the download
+came from the second source, there is no upload: that source takes no files.
+
 ### When the usual places are closed
 
 The big button does all of this by itself. Servers of strangers take part only after your consent.
@@ -346,6 +366,12 @@ phone, and every control has a name for TalkBack.
 
 * **Сайт не открывается?** — выберите сайт или введите адрес и нажмите **Проверить**. Приложение
   ответит одной фразой и предложит одну кнопку. Причина — в **Подробнее**.
+* **Проверить подключение** (или **Скорость и чистота** на главной) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
+  скорость и на что её хватит; каким сайты видят адрес сервера, известен ли он как VPN и есть ли в чёрных списках; не идёт ли
+  что-то мимо VPN. Оценок в баллах нет: если службы молчат или говорят разное, приложение так и пишет — **Не удалось узнать**.
+  «Похоже на VPN» для бесплатного сервера обычно. Если карточка плохая, нажмите **Другой сервер**. Утечку внутри браузера
+  (WebRTC) эта проверка не видит. Если вы подключены без сервера, приложение измерит скорость и скажет, что сайты видят ваш
+  собственный адрес. Службам, которые оценивают адреса, оно его не передаёт.
 * **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
   **Проверить** и отправьте ответ обратно.
 * **Поделиться приложением** — покажите код, отправьте приложение файлом или раздайте по Wi-Fi.

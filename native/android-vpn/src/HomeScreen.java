@@ -251,6 +251,7 @@ final class HomeScreen extends Screen {
         if (first) exit(code);
         graphs();
         if (!first) exit(code);
+        Face.action(ui,ui.pane(foot,compact ? 12 : 16,compact ? 62 : 68,() -> app.open(new ConnectionScreen())),"bolt",t("check_home"),false);
         if (now.reason != null) {
             ui.note(foot,now.reason.text()).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)
@@ -310,6 +311,14 @@ final class HomeScreen extends Screen {
         if (vertical) pair.setOrientation(LinearLayout.VERTICAL);
         down = new Traffic(ui,pair,false,vertical);
         up = new Traffic(ui,pair,true,vertical);
+        for (int i=0;i<pair.getChildCount();i++) { // who looks at the speed wants to know more
+            View card = pair.getChildAt(i);
+            int tall = card.getMinimumHeight();
+            ui.touch(card,() -> app.open(new ConnectionScreen()));
+            card.setMinimumHeight(tall);
+            card.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ui.dark ? 0x2234D399 : 0x18059669),
+                null,ui.box(0xFFFFFFFF,0,24)));
+        }
     }
 
     /** Where sites see the person, or that they see the phone itself. */

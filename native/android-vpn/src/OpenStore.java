@@ -188,6 +188,7 @@ final class OpenStore {
         bodies(context, -1);
         ReserveKeeper.cleared(context);
         Known.cleared(context);
+        Checkup.cleared(context);
         for (String name : new String[]{NODES, RESERVE, LIST, FOUND, ATLAS}) {
             file(context, name).delete();
             if (file(context, name).getBaseFile().exists()) throw new IllegalStateException();

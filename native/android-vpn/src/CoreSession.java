@@ -47,6 +47,7 @@ final class CoreSession implements Runnable {
     private final Map<String, Object> wanted = new java.util.LinkedHashMap<>(); // more of a check, see needs() and places()
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
+    private volatile Consumer<String> examined; // gets the answers of the page that checks the connection
 
     CoreSession(Context context, Vault account, int index, FileDescriptor descriptor, Network network,
                 boolean cellularOnly, Runnable ready, Consumer<Pool.Check> finished) {
@@ -123,6 +124,17 @@ final class CoreSession implements Runnable {
         catch (IOException ended) { control = null; }
     }
 
+    /** Asks about the present connection, engine/speed.go and clean.go. Answers come on main. False when nothing works. */
+    synchronized boolean examine(int id, String kind, Consumer<String> answer) {
+        if (control == null || cancelled) return false;
+        byte[] body = ("{\"ID\":" + id + ",\"Kind\":\"" + kind + "\"}").getBytes(StandardCharsets.UTF_8);
+        byte[] whole = java.nio.ByteBuffer.allocate(5 + body.length).put((byte) 'Q').putInt(body.length).put(body).array();
+        examined = answer;
+        try { control.write(whole); }
+        catch (IOException ended) { control = null; }
+        return control != null;
+    }
+
     private synchronized void control(OutputStream output) { control = output; }
 
     static boolean eligible(NetworkCapabilities caps, boolean cellularOnly) {
@@ -166,11 +178,11 @@ final class CoreSession implements Runnable {
     }
 
     // The frame was written at once, so the rest of it is already on the way.
-    private OpenNodes.Report report(LocalSocket channel) throws IOException {
+    private static String frame(LocalSocket channel) throws IOException {
         DataInputStream input = new DataInputStream(channel.getInputStream());
         byte[] body = new byte[input.readUnsignedShort()];
         input.readFully(body);
-        return new OpenNodes.Report(new String(body, StandardCharsets.UTF_8));
+        return new String(body, StandardCharsets.UTF_8);
     }
 
     @Override public void run() {
@@ -202,13 +214,18 @@ final class CoreSession implements Runnable {
                     continue;
                 }
                 if (tag == 'S' && open != null) {
-                    OpenNodes.Report report = report(channel);
+                    OpenNodes.Report report = new OpenNodes.Report(frame(channel));
                     if (report.slow && !patient()) {
                         slowAt = SystemClock.elapsedRealtime();
                         slow = network;
                     }
                     main.post(() -> { if (!cancelled) reported.accept(report); });
                     heard = SystemClock.uptimeMillis(); // a long list keeps reporting while it is tested
+                    continue;
+                }
+                if (tag == 'Q' && open != null) {
+                    String answer = frame(channel);
+                    main.post(() -> { if (!cancelled && examined != null) examined.accept(answer); });
                     continue;
                 }
                 if (tag == '!') {
