@@ -9677,6 +9677,8 @@
     'workspace.unblock.home.moment': "Einen Moment bitte",
     'workspace.unblock.home.momentHint': "Meist dauert es weniger als eine Minute. Sie müssen nichts tun.",
     'workspace.unblock.home.troubleWhy': "Internet ist da, aber dieses Netz sperrt alle gefundenen Server.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "Kostenloser Server",
     'workspace.unblock.home.fastNow': "Schnelle Verbindung",
     'workspace.unblock.home.normalNow': "Gute Verbindung",

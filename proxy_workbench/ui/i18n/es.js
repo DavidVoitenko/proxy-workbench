@@ -9677,6 +9677,8 @@
     'workspace.unblock.home.moment': "Un momento",
     'workspace.unblock.home.momentHint': "Suele tardar menos de un minuto. No hay que hacer nada.",
     'workspace.unblock.home.troubleWhy': "Hay internet, pero esta red ha cerrado todos los servidores encontrados.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "Servidor gratuito",
     'workspace.unblock.home.fastNow': "Conexión rápida",
     'workspace.unblock.home.normalNow': "Conexión buena",

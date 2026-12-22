@@ -9677,6 +9677,8 @@
     'workspace.unblock.home.moment': "请稍候",
     'workspace.unblock.home.momentHint': "通常不到一分钟。您无需操作。",
     'workspace.unblock.home.troubleWhy': "网络可用，但此网络屏蔽了找到的所有服务器。",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "免费服务器",
     'workspace.unblock.home.fastNow': "连接快速",
     'workspace.unblock.home.normalNow': "连接良好",

@@ -9677,6 +9677,8 @@
     'workspace.unblock.home.moment': "Bir dakika",
     'workspace.unblock.home.momentHint': "Genellikle bir dakikadan az sürer. Bir şey yapmanız gerekmez.",
     'workspace.unblock.home.troubleWhy': "İnternet var ama bu ağ bulunan tüm sunucuları kapatmış.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "Ücretsiz sunucu",
     'workspace.unblock.home.fastNow': "Hızlı bağlantı",
     'workspace.unblock.home.normalNow': "İyi bağlantı",

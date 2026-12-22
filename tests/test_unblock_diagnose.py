@@ -475,6 +475,8 @@ class OnlyIPv6(unittest.TestCase):
         report = run(d.whitelist(fake))
         self.assertEqual((report.active, [ip for ip in report.blocked if ':' in ip]), (True, self.DOH))
         fake.visits[(self.DOH[1], 443, self.DOH[1])] = Visit('ok', 'ok')
+        self.assertIs(run(d.whitelist(fake)).active, True)         # That one is approved by some lists itself.
+        fake.visits[(self.DOH[0], 443, self.DOH[0])] = Visit('ok', 'ok')
         self.assertIs(run(d.whitelist(fake)).active, False)
 
     def test_a_dual_network_keeps_ipv4(self):
@@ -517,22 +519,83 @@ class Isolation(unittest.TestCase):
             return Fake({**visits, **dict(more)}, doh=DNS('timeout'), names={**self.NAMES, **options})
 
         for country, code, confidence in (('RU', 'whitelist_only', 'high'), ('ru', 'whitelist_only', 'high'),
-                                          ('IR', 'offline', 'low'), ('kz', 'offline', 'low')):
+                                          ('TM', 'offline', 'low'), ('kz', 'offline', 'low')):
             network = fake()
             report = network.diagnose(country=country)
             self.assertEqual((report.code, report.confidence), (code, confidence), country)
             self.assertEqual({'ya.ru', 'vk.com'} <= {name for _, _, name in network.sent}, country in ('RU', 'ru'))
             self.assertIs(run(d.whitelist(fake(), country=country)).active, True if code == 'whitelist_only' else None)
         dead = fake(**{name: DNS('not_found') for name in (HOST, d.NEUTRAL, *self.NAMES)})
-        self.assertEqual(verdict(dead.diagnose(country='IR')), ('offline', 'medium', ()))
+        self.assertEqual(verdict(dead.diagnose(country='TM')), ('offline', 'medium', ()))
         # That there is no such mode can be seen anywhere, and a list may be given.
-        github = {('140.82.121.3', 443, 'github.com'): Visit('ok', 'ok')}
-        self.assertIs(run(d.whitelist(fake(github), country='IR')).active, False)
-        self.assertIs(run(d.whitelist(fake(), ['ya.ru', 'vk.com'], country='IR')).active, True)
+        abroad = {('185.15.59.224', 443, 'www.wikipedia.org'): Visit('ok', 'ok')}
+        self.assertIs(run(d.whitelist(fake(abroad), country='TM')).active, False)
+        self.assertIs(run(d.whitelist(fake(), ['ya.ru', 'vk.com'], country='TM')).active, True)
         for bad in ('RUS', 'р', 7, ''):
             with self.assertRaisesRegex(UnblockError, 'invalid_country'):
                 run(d.diagnose(HOST, network=Fake(), country=bad))
-        self.assertEqual((d.approved('ru'), d.approved('IR')), (d.ALLOWED, ()))
+        self.assertEqual((d.approved('ru'), d.approved('TM')), (d.ALLOWED, ()))
+
+    def test_the_clock_chooses_the_list_and_asks_nobody(self):
+        for zone, first in (('/var/db/timezone/zoneinfo/Asia/Tehran', 'aparat.com'), ('/usr/share/zoneinfo/Etc/UTC', 'ya.ru'),
+                            ('/usr/share/zoneinfo/Asia/Yangon', 'kbzbank.com'), ('/etc/localtime', 'ya.ru')):
+            with mock.patch.object(d.sys, 'platform', 'linux'), mock.patch.object(d.os.path, 'realpath', lambda _: zone):
+                self.assertEqual(d.approved()[0], first, zone)
+        self.assertTrue(all(2 <= len(names) <= 5 for names in d.ALLOWED_IN.values()))
+
+    def test_a_large_service_that_such_networks_approve_proves_no_open_network(self):
+        names = {**self.NAMES, 'aparat.com': DNS('ok', ('185.147.179.11',)), 'www.iana.org': DNS('ok', ('192.0.33.8',)),
+                 'www.debian.org': DNS('ok', ('151.101.2.132',)), 'www.openstreetmap.org': DNS('ok', ('151.101.1.91',))}
+        github = {('140.82.121.3', 443, 'github.com'): Visit('ok', 'ok'), ('8.8.8.8', 443, '8.8.8.8'): Visit('ok', 'ok')}
+        near = {('185.147.179.11', 443, 'aparat.com'): Visit('ok', 'ok')}
+        for visits, active, confidence in (({**github, **near}, True, 'medium'),
+                                           (github, True, 'low'),           # A country without any list.
+                                           ({**github, ('9.9.9.9', 443, '9.9.9.9'): Visit('ok', 'ok')}, False, 'high'),
+                                           ({**github, ('192.0.33.8', 443, 'www.iana.org'): Visit('ok', 'untrusted')}, None, 'low')):
+            report = run(d.whitelist(Fake(visits, names=names), country='IR'))
+            self.assertEqual((report.active, report.confidence, report.opened), (active, confidence, ('github.com', '8.8.8.8')))
+        # A network where the famous ones open is not asked any further.
+        usual = Fake({**github, ('1.1.1.1', 443, '1.1.1.1'): Visit('ok', 'ok')}, names=names)
+        self.assertIs(run(d.whitelist(usual)).active, False)
+        self.assertNotIn('www.iana.org', [name for _, _, name in usual.sent])
+
+    def test_udp_is_measured_and_only_changes_the_order(self):
+        def nodes():
+            return [Node.build({'type': 'hysteria2', 'server': 'a.example', 'port': 443, 'password': 'x'}, 'udp', 'public'),
+                    Node.build({'type': 'trojan', 'server': 'b.example', 'port': 443, 'password': 'x'}, 'tcp', 'public')]
+        for quic, udp, order in ({}, 'open', ['udp', 'tcp']), (dict.fromkeys(
+                [(ip, name) for ip, host in net.RESOLVERS for name in (host, None)], 'silent'), 'closed', ['tcp', 'udp']):
+            abroad = {('1.1.1.1', 443, '1.1.1.1'): Visit('ok', 'ok')}
+            report = run(d.whitelist(Fake(abroad, names=self.NAMES, quic=quic)))
+            self.assertEqual((report.udp, [node.name for node in d.rank_nodes(nodes(), report)]), (udp, order))
+
+    def test_a_page_of_the_network_instead_of_the_one_that_was_asked(self):
+        pages = ((HTTP(200, 900, found='Example Domain'), False), (HTTP(200, 900), True), (HTTP(511, 90), True),
+                 (HTTP(302, 90, target=('login.hotel.example', 443)), True), (HTTP(301, 90, target=(d.NEUTRAL, 443)), False),
+                 (HTTP(302, 90, block_page=True, target=('blocked.example', 80)), False), (HTTP(503, 90), False), (None, False))
+
+        class Page(net.Network):
+            async def visit(self, ip, port, name, **options):
+                assert (port, options['secure']) == (80, False)
+                return Visit('ok' if self.page else 'timeout', None, self.page)
+        for page, wanted in pages:
+            network = Page()
+            network.page = page
+            self.assertIs(run(d.portal(network)), wanted, page)
+
+    def test_a_fresh_name_shows_that_the_resolver_reaches_the_world(self):
+        asked = []
+
+        class Names(net.Network):
+            async def system_dns(self, host, *, timeout):
+                asked.append(host)
+                return self.answer
+        for answer, wanted in ((DNS('ok', ('185.199.108.153',)), True), (DNS('ok', ('10.10.34.34',)), False),
+                               (DNS('ok', ('198.18.0.4',)), False), (DNS('timeout'), False)):
+            network = Names()
+            network.answer = answer
+            self.assertIs(run(d.names_answer(network)), wanted)
+        self.assertEqual(len(set(asked)), 4)
 
     def test_blocked_doh_is_not_an_allowed_list(self):
         github = {('140.82.121.3', 443, 'github.com'): Visit('ok', 'ok')}
@@ -581,7 +644,7 @@ class Isolation(unittest.TestCase):
         def report(visits, **options):
             fake = Fake(visits, names=self.NAMES)
             result = run(d.whitelist(fake, **options))
-            self.assertLessEqual(sum(fake.opened.values()), d.MAX_CONNECTIONS)
+            self.assertLessEqual((fake.opened['tcp'], fake.opened['udp']), (d.MAX_CONNECTIONS, 4))
             json.dumps(result.public())
             return result
 
@@ -594,7 +657,7 @@ class Isolation(unittest.TestCase):
                          {'allowed_dns', 'control_dns', 'allowed', 'control', 'allowed_name_foreign_address',
                           'foreign_name_allowed_address'})
         self.assertEqual(report(self.HOME, control=['github.com']).confidence, 'low')
-        self.assertIs(report({**self.HOME, ('8.8.8.8', 443, '8.8.8.8'): Visit('ok', 'ok')}).active, False)
+        self.assertIs(report({**self.HOME, ('1.1.1.1', 443, '1.1.1.1'): Visit('ok', 'ok')}).active, False)
         self.assertIsNone(report({**self.HOME, ('8.8.8.8', 443, '8.8.8.8'): Visit('ok', 'untrusted')}).active)
         self.assertIsNone(report({}).active)
         many = report(self.HOME, allowed=[*self.NAMES, 'a.example', 'b.example'],
