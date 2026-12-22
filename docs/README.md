@@ -25,6 +25,7 @@ Native clients, optional dependencies and system services have separate installa
 | Обновления · Updates | [Как это работает](auto-update.ru.md) · [Automatic updates](auto-update.md) |
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |
+| Скорость и чистота · Speed and cleanliness | [Проверить подключение и прокси](speed-and-cleanliness.ru.md) · [Check a connection and proxies](speed-and-cleanliness.md) |
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Смена выхода](exit-rotation.ru.md) · [Change the exit](exit-rotation.md) · [Group ports](group-ports.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
 | VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |

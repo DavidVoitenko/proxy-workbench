@@ -103,11 +103,11 @@ class Parts(unittest.IsolatedAsyncioTestCase):
         seen = []
         async with self.world.open() as way:
             down, least = await line_check.download(way, 12_000_000, tell=lambda **now: seen.append(now))
-            up, _ = await line_check.upload(way, 1_000_000)
+            up, _ = await line_check.upload(way, 2_000_000)
         self.assertGreater(down, 5)
         self.assertFalse(least)
         self.assertIsNotNone(up)
-        self.assertLessEqual(self.world.moved, 13_000_000)
+        self.assertLessEqual(self.world.moved, 14_000_000)
         self.assertTrue(seen and all(0 < row['share'] <= 1 and row['part'] == 'down' for row in seen))
         self.assertLess(line_check.DOWN + line_check.UP, 25_000_000)
 
