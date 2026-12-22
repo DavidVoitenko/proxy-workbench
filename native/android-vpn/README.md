@@ -402,7 +402,8 @@ the physical network, so the answer never describes the tunnel.
   two seconds in which hardly anything comes, and after five the nodes help. A list that keeps coming has the line for
   itself, and it comes packed, which is an eighth of its size. A host that has failed goes last for the next list, and
   the form of the first bytes that opened one host is the first for the others. A list that the network cuts is worth its
-  whole lines. While a session is on (`Only`), the nodes are the only way.
+  whole lines, and of a long one the app reads 400, spread over all of it. While a session is on (`Only`), the nodes are the
+  only way.
 
 The encrypted resolvers judge names with the root certificates inside the core.
 A root that somebody installed on the phone is therefore noticed.

@@ -137,6 +137,7 @@ func runLook(conn *net.UnixConn) {
 		if r.Lists == nil || !r.Lists.valid() || len(r.Nodes) > maxNodes {
 			return
 		}
+		bindTime = 20 * time.Second
 		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
 	case "names":
 		if len(r.Names) > maxNodes {
