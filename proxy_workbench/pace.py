@@ -32,7 +32,9 @@ import threading
 import time
 from weakref import WeakKeyDictionary
 
-from .pace_line import LINGER, _numeric, answer_time, knock, outside, proxy_outside as proxy_outside, surroundings
+from .pace_line import (
+    LINGER, _numeric, answer_time, attempt_of as attempt_of, knock, outside, proxy_outside as proxy_outside, surroundings,
+)
 
 
 #: Seconds that a row stays: after an attempt without an answer or an ordinary end, and after a reset (Linux).
@@ -68,8 +70,8 @@ PATIENCE = 45.0
 DOUBT, SETTLE = 30.0, 1.0
 #: A few connections cannot fill anything. From this number on the router and the battery are watched.
 WATCHED = 20
-_SLOTS, _ROW = 64, struct.Struct('<IdddddB')        # pid, time, rows, own rows, half-open, speed, flags
-_QUIET, _FULL = 1, 2
+_SLOTS, _ROW = 64, struct.Struct('<IddddB')         # pid, time, rows, half-open, speed, flags
+_QUIET, _FULL, _URGENT = 1, 2, 4
 
 
 class Pace:
@@ -102,7 +104,7 @@ class Pace:
         self._beside = 0.0                              # their new connections a second
         # The traffic of the person, which is counted above as well: rows that stay, half-open, open, latest beginnings.
         self._own, self._own_half, self._own_open, self._own_began = deque(), 0, 0, deque()
-        self._own_there = 0.0                           # and its rows in the other processes
+        self._urgent_at, self._urgent_there = float('-inf'), False      # Somebody waits, here or in another process.
         self._looking, self._gateway, self._answers = None, None, deque(maxlen=3)
         self._best, self._router, self._used_at = None, None, float('-inf')
 
@@ -246,10 +248,16 @@ class Pace:
 
     # Waiting for a turn
 
-    def _ask(self, count, first=False):
-        """0 when `count` more connections may start, else the seconds until it is worth asking again."""
+    def _ask(self, count, first=False, urgent=False):
+        """0 when `count` more connections may start, else the seconds until it is worth asking again.
+
+        `urgent` is a search that a person waits for, a few hundred connections at most. The rows of others and of the
+        search before it do not hold it up, only the rate and a limit that the router has shown. Checks step back.
+        """
         with self._lock:
             now = self._clock()
+            if urgent:
+                self._urgent_at = now
             self._exchange(now)
             rows, half, stopped = self._others
             if self.full:
@@ -265,17 +273,23 @@ class Pace:
             if first:                           # Who has answered already goes ahead of those who may be nobody.
                 self._next = max(self._next, now - .5) + count / self.rate
                 return 0
-            own = self._own_rows(now)
             # Two processes share the rate with each other and with the traffic of the person, and none of them starves.
             beside = self._beside + len(self._own_began) / 2
-            room, rate, most = self.room, max(self.rate - beside, self.rate / 3), max(16, 3 * self.rate)
-            if self.quiet:
+            waited = self._urgent_there or now - self._urgent_at < 3
+            least = self.rate * (2 / 3 if urgent else 1 / 3)
+            rate, most = least if waited and not urgent else max(self.rate - beside, least), max(16, 3 * self.rate)
+            # The rows that are there without any trouble are no reason to refuse a start.
+            room = self.room if self.limit or self.quiet else max(self.room, rows + START)
+            if self.quiet and not (urgent and self.quiet_power and not (self.quiet_here or self.quiet_there)):
                 room, rate, most = min(room, QUIET['room']), min(rate, QUIET['rate']), QUIET['half']
-            if self.half - self._own_half + half >= most:
+            mine, here = self.half - self._own_half, self._rows(now)
+            if mine >= (most if urgent else most / 3) and mine + half * (not urgent) >= most:
                 return .01
-            rows += self._rows(now)
-            if rows + count > room and rows and not self._rise(now, rows + count) and (
-                    rows - own - self._own_there + count > min(LEAST, room)):
+            if urgent:
+                if self.limit is not None and rows + here + count > self.limit and here + count > LEAST:
+                    return .05
+            elif rows + here + count > room and here - self._own_rows(now) + count > min(LEAST, room) and (
+                    waited or not self._rise(now, rows + here + count)):
                 return .05
             if self._next > now:
                 return self._next - now
@@ -295,7 +309,7 @@ class Pace:
                     return .05
             self._next = max(self._next, now - .5) + count / rate
             if self._proof > now - 1:
-                self.proven = max(self.proven, int(min(rows, room)))
+                self.proven = max(self.proven, int(min(rows + here, room)))
             return 0
 
     def _rise(self, now, wanted):
@@ -312,11 +326,8 @@ class Pace:
         self.room, self._raised = max(self.room, wanted) + max(10, .03 * wanted), now
         return True
 
-    async def turn(self, count=1, check=None, first=False):
-        """Wait until `count` more connections fit, in the order of asking. `check` may raise to give up.
-
-        With `first` it goes ahead of the queue, for an address that has answered already.
-        """
+    async def turn(self, count=1, check=None, first=False, urgent=False):
+        """Wait until `count` more connections fit. `check` may raise to give up. `first` goes ahead of the queue."""
         if first:
             while delay := self._ask(count, True):
                 if check is not None:
@@ -330,15 +341,15 @@ class Pace:
         async with lock:
             if check is not None:
                 check()
-            while delay := self._ask(count):
+            while delay := self._ask(count, urgent=urgent):
                 await self._sleep(min(delay, .25))
                 if check is not None:
                     check()
 
-    def turn_blocking(self, count=1, stopped=None, first=False):
+    def turn_blocking(self, count=1, stopped=None, first=False, urgent=False):
         """The same for a thread. False when `stopped()` came first."""
         self._watch()
-        while delay := self._ask(min(count, LEAST), first):
+        while delay := self._ask(min(count, LEAST), first, urgent):
             if stopped is not None and stopped():
                 return False
             time.sleep(min(delay, .25))
@@ -735,23 +746,22 @@ class Pace:
             if not free:
                 return
             self._slot = min(free, key=lambda index: (index - os.getpid()) % _SLOTS)
-        there, theirs, half, beside, full, quiet = 0.0, 0.0, 0, 0.0, False, False
-        for index, (_, at, count, own, open_now, speed, flags) in enumerate(rows):
+        there, half, beside, full, quiet, urgent = 0.0, 0, 0.0, False, False, False
+        for index, (_, at, count, open_now, speed, flags) in enumerate(rows):
             age = stamp - at
             if index == self._slot or not 0 <= age < SILENT:
                 continue
             # A process that has ended leaves its rows in the router. They go one after another.
-            left = 1 if age < 2 else 1 - age / SILENT
-            there += min(max(count, 0), 1e6) * left
-            theirs += min(max(own, 0), 1e6) * left
+            there += min(max(count, 0), 1e6) * (1 if age < 2 else 1 - age / SILENT)
             if age < 2:
                 half += int(min(max(open_now, 0), 1e4))
                 beside += min(max(speed, 0), 1e4)
                 full, quiet = full or bool(flags & _FULL), quiet or bool(flags & _QUIET)
-        self._others, self._beside, self.quiet_there, self._own_there = (there, half, full), beside, quiet, theirs
+                urgent = urgent or bool(flags & _URGENT)
+        self._others, self._beside, self.quiet_there, self._urgent_there = (there, half, full), beside, quiet, urgent
         file.seek(self._slot * _ROW.size)
-        file.write(_ROW.pack(os.getpid(), stamp, self._rows(now), self._own_rows(now), self.half - self._own_half, self.speed,
-                             _QUIET * self.quiet_here | _FULL * self.full))
+        file.write(_ROW.pack(os.getpid(), stamp, self._rows(now), self.half - self._own_half, self.speed,
+                             _QUIET * self.quiet_here | _FULL * self.full | _URGENT * (now - self._urgent_at < 3)))
 
     def state(self):
         """For a page or a log: numbers only."""
@@ -814,7 +824,7 @@ def through_core(work, server, how, stopped, count=1):
         return work()
     losses = doubts = 0
     while True:
-        if not CURRENT.turn_blocking(count, stopped):
+        if not CURRENT.turn_blocking(count, stopped, urgent=True):
             raise InterruptedError              # Whoever waited for this has ended, so nobody is asked any more.
         with CURRENT.batch(count - 1):
             began, said = CURRENT.begin(), 'silent'
@@ -868,7 +878,7 @@ def connect(address, timeout, pace=None):
     if not outside(address[0]):
         return socket.create_connection(address, timeout)
     pace, how, sock = pace or CURRENT, 'silent', None
-    pace.turn_blocking()
+    pace.turn_blocking(urgent=True)
     began = pace.begin()
     try:
         sock = socket.create_connection(address, timeout)
@@ -888,12 +898,3 @@ def paced(client, pace=None):
     """Count the connections of an HTTPX client or transport and close them at once. Returns the same object."""
     from .pace_http import wrap
     return wrap(client, pace or CURRENT)
-
-
-def attempt_of(exc):
-    """(time, near) of the connection attempt that this HTTPX exception is about, or None."""
-    while exc is not None:
-        if (found := getattr(exc, 'pace', None)) is not None:
-            return found
-        exc = exc.__cause__ or exc.__context__
-    return None
