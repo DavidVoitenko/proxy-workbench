@@ -25329,6 +25329,8 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   .ob-pill { margin-bottom: 12px; }
   .ob-timer { margin-top: 2px; font-size: 28px; }
   #page-unblock #ob-hide-address { margin-top: 12px; }
+  #page-unblock #ob-pill { margin-bottom: 10px; }
+  #page-unblock #ob-device-row { margin-top: 12px; }
   #page-unblock.ob-ready #ob-connect { --pw-lens-size: clamp(316px, 104cqw, 400px); margin: -34px; }
   .ob-hero[data-lens="connected"] #ob-connect { --pw-lens-size: clamp(300px, 96cqw, 372px); margin: -38px !important; }
   #page-unblock.ob-ready #ob-note { margin: 0 0 14px !important; font-size: 18px !important; }
@@ -25402,6 +25404,9 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   animation: ob-content 220ms var(--pw-ease);
 }
 @keyframes ob-content { from { opacity: 0; transform: translateX(8px); } }
+
+/* Japanese has no spaces: a line ends between phrases and not inside a word, where the browser can tell. */
+#page-unblock:lang(ja) { word-break: auto-phrase; }
 
 /* ==========================================================================
    The shared shell fits every language from 320 px up: controls wrap or turn
