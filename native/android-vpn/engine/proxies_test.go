@@ -370,6 +370,22 @@ func TestSearchWithoutLists(t *testing.T) {
 	}
 }
 
+// The words of the app: ProxyFinder.search() and again() write them, and ProxyFinderTest reads them there.
+func TestRequestOfThePage(t *testing.T) {
+	for text, want := range map[string]bool{
+		`{"Kind":"proxies","Nodes":[],"Resolvers":[],"Proxies":{"Lists":[{"Addresses":["https://example.com/a.txt"],"Kind":"http"}],"Country":"NL","Kind":"socks5","Skip":["203.0.113.9:80"],"Want":30,"Wait":240,"Only":true}}`: true,
+		`{"Kind":"proxies","Nodes":[],"Resolvers":[],"Proxies":{"Check":"http://203.0.113.7:3128","Only":false}}`:                                                                                                                true,
+		`{"Kind":"proxies","Proxies":{"Check":"","Only":false}}`: false,
+	} {
+		var r lookRequest
+		reader := json.NewDecoder(strings.NewReader(text))
+		reader.DisallowUnknownFields()
+		if err := reader.Decode(&r); err != nil || r.Proxies.valid() != want {
+			t.Error(text, err)
+		}
+	}
+}
+
 // PWB_PROXY_LISTS=<file of release/proxy_lists.py> go test -run TestProxiesOfToday -v: a real search with its numbers.
 func TestProxiesOfToday(t *testing.T) {
 	raw, err := os.ReadFile(os.Getenv("PWB_PROXY_LISTS"))
