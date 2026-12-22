@@ -468,6 +468,7 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
         proxy._open = tcp
         self.addAsyncCleanup(proxy.close)
         await proxy.start()
+        await asyncio.sleep(.03)                # The clock of Windows moves in steps of 16 ms.
         return proxy
 
     async def raw(self, proxy):
@@ -629,7 +630,6 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_resting_routes_are_used_when_all_others_fail(self):
         proxy = await self.proxy()
-        await asyncio.sleep(.03)                # The clock of Windows moves in steps of 16 ms.
         self.refuse = {'web'}
         await self.exchange(await self.client(proxy), PADDED, b'data')
         gate, real = asyncio.Event(), self.open
@@ -687,7 +687,6 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
     async def test_a_route_rests_longer_after_each_failure_in_a_row(self):
         self.refuse, tried = {'web'}, []
         proxy = await self.proxy()
-        await asyncio.sleep(.03)                # The clock of Windows moves in steps of 16 ms.
         for offset in (0, 31, 62, 93, 154, 215):
             self.log.clear()
             with patch.object(telegram_ws, 'time', SimpleNamespace(monotonic=lambda: time.monotonic() + offset)):
