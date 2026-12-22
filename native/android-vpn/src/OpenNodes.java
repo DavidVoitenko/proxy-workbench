@@ -808,6 +808,7 @@ final class OpenNodes {
         final boolean cut;                                   // connections stop after the first kilobytes
         final String why;                                    // offline, allowed_only, keys, blocked, unclear or empty
         final Exit exit;                                     // what sites see through the node in use, or null so far
+        final int calls;                                     // ms of a datagram through it, -1 when none came back, 0 so far
         final boolean silentDns;                             // the encrypted resolvers do not answer in this network
         final Map<Integer, Integer> delays;
         final Map<Integer, Integer> sites;                   // test sites of a session without a server
@@ -822,6 +823,7 @@ final class OpenNodes {
             real = document.get("real") == null ? 0 : (int) Json.number(document, "real");
             cut = Json.flag(document, "cut");
             silentDns = Json.flag(document, "silent");
+            calls = document.get("calls") == null ? 0 : (int) Json.number(document, "calls");
             exit = document.get("exit") == null ? null : exit(Json.object(document.get("exit")));
             why = document.get("why") == null ? "" : Json.string(document, "why");
             delays = pairs(document, "rows");

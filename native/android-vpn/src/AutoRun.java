@@ -50,6 +50,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private boolean hid;            // sites see a server, or did until it was lost
     private String hider;           // key of the server that was proven to hide the address
     private boolean denied;         // the server in use now works and leads elsewhere, or shows the address
+    private boolean wished, calls, callsMissed; // a server for calls is looked for: from the button, now, and in vain
+    private long callsEnd;
+    private static final long CALLS_MS = 7_000, CALLS_LIMIT_MS = 60_000; // for the answer of one server, and for the whole search
     private final Set<String> bare = new HashSet<>(); // servers of this search through which sites see the phone itself
     // The network that has been asked whether only approved sites open in it.
     private static final long JUDGED_MS = 30 * 60_000L, FRESH_MS = 60_000; // for ReserveKeeper, and for a search
@@ -136,6 +139,19 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     static String wanted(Context context, OpenNodes state) { return pinnedByHand(context, state) ? null : country(context); }
 
+    /**
+     * Another server, one through which datagrams come back, as calls and games need them. When none of those tested in a minute
+     * does, the present connection goes on and callsMissed() is true.
+     */
+    static void forCalls(MainActivity app) {
+        if (!TunnelService.openSession() || !TunnelService.health.good() || app.starting()) return;
+        RUN.wished = true;
+        RUN.begin(app, strangers(app), country(app));
+        RUN.wished = false;
+    }
+
+    static boolean callsMissed() { return RUN.callsMissed; }
+
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
         String wanted = wanted(context, saved.state);
@@ -158,6 +174,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         tried.clear();
         silent.clear();
         bare.clear();
+        calls = wished;
+        wished = callsMissed = false;
+        callsEnd = SystemClock.elapsedRealtime() + CALLS_LIMIT_MS;
+        if (calls && TunnelService.lastKey() != null) bare.add(TunnelService.lastKey()); // the one that does not carry them
         denied = false;
         hider = null;
         Way last = null;
@@ -250,6 +270,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (RUN.active()) RUN.adopt(app);
         if (!RUN.search.giveUp()) RUN.search.cancel();
         RUN.missed = null;
+        RUN.callsMissed = false; // nobody has waited for the end
         RUN.refresh();
     }
 
@@ -326,7 +347,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
         return false;
     }
-    @Override public boolean country() { return wanted(context, saved.state) != null; }
+    /** Only a server will do, one of a country or one for calls. */
+    @Override public boolean country() { return calls || wanted(context, saved.state) != null; }
     @Override public boolean strangersAllowed() { return strangers(context); }
     @Override public boolean limited() { return limited(context); }
     /** Without a server sites see this phone. Where nobody would learn that such a way has begun, it stays closed as well. */
@@ -497,6 +519,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (search.mark(Way.OWN) == AutoWay.Mark.FAILED) edit.putInt("tired_keys", ownKeysHash());
             edit.apply();
             origin = null;
+            calls = false; // whatever replaces this server later only has to work
             cancelDownload(); // the candidates stay for the day when this server stops
             done = total = 0;
             watchLimits(quiet ? NO_RETURN_MS : PEEK_MS);
@@ -516,6 +539,13 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
      * next server gets its turn, and this one has shown where it is.
      */
     private boolean there(Health health) {
+        if (calls && search.running() && health.state == Health.State.CONNECTED && health.calls <= 0) {
+            if (health.calls == 0 && SystemClock.elapsedRealtime() - health.since < CALLS_MS) return false; // the answer is on its way
+            if (saved.state.picked != null) bare.add(saved.state.picked);
+            denied = true;
+            if (SystemClock.elapsedRealtime() < callsEnd || !search.giveUp()) use(search.current());
+            return false;
+        }
         String wanted = saved == null ? null : wanted(context, saved.state);
         if (wanted == null && !hid || !search.running() || health.state != Health.State.CONNECTED) return true;
         Exit exit = TunnelService.exit;
@@ -676,13 +706,15 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         cancelCheck();
         pending = null;
         denied = false;
-        String wished = country(context);
+        String asked = country(context);
         if (!saved.state.save().equals(origin.save())) {
             if (app == null ? !save(origin) : !app.save(origin)) return null;
             if (app != null) saved = app.store;
         }
         prefs(context).edit().putString("country", previous).putString("auto_pick", previousPick).apply();
-        missed = Objects.equals(wished, previous) ? null : wished;
+        missed = Objects.equals(asked, previous) ? null : asked;
+        callsMissed = calls;
+        calls = false;
         applied = originWay == null ? AutoWay.of(origin) : originWay;
         origin = null;
         remember("watch");

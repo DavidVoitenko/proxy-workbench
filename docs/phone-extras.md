@@ -39,3 +39,18 @@ Turn on **More → Block ads and trackers**. It works in every browser and app t
 - About 92,000 names of ad and tracking servers are refused. The list is [the one of Steven Black](https://github.com/StevenBlack/hosts) under the MIT licence. It comes with the app, so the phone downloads nothing and tells nobody which sites you open.
 - Ads that come from the same address as the video or the page itself stay.
 - If a site looks broken, turn the switch off and reload the page. You can also write the site into one of your two lists of sites: names in them are never blocked.
+
+## Do calls and games work through this server?
+
+Messages can arrive while calls do not connect. Calls and games need UDP, and not every server carries it. A few seconds after connecting, the app asks this server and says what it has found on the main page:
+
+| The page says | What it means |
+| --- | --- |
+| **Good for calls and games · 84 ms response** | UDP comes back, and quickly |
+| **Calls may lag · 310 ms response** | It comes back, but slower than 250 ms |
+| **Calls and games may not work here** | No UDP came back. Tap **Find a server for calls** |
+| nothing | Not checked: only blocked sites use the server, there is no server, or the answer is still on its way |
+
+- **Find a server for calls** looks for up to about a minute. If none of the servers checked fits, your present connection goes on and the page says so.
+- The app sends a few small questions to two public STUN servers, of Cloudflare and Google. They go through the server in use and never past it.
+- This proves that UDP works and how long an answer takes. It is no promise for one particular messenger: some block servers themselves.

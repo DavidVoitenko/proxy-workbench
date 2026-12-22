@@ -25,6 +25,30 @@ public final class HealthTest {
         return now.state;
     }
 
+    /** Calls and games need datagrams. Without an answer the page says nothing. */
+    private static void calls(Recovery.Phase works) throws Exception {
+        String report = "{\"now\":0,\"rows\":[[0,40]],\"real\":44%s}";
+        for (String[] row : new String[][]{{"", "0"}, {",\"calls\":84", "84"}, {",\"calls\":-1", "-1"}}) {
+            OpenNodes.Report found = new OpenNodes.Report(String.format(report, row[0]));
+            same(Health.of(AUTO, works, found, Health.OFF, 1).calls, row[1]);
+            same(Health.of(AUTO.rules(false, false), works, found, Health.OFF, 1).calls, "0"); // a call may go past the server there
+            same(Health.of(AUTO, Recovery.Phase.CHECKING, found, Health.OFF, 1).calls, "0");
+        }
+        for (String language : Texts.LANGUAGES) {
+            Texts.use(language);
+            java.util.Set<String> texts = new java.util.HashSet<>();
+            for (int calls : new int[]{1, Calls.LAG_MS, Calls.LAG_MS + 1, 4000, -1}) texts.add(Calls.text(calls, false));
+            texts.add(Calls.text(-1, true));
+            expect(texts.size() == 6 && Calls.text(0, false) == null && Calls.text(0, true) == null);
+            for (String text : texts) expect(!text.contains("_") && !text.contains("%"));
+        }
+        Texts.use("ru");
+        same(Calls.text(84, false), "Для звонков и игр подходит · отклик 84 мс");
+        same(Calls.text(310, false), "Звонки возможны, но с задержкой · 310 мс");
+        same(Calls.text(-1, false), "Звонки и игры здесь могут не работать");
+        same(Calls.text(-1, true), "Звонки и игры здесь могут не работать. Среди проверенных серверов подходящего нет.");
+    }
+
     public static void main(String[] args) throws Exception {
         Recovery.Phase works = Recovery.Phase.WORKS, checking = Recovery.Phase.CHECKING;
         // The first moment has no network yet. If none comes, the screen says so.
@@ -99,6 +123,7 @@ public final class HealthTest {
         same(Health.stopped(5).state, "STOPPED");
         expect(Health.OFF.ordinary && Health.OFF.title().equals("Не подключено"));
         for (Health.State state : Health.State.values()) if (state != Health.State.OFF && state != Health.State.STOPPED) expect(state.name().length() > 0);
+        calls(works);
         System.out.println("Connection states OK");
         TileTest.main(args);
     }

@@ -177,7 +177,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
+            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -266,6 +266,7 @@ final class HomeScreen extends Screen {
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
         Ui.hug(line);
+        calls();
         if (now.reason != null) {
             ui.note(foot,now.reason.text()).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)
@@ -276,6 +277,23 @@ final class HomeScreen extends Screen {
             caution.setGravity(Gravity.CENTER);
             caution.setTextColor(ui.warn());
         }
+    }
+
+    /** Whether calls and games get through this server. Nothing while nobody has asked. */
+    private void calls() {
+        String words = Calls.text(now.calls,AutoRun.callsMissed());
+        if (words == null) return;
+        TextView line = ui.type(foot,words,compact ? 15 : 16,500);
+        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
+        middle.gravity = Gravity.CENTER_HORIZONTAL;
+        middle.topMargin = ui.dp(compact ? 8 : 12);
+        line.setLayoutParams(middle);
+        line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        line.setCompoundDrawablePadding(ui.dp(10));
+        line.setCompoundDrawablesRelative(ui.icon("call",26,now.calls < 0 || now.calls > Calls.LAG_MS ? ui.warn() : ui.emerald()),null,null,null);
+        Ui.hug(line);
+        if (now.calls < 0 && (Model.others(app) || Model.ownServers(app) > 1))
+            ui.button(foot,t("calls_find"),Ui.SECONDARY,() -> AutoRun.forCalls(app));
     }
 
     private void searching() {

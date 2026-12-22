@@ -632,4 +632,9 @@
     <string name="ads_title">Block ads and trackers</string>
     <string name="ads_hint">Works while the VPN is on. Ads inside videos may stay.</string>
     <string name="ads_on">Works while the VPN is on. A site looks broken? Turn this off and reload it.</string>
+    <string name="calls_good">Good for calls and games · %1$s ms response</string>
+    <string name="calls_slow">Calls may lag · %1$s ms response</string>
+    <string name="calls_none">Calls and games may not work here</string>
+    <string name="calls_vain">None of the servers checked fits.</string>
+    <string name="calls_find">Find a server for calls</string>
 </resources>

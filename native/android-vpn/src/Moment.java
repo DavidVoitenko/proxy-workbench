@@ -42,6 +42,7 @@ class Moment {
         final boolean serverless;       // sites open without a server and see this phone
         final boolean others;           // the server belongs to a stranger: no passwords, no bank
         final boolean cut;              // the network cuts long downloads
+        final int calls;                // whether calls get through the server, for Calls.text(). 0 while nobody knows
 
         // FAILED. Also in CONNECTED after the choice of a country that does not answer: the previous connection goes on.
         final Trouble.Reason reason;
@@ -65,6 +66,7 @@ class Moment {
             serverless = on && !server;
             others = server && health.stranger;
             cut = on && health.cut;
+            calls = server ? health.calls : 0;
             this.reason = reason;
             help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.MISSED
                 : Trouble.help(reason, facts.wanted != null, facts.others, facts.locked);

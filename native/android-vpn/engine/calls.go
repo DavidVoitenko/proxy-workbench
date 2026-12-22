@@ -67,9 +67,16 @@ func calls(node C.Proxy, servers []string) int {
 		}()
 	}
 	best := noCalls
+	var enough <-chan time.Time
 	for range servers {
-		if delay := <-answers; delay > 0 && (best < 0 || delay < best) {
-			best = delay
+		select {
+		case delay := <-answers:
+			if delay > 0 && (best < 0 || delay < best) {
+				best = delay
+				enough = time.After(stunTime / 5) // one operator is proof, and the other may be silent for seconds
+			}
+		case <-enough:
+			return best
 		}
 	}
 	return best
