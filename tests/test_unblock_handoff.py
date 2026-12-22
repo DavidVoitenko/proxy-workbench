@@ -71,6 +71,7 @@ class Case(unittest.TestCase):
         self.lists.mkdir()
         self.enterContext(mock.patch('proxy_workbench.gui_assets.DEMO_DIR', self.lists))
         self.enterContext(mock.patch.object(handoff, '_derive', quick))
+        self.enterContext(mock.patch.dict(handoff._listed, clear=True))
 
     def refuses(self, code, function, *args, **options):
         with self.assertRaises(UnblockError) as caught:
@@ -606,6 +607,38 @@ class MirrorTests(SignedCase):
         self.assertEqual(base[:3], asked[:3])
         old = {base[0]: self.signed({SETUP.replace('9.8.7', '9.8.6'): b'MZ old'}, version='9.8.6')}
         self.assertEqual('unverified', self.run_download(old)[0][0])        # genuine, but another release
+
+    def test_the_release_of_this_copy_is_checked_with_the_list_on_github(self):
+        self.enterContext(mock.patch('proxy_workbench.branding.PRODUCT_VERSION', '9.8.7'))
+        sums, *others = [place.url('SHA256SUMS') for place in self.places()]
+        for name in (SETUP, 'proxy-workbench-9.8.7-macos-arm64.dmg', 'workbench-vpn-9.8.7-android-arm64.apk'):
+            text = f'{sha(b"other")}  another-9.8.7.zip\n{sha(b"MZ installer")}  {name}\n'.encode()
+            found, asked = self.run_download({sums: text, 'github.com': b'MZ installer'}, name=name)
+            self.assertEqual(('github', b'MZ installer', 'listed'),
+                             (found.mirror, found.item.read(), found.item.verdict.code))
+            self.assertEqual([sums, self.places()[0].url(name)], asked[-2:])
+        # The page for a phone says that the file is official, because this copy has checked it.
+        path = handoff.save(found.item, self.folder)
+        self.assertEqual([], handoff_page.HandoffPage([path], host='127.0.0.1').warnings)
+        path.write_bytes(b'MZ trojan')
+        self.refuses('file_altered', handoff_page.HandoffPage, [path], host='127.0.0.1')
+
+    def test_the_list_of_a_mirror_or_of_another_release_proves_nothing(self):
+        sums, *others = [place.url('SHA256SUMS') for place in self.places()]
+        good = f'{sha(b"MZ installer")}  {SETUP}\n'.encode()
+        everywhere = dict.fromkeys((sums, *others), good)
+        result, asked = self.run_download(everywhere)               # This copy is of another version.
+        self.assertEqual((('unverified', SETUP), False), (result, sums in asked))
+        self.enterContext(mock.patch('proxy_workbench.branding.PRODUCT_VERSION', '9.8.7'))
+        for answer in (OSError('blocked'), b'<html>blocked</html>', b'', good.replace(b'.exe', b'.msi'),
+                       good + b'x' * (64 << 10), sha(b'MZ installer').encode()):
+            result, asked = self.run_download({**everywhere, sums: answer})
+            self.assertEqual(('unverified', SETUP), result)
+            self.assertFalse({*asked} & {*others}, answer[:20] if isinstance(answer, bytes) else answer)
+        forged = handoff.Mirror('github', '9.8.7', 'https://files.example/')
+        self.assertEqual('unverified', self.run_download({'files.example': good}, places=(forged,))[0][0])
+        (code, detail), _ = self.run_download({sums: good, 'github.com': b'MZ trojan'}, places=self.places()[:1])
+        self.assertEqual(('mirrors_failed', 'github: altered'), (code, detail))
 
     def test_a_sum_the_person_brought(self):
         found, asked = self.run_download({'github.com': b'MZ installer'}, sha256=sha(b'MZ installer').upper())

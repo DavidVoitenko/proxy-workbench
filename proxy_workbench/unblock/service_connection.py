@@ -64,6 +64,7 @@ class Connection:
         self._helper = self._system = self._pinned = self._seen = None
         self._left = None                           # the settings before the present ones
         self._why = self._asking = None             # Why every node of a running session stopped answering.
+        self._late = None                           # Waits for an answer to the password window of the system.
         self._used = frozenset()
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
@@ -528,6 +529,13 @@ class Connection:
         system, marks = self._system, self._service.marks
         if system is None:
             return                          # The note, if there is one, belongs to an earlier connection.
+        if system.status()['state'] == 'stopping':      # The system still waits for a password.
+            if not told:
+                self._service.event('system_proxy_failed', reason='recovery_pending')
+            self._late = asyncio.ensure_future(self._answered(system))
+            return
+        if self._earlier(system):
+            return                          # The note belongs to it, and nothing has changed since.
         if system.status()['state'] == 'recovery':
             code = system.status()['code']
             with suppress(ProxyError, OSError):
@@ -537,6 +545,19 @@ class Connection:
                     self._service.event('system_proxy_failed', reason=code)
                 return
         marks.forget('system_proxy')
+
+    async def _answered(self, system):
+        """Forget the note when the settings come back after all. A new switch has a note of its own."""
+        while (state := system.status()['state']) == 'stopping':
+            await asyncio.sleep(self._service.tick)
+        # After a refusal at the start there is an error, and nothing was changed.
+        if state in ('off', 'error') and not self._earlier(system) and self._system in (None, system):
+            self._service.marks.forget('system_proxy')
+
+    @staticmethod
+    def _earlier(system):
+        """Whether another switch of ours still waits for a password."""
+        return system.status().get('holder') == system._manager.owner
 
     def unsettled(self):
         """Whether no live switch owns the note about the system settings."""
@@ -661,6 +682,9 @@ class Connection:
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
         captured = ours or running and self.captured(settings)
+        if not ours and captured and row and row['state'] == 'restarting':
+            # Between two cores only the kill switch holds the computer, and it lets the bypass through.
+            captured = session.kill_switch and not (settings['use_desync'] and settings['mode'] == 'blocked')
         sites = 'direct' if not captured else 'connection' if on else 'closed'
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],

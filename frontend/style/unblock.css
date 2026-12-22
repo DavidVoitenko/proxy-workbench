@@ -598,9 +598,9 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock #ob-hero #ob-main-message p { font-size: clamp(18px, 1.75cqw, 22px); line-height: 1.45; color: var(--ob-soft); }
 #page-unblock #ob-hero #ob-main-message .ob-actions { margin-top: 14px; }
 #ob-hero[data-lens="trouble"] #ob-main-message details, #page-unblock[data-ob-told] #ob-hero #ob-main-message { display: none; }
-#page-unblock .ob-helps .ob-place small { display: none; }
-#page-unblock .ob-helps .ob-place[aria-expanded="true"] small { display: block; margin-top: 3px; }
-.ob-helps .ob-place[aria-expanded="true"]::after { transform: rotate(135deg); }
+#page-unblock .ob-helps .ob-place small { display: block; margin-top: 3px; }
+.ob-helps div.ob-place::after { display: none; }
+.ob-helps div.ob-place { cursor: default; }
 .ob-helps { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 460px; }
 #page-unblock .ob-helps .ob-place { padding: 11px 18px 11px 12px; border-radius: 20px; }
 .ob-helps .ob-place-text b { font-size: 18.5px; font-weight: 620; }
@@ -721,7 +721,6 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 .ob-line-text b { font-size: 19px; font-weight: 640; line-height: 1.25; overflow-wrap: anywhere; }
 .ob-line-text small { font-size: 16px; line-height: 1.35; color: var(--pw-muted); }
 .ob-line .ob-flag { width: 48px; height: 48px; }
-#ob-own-start .ob-line::after, #ob-own-open::after { content: ""; flex: none; width: 10px; height: 10px; border: solid currentColor; border-width: 2.2px 2.2px 0 0; opacity: .6; transform: rotate(45deg); margin-right: 5px; }
 .ob-bars { flex: none; width: 34px; height: 25px; }
 .ob-bars rect { fill: var(--pw-muted); opacity: .32; }
 .ob-bars .ob-lit { fill: var(--pw-accent); opacity: 1; }
@@ -746,11 +745,20 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 /* The night around a drawing becomes the colour of the panel: only its light is added. */
 [data-theme="dark"] .ob-art { mix-blend-mode: lighten; }
 [data-theme="light"] .ob-art { mix-blend-mode: multiply; }
-#ob-own-start, #ob-own-entry { display: flex; flex-direction: column; gap: 16px; }
-#ob-own-start > .ob-lead { text-align: center; }
+#page-unblock #ob-own-art { max-height: 190px; }
+#page-unblock #ob-own-else { margin-top: 22px; }
+#page-unblock #ob-own-else > summary { width: fit-content; padding: 8px 0; font-size: 17px; font-weight: 600; color: var(--pw-muted); cursor: pointer; }
+#page-unblock #ob-own-else > p { margin: 4px 0 14px; font-size: 16px; }
+#page-unblock #ob-own-more { flex-direction: column; align-items: stretch; gap: 10px; }
+#page-unblock #ob-own-answer:not(:empty) { margin-top: 18px; }
+#page-unblock #ob-own-answer :is(p, li, dd, dt) { font-size: 17px !important; line-height: 1.45 !important; }
+#page-unblock #ob-experts > summary { display: flex; align-items: center; gap: 12px; width: fit-content; padding: 10px 0; cursor: pointer; list-style: none; }
+#page-unblock #ob-experts > summary::-webkit-details-marker { display: none; }
+#page-unblock #ob-experts > summary h3 { margin: 0; }
+#page-unblock #ob-experts > summary::after { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2.2px 2.2px 0; opacity: .7; transform: translateY(-2px) rotate(45deg); transition: transform 200ms var(--pw-ease); }
+#page-unblock #ob-experts[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+#page-unblock #ob-experts[open] > summary { margin-bottom: 8px; }
 #page-unblock .ob-lead { font-size: 19px; line-height: 1.45; }
-#page-unblock .ob-return::before { content: "←"; margin-right: 10px; }
-#page-unblock .ob-return { padding-left: 0; }
 #page-unblock #ob-add > label { font-size: 21px !important; font-weight: 680; }
 #ob-panel #ob-text { min-height: 150px; padding: 16px 18px; border-radius: 18px; font-size: 17px; }
 #page-unblock #ob-panel #ob-add .ob-actions { flex-direction: column; align-items: stretch; gap: 12px; }
@@ -919,6 +927,8 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   .ob-pill { margin-bottom: 12px; }
   .ob-timer { margin-top: 2px; font-size: 28px; }
   #page-unblock #ob-hide-address { margin-top: 12px; }
+  #page-unblock #ob-pill { margin-bottom: 10px; }
+  #page-unblock #ob-device-row { margin-top: 12px; }
   #page-unblock.ob-ready #ob-connect { --pw-lens-size: clamp(316px, 104cqw, 400px); margin: -34px; }
   .ob-hero[data-lens="connected"] #ob-connect { --pw-lens-size: clamp(300px, 96cqw, 372px); margin: -38px !important; }
   #page-unblock.ob-ready #ob-note { margin: 0 0 14px !important; font-size: 18px !important; }
@@ -992,3 +1002,6 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   animation: ob-content 220ms var(--pw-ease);
 }
 @keyframes ob-content { from { opacity: 0; transform: translateX(8px); } }
+
+/* Japanese has no spaces: a line ends between phrases and not inside a word, where the browser can tell. */
+#page-unblock:lang(ja) { word-break: auto-phrase; }

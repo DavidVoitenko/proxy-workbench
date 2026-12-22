@@ -111,6 +111,10 @@ Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait 
 ; A running application holds its executable open and it could not be removed.
 ; "--quit" waits until the instance has let go, and does nothing if none runs.
 Filename: "{app}\{#AppExeName}"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
+; After a power cut the system proxy still points at the closed port. Once the
+; program is gone, nothing else gives the settings back. Without a record of
+; such a connection it changes nothing.
+Filename: "{app}\{#AppCliExeName}"; Parameters: "unblock recover"; Flags: runhidden waituntilterminated; RunOnceId: "RestoreSystemProxy"
 
 [Code]
 // The Desktop watcher owns the only restart prompt for a verified handoff.

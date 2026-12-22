@@ -1,51 +1,44 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import android.graphics.drawable.RippleDrawable;
-import android.content.res.ColorStateList;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The only question before the first connection. A tap on an answer connects. Nothing is written when it is dismissed. */
+/** A dismissal is not an answer. Only a tap saves the choice and starts a connection. */
 final class FirstScreen extends Screen {
-    @Override String title() { return t("way_title"); }
+    @Override String title() { return Face.word("way_title"); }
+    @Override void turned() { redraw(); }
 
     @Override void build() {
-        if (!app.permitted()) {
-            TextView note = ui.note(page, t("vpn_permission"));
-            note.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(6));
-        }
-        card("people", t("way_fast"), t("way_risk"), true);
-        card("key", t("way_own"), "", false);
+        String permission = app.permitted() ? null : t("vpn_permission");
+        page.addView(Parts.picture(ui,"gift"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 156 : 196)));
+        TextView risk = ui.type(page,Face.word("risk"),ui.compact() ? 18 : 20,500);
+        risk.setGravity(Gravity.CENTER);
+        risk.setLineSpacing(0,1.13f);
+        risk.setPadding(0,ui.dp(6),0,ui.dp(14));
+        card("people",true,permission);
+        card("shield",false,permission);
     }
 
-    private void card(String icon, String title, String hint, boolean strangers) {
-        android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(title);
-        if (!hint.isEmpty()) ui.small(text, "\n" + hint);
-        Button card = ui.button(page, "", () -> choose(strangers));
-        card.setText(text);
-        card.setTextColor(ui.text());
-        card.setTextSize(17);
-        ui.medium(card);
-        card.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        card.setPaddingRelative(ui.dp(16), ui.dp(18), ui.dp(12), ui.dp(18));
-        card.setMinHeight(ui.dp(84));
-        card.setCompoundDrawablePadding(ui.dp(14));
-        boolean large = app.getResources().getConfiguration().fontScale > 1.4f;
-        card.setCompoundDrawablesRelative(large ? null : ui.icon(icon, 31, ui.emerald()), null, ui.icon("next", 20, ui.muted()), null);
-        card.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.dark ? 0x3334D399 : 0x24059669), ui.panel(false), null));
-        ((LinearLayout.LayoutParams) card.getLayoutParams()).topMargin = ui.dp(12);
-    }
-
-    private void choose(boolean strangers) {
-        if (!app.idle() || !app.readable()) {
-            if (!app.idle()) app.home(t("error_busy"), Ui.WAIT);
-            return;
+    private void card(String icon,boolean others,String permission) {
+        Button button = ui.button(page,Face.word(others ? "way_fast" : "way_own"),others ? Ui.PRIMARY : Ui.SECONDARY,() -> {
+            if (app.top() != this || !app.readable()) return;
+            if (!app.idle()) { app.home(t("error_busy"),Ui.WAIT); return; }
+            boolean first = !Model.asked(app);
+            app.home("",Ui.IDLE);
+            Model.agree(app,others);
+            if (!first) Model.press(app);
+        });
+        if (permission != null) {
+            button.setTooltipText(permission);
+            button.setContentDescription(Lang.join(button.getText().toString(),permission));
         }
-        AutoRun.strangers(app, strangers);
-        app.home("", Ui.IDLE);
-        AutoRun.start(app, strangers);
+        if (ui.large()) {
+            button.setCompoundDrawablesRelative(ui.icon(icon,24,others ? 0xFF041B15 : ui.emerald()),null,null,null);
+            button.setCompoundDrawablePadding(ui.dp(7));
+        }
+        button.setLayoutParams(Ui.wide(ui.dp(12)));
     }
 }

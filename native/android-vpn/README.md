@@ -9,11 +9,11 @@ independent parts:
 
 * [**Open internet**](#open-internet-mode) is the main page. It opens blocked sites and works
   without a server, with your own nodes (VLESS with Reality, VMess, Trojan,
-  Shadowsocks, Hysteria2, TUIC, WireGuard and AmneziaWG, AnyTLS) or with an
+  Shadowsocks, Hysteria2, TUIC, WireGuard and AmneziaWG, AnyTLS, SOCKS5 and HTTP proxies) or with an
   https subscription.
 * **A private pool** of one to eight Trojan/TLS servers with a strict DNS
   check. Everything below that mentions a pool, a server number or a DNS
-  resolver describes this part. It is behind **Settings → For advanced users**.
+  resolver describes this part. It is behind **More → For experienced people**.
 * [**USB mode**](#mobile-proxy-over-usb), on the same page, serves one approved HTTPS destination.
 
 The source supports an unsigned local APK (`./build.sh`), a disposable
@@ -86,18 +86,19 @@ subscription replaces its nodes and keeps those added by hand.
   own answers, and the status warns you not to enter passwords through them.
 * **Use only this key** keeps exactly the node you choose. **Check all** measures all of
   them without starting the VPN.
-* By default only blocked sites use the nodes. A built-in list covers the
-  services that are blocked most often and Telegram's networks. Other sites go
-  out directly. When a direct connection is reset or silent before the first
-  reply, the app repeats it through a node and remembers the site for an hour.
-  **Everything** in **Which sites go through the connection** sends everything through the nodes and never
-  falls back to a direct connection.
+* By default all sites use the node while one is connected, and none of them falls back to a direct
+  connection. **Only blocked sites** in **Which sites go through the connection** sends out the rest
+  directly. A built-in list covers the services that are blocked most often and Telegram's networks.
+  When a direct connection is reset or silent before the first reply, the app repeats it through a
+  node and remembers the site for an hour.
+* **Always hide my address** goes further: the app never opens sites without a node, not even when no
+  node answers. It is off by default and needs all sites on the node.
 * If the encrypted DNS servers do not answer directly, sites are resolved
   through a node. The network's own DNS then sees only the names of the node
   servers and of home devices such as `router.lan`. The app remembers until it is closed or
   the network changes that they were silent, so the next connection does not wait 2.5 seconds for them.
-* The same page adds sites for the nodes and keeps up to eight apps
-  outside the VPN, for example a bank that refuses to work with one.
+* The same page adds sites for the nodes and keeps up to 50 apps
+  outside the VPN. Banks and government services often refuse to work with one.
 * QUIC (UDP 443) is closed by default. Browsers then use TCP, where the app can
   hide the name and notice a block. When you allow it, the core reads the name in the first
   packet, so a listed site goes through the node also from a browser with its own DNS.
@@ -129,7 +130,9 @@ a session was on.
 
 **Always-on VPN** in the settings of Android starts this mode with the saved keys and rules
 after a restart of the phone, without the window of the app. Without keys it starts only if the
-last session ran without a server by choice, otherwise a notification tells what is missing.
+last session ran without a server and the address need not stay hidden, otherwise a notification
+tells what is missing. If another country was chosen since the last session, the search for it
+begins at once.
 **Block connections without VPN** closes the gaps between two starts. It also closes devices
 of the same network for everything outside the interface, so then the interface takes
 all addresses and the core passes TCP to such devices. With **Everything** their UDP stays
@@ -137,7 +140,21 @@ closed, and casting to a TV may not work. Apps that you keep outside the VPN hav
 internet under that setting. After changing it, disconnect and connect again.
 
 A running session never goes on without its key. If the last key is deleted, or the way
-without a server is chosen while **Everything** is on, the session ends and says so.
+without a server is chosen while the address must stay hidden, the session ends and says so.
+
+### Proxies of sellers
+
+`ProxyLines` reads SOCKS5 and HTTP proxies in every spelling that the desktop knows: `host:port:login:password`,
+`login:password@host:port`, a letter with labels, cells below each other, a table, JSON, `socks5://`, `tg://socks` and
+a `curl` command. `tests/desktop/proxies.json` holds the answers of the desktop, and `ProxyLinesTest` compares them.
+
+* A line without a scheme is SOCKS5 or HTTP, and only the proxy knows. The app tests both readings and shows one server.
+  The one that answers is saved. Without an answer both are saved, and the first connection removes the wrong one.
+* `https://` is a proxy behind TLS, or an HTTP proxy that opens HTTPS sites. Both are tried in the same way.
+* SOCKS4, a proxy for Telegram alone and an IPv6 address without brackets are refused with a sentence about it.
+* A proxy without TLS hides nothing from the provider, and the page of the new server says so.
+* UDP is refused for these servers, so apps take TCP at once.
+* A proxy in a public list is never taken: its owner and the network could read along.
 
 ### What "connected" means
 
@@ -161,7 +178,17 @@ long downloads are cut.
 | The connection is not confirmed | Some addresses answered and that proves nothing |
 
 The status **On, without a server** appears with the first test site that opens. A silent one
-is still tried for a quarter of a minute.
+is still tried for a quarter of a minute. The sites are not asked again while they open. Only when
+apps send and not one byte comes back does the core look again, at most every two minutes.
+
+The core then asks `1.1.1.1/cdn-cgi/trace`, once for every node in use, which address and country
+sites see, through the node and directly. It tells the app the address of the node and whether that is
+the phone's own one. The app keeps the address in memory only and remembers the country of the node.
+A direct request without an answer means that this way is closed, so the other answer came through
+the node. Behind Cloudflare WARP the answer proves nothing and is dropped.
+
+The core checks the certificates of all these pages against the roots that came with Android. A root
+that somebody has installed on the phone does not count, so a forged page is no connection.
 
 To find the reason the app greets `ya.ru`, `vk.com`, `max.ru`, `example.com`,
 `github.com`, `www.wikipedia.org`, `1.1.1.1` and `8.8.8.8` directly. It does so only
@@ -194,15 +221,40 @@ removes the file and the key.
 
 ### The search for a way
 
-`AutoWay` is the ladder and `AutoRun` its hands. The ways are the person's own keys, the way
-without a server, public servers and the reserve. The last two need the consent to servers of
-strangers. A way counts only when `Health` says that a page came through it.
+`AutoWay` is the ladder and `AutoRun` its hands. The ways are the person's own keys, public
+servers, the way without a server and the reserve. Public servers and the reserve need the consent to
+servers of strangers. A way counts only when `Health` says that a page came through it.
 
-* What has worked before goes first, but not before own keys that were added since. The way
-  without a server is skipped when all sites use a key.
-* A network with approved sites only puts the reserve right after the own keys. While a
-  slower step runs, the app asks once in half an hour whether it is in such a network, if the
-  reserve could help.
+* What has worked before goes first, but not before own keys that were added since. After the consent
+  the way without a server never goes first: a person who connects expects a server, and the page says
+  honestly when sites see the phone. **Always hide my address** and a chosen country skip this way.
+* With a chosen country only its servers are tried. The country comes from what sites have seen through
+  a server, and before its first use from its name. A server that turns out to be elsewhere gives
+  way to the next one. When none works, the search ends with `COUNTRY_SILENT` and offers the fastest
+  server of any country, but never takes it by itself. If a connection worked before the change, it
+  goes on and the choice is the previous one again.
+* `Known` keeps the last public list, sealed like the keys, for the page Countries and for a day when
+  no list can be downloaded. The page downloads a new one once a day after the consent, and measures up
+  to six servers of every country on a network without a data limit.
+* A network with approved sites only puts the reserve right after the own keys. An operator turns
+  such limits on and off within minutes, in one and the same network. So every search and every
+  death of a way looks at the network again, if the reserve could help, and a look counts for 60
+  seconds. When it shows that the limits have just begun, the search goes to the reserve at once.
+* A way chosen under limits, or the reserve, is a detour. While it works, the app looks every two
+  minutes whether the limits are over, but not when the screen has been off for ten minutes. Two looks
+  15 seconds apart have to agree. Then an own server and after it one of a fresh public list is tested
+  beside the detour, which carries the traffic and stays on the page until the other one has opened a
+  page. An own server that works stays. After a return in vain the next look comes in a quarter of an
+  hour.
+* While sites see a server, the app replaces it by itself only with another way that hides the address:
+  after a loss, after the limits and after the choice of another country. A new server through which
+  sites see the phone, such as one at home, is refused. The way without a server comes last, after the
+  reserve, and never when the address must stay hidden. It is tested while the traffic is still closed,
+  and a server that has come back meanwhile stays. When it does take over, a notification says **Sites
+  see your address again** and offers to disconnect, because hardly anybody looks at the page then. It
+  comes again when Android starts the VPN in that state after a restart of the phone.
+* A setting or a server that the person changes while connected ends neither the search nor the watch,
+  and a search in vain does not take it back. Another server chosen by hand is the one to watch from then on.
 * When the chosen way is silent for 15 seconds, the search goes on, with another server of
   the same kind first. If nothing helps, the session stays, the core goes on trying, and the next
   search follows after 1, 3 and then every 10 minutes. Only the person, a withdrawn consent
@@ -212,14 +264,15 @@ strangers. A way counts only when `Health` says that a page came through it.
   the window.
 
 **The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
-holds up to 100 live servers, encrypted like the keys. Servers at approved addresses come first,
-then those that have worked. `public_sources.json` alone decides which lists it takes: a region
+holds up to 100 live servers, encrypted like the keys. Names of servers become addresses while the
+network is open, because later nobody may answer for them. Servers at approved addresses come first,
+one of every subnet before the second one of any, then those that have worked. `public_sources.json` alone decides which lists it takes: a region
 has a reserve when some list there is made for such networks, and its other small lists fill up
 the rest. In a mobile network of any other country nothing is downloaded, and without a mobile
 network every such region counts. A new list for another country needs no change of the code.
 The app collects it once a day after the consent, only on a network without a data limit, and only while it is on
 the screen or its VPN runs. Servers of strangers from the codes of a computer, a `.pwopen` file or
-a public list join it at once. **Delete all keys** deletes it too.
+a public list join it at once. **Delete all keys** deletes it too, and the list of `Known`.
 
 ### Pool version 2
 
@@ -309,7 +362,7 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Approved` (approved subnets), `TunnelRoutes`, `PublicLists`, `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.
@@ -322,7 +375,7 @@ sounds like a block, and no advice turns off a key that works. `Flag` reads the 
 the name of a key, and nobody is asked for it. Everything that
 comes from outside, a link, a shared text or a file, goes through `take` and
 `openFile` and ends on a page that asks the person. A page that holds
-somebody's keys is not restored after the process was stopped. `TunnelService.update`
+somebody's servers is not restored after the process was stopped. `TunnelService.update`
 gives new keys or rules to a running session behind the same interface.
 
 The app has no third-party library besides the core. Android itself cannot read QR
@@ -332,6 +385,48 @@ trust and to update in an app that holds keys, so `QrReader` does it in 330 line
 older camera interface: it gives grey frames in one array and works on
 every phone.
 
+### The model for the pages
+
+A page asks `Model` and nothing else, on the main thread. It gets immutable values and needs no
+word about nodes, ways or modes. `MainActivity` refreshes the page after every change.
+
+| The page wants | It calls |
+| --- | --- |
+| The main page | `Model.now(app)`: `state`, and only the fields that belong to it |
+| The big button | `Model.press(app)`. It switches off while `now.on`, also after a failure. While `Model.asked(app)` is false, show the question and call `Model.agree(app, others)` |
+| The ring of a search | `now.step`, `now.done` of `now.total`, `now.fraction`, which never goes back |
+| "Sites see the Netherlands, not you" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address`. With `now.serverless` sites see this phone, and the page says so |
+| A failure | `now.reason.text()` and up to three buttons `now.help`: `help.text()`, `Model.take(app, help)`. Also in `CONNECTED`, when the country just chosen does not answer and the connection before goes on |
+| Countries | `Model.openCountries(app)` once, then `Model.countries(app)`, `Model.loading()`, `Model.choose(app, code)`. A null code is the fastest server |
+| Speed graphs | `Model.watch(app, drawn)` in `resumed()`, `Model.unwatch()` in `paused()` and `leave()`, `Model.rate()` in between |
+| Settings | `Model.everything(app)`, `Model.alwaysHide(app)`, `Model.others(app)`, `Model.apart(app)` for the apps that stay outside |
+
+`trouble_*`, `help_*` and `step_*` in `strings.xml` belong to these enums. The model never says
+"key".
+
+### The look of the pages
+
+Every page outside of the main one is made of `Parts`: a page says what it shows, and this class how it
+looks. A page has one headline, at most two short sentences and one bright button. What only some people
+need is behind **More details**.
+
+| Part | For |
+| --- | --- |
+| `head`, `lead` | The way back, the sign of the app, the headline and the sentences below it |
+| `art`, `emblem` | A picture of `drawable-nodpi`, or a large sign in glass where there is none |
+| `card`, `group`, `row`, `toggle`, `answer`, `step` | Panes of glass and what lies on them. TalkBack reads a row once, as a button, a switch or a choice |
+| `main`, `second`, `danger`, `quiet`, `pair` | Buttons by their weight |
+| `Field`, `chips`, `details` | What is typed, small answers, and the rest behind one tap |
+| `busy`, `result`, `code` | Work in progress, its end with a picture, and a QR code |
+| `calm` | A short page: spreads the free height, called at the end of `build()` |
+
+Pictures move and rings turn only while the window is visible, and not at all when the person has
+turned animations off in Android. `line_*.xml` are icons of two strengths that take one tint, `site_*.xml` the
+signs of known sites, `art_*.webp` illustrations without a background, one for each theme. A QR code stays
+dark on white with nearly square corners and a border of four points: weak readers miss inverted codes and round
+corners. aapt2 adds a version to the names of the folders of the art, so `release/release.py` knows both names
+and compares every illustration with its source.
+
 ### Texts and languages
 
 Every text of the screen is in `res/values*/strings.xml`: English and the 11 other
@@ -339,12 +434,12 @@ languages of the desktop, with the same names everywhere. The code asks for a te
 by its name, `Lang.t("add_key")`, so the classes that run on the JVM use the same
 files. Values are numbered, `%1$s`. `TextsTest` fails when a name has no text, a
 text is not used, a language lacks one or changes its values, Russian words are
-left in another language, or a button is too long for a screen of 320 dp.
+left in another language, a button is too long for a screen of 320 dp, or a page for everybody says
+"key" instead of server, link, code or file.
 `tests/test_android_screens.py` in the repository root compares the main labels
 with the Open internet tab of the desktop and the list of permissions with the
 reviewed one. A phone with a language that is not among the 12 gets English, or
-Russian where that is understood more often. `resources.arsc` holds all of it, so
-the APK has no other new file.
+Russian where that is understood more often. `resources.arsc` holds all of it.
 
 ## Private pool quick start
 
@@ -366,7 +461,7 @@ the APK has no other new file.
 4. **Transfer privately.** Copy only `pool.pwb` to the phone over a private
    local channel and keep the transfer passphrase separate. After import,
    Desktop is not needed.
-5. **Import and check on the phone.** Open **Settings → For advanced users → Your own
+5. **Import and check on the phone.** Open **More → For experienced people → Your own
    server pool**. Tap **Open a file** (or
    **Replace the pool**), enter the passphrase and tap **Unlock** (cancel
    if **The open TXT…** appears unexpectedly). Review the servers, enter the
@@ -563,8 +658,8 @@ existing installs of `org.proxyworkbench.vpn.test` or
 `org.proxyworkbench.vpn.acceptance`. It installs both with `-t` and runs
 the following checks inside the test app's process.
 
-1. Check the first page of a new installation, then open **Settings → For advanced
-   users → Your own server pool**. Supply a temporary pending Downloads document
+1. Check the first page of a new installation, then open **More → For experienced
+   people → Your own server pool**. Supply a temporary pending Downloads document
    with two dummy entries and a random password as the result of **Open a file**. Confirm the
    review dialog and check both server rows. The system picker UI is skipped.
 2. Verify the non-exportable Android Keystore AES key, decrypt the no-backup
@@ -757,7 +852,7 @@ network again around each socket bind.
 
 Follow the [phone and ADB steps](../../docs/personal-vpn-android.md#mobile-proxy-over-usb)
 for **Mobile proxy over USB**. This is a separate, manually confirmed
-mode on the page **For advanced users**. Keep the panel visible, VPN disconnected and your
+mode on the page **For experienced people**. Keep the panel visible, VPN disconnected and your
 own validated cellular connection as the default. No pool is required.
 `ACCESS_NETWORK_STATE` allows the app to inspect the active network and
 monitor changes. The listener waits up to ten seconds for Android to report
@@ -849,7 +944,7 @@ IPv4, IPv6 and DNS leave only through the node, including during a change from
 Wi-Fi to mobile data. Without it confirm that an ordinary site sees your own
 address. Verify that an app marked in **Apps without the VPN** does not see a VPN.
 The test build starts in Russian so that the acceptance checks above find
-their labels. **Settings → Language** changes it.
+their labels. **More → Language** changes it.
 
 The pages have not run on a phone or an emulator yet, so check each of them by hand:
 

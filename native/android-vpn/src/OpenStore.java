@@ -19,7 +19,7 @@ import javax.crypto.spec.GCMParameterSpec;
 /** The encrypted files of the open mode. The private pool keeps its own file and key. */
 final class OpenStore {
     private static final String ALIAS = "open-nodes-v2";
-    private static final String NODES = "open-v2", RESERVE = "reserve-v1";
+    private static final String NODES = "open-v2", RESERVE = "reserve-v1", LIST = "list-v1";
     private static final int MAX = 4 << 20;
     final OpenNodes state;
     private final byte[] revision;
@@ -117,10 +117,23 @@ final class OpenStore {
 
     synchronized static void save(Context context, Reserve reserve) throws Exception { write(context, RESERVE, reserve.save()); }
 
+    /** The last public list, as Known keeps it. It is only a help as well. */
+    synchronized static OpenNodes list(Context context) {
+        try {
+            byte[] data = sealed(context, LIST);
+            return data == null ? OpenNodes.EMPTY : OpenNodes.restore(open(data));
+        } catch (Exception unreadable) {
+            return OpenNodes.EMPTY;
+        }
+    }
+
+    synchronized static void list(Context context, OpenNodes list) throws Exception { write(context, LIST, list.save()); }
+
     synchronized static void clear(Context context) throws Exception {
         keys().deleteEntry(ALIAS);
         ReserveKeeper.cleared(context);
-        for (String name : new String[]{NODES, RESERVE}) {
+        Known.cleared(context);
+        for (String name : new String[]{NODES, RESERVE, LIST}) {
             file(context, name).delete();
             if (file(context, name).getBaseFile().exists()) throw new IllegalStateException();
         }

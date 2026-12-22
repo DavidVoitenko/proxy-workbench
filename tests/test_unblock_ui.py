@@ -786,6 +786,11 @@ class Desktop(unittest.TestCase):
         self.open()
         area = self.section('handoff')
         area.get_by_label('Windows').check()
+        # There was no list to check the file with, so it was not fetched. Nobody has damaged it.
+        self.stub.replies['handoff.download'] = dict(ok=False, code='unverified')
+        area.locator('#ob-handoff-file').click()
+        expect(area.locator('#ob-handoff-message')).to_contain_text('The app could not be downloaded from any place')
+        del self.stub.replies['handoff.download']
         area.locator('#ob-handoff-file').click()
         result = area.locator('#ob-handoff-result')
         expect(result).to_contain_text('workbench-1.pwopen')
@@ -1204,7 +1209,7 @@ class Desktop(unittest.TestCase):
         expect(desync.locator('#ob-desync-message')).to_contain_text('probably misspelled')
         address = self.section('ip')
         address.locator('#ob-ip-run').click()
-        expect(address.locator('#ob-ip-message')).to_contain_text('sites see your own address')
+        expect(address.locator('#ob-ip-message')).to_contain_text('Sites now see your own address')
         address.get_by_role('button', name='Ways without my own server').click()
         expect(self.page.locator('#ob-free > summary')).to_be_focused()
 
@@ -1789,14 +1794,14 @@ class Desktop(unittest.TestCase):
         note, again = self.page.locator('#ob-note'), self.page.get_by_role('button', name='Try again')
         expect(note).to_have_text('There is internet, but this network has closed every server that was found.', timeout=20000)
         self.assertIs(self.last('auto.start')['allow_public'], False)
-        # One sentence, one large button and two cards. The same words do not stand there twice.
+        # One sentence, one large button, a word about another network, and the door for an own proxy.
         expect(self.page.locator('#ob-headline')).to_have_text('Not yet')
         expect(self.page.locator('#ob-main-message')).to_be_hidden()
         expect(again).to_be_visible()
-        cards = self.page.locator('#ob-helps button:visible')
-        expect(cards).to_have_count(2)
-        cards.first.click()
+        cards = self.page.locator('#ob-helps > *:visible')
+        self.assertEqual(cards.locator('b').all_inner_texts(), ['Switch to another network', 'I have my own proxy'])
         expect(cards.first).to_contain_text('Turn on the hotspot of your phone')
+        self.assertEqual(self.page.get_by_role('button', name='I have my own proxy').count(), 1)
         # The exact ways stay in the details.
         steps = self.page.locator('#ob-find-steps li')
         self.assertEqual(steps.evaluate_all('rows => rows.map(row => row.textContent)'), ['Your own serversnone yet', 'Without a serverdid not help', 'Public serversturned off by you', 'Free proxiesnone found'])
@@ -1960,20 +1965,40 @@ class Desktop(unittest.TestCase):
         self.page.wait_for_timeout(400)
         self.assertEqual(self.last('save_options')['country'], '')
 
-    def test_an_own_server_begins_with_three_questions(self):
+    def test_one_door_leads_to_one_field_for_an_own_proxy(self):
         from playwright.sync_api import expect
         self.home()
-        self.page.get_by_role('button', name='My own server or proxy (optional)').click()
+        self.page.get_by_role('button', name='I have my own proxy').click()
         area = self.page.locator('#ob-more-keys')
-        expect(area).to_contain_text('This is optional')
-        expect(area.locator('textarea')).to_be_hidden()
-        area.get_by_role('button', name='Have a proxy?').click()
+        expect(self.page.locator('#ob-panel-title')).to_have_text('My own proxy')
+        # No choice before the field: a title, the field with an example, one button.
         expect(area.locator('#ob-text')).to_be_focused()
         expect(area.locator('#ob-add > label')).to_have_text('Paste the line from the seller')
-        area.locator('#ob-own-return').click()
-        area.get_by_role('button', name='Got it from a friend?').click()
+        expect(area.locator('#ob-text-hint')).to_contain_text('203.0.113.5:8080:login:password')
+        self.assertEqual(area.locator('button:visible').all_inner_texts(), ['Check and connect'])
+        self.assertNotRegex(area.inner_text(), r'(?i)vless|subscription|friend|somebody')
+        # Everything else the field accepts is one folded line.
+        area.get_by_text('What else fits').click()
+        expect(area).to_contain_text('VLESS, Trojan and Shadowsocks links')
         area.get_by_role('button', name='Open the file').click()
         expect(self.page.locator('#ob-receive-file')).to_be_focused()
+
+    def test_what_experienced_people_need_is_folded_away(self):
+        from playwright.sync_api import expect
+        self.home()
+        words = r'(?i)invit|somebody|\btor\b|warp|tunnel|my servers|set up my own'
+        self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), words)
+        self.page.locator('#ob-home-ways').click()
+        ways, group = self.page.locator('#ob-ways'), self.page.locator('#ob-experts')
+        self.assertNotRegex(ways.inner_text(), words)
+        expect(ways.locator('.ob-promo')).to_contain_text('Share the app')
+        group.locator('summary').click()
+        self.assertEqual(group.locator('button').evaluate_all('rows => rows.map(row => row.dataset.obOpen)'), ['keys', 'own', 'invite', 'help', 'tor', 'warp', 'last', 'more'])
+        for name, title in (('own', 'My own server'), ('invite', 'An invitation from someone close'), ('tor', 'Tor'), ('last', 'When nothing else gets through')):
+            group.locator(f'[data-ob-open={name}]').click()
+            expect(self.page.locator('#ob-panel-title')).to_contain_text(title)
+            self.page.keyboard.press('Escape')
+            self.until("!document.querySelector('#ob-panel').open")
 
     def test_a_pasted_proxy_is_checked_before_anything_is_switched_on(self):
         from playwright.sync_api import expect
@@ -1982,16 +2007,40 @@ class Desktop(unittest.TestCase):
         bad = dict(id='n1', name='203.0.113.5:8080', ok=False, code='proxy_address_refused', latency_ms=None, port=8080, kind='http', address=None, country=None, promised=None, other_country=False)
         self.stub.replies['proxies.check'] = lambda body: self.stub.job('proxies.check', lambda: None, dict(rows=[bad], working=0, mine='198.51.100.77'))
         self.page.locator('#ob-home-own').click()
-        self.page.locator('#ob-own-seller').click()
         self.page.locator('#ob-text').fill('203.0.113.5:8080:login:secret-pass')
         with self.new_actions():
             self.page.locator('#ob-add-run').click()
             message = self.page.locator('#ob-main-message')
             expect(message).to_contain_text('nothing was switched on', timeout=15000)
+        # The answer stands under the field, and the panel stays open for another try.
+        expect(self.page.locator('#ob-more-keys #ob-main-message')).to_be_visible()
         expect(message).to_contain_text('Add your address in the account of the seller')
         expect(message).to_contain_text('198.51.100.77')
         self.assertNotIn('start', self.stub.actions())
         self.assertNotIn('secret-pass', self.page.content())
+
+    def test_after_a_crash_the_settings_of_the_computer_come_first(self):
+        from playwright.sync_api import expect
+        self.stub.state['recovery'] = True
+        self.stub.replies['recover'] = dict(ok=False, code='system_proxy_failed', reason='settings_changed')
+        self.home()
+        expect(self.page.locator('#ob-note')).to_contain_text('network settings are not back')
+        # Neither another network nor a proxy helps here, so neither is offered.
+        expect(self.page.locator('#ob-helps')).to_be_hidden()
+        restore = self.page.locator('#ob-again')
+        expect(restore).to_have_text('Restore the settings')
+        restore.click()
+        message = self.page.locator('#ob-main-message')
+        expect(message).to_contain_text('press “Restore the settings” again')
+        expect(message.get_by_role('button', name='Keep the current settings')).to_be_visible()
+        # The service often manages it alone a moment later, and the page notices that by itself.
+        self.stub.state['recovery'] = False
+        self.page.reload()
+        self.stub.state['recovery'] = True
+        self.page.reload()
+        expect(restore).to_have_text('Restore the settings')
+        self.stub.state['recovery'] = False
+        expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites', timeout=6000)
 
     def test_a_blocked_site_is_opened_through_a_server(self):
         from playwright.sync_api import expect
@@ -2050,9 +2099,7 @@ class Desktop(unittest.TestCase):
         # One code at a time: two at once would confuse a camera.
         expect(area.locator('.ob-qr-stage img:visible')).to_have_count(1)
         area.get_by_role('button', name='The app is installed').click()
-        # The very words that stand on the pages of the phone.
-        for word in ('More', 'My own server', 'Got it from a friend?'):
-            expect(area.locator('#ob-android-how')).to_contain_text(word)
+        expect(area.locator('#ob-android-how')).to_contain_text('My own proxy\u2069, press the button with the scan sign')
         expect(area.locator('#ob-android-place')).to_have_text('Code 1 of 2')
         area.locator('#ob-android-done').click()
         expect(area.locator('#ob-android-3')).to_contain_text('Allow VPN')

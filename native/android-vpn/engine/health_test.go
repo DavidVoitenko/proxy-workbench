@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/metacubex/mihomo/adapter/outbound"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
 )
@@ -274,6 +276,121 @@ func TestSessionProvesTheWholeWay(t *testing.T) {
 	case event := <-s.events:
 		t.Fatal("an idle session made a request", event)
 	case <-time.After(500 * time.Millisecond):
+	}
+}
+
+// tracer answers like the service that tells an address. Every caller gets the next address, or all the same one.
+func tracer(t *testing.T, same bool, more string) *atomic.Int32 {
+	asked := &atomic.Int32{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		number := asked.Add(1)
+		if same {
+			number = 1
+		}
+		fmt.Fprintf(w, "fl=1\nip=198.51.100.%d\nts=1\n%s\n", number, more)
+	}))
+	t.Cleanup(server.Close)
+	swap(t, &traceURL, server.URL+"/cdn-cgi/trace")
+	return asked
+}
+
+func TestSessionTellsWhatSitesSee(t *testing.T) {
+	for _, same := range []bool{true, false} {
+		origin(t)
+		asked := tracer(t, same, "loc=NL\nwarp=off")
+		list, roads := lines(t, 2)
+		s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true})
+		if first := s.next().(report); first.Exit != nil || first.Real < 1 {
+			t.Fatal("the connection waited for the address", first)
+		}
+		known := func(at int) func(any) bool {
+			return func(event any) bool {
+				r, ok := event.(report)
+				return ok && r.Now == at && r.Exit != nil && r.Exit.Own != nil
+			}
+		}
+		r := s.until("the exit", known(0)).(report)
+		if *r.Exit.Own != same || r.Exit.Country != "NL" || !strings.HasPrefix(r.Exit.Address, "198.51.100.") || r.Real < 1 {
+			t.Fatal("wrong exit", *r.Exit, *r.Exit.Own, r)
+		}
+		nudge <- struct{}{} // the person opens the app
+		if again := s.until("the check", working(0)).(report); again.Exit == nil || again.Exit.Address != r.Exit.Address || asked.Load() != 2 {
+			t.Fatal("asked again for the same node", again, asked.Load())
+		}
+		// Another node has another exit, and nobody sees the old one beside it.
+		roads[0].mode.Store(closed)
+		nudge <- struct{}{}
+		moved := s.until("another node", working(1)).(report)
+		if moved.Exit != nil && moved.Exit.Address == r.Exit.Address && !same {
+			t.Fatal("the exit of the node before", *moved.Exit)
+		}
+		if r := s.until("its exit", known(1)).(report); *r.Exit.Own != same || asked.Load() != 4 {
+			t.Fatal("wrong exit of the second node", *r.Exit, asked.Load())
+		}
+		s.stop()
+	}
+}
+
+// Without a server nothing asks the network again while sites open. A network that begins to let only approved
+// sites through is noticed by apps that ask and hear nothing.
+func TestSessionWithoutServerNoticesSilence(t *testing.T) {
+	road := newLine(t, strings.TrimPrefix(origin(t).URL, "http://"))
+	const domain = "open.example" // an address of this machine would not take the way of foreign sites
+	swap(t, &pinnedNames, &ordered{Resolver: fixed{domain: "127.0.0.1"}, gate: new(gate)})
+	swap(t, &siteURLs, []string{fmt.Sprint("http://", domain, ":", road.port(), "/")})
+	swap(t, &answerTime, 200*time.Millisecond)
+	s := start(t, openRequest{})
+	opened := func(event any) bool { r, ok := event.(report); return ok && r.Real > 0 }
+	s.until("an open site", opened)
+	seen := road.count.Load()
+	app := func() {
+		conn, err := throughCore("")(t.Context(), domain, road.port())
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer conn.Close()
+		for range 40 { // an app that repeats its question
+			conn.Write([]byte("GET / HTTP/1.1\r\nHost: x\r\n"))
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	road.mode.Store(mute)
+	go app()
+	if r := s.until("the reason", func(event any) bool { r, ok := event.(report); return ok && r.Real == 0 && r.Why != "" }).(report); r.Now != -1 {
+		t.Fatal(r)
+	}
+	if road.count.Load() < seen+2 {
+		t.Fatal("nobody asked the site again")
+	}
+}
+
+func TestSeenTrustsNobodyElse(t *testing.T) {
+	direct := via(outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}))
+	for _, row := range []struct{ more, country string }{
+		{"loc=DE\nwarp=off", "DE"}, {"loc=de", ""}, {"", ""}, {"loc=DEU", ""}, {"loc=DE\nwarp=on", "nothing"}, {"loc=DE\nwarp=plus", "nothing"},
+		{"ip=page", "nothing"}, {"ip=", "nothing"},
+	} {
+		tracer(t, true, row.more)
+		found := seen(direct)
+		if found == nil != (row.country == "nothing") || found != nil && (found.Country != row.country || found.Address != "198.51.100.1" || found.Own != nil) {
+			t.Error(row, found)
+		}
+	}
+	refusal := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Error(w, "ip=198.51.100.1", 403) }))
+	defer refusal.Close()
+	stranger := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ip=198.51.100.1\nloc=DE\n") }))
+	stranger.Config.ErrorLog = log.New(io.Discard, "", 0)
+	defer stranger.Close()
+	for _, address := range []string{refusal.URL, stranger.URL, "http://127.0.0.1:1/", "%"} {
+		swap(t, &traceURL, address)
+		if found := seen(direct); found != nil {
+			t.Error("believed", address, found)
+		}
+	}
+	// The same holds for the page that proves a connection.
+	if trip(direct, stranger.URL, nodeTimeout, false) != 0 {
+		t.Error("a page with a certificate of nobody proves a connection")
 	}
 }
 

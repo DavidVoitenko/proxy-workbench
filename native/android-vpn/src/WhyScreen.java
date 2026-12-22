@@ -1,51 +1,93 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import android.content.Intent;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.os.SystemClock;
-import android.widget.EditText;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.inputmethod.EditorInfo;
 import android.widget.LinearLayout;
 import java.util.List;
 
-/** Why a site does not open, measured on this phone below the VPN, and what to do about it here. */
+/** Why a site does not open, measured on this phone below the VPN: one picture, one sentence and the button that helps. */
 final class WhyScreen extends Screen {
+    /** Sites that people ask about most: the name of the sign, the words and the address. */
+    private static final String[][] SITES = {{"youtube", "YouTube", "youtube.com"}, {"instagram", "Instagram", "instagram.com"},
+        {"x", "X", "x.com"}, {"chatgpt", "ChatGPT", "chatgpt.com"}};
     // The last answer about approved sites. It helps to choose public lists and to fill the report.
     private static SiteCheck.Allowed network;
     private static long asked;
 
     private String typed = "", problem = "", busy;
-    private EditText field;
+    private Parts.Field field;
     private SiteCheck site;
     private SiteCheck.Allowed allowed;
 
     /** On, off or not known. An answer older than half an hour says nothing about the network of now. */
     static Boolean active() { return network == null || SystemClock.elapsedRealtime() - asked > 30 * 60_000L ? null : network.active; }
 
-    static boolean limited() { return Boolean.TRUE.equals(active()) || TunnelService.health.state == Health.State.ALLOWED_ONLY; }
+    /** For a search. Operators switch the limits on and off within minutes, so only a fresh answer counts. */
+    static boolean limited() { return Boolean.TRUE.equals(active()) && SystemClock.elapsedRealtime() - asked < 60_000 || TunnelService.health.state == Health.State.ALLOWED_ONLY; }
 
-    @Override String title() { return t("why_title"); }
+    @Override String title() { return t("site_title"); }
 
     @Override void build() {
-        field = ui.field(page, t("why_host"), "example.org", 1);
-        field.setText(typed);
-        if (!problem.isEmpty()) field.setError(problem);
+        Parts p = new Parts(this);
+        p.head(title(), false, true);
+        field = p.new Field(page, "globe", t("why_host"), "example.org", false);
+        field.edit.setText(typed);
+        field.edit.setImeOptions(field.edit.getImeOptions() | EditorInfo.IME_ACTION_GO);
+        field.edit.setOnEditorActionListener((view, action, event) -> {
+            check();
+            return true;
+        });
+        sign(p);
+        field.edit.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable text) { sign(p); }
+        });
+        if (!problem.isEmpty()) field.edit.setError(problem);
         problem = "";
         if (busy != null) {
-            ui.progress(page, busy, () -> {
+            p.busy(page, busy, () -> {
                 leave();
                 redraw();
             });
             return;
         }
-        ui.button(page, t("why_check"), Ui.PRIMARY, this::check);
-        if (site != null) result();
-        if (allowed != null) {
-            Boolean on = allowed.active;
-            LinearLayout card = ui.card(page);
-            ui.paint(card, on == null ? Ui.WAIT : on ? Ui.BAD : Ui.GOOD);
-            ui.label(card, allowed.title(), 16);
-            if (!allowed.detail().isEmpty()) ui.note(card, allowed.detail());
+        if (site != null) {
+            result(p);
+            p.quiet(page, t("site_another"), () -> {
+                site = null;
+                typed = "";
+                redraw();
+            });
+            return;
         }
-        ui.button(page, t("why_allowed"), Ui.SECONDARY, this::network);
+        Parts.Flow chips = p.chips(page);
+        for (String[] known : SITES) p.chip(chips, p.brand(known[0], 24), known[1], known[2].equals(typed), () -> {
+            field.edit.setText(known[2]);
+            check();
+        });
+        p.main(page, t("check"), this::check);
+        p.art(page, "empty", 210);
+        LinearLayout more = p.details(page, allowed != null);
+        if (allowed != null) {
+            p.hint(more, "wifi", allowed.title(), allowed.active == null ? Parts.AMBER : allowed.active ? Parts.RED : Parts.GREEN);
+            if (!allowed.detail().isEmpty()) p.note(more, allowed.detail());
+        }
+        p.row(more, "wifi", Parts.AZURE, t("why_allowed"), this::network);
+    }
+
+    /** The sign of a known site beside its address, and a globe for all others. */
+    private void sign(Parts p) {
+        String text = field.text().toLowerCase(java.util.Locale.ROOT).replaceFirst("^(?:https?://)?(?:www\\.|m\\.)?", "").replaceFirst("/.*$", "");
+        Drawable sign = null;
+        for (String[] known : SITES) if (known[2].equals(text)) sign = p.brand(known[0], 32);
+        field.icon.setImageDrawable(sign != null ? sign : p.line("globe", 28, p.tints()[Parts.GREEN][2]));
     }
 
     @Override void leave() {
@@ -54,7 +96,7 @@ final class WhyScreen extends Screen {
     }
 
     private void check() {
-        typed = field.getText().toString().trim();
+        typed = field.text();
         String host = SiteCheck.site(typed);
         site = null;
         if (host == null) {
@@ -77,7 +119,7 @@ final class WhyScreen extends Screen {
     }
 
     private void network() {
-        typed = field.getText().toString().trim(); // the page is drawn again
+        typed = field.text(); // the page is drawn again
         ask(Look.allowed(app, new Look.Answer<SiteCheck.Allowed>() {
             @Override public void done(SiteCheck.Allowed result) {
                 answered();
@@ -104,74 +146,80 @@ final class WhyScreen extends Screen {
         app.say(Problem.text(code), Ui.BAD);
     }
 
-    private void result() {
-        LinearLayout card = ui.card(page);
-        ui.paint(card, site.opens() ? Ui.GOOD : site.code.equals("site_rate_limited") || site.code.equals("unknown") ? Ui.WAIT : Ui.BAD);
-        ui.heading(card, site.host, 18);
-        ui.label(card, site.title(), 16);
-        if (!site.detail().isEmpty()) ui.note(card, site.detail());
-        if (site.viaTunnel) ui.note(card, t("why_via_vpn"));
-        if (Boolean.TRUE.equals(site.bypass)) ui.label(card, t("bypass_worked"), 16);
+    // ---- The answer ----
 
+    private void result(Parts p) {
         OpenNodes state = app.state();
-        boolean keys = !state.nodes.isEmpty(), connected = TunnelService.openSession() && TunnelService.health.good();
-        boolean keyWorks = connected && state.mode != OpenNodes.Mode.ALONE;
-        List<SiteCheck.Step> steps = Offer.site(site, keys, keyWorks);
-        if (steps.contains(SiteCheck.Step.WAIT)) ui.label(card, SiteCheck.pause(site.waitSeconds), 16);
-        if (site.opens()) return; // nothing to get around
-        int style = Ui.PRIMARY;
-        for (SiteCheck.Step step : steps) {
-            if (step == SiteCheck.Step.WAIT || step == SiteCheck.Step.OWN_SERVER) continue;
-            if (step == SiteCheck.Step.CONNECT && keyWorks) {
-                throughKey(state, style);
-            } else if (step == SiteCheck.Step.TURN_ON_BYPASS && connected && state.mode == OpenNodes.Mode.ALONE) {
-                ui.message(page, t("why_already"), Ui.IDLE);
-            } else {
-                ui.button(page, SiteCheck.button(step), style, () -> take(step));
-            }
-            style = Ui.TONAL;
+        boolean connected = TunnelService.openSession() && TunnelService.health.good(), served = connected && state.mode != OpenNodes.Mode.ALONE;
+        List<SiteCheck.Step> steps = Offer.site(site, !state.nodes.isEmpty(), served);
+        LinearLayout card;
+        if (site.opens()) {
+            card = p.result(page, "open", t("site_opens"), t("site_opens_more"));
+            p.main(card, t("site_visit"), this::visit);
+        } else if (served && covered(state)) { // it goes through this server already, so another one has to try
+            card = p.result(page, "blocked", t("site_still"), t("site_still_more"));
+            p.main(card, t("home_change"), () -> app.home(t("site_change"), Ui.IDLE));
+        } else if (site.code.equals("offline")) {
+            card = p.result(page, "blocked", t("site_offline"), t("site_offline_more"));
+            p.main(card, t("give_hotspot"), app::networks);
+        } else if (site.code.equals("site_rate_limited")) {
+            card = p.result(page, "blocked", t("site_wait"), SiteCheck.pause(site.waitSeconds));
+            p.main(card, t("again"), this::check);
+        } else {
+            boolean refused = site.code.equals("site_refused"), few = site.code.equals("whitelist_only"), unknown = site.code.equals("unknown");
+            card = p.result(page, "blocked", t(refused ? "site_refuses" : few ? "site_few" : unknown ? "site_unknown" : "site_blocked"),
+                t(refused ? "site_refuses_more" : few ? "site_few_more" : "site_blocked_more"));
+            p.main(card, t("site_through"), () -> through(connected));
         }
-        if (steps.contains(SiteCheck.Step.OWN_SERVER)) {
-            LinearLayout other = ui.card(page);
-            ui.heading(other, t("why_other"), 16);
-            for (String action : site.actions) if (!action.matches("encrypted_dns|desync|use_node|change_exit_ip|wait_retry_after"))
-                ui.label(other, "• " + SiteCheck.advice(action), 15);
-        }
+        reason(p, steps, connected && state.mode == OpenNodes.Mode.ALONE);
     }
 
-    /** The connection works, so the site only has to go through it. */
-    private void throughKey(OpenNodes state, int style) {
-        boolean covered = state.everything;
-        for (String known : state.sites) covered |= site.host.equals(known) || site.host.endsWith("." + known);
-        ui.message(page, t("why_already"), Ui.IDLE);
-        if (covered || OpenNodes.literal(site.host)) { // the key itself does not open it
-            ui.button(page, t("other_address"), style, () -> app.open(new KeysScreen()));
-            return;
+    /** What was measured, word for word, and the other ways, for those who ask. */
+    private void reason(Parts p, List<SiteCheck.Step> steps, boolean bare) {
+        LinearLayout more = p.details(page, false);
+        p.note(more, Lang.join(site.title(), site.detail()));
+        if (site.viaTunnel) p.note(more, t("why_via_vpn"));
+        if (Boolean.TRUE.equals(site.bypass)) p.note(more, t("bypass_worked"));
+        if (steps.contains(SiteCheck.Step.TURN_ON_BYPASS) && !bare) p.row(more, "direct", Parts.AZURE, t("bypass_on"), t("address_visible"), "", this::bare);
+        if (!site.opens() && steps.contains(SiteCheck.Step.OWN_SERVER)) {
+            for (String action : site.actions) if (!action.matches("encrypted_dns|desync|use_node|change_exit_ip|wait_retry_after"))
+                p.note(more, "• " + SiteCheck.advice(action));
         }
-        ui.button(page, t("why_through"), style, () -> {
-            String host = site.host.replaceFirst("^www\\.", "");
-            OpenNodes next;
-            try { next = app.state().details(String.join("\n", app.state().sites) + "\n" + host, app.state().outside); }
-            catch (OpenNodes.Failure invalid) { return; }
-            if (app.save(next)) app.home(t("why_added", host), Ui.GOOD);
+        p.row(more, "wifi", Parts.AZURE, t("why_allowed"), () -> {
+            site = null;
+            network();
         });
     }
 
-    private void take(SiteCheck.Step step) {
-        switch (step) {
-            case TURN_ON_BYPASS:
-                if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
-                app.bare(true);
-                app.home("", Ui.IDLE);
-                app.connect();
-                break;
-            case CONNECT:
-                if (app.state().mode == OpenNodes.Mode.ALONE && !app.save(app.state().choose(OpenNodes.Mode.AUTO, null))) return;
-                app.home("", Ui.IDLE);
-                app.connect();
-                break;
-            case ADD_KEY: app.open(new AddScreen()); break;
-            default: app.open(new KeysScreen());
+    private void visit() { app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + site.host + "/")), -1, "error_generic"); }
+
+    private boolean covered(OpenNodes state) {
+        boolean covered = state.everything || OpenNodes.literal(site.host);
+        for (String known : state.sites) covered |= site.host.equals(known) || site.host.endsWith("." + known);
+        return covered;
+    }
+
+    /** Whatever connects this phone, this site goes through it from now on. */
+    private void through(boolean connected) {
+        OpenNodes state = app.state(), next = state;
+        if (!covered(state)) {
+            String host = site.host.replaceFirst("^www\\.", "");
+            try { next = state.details(String.join("\n", state.sites) + "\n" + host, state.outside); }
+            catch (OpenNodes.Failure invalid) { return; }
         }
+        if (connected && next.mode == OpenNodes.Mode.ALONE) next = next.choose(OpenNodes.Mode.AUTO, null);
+        if (next != state && !app.save(next)) return;
+        app.home(connected ? t("why_added", site.host) : "", Ui.GOOD);
+        if (!app.idle()) return;
+        if (Model.asked(app)) Model.press(app);
+        else app.open(new FirstScreen());
+    }
+
+    /** Only the form of the first bytes changes. Sites see the address of this phone. */
+    private void bare() {
+        if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
+        app.bare(true);
+        app.home("", Ui.IDLE);
+        app.connect();
     }
 }

@@ -28,20 +28,26 @@ final class ReceiveScreen extends Screen {
     @Override String title() { return t("receive_title"); }
 
     @Override void build() {
-        if (bundle == null) {
-            ui.label(page, t("receive_hint"), 16);
-            ui.button(page, t("add_file"), Ui.PRIMARY, () -> app.pick("*/*"));
-            ui.button(page, t("add_scan"), Ui.TONAL, () -> app.open(new ScanScreen(null)));
-        } else if (checking) {
-            ui.progress(page, t("receive_checking"), () -> {
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
+        if (checking) {
+            p.busy(page, t("receive_checking"), () -> {
                 leave();
                 redraw();
             });
-        } else if (!opened) {
-            locked();
-        } else {
-            contents();
+            p.calm();
+            return;
         }
+        p.art(page, "share", bundle == null ? 220 : 130);
+        if (bundle == null) {
+            p.lead(page, t("receive_hint"), true);
+            p.pair(page, t("add_file"), () -> app.pick("*/*"), "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
+        } else if (!opened) {
+            locked(p);
+        } else {
+            contents(p);
+        }
+        p.calm();
     }
 
     @Override void picked(Uri document) { app.openFile(document); }
@@ -56,22 +62,36 @@ final class ReceiveScreen extends Screen {
         catch (java.io.IOException ignored) { }
     }
 
-    private void list(LinearLayout card) {
-        if (bundle.hasKeys) ui.label(card, "• " + (keys == null ? t("receive_has_keys") : t("receive_keys", keys.nodes.size())), 16);
+    private void list(Parts p) {
+        LinearLayout card = p.group(page);
+        if (bundle.hasKeys) {
+            LinearLayout row = p.bare(card, null);
+            p.tile(row, "server", Parts.BLUE, 46);
+            p.text(row, t("servers"), keys == null ? t("receive_has_keys") : t("receive_keys", keys.nodes.size()));
+        }
         for (Handoff.Item item : bundle.files) {
             Updates.Verdict verdict = apps.get(item);
-            ui.label(card, "• " + item.name + " · " + Lang.size(item.size), 16);
-            if (opened) ui.note(card, item.apk() ? verdict(verdict) : t("receive_other"));
+            boolean good = verdict == Updates.Verdict.NEWER || verdict == Updates.Verdict.SAME || verdict == Updates.Verdict.OLDER;
+            LinearLayout row = p.bare(card, null);
+            p.tile(row, item.apk() ? "phone" : "file", !opened ? Parts.GREEN : good ? Parts.GREEN : Parts.AMBER, 46);
+            p.text(row, item.name, !opened ? Lang.size(item.size) : item.apk() ? verdict(verdict) : t("receive_other"));
         }
     }
 
-    private void locked() {
-        list(ui.card(page));
-        EditText password = bundle.sealed ? ui.password(page, t("password")) : null;
-        if (!bundle.sealed) ui.message(page, t("receive_unsealed"), Ui.WAIT);
-        ui.button(page, t("receive_check"), Ui.PRIMARY, () -> {
-            char[] typed = password == null ? new char[0] : PasswordScreen.take(password);
-            if (password != null && typed.length == 0) Ui.missing(password);
+    private void locked(Parts p) {
+        list(p);
+        EditText password = null;
+        if (bundle.sealed) {
+            Parts.Field field = p.new Field(page, "lock", t("password"), t("password"), false);
+            field.password();
+            password = field.edit;
+        } else {
+            p.hint(page, "lock", t("receive_unsealed"), Parts.AMBER);
+        }
+        EditText typing = password;
+        p.main(page, t("receive_check"), () -> {
+            char[] typed = typing == null ? new char[0] : PasswordScreen.take(typing);
+            if (typing != null && typed.length == 0) Ui.missing(typing);
             else check(typed);
         });
     }
@@ -133,11 +153,15 @@ final class ReceiveScreen extends Screen {
         redraw();
     }
 
-    private void contents() {
-        list(ui.card(page));
-        if (bundle.hasKeys && keys == null) ui.message(page, t("receive_expired"), Ui.WAIT);
-        if (keys != null) ui.button(page, t("receive_add"), Ui.PRIMARY, () -> app.open(new ReviewScreen(keys, null)));
-        if (installer != null) ui.button(page, t("update_install", installerVersion), Ui.TONAL, () -> UpdateScreen.install(app, installer));
+    private void contents(Parts p) {
+        list(p);
+        if (bundle.hasKeys && keys == null) p.hint(page, "clock", t("receive_expired"), Parts.AMBER);
+        if (keys != null) p.main(page, t("receive_add"), () -> app.open(new ReviewScreen(keys, null)));
+        if (installer == null) return;
+        String text = t("update_install", installerVersion);
+        Runnable install = () -> UpdateScreen.install(app, installer);
+        if (keys == null) p.main(page, text, install);
+        else p.second(page, text, install);
     }
 
     static String verdict(Updates.Verdict verdict) {

@@ -135,6 +135,13 @@ class LadderTests(Case):
         source = (ROOT / 'native/android-vpn/engine/policy.go').read_text('utf-8')
         self.assertEqual(re.search(r'const listed = `([^`]*)`', source).group(1).split(), list(blocked_sites.BLOCKED))
 
+    def test_every_ai_service_that_is_checked_is_in_the_list(self):
+        presets = json.loads((ROOT / 'proxy_workbench/data/service_sets.json').read_text('utf-8'))['presets']
+        checked = {host for preset in presets for host in preset.get('access', {}).get('hosts', ())}
+        named = {'grok.com', 'x.ai', 'perplexity.ai', 'deepseek.com', 'midjourney.com', 'mistral.ai', 'copilot.microsoft.com', 'copilot.com'}
+        for host in checked | named:
+            self.assertTrue(any(('.' + host).endswith('.' + name) for name in blocked_sites.BLOCKED), host)
+
     def test_an_open_network_needs_no_stranger(self):
         self.bypass |= {None, desync.DEFAULTS[0].name}
         self.start(allow_public=True)
@@ -636,6 +643,26 @@ class CountryTests(Case):
         self.assertEqual(self.steps()['without_server'][0], 'skipped')
         self.assertEqual(self.ok('state')['options']['country'], 'NL')
 
+    def test_the_country_of_a_free_server_is_always_told(self):
+        """Also without a choice, when the own address is not known, and when the first answer is lost."""
+        self.lists = [stranger('No name', 444)]
+        self.opens.add('No name')
+        real, answers = service_auto.exit_address, []
+
+        async def lost(proxy=None):
+            found = await real(proxy)
+            answers.append(proxy)
+            return None if proxy is None or sum(map(bool, answers)) == 1 else found
+        self.seen('No name', 'NL')
+        with mock.patch.object(service_auto, 'exit_address', lost), mock.patch.object(service_auto, 'LEARN', (0, .2, .5)):
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+            until(lambda: self.ok('state')['nodes'][0]['country'] == 'NL')
+        row = self.ok('state')['nodes'][0]
+        self.assertTrue(row['country_checked'])
+        asked = len(answers)
+        time.sleep(.6)
+        self.assertEqual(len(answers), asked, 'what is known is not asked again')
+
     def test_a_country_where_nothing_works_says_so(self):
         self.seen('🇳🇱 One', 'FR')
         self.seen('🇳🇱 Three', 'DE')
@@ -873,6 +900,21 @@ class PhoneTests(Case):
     def test_the_kinds_are_those_of_the_phone(self):
         source = (ROOT / 'native/android-vpn/src/OpenNodes.java').read_text('utf-8')
         self.assertEqual(sorted(set(re.findall(r'\n\s+accept\("([a-z0-9]+)"', source))), list(service_files._PHONE_KINDS))
+
+    def test_a_proxy_of_a_stranger_stays_here(self):
+        """The phone would use it by itself, and its owner and the network could read along."""
+        self.ok('save_options', allow_public=True)
+        proxy = dict(type='socks5', port=1080)
+        own, foreign = (Node.build(dict(proxy, server=host), host, source)
+                        for host, source in (('198.51.100.8', 'personal'), ('198.51.100.9', 'public')))
+        self.service.save_nodes([own])
+        self.service.store.save_public([foreign])
+        ids = [node.key[:16] for node in (own, foreign)]
+        texts = []
+        with mock.patch.object(share, 'qr_svg', lambda text: texts.append(text) or '<svg'):
+            made = self.ok('share', ids=ids, client='workbench-vpn')
+        self.assertEqual((made['count'], made['skipped']), (1, [dict(id=ids[1], code='unsupported_node')]))
+        self.assertEqual([node.server for node in handoff.unpack_nodes(handoff.join_chunks(texts)).nodes], ['198.51.100.8'])
 
     def test_codes_for_our_application(self):
         self.ok('add', text='\n'.join(link(f'Key {number}', 1000 + number) for number in range(12)))

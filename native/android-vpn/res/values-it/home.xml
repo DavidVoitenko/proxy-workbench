@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">Home</string>
+    <string name="face_countries">Paesi</string>
+    <string name="face_welcome">Apri i siti bloccati</string>
+    <string name="face_free">Gratis. Senza registrazione né configurazione.</string>
+    <string name="face_tap">Un solo tocco</string>
+    <string name="face_auto">Scelta automatica del server</string>
+    <string name="face_switch">Cambia server da sé se uno cade</string>
+    <string name="face_start">Inizia</string>
+    <string name="face_off">VPN disattivata</string>
+    <string name="face_fastest">Il più veloce</string>
+    <string name="face_country">Paese</string>
+    <string name="face_home_connecting">Cerco un server</string>
+    <string name="face_progress">%1$s di %2$s</string>
+    <string name="face_way_title">Server gratuiti</string>
+    <string name="face_risk">Li condividono altre persone. Vanno bene per siti e video. Evitali per password e banca.</string>
+    <string name="face_way_fast">Ho capito, connetti</string>
+    <string name="face_way_own">Senza server di altri</string>
+    <string name="face_download">Download</string>
+    <string name="face_upload">Upload</string>
+    <string name="face_exit">I siti vedono %1$s al posto del tuo indirizzo</string>
+    <string name="face_home_weak">Segnale debole, riconnessione</string>
+    <string name="face_home_stopped">Connessione non riuscita</string>
+    <string name="face_home_own">I miei server</string>
+    <string name="face_cut">La rete interrompe i download lunghi.</string>
+    <string name="face_find">Cerca paese</string>
+    <string name="face_empty">Ancora nessun server</string>
+    <string name="face_discover">Trova server</string>
+    <string name="face_nothing">Paese non trovato</string>
+    <string name="face_route_all">Tutti i siti usano il server.</string>
+    <string name="face_route_blocked">Solo i siti bloccati usano il server.</string>
+    <string name="face_unknown">Indirizzo di uscita non verificato</string>
+</resources>

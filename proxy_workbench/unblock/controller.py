@@ -705,7 +705,13 @@ def measure(names, work, *, parallel, stopped, found):
         while waiting and not stopped():
             done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
             for future in done:
-                found(future.result())
+                try:
+                    result = future.result()
+                except InterruptedError:        # It still waited for its turn when the others had found enough.
+                    if stopped():
+                        continue
+                    raise
+                found(result)
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
 

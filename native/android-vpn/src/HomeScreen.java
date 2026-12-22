@@ -2,356 +2,339 @@
 package org.proxyworkbench.vpn;
 
 import android.content.res.Configuration;
-import android.graphics.Canvas;
-import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
-import android.graphics.Shader;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** The lens always occupies the same place. Only a verified connection gets the green light. */
+/** A single lens stays mounted between states. The service, through Model, owns the facts. */
 final class HomeScreen extends Screen {
+    private Scene night, aurora;
+    private LinearLayout body, foot, pair;
+    private StateText heading, timer;
     private ConnectView lens;
-    private StateText heading, detail, timer;
-    private TextView address, warning;
-    private LinearLayout actions;
-    private boolean landscape, active;
-    private long since;
-    private String footer = "";
-    private final Runnable tick = this::tick, later = () -> { if (active) refresh(); };
-    /** A change between Wi-Fi and mobile data takes a moment, and that is no failure. */
-    private static final long CHANGE_MS = 6_000;
+    private Traffic down, up;
+    private Model.Now now;
+    private TextView count;
+    private StepMark mark;
+    private boolean compact, active, watching, landscape;
+    private LinearLayout control;
+    private String content;
+    private final Runnable tick = this::tick;
 
     @Override String title() { return "Workbench VPN"; }
 
     @Override void build() {
-        if (timer != null) timer.removeCallbacks(tick);
-        Configuration config = app.getResources().getConfiguration();
-        landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE;
-        boolean small = config.screenHeightDp < 750 || config.fontScale > 1.25f;
+        stop();
         active = app.top() == this;
-        footer = "";
-        if (!ui.dark) page.setBackground(new Waves());
-        LinearLayout bar = ui.horizontal(page, landscape ? 2 : 12);
-        bar.setPaddingRelative(ui.dp(22), ui.dp(4), ui.dp(10), ui.dp(4));
-        bar.addView(ui.image("layers", 36, ui.emerald()), new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
-        TextView brand = ui.heading(bar, "Workbench", 17);
-        brand.setPaddingRelative(ui.dp(11), 0, 0, 0);
-        brand.setLayoutParams(Ui.share());
-        ui.tool(bar, "gear", t("settings"), () -> app.open(new MoreScreen()));
-
-        LinearLayout body = ui.column(page);
-        body.setLayoutParams(new LinearLayout.LayoutParams(-1, -2, 1));
-        body.setGravity(Gravity.CENTER);
+        compact = ui.compact() || app.getResources().getConfiguration().screenHeightDp < 730;
+        now = null;
+        content = null;
+        FrameLayout stage = new FrameLayout(app);
+        stage.setClipChildren(false);
+        page.addView(stage,new LinearLayout.LayoutParams(-1,-2,1));
+        night = ui.dark ? new Scene(ui,"night") : null; // by day the paper and the ribbons of the shell are the scene
+        if (night != null) stage.addView(night);
+        aurora = new Scene(ui,"aurora");
+        stage.addView(aurora);
+        LinearLayout column = ui.column(null);
+        column.setGravity(Gravity.CENTER_HORIZONTAL);
+        column.setClipChildren(false);
+        stage.addView(column,new FrameLayout.LayoutParams(-1,-1));
+        int width = app.getResources().getConfiguration().screenWidthDp;
+        landscape = app.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE && width >= 568 && !ui.large();
+        int pad = ui.dp(landscape ? Math.max(12,(width-940)/2) : Math.max(16,(width-500)/2));
+        column.setPadding(pad,ui.top(),pad,ui.dp(12));
+        column.setClipToPadding(false);
         if (landscape) {
-            body.setOrientation(LinearLayout.HORIZONTAL);
-            body.setBaselineAligned(false);
-        }
-        lens = new ConnectView(ui, this::press);
-        int height = landscape ? Math.max(184, Math.min(316, config.screenHeightDp - 96))
-            : config.fontScale > 1.4f ? 224 : small ? Math.max(226, Math.min(292, config.screenHeightDp * 36 / 100)) : 332;
-        LinearLayout.LayoutParams lensPlace = new LinearLayout.LayoutParams(landscape ? 0 : -1, ui.dp(height), landscape ? 1 : 0);
-        lensPlace.topMargin = landscape ? 0 : ui.dp(small ? 12 : Math.min(90, config.screenHeightDp / 19));
-        body.addView(lens, lensPlace);
-        LinearLayout words = ui.column(body);
-        words.setGravity(Gravity.CENTER_HORIZONTAL);
-        words.setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(landscape ? 8 : small ? 22 : 56));
-        words.setLayoutParams(new LinearLayout.LayoutParams(landscape ? 0 : -1, -2, 1));
-        heading = new StateText(ui, 34, 700, ui.text(), true);
-        words.addView(heading, Ui.wide(ui.dp(landscape ? 0 : 6)));
-        detail = new StateText(ui, 17, 400, ui.ink(), true);
-        detail.setPadding(ui.dp(11), 0, ui.dp(11), 0);
-        words.addView(detail, Ui.wide(ui.dp(landscape ? 8 : 15)));
-        timer = new StateText(ui, 17, 400, ui.ink(), false);
+            column.setOrientation(LinearLayout.HORIZONTAL);
+            column.setBaselineAligned(false);
+            column.setGravity(Gravity.TOP);
+            control = ui.column(column);
+            control.setLayoutParams(Ui.share());
+            control.setGravity(Gravity.CENTER);
+        } else control = null;
+        if (!landscape) ui.brand(column);
+        body = ui.column(column);
+        body.setLayoutParams(landscape ? Ui.share() : new LinearLayout.LayoutParams(-1,-2,1));
+        body.setClipChildren(false);
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        ui.space(body,compact ? 8 : 14,.55f);
+        heading = new StateText(ui,compact ? 30 : 34,800,ui.text(),true);
+        body.addView(heading,Ui.wide(0));
+        timer = new StateText(ui,compact ? 35 : 41,750,ui.text(),false);
         timer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        words.addView(timer, Ui.wide(ui.dp(7)));
-        address = ui.label(words, "", 14);
-        address.setGravity(Gravity.CENTER);
-        address.setCompoundDrawablePadding(ui.dp(7));
-        LinearLayout.LayoutParams wrap = new LinearLayout.LayoutParams(-2, -2);
-        wrap.topMargin = ui.dp(landscape ? 4 : 10);
-        address.setLayoutParams(wrap);
-        warning = ui.note(words, "");
-        warning.setTextColor(ui.warn());
-        warning.setGravity(Gravity.CENTER);
-        if (!landscape) words.addView(new View(app), new LinearLayout.LayoutParams(1, ui.dp(12), 1));
-        actions = ui.column(words);
-        actions.setGravity(Gravity.CENTER_HORIZONTAL);
+        body.addView(timer,Ui.wide(ui.dp(4)));
+        lens = new ConnectView(ui,() -> press(app));
+        (landscape ? control : body).addView(lens,Ui.wide(0));
         lens.active(active);
+        foot = ui.column(body);
+        foot.setClipChildren(false);
+        ui.space(body,4,.58f);
+    }
+
+    static void press(MainActivity app) {
+        if (!app.readable()) return;
+        if (app.idle() && !AutoRun.view().running() && !Model.asked(app)) app.open(new FirstScreen());
+        else Model.press(app);
     }
 
     @Override void turned() { app.show(this); }
 
     @Override void leave() {
         super.leave();
+        stop();
+    }
+
+    @Override void paused() { stop(); }
+
+    private void stop() {
         active = false;
+        if (mark != null) mark.active(false);
         if (lens != null) lens.active(false);
         if (timer != null) timer.removeCallbacks(tick);
-        if (lens != null) lens.removeCallbacks(later);
+        if (aurora != null) aurora.animate().cancel();
+        if (down != null) { down.stop(); up.stop(); }
+        if (watching) { Model.unwatch(); watching = false; }
     }
 
     @Override void resumed() {
         active = true;
+        if (mark != null) mark.active(true);
         lens.active(true);
+        refresh();
     }
 
     private void tick() {
         timer.removeCallbacks(tick);
-        if (!active || timer.getVisibility() != View.VISIBLE) return;
-        long ms = Math.max(0, SystemClock.elapsedRealtime() - since);
-        long seconds = ms / 1000;
-        timer.show(String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60), ui.ink());
-        timer.postDelayed(tick, 1000 - ms % 1000);
+        if (!active || now == null || now.state != Model.State.CONNECTED) return;
+        long ms = Math.max(0,SystemClock.elapsedRealtime()-now.since);
+        long sec = ms/1000;
+        String text = sec < 3600 ? String.format(Locale.ROOT,"%02d:%02d",sec/60,sec%60)
+            : String.format(Locale.ROOT,"%d:%02d:%02d",sec/3600,sec/60%60,sec%60);
+        timer.show(text,ui.text());
+        timer.postDelayed(tick,1000-ms%1000+12);
     }
 
-    private void press() {
-        if (AutoRun.view().running()) AutoRun.cancel(app);
-        else if (!app.idle()) app.disconnect();
-        else connect();
-    }
-
-    private void connect() {
-        if (!app.readable()) return;
-        if (!app.getSharedPreferences("screen", MainActivity.MODE_PRIVATE).contains("strangers")) {
-            app.open(new FirstScreen());
-            return;
-        }
-        app.say("", Ui.IDLE);
-        AutoRun.start(app, AutoRun.strangers(app));
-    }
-
-    private void addKey() { app.open(new AddScreen()); }
-    private void keys() { app.open(new KeysScreen()); }
-    private void why() { app.open(new WhyScreen()); }
-
-    private void state(int mode, String title, String text) {
-        lens.show(mode, AutoRun.view());
-        String action = t(AutoRun.view().running() ? "cancel" : app.idle() ? "connect" : "disconnect");
-        if (!action.equals(lens.getContentDescription())) lens.setContentDescription(action);
-        heading.show(title, mode == ConnectView.ON && !ui.dark ? ui.good() : ui.text());
-        detail.show(text, mode == ConnectView.ON ? ui.text() : ui.ink());
-        if (mode != ConnectView.ON || !TunnelService.openSession()) {
-            timer.removeCallbacks(tick);
-            timer.setVisibility(View.GONE);
-            address.setVisibility(View.GONE);
-            warning.setVisibility(View.GONE);
-        }
-    }
-
-    private boolean footer(String key) {
-        if (footer.equals(key)) return false;
-        boolean fade = !footer.isEmpty() && actions.isLaidOut();
-        footer = key;
-        actions.removeAllViews();
-        if (fade) ui.enter(actions, 0, false);
-        return true;
-    }
-
-    private Button shortcut(String name, Runnable action) {
-        Button button = ui.quiet(actions, t(name), action);
-        button.setTextSize(17);
-        button.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
-        button.setPaintFlags(button.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-        return button;
-    }
-
-    private void pair(String label, String icon, Runnable action) {
-        Button button = ui.quiet(actions, t(label), action);
-        button.setTextSize(14);
-        button.setPadding(ui.dp(5), ui.dp(6), ui.dp(5), ui.dp(6));
-        button.setTextColor(ui.text());
-        button.setCompoundDrawablePadding(ui.dp(10));
-        if (actions.getOrientation() == LinearLayout.VERTICAL) {
-            button.setCompoundDrawablesRelative(ui.icon(icon, 23, ui.ink()), null, null, null);
-            button.setLayoutParams(new LinearLayout.LayoutParams(-2, -2)); // the words stay beside their picture
-        } else {
-            int size = ui.dp(landscape ? 40 : 60);
-            GradientDrawable disc = ui.panel(false);
-            disc.setShape(GradientDrawable.OVAL);
-            disc.setStroke(Math.max(1, ui.dp(1)), ui.dark ? 0xFF415768 : 0xFFACD5C4);
-            LayerDrawable badge = new LayerDrawable(new Drawable[]{disc, ui.icon(icon, 26, ui.ink())});
-            badge.setLayerSize(1, ui.dp(26), ui.dp(26));
-            badge.setLayerGravity(1, Gravity.CENTER);
-            badge.setBounds(0, 0, size, size);
-            button.setCompoundDrawables(null, badge, null, null);
-            button.setLayoutParams(Ui.share());
-        }
-    }
-
-    /** One sentence, one button that helps and a quiet one. */
-    private void trouble(String why, String label, Runnable action, String second, Runnable other) {
-        state(ConnectView.TROUBLE, t("home_stopped"), why);
-        if (!footer("!" + label + second)) return;
-        actions.setOrientation(LinearLayout.VERTICAL);
-        Button step = ui.button(actions, t(label), Ui.PRIMARY, action);
-        step.setTextSize(17);
-        step.setMinHeight(ui.dp(55));
-        LinearLayout.LayoutParams place = Ui.wide(ui.dp(8));
-        place.leftMargin = place.rightMargin = ui.dp(16);
-        step.setLayoutParams(place);
-        if (label.equals("keys_delete_all")) ui.style(step, Ui.DANGER_OUTLINED);
-        shortcut(second, other);
-    }
-
-    private void failed(String code, OpenNodes nodes) {
-        String sentence = Offer.sentence(code, AutoWay.hasOwn(nodes)), second = Offer.second(sentence);
-        trouble(t(sentence), "home_retry", this::connect, second, second.equals("home_key") ? this::addKey : app::networks);
-    }
-
-    /** What the search does now. */
-    private String step(AutoWay search, OpenNodes nodes) {
-        AutoWay.Way way = search.current();
-        int done = AutoRun.done(), total = AutoRun.total();
-        if (way == AutoWay.Way.PUBLIC) return total > 0 ? t("home_progress", done, total) : t("home_public");
-        if (way == AutoWay.Way.RESERVE) return total > 0 ? t("home_reserve_progress", done, total) : t("home_reserve");
-        return t(way == AutoWay.Way.WITHOUT_SERVER || way == null && nodes.mode == OpenNodes.Mode.ALONE ? "home_alone" : "home_own");
-    }
-
-    private void stoppable(String word) {
-        if (!footer(word)) return;
-        actions.setOrientation(LinearLayout.VERTICAL);
-        shortcut(word, this::press);
-    }
-
-    private void searching(AutoWay search, OpenNodes nodes) {
-        state(ConnectView.SEARCH, t("home_connecting"), step(search, nodes));
-        stoppable("cancel");
-    }
-
-    /** Between a connection that worked and either another one or a failure. */
-    private void weak(AutoWay search, OpenNodes nodes) {
-        state(ConnectView.WEAK, t("home_weak"), search.running() ? step(search, nodes) : t("home_weak_more"));
-        stoppable("disconnect");
-    }
-
-    private void connected(OpenNodes nodes, Health health) {
-        boolean server = health.state == Health.State.CONNECTED;
-        String name = server ? Lang.quoted(Flag.named(health.server)) : t("without_server");
-        state(ConnectView.ON, t("health_connected"), name + "\u00A0· " + Lang.speed(health.ms));
-        since = health.since;
-        boolean wasHidden = timer.getVisibility() == View.GONE;
-        timer.setVisibility(View.VISIBLE);
-        if (wasHidden && timer.isLaidOut()) ui.enter(timer, 0, false);
-        tick();
-        boolean hidden = server && nodes.everything && nodes.outside.isEmpty() && !health.ordinary;
-        address.setVisibility(View.VISIBLE);
-        if (wasHidden && address.isLaidOut()) ui.enter(address, 0, false);
-        Ui.put(address, t(hidden ? "address_hidden" : "address_visible"));
-        address.setTooltipText(server ? t(nodes.everything ? "route_all" : "route_blocked") : t("bypass_hint"));
-        // With a large font the words take two lines, and the picture would stand far from them.
-        boolean wide = app.getResources().getConfiguration().fontScale > 1.4f;
-        address.setCompoundDrawablesRelative(wide ? null : ui.icon(hidden ? "shield" : "globe", 22, hidden ? ui.emerald() : ui.ink()), null, null, null);
-        warning.setVisibility(health.stranger || health.cut ? View.VISIBLE : View.GONE);
-        if (health.stranger || health.cut) Ui.put(warning, health.detail());
-        if (footer("on")) {
-            boolean large = app.getResources().getConfiguration().fontScale > 1.4f;
-            actions.setOrientation(large ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-            actions.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            actions.setBaselineAligned(false);
-            pair("home_site", "site", this::why);
-            pair("home_change", "swap", this::keys);
-        }
-    }
-
-    private void off(OpenNodes nodes) {
-        state(ConnectView.OFF, t("health_off"), TunnelService.closed() ? TunnelService.status() : t("home_no_keys"));
-        if (nodes.nodes.isEmpty()) {
-            if (footer("empty")) {
-                actions.setOrientation(LinearLayout.VERTICAL);
-                shortcut("home_key", this::addKey);
-            }
-        } else {
-            int index = nodes.index();
-            String flag = index < 0 ? null : Flag.of(nodes.nodes.get(index).name);
-            String name = index < 0 ? t("best_auto") : Lang.quoted(Flag.named(nodes.nodes.get(index).name));
-            if (!footer("server:" + name)) return;
-            actions.setOrientation(LinearLayout.VERTICAL);
-            Button chip = ui.quiet(actions, name, this::keys);
-            chip.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
-            chip.setTextSize(14);
-            if (index >= 0) chip.setContentDescription(t("route_server", name));
-            chip.setCompoundDrawablesRelative(flag != null ? null : ui.icon(index < 0 ? "auto" : "globe", 20, ui.emerald()),
-                null, ui.icon("next", 16, ui.muted()), null);
-            chip.setCompoundDrawablePadding(ui.dp(9));
-            chip.setBackground(ui.box(ui.surface(), ui.border(), 26));
-        }
+    private void rates() {
+        if (!active || pair == null) return;
+        Rate rate = Model.rate();
+        pair.setVisibility(rate.known() ? View.VISIBLE : View.GONE);
+        if (!rate.known()) return;
+        down.sample(rate.downText(),rate.down(),rate.peak());
+        up.sample(rate.upText(),rate.up(),rate.peak());
     }
 
     @Override void refresh() {
         if (lens == null) return;
-        OpenNodes nodes = app.state();
-        AutoWay search = AutoRun.view();
-        Health health = TunnelService.health;
-        lens.removeCallbacks(later);
-        long changing = health.since + CHANGE_MS - SystemClock.elapsedRealtime();
-        boolean change = health.worked && health.state == Health.State.NO_NETWORK && changing > 0;
-        if (change) lens.postDelayed(later, changing);
-        if (!health.good() && (change || search.recovering() || TunnelService.openSession() && health.worked && health.busy())) {
-            weak(search, nodes);
-        } else if (search.running() || app.starting()) {
-            searching(search, nodes);
-        } else if (TunnelService.active >= 0 && !TunnelService.openSession()) {
-            int tone = PoolScreen.tone();
-            state(tone == Ui.GOOD ? ConnectView.ON : tone == Ui.BAD ? ConnectView.TROUBLE : ConnectView.SEARCH,
-                t("pool_title"), TunnelService.status());
-            if (footer("pool")) {
-                actions.setOrientation(LinearLayout.VERTICAL);
-                shortcut("pool_open", () -> app.open(new PoolScreen()));
+        Model.Now next = Model.now(app);
+        boolean changed = now == null || now.state != next.state;
+        boolean animate = now != null && changed && active && Ui.motion() && body.isLaidOut();
+        now = next;
+        boolean weak = now.state == Model.State.WEAK;
+        boolean on = now.state == Model.State.CONNECTED;
+        boolean search = now.state == Model.State.SEARCHING;
+        boolean trouble = now.state == Model.State.FAILED || app.store == null;
+        boolean pool = TunnelService.active >= 0 && !TunnelService.openSession();
+        if (watching && (!on || pool)) { Model.unwatch(); watching = false; }
+        if (night != null) night.setVisibility(trouble ? View.INVISIBLE : View.VISIBLE);
+        if (changed) aurora.animate().cancel();
+        float alpha = trouble || pool ? 0 : on ? 1 : weak ? .46f : 0;
+        boolean sky = night != null && !trouble || alpha > 0;
+        if (animate) {
+            // By day the ribbons stay until the sky has covered them.
+            if (!sky || night != null) app.sky(sky);
+            aurora.animate().alpha(alpha).setDuration(on ? 700 : 220).setInterpolator(Ui.EASE).withEndAction(() -> { if (app.top() == this) app.sky(sky); }).start();
+        } else if (changed || !active || !Ui.motion() || !aurora.hasTransientState()) {
+            aurora.setAlpha(alpha);
+            app.sky(sky);
+        }
+        timer.setVisibility(on && !pool && now.since > 0 ? View.VISIBLE : View.GONE);
+        if (changed) {
+            timer.animate().cancel();
+            timer.setAlpha(1);
+            timer.setTranslationY(0);
+            if (on && animate) ui.enter(timer,100,false);
+        }
+        if (on && !pool && now.since > 0) tick();
+        else timer.removeCallbacks(tick);
+        if (search || trouble) {
+            heading.setVisibility(View.GONE);
+            heading.show("",ui.text());
+        } else heading.setVisibility(View.VISIBLE);
+        lens.setVisibility(trouble || pool ? View.GONE : View.VISIBLE);
+        if (landscape) control.setVisibility(trouble || pool ? View.GONE : View.VISIBLE);
+        if (!trouble && !pool) {
+            if (!search && animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
+            if (!search) heading.show(on ? t("health_connected") : weak ? Face.word("home_weak") : Face.word("off"),
+                weak ? ui.warn() : ui.text());
+            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (compact ? 176 : 219) : (compact ? 244 : 284));
+        }
+        String code = on ? now.country : Model.country(app);
+        String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
+            (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
+            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null);
+        if (!key.equals(content)) {
+            content = key;
+            if (mark != null) mark.active(false);
+            mark = null;
+            foot.removeAllViews();
+            pair = null;
+            down = up = null;
+            count = null;
+            if (pool) {
+                heading.setVisibility(View.GONE);
+                Face.title(ui,foot,t("pool_title"));
+                ui.note(foot,TunnelService.status()).setGravity(Gravity.CENTER);
+                ui.button(foot,t("pool_open"),Ui.PRIMARY,() -> app.open(new PoolScreen()));
+            } else if (app.store == null) {
+                Face.title(ui,foot,Face.word("home_stopped"));
+                ui.note(foot,t("keys_unreadable"));
+                ui.button(foot,Face.word("home_own"),Ui.SECONDARY,() -> app.open(new KeysScreen()));
+            } else if (trouble) trouble();
+            else if (search) searching();
+            else if (on || weak) connected(code,weak);
+            else {
+                country(code,Face.word("country"),code == null ? Face.word("fastest") : Countries.name(code));
+                LinearLayout site = ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new WhyScreen()));
+                Face.action(ui,site,"link",t("site_title"),false);
             }
-        } else if (TunnelService.active >= 0) {
-            if (health.good()) connected(nodes, health);
-            else if (health.busy() || health.state == Health.State.OFF) searching(search, nodes);
-            else failed(health.state.name().toLowerCase(Locale.ROOT), nodes);
-        } else if (app.store == null) {
-            trouble(t("keys_unreadable"), "keys_delete_all", () -> app.confirm(t("keys_delete_all_ask"), t("delete"), () -> KeysScreen.clear(app)),
-                "home_site", this::why);
-        } else if (!app.failure.isEmpty()) {
-            if (app.locked) trouble(app.failure, "scan_settings", app::vpnSettings, "home_retry", this::connect);
-            else trouble(app.failure, "home_retry", this::connect, "home_key", this::addKey);
-        } else if (TunnelService.broke()) {
-            trouble(TunnelService.status(), "home_retry", this::connect, "home_key", this::addKey);
-        } else if (search.failed()) failed(search.reason(), nodes);
-        else off(nodes);
+            if (animate) ui.enter(foot,0,false);
+            if (changed && active && body.isLaidOut()) app.place(0);
+        }
+        if (count != null) {
+            Ui.put(count,now.total > 0 ? Face.word("progress",now.done,now.total) : "");
+            boolean reserve = AutoRun.view().current() == AutoWay.Way.RESERVE;
+            if (now.total>0) count.setContentDescription(t(reserve ? "home_reserve_progress" : "home_progress",now.done,now.total));
+            else count.setContentDescription(null);
+        }
+        if (pair != null && active && !watching) {
+            watching = true;
+            Model.watch(app,this::rates);
+            rates();
+        } else if (pair != null) rates();
     }
 
-    /** The paper theme ends in two translucent tides. They do not run an animation. */
-    private static final class Waves extends Drawable {
-        private final Path front = new Path(), back = new Path();
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        @Override protected void onBoundsChange(Rect r) {
-            float w = r.width(), h = r.height();
-            back.rewind();
-            back.moveTo(0, h * .74f);
-            back.cubicTo(w * .30f, h * .71f, w * .39f, h * .91f, w * .78f, h * .77f);
-            back.quadTo(w * .94f, h * .71f, w, h * .73f);
-            back.lineTo(w, h); back.lineTo(0, h); back.close();
-            front.rewind();
-            front.moveTo(0, h * .84f);
-            front.cubicTo(w * .42f, h * .72f, w * .46f, h * .94f, w * .84f, h * .81f);
-            front.quadTo(w * .93f, h * .78f, w, h * .80f);
-            front.lineTo(w, h); front.lineTo(0, h); front.close();
-            paint.setShader(new LinearGradient(0, h * .76f, 0, h, 0x420DC783, 0x080DC783, Shader.TileMode.CLAMP));
+    private void country(String code,String name,String hint) {
+        LinearLayout row = ui.pane(foot,0,compact ? 78 : 91,() -> app.tab(1));
+        int side = ui.large() ? 38 : compact ? 48 : 58;
+        Flags.add(row,ui,code,side);
+        LinearLayout text = Face.words(ui,row);
+        ui.type(text,name,ui.large() ? 19 : compact ? 20 : 23,730);
+        if (!hint.isEmpty()) {
+            TextView detail = ui.type(text,hint,compact ? 16 : 18,400);
+            detail.setTextColor(ui.ink());
+            detail.setPadding(0,ui.dp(4),0,0);
         }
+        ui.arrow(row);
+        row.setContentDescription(Lang.join(name,hint));
+        row.setTooltipText(t("home_change"));
+    }
 
-        @Override public void draw(Canvas canvas) {
-            paint.setAlpha(95); canvas.drawPath(back, paint);
-            paint.setAlpha(160); canvas.drawPath(front, paint);
+    private void connected(String code,boolean weak) {
+        String name = code != null ? Countries.name(code) : now.serverless ? t("without_server") :
+            now.server != null ? Lang.quoted(Flag.plain(now.server)) : Face.word("country");
+        country(code,name,weak ? t("home_weak_more") : Countries.Speed.of(now.ms).word());
+        if (weak) {
+            steps();
+            return;
         }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-        @Override public void setAlpha(int alpha) { }
-        @Override public void setColorFilter(ColorFilter colorFilter) { }
+        pair = ui.horizontal(foot,compact ? 10 : 13);
+        pair.setClipChildren(false);
+        boolean vertical = ui.large() || app.getResources().getConfiguration().fontScale>1.13f;
+        if (vertical) pair.setOrientation(LinearLayout.VERTICAL);
+        down = new Traffic(ui,pair,false,vertical);
+        up = new Traffic(ui,pair,true,vertical);
+        boolean all = Model.everything(app) && Model.apart(app)==0 && !now.serverless;
+        boolean hidden = now.hidden && all;
+        String who = hidden ? code == null ? t("address_hidden") : Face.word("exit",Countries.name(code))
+            : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t("address_visible");
+        TextView line = ui.type(foot,who,compact ? 15 : 16,500);
+        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
+        middle.gravity = Gravity.CENTER_HORIZONTAL;
+        middle.topMargin = ui.dp(compact ? 11 : 16);
+        line.setLayoutParams(middle);
+        line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        line.setCompoundDrawablePadding(ui.dp(10));
+        line.setCompoundDrawablesRelative(ui.icon(hidden ? "shield" : "globe",28,ui.emerald()),null,null,null);
+        line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
+            now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
+        Ui.hug(line);
+        if (now.reason != null) {
+            ui.note(foot,now.reason.text()).setTextColor(ui.warn());
+            for (Trouble.Help help : now.help)
+                ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
+        }
+        if (now.others || now.cut) {
+            TextView caution = ui.note(foot,Lang.join(now.others ? t("way_risk") : "",now.cut ? Face.word("cut") : ""));
+            caution.setGravity(Gravity.CENTER);
+            caution.setTextColor(ui.warn());
+        }
+    }
+
+    private void searching() {
+        steps();
+        ui.button(foot,t("cancel"),Ui.SECONDARY,() -> Model.press(app)).setLayoutParams(Ui.wide(ui.dp(13)));
+    }
+
+    private void steps() {
+        LinearLayout card = ui.card(foot);
+        card.setLayoutParams(Ui.wide(ui.dp(now.state == Model.State.WEAK ? 12 : 0)));
+        card.setPadding(ui.dp(compact ? 12 : 17),ui.dp(4),ui.dp(compact ? 12 : 17),ui.dp(4));
+        int current = now.step == null ? 0 : now.step.ordinal();
+        for (int i=0;i<3;i++) {
+            if (i>0) {
+                View line = new View(app);
+                line.setBackgroundColor(ui.line());
+                card.addView(line,new LinearLayout.LayoutParams(-1,Math.max(1,ui.dp(1))));
+            }
+            LinearLayout row = ui.horizontal(card,0);
+            row.setMinimumHeight(ui.dp(compact ? 50 : 56));
+            row.setPadding(0,ui.dp(6),0,ui.dp(6));
+            StepMark indicator = new StepMark(ui,i-current);
+            if (i == current) {
+                mark = indicator;
+                mark.active(active);
+            }
+            int side = ui.dp(compact ? 24 : 28);
+            row.addView(indicator,new LinearLayout.LayoutParams(side,side));
+            LinearLayout text = Face.words(ui,row);
+            TextView word = ui.type(text,Moment.Step.values()[i].text(),compact ? 16 : 17,600);
+            if (i>current) word.setTextColor(ui.muted());
+            if (i==current) {
+                word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+                AutoWay.Way way = AutoRun.view().current();
+                if (way == AutoWay.Way.RESERVE) word.setTooltipText(t("home_reserve"));
+                if (way == AutoWay.Way.PUBLIC) word.setTooltipText(t("home_public"));
+                if (way == AutoWay.Way.WITHOUT_SERVER) word.setTooltipText(t("home_alone"));
+            }
+            if (i==1 && current == 1) {
+                boolean stack = compact || ui.large();
+                count = ui.type(stack ? text : row,"",15,400);
+                count.setTextColor(ui.ink());
+                count.setFontFeatureSettings("tnum");
+                if (!stack) count.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+            }
+        }
+    }
+
+    private void trouble() {
+        foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : compact ? 171 : 224)));
+        Face.title(ui,foot,Face.word("home_stopped"));
+        TextView why = ui.type(foot,now.reason.text(),compact ? 17 : 19,400);
+        why.setGravity(Gravity.CENTER);
+        why.setTextColor(ui.ink());
+        why.setPadding(ui.dp(4),ui.dp(11),ui.dp(4),ui.dp(15));
+        ui.button(foot,Trouble.Help.RETRY.text(),Ui.PRIMARY,() -> Model.take(app,Trouble.Help.RETRY));
+        for (Trouble.Help help : now.help) { // in this order, and trying again is the bright button above
+            if (help == Trouble.Help.RETRY) continue;
+            String icon = help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
+                help == Trouble.Help.SETTINGS ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
+            Face.action(ui,ui.pane(foot,13,compact ? 68 : 79,() -> Model.take(app,help)),icon,help.text(),help == Trouble.Help.OWN_SERVER);
+        }
     }
 }

@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import base64
+import functools
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib
 import inspect
@@ -831,6 +832,82 @@ class SystemProxyTests(Case):
         self.ok('start', system_proxy=False)
         until(lambda: self.view()['system_proxy'] is False)
 
+    def test_an_unanswered_password_window_at_the_end_is_not_forgotten(self):
+        asked, answer, write = threading.Event(), threading.Event(), self.adapter.compare_exchange
+
+        def slow(*fields):
+            asked.set()
+            self.assertTrue(answer.wait(20))
+            return allowed and write(*fields)
+        self.enterContext(mock.patch.object(runtime.SystemProxy, 'disable', functools.partialmethod(
+            runtime.SystemProxy.disable, .1)))
+        self.addCleanup(answer.set)
+        for allowed in (True, False):
+            with self.subTest(allowed=allowed):
+                self.connect('One', system_proxy=True)
+                until(lambda: self.view()['system_proxy'])
+                asked.clear(), answer.clear()
+                self.adapter.compare_exchange = slow
+                self.ok('stop')
+                self.phase('stopped')
+                until(lambda: self.service.connection.session is None)
+                self.assertTrue(asked.is_set())
+                self.assertEqual(self.adapter.fields, system_proxy.MacOS.target(41234))
+                self.assertTrue(self.ok('state')['recovery'])
+                self.assertEqual(self.ok('state')['events'][-1]['reason'], 'recovery_pending')
+                self.service.manager = self.manager()       # Each look at the settings has a manager of its own.
+                self.assertEqual(self.job('recover')['state'], 'failed')
+                self.assertNotIn('system_proxy_restored', self.codes())
+                answer.set()
+                if allowed:
+                    until(lambda: not self.ok('state')['recovery'])
+                    self.assertEqual(self.adapter.fields, {})
+                    self.adapter.compare_exchange = write
+        until(lambda: self.service.manager.status()['state'] == 'recovery')
+        self.assertTrue(self.ok('state')['recovery'])       # The window was closed. The button does the rest.
+        self.adapter.compare_exchange = write
+        self.assertEqual(self.job('recover')['result']['state'], 'restored')
+        self.assertEqual((self.adapter.fields, self.ok('state')['recovery']), ({}, False))
+
+    def test_a_password_window_that_outlives_the_connection(self):
+        """One of the start that is closed after the end, and one of the end that a new connection finds open."""
+        asked, answer, write = threading.Event(), threading.Event(), self.adapter.compare_exchange
+
+        def refused(*_):
+            asked.set()
+            self.assertTrue(answer.wait(20))
+            raise OSError
+        self.enterContext(mock.patch.object(runtime.SystemProxy, 'disable', functools.partialmethod(
+            runtime.SystemProxy.disable, .1)))
+        self.addCleanup(answer.set)
+        self.adapter.compare_exchange = refused
+        self.connect('One', system_proxy=True)
+        self.assertTrue(asked.wait(20))
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertTrue(self.ok('state')['recovery'])
+        answer.set()
+        until(lambda: not self.ok('state')['recovery'])     # Nothing was changed, so nothing is left to restore.
+        self.assertEqual(self.adapter.fields, {})
+
+        answer.clear()
+        self.adapter.compare_exchange = write
+        self.service.manager = self.manager()
+        self.ok('start', system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        self.adapter.compare_exchange = refused
+        self.ok('stop')
+        self.phase('stopped')
+        self.service.manager = self.manager()
+        self.ok('start', system_proxy=True)
+        until(lambda: self.ok('state')['events'][-1].get('reason') == 'session_busy')
+        answer.set()
+        self.ok('stop')
+        self.phase('stopped')
+        until(lambda: self.service.connection.session is None)
+        self.assertEqual(self.adapter.fields, system_proxy.MacOS.target(41234))
+        self.assertTrue(self.ok('state')['recovery'])
+
     def test_a_desktop_without_a_proxy_switch(self):
         self.service.manager = runtime._Manager(None, self.data / 'system-proxy', None, None)
         self.connect('One', system_proxy=True)
@@ -1264,7 +1341,7 @@ class ToolTests(Case):
             asked.append((host, country))
             return diagnose.Report(host, 443, 'ok', 'high', redirect='www.example.net')
         with mock.patch.multiple(diagnose, whitelist=whitelist, diagnose=measure):
-            for country, code in ((None, 'offline'), ('RU', 'offline'), ('IR', 'whitelist_unclear')):
+            for country, code in ((None, 'whitelist_unclear'), ('RU', 'offline'), ('IR', 'whitelist_unclear')):
                 self.assertEqual(self.job('whitelist.check', country=country)['code'], code)
             active[0] = False
             self.assertIs(self.job('whitelist.check', country='IR')['result']['active'], False)

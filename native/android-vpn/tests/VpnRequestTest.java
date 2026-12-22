@@ -121,6 +121,12 @@ public final class VpnRequestTest {
         refuse(() -> stale.configure(new byte[]{9}, 0, INSTALLED, allowed::add, excluded::add));
         for (String bad : new String[]{OWN, A + "," + A, "org", A + ",", "a.b/c"})
             refuse(() -> VpnRequest.open(POOL, bad, OWN, 10001, INSTALLED, 0));
+        // All sites use the server by default, so more than a few banks and services stay outside.
+        StringBuilder many = new StringBuilder("org.bank.n0");
+        for (int i = 1; i < VpnRequest.APART; i++) many.append(",org.bank.n").append(i);
+        VpnRequest.Lookup any = name -> new VpnRequest.Installed(10200 + name.hashCode() % 100, 1, 1);
+        expect(VpnRequest.open(POOL, many.toString(), OWN, 10001, any, 0).count() == VpnRequest.APART);
+        refuse(() -> VpnRequest.open(POOL, many + ",org.bank.more", OWN, 10001, any, 0));
         expect(VpnRequest.open(POOL, "org.removed.app", OWN, 10001, name -> { throw new Exception(); }, 0).count() == 0);
         VpnRequest closed = review(false, "", INSTALLED);
         refuse(() -> closed.confirmOpen(POOL));

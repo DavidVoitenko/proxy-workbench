@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.content.Context;
+import android.net.TrafficStats;
+import android.os.SystemClock;
+import java.util.List;
+
+/**
+ * Everything that the pages show and do, without a word about how it works. Main thread only. Nothing here blocks.
+ *
+ * A page asks now() in refresh(), which MainActivity calls after every change, and draws what it gets. Every value
+ * is immutable. No text of this class has the word "key".
+ */
+final class Model extends Moment {
+    /** A change of the network takes a moment, and that is no failure. */
+    private static final long CHANGE_MS = 6_000;
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable AGAIN = () -> { if (TunnelService.changed != null) TunnelService.changed.run(); };
+
+    private static Rate rate = new Rate();
+    private static Runnable meter;
+
+    private Model() { }
+
+    // ---- The main page ----
+
+    static Now now(MainActivity app) {
+        Facts facts = new Facts();
+        Health health = facts.health = TunnelService.health;
+        facts.nodes = app.state();
+        facts.search = AutoRun.view();
+        facts.progress = AutoRun.progress();
+        facts.exit = TunnelService.exit;
+        if (AutoRun.present() != null) {
+            facts.quiet = true;
+            health = facts.health = AutoRun.present();
+            facts.exit = AutoRun.presentExit();
+        }
+        facts.wanted = country(app);
+        facts.missed = AutoRun.missed();
+        facts.others = others(app);
+        facts.readable = app.store != null;
+        facts.starting = app.starting();
+        facts.on = TunnelService.active >= 0;
+        if (facts.on && !TunnelService.openSession()) facts.pool = TunnelService.phase();
+        long changing = health.since + CHANGE_MS - SystemClock.elapsedRealtime();
+        facts.changing = facts.on && health.worked && health.state == Health.State.NO_NETWORK && changing > 0;
+        MAIN.removeCallbacks(AGAIN);
+        if (facts.changing) MAIN.postDelayed(AGAIN, changing);
+        facts.refused = !app.failure.isEmpty();
+        facts.locked = app.locked;
+        facts.ended = TunnelService.broke();
+        return at(facts);
+    }
+
+    /** The big button: cancels a search, disconnects or connects. When asked() is false, show the question instead. */
+    static void press(MainActivity app) {
+        if (AutoRun.view().running() && AutoRun.present() == null) AutoRun.cancel(app);
+        else if (!app.idle()) app.disconnect();
+        else if (asked(app)) connect(app);
+    }
+
+    private static void connect(MainActivity app) {
+        app.say("", Ui.IDLE);
+        AutoRun.start(app, others(app));
+    }
+
+    /** A button of a failure. */
+    static void take(MainActivity app, Trouble.Help help) {
+        switch (help) {
+            case RETRY:
+                if (AutoRun.missed() == null) connect(app);
+                else choose(app, AutoRun.missed());
+                break;
+            case FASTEST:
+                choose(app, null);
+                if (app.idle()) connect(app);
+                break;
+            case OTHER_NETWORK: app.networks(); break;
+            case SETTINGS: app.vpnSettings(); break;
+            case OWN_SERVER: app.open(new AddScreen()); break;
+            case ALLOW_OTHERS:
+                app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
+                    AutoRun.strangers(app, true);
+                    connect(app);
+                });
+                break;
+            case RESET: app.confirm(Lang.t("keys_delete_all_ask"), Lang.t("delete"), () -> KeysScreen.clear(app));
+        }
+    }
+
+    // ---- The only question ----
+
+    /** Whether the person has answered if servers of other people may be used. */
+    static boolean asked(Context context) { return AutoRun.asked(context); }
+
+    /** The answer. The first one connects at once. Later the settings change it with the same call. */
+    static void agree(MainActivity app, boolean others) {
+        boolean first = !asked(app);
+        AutoRun.strangers(app, others);
+        if (first && app.idle() && app.readable()) connect(app);
+    }
+
+    static boolean others(Context context) { return AutoRun.strangers(context); }
+
+    // ---- Countries ----
+
+    /** Own countries first, then by speed, then by name. Empty while nothing is known: see loading(). */
+    static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), country(app)); }
+
+    private static List<Countries.Server> servers(MainActivity app) { return Known.servers(app, app.state(), others(app)); }
+
+    /** The chosen country, or null for the fastest of all. */
+    static String country(MainActivity app) { return AutoRun.wanted(app, app.state()); }
+
+    /**
+     * Two letters, or null for the fastest. Remembered. When something runs or a search is under way it moves there
+     * at once, otherwise the next press uses it. If no server there answers, the connection before the move goes on,
+     * now() is CONNECTED with COUNTRY_SILENT, and the choice is the previous one again.
+     */
+    static void choose(MainActivity app, String code) { AutoRun.choose(app, code); }
+
+    /**
+     * Call when the page Countries opens. Loads the list of servers if none is here and the person allows servers of
+     * other people. The page is refreshed when it comes.
+     */
+    static void openCountries(MainActivity app) { Known.open(app); }
+
+    /** The list is on its way: show a quiet line instead of an empty page. */
+    static boolean loading() { return Known.loading(); }
+
+    /** Servers that say nothing about their country. They serve only the choice "fastest". */
+    static int elsewhere(MainActivity app) { return Countries.elsewhere(servers(app)); }
+
+    // ---- Speed ----
+
+    /** From resumed() of the page with the graphs. `drawn` runs once a second after a new sample. */
+    static void watch(Context context, Runnable drawn) {
+        unwatch();
+        rate = new Rate();
+        meter = new Runnable() {
+            @Override public void run() {
+                int uid = android.os.Process.myUid();
+                rate.sample(TrafficStats.getUidRxBytes(uid), TrafficStats.getUidTxBytes(uid), SystemClock.elapsedRealtime());
+                MAIN.postDelayed(this, 1000);
+                drawn.run();
+            }
+        };
+        meter.run();
+    }
+
+    /** From leave() and paused(). Nothing is counted in the background. */
+    static void unwatch() {
+        if (meter != null) MAIN.removeCallbacks(meter);
+        meter = null;
+    }
+
+    static Rate rate() { return rate; }
+
+    // ---- Settings ----
+
+    /** All sites go through the server. This is the default. False: only blocked sites do, the others see this phone. */
+    static boolean everything(MainActivity app) { return app.state().everything; }
+
+    /** False when it could not be saved: draw the old value again. "Only blocked sites" also ends alwaysHide(). */
+    static boolean everything(MainActivity app, boolean all) { return app.save(app.state().rules(all, app.state().quic)); }
+
+    /** "Always hide my address": without a server nothing opens, and all sites go through it. Off by default. */
+    static boolean alwaysHide(MainActivity app) { return app.state().hide; }
+
+    static boolean alwaysHide(MainActivity app, boolean on) {
+        boolean bare = on && TunnelService.openSession() && app.state().mode == OpenNodes.Mode.ALONE;
+        if (!app.save(app.state().hide(on))) return false;
+        if (bare) connect(app); // sites see this phone now, so look for a server
+        return true;
+    }
+
+    /** Apps that stay outside, such as banks. The page AppsScreen changes them, the sentence is Lang.t("apps_hint"). */
+    static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }
+
+    /** The person's own servers, for the page "own server". */
+    static int ownServers(MainActivity app) { return app.state().nodes.size() - app.state().strangers.size(); }
+}

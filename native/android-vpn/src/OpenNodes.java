@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -81,6 +82,8 @@ final class OpenNodes {
             + " allowed-ips remote-dns-resolve dns amnezia-wg-option");
         accept("anytls", COMMON + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts"
             + " idle-session-check-interval idle-session-timeout min-idle-session");
+        accept("socks5", COMMON + " username password tls skip-cert-verify fingerprint name-cert-verify");
+        accept("http", COMMON + " username password tls headers sni skip-cert-verify fingerprint name-cert-verify");
     }
 
     private static final Map<String, String> REQUIRED = new HashMap<>();
@@ -127,7 +130,7 @@ final class OpenNodes {
         return text.toLowerCase(Locale.ROOT);
     }
 
-    private static long port(Object value) {
+    static long port(Object value) {
         if (value instanceof String && ((String) value).matches("[0-9]{1,5}")) value = Long.valueOf((String) value);
         require(value instanceof Long && (Long) value >= 1 && (Long) value <= 65535, "invalid_port");
         return (Long) value;
@@ -232,6 +235,47 @@ final class OpenNodes {
             }
         }
 
+        /**
+         * The same server at an address instead of its name, as through() of proxy_workbench/unblock/whitelist_relay.py.
+         * What the core would take from the name of the server is written out first.
+         */
+        Node at(String address) {
+            String server = (String) options.get("server"), kind = kind(), field = kind.equals("vless") || kind.equals("vmess") ? "servername" : "sni";
+            String network = String.valueOf(options.get("network")), name = null;
+            for (String place : new String[]{"sni", "servername", field})
+                if (options.get(place) instanceof String && !((String) options.get(place)).isEmpty()) name = (String) options.get(place);
+            if (options.containsKey("ip") && kind.equals("tuic")) return this; // it dials that address already
+            boolean secure = Boolean.TRUE.equals(options.get("tls")) || options.containsKey("reality-opts")
+                || !Arrays.asList("vless", "vmess", "ss", "wireguard", "socks5", "http").contains(kind);
+            Map<String, Object> next = new LinkedHashMap<>(options);
+            next.put("server", address);
+            next.remove("ip-version");
+            String known = name == null ? server : name;
+            if ((network.equals("ws") || network.equals("http")) && Arrays.asList("vless", "vmess", "trojan").contains(kind)) {
+                Map<String, Object> transport = copy(options.get(network + "-opts")), headers = copy(transport.get("headers"));
+                Object sent = null;
+                for (Map.Entry<String, Object> header : headers.entrySet()) if (header.getKey().equalsIgnoreCase("host")) sent = header.getValue();
+                if (sent == null || sent.equals("")) {
+                    String host = kind.equals("trojan") ? known : server;
+                    headers.put("Host", network.equals("ws") ? host : Collections.singletonList(host));
+                    transport.put("headers", headers);
+                    next.put(network + "-opts", transport);
+                } else if (network.equals("ws") && !kind.equals("trojan") && name == null) known = (String) sent; // the core does the same
+            }
+            Map<String, Object> xhttp = copy(options.get("xhttp-opts")), down = copy(xhttp.get("download-settings"));
+            if (server.equals(down.get("server"))) { // the other direction goes to the same place, so it needs no address of its own
+                if (options.get("port").equals(down.getOrDefault("port", options.get("port")))) down.keySet().removeAll(Arrays.asList("server", "port"));
+                else down.put("server", address);
+                xhttp.put("download-settings", down);
+                next.put("xhttp-opts", xhttp);
+            }
+            // gRPC and XHTTP put the same field into their requests, also without TLS.
+            if (name == null && FIELDS.get(kind).contains(field) && (secure || network.equals("grpc") || network.equals("xhttp"))) next.put(field, known);
+            return build(next, this.name);
+        }
+
+        private static Map<String, Object> copy(Object map) { return map instanceof Map ? new LinkedHashMap<>(Json.object(map)) : new LinkedHashMap<>(); }
+
         private Node rename(String other) { return new Node(other, options, key); }
 
         Map<String, Object> outbound() {
@@ -242,6 +286,35 @@ final class OpenNodes {
         }
 
         String kind() { return (String) options.get("type"); }
+
+        /** A proxy of a seller, and no server of a VPN. */
+        boolean proxy() { return kind().equals("socks5") || kind().equals("http"); }
+
+        /** Nothing hides from the network which sites are opened through it. */
+        boolean open() { return proxy() && !Boolean.TRUE.equals(options.get("tls")); }
+
+        /** The same proxy, read as another kind. */
+        boolean twin(Node other) {
+            for (String field : new String[]{"server", "port", "username", "password"})
+                if (!java.util.Objects.equals(options.get(field), other.options.get(field))) return false;
+            return proxy() && other.proxy() && !key.equals(other.key);
+        }
+
+        /** One that ProxyLines has read, as this kind. */
+        private static Node of(ProxyLines.Row row, String kind, boolean second) {
+            boolean secure = kind.equals("https"), lone = row.user != null && (row.word == null || row.word.isEmpty()) && !kind.equals("socks5");
+            Map<String, Object> raw = OpenLinks.map("type", secure ? "http" : kind, "server", row.host, "port", (long) row.port);
+            if (row.user != null) {
+                raw.put("username", row.user);
+                raw.put("password", row.word == null ? "" : row.word);
+            }
+            if (secure) raw.put("tls", true);
+            // The core leaves a login without a password out, but sellers with one long key use exactly that.
+            if (lone) raw.put("headers", Collections.singletonMap("Proxy-Authorization",
+                "Basic " + java.util.Base64.getEncoder().encodeToString((row.user + ":").getBytes(StandardCharsets.UTF_8))));
+            String place = (row.host.indexOf(':') < 0 ? row.host : "[" + row.host + "]") + ":" + row.port;
+            return build(raw, (row.country == null ? "" : Flag.draw(row.country) + " ") + place + (second ? " HTTP" : ""));
+        }
 
         /** True when anyone on the path could present another certificate. */
         boolean unverified() {
@@ -271,19 +344,51 @@ final class OpenNodes {
         final int skipped;
         final String subscription;
         final Set<String> strangers; // keys of nodes from public lists
+        /** Second readings: a line without a scheme is SOCKS5 or HTTP, and only the proxy knows. See settled(). */
+        final List<Node> second;
 
         private Import(List<Node> nodes, int skipped, String subscription, Set<String> strangers) {
+            this(nodes, skipped, subscription, strangers, Collections.emptyList());
+        }
+
+        private Import(List<Node> nodes, int skipped, String subscription, Set<String> strangers, List<Node> second) {
+            this.second = second;
             this.nodes = nodes;
             this.skipped = skipped;
             this.subscription = subscription;
             this.strangers = strangers;
         }
 
-        /** The same nodes, taken from a list that anybody can publish. */
+        /** The same nodes, taken from a list that anybody can publish. A proxy of a stranger is not taken: he and the network could read along. */
         Import ofStrangers() {
+            List<Node> closed = new ArrayList<>(nodes);
+            closed.removeIf(Node::proxy);
+            require(!closed.isEmpty(), "nothing_recognized");
             Set<String> keys = new HashSet<>();
-            for (Node node : nodes) keys.add(node.key);
-            return new Import(nodes, skipped, null, keys);
+            for (Node node : closed) keys.add(node.key);
+            return new Import(Collections.unmodifiableList(closed), skipped + nodes.size() - closed.size(), null, keys);
+        }
+
+        /** The nodes that have answered in a test of OpenNodes.EMPTY.add(this), each proxy once in whichever reading. */
+        int alive(OpenNodes tested, Report report) {
+            Set<String> alive = report.alive(tested);
+            int count = 0;
+            for (Node node : nodes) if (alive.contains(node.key) || second.stream().anyMatch(other -> other.twin(node) && alive.contains(other.key))) count++;
+            return count;
+        }
+
+        /** After that test: each proxy as the kind that has answered. One that has not keeps both readings for a better day. */
+        Import settled(OpenNodes tested, Report report) {
+            if (second.isEmpty()) return this;
+            Set<String> alive = report.alive(tested);
+            List<Node> known = new ArrayList<>(), open = new ArrayList<>();
+            for (Node node : nodes) {
+                Node other = null;
+                for (Node next : second) if (next.twin(node)) other = next;
+                known.add(other != null && !alive.contains(node.key) && alive.contains(other.key) ? other : node);
+                if (other != null && !alive.contains(node.key) && !alive.contains(other.key)) open.add(other);
+            }
+            return new Import(Collections.unmodifiableList(known), skipped, subscription, strangers, open);
         }
     }
 
@@ -298,13 +403,18 @@ final class OpenNodes {
         require(input.length() <= MAX_BYTES, "too_large");
         String text = input.replace("\uFEFF", "").trim();
         require(!text.isEmpty(), "nothing_recognized");
-        if (text.startsWith("{")) {
+        if (text.startsWith("{") && text.contains("\"" + FORMAT + "\"")) {
             Map<String, Object> document = Json.read(text);
             require(document.containsKey(FORMAT), "unsupported_format");
             return document(document);
         }
         if (text.toLowerCase(Locale.ROOT).contains("[interface]"))
             return unique(WireGuardFile.nodes(text), 0, null);
+        if (!onlyLinks(text)) {
+            Import proxies = proxies(text);
+            if (proxies != null) return proxies;
+        }
+        require(!text.startsWith("{"), "unsupported_format");
         if (text.contains("://")) return lines(text);
         require(!Pattern.compile("(?m)^proxies:").matcher(text).find(), "unsupported_format");
         String decoded;
@@ -312,6 +422,37 @@ final class OpenNodes {
         catch (IllegalArgumentException invalid) { throw new Failure("nothing_recognized"); }
         require(decoded.contains("://"), "nothing_recognized");
         return lines(decoded);
+    }
+
+    private static final Pattern LINK = Pattern.compile("(?i)\\s*(?:#|//|(?:vless|vmess|trojan|ssr?|hysteria2?|hy2|tuic|anytls|wireguard|wg)(?:\\+[a-z+]{1,12})?://)");
+
+    /** A list of servers may have a million signs and needs no search for the letters of sellers. */
+    private static boolean onlyLinks(String text) {
+        for (String line : text.split("[\r\n]+")) if (!line.trim().isEmpty() && !LINK.matcher(line).lookingAt()) return false;
+        return true;
+    }
+
+    /** Proxies of a seller, with links of servers beside them. Null when there is none. */
+    private static Import proxies(String text) {
+        ProxyLines.Found found;
+        try { found = ProxyLines.read(text); }
+        catch (StackOverflowError hostile) { return null; }
+        if (found.rows.isEmpty() && found.skipped.isEmpty()) return null;
+        List<Node> nodes = new ArrayList<>(), second = new ArrayList<>();
+        int skipped = found.skipped.size();
+        for (ProxyLines.Row row : found.rows) {
+            nodes.add(Node.of(row, row.kind == null ? "socks5" : row.kind, false));
+            // "https://" is a proxy behind TLS, or an HTTP proxy that opens HTTPS sites.
+            if (row.kind == null || row.kind.equals("https")) second.add(Node.of(row, "http", true));
+        }
+        for (String line : found.rest.split("\n")) if (line.contains("://")) {
+            try { nodes.add(OpenLinks.parse(line.trim())); }
+            catch (Failure unsupported) { skipped++; }
+        }
+        // Nothing but one that cannot work here, and the person can do something about it.
+        if (nodes.isEmpty()) throw new Failure((String) found.skipped.get(0)[1]);
+        Import list = unique(nodes, skipped, null);
+        return new Import(list.nodes, list.skipped, null, Collections.emptySet(), second);
     }
 
     private static Import document(Map<String, Object> document) {
@@ -332,8 +473,10 @@ final class OpenNodes {
             try {
                 Map<String, Object> raw = Json.object(item);
                 Node node = Node.build(raw, raw.get("name") instanceof String ? (String) raw.get("name") : "");
+                boolean stranger = ((List<?>) strangers).contains(position);
+                require(!stranger || !node.proxy(), "unsupported_type"); // the same rule as ofStrangers()
                 nodes.add(node);
-                if (((List<?>) strangers).contains(position)) marked.add(node.key);
+                if (stranger) marked.add(node.key);
             } catch (Failure unsupported) {
                 skipped++;
             }
@@ -376,7 +519,7 @@ final class OpenNodes {
     enum Mode { ALONE, AUTO, PICKED }
 
     static final OpenNodes EMPTY = new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null,
-        false, false, Collections.emptyList(), "", Collections.emptySet());
+        true, false, false, Collections.emptyList(), "", Collections.emptySet());
 
     final List<Node> nodes;
     private final Set<String> own; // keys of the nodes that a refreshed subscription must not remove
@@ -384,18 +527,20 @@ final class OpenNodes {
     final Mode mode;               // without a server, the fastest node, one chosen node
     final String picked;           // key of the chosen node
     final boolean everything;      // false sends only blocked sites through the nodes
+    final boolean hide;            // sites must never see the address of this phone, so nothing works without a node
     final boolean quic;            // false closes UDP 443
     final List<String> sites;      // more sites for the nodes
     final String outside;          // packages that never use this VPN
     final Set<String> strangers;   // keys of nodes from public lists, used only when the others do not answer
 
     private OpenNodes(List<Node> nodes, Set<String> own, String subscription, Mode mode, String picked, boolean everything,
-                      boolean quic, List<String> sites, String outside, Set<String> strangers) {
+                      boolean hide, boolean quic, List<String> sites, String outside, Set<String> strangers) {
         this.nodes = nodes;
         this.own = own;
         this.subscription = subscription;
         this.picked = mode == Mode.PICKED ? picked : null;
         this.everything = everything;
+        this.hide = hide;
         this.quic = quic;
         this.sites = Collections.unmodifiableList(new ArrayList<>(sites));
         this.outside = outside;
@@ -417,8 +562,10 @@ final class OpenNodes {
         if (links.subscription != null) return subscribe(links, links.subscription);
         List<Node> all = new ArrayList<>(nodes);
         all.addAll(links.nodes);
+        all.addAll(links.second);
         Set<String> keys = new HashSet<>(own);
         for (Node node : links.nodes) keys.add(node.key);
+        for (Node node : links.second) keys.add(node.key);
         return replace(all, keys, subscription, marks(links));
     }
 
@@ -431,14 +578,26 @@ final class OpenNodes {
     }
 
     /** Without one node. Its place in the mode goes to the automatic choice. */
-    OpenNodes remove(String key) {
-        List<Node> rest = new ArrayList<>(nodes);
-        rest.removeIf(node -> node.key.equals(key));
+    OpenNodes remove(String key) { return only(node -> !node.key.equals(key)); }
+
+    /** A proxy that carries the connection now shows which of its two readings is right. The other one goes. */
+    OpenNodes settled(String key) {
+        for (Node node : nodes) if (node.key.equals(key) && node.proxy()) return nodes.stream().anyMatch(node::twin) ? only(other -> !other.twin(node)) : this;
+        return this;
+    }
+
+    /** With these nodes and no others. */
+    OpenNodes only(Predicate<Node> wanted) {
+        List<Node> rest = new ArrayList<>();
         Set<String> keys = new HashSet<>(own);
-        keys.remove(key);
+        for (Node node : nodes) {
+            if (wanted.test(node)) rest.add(node);
+            else keys.remove(node.key);
+        }
         if (rest.isEmpty()) return withoutNodes();
-        return new OpenNodes(rest, keys, subscription, mode == Mode.PICKED && key.equals(picked) ? Mode.AUTO : mode, picked,
-            everything, quic, sites, outside, strangers);
+        boolean kept = mode != Mode.PICKED || rest.stream().anyMatch(node -> node.key.equals(picked));
+        return new OpenNodes(rest, keys, subscription, kept ? mode : Mode.AUTO, picked,
+            everything, hide, quic, sites, outside, strangers);
     }
 
     /** A subscription replaces its previous nodes and keeps those added by hand. */
@@ -454,15 +613,21 @@ final class OpenNodes {
         boolean kept = mode == Mode.PICKED && merged.stream().anyMatch(node -> node.key.equals(picked));
         // The first import should use the nodes that were just added.
         Mode next = kept ? Mode.PICKED : mode == Mode.ALONE && !nodes.isEmpty() ? Mode.ALONE : Mode.AUTO;
-        return new OpenNodes(merged, keys, address, next, picked, everything, quic, sites, outside, marks);
+        return new OpenNodes(merged, keys, address, next, picked, everything, hide, quic, sites, outside, marks);
     }
 
     OpenNodes choose(Mode next, String key) {
-        return new OpenNodes(nodes, own, subscription, next, key, everything, quic, sites, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, next, key, everything, hide, quic, sites, outside, strangers);
     }
 
     OpenNodes rules(boolean all, boolean allowQuic) {
-        return new OpenNodes(nodes, own, subscription, mode, picked, all, allowQuic, sites, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, mode, picked, all, all && hide, allowQuic, sites, outside, strangers);
+    }
+
+    /** The promise that no site sees the address of this phone. Then all of them go through a node, or nothing opens. */
+    OpenNodes hide(boolean on) {
+        Mode next = on && mode == Mode.ALONE && !nodes.isEmpty() ? Mode.AUTO : mode;
+        return new OpenNodes(nodes, own, subscription, next, picked, on || everything, on, quic, sites, outside, strangers);
     }
 
     /** Sites as typed, separated by spaces, commas or lines. A full address is reduced to its host. */
@@ -477,20 +642,20 @@ final class OpenNodes {
             if (!clean.contains(site)) clean.add(site);
         }
         require(clean.size() <= 200, "invalid_site");
-        return new OpenNodes(nodes, own, subscription, mode, picked, everything, quic, clean, packages, strangers);
+        return new OpenNodes(nodes, own, subscription, mode, picked, everything, hide, quic, clean, packages, strangers);
     }
 
     /**
      * Whether a session with this choice would show the person's address by going on with the next one. The key
-     * is gone, or every site was promised to see the key. Only the choice to do without a server is a consent.
+     * is gone, or the person never wants to show the address. Only the choice to do without a server is a consent.
      */
     boolean exposed(OpenNodes next) {
-        return mode != Mode.ALONE && next.mode == Mode.ALONE && (next.nodes.isEmpty() || everything);
+        return mode != Mode.ALONE && next.mode == Mode.ALONE && (next.nodes.isEmpty() || hide || next.hide);
     }
 
     OpenNodes withoutNodes() {
-        return new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null, everything, quic,
-            sites, outside, Collections.emptySet());
+        return new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null, everything, hide,
+            quic, sites, outside, Collections.emptySet());
     }
 
     private Map<String, Object> document(boolean settings) {
@@ -505,6 +670,7 @@ final class OpenNodes {
         document.put("mode", mode.name());
         document.put("picked", picked);
         document.put("everything", everything);
+        document.put("hide", hide);
         document.put("quic", quic);
         document.put("sites", sites);
         document.put("outside", outside);
@@ -550,7 +716,9 @@ final class OpenNodes {
         for (Object key : (List<?>) document.get("own")) own.add((String) key);
         return new OpenNodes(Collections.unmodifiableList(nodes), own, (String) document.get("subscription"),
             Mode.valueOf((String) document.get("mode")), (String) document.get("picked"),
-            (Boolean) document.get("everything"), (Boolean) document.get("quic"), sites, (String) document.get("outside"),
+            // A file without "hide" comes from a test version, where nobody had chosen "only blocked sites".
+            !document.containsKey("hide") || Json.flag(document, "everything"), Json.flag(document, "hide"),
+            (Boolean) document.get("quic"), sites, (String) document.get("outside"),
             new HashSet<>(Json.strings(document, "strangers")));
     }
 
@@ -575,7 +743,7 @@ final class OpenNodes {
         List<Object> spare = new ArrayList<>();
         for (int i = 0; mode == Mode.AUTO && i < nodes.size(); i++) if (strangers.contains(nodes.get(i).key)) spare.add((long) i);
         if (!spare.isEmpty()) request.put("Spare", spare);
-        request.put("Everything", everything);
+        request.put("Everything", everything && !check && mode != Mode.ALONE);
         request.put("BlockQUIC", !quic);
         request.put("Domains", sites);
         request.put("Resolvers", resolvers);
@@ -592,6 +760,7 @@ final class OpenNodes {
         final int real;                                      // ms of a request that went the whole way, or 0
         final boolean cut;                                   // connections stop after the first kilobytes
         final String why;                                    // offline, allowed_only, keys, blocked, unclear or empty
+        final Exit exit;                                     // what sites see through the node in use, or null so far
         final boolean silentDns;                             // the encrypted resolvers do not answer in this network
         final Map<Integer, Integer> delays;
         final Map<Integer, Integer> sites;                   // test sites of a session without a server
@@ -604,11 +773,19 @@ final class OpenNodes {
             real = document.get("real") == null ? 0 : (int) Json.number(document, "real");
             cut = Json.flag(document, "cut");
             silentDns = Json.flag(document, "silent");
+            exit = document.get("exit") == null ? null : exit(Json.object(document.get("exit")));
             why = document.get("why") == null ? "" : Json.string(document, "why");
             delays = pairs(document, "rows");
             sites = pairs(document, "sites");
             forms = pairs(document, "forms");
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
+        }
+
+        private static Exit exit(Map<String, Object> seen) {
+            String country = seen.get("country") == null ? "" : Json.string(seen, "country"), address = Json.string(seen, "ip");
+            require(literal(address), "invalid_json");
+            Boolean own = (Boolean) seen.get("own");
+            return new Exit(Flag.country(country) ? country : null, address, own == null ? null : !own);
         }
 
         private static Map<Integer, Integer> pairs(Map<String, Object> document, String name) {
@@ -621,6 +798,14 @@ final class OpenNodes {
         }
 
         int alive() { return (int) delays.values().stream().filter(delay -> delay > 0).count(); }
+
+        /** Keys of the nodes that have answered in this test. */
+        Set<String> alive(OpenNodes tested) {
+            Set<String> keys = new HashSet<>();
+            for (Map.Entry<Integer, Integer> row : delays.entrySet())
+                if (row.getValue() > 0 && row.getKey() >= 0 && row.getKey() < tested.nodes.size()) keys.add(tested.nodes.get(row.getKey()).key);
+            return keys;
+        }
     }
 
     // ---- Subscription ----

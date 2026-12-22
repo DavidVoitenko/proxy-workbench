@@ -169,6 +169,20 @@ final class Look {
             if (!"".equals(result.get("code"))) throw new IOException();
             if (!Long.valueOf(200).equals(result.get("status"))) throw new OpenNodes.Failure("subscription_refused");
         }
+
+        /** IPv4 addresses of names, from the encrypted resolvers first. Without an answer the name is missing. */
+        Map<String, String> addresses(java.util.Collection<String> names) {
+            Look look = new Look(context, "names");
+            look.request.put("Names", new ArrayList<Object>(names));
+            Map<String, String> result = new LinkedHashMap<>();
+            running = look;
+            try {
+                if (!cancelled && !names.isEmpty())
+                    for (Map.Entry<String, Object> row : look.ask(45_000).entrySet()) result.put(row.getKey(), (String) row.getValue());
+            } catch (IOException | RuntimeException unavailable) { /* the names stay */ }
+            finally { running = null; }
+            return result;
+        }
     }
 
     // ---- The exchange ----

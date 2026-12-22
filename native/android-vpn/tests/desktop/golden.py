@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
@@ -28,7 +29,8 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from proxy_workbench.unblock import (   # noqa: E402
-    cdn, diagnose, diagnose_net as net, entry_wizard, field_report, handoff, links, portmap, share, whitelist)
+    cdn, diagnose, diagnose_net as net, entry_wizard, field_report, handoff, links, portmap, share, whitelist,
+    whitelist_relay)
 from proxy_workbench.unblock.model import UnblockError   # noqa: E402
 
 ENGINE = ROOT / 'native/android-vpn/engine/testdata'
@@ -408,6 +410,21 @@ def approved():
     return {**found, **{address: bool(lists.find_address(ipaddress.ip_address(address))[0]) for address in ADDRESSES}}
 
 
+def pinned():
+    """Servers with a name in every kind of link, and the same ones at an address."""
+    account, found = 'b831381d-6324-4d53-ad4f-8cda48b30811@s.example:443', []
+    for kind in ('vless', 'vmess', 'trojan'):
+        for security in ('tls', 'none') if kind != 'trojan' else ('tls',):
+            for network in ('tcp', 'ws', 'http', 'grpc', 'xhttp') if kind == 'vless' else ('tcp', 'ws', 'grpc'):
+                for more in ('', '&sni=n.example', '&host=h.example', '&sni=n.example&host=h.example'):
+                    with contextlib.suppress(UnblockError):
+                        found.append(links.parse_link(f'{kind}://{account}?security={security}&type={network}&path=%2Fx&serviceName=x{more}#x'))
+    found += [links.parse_link(link) for link in (
+        'ss://YWVzLTI1Ni1nY206eA@s.example:443', 'hysteria2://x@s.example:443', 'hysteria2://x@s.example:443?sni=n.example',
+        'tuic://b831381d-6324-4d53-ad4f-8cda48b30811:x@s.example:443', 'anytls://x@s.example:443', LINKS[0].replace('203.0.113.7', 's.example'))]
+    return [dict(node=node.outbound(), pinned=whitelist_relay.through(node, '198.51.100.77', node.port).outbound()) for node in found]
+
+
 def codes():
     texts = ('pwb-entry://task/abc', LINKS[0], handoff.qr_chunks(random.Random(5).randbytes(3000))[0], 'Ключ ' * 90)
     return [dict(text=text, rows=[''.join('1' if cell else '0' for cell in row) for row in share.qr_matrix(text)]) for text in texts]
@@ -419,7 +436,7 @@ def phone():
     name = 'workbench-vpn-3.4.0-android-arm64.apk'
     return dict(
         bundles=bundles(), series=series(), qr=codes(), reports=reports(), ways=ways(),
-        public={address: portmap.allowed(address) for address in ADDRESSES}, approved=approved(),
+        public={address: portmap.allowed(address) for address in ADDRESSES}, approved=approved(), pinned=pinned(),
         weeks=[[at, field_report.week_of(datetime.fromtimestamp(at, timezone.utc))]
                for at in range(1_766_404_800, 1_766_404_800 + 800 * 86400, 11 * 86400)],
         words=dict(codes=diagnose.CODES, actions=diagnose.ACTIONS, confidence=diagnose.CONFIDENCE, outcomes=whitelist.OUTCOMES,

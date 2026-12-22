@@ -44,6 +44,7 @@ public final class MainActivity extends Activity {
     private Ui ui;
     private FrameLayout root;
     private ScrollView scroll;
+    private Parts.Backdrop light;   // behind all pages
     private Screen displayed;
     private Sheet sheet;
     private TextView banner;
@@ -67,8 +68,15 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ui = new Ui(this);
         root = new FrameLayout(this);
-        root.setBackgroundColor(ui.background());
-        root.setOnApplyWindowInsetsListener(MainActivity::fit);
+        light = new Parts.Backdrop(ui);
+        root.setBackground(light);
+        root.setClipToPadding(false);
+        root.setClipChildren(false);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            fit(view, insets);
+            cover();
+            return insets;
+        });
         setContentView(root);
         load();
         stack.add(new HomeScreen());
@@ -78,6 +86,9 @@ public final class MainActivity extends Activity {
             if (page == null) break;
             stack.add(page);
         }
+        if (stack.size() == 1 && !getSharedPreferences("screen", MODE_PRIVATE).getBoolean("welcome", false)
+                && idle() && !AutoRun.view().running()) stack.add(new WelcomeScreen());
+        else if (stack.size() == 1 && state != null && state.getBoolean("countries")) stack.add(new CountriesScreen());
         show(top());
         if (state == null) handle(getIntent());
     }
@@ -114,6 +125,7 @@ public final class MainActivity extends Activity {
             if (screen.saved() == null) break;
             pages.add(screen.saved());
         }
+        state.putBoolean("countries", top() instanceof CountriesScreen);
         state.putStringArrayList("pages", pages);
     }
 
@@ -122,13 +134,19 @@ public final class MainActivity extends Activity {
         TunnelService.changed = this::refresh;
         TunnelService.look();
         ReserveKeeper.consider(this);
-        top().resumed();
+        if (!(top() instanceof HomeScreen)) top().resumed();
         if (interrupted) {
             interrupted = false;
             top().redraw();
             if (!top().working()) say(Lang.t("interrupted"), Ui.WAIT); // some pages start again by themselves
         }
         refresh();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        // A permission prompt can pause the page without ever stopping the activity.
+        if (top() instanceof HomeScreen) top().resumed();
     }
 
     @Override protected void onPause() {
@@ -159,8 +177,18 @@ public final class MainActivity extends Activity {
 
     Screen top() { return stack.get(stack.size() - 1); }
 
+    void tab(int destination) {
+        if (Navigation.tab(top()) == destination) { place(0); return; }
+        if (destination == 0) { home("", Ui.IDLE); return; }
+        Screen next = destination == 1 ? new CountriesScreen() : new MoreScreen();
+        if (stack.size() == 1) open(next);
+        else replace(next);
+    }
+
     void show(Screen screen) {
-        boolean overlay = screen instanceof FirstScreen || screen instanceof AddScreen || screen instanceof KeysScreen;
+        int previous = Navigation.tab(displayed);
+        int destination = Navigation.tab(screen);
+        boolean overlay = screen instanceof FirstScreen;
         boolean changed = screen != displayed;
         // Restored sheets and sheets reached from a private page get a clean, inactive backdrop.
         if (overlay && sheet == null && !(displayed instanceof HomeScreen || displayed instanceof MoreScreen)) {
@@ -178,35 +206,71 @@ public final class MainActivity extends Activity {
         screen.page = page;
         if (overlay) {
             root.getChildAt(0).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            ((ScrollView) root.getChildAt(0)).setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            ((android.view.ViewGroup) root.getChildAt(0)).setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            View behind = root.getChildAt(0);
+            if (Ui.motion()) behind.animate().scaleX(.964f).scaleY(.964f).translationY(ui.dp(6))
+                .setInterpolator(Ui.EASE).setDuration(220).start();
             sheet = new Sheet(this, ui, page);
             root.addView(sheet);
+            cover();
             scroll = sheet.scroll;
-            TextView heading = ui.heading(page, screen.title(), 26);
+            TextView heading = ui.heading(page, screen.title(), ui.compact() ? 27 : 30);
+            heading.setGravity(Gravity.CENTER);
+            heading.setLetterSpacing(-.025f);
+            heading.setLineSpacing(0,1);
             heading.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(12));
         } else {
             root.removeAllViews();
             scroll = new ScrollView(this);
             scroll.setFillViewport(true);
             scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-            root.addView(scroll);
-            scroll.addView(page);
-            if (!(screen instanceof HomeScreen)) {
-                page.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(24));
-                LinearLayout bar = ui.horizontal(page, 0);
-                ui.tool(bar, "back", Lang.t("back"), this::onBackPressed);
-                ui.heading(bar, screen.title(), 24).setLayoutParams(Ui.share());
+            light.plain(false);
+            LinearLayout body = ui.column(null);
+            body.setClipChildren(false); // the tabs keep their whole shadow, and only the page is cut at its place
+            root.addView(body);
+            FrameLayout place = new FrameLayout(this); // it cuts the page; clip bounds would move with the page without a GPU
+            place.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) ->
+                light.frame(body.getTop() + t, body.getTop() + b));
+            place.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+            body.addView(place,new LinearLayout.LayoutParams(-1,0,1));
+            if (destination >= 0) {
+                LinearLayout.LayoutParams bar = Ui.wide(ui.dp(4));
+                bar.leftMargin = bar.rightMargin = ui.dp(10);
+                bar.bottomMargin = ui.dp(9);
+                body.addView(new Navigation(this, ui, screen, previous),bar);
             }
+            scroll.addView(page);
+            // The pages of Parts bring the sign of the app, the way back and the headline themselves.
+            if (screen instanceof MoreScreen || destination < 0 && !(screen instanceof WelcomeScreen))
+                page.setPadding(ui.dp(16), ui.top(), ui.dp(16), ui.dp(24));
         }
         banner = ui.message(page, "", Ui.IDLE);
         screen.build();
         if (animate && overlay) sheet.present();
-        if (animate && !overlay && !closing) ui.enter(page, 0, true);
+        if (animate && !overlay && !closing) {
+            if (destination >= 0 && previous >= 0 && Ui.motion()) {
+                page.setAlpha(.2f);
+                page.setTranslationX(ui.dp(32) * ((previous > destination) == ui.rtl() ? 1 : -1));
+                page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(220).start();
+            } else ui.enter(page,0,true);
+        }
         page.setAccessibilityPaneTitle(screen.title());
         ui.tell(banner, message, tone); // TalkBack reads only a change of a text that is on the screen
         screen.refresh();
         keepAwake();
     }
+
+    /** The shade and the glass of a sheet reach below the bars of the system, its words do not. */
+    private void cover() {
+        if (sheet == null) return;
+        FrameLayout.LayoutParams whole = (FrameLayout.LayoutParams) sheet.getLayoutParams();
+        whole.setMargins(-root.getPaddingLeft(), -root.getPaddingTop(), -root.getPaddingRight(), -root.getPaddingBottom());
+        sheet.setLayoutParams(whole);
+        sheet.foot(root.getPaddingBottom());
+    }
+
+    /** The main page has a sky of its own, or takes it away again. */
+    void sky(boolean own) { light.plain(own); }
 
     int place() { return scroll.getScrollY(); }
 
