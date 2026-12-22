@@ -1,5 +1,7 @@
 <!-- Generated. Edit packaging/readme/zh-CN.yml and run python packaging/readme/build.py -->
 
+<img src="docs/assets/icon.png" alt="" width="96" height="96">
+
 # Proxy Workbench
 
 **一款免费应用，做两件事：打开您所在地被屏蔽的网站，找到真正能用的代理。** 它在您的电脑上运行，找到有响应的服务器或代理，让您的浏览器和其他程序通过它上网。代码开源，不需要注册账号。
