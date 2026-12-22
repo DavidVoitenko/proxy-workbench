@@ -468,6 +468,7 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
         proxy._open = tcp
         self.addAsyncCleanup(proxy.close)
         await proxy.start()
+        await asyncio.sleep(.03)                # The clock of Windows moves in steps of 16 ms.
         return proxy
 
     async def raw(self, proxy):

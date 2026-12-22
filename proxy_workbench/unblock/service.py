@@ -88,9 +88,9 @@ class Private:
             self.set(**{name: {key: value for key, value in values.items() if value is not None} or None})
 
 
-def _place(promised, seen, guess=None):
-    """The country of a server: what a check has seen, then what the seller promises, then what its title says."""
-    return dict(country=seen or promised or guess, country_checked=seen is not None, promised=promised,
+def _place(promised, seen):
+    """The country of a server: what a check has seen, and until then what the seller promises."""
+    return dict(country=seen or promised, country_checked=seen is not None, promised=promised,
                 other_country=bool(seen and promised and seen != promised))
 
 
@@ -777,8 +777,7 @@ class Service:
                             at=int(time.time()))
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
-                               **_place(promised.get(public['id']), seen.get(public['id']),
-                                        service_countries.of(self, entry.node)),
+                               **{**_place(promised.get(public['id']), seen.get(public['id'])), 'country': service_countries.of(self, entry.node)},
                                checks=self.sites.about(entry.node, place)))
         for tool in list(self.tools.values()):
             if tool.node is not None:

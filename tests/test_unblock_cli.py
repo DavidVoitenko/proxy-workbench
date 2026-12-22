@@ -17,7 +17,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import __main__ as entry, completion, i18n
-from proxy_workbench.unblock import (cli, service, service_actions, service_commands, service_jobs,  # noqa: F401
+from proxy_workbench.unblock import (cli, service, service_actions, service_commands, service_files, service_jobs,  # noqa: F401
                                      service_terminal)
 from tests import test_unblock_service as base
 
@@ -150,8 +150,10 @@ class CommandTests(Case):
 
     def test_a_phone_without_a_key_needs_a_yes_to_strangers(self):
         self.assertEqual(self.json('share', '--find', code=1)['code'], 'consent_required')
-        for more in ((), ('--page',), ('--advise',)):       # the text of this code names `--agree`
-            self.assertEqual(self.json('share', '--group', 'strangers', *more, code=1)['code'], 'consent_required')
+        home = mock.patch.object(service_files, '_place', lambda accept: dict(host='192.0.2.1', network='192.0.2.0/24'))
+        with home:                                          # wherever the tests run
+            for more in ((), ('--page',), ('--advise',)):   # the text of this code names `--agree`
+                self.assertEqual(self.json('share', '--group', 'strangers', *more, code=1)['code'], 'consent_required')
         self.assertEqual(self.json('share', '--group', 'proxies', '--agree', code=1)['code'], 'no_free_proxies')
         self.assertFalse(self.json('status')['options']['allow_public'])
         self.assertEqual(self.json('share', code=1)['code'], 'no_nodes')

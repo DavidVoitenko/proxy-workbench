@@ -172,6 +172,7 @@ class NetworkLookTests(Case):
                 mock.patch.object(diagnose, 'BUSY', .05), mock.patch.object(diagnose, '_public', lambda ip: True), \
                 mock.patch.dict(service_auto.BUDGET, network=.3), \
                 mock.patch.object(diagnose_net.Network, 'system_dns', system_dns), \
+                mock.patch.object(diagnose_net, '_routed', lambda ip: ':' not in ip), \
                 mock.patch.object(diagnose_net.Network, 'visit', visit):
             self.service.finding = None
             return self.service.loop.run(self.service.auto._look())

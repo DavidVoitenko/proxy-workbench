@@ -310,8 +310,12 @@ function renderTheme() {
   const dark = document.documentElement.dataset.theme === 'dark';
   const themeBtn = $('theme-toggle');
   if (themeBtn) {
-    themeBtn.textContent = dark ? t('theme.light') : t('theme.dark');
-    themeBtn.title = dark ? t('theme.toLight') : t('theme.toDark');
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const labelText = isDark ? t('theme.light') : t('theme.dark');
+    const iconSvg = typeof pwIcon === 'function' ? pwIcon(isDark ? 'sun' : 'moon', 15) : '';
+    themeBtn.innerHTML = `${iconSvg}<span>${esc(labelText)}</span>`;
+    themeBtn.setAttribute('aria-label', labelText);
+    themeBtn.title = isDark ? t('theme.toLight') : t('theme.toDark');
   }
 }
 const themeBtn = $('theme-toggle');
@@ -463,7 +467,8 @@ function setupEnhancedListeners() {
       if (!selectedProxies.size) return;
       try {
         await navigator.clipboard.writeText(Array.from(selectedProxies).join('\n') + '\n');
-        markCopied(btnCopySel, '<span class="btn-icon">✓</span> <span>' + esc(t('results.copied') || 'Copied!') + '</span>');
+        const checkSvg = typeof pwIcon === 'function' ? pwIcon('check', 15) : '';
+        markCopied(btnCopySel, '<span class="btn-icon">' + checkSvg + '</span> <span>' + esc(t('results.copied') || 'Copied!') + '</span>');
         toast(t('toast.copied', {count: fmt(selectedProxies.size)}));
       } catch {
         toast(t('toast.copyFailed'), true);

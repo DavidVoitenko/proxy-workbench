@@ -85,7 +85,7 @@ class QuickStartLive(QuickStartFixture):
         published = proxytool.export_file(self.home / 'exports', 'proxies.txt')
         self.assertEqual(published.read_text().splitlines(), shown)
         self.page.locator('#quick-copy').click()
-        expect(self.page.locator('#toast .toast-msg')).to_have_text('Copied')
+        expect(self.page.locator('#pw-toaster .pw-toast-msg')).to_have_text('Copied')
         self.assertEqual(self.page.evaluate('window.copied'), '\n'.join(shown))
         self.assertEqual(self.saved.read_bytes(), self.original)
         self.assertEqual(self.browser_calls.count(self.base + 'api/start'), 1)
