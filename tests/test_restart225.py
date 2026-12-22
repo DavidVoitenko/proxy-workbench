@@ -86,7 +86,8 @@ class WorkspaceRestart(unittest.TestCase):
         self.assertFalse(self.db.exists())
         self.db.write_bytes(b'damaged')
         self.status('unavailable')
-        self.assertEqual(self.db.read_bytes(), b'damaged')
+        aside, = self.db.parent.glob('proxies.damaged-*.sqlite3')      # The start of the application keeps it.
+        self.assertEqual((aside.read_bytes(), self.db.exists()), (b'damaged', False))
         saved.replace(self.db)
         with closing(db.connect(self.db)) as conn:
             conn.execute('DROP TABLE results')

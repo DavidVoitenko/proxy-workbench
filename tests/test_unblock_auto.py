@@ -239,6 +239,24 @@ class LadderTests(Case):
             self.assertEqual(self.start()['state'], 'done')
         self.assertTrue(installed[0])
 
+    def test_the_download_shows_its_bytes_on_the_search_and_ends_with_it(self):
+        """The real installer runs here, only the network is imitated: a stand-in once hid a missing method."""
+        self.ok('add', text=link('Mine'))
+        self.opens.add('Mine')
+        installed, seen = [False], []
+        self.service.core = lambda: dict(installed=installed[0], version='v1', download_bytes=5)
+
+        def install(data, *, guard, progress, **more):
+            guard(None)
+            progress(3, 5)
+            seen.append([(row['done'], row['total']) for row in self.ok('state')['jobs'] if row['action'] == 'auto.start'])
+            installed[0] = True
+            return dict(ok=True, version='v1')
+        with mock.patch('proxy_workbench.vpn_distribution.install', install):
+            self.assertEqual(self.start()['state'], 'done')
+        self.assertEqual(seen, [[(3, 5)]])
+        self.assertEqual([row['done'] for row in self.ok('state')['jobs'] if row['action'] == 'auto.start'], [0])
+
     def test_an_ordinary_start_climbs_when_there_is_no_key(self):
         self.bypass.add(desync.DEFAULTS[0].name)
         self.ok('save_options', auto=True)
@@ -424,6 +442,7 @@ class ExitAddressTests(unittest.TestCase):
 
 class WatchTests(Case):
     def test_the_next_start_begins_with_what_worked_here(self):
+        self.service.network = lambda: 'this network'           # A computer of a test run may not know its own.
         self.opens.add('Public')
         self.start(allow_public=True)
         self.ok('stop')
