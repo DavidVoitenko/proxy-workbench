@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import java.util.function.LongConsumer;
 
 /**
@@ -41,6 +42,7 @@ final class Look {
     interface Reader<T> { T read(Map<String, Object> answer); }
 
     private static final int MAX_ANSWER = 1 << 20;
+    private static final long REST_MS = 5_000; // for the other lists after the first one. The person waits for a server
     private final Context context;
     private final ConnectivityManager networks;
     private final Map<String, Object> request;
@@ -49,6 +51,7 @@ final class Look {
     private final CoreProcess core;
     private OutputStream target;            // of a download
     private LongConsumer progress;
+    private BiPredicate<Integer, byte[]> taken; // of several lists
     private volatile boolean cancelled;
     private Network network;
     private long deadline;
@@ -112,6 +115,27 @@ final class Look {
         return code != null && code.matches("[a-zA-Z]{2}") ? code.toUpperCase(Locale.ROOT) : "";
     }
 
+    /**
+     * The country for the order of lists, in small letters. Without a mobile network the clock of the phone tells it. After
+     * a journey it may be wrong, so nothing else depends on it.
+     */
+    static String region(Context context) {
+        String code = country(context);
+        if (code.isEmpty()) {
+            try { code = android.icu.util.TimeZone.getRegion(java.util.TimeZone.getDefault().getID()); }
+            catch (IllegalArgumentException unknown) { return ""; }
+        }
+        return code.matches("[A-Z]{2}") ? code.toLowerCase(Locale.ROOT) : "";
+    }
+
+    /** The network wants a sign-in on a page of its own first, as in hotels and trains. Android has found that out. */
+    static boolean portal(Context context) {
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());
+        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+            && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
     /** What the phone uses now: mobile, wifi or other. Null without a network, "vpn" when a VPN of another app is on. */
     static String link(Context context) {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
@@ -125,7 +149,7 @@ final class Look {
      * Downloads through the core, which goes around a block by itself and then tries the given keys. The app
      * is outside its own VPN, so its ordinary connections would stop at the same block. Blocks the thread.
      */
-    static final class Download implements Updates.Source {
+    static final class Download implements Updates.Source, PublicLists.Network {
         private final Context context;
         private final OpenNodes keys;
         private final LongConsumer progress;
@@ -194,6 +218,26 @@ final class Look {
             if (!Long.valueOf(200).equals(result.get("status"))) throw new OpenNodes.Failure("subscription_refused");
         }
 
+        /** The server of a stranger that carries the traffic now may bring lists of others, but nothing of the person. */
+        @Override public void gather(List<List<String>> lists, int limit, BiPredicate<Integer, byte[]> taken) throws IOException {
+            Look look = new Look(context, "lists");
+            Map<String, Object> task = new LinkedHashMap<>();
+            task.put("Lists", new ArrayList<Object>(lists));
+            task.put("Limit", (long) limit);
+            task.put("Wait", Math.max(1, limitMs / 1000 - 1)); // what has come by then is still told
+            task.put("Only", only);
+            look.request.put("Lists", task);
+            List<Object> nodes = new ArrayList<>();
+            if (carrier != null) nodes.add(carrier.outbound());
+            else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
+            look.request.put("Nodes", nodes);
+            look.taken = taken;
+            running = look;
+            if (cancelled) throw new IOException();
+            try { look.ask(limitMs); }
+            finally { running = null; }
+        }
+
         /** IPv4 addresses of names, from the encrypted resolvers first. Without an answer the name is missing. */
         Map<String, String> addresses(java.util.Collection<String> names) {
             Look look = new Look(context, "names");
@@ -246,6 +290,8 @@ final class Look {
             channel.getOutputStream().write(frame((byte) 5, request));
             DataInputStream input = new DataInputStream(channel.getInputStream());
             long received = 0;
+            int at = 0;
+            ByteBuffer list = null;
             while (!expired()) {
                 channel.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, deadline - SystemClock.elapsedRealtime())));
                 int tag = input.read();
@@ -253,7 +299,7 @@ final class Look {
                     CoreProcess.bind(channel, networks, network, false, this::expired);
                     continue;
                 }
-                if (tag != 'D' && tag != 'F' && tag != 'R') break;
+                if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'R') break;
                 int size = input.readInt();
                 if (size < 0 || size > MAX_ANSWER) break;
                 byte[] body = new byte[size];
@@ -261,6 +307,16 @@ final class Look {
                 if (tag == 'R') return Json.read(new String(body, StandardCharsets.UTF_8));
                 if (tag == 'D') {
                     resolve(channel, Json.read(new String(body, StandardCharsets.UTF_8)));
+                } else if (tag == 'L') {
+                    Map<String, Object> head = Json.read(new String(body, StandardCharsets.UTF_8));
+                    at = (int) Json.number(head, "at");
+                    list = ByteBuffer.allocate((int) Math.min(8 << 20, Json.number(head, "size")));
+                } else if (taken != null) {
+                    if (list == null || list.remaining() < size) break;
+                    if (list.put(body).hasRemaining()) continue;
+                    if (cancelled || !taken.test(at, list.array())) return new LinkedHashMap<>();
+                    list = null;
+                    deadline = Math.min(deadline, SystemClock.elapsedRealtime() + REST_MS);
                 } else if (target != null) {
                     target.write(body);
                     long total = received += size;
@@ -268,6 +324,7 @@ final class Look {
                 }
             }
         } catch (IOException ended) {
+            if (taken != null && !cancelled) return new LinkedHashMap<>(); // the lists that have come are enough
             throw ended;
         } catch (Exception unavailable) {
             throw new IOException();
@@ -276,6 +333,7 @@ final class Look {
             core.end();
         }
         if (!CoreSession.current(networks, network, false)) throw new OpenNodes.Failure("network_changed");
+        if (taken != null && !cancelled) return new LinkedHashMap<>();
         throw new IOException();
     }
 

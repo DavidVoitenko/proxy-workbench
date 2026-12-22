@@ -462,7 +462,8 @@ func follow(t *testing.T, conn io.Reader, bind func()) (f frames) {
 // A child process runs the actual handoff: framed request, socket approval,
 // reports and result. The parent below is the stand-in for Android.
 func TestMain(m *testing.M) {
-	traceURL = "" // only TestSessionTellsWhatSitesSee and its like ask, and on loopback
+	slowNow, twinDNS, largeSites, quietSites, nationalSites = nil, nil, nil, nil, nil // the tests of a network set their own
+	traceURL = ""                                                                     // only TestSessionTellsWhatSitesSee and its like ask, and on loopback
 	if path := os.Getenv("PWB_TEST_ENGINE"); path != "" {
 		testURL, siteURLs = os.Getenv("PWB_TEST_URL"), []string{os.Getenv("PWB_TEST_URL"), "http://127.0.0.1:1/"}
 		nowhereElse()

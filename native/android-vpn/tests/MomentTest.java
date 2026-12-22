@@ -203,7 +203,14 @@ public final class MomentTest {
         expect(!rate.known(), "A phone without counters");
     }
 
+    /** A hotel asks for a sign-in on its own page. The search follows by itself, so the page offers that first. */
+    private static void signIn() {
+        expect(Trouble.of("sign_in") == Trouble.Reason.SIGN_IN, "sign-in");
+        expect(Trouble.help(Trouble.Reason.SIGN_IN, true, false, false).get(0) == Trouble.Help.SIGN_IN && Trouble.help(Trouble.Reason.SIGN_IN, false, true, true).contains(Trouble.Help.RETRY), "help for a sign-in");
+    }
+
     public static void main(String[] args) throws Exception {
+        signIn();
         states();
         searches();
         troubles();

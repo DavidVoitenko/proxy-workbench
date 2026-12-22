@@ -521,6 +521,11 @@ final class OpenNodes {
     static final OpenNodes EMPTY = new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null,
         true, false, false, Collections.emptyList(), "", Collections.emptySet());
 
+    /** Servers of other people in this order, no more than a list may have. */
+    static OpenNodes strangers(List<Node> nodes) {
+        return nodes.isEmpty() ? EMPTY : EMPTY.add(unique(nodes, 0, null).ofStrangers());
+    }
+
     final List<Node> nodes;
     private final Set<String> own; // keys of the nodes that a refreshed subscription must not remove
     final String subscription;     // https address of the other nodes, or null
@@ -733,11 +738,17 @@ final class OpenNodes {
      * `silentDns` comes from the last report about the same network.
      */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns) {
-        return request(check, resolvers, prefer, country, silentDns, Collections.emptyMap());
+        return request(check, resolvers, prefer, country, silentDns, false, false);
+    }
+
+    /** `whole`: a server that answers in a check also has to carry more than the first kilobytes. That costs some traffic. */
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow) {
+        return request(check, resolvers, prefer, country, silentDns, whole, slow, Collections.emptyMap());
     }
 
     /** `services`: of Services.question(), for a check that looks for servers with which they work. */
-    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, Map<String, Object> services) {
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow,
+                   Map<String, Object> services) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
         if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
@@ -755,6 +766,8 @@ final class OpenNodes {
         if (silentDns) request.put("SilentDNS", true);
         request.put("Country", country);
         request.put("CellularOnly", false);
+        if (whole) request.put("Whole", true);
+        if (slow) request.put("Slow", true); // a check in this network a moment ago needed more time for every answer
         request.putAll(services);
         byte[] body = Json.text(request).getBytes(StandardCharsets.US_ASCII);
         return ByteBuffer.allocate(4 + body.length).putInt(body.length).put(body).array();
@@ -772,6 +785,8 @@ final class OpenNodes {
         final Map<Integer, Integer> sites;                   // test sites of a session without a server
         final Map<Integer, Integer> forms;                   // how a test site opened: 0 without the bypass, else 1 to 3
         final Set<Integer> denied = new HashSet<>();         // the server answered and refused
+        final Set<Integer> cuts = new HashSet<>();           // of a check: it answers and stops after the first kilobytes
+        final boolean slow;                                  // of a check: this line needs more time
         final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
 
         Report(String text) {
@@ -786,6 +801,8 @@ final class OpenNodes {
             sites = pairs(document, "sites");
             forms = pairs(document, "forms");
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
+            for (Object position : Json.list(document, "cuts")) cuts.add(((Long) position).intValue());
+            slow = Json.flag(document, "slow");
             for (Object position : Json.list(document, "passed")) passed.add(((Long) position).intValue());
         }
 

@@ -267,7 +267,7 @@ func allWork(codes map[string]string) bool {
 
 // meet tests the nodes and asks the services through everyone that answers, the fast ones first. The parent takes the
 // first node through which all of them work and ends this process then.
-func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, view func(int, []tested) report) {
+func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, speed pace, view func(int, []tested) report) {
 	var mu sync.Mutex
 	var rows []tested
 	begun, passed, asked, over := map[int]bool{}, []int{}, 0, false
@@ -310,7 +310,7 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, view func(int
 			}
 		})
 	}
-	done := survey(context.Background(), nodeTimeout, proxies, func(int) string { return testURL }, 0, func(now []tested) {
+	done := surveyed(context.Background(), speed, proxies, func(int) string { return testURL }, 0, func(now []tested) {
 		mu.Lock()
 		defer mu.Unlock()
 		rows = slices.Clone(now)

@@ -88,6 +88,7 @@ final class Model extends Moment {
                 if (AutoRun.unmet()) AutoRun.need(app, "", false);
                 else connect(app);
                 break;
+            case SIGN_IN: app.signIn(); break;
             case OTHER_NETWORK: app.networks(); break;
             case SETTINGS: app.vpnSettings(); break;
             case OWN_SERVER: app.open(new AddScreen()); break;

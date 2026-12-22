@@ -217,6 +217,7 @@
     <string name="support_title">Pomoc</string>
     <string name="trouble_no_network">Brak sieci. Włącz Wi-Fi lub dane mobilne.</string>
     <string name="trouble_no_internet">Sieć jest, ale internet nie odpowiada.</string>
+    <string name="trouble_sign_in">Ta sieć wymaga najpierw zalogowania na swojej stronie. Potem wyszukiwanie ruszy samo.</string>
     <string name="trouble_only_approved">W tej sieci otwierają się teraz tylko dozwolone strony.</string>
     <string name="trouble_country_silent">Żaden serwer w tym kraju teraz nie odpowiada.</string>
     <string name="trouble_servers_silent">Żaden serwer teraz nie odpowiada.</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">Nie można odczytać zapisanych serwerów.</string>
     <string name="trouble_unknown">Nie udało się połączyć.</string>
     <string name="help_retry">Spróbuj ponownie</string>
+    <string name="help_sign_in">Zaloguj się</string>
     <string name="help_other_network">Wybierz inną sieć</string>
     <string name="help_fastest">Wybierz najszybszy kraj</string>
     <string name="help_ask_friend">Poproś bliską osobę o udostępnienie</string>

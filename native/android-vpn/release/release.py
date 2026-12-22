@@ -31,7 +31,7 @@ def packed(folder):
 PICTURES = {f'res/{packed(path.parent.name)}/{path.name}': path for path in (HERE.parent / 'res').glob('*/*')
             if not path.parent.name.startswith('values') and not path.name.startswith('.')}
 PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'resources.arsc', 'assets/LICENSE',
-           'assets/public_sources.json', 'assets/service_sets.json', 'assets/whitelist_data.json'} | set(PICTURES)
+           'assets/public_sources.json', 'assets/service_sets.json', 'assets/whitelist_data.json', 'assets/seed_servers.json'} | set(PICTURES)
 
 
 def version(tag):

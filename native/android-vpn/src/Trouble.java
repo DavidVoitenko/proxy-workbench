@@ -11,6 +11,7 @@ final class Trouble {
     enum Reason {
         NO_NETWORK,         // the phone has no network
         NO_INTERNET,        // there is a network, and nothing answers in it
+        SIGN_IN,            // a hotel or a train wants a sign-in on its own page first
         ONLY_APPROVED,      // the network opens only sites from a list
         COUNTRY_SILENT,     // no server of the chosen country works now. Another country is never taken silently
         SERVICES_SILENT,    // no server was found with which all chosen AI services work
@@ -30,6 +31,7 @@ final class Trouble {
     /** A button. Model.take() does what it says. */
     enum Help {
         RETRY,              // try again
+        SIGN_IN,            // opens that page in the browser. The search goes on by itself afterwards
         OTHER_NETWORK,      // Wi-Fi and mobile data, in the small window of Android
         FASTEST,            // give up the chosen country and take the fastest server of any
         ANY_SERVER,         // give up the chosen AI services and take the fastest server
@@ -48,6 +50,7 @@ final class Trouble {
         switch (code) {
             case "no_network": case "network_changed": return Reason.NO_NETWORK;
             case "no_internet": return Reason.NO_INTERNET;
+            case "sign_in": return Reason.SIGN_IN;
             case "allowed_only": return Reason.ONLY_APPROVED;
             case "country_silent": return Reason.COUNTRY_SILENT;
             case AutoWay.SERVICES: return Reason.SERVICES_SILENT;
@@ -74,6 +77,7 @@ final class Trouble {
     static List<Help> help(Reason reason, boolean country, boolean others, boolean locked) {
         switch (reason) {
             case NO_NETWORK: case NO_INTERNET: return Arrays.asList(Help.OTHER_NETWORK, Help.RETRY);
+            case SIGN_IN: return Arrays.asList(Help.SIGN_IN, Help.RETRY, Help.OTHER_NETWORK);
             case ONLY_APPROVED: return country || !others ? Arrays.asList(country ? Help.FASTEST : Help.ALLOW_OTHERS, Help.OTHER_NETWORK, Help.OWN_SERVER)
                 : Arrays.asList(Help.OTHER_NETWORK, Help.OWN_SERVER);
             case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER);
