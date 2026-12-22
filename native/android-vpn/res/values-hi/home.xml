@@ -15,12 +15,12 @@
     <string name="face_home_connecting">सर्वर ढूँढ रहे हैं</string>
     <string name="face_progress">%1$s में से %2$s</string>
     <string name="face_way_title">मुफ़्त सर्वर</string>
-    <string name="face_risk">ये सर्वर दूसरे लोग चलाते हैं। साइट और वीडियो देखने के लिए ठीक हैं। पासवर्ड या बैंकिंग के लिए नहीं।</string>
+    <string name="face_risk">ये मुफ़्त सर्वर दूसरे लोग चलाते हैं। साइटें और वीडियो देखने के लिए ठीक हैं। पासवर्ड या बैंकिंग के लिए इनका इस्तेमाल न करें।</string>
     <string name="face_way_fast">ठीक है, कनेक्ट करें</string>
-    <string name="face_way_own">दूसरों के सर्वर के बिना</string>
+    <string name="face_way_own">साझा सर्वर छोड़ें</string>
     <string name="face_download">डाउनलोड</string>
     <string name="face_upload">अपलोड</string>
-    <string name="face_exit">साइटों के लिए आप यहाँ हैं: %1$s</string>
+    <string name="face_exit">साइटों को आपका देश %1$s दिखेगा</string>
     <string name="face_home_weak">कनेक्शन कमज़ोर है, फिर से कनेक्ट हो रहे हैं</string>
     <string name="face_home_stopped">अभी कनेक्ट नहीं हो पाया</string>
     <string name="face_home_own">मेरे सर्वर</string>

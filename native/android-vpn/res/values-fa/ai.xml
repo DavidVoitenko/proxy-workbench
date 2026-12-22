@@ -2,14 +2,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ai_title">برای سرویس‌های هوش مصنوعی</string>
-    <string name="ai_few">فقط موارد لازم را انتخاب کنید: هرچه بیشتر باشند، پیدا کردن یک سرور برای همه سخت‌تر است.</string>
+    <string name="ai_few">فقط موارد لازم را انتخاب کنید؛ هرچه تعدادشان بیشتر باشد، پیدا کردن یک سرور برای همه سخت‌تر است.</string>
     <string name="ai_from">از آدرس شما</string>
     <string name="ai_through">از راه اتصال</string>
-    <string name="ai_seek">Find a server and connect</string>
-    <string name="ai_move">Find a server for them</string>
-    <string name="ai_ready">All that you chose work</string>
-    <string name="ai_free">These services often block free addresses. Your own proxy is more reliable.</string>
-    <string name="ai_account">An address in a supported country does not change the terms of a service: it may restrict the account.</string>
-    <string name="ai_means">“Works” means that the service lets this address in. The app does not sign in to your account.</string>
-    <string name="ai_asking">Asking the services…</string>
+    <string name="ai_seek">پیدا کردن سرور و اتصال</string>
+    <string name="ai_move">پیدا کردن سرور برای آن‌ها</string>
+    <string name="ai_ready">همهٔ موارد انتخابی شما کار می‌کنند</string>
+    <string name="ai_free">این سرویس‌ها اغلب آدرس‌های رایگان را مسدود می‌کنند. پروکسی شخصی مطمئن‌تر است.</string>
+    <string name="ai_account">داشتن آدرس در کشوری پشتیبانی‌شده شرایط سرویس را تغییر نمی‌دهد؛ ممکن است حساب را محدود کند.</string>
+    <string name="ai_means">«کار می‌کند» یعنی سرویس با این آدرس به شما اجازهٔ ورود می‌دهد. برنامه وارد حساب شما نمی‌شود.</string>
+    <string name="ai_asking">در حال پرس‌وجو از سرویس‌ها…</string>
 </resources>

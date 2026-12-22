@@ -5,11 +5,11 @@
     <string name="ai_few">只选择需要的：越多，越难找到适合全部的服务器。</string>
     <string name="ai_from">从您的地址</string>
     <string name="ai_through">通过连接</string>
-    <string name="ai_seek">Find a server and connect</string>
-    <string name="ai_move">Find a server for them</string>
-    <string name="ai_ready">All that you chose work</string>
-    <string name="ai_free">These services often block free addresses. Your own proxy is more reliable.</string>
-    <string name="ai_account">An address in a supported country does not change the terms of a service: it may restrict the account.</string>
-    <string name="ai_means">“Works” means that the service lets this address in. The app does not sign in to your account.</string>
-    <string name="ai_asking">Asking the services…</string>
+    <string name="ai_seek">查找服务器并连接</string>
+    <string name="ai_move">为他们查找服务器</string>
+    <string name="ai_ready">您选择的服务器都可用</string>
+    <string name="ai_free">这些服务经常屏蔽免费地址。自己的代理更可靠。</string>
+    <string name="ai_account">支持国家/地区的地址不会改变服务条款：服务仍可能限制您的账户。</string>
+    <string name="ai_means">“可用”是指该服务允许此地址访问。应用不会登录您的账户。</string>
+    <string name="ai_asking">正在询问各项服务…</string>
 </resources>

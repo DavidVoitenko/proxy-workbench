@@ -4,7 +4,7 @@
     <string name="shows_address">Сайти побачать вашу справжню адресу. Усе одно перевірити?</string>
     <string name="site_server_opens">Через цей сервер відкривається</string>
     <string name="site_server_refuses">Сайт не приймає адресу цього сервера</string>
-    <string name="site_find">Знайти сервер, який відкриває цей сайт</string>
+    <string name="site_find">Знайти сервер, через який відкриється цей сайт</string>
     <string name="site_direct">Перевірити без сервера</string>
     <string name="site_direct_opens">Без сервера сайт теж відкривається</string>
     <string name="trouble_site_silent">Цей сайт не відкрився через жоден перевірений сервер. Часто допомагає власний проксі з домашньою адресою.</string>
