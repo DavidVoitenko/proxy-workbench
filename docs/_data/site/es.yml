@@ -120,10 +120,6 @@ open:
         title: "Puede pagar un servidor pequeño"
         text: "Alquile uno en otro país con Debian o Ubuntu. La aplicación muestra cada cambio y configura el servidor. Nadie más lo comparte con usted. Solo necesitará usar la terminal una vez."
         path: start/own-server
-      - id: help
-        title: "Vive en el extranjero y quiere ayudar"
-        text: "Un familiar navega a través del ordenador que usted tiene en casa, mientras esté encendido. Solo funciona si su proveedor de internet deja que otros lleguen a su ordenador, y la aplicación lo comprueba. Hágalo solo por personas de confianza: para los demás, parecerá que esos sitios los abrió usted."
-        path: start/help-relatives
   why:
     heading: "Averigüe por qué no se abre un sitio"
     text: "Escriba la dirección del sitio. La aplicación comprueba cada paso del camino y le dice cuál es la causa probable."
@@ -166,10 +162,6 @@ open:
         sees: "Usted. La empresa de alojamiento sabe quién lo alquila y ve adónde va el tráfico del servidor."
         hides: "No, ven la del servidor"
         price: "Alquiler mensual"
-      - way: "El ordenador de un familiar"
-        sees: "Ese familiar y su proveedor de internet"
-        hides: "No, ven la del familiar"
-        price: "Gratis"
       - way: "Tor, si está instalado Tor Browser"
         sees: "Ningún servidor ve a la vez quién es usted y qué sitio abre. Su proveedor puede notar que usa Tor."
         hides: "No, ven la de un servidor de Tor"
@@ -196,17 +188,17 @@ proxies:
     - id: collect
       title: "Reúna"
       text: "Las listas públicas ya están seleccionadas. Añada su propia lista o proxies de pago con usuario y contraseña. Se admiten HTTP, HTTPS, SOCKS4 y SOCKS5."
-      shot: sources
+      shot: open/sources
       alt: "La página «Fuentes» con las listas públicas y un campo para su propia lista"
     - id: check
       title: "Compruebe"
       text: "Escriba el sitio y cómo es una respuesta correcta: un código de estado o unas palabras de la página. Verá el tiempo de respuesta, el país y el motivo de cada fallo."
-      shot: details
+      shot: open/proxy-details
       alt: "Detalles de un proxy con cada intento y su resultado"
     - id: use
       title: "Use"
       text: "Copie la lista, guárdela en un archivo o active la pasarela. Entonces su programa solo necesita una dirección y la aplicación va cambiando los proxies que hay detrás."
-      shot: gateway
+      shot: open/gateway
       alt: "La página de la pasarela con su dirección y los ajustes para los programas"
   uses:
     heading: "Dónde puede usar los proxies"

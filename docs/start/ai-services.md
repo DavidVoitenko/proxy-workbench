@@ -15,7 +15,7 @@ An AI service may show its page and still refuse your country or your address. T
 
 **The button you need: Find a way and connect**
 
-## What to do
+## On a computer
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **For AI services: ChatGPT, Claude, Gemini**.
@@ -25,6 +25,11 @@ An AI service may show its page and still refuse your country or your address. T
 6. Wait for **You are connected** or **On, without a server**. The app connects only when every service you chose lets you in. Then open the service and sign in as usual.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="The list of AI services with the result of the check" width="440">
+
+## On an Android phone
+
+1. In [Workbench VPN](phone-android.md), tap **More**, then **AI services**.
+2. Choose the services you need. The app looks for a server that lets you into all of them and connects.
 
 ## What the results mean
 

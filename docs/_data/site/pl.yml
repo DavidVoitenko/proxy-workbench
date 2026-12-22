@@ -119,10 +119,6 @@ open:
         title: "Możesz zapłacić za mały serwer"
         text: "Wynajmij serwer za granicą z Debianem lub Ubuntu. Aplikacja pokaże każdą zmianę i skonfiguruje serwer. Nie dzielisz go z nieznajomymi. Terminal będzie potrzebny tylko raz."
         path: start/own-server
-      - id: help
-        title: "Mieszkasz za granicą i chcesz pomóc"
-        text: "Bliska osoba korzysta z internetu przez Twój domowy komputer, dopóki jest włączony. Zadziała to tylko wtedy, gdy Twój dostawca internetu pozwala innym łączyć się z Twoim komputerem. Aplikacja to sprawdza. Rób to tylko dla osób, którym ufasz: z zewnątrz wygląda to tak, jakby te strony były otwierane przez Ciebie."
-        path: start/help-relatives
   why:
     heading: "Dowiedz się, dlaczego strona się nie otwiera"
     text: "Wpisz adres strony. Aplikacja sprawdzi każdy krok na drodze do niej i poda prawdopodobną przyczynę."
@@ -165,10 +161,6 @@ open:
         sees: "Ty. Firma hostingowa wie, kto wynajmuje serwer, i widzi, dokąd idzie jego ruch."
         hides: "Nie, widzą adres serwera"
         price: "Opłata co miesiąc"
-      - way: "Komputer bliskiej osoby"
-        sees: "Ta osoba i jej dostawca internetu"
-        hides: "Nie, widzą adres tej osoby"
-        price: "Za darmo"
       - way: "Tor, jeśli masz zainstalowany Tor Browser"
         sees: "Żaden pojedynczy serwer nie widzi naraz Ciebie i strony. Dostawca internetu może zauważyć, że używasz Tora."
         hides: "Nie, widzą adres serwera Tor"
@@ -195,17 +187,17 @@ proxies:
     - id: collect
       title: "Zbierz"
       text: "Publiczne listy są już wybrane. Dodaj własną listę albo płatne proxy z loginem i hasłem. Obsługiwane są HTTP, HTTPS, SOCKS4 i SOCKS5."
-      shot: sources
+      shot: open/sources
       alt: "Sekcja „Źródła” z publicznymi listami i polem na własną listę"
     - id: check
       title: "Sprawdź"
       text: "Podaj stronę i to, jak wygląda poprawna odpowiedź: kod statusu albo słowa na stronie. Zobaczysz czas odpowiedzi, kraj i przyczynę każdego niepowodzenia."
-      shot: details
+      shot: open/proxy-details
       alt: "Szczegóły jednego proxy: każda próba i jej wynik"
     - id: use
       title: "Używaj"
       text: "Skopiuj listę, zapisz ją jako plik albo włącz gateway. Wtedy Twojemu programowi wystarczy jeden adres, a proxy, które za nim stoją, zmienia aplikacja."
-      shot: gateway
+      shot: open/gateway
       alt: "Sekcja „Gateway rotacyjny” z adresem i ustawieniami dla programów"
   uses:
     heading: "Dokąd możesz przekazać proxy"

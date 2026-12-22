@@ -31,7 +31,7 @@ Das sind Pläne, keine Versprechen: Es gibt noch keine Termine, und die Reihenfo
 | Offenes Internet | Umgehungsmöglichkeiten und den Assistenten für Netze mit erlaubten Webseiten dort prüfen, wo tatsächlich Sperren bestehen, und Berichte zu Internetanbietern sammeln. |
 | Handys und Modems | Die Android-App, die Übertragung von Schlüsseln auf ein iPhone und Adressänderungen bei Modems an echten Geräten prüfen. |
 | Windows, Mac und Linux | System-Proxy, verschlüsseltes DNS und Systemtunnel auf verschiedenen Computern prüfen, auch nach dem Ruhezustand und bei einem Netzwechsel. |
-| Installation und Aktualisierungen | Windows- und Mac-Apps signieren, automatische Aktualisierungen einschalten und Pakete in WinGet und PyPI veröffentlichen. |
+| Installation und Aktualisierungen | Windows- und Mac-Apps signieren und Pakete in WinGet und PyPI veröffentlichen. |
 | Private Proxys und Cloud-Dienste | Adressänderungen und Kostenschätzungen mit echten Konten bei Anbietern prüfen. |
 | Code | Module in Ordner sortieren, ohne ihr Verhalten zu ändern. |
 

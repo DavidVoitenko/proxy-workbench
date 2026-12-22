@@ -26,14 +26,14 @@ Son planes, no promesas: no hay fechas y el orden puede cambiar. [Proponga una i
 
 [Mapa interactivo en ruso](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Pendiente de revisión](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [En curso](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
-[Русский](next.md#ru) · [Funciones actuales](manual.en.md) · [Descargar](https://github.com/DavidVoitenko/proxy-workbench#download-333)
+[Русский](next.md#ru) · [Funciones actuales](manual.en.md) · [Descargar](https://github.com/DavidVoitenko/proxy-workbench#download)
 
 | Área | Próximos pasos |
 | --- | --- |
 | Internet abierto | Probar cómo saltar los bloqueos y el asistente para redes con listas de sitios permitidos, donde los bloqueos sean reales, y recopilar informes de los operadores. |
 | Teléfonos y módems | Probar la aplicación para Android, el envío de claves a un iPhone y los cambios de dirección del módem en dispositivos reales. |
 | Windows, Mac y Linux | Probar el proxy del sistema, el DNS cifrado y el túnel del sistema en distintos ordenadores, también después de suspenderlos y al cambiar de red. |
-| Instalación y actualizaciones | Firmar las aplicaciones para Windows y Mac, activar las actualizaciones automáticas y publicar los paquetes en WinGet y PyPI. |
+| Instalación y actualizaciones | Firmar las aplicaciones para Windows y Mac y publicar los paquetes en WinGet y PyPI. |
 | Proxies privados y servicios en la nube | Comprobar los cambios de dirección y los cálculos de coste con cuentas reales de proveedores. |
 | Código | Organizar los módulos en carpetas sin cambiar su funcionamiento. |
 

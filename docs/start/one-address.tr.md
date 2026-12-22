@@ -26,7 +26,7 @@ Proxy'leri elle değiştirmeniz gerekmez. Programınıza adresi, kullanıcı ad�
 5. Adres olarak `127.0.0.1`, bağlantı noktası olarak `8899` yazın; uygulama başka değer gösteriyorsa onları kullanın. Kullanıcı adını ve parolayı da aynı sayfadan kopyalayın; bunlar olmadan adres çalışmaz. Programınızda her şey için tek alan mı var? 3. adımda kopyaladığınızı yapıştırın; kullanıcı adı ve parola da içindedir.
 6. Programda IP adresinizi gösteren bir sayfa açın. Kendi adresiniz görünmemeli.
 
-![Programlarınız için adresin bulunduğu sayfa](../assets/screenshots/gateway-dark.png)
+![Programlarınız için adresin bulunduğu sayfa](../assets/screenshots/open/gateway.webp)
 
 Programınız çalışırken Proxy Workbench'i de açık tutun. Uygulama sayfasını tarayıcıda kapatabilirsiniz. Bu adrese yalnızca bu bilgisayar erişebilir. Parola uygulamayı yeniden başlattığınızda da aynı kalır; bir kez girmeniz yeterlidir. Başkası parolanızı biliyor mu? Yanındaki **Yeni parola** düğmesine basıp yeni parolayı programınıza girin.
 

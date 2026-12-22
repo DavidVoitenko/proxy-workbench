@@ -26,14 +26,14 @@ Bunlar söz değil, plan: tarih yok ve sıralama değişebilir. [Öneri sunun ve
 
 [Rusça etkileşimli takip tablosu](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Doğrulanması gerekenler](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Devam edenler](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
-[Русский](next.md#ru) · [Mevcut özellikler](manual.en.md) · [İndir](https://github.com/DavidVoitenko/proxy-workbench#download-333)
+[Русский](next.md#ru) · [Mevcut özellikler](manual.en.md) · [İndir](https://github.com/DavidVoitenko/proxy-workbench#download)
 
 | Alan | Sıradaki işler |
 | --- | --- |
 | Açık internet | Engellemeyi aşma yollarını ve izin verilen sitelerle sınırlı ağlar için yardımcıyı gerçek engellemelerin olduğu ağlarda denemek, operatör bildirimleri toplamak. |
 | Telefonlar ve modemler | Android uygulamasını, anahtarların iPhone'a aktarılmasını ve modemin adres değiştirmesini gerçek cihazlarda denemek. |
 | Windows, Mac ve Linux | Sistem proxy’sini, şifreli DNS’i ve sistem tünelini farklı bilgisayarlarda; uyku modundan ve ağ değişikliğinden sonra da denemek. |
-| Kurulum ve güncellemeler | Windows ve Mac uygulamalarını imzalamak, otomatik güncellemeleri açmak, WinGet ve PyPI paketlerini yayımlamak. |
+| Kurulum ve güncellemeler | Windows ve Mac uygulamalarını imzalamak, WinGet ve PyPI paketlerini yayımlamak. |
 | Kişisel proxy’ler ve bulut hizmetleri | Adres değişikliğini ve maliyet hesaplarını gerçek sağlayıcı hesaplarında kontrol etmek. |
 | Kod | Davranışı değiştirmeden modülleri klasörlere ayırmak. |
 

@@ -1,14 +1,11 @@
 # Workbench VPN for Android
 
 [Workbench VPN](../native/android-vpn/README.md) opens blocked sites on a phone
-with **Android 10 or later and an ARM64 processor**. It works with your own
-key, without any server, or with your
+with **Android 10 or later and an ARM64 processor**. It finds free
+servers by itself and works with your own proxy or server too, also with your
 [private pool of Trojan servers](#quick-start-transfer-and-run-on-android-10-arm64).
 The app has no account and no advertising, sends no statistics and works
 without a computer. [Коротко по-русски](#коротко-по-русски).
-
-**This page describes the source after version 3.3.3.** The published 3.3.3 APK
-has only the private pool and the USB mode, and its labels are in Russian.
 
 The app speaks the language of the phone: English, Russian, German, Spanish,
 French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
@@ -19,14 +16,14 @@ French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
 
 1. Open the app and tap the big button.
 2. The first time choose how to connect. A tap on an answer connects at once:
-   **Faster: include other people’s servers** also tries servers of strangers. Do not enter
-   passwords or open your banking app through them. **Only my keys or no server** never does.
+   **Got it, connect** also tries servers of strangers. Do not enter
+   passwords or open your banking app through them. **Skip shared servers** never does.
    Then Android asks for the VPN permission. Agree in its window. Its warning is the same for
    every VPN.
 3. Wait for **Connected**. This word means that a page really came through. Below it you
    see the server, how fast it answers and whether sites see your address.
 
-The app looks for a way by itself: your own keys, servers of other people, no server at all and
+The app looks for a way by itself: your own servers, servers of other people, no server at all and
 [a reserve](#when-only-approved-sites-open). Without a server sites see your own address, and the
 page says so. When a connection stops working, the button turns
 amber, **Weak connection**, and the app reconnects or takes another way.
@@ -217,8 +214,8 @@ phone, and every control has a name for TalkBack.
 
 ## Коротко по-русски
 
-1. Нажмите большую кнопку. В первый раз выберите, как подключаться: нажатие на ответ сразу
-   подключает. Согласитесь в окне Android.
+1. Нажмите большую кнопку. В первый раз выберите, как подключаться: **Понятно, подключить**
+   разрешает и бесплатные серверы незнакомых людей, **Только без чужих серверов** обходится без них. Согласитесь в окне Android.
 2. Дождитесь слова **Подключено**: оно значит, что страница действительно открылась.
    Ниже видно сервер, его скорость и то, видят ли сайты ваш адрес.
 

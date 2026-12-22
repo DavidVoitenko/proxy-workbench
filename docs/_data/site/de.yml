@@ -120,10 +120,6 @@ open:
         title: "Sie können einen kleinen Server bezahlen"
         text: "Mieten Sie einen Server im Ausland mit Debian oder Ubuntu. Die App zeigt jede Änderung und richtet den Server ein. Andere teilen ihn nicht mit Ihnen. Einmal brauchen Sie dafür das Terminal."
         path: start/own-server
-      - id: help
-        title: "Sie leben im Ausland und möchten helfen"
-        text: "Ein Angehöriger kann über Ihren Computer zu Hause ins Internet gehen, solange dieser eingeschaltet ist. Das klappt nur, wenn Ihr Internetanbieter Verbindungen von außen zu Ihrem Computer zulässt. Die App prüft das. Tun Sie es nur für Menschen, denen Sie vertrauen: Für andere sieht es so aus, als hätten Sie diese Webseiten geöffnet."
-        path: start/help-relatives
   why:
     heading: "Finden Sie heraus, warum sich eine Website nicht öffnet"
     text: "Geben Sie die Adresse der Website ein. Die App prüft jeden Schritt auf dem Weg dorthin und nennt den wahrscheinlichen Grund."
@@ -166,10 +162,6 @@ open:
         sees: "Sie selbst. Die Firma, die den Server vermietet, weiß, wer ihn mietet, und sieht, wohin seine Daten gehen."
         hides: "Nein, sie sehen die des Servers"
         price: "Monatliche Miete"
-      - way: "Der Computer eines Angehörigen"
-        sees: "Der Angehörige und sein Internetanbieter"
-        hides: "Nein, sie sehen die des Angehörigen"
-        price: "Kostenlos"
       - way: "Tor, wenn der Tor Browser installiert ist"
         sees: "Kein einzelner Server sieht sowohl Sie als auch die Website. Ihr Internetanbieter bemerkt möglicherweise, dass Sie Tor benutzen."
         hides: "Nein, sie sehen die eines Tor-Servers"
@@ -196,17 +188,17 @@ proxies:
     - id: collect
       title: "Sammeln"
       text: "Die öffentlichen Listen sind schon ausgewählt. Fügen Sie Ihre eigene Liste hinzu oder bezahlte Proxys mit Benutzername und Passwort. Unterstützt werden HTTP, HTTPS, SOCKS4 und SOCKS5."
-      shot: sources
+      shot: open/sources
       alt: "Die Seite „Quellen“ mit öffentlichen Listen und einem Feld für die eigene Liste"
     - id: check
       title: "Prüfen"
       text: "Geben Sie die Website ein und woran die App eine richtige Antwort erkennt: an einem Statuscode oder an Wörtern auf der Seite. Sie sehen die Antwortzeit, das Land und bei jedem Fehlschlag den Grund."
-      shot: details
+      shot: open/proxy-details
       alt: "Einzelheiten zu einem Proxy mit jedem Versuch und seinem Ergebnis"
     - id: use
       title: "Nutzen"
       text: "Kopieren Sie die Liste, speichern Sie sie als Datei oder schalten Sie das Gateway ein. Dann braucht Ihr Programm nur eine Adresse, und die App wechselt die Proxys dahinter."
-      shot: gateway
+      shot: open/gateway
       alt: "Die Gateway-Seite mit der Adresse und den Einstellungen für Programme"
   uses:
     heading: "Wo Sie die Proxys einsetzen können"

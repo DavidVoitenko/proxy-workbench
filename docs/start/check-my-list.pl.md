@@ -25,7 +25,7 @@ Masz listę proxy i chcesz sprawdzić, które z nich otwierają potrzebną Ci st
 6. Naciśnij **Szukaj**. Wiersz poniżej pokazuje liczbę działających proxy.
 7. Naciśnij **Kopiuj**, aby je skopiować, albo wybierz po lewej **Proxy**, aby zobaczyć szybkość każdego proxy.
 
-![Strona Źródła: otwarte listy po lewej, własna lista po prawej](../assets/screenshots/sources-dark.png)
+![Strona Źródła: otwarte listy po lewej, własna lista po prawej](../assets/screenshots/open/sources.webp)
 
 
 ## Jeśli się nie udało

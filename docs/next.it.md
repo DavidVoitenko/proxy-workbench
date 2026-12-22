@@ -33,7 +33,7 @@ Sono piani, non promesse: non ci sono date e l’ordine può cambiare. [Proponi 
 | Internet aperto | Provare i metodi per aggirare i blocchi e la procedura guidata per le reti con elenchi di siti consentiti, dove ci sono blocchi reali; raccogliere segnalazioni sugli operatori. |
 | Telefoni e modem | Provare l’app Android, il trasferimento delle chiavi su iPhone e il cambio dell’indirizzo del modem su dispositivi reali. |
 | Windows, Mac e Linux | Provare il proxy di sistema, il DNS cifrato e il tunnel di sistema su più computer, anche dopo la sospensione e il cambio di rete. |
-| Installazione e aggiornamenti | Firmare le app per Windows e Mac, attivare gli aggiornamenti automatici e pubblicare i pacchetti su WinGet e PyPI. |
+| Installazione e aggiornamenti | Firmare le app per Windows e Mac e pubblicare i pacchetti su WinGet e PyPI. |
 | Proxy privati e cloud | Verificare il cambio di indirizzo e il calcolo dei costi con account reali dei provider. |
 | Codice | Riordinare i moduli in cartelle senza cambiarne il comportamento. |
 

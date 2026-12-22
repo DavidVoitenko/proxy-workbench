@@ -27,7 +27,7 @@ order: 2
 6. 看到 **已连接** 后，打开之前打不开的网站。
 7. 收回第 2 步授予的权限：在手机设置中搜索“安装未知应用”，选择您的浏览器并关闭权限。
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: 手机上的 Workbench VPN 已连接，显示国家和速度 -->
+<img src="../assets/screenshots/open/android-on.webp" alt="手机上的 Workbench VPN 已连接，显示国家和速度" width="260">
 
 **请留意：**免费服务器由陌生人运行，服务器主人能看到您访问了哪些网站。浏览网站和看视频可以，最好不要用它输入密码或打开银行网站。使用不经过服务器的方式时，您的网络服务商仍能看到您访问了哪些网站。
 

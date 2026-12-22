@@ -137,7 +137,8 @@ class SiteSources(unittest.TestCase):
                 if field in {'path', 'also', 'setup_path', 'update_path', 'android_path'} and text != 'ask':
                     self.assertTrue(target_exists(text, code), f'{code} {trail}: {text}')
                 if field == 'shot':
-                    self.assertTrue((DOCS / f'assets/screenshots/{text}-dark.png').is_file(), text)
+                    for ending in ('.webp', '.ru.webp'):
+                        self.assertTrue((DOCS / f'assets/screenshots/{text}{ending}').is_file(), text)
 
     def test_the_copy_before_an_update_is_the_complete_one(self):
         download = self.languages['en']['download']

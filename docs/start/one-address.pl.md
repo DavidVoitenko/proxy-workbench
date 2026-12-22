@@ -26,7 +26,7 @@ Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własn�
 5. Wpisz adres `127.0.0.1` i port `8899` albo wartości pokazywane przez aplikację. Skopiuj też login i hasło z tej samej strony: bez nich adres nie zadziała. Program ma jedno pole na wszystko? Wklej do niego tekst skopiowany w kroku 3: login i hasło już w nim są.
 6. W tym programie otwórz dowolną stronę pokazującą Twój adres IP. Powinien być inny niż Twój własny.
 
-![Strona z adresem dla programów](../assets/screenshots/gateway-dark.png)
+![Strona z adresem dla programów](../assets/screenshots/open/gateway.webp)
 
 Nie zamykaj Proxy Workbench, gdy korzysta z niego Twój program. Możesz zamknąć stronę aplikacji w przeglądarce. Z adresu można korzystać tylko na tym komputerze. Hasło nie zmienia się po ponownym uruchomieniu, więc wpisujesz je tylko raz. Ktoś je poznał? Naciśnij obok **Nowe hasło**, a potem wpisz nowe hasło w swoim programie.
 

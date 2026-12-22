@@ -27,7 +27,7 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 6. Sobald **Verbunden** angezeigt wird, öffnen Sie die Webseite, die vorher nicht erreichbar war.
 7. Entziehen Sie die Berechtigung aus Schritt 2 wieder: Suchen Sie in den Einstellungen des Handys nach „Unbekannte Apps“, wählen Sie Ihren Browser aus und schalten Sie die Berechtigung aus.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN auf einem Handy: Verbunden, Land und Geschwindigkeit -->
+<img src="../assets/screenshots/open/android-on.webp" alt="Workbench VPN auf einem Handy: Verbunden, Land und Geschwindigkeit" width="260">
 
 **Gut zu wissen.** Kostenlose Server gehören anderen Menschen. Ihre Betreiber können sehen, welche Webseiten Sie öffnen. Für Webseiten und Videos sind sie in Ordnung. Passwörter und Bankgeschäfte sollten Sie darüber nicht aufrufen. Wenn die App einen Weg ohne Server nutzt, sieht Ihr Internetanbieter weiterhin, welche Webseiten Sie öffnen.
 

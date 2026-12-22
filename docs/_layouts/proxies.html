@@ -12,7 +12,7 @@ layout: base
   </section>
 
   <figure class="site-wrap wide">
-    {% include shot.html name="results" alt=t.home.shot.alt loading="eager" %}
+    {% include shot.html name="open/proxies" alt=t.home.shot.alt loading="eager" %}
     <figcaption>{{ t.home.shot.caption }}</figcaption>
   </figure>
 
@@ -23,7 +23,7 @@ layout: base
         <h2>{{ item.title }}</h2>
         <p>{% include text.html s=item.text %}</p>
       </div>
-      {% include shot.html name=item.shot alt=item.alt %}
+      {% if item.id == "check" %}<figure class="panel">{% include shot.html name=item.shot alt=item.alt width="880" height="1280" %}</figure>{% else %}<figure>{% include shot.html name=item.shot alt=item.alt %}</figure>{% endif %}
     </li>
     {%- endfor %}
   </ol>

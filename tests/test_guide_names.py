@@ -21,6 +21,9 @@ ELSEWHERE = dict(
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
         |iPhone|Debian|Ubuntu|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Cloudflare WARP|Найдено 7 / 20|84 мс''')
 
+#: The page of the phone that is being built (quality/phone-more). Take this out when its words are in the application.
+COMING = dict(en='AI services', ru='ИИ-сервисы')
+
 
 def plain(text):
     """One spelling of spaces and hyphens, without a full stop and without the place for a name at the end."""
@@ -58,9 +61,9 @@ def quoted(line):
     return [plain(words) for bold in re.findall(r'^\s*- \*\*(.+?)\*\*', line) for words in re.findall(r'[“«](.+?)[”»]', bold)]
 
 
-def meant(guide, line, pages):
+def meant(guide, part, line, pages):
     """The pages that a line can mean: the application for Android has words of its own for the same things."""
-    phone = guide.startswith('phone-android')
+    phone = guide.startswith('phone-android') or 'Android' in part
     computer = not phone or re.search('computer|компьютер', line)
     return [text for key, text in pages.items() if (phone or 'Android' in line if str(key).startswith('phone.') else computer)]
 
@@ -82,12 +85,13 @@ class GuideNames(unittest.TestCase):
 
     def test_every_name_and_every_message_is_on_a_page(self):
         for code, pages in SHOWN.items():
-            elsewhere = {name.strip() for name in ELSEWHERE[code].split('|')}
+            elsewhere = {name.strip() for name in ELSEWHERE[code].split('|')} | {COMING[code]}
             for guide, text in self.texts(code):
                 with self.subTest(language=code, guide=guide):
-                    unknown = []
+                    unknown, part = [], ''
                     for line in text.splitlines():
-                        page = meant(guide, line, pages)
+                        part = line if line.startswith('## ') else part
+                        page = meant(guide, part, line, pages)
                         unknown += [name for name in named(line) if name not in page and name not in elsewhere]
                         unknown += [words for words in quoted(line) if not any(words in whole for whole in page)]
                     self.assertEqual(unknown, [])

@@ -26,7 +26,7 @@ Prima [trova proxy gratuiti](find-free-proxies.it.md) o [verifica il tuo elenco]
 5. Inserisci `127.0.0.1` come indirizzo e `8899` come porta, oppure i valori mostrati dall’app. Copia anche il nome utente e la password dalla stessa pagina: senza non funziona. Se il programma ha un solo campo per tutto, incolla quello che hai copiato al passaggio 3: nome utente e password sono già inclusi.
 6. Nel programma apri una pagina qualsiasi che mostra il tuo indirizzo IP. Non dovrebbe essere il tuo.
 
-![La pagina con l’indirizzo da usare nei programmi](../assets/screenshots/gateway-dark.png)
+![La pagina con l’indirizzo da usare nei programmi](../assets/screenshots/open/gateway.webp)
 
 Lascia Proxy Workbench in funzione mentre usi il programma. Puoi chiudere la pagina nel browser. L’indirizzo è accessibile solo da questo computer. La password resta la stessa dopo il riavvio, quindi la inserisci una volta sola. Qualcun altro la conosce? Premi **Nuova password** accanto e inserisci quella nuova nel programma.
 

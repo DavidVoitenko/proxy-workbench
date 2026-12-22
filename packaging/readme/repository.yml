@@ -31,7 +31,8 @@ topics:
 # The picture is docs/assets/social-preview.png, 1280×640. It is shown small in chats, so keep these three lines only.
 social_preview:
   title: Proxy Workbench
-  line1: "Free VPN and free proxies"
-  line2: "One button, no account"
+  # \u00a0 keeps words together, so that each line breaks where a person would pause.
+  line1: "Free VPN and\u00a0free\u00a0proxies"
+  line2: "One button, no\u00a0account"
   note: "Open source · Windows, macOS, Linux, Android"
   alt: "Proxy Workbench: free VPN and free proxies in one app. One button, no account. Open source, for Windows, macOS, Linux and Android."

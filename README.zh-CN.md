@@ -12,6 +12,8 @@
 
 Windows · macOS · Linux · Android · iPhone（从 App Store 下载应用）
 
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=license&amp;message=MIT&amp;color=0f9d6b" alt="license" height="20"></a>
+
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <b>简体中文</b></sub>
 
 </div>
@@ -49,6 +51,10 @@ Linux · `sha256sum 'FILE'`
 
 [全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
+GitHub does not open for somebody? [Pass the app on without internet](docs/start/without-internet.zh-CN.md).
+
+<p align="center"><a href="docs/start/connect.zh-CN.md"><img src="docs/assets/screenshots/open/connected.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮" width="76%"></a> <a href="docs/start/phone-android.zh-CN.md"><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="21%"></a></p>
+
 <table>
 <tr>
 
@@ -63,8 +69,6 @@ Linux · `sha256sum 'FILE'`
 **2.** 按 **连接**。应用会先征求一次同意，之后才能使用免费服务器。
 
 **3.** 等到出现 **您已连接** 或 **已开启，不经过服务器**，然后打开网站。
-
-<a href="docs/start/connect.zh-CN.md"><img src="docs/assets/screenshots/open/connected.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮"></a>
 
 **[连接步骤说明 →](docs/start/connect.zh-CN.md)**
 
@@ -81,8 +85,6 @@ Linux · `sha256sum 'FILE'`
 **2.** 按 **查找**。应用只会留下确实能打开该网站的代理。
 
 **3.** 按 **复制**，或者把一个会自动切换代理的地址交给您的程序。
-
-<a href="docs/start/find-free-proxies.zh-CN.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="应用找到可用代理，并显示“复制”按钮"></a>
 
 **[查找代理步骤说明 →](docs/start/find-free-proxies.zh-CN.md)**
 
@@ -104,6 +106,23 @@ Linux · `sha256sum 'FILE'`
 | **如何开始** | [按一下按钮](docs/start/connect.zh-CN.md) | [粘贴卖家发来的那一行](docs/start/own-proxy.zh-CN.md) | [让应用帮您设置](docs/start/own-server.zh-CN.md) |
 
 ## 功能一览
+
+| What it can do | On the computer | On an Android phone |
+| --- | --- | --- |
+| Open blocked sites with one button | ✓ | ✓ |
+| Choose the country | ✓ | ✓ |
+| Connect through your own proxy | ✓ | ✓ |
+| Leave the bank outside the VPN | ✓ | ✓ |
+| Find out why a site does not open | ✓ | ✓ |
+| Find a way that AI services accept | ✓ |  |
+| Bring Telegram back without a server | ✓ |  |
+| Keep a reserve of servers for networks where only approved sites open | ✓ | ✓ |
+| Find free proxies and check them on your sites | ✓ |  |
+| One address for programs, with changing proxies behind it | ✓ |  |
+| Pass the app on without internet | ✓ | ✓ |
+| Connect again after a restart | ✓ | ✓ |
+| Update itself | ✓ | ✓ |
+| API, MCP, n8n and Docker | ✓ |  |
 
 ### 电脑上的 VPN
 
@@ -134,6 +153,8 @@ Linux · `sha256sum 'FILE'`
 - **[分享给身边的人](docs/start/without-internet.zh-CN.md)。** 即使没有网络，也可以把应用从一部手机传到另一部。
 
 这是新应用，还没有人在真实手机上试用过。
+
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone：三种连接方式
 
@@ -176,6 +197,8 @@ Linux · `sha256sum 'FILE'`
 - **[付费账号](docs/provider-adapters.md)。** 从服务商导入代理列表，再用您指定的网站比较不同服务商。
 - **[在家用路由器上也能运行](docs/start/find-free-proxies.zh-CN.md)。** 如果路由器限制新连接，搜索会放慢并自动重试。
 
+<a href="docs/start/find-free-proxies.zh-CN.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="应用找到可用代理，并显示“复制”按钮" width="100%"></a>
+
 ### 给程序使用的单一地址
 
 - **[单一地址](docs/start/one-address.zh-CN.md)，**`127.0.0.1:8899`，带用户名和密码，支持 HTTP 和 SOCKS5，并为每个连接分配一个可用代理。
@@ -199,11 +222,13 @@ Linux · `sha256sum 'FILE'`
 - **[MCP](docs/mcp-status.md)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
 - **[n8n](docs/n8n.md)。** 社区节点 `n8n-nodes-proxy-workbench`。
 - **[Docker](docs/docker.md)。** 在服务器或 NAS 上运行检查、API 和网关。
+- **[Browser extension](docs/browser-extension.md)** for Chrome and Firefox. There are ready files for [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) and [Crawlee](docs/crawlee.md) too.
 - **[命令行](docs/guide.md)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。
 
 ### 使用体验与隐私
 
 - **支持 12 种语言，**提供深色和浅色主题。
+- **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **不用注册账号**，也不统计使用情况。
 - **[数据都保存在您这里](docs/privacy.md)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。
 - **[换一台电脑继续使用](docs/storage.md#move-to-another-computer)。** 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
@@ -233,7 +258,7 @@ Linux · `sha256sum 'FILE'`
 - **遇到问题：**[无法使用](docs/start/it-does-not-work.zh-CN.md) · [网站打不开](docs/start/site-does-not-open.zh-CN.md) · [只能打开少数网站](docs/start/allowed-sites-only.zh-CN.md)
 - **适合有经验的用户：**[自己的服务器](docs/start/i-have-a-key.zh-CN.md) · [新建服务器](docs/start/own-server.zh-CN.md) · [自己的入口服务器](docs/start/own-entry-server.zh-CN.md) · [分享您的网络](docs/start/help-relatives.zh-CN.md)
 
-[用户指南](docs/manual.en.md) · [全部文档](docs/README.md) · [网站](https://davidvoitenko.github.io/proxy-workbench/)
+[用户指南](docs/manual.en.md) · [全部文档](https://davidvoitenko.github.io/proxy-workbench/guides.zh-CN.html) · [网站](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## 开始前请了解
 
@@ -256,6 +281,8 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 ## 如何参与
+
+Did the app help you? Put a star at the top of this page: that way other people find it too.
 
 告诉我们在您所在的国家/地区，哪些方式能用、哪些不能：[讨论区](https://github.com/DavidVoitenko/proxy-workbench/discussions)，支持任何语言。想贡献代码？请从[适合新手的问题](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)开始，每个问题都列出了涉及的文件和检查方法。操作步骤见 [CONTRIBUTING.md](CONTRIBUTING.zh-CN.md)。
 

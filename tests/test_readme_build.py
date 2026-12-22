@@ -43,16 +43,36 @@ class ReadmeBuild(unittest.TestCase):
                 order += [rest.index(f'## {texts[f"{part}.title"]}\n') for part in ('features', 'guides', 'limits')]
                 self.assertEqual(order, sorted(order))
 
-    def test_both_columns_have_three_steps_one_picture_and_one_target(self):
+    def test_both_columns_have_three_steps_and_one_target(self):
         for code in TEXTS:
             text = page(code, PRODUCT_VERSION)
             with self.subTest(language=code):
-                for cell in text.split('<table>', 1)[1].split('</table>', 1)[0].split('</td>')[:2]:
+                cells = text.split('<table>', 1)[1].split('</table>', 1)[0].split('</td>')[:2]
+                for cell in cells:
                     self.assertEqual(re.findall(r'^\*\*([123])\.\*\* \S', cell, re.M), ['1', '2', '3'])
-                    self.assertEqual(cell.count('<img '), 1)
-                    self.assertEqual(re.findall(r'href="([^"]+)"', cell), re.findall(r'\]\(([^)]+)\)', cell))
-                for picture in re.findall(r'(?:src|srcset)="([^"]+)"', text):
-                    self.assertTrue((ROOT / picture).is_file(), picture)
+                    self.assertEqual(len(re.findall(r'\]\(([^)]+)\)', cell)), 1)
+
+    def test_the_pictures_are_real_files_and_the_phone_stands_beside_the_computer(self):
+        for code in TEXTS:
+            text = page(code, PRODUCT_VERSION)
+            with self.subTest(language=code):
+                pictures = re.findall(r'(?:src|srcset)="([^"]+)"', text)
+                for picture in pictures:
+                    if not picture.startswith(BUILD['BADGES'] + '/'):
+                        self.assertTrue((ROOT / picture).is_file(), picture)
+                self.assertEqual(sum(picture.startswith(BUILD['BADGES'] + '/') for picture in pictures), 3)
+                top = text[:text.index('<table>')].rsplit('\n\n', 2)[1]
+                self.assertRegex(top, r'open/connected\S*\.webp.+open/android-on\S*\.webp')
+
+    def test_the_table_of_functions_names_a_place_for_each(self):
+        names = {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'what', 'computer', 'phone'}
+        self.assertEqual(set(COMMON['can']), names)
+        for name, places in COMMON['can'].items():
+            self.assertTrue(places and set(places.split()) <= {'computer', 'phone'}, name)
+        for code in ('en', 'ru'):
+            for name, places in COMMON['can'].items():
+                marks = ' | '.join('✓' if place in places.split() else '' for place in ('computer', 'phone'))
+                self.assertIn(f'| {TEXTS[code][f"can.{name}"]} | {marks} |', page(code, PRODUCT_VERSION))
 
     def test_every_function_and_every_guide_is_linked(self):
         shown = {key.partition('.')[0] for key in ENGLISH}

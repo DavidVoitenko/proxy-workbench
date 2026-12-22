@@ -26,14 +26,14 @@ São planos, não promessas: ainda não há datas, e a ordem pode mudar. [Sugira
 
 [Painel interativo em russo](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Precisa de verificação](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Em andamento](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
-[Русский](next.md#ru) · [Funções atuais](manual.en.md) · [Download](https://github.com/DavidVoitenko/proxy-workbench#download-333)
+[Русский](next.md#ru) · [Funções atuais](manual.en.md) · [Download](https://github.com/DavidVoitenko/proxy-workbench#download)
 
 | Área | Próximos passos |
 | --- | --- |
 | Internet aberta | Testar formas de contornar bloqueios e o assistente para redes que só permitem alguns sites onde há bloqueios reais; reunir relatos sobre as operadoras. |
 | Celulares e modems | Testar o aplicativo para Android, o envio de chaves para um iPhone e a troca de endereço do modem em aparelhos reais. |
 | Windows, Mac e Linux | Testar o proxy do sistema, o DNS criptografado e o túnel do sistema em vários computadores, inclusive depois de suspender o aparelho ou trocar de rede. |
-| Instalação e atualização | Assinar os aplicativos para Windows e Mac, ativar as atualizações automáticas e publicar os pacotes no WinGet e no PyPI. |
+| Instalação e atualização | Assinar os aplicativos para Windows e Mac e publicar os pacotes no WinGet e no PyPI. |
 | Proxies privados e nuvens | Conferir a troca de endereço e o cálculo de custos em contas reais de provedores. |
 | Código | Organizar os módulos em pastas sem mudar o comportamento. |
 

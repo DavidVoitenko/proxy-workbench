@@ -12,6 +12,8 @@
 
 Windows · macOS · Linux · Android · iPhone із застосунком з App Store
 
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=license&amp;message=MIT&amp;color=0f9d6b" alt="license" height="20"></a>
+
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <b>Українська</b> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
 
 </div>
@@ -49,6 +51,10 @@ Linux · `sha256sum 'FILE'`
 
 [Усі файли](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Вихідний код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
+GitHub does not open for somebody? [Pass the app on without internet](docs/start/without-internet.uk.md).
+
+<p align="center"><a href="docs/start/connect.uk.md"><img src="docs/assets/screenshots/open/connected.webp" alt="Сторінка «Інтернет»: підключення активне, показано країну та велику круглу кнопку" width="76%"></a> <a href="docs/start/phone-android.uk.md"><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="21%"></a></p>
+
 <table>
 <tr>
 
@@ -63,8 +69,6 @@ Linux · `sha256sum 'FILE'`
 **2.** Натисніть **Підключити**. Застосунок один раз запитає, чи можна користуватися безкоштовними серверами інших людей.
 
 **3.** Дочекайтеся напису **Ви підключені** або **Увімкнено, без сервера** й відкрийте сайт.
-
-<a href="docs/start/connect.uk.md"><img src="docs/assets/screenshots/open/connected.webp" alt="Сторінка «Інтернет»: підключення активне, показано країну та велику круглу кнопку"></a>
 
 **[Як підключитися: покрокова інструкція →](docs/start/connect.uk.md)**
 
@@ -81,8 +85,6 @@ Linux · `sha256sum 'FILE'`
 **2.** Натисніть **Знайти**. Застосунок залишить лише ті проксі, через які сайт справді відкривається.
 
 **3.** Натисніть **Скопіювати** або дайте програмі одну адресу: вона сама змінюватиме проксі.
-
-<a href="docs/start/find-free-proxies.uk.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="Застосунок знайшов робочі проксі й показує кнопку «Скопіювати»"></a>
 
 **[Як знайти проксі: покрокова інструкція →](docs/start/find-free-proxies.uk.md)**
 
@@ -104,6 +106,23 @@ Linux · `sha256sum 'FILE'`
 | **З чого почати** | [Натиснути одну кнопку](docs/start/connect.uk.md) | [Вставити рядок від продавця](docs/start/own-proxy.uk.md) | [Дозволити застосунку налаштувати сервер](docs/start/own-server.uk.md) |
 
 ## Що вміє застосунок
+
+| What it can do | On the computer | On an Android phone |
+| --- | --- | --- |
+| Open blocked sites with one button | ✓ | ✓ |
+| Choose the country | ✓ | ✓ |
+| Connect through your own proxy | ✓ | ✓ |
+| Leave the bank outside the VPN | ✓ | ✓ |
+| Find out why a site does not open | ✓ | ✓ |
+| Find a way that AI services accept | ✓ |  |
+| Bring Telegram back without a server | ✓ |  |
+| Keep a reserve of servers for networks where only approved sites open | ✓ | ✓ |
+| Find free proxies and check them on your sites | ✓ |  |
+| One address for programs, with changing proxies behind it | ✓ |  |
+| Pass the app on without internet | ✓ | ✓ |
+| Connect again after a restart | ✓ | ✓ |
+| Update itself | ✓ | ✓ |
+| API, MCP, n8n and Docker | ✓ |  |
 
 ### VPN на комп’ютері
 
@@ -134,6 +153,8 @@ Linux · `sha256sum 'FILE'`
 - **[Поділитися з близькою людиною](docs/start/without-internet.uk.md).** Застосунок можна передати з телефона на телефон навіть без інтернету.
 
 Застосунок новий, на справжньому телефоні його ще ніхто не пробував.
+
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone: три способи
 
@@ -176,6 +197,8 @@ Linux · `sha256sum 'FILE'`
 - **[Платні проксі](docs/provider-adapters.md).** Завантажте список від постачальника й перевірте постачальників на своїх сайтах.
 - **[Менше навантаження на домашній роутер](docs/start/find-free-proxies.uk.md).** Якщо роутер відхиляє нові з’єднання, пошук сповільниться й спробує ще раз.
 
+<a href="docs/start/find-free-proxies.uk.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="Застосунок знайшов робочі проксі й показує кнопку «Скопіювати»" width="100%"></a>
+
 ### Одна адреса для ваших програм
 
 - **[Одна адреса](docs/start/one-address.uk.md),** `127.0.0.1:8899` з логіном і паролем приймає HTTP і SOCKS5 та підставляє робочий проксі для кожного з’єднання.
@@ -199,11 +222,13 @@ Linux · `sha256sum 'FILE'`
 - **[MCP](docs/mcp-status.md).** Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.
 - **[n8n](docs/n8n.md).** Вузли спільноти `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Перевірки, API і шлюз на сервері або NAS.
+- **[Browser extension](docs/browser-extension.md)** for Chrome and Firefox. There are ready files for [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) and [Crawlee](docs/crawlee.md) too.
 - **[Командний рядок](docs/guide.md).** Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.
 
 ### Зручність і приватність
 
 - **12 мов,** темна й світла теми.
+- **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **Без облікового запису** й без статистики використання.
 - **[Усе залишається у вас](docs/privacy.md).** Посилання, налаштування й результати зберігаються в одній папці на вашому комп’ютері.
 - **[Перехід на інший комп’ютер](docs/storage.md#move-to-another-computer).** Закрийте застосунок і самі скопіюйте всю папку даних. Вбудована копія не містить ваших посилань VPN, власних серверів і збережених проксі.
@@ -233,7 +258,7 @@ Linux · `sha256sum 'FILE'`
 - **Якщо не виходить:** [застосунок не працює](docs/start/it-does-not-work.uk.md) · [сайт не відкривається](docs/start/site-does-not-open.uk.md) · [відкриваються лише деякі сайти](docs/start/allowed-sites-only.uk.md)
 - **Для досвідчених:** [власний сервер](docs/start/i-have-a-key.uk.md) · [новий сервер](docs/start/own-server.uk.md) · [власний вхідний сервер](docs/start/own-entry-server.uk.md) · [поділитися інтернетом](docs/start/help-relatives.uk.md)
 
-[Посібник користувача](docs/manual.en.md) · [Усі документи](docs/README.md) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
+[Посібник користувача](docs/manual.en.md) · [Усі документи](https://davidvoitenko.github.io/proxy-workbench/guides.uk.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## Що варто знати заздалегідь
 
@@ -256,6 +281,8 @@ Python 3.11 або новіший, локальний вебінтерфейс �
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 ## Як допомогти
+
+Did the app help you? Put a star at the top of this page: that way other people find it too.
 
 Розкажіть, що працює у вашій країні, а що ні: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), будь-якою мовою. Хочете писати код? Виберіть завдання з міткою [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue): у кожному вказано файли й спосіб перевірки. Кроки описано в [CONTRIBUTING.md](CONTRIBUTING.uk.md).
 

@@ -142,7 +142,7 @@ class RecoverDevice(unittest.TestCase):
         page.set_default_timeout(7000)
         page.clock.install()
         grant, ticket = self.invite()
-        picture = Path(__file__).parents[1] / 'docs/assets/screenshots/results-light.png'
+        picture = Path(__file__).parents[1] / 'docs/assets/social-preview.png'
         png = base64.b64encode(picture.read_bytes()).decode('ascii')
         self.post('invite-pictures', id=grant, ticket=ticket, pictures={'installImage': png},
                   confirm_pictures=True, sequence=1)

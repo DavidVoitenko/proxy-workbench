@@ -119,10 +119,6 @@ open:
         title: "Küçük bir sunucunun ücretini ödeyebiliyorsunuz"
         text: "Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama her değişikliği gösterir ve sunucuyu kurar. Başkalarıyla paylaşılmaz. Terminali yalnızca bir kez kullanmanız gerekir."
         path: start/own-server
-      - id: help
-        title: "Yurt dışında yaşıyorsunuz ve yardım etmek istiyorsunuz"
-        text: "Yakınınız, evinizdeki bilgisayar açık olduğu sürece internete onun üzerinden çıkar. Bu yol, ancak internet sağlayıcınız başkalarının bilgisayarınıza bağlanmasına izin veriyorsa çalışır. Uygulama bunu kontrol eder. Yalnızca güvendiğiniz kişiler için yapın: dışarıdan bakıldığında o siteleri siz açmışsınız gibi görünür."
-        path: start/help-relatives
   why:
     heading: "Bir sitenin neden açılmadığını öğrenin"
     text: "Sitenin adresini yazın. Uygulama siteye giden yoldaki her adımı kontrol eder ve olası nedeni söyler."
@@ -165,10 +161,6 @@ open:
         sees: "Siz. Sunucuyu kiraladığınız şirket, kiracının kim olduğunu bilir ve sunucu trafiğinin nereye gittiğini görür."
         hides: "Hayır, sunucunun adresini görürler"
         price: "Aylık kira"
-      - way: "Bir yakınınızın bilgisayarı"
-        sees: "Yakınınız ve onun internet sağlayıcısı"
-        hides: "Hayır, yakınınızın adresini görürler"
-        price: "Ücretsiz"
       - way: "Tor, Tor Browser kuruluysa"
         sees: "Hiçbir sunucu sizi ve siteyi aynı anda görmez. İnternet sağlayıcınız Tor kullandığınızı fark edebilir."
         hides: "Hayır, bir Tor sunucusunun adresini görürler"
@@ -195,17 +187,17 @@ proxies:
     - id: collect
       title: "Toplayın"
       text: "Herkese açık listeler zaten seçilidir. Kendi listenizi veya kullanıcı adı ve parola isteyen ücretli proxy’leri ekleyin. HTTP, HTTPS, SOCKS4 ve SOCKS5 desteklenir."
-      shot: sources
+      shot: open/sources
       alt: "Kaynaklar sayfası: herkese açık listeler ve kendi listeniz için bir alan"
     - id: check
       title: "Kontrol edin"
       text: "Siteyi ve doğru yanıtın nasıl olması gerektiğini yazın: bir durum kodu veya sayfada geçen sözcükler. Yanıt süresini, ülkeyi ve her başarısızlığın nedenini görürsünüz."
-      shot: details
+      shot: open/proxy-details
       alt: "Bir proxy’nin ayrıntıları: her deneme ve sonucu"
     - id: use
       title: "Kullanın"
       text: "Listeyi kopyalayın, dosya olarak kaydedin veya gateway’i açın. Gateway açıkken programınıza tek bir adres yeter, arkasındaki proxy’leri uygulama değiştirir."
-      shot: gateway
+      shot: open/gateway
       alt: "Gateway sayfası: adresi ve programlar için ayarlar"
   uses:
     heading: "Proxy’leri nerede kullanabilirsiniz"

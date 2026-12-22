@@ -27,7 +27,7 @@ O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não preci
 6. Quando aparecer **Conectado**, abra o site que não abria antes.
 7. Retire a permissão que você deu na etapa 2: nas configurações do celular, pesquise “aplicativos desconhecidos”, escolha seu navegador e desative a permissão.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN no celular: conectado, com o país e a velocidade -->
+<img src="../assets/screenshots/open/android-on.webp" alt="Workbench VPN no celular: conectado, com o país e a velocidade" width="260">
 
 **É bom saber.** Os servidores gratuitos pertencem a desconhecidos, e o dono pode ver quais sites você acessa. Tudo bem para sites e vídeos, mas é melhor não usá-los para senhas nem para acessar o banco.
 

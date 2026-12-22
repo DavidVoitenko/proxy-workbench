@@ -288,14 +288,14 @@ From 4.0.0 on, the desktop app opens in a simple view. At the first start it ask
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
 
+![The page Proxies: each address with its speed, its kind and its country](assets/screenshots/open/proxies.webp)
+
 From here on the manual uses the names of the advanced mode: **Scan** for **Check**, **Results** for **Proxies** and **Rotating Gateway** for **Gateway**. An app that has worked before opens in that mode by itself.
 
 1. Use a list you control. In **Sources** add an address without a password. For accounts with credentials use **My proxies** in a [source checkout](personal.md).
 2. In **Scan** choose an HTTPS page you have permission to check. Pick the expected status. If the page can return an error with HTTP 200, also require a short piece of text that appears only on a successful response.
 3. Start the check. Open **Results → Fresh** and expand one response. Confirm that the service responded as expected. A successful connection alone is insufficient.
 4. Copy a match or export it. Free proxies often die within minutes: search again right before you need them. If the list is short, review failures and the country filter before adding more work.
-
-![A results table with statuses and latency](assets/screenshots/results-dark.png)
 
 For a local, credential-free list in the CLI, replace the filename and URL with your own. The command creates a separate data folder.
 

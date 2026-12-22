@@ -26,7 +26,7 @@ Sie müssen Proxys nicht von Hand wechseln. Tragen Sie Adresse, Benutzername und
 5. Geben Sie als Adresse `127.0.0.1` und als Port `8899` ein oder verwenden Sie die Werte aus der App. Kopieren Sie auch Benutzername und Passwort von derselben Seite: Ohne diese Angaben funktioniert die Adresse nicht. Hat Ihr Programm nur ein Feld für alles? Fügen Sie dort ein, was Sie in Schritt 3 kopiert haben. Benutzername und Passwort sind darin bereits enthalten.
 6. Öffnen Sie in diesem Programm eine beliebige Seite, die Ihre IP-Adresse anzeigt. Dort sollte nicht Ihre eigene Adresse stehen.
 
-![Die Seite mit der Adresse für Ihre Programme](../assets/screenshots/gateway-dark.png)
+![Die Seite mit der Adresse für Ihre Programme](../assets/screenshots/open/gateway.webp)
 
 Lassen Sie Proxy Workbench laufen, solange Ihr Programm arbeitet. Die Seite im Browser können Sie schließen. Die Adresse ist nur für diesen Computer erreichbar. Das Passwort bleibt auch nach einem Neustart gleich, Sie müssen es also nur einmal eingeben. Kennt es jemand anderes? Klicken Sie daneben auf **Neues Passwort** und geben Sie das neue Passwort in Ihrem Programm ein.
 

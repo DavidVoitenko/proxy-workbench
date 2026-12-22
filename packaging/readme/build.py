@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -27,9 +28,11 @@ from proxy_workbench.workspace_yaml import loads_yaml
 
 HERE = Path(__file__).resolve().parent
 REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
+WEBSITE = 'https://davidvoitenko.github.io/proxy-workbench/'
+BADGES = 'https://img.shields.io'
 SITE = 'docs/_data/front.json'
 #: Strings of the README that the website has no place for or says in its own words.
-README_ONLY = ('table', 'system', 'asset', 'unsigned', 'download', 'developers', 'contributing', 'license')
+README_ONLY = ('badge', 'can', 'table', 'system', 'asset', 'unsigned', 'download', 'developers', 'contributing', 'license')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
 # The parts of "Everything it can do" in their order. The lines of a part and their order come from en.yml.
@@ -112,11 +115,11 @@ def lines(part, english):
 
 def site_address(path, code):
     """Where a link of the README leads on the website. A file outside docs/ stays on GitHub."""
+    if path.startswith(WEBSITE) and path != WEBSITE:
+        return path[len(WEBSITE):]
     name, mark, anchor = path.partition('#')
     if '://' in name:
         return path
-    if name == 'docs/README.md':
-        return 'guides.html' if code == 'en' else f'guides.{code}.html'
     if name.startswith('docs/') and name.endswith('.md'):
         return name[5:-3] + '.html' + mark + anchor
     return f'{REPOSITORY}/blob/main/{path}'
@@ -155,11 +158,16 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
         note = [t(f'{part}.note')] if f'{part}.note' in english else []
         return ['\n'.join(f'- {t(name)}' for name in lines(part, english)), *note]
 
+    def picture(name, words, width):
+        shot = common['pictures'][name]
+        return f'<img src="{shot.get(code, shot["default"])}" alt="{t(words)}" width="{width}">'
+
+    def badge(name, address, target):
+        return f'<a href="{target}"><img src="{BADGES}/{address}" alt="{t(f"badge.{name}")}" height="20"></a>'
+
     def entrance(name, target):
         steps = [f'**{number}.** {t(f"{name}.step{number}")}' for number in (1, 2, 3)]
-        picture = common['pictures'][name]
-        shot = f'<a href="{target}"><img src="{picture.get(code, picture["default"])}" alt="{t(f"{name}.alt")}"></a>'
-        return ['<td width="50%" valign="top">', f'### {t(f"{name}.title")}', t(f'{name}.who'), *steps, shot,
+        return ['<td width="50%" valign="top">', f'### {t(f"{name}.title")}', t(f'{name}.who'), *steps,
                 f'**[{t(f"{name}.link")} →]({target})**', '</td>']
 
     def cell(file):
@@ -178,11 +186,21 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
                            else f'<a href="{readme_name(item["code"])}">{item["name"]}</a>'
                            for item in common['languages'])
     hero = common['hero']
+    label = {name: quote(t(f'badge.{name}')) for name in ('version', 'downloads', 'license')}
+    # No link to a release before the way to check a file.
+    project = REPOSITORY.removeprefix('https://github.com/')
+    badges = ' '.join([
+        badge('version', f'github/v/release/{project}?label={label["version"]}&color=0f9d6b', '#download'),
+        badge('downloads', f'github/downloads/{project}/total?label={label["downloads"]}&color=0f9d6b', '#download'),
+        badge('license', f'static/v1?label={label["license"]}&message=MIT&color=0f9d6b', link('license'))]).replace('&', '&amp;')
+    #: What stands after the lines of a part.
+    shown = {'android': ['<p>' + ' '.join(picture(f'phone_{name}', f'phone.alt_{name}', '30%') for name in ('on', 'countries', 'proxy')) + '</p>'],
+             'find': [f'<a href="{link("start_find")}">{picture("proxies", "proxies.alt", "100%")}</a>']}
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
         f'<div align="center">\n\n<picture><source media="(prefers-color-scheme: dark)" srcset="{hero["dark"]}">'
         f'<img src="{hero["light"]}" alt="{t("intro.alt")}" width="100%"></picture>',
-        '# Proxy Workbench', f'**{t("intro.line")}**', t('intro.press'), t('intro.systems'), f'<sub>{languages}</sub>', '</div>',
+        '# Proxy Workbench', f'**{t("intro.line")}**', t('intro.press'), t('intro.systems'), badges, f'<sub>{languages}</sub>', '</div>',
         '<a id="download"></a>', f'## {t("download.title")}', f'{t("download.first")} {t("download.component")}',
         # The way to check a file stands before the first file.
         f'<details>\n<summary>{t("unsigned.title")}</summary>',
@@ -193,6 +211,10 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
               [[t(row['system']), ' · '.join(map(cell, row['files']))] for row in common['downloads']]),
         ' · '.join([f'[{t("asset.all")}]({REPOSITORY}/releases/tag/v{version})', f'[SHA256SUMS]({link("sums")})',
                     f'[{t("asset.source")}]({download}proxy-workbench-v{version}.tar.gz)']),
+        t('download.pass'),
+        # The application as it is, on a computer and beside it on a phone.
+        f'<p align="center"><a href="{link("start_connect")}">{picture("open", "open.alt", "76%")}</a> '
+        f'<a href="{link("start_android")}">{picture("phone_on", "phone.alt_on", "21%")}</a></p>',
         '<table>\n<tr>', *entrance('open', link('start_connect')), *entrance('proxies', link('start_find')),
         '</tr>\n</table>',
         f'## {t("choice.title")}', t('choice.text'),
@@ -200,14 +222,17 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
               [[f'**{t(f"choice.row.{row}")}**', *(t(f'choice.{name}.{row}') for name in CHOICES)]
                for row in CHOICE_ROWS]),
         f'## {t("features.title")}',
-        *(block for part in FEATURES for block in (f'### {t(f"{part}.title")}', *items(part))),
+        table([t('can.what'), t('can.computer'), t('can.phone')],
+              [[t(f'can.{name}'), *('✓' if place in places.split() else '' for place in ('computer', 'phone'))]
+               for name, places in common['can'].items()]),
+        *(block for part in FEATURES for block in (f'### {t(f"{part}.title")}', *items(part), *shown.get(part, []))),
         f'## {t("guides.title")}', t('guides.text'),
         '\n'.join(f'- {t(f"guides.{name}")}' for name in ('open', 'proxies', 'people', 'trouble', 'expert')),
         t('guides.line'),
         f'## {t("limits.title")}', *items('limits'),
         f'## {t("privacy.title")}', f'{t("privacy.local")}<br>\n{t("privacy.others")}',
         f'## {t("developers.title")}', t('developers.text'), MCP_BADGE,
-        f'## {t("contributing.title")}', t('contributing.text'), t('contributing.thanks'),
+        f'## {t("contributing.title")}', t('contributing.star'), t('contributing.text'), t('contributing.thanks'),
         f'[![{t("contributing.alt")}](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)]'
         f'({REPOSITORY}/graphs/contributors)',
         f'## {t("license.title")}', t('license.text'),

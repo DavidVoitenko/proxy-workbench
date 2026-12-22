@@ -121,10 +121,6 @@ open:
         title: "Vous pouvez payer un petit serveur"
         text: "Louez un petit serveur avec Debian ou Ubuntu. L’application vous montre chaque modification et configure le serveur. Vous ne le partagez pas avec des inconnus. Vous aurez besoin du terminal une fois."
         path: start/own-server
-      - id: help
-        title: "Vous vivez à l’étranger et voulez aider"
-        text: "Un proche va sur internet en passant par votre ordinateur, chez vous, tant qu’il est allumé. Cela marche seulement si votre fournisseur d’accès laisse d’autres personnes se connecter à votre ordinateur, et l’application le vérifie. Ne le faites que pour des personnes de confiance : vu de l’extérieur, c’est vous qui semblez ouvrir ces sites."
-        path: start/help-relatives
   why:
     heading: "Découvrez pourquoi un site ne s’ouvre pas"
     text: "Saisissez l’adresse du site. L’application vérifie chaque étape du chemin qui y mène et indique la cause probable."
@@ -167,10 +163,6 @@ open:
         sees: "Vous. L’hébergeur sait qui le loue et voit où va son trafic."
         hides: "Non, ils voient celle du serveur"
         price: "Location au mois"
-      - way: "L’ordinateur d’un proche"
-        sees: "Ce proche et son fournisseur d’accès"
-        hides: "Non, ils voient celle de ce proche"
-        price: "Gratuit"
       - way: "Tor, si Tor Browser est installé"
         sees: "Aucun serveur ne voit à la fois qui vous êtes et quel site vous ouvrez. Votre fournisseur d’accès peut remarquer que vous utilisez Tor."
         hides: "Non, ils voient celle d’un serveur Tor"
@@ -197,17 +189,17 @@ proxies:
     - id: collect
       title: "Collecter"
       text: "Les listes publiques sont déjà sélectionnées. Ajoutez votre propre liste ou des proxys payants avec identifiant et mot de passe. HTTP, HTTPS, SOCKS4 et SOCKS5 sont acceptés."
-      shot: sources
+      shot: open/sources
       alt: "La page Sources, avec les listes publiques et un champ pour votre propre liste"
     - id: check
       title: "Vérifier"
       text: "Saisissez le site et indiquez à quoi ressemble une bonne réponse : un code de réponse ou des mots de la page. Vous voyez le temps de réponse, le pays et la raison de chaque échec."
-      shot: details
+      shot: open/proxy-details
       alt: "Les détails d’un proxy, avec chaque essai et son résultat"
     - id: use
       title: "Utiliser"
       text: "Copiez la liste, enregistrez-la dans un fichier ou activez la passerelle. Votre programme n’a alors besoin que d’une adresse, et l’application change les proxys derrière elle."
-      shot: gateway
+      shot: open/gateway
       alt: "La page de la passerelle, avec son adresse et les réglages pour les programmes"
   uses:
     heading: "Où utiliser les proxys"

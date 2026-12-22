@@ -116,6 +116,7 @@
     "auto.mcp",
     "auto.n8n",
     "auto.docker",
+    "auto.more",
     "auto.cli"
    ],
    "note": false
@@ -124,6 +125,7 @@
    "id": "comfort",
    "lines": [
     "comfort.languages",
+    "comfort.update",
     "comfort.account",
     "comfort.stored",
     "comfort.move"
@@ -405,6 +407,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Command line",
     "guide.html"
@@ -412,6 +418,10 @@
    "comfort.languages": [
     "12 languages",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "No account",
@@ -703,6 +713,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Расширение для браузера",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Командная строка",
     "guide.ru.html"
@@ -710,6 +724,10 @@
    "comfort.languages": [
     "12 языков",
     ""
+   ],
+   "comfort.update": [
+    "Программа обновляется сама",
+    "auto-update.ru.html"
    ],
    "comfort.account": [
     "Без учётной записи",
@@ -1001,6 +1019,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Командний рядок",
     "guide.html"
@@ -1008,6 +1030,10 @@
    "comfort.languages": [
     "12 мов",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "Без облікового запису",
@@ -1299,6 +1325,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Wiersz poleceń",
     "guide.html"
@@ -1306,6 +1336,10 @@
    "comfort.languages": [
     "12 języków",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "Bez konta",
@@ -1597,6 +1631,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Kommandozeile",
     "guide.html"
@@ -1604,6 +1642,10 @@
    "comfort.languages": [
     "12 Sprachen",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "Kein Konto",
@@ -1895,6 +1937,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Ligne de commande",
     "guide.html"
@@ -1902,6 +1948,10 @@
    "comfort.languages": [
     "12 langues",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "Sans compte",
@@ -2193,6 +2243,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Línea de comandos",
     "guide.html"
@@ -2200,6 +2254,10 @@
    "comfort.languages": [
     "12 idiomas",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "Sin cuenta",
@@ -2491,6 +2549,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Linha de comando",
     "guide.html"
@@ -2498,6 +2560,10 @@
    "comfort.languages": [
     "12 idiomas",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "Sem cadastro",
@@ -2789,6 +2855,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Riga di comando",
     "guide.html"
@@ -2796,6 +2866,10 @@
    "comfort.languages": [
     "12 lingue",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "Nessun account",
@@ -3087,6 +3161,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "Komut satırı",
     "guide.html"
@@ -3094,6 +3172,10 @@
    "comfort.languages": [
     "12 dil",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "Hesap gerekmez",
@@ -3385,6 +3467,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "コマンドライン",
     "guide.html"
@@ -3392,6 +3478,10 @@
    "comfort.languages": [
     "12 言語",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "アカウント不要",
@@ -3683,6 +3773,10 @@
     "Docker",
     "docker.html"
    ],
+   "auto.more": [
+    "Browser extension",
+    "browser-extension.html"
+   ],
    "auto.cli": [
     "命令行",
     "guide.html"
@@ -3690,6 +3784,10 @@
    "comfort.languages": [
     "支持 12 种语言",
     ""
+   ],
+   "comfort.update": [
+    "The app updates itself",
+    "auto-update.html"
    ],
    "comfort.account": [
     "不用注册账号",
@@ -3808,6 +3906,9 @@
    "vpn.dns": "**[Encrypted DNS](manual.en.html#open).** The network cannot read or fake the addresses of the sites you look up.",
    "vpn.address": "**[Another address](manual.en.html#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.",
    "vpn.why": "**[Why a site does not open](start/site-does-not-open.html).** Type the address and get the reason in plain words and a button that can help.",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[The same button on the phone](start/phone-android.html).** An app of our own, without a computer or an account.",
    "android.countries": "**[Countries](start/phone-android.html).** The fastest one or your choice.",
@@ -3863,9 +3964,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** A local server for AI agents. It only reads until you allow more.",
    "auto.n8n": "**[n8n](n8n.html).** Community nodes `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Checks, API and gateway on a server or NAS.",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Command line](guide.html).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer.",
    "comfort.title": "Comfort and privacy",
    "comfort.languages": "**12 languages,** a dark and a light theme.",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**No account** and no usage statistics.",
    "comfort.stored": "**[Everything stays with you](privacy.html).** Links, settings and results are in one folder on your computer.",
    "comfort.move": "**[Move to another computer](storage.html#move-to-another-computer).** Quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies.",
@@ -3895,7 +3998,7 @@
    "limits.owner": "A VPN hides your address from sites, not from the owner of the server.",
    "limits.checks": "A passed check speaks about that site at that moment.",
    "limits.laws": "Laws on VPNs and blocked sites differ between countries. Find out what applies to you.",
-   "limits.tested": "The VPN was tested with a real core, a real Ubuntu server and the real Tor network. Nobody has tried it yet in a network with real blocking or on a real phone. [What was tested](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN was tested with a real core, a real Ubuntu server and the real Tor network. Nobody has tried it yet in a network with real blocking or on a real phone. [What was tested](roadmap.html?list=tunnel)",
    "privacy.title": "Privacy",
    "privacy.local": "No account, usage analytics or automatic crash reports. Your links and results stay on your computer.",
    "privacy.others": "The sites, servers and proxies you connect to see your requests. [What is stored where](privacy.html)"
@@ -3962,6 +4065,9 @@
    "vpn.dns": "**[Защищённый DNS](manual.ru.html#open).** Сеть не прочитает и не подменит адреса сайтов, которые вы ищете.",
    "vpn.address": "**[Другой адрес](manual.ru.html#open).** Возьмите другой сервер или получите новый адрес для своего модема, мобильного прокси или облачного сервера.",
    "vpn.why": "**[Почему сайт не открывается](start/site-does-not-open.ru.html).** Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.",
+   "phone.alt_on": "Workbench VPN на телефоне: «Подключено», страна и скорость",
+   "phone.alt_countries": "Workbench VPN: страница «Страны» со скоростью каждой страны",
+   "phone.alt_proxy": "Workbench VPN: страница «Свой прокси» с кнопкой «Проверить и подключить»",
    "android.title": "Android",
    "android.button": "**[Та же кнопка на телефоне](start/phone-android.ru.html).** Наше приложение, без компьютера и без регистрации.",
    "android.countries": "**[Страны](start/phone-android.ru.html).** Самая быстрая или на ваш выбор.",
@@ -4017,9 +4123,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.",
    "auto.n8n": "**[n8n](n8n.html).** Узлы сообщества `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Проверки, API и шлюз на сервере или NAS.",
+   "auto.more": "**[Расширение для браузера](browser-extension.html)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](home-assistant.ru.html), [Grafana](group-metrics.html) и [Crawlee](crawlee.html).",
    "auto.cli": "**[Командная строка](guide.ru.html).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.",
    "comfort.title": "Удобство и конфиденциальность",
    "comfort.languages": "**12 языков,** тёмная и светлая тема.",
+   "comfort.update": "**[Программа обновляется сама](auto-update.ru.html)** с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.",
    "comfort.account": "**Без учётной записи** и без сбора статистики.",
    "comfort.stored": "**[Всё остаётся у вас](privacy.ru.html).** Ссылки, настройки и результаты лежат в одной папке на вашем компьютере.",
    "comfort.move": "**[Переезд на другой компьютер](storage.html#move-to-another-computer).** Закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.",
@@ -4049,7 +4157,7 @@
    "limits.owner": "VPN скрывает ваш адрес от сайтов, но не от владельца сервера.",
    "limits.checks": "Успешная проверка говорит об этом сайте и этой минуте.",
    "limits.laws": "Законы о VPN и блокировках в разных странах разные. Узнайте, что действует у вас.",
-   "limits.tested": "VPN проверен на настоящем ядре, настоящем сервере с Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками и на настоящем телефоне его ещё никто не пробовал. [Что проверено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "VPN проверен на настоящем ядре, настоящем сервере с Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками и на настоящем телефоне его ещё никто не пробовал. [Что проверено](roadmap.html?list=tunnel)",
    "privacy.title": "Конфиденциальность",
    "privacy.local": "Нет учётной записи, сбора статистики и автоматических отчётов о сбоях. Ссылки и результаты остаются на вашем компьютере.",
    "privacy.others": "Сайты, серверы и прокси, к которым вы подключаетесь, видят ваши запросы. [Что и где хранится](privacy.ru.html)"
@@ -4116,6 +4224,9 @@
    "vpn.dns": "**[Зашифрований DNS](manual.en.html#open).** Мережа не зможе прочитати чи підмінити адреси сайтів, які ви шукаєте.",
    "vpn.address": "**[Інша адреса](manual.en.html#open).** Виберіть інший сервер або отримайте нову адресу для свого модема, мобільного проксі чи хмарного сервера.",
    "vpn.why": "**[Чому сайт не відкривається](start/site-does-not-open.uk.html).** Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[Та сама кнопка на телефоні](start/phone-android.uk.html).** Наш застосунок, без комп’ютера й облікового запису.",
    "android.countries": "**[Країни](start/phone-android.uk.html).** Найшвидша або на ваш вибір.",
@@ -4171,9 +4282,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.",
    "auto.n8n": "**[n8n](n8n.html).** Вузли спільноти `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Перевірки, API і шлюз на сервері або NAS.",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Командний рядок](guide.html).** Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.",
    "comfort.title": "Зручність і приватність",
    "comfort.languages": "**12 мов,** темна й світла теми.",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**Без облікового запису** й без статистики використання.",
    "comfort.stored": "**[Усе залишається у вас](privacy.html).** Посилання, налаштування й результати зберігаються в одній папці на вашому комп’ютері.",
    "comfort.move": "**[Перехід на інший комп’ютер](storage.html#move-to-another-computer).** Закрийте застосунок і самі скопіюйте всю папку даних. Вбудована копія не містить ваших посилань VPN, власних серверів і збережених проксі.",
@@ -4203,7 +4316,7 @@
    "limits.owner": "VPN приховує вашу адресу від сайтів, але не від власника сервера.",
    "limits.checks": "Успішна перевірка стосується лише цього сайту й цієї миті.",
    "limits.laws": "Закони про VPN і заблоковані сайти різняться в різних країнах. Дізнайтеся, що дозволено там, де ви живете.",
-   "limits.tested": "VPN перевірили на справжньому ядрі, сервері з Ubuntu і в мережі Tor. У мережі зі справжніми блокуваннями й на справжньому телефоні його ще ніхто не пробував. [Що перевірено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "VPN перевірили на справжньому ядрі, сервері з Ubuntu і в мережі Tor. У мережі зі справжніми блокуваннями й на справжньому телефоні його ще ніхто не пробував. [Що перевірено](roadmap.html?list=tunnel)",
    "privacy.title": "Приватність",
    "privacy.local": "Немає облікового запису, збору статистики й автоматичних звітів про збої. Посилання та результати залишаються на вашому комп’ютері.",
    "privacy.others": "Сайти, сервери й проксі, до яких ви підключаєтеся, бачать ваші запити. [Що і де зберігається](privacy.html)"
@@ -4270,6 +4383,9 @@
    "vpn.dns": "**[Szyfrowany DNS](manual.en.html#open).** Sieć nie może odczytać ani podmienić adresów wyszukiwanych stron.",
    "vpn.address": "**[Inny adres](manual.en.html#open).** Wybierz inny serwer albo uzyskaj nowy adres dla swojego modemu, proxy mobilnego lub serwera w chmurze.",
    "vpn.why": "**[Dlaczego strona się nie otwiera](start/site-does-not-open.pl.html).** Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc.",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[Ten sam przycisk w telefonie](start/phone-android.pl.html).** Nasza aplikacja, bez komputera i konta.",
    "android.countries": "**[Kraje](start/phone-android.pl.html).** Najszybszy albo wybrany przez Ciebie.",
@@ -4325,9 +4441,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Lokalny serwer dla agentów AI. Odczytuje dane, dopóki nie pozwolisz mu na więcej.",
    "auto.n8n": "**[n8n](n8n.html).** Społecznościowe węzły `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Testy, API i brama na serwerze lub NAS-ie.",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Wiersz poleceń](guide.html).** Prawie wszystko działa też w terminalu: `proxy-workbench --help` w pakiecie Pythona, `proxy-workbench-cli --help` w instalatorze Windows.",
    "comfort.title": "Wygoda i prywatność",
    "comfort.languages": "**12 języków,** ciemny i jasny motyw.",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**Bez konta** i bez statystyk użycia.",
    "comfort.stored": "**[Wszystko zostaje u Ciebie](privacy.html).** Linki, ustawienia i wyniki są w jednym folderze na komputerze.",
    "comfort.move": "**[Przenieś dane na inny komputer](storage.html#move-to-another-computer).** Zamknij aplikację i samodzielnie skopiuj cały folder danych. Wbudowana kopia nie obejmuje linków VPN, własnych serwerów ani zapisanych proxy.",
@@ -4357,7 +4475,7 @@
    "limits.owner": "VPN ukrywa Twój adres przed stronami, ale nie przed właścicielem serwera.",
    "limits.checks": "Udany test dotyczy tej strony i tej chwili.",
    "limits.laws": "Przepisy dotyczące VPN-ów i zablokowanych stron różnią się w zależności od kraju. Sprawdź, jakie obowiązują tam, gdzie mieszkasz.",
-   "limits.tested": "VPN przetestowano na prawdziwym silniku, serwerze Ubuntu i w sieci Tor. Nikt nie próbował go jeszcze w sieci z rzeczywistymi blokadami ani na prawdziwym telefonie. [Co zostało sprawdzone](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "VPN przetestowano na prawdziwym silniku, serwerze Ubuntu i w sieci Tor. Nikt nie próbował go jeszcze w sieci z rzeczywistymi blokadami ani na prawdziwym telefonie. [Co zostało sprawdzone](roadmap.html?list=tunnel)",
    "privacy.title": "Prywatność",
    "privacy.local": "Bez konta, statystyk użycia i automatycznych raportów o awariach. Twoje linki i wyniki zostają na komputerze.",
    "privacy.others": "Strony, serwery i proxy, z których korzystasz, widzą Twoje zapytania. [Co i gdzie jest zapisywane](privacy.html)"
@@ -4424,6 +4542,9 @@
    "vpn.dns": "**[Verschlüsseltes DNS](manual.en.html#open).** Das Netz kann die Adressen gesuchter Webseiten weder lesen noch verfälschen.",
    "vpn.address": "**[Eine andere Adresse](manual.en.html#open).** Nehmen Sie einen anderen Server oder eine neue Adresse für Ihr Modem, Ihren mobilen Proxy oder Cloud-Server.",
    "vpn.why": "**[Warum sich eine Website nicht öffnet](start/site-does-not-open.de.html).** Geben Sie die Adresse ein. Die App erklärt den wahrscheinlichen Grund und zeigt einen passenden Knopf.",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[Derselbe Knopf auf dem Telefon](start/phone-android.de.html).** Unsere eigene App, ohne Computer und ohne Konto.",
    "android.countries": "**[Länder](start/phone-android.de.html).** Das schnellste oder ein Land Ihrer Wahl.",
@@ -4479,9 +4600,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.",
    "auto.n8n": "**[n8n](n8n.html).** Community-Nodes `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Prüfungen, API und Gateway auf einem Server oder NAS.",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Kommandozeile](guide.html).** Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.",
    "comfort.title": "Komfort und Datenschutz",
    "comfort.languages": "**12 Sprachen,** ein dunkles und ein helles Design.",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**Kein Konto** und keine Nutzungsstatistik.",
    "comfort.stored": "**[Alles bleibt bei Ihnen](privacy.html).** Links, Einstellungen und Ergebnisse liegen in einem Ordner auf Ihrem Computer.",
    "comfort.move": "**[Auf einen anderen Computer umziehen](storage.html#move-to-another-computer).** Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.",
@@ -4511,7 +4634,7 @@
    "limits.owner": "Ein VPN verbirgt Ihre Adresse vor Webseiten, aber nicht vor dem Betreiber des Servers.",
    "limits.checks": "Eine bestandene Prüfung gilt für diese Website und diesen Moment.",
    "limits.laws": "Die Gesetze zu VPNs und gesperrten Webseiten unterscheiden sich von Land zu Land. Informieren Sie sich über die Regeln an Ihrem Wohnort.",
-   "limits.tested": "Das VPN wurde mit einem echten Kern, einem echten Ubuntu-Server und dem echten Tor-Netz getestet. In einem Netz mit echten Sperren oder auf einem echten Telefon wurde es noch nicht ausprobiert. [Was getestet wurde](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "Das VPN wurde mit einem echten Kern, einem echten Ubuntu-Server und dem echten Tor-Netz getestet. In einem Netz mit echten Sperren oder auf einem echten Telefon wurde es noch nicht ausprobiert. [Was getestet wurde](roadmap.html?list=tunnel)",
    "privacy.title": "Datenschutz",
    "privacy.local": "Kein Konto, keine Nutzungsanalyse und keine automatischen Absturzberichte. Ihre Links und Ergebnisse bleiben auf Ihrem Computer.",
    "privacy.others": "Webseiten, Server und Proxys, mit denen Sie sich verbinden, sehen Ihre Anfragen. [Was wo gespeichert wird](privacy.html)"
@@ -4578,6 +4701,9 @@
    "vpn.dns": "**[DNS chiffré](manual.en.html#open).** Le réseau ne peut ni lire ni falsifier les adresses des sites que vous recherchez.",
    "vpn.address": "**[Une autre adresse](manual.en.html#open).** Choisissez un autre serveur ou obtenez une nouvelle adresse pour votre modem, proxy mobile ou serveur cloud.",
    "vpn.why": "**[Pourquoi un site ne s’ouvre pas](start/site-does-not-open.fr.html).** Saisissez son adresse pour obtenir une explication simple et un bouton qui peut aider.",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[Le même bouton sur votre téléphone](start/phone-android.fr.html).** Une application à part, sans ordinateur ni compte.",
    "android.countries": "**[Pays](start/phone-android.fr.html).** Le plus rapide ou celui que vous choisissez.",
@@ -4633,9 +4759,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Un serveur local pour les agents IA. Il ne fait que lire tant que vous n’autorisez pas davantage.",
    "auto.n8n": "**[n8n](n8n.html).** Nœuds communautaires `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Vérifications, API et passerelle sur un serveur ou un NAS.",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Ligne de commande](guide.html).** Presque tout fonctionne aussi dans un terminal : `proxy-workbench --help` avec le paquet Python, `proxy-workbench-cli --help` avec le programme d’installation Windows.",
    "comfort.title": "Confort et confidentialité",
    "comfort.languages": "**12 langues,** un thème sombre et un thème clair.",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**Sans compte** et sans statistiques d’utilisation.",
    "comfort.stored": "**[Tout reste chez vous](privacy.html).** Liens, réglages et résultats sont dans un seul dossier sur votre ordinateur.",
    "comfort.move": "**[Passer à un autre ordinateur](storage.html#move-to-another-computer).** Quittez l’application et copiez vous-même tout le dossier de données. La copie intégrée n’inclut pas vos liens VPN, vos serveurs personnels ni les proxys enregistrés.",
@@ -4665,7 +4793,7 @@
    "limits.owner": "Un VPN cache votre adresse aux sites, pas à la personne qui gère le serveur.",
    "limits.checks": "Une vérification réussie ne vaut que pour ce site, à cet instant.",
    "limits.laws": "Les lois sur les VPN et les sites bloqués varient selon les pays. Renseignez-vous sur celles qui s’appliquent chez vous.",
-   "limits.tested": "Le VPN a été testé avec un vrai composant, un vrai serveur Ubuntu et le vrai réseau Tor. Il n’a pas encore été essayé sur un téléphone réel ni sur un réseau avec de vrais blocages. [Ce qui a été testé](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "Le VPN a été testé avec un vrai composant, un vrai serveur Ubuntu et le vrai réseau Tor. Il n’a pas encore été essayé sur un téléphone réel ni sur un réseau avec de vrais blocages. [Ce qui a été testé](roadmap.html?list=tunnel)",
    "privacy.title": "Confidentialité",
    "privacy.local": "Pas de compte, de mesure d’utilisation ni de rapports de plantage automatiques. Vos liens et résultats restent sur votre ordinateur.",
    "privacy.others": "Les sites, serveurs et proxys auxquels vous vous connectez voient vos requêtes. [Où sont enregistrées les données](privacy.html)"
@@ -4732,6 +4860,9 @@
    "vpn.dns": "**[DNS cifrado](manual.en.html#open).** La red no puede leer ni falsear las direcciones de los sitios que buscas.",
    "vpn.address": "**[Otra dirección](manual.en.html#open).** Use otro servidor o solicite una dirección nueva para su módem, proxy móvil o servidor en la nube.",
    "vpn.why": "**[Por qué no se abre un sitio](start/site-does-not-open.es.html).** Escriba la dirección y verá el motivo explicado con claridad y un botón que puede ayudarle.",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[El mismo botón en el teléfono](start/phone-android.es.html).** Una aplicación nuestra, sin ordenador ni cuenta.",
    "android.countries": "**[Países](start/phone-android.es.html).** El más rápido o el que elija.",
@@ -4787,9 +4918,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Un servidor local para agentes de IA. Solo lee datos hasta que le dé permiso para hacer más.",
    "auto.n8n": "**[n8n](n8n.html).** Nodos comunitarios `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Comprobaciones, API y puerta de enlace en un servidor o NAS.",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Línea de comandos](guide.html).** Casi todo funciona también en una terminal: `proxy-workbench --help` con el paquete de Python, `proxy-workbench-cli --help` con el instalador de Windows.",
    "comfort.title": "Comodidad y privacidad",
    "comfort.languages": "**12 idiomas,** tema oscuro y claro.",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**Sin cuenta** ni estadísticas de uso.",
    "comfort.stored": "**[Todo se queda con usted](privacy.html).** Los enlaces, ajustes y resultados se guardan en una carpeta de su ordenador.",
    "comfort.move": "**[Pasar a otro ordenador](storage.html#move-to-another-computer).** Cierre la aplicación y copie usted mismo toda la carpeta de datos. La copia integrada no incluye sus enlaces VPN, servidores propios ni proxies guardados.",
@@ -4819,7 +4952,7 @@
    "limits.owner": "Una VPN oculta su dirección a los sitios, pero no a quien administra el servidor.",
    "limits.checks": "Que una comprobación dé resultado solo indica cómo funciona ese sitio en ese momento.",
    "limits.laws": "Las leyes sobre VPN y sitios bloqueados varían según el país. Infórmese de las que se aplican donde vive.",
-   "limits.tested": "La VPN se probó con un núcleo real, un servidor Ubuntu real y la red Tor real. Todavía nadie la ha probado en una red con bloqueos reales ni en un teléfono real. [Qué se ha probado](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "La VPN se probó con un núcleo real, un servidor Ubuntu real y la red Tor real. Todavía nadie la ha probado en una red con bloqueos reales ni en un teléfono real. [Qué se ha probado](roadmap.html?list=tunnel)",
    "privacy.title": "Privacidad",
    "privacy.local": "Sin cuenta, estadísticas de uso ni informes de fallos automáticos. Sus enlaces y resultados se quedan en su ordenador.",
    "privacy.others": "Los sitios, servidores y proxies a los que se conecta ven sus solicitudes. [Dónde se guarda cada dato](privacy.html)"
@@ -4886,6 +5019,9 @@
    "vpn.dns": "**[DNS criptografado](manual.en.html#open).** A rede não consegue ler nem falsificar os endereços dos sites que você procura.",
    "vpn.address": "**[Outro endereço](manual.en.html#open).** Use outro servidor ou peça um endereço novo para seu modem, proxy móvel ou servidor na nuvem.",
    "vpn.why": "**[Por que um site não abre](start/site-does-not-open.pt.html).** Digite o endereço para saber o motivo em palavras simples e ver um botão que pode ajudar.",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[O mesmo botão no celular](start/phone-android.pt.html).** Um aplicativo nosso, sem computador nem cadastro.",
    "android.countries": "**[Países](start/phone-android.pt.html).** O mais rápido ou o que você escolher.",
@@ -4941,9 +5077,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Um servidor local para agentes de IA. Ele só lê até você permitir mais.",
    "auto.n8n": "**[n8n](n8n.html).** Nodes da comunidade `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Testes, API e gateway em um servidor ou NAS.",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Linha de comando](guide.html).** Quase tudo também funciona no terminal: `proxy-workbench --help` no pacote Python ou `proxy-workbench-cli --help` no instalador para Windows.",
    "comfort.title": "Conforto e privacidade",
    "comfort.languages": "**12 idiomas,** tema escuro e claro.",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**Sem cadastro** e sem estatísticas de uso.",
    "comfort.stored": "**[Tudo fica com você](privacy.html).** Links, configurações e resultados ficam em uma pasta no seu computador.",
    "comfort.move": "**[Mudar para outro computador](storage.html#move-to-another-computer).** Feche o aplicativo e copie toda a pasta de dados. A cópia integrada não inclui seus links de VPN, servidores próprios nem proxies salvos.",
@@ -4973,7 +5111,7 @@
    "limits.owner": "Uma VPN oculta seu endereço dos sites, mas não de quem mantém o servidor.",
    "limits.checks": "Um teste aprovado vale para aquele site naquele momento.",
    "limits.laws": "As leis sobre VPNs e sites bloqueados variam de país para país. Informe-se sobre as regras do lugar onde você mora.",
-   "limits.tested": "A VPN foi testada com um núcleo de verdade, um servidor Ubuntu de verdade e a rede Tor real. Ainda não foi testada em uma rede com bloqueio real nem em um celular de verdade. [O que foi testado](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "A VPN foi testada com um núcleo de verdade, um servidor Ubuntu de verdade e a rede Tor real. Ainda não foi testada em uma rede com bloqueio real nem em um celular de verdade. [O que foi testado](roadmap.html?list=tunnel)",
    "privacy.title": "Privacidade",
    "privacy.local": "Sem cadastro, análise de uso nem relatórios automáticos de falhas. Seus links e resultados ficam no computador.",
    "privacy.others": "Os sites, servidores e proxies usados por você veem suas solicitações. [O que fica guardado e onde](privacy.html)"
@@ -5040,6 +5178,9 @@
    "vpn.dns": "**[DNS cifrato](manual.en.html#open).** La rete non può leggere né falsificare gli indirizzi dei siti che cerchi.",
    "vpn.address": "**[Un altro indirizzo](manual.en.html#open).** Scegli un altro server oppure ottieni un nuovo indirizzo per il tuo modem, proxy mobile o server cloud.",
    "vpn.why": "**[Perché un sito non si apre](start/site-does-not-open.it.html).** Scrivi l’indirizzo: ricevi una spiegazione semplice e un pulsante che può aiutare.",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[Lo stesso pulsante sul telefono](start/phone-android.it.html).** Un’app nostra, senza computer né account.",
    "android.countries": "**[Paesi](start/phone-android.it.html).** Il più veloce o quello che scegli.",
@@ -5095,9 +5236,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Un server locale per agenti IA. Legge soltanto, finché non gli dai altri permessi.",
    "auto.n8n": "**[n8n](n8n.html).** Nodi della community `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Controlli, API e gateway su un server o NAS.",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Riga di comando](guide.html).** Quasi tutto funziona anche dal terminale: `proxy-workbench --help` con il pacchetto Python, `proxy-workbench-cli --help` con il programma di installazione per Windows.",
    "comfort.title": "Comodità e privacy",
    "comfort.languages": "**12 lingue,** tema scuro e chiaro.",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**Nessun account** e nessuna statistica d’uso.",
    "comfort.stored": "**[Tutto resta sul tuo computer](privacy.html).** Link, impostazioni e risultati sono in un’unica cartella.",
    "comfort.move": "**[Passare a un altro computer](storage.html#move-to-another-computer).** Chiudi l’app e copia da te l’intera cartella dei dati. La copia integrata non include i tuoi link VPN, i server e i proxy salvati.",
@@ -5127,7 +5270,7 @@
    "limits.owner": "Una VPN nasconde il tuo indirizzo ai siti, ma non a chi gestisce il server.",
    "limits.checks": "Un controllo riuscito vale per quel sito e in quel momento.",
    "limits.laws": "Le leggi sulle VPN e sui siti bloccati cambiano da un paese all’altro. Informati su quelle che valgono dove vivi.",
-   "limits.tested": "La VPN è stata provata con un componente reale, un server Ubuntu reale e la rete Tor reale. Nessuno l’ha ancora provata su un telefono vero o in una rete con blocchi reali. [Cosa è stato verificato](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "La VPN è stata provata con un componente reale, un server Ubuntu reale e la rete Tor reale. Nessuno l’ha ancora provata su un telefono vero o in una rete con blocchi reali. [Cosa è stato verificato](roadmap.html?list=tunnel)",
    "privacy.title": "Privacy",
    "privacy.local": "Nessun account, analisi d’uso o invio automatico di errori. Link e risultati restano sul tuo computer.",
    "privacy.others": "I siti, i server e i proxy a cui ti connetti vedono le tue richieste. [Cosa viene salvato e dove](privacy.html)"
@@ -5194,6 +5337,9 @@
    "vpn.dns": "**[Şifreli DNS](manual.en.html#open).** Ağ, aradığınız sitelerin adreslerini okuyamaz veya değiştiremez.",
    "vpn.address": "**[Başka bir adres](manual.en.html#open).** Başka bir sunucu seçin veya modeminiz, mobil proxy'niz ya da bulut sunucunuz için yeni bir adres alın.",
    "vpn.why": "**[Bir site neden açılmıyor?](start/site-does-not-open.tr.html).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[Telefonda da aynı düğme](start/phone-android.tr.html).** Bilgisayar ve hesap gerektirmeyen kendi uygulamamız.",
    "android.countries": "**[Ülkeler](start/phone-android.tr.html).** En hızlı olanı veya sizin seçtiğiniz.",
@@ -5249,9 +5395,11 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.",
    "auto.n8n": "**[n8n](n8n.html).** Topluluk düğümleri: `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Sunucu veya NAS üzerinde kontroller, API ve gateway.",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Komut satırı](guide.html).** Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.",
    "comfort.title": "Kolaylık ve gizlilik",
    "comfort.languages": "**12 dil,** koyu ve açık tema.",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**Hesap gerekmez** ve kullanım istatistiği tutulmaz.",
    "comfort.stored": "**[Her şey sizde kalır](privacy.html).** Bağlantılar, ayarlar ve sonuçlar bilgisayarınızdaki tek bir klasördedir.",
    "comfort.move": "**[Başka bilgisayara taşıyın](storage.html#move-to-another-computer).** Uygulamayı kapatıp tüm veri klasörünü kendiniz kopyalayın. Uygulamanın kopyalama özelliği VPN bağlantılarınızı, kendi sunucularınızı ve kayıtlı proxy’leri almaz.",
@@ -5281,7 +5429,7 @@
    "limits.owner": "VPN, adresinizi sitelerden gizler; sunucunun sahibinden gizlemez.",
    "limits.checks": "Bir kontrolün başarılı olması, o sitenin o anda açıldığını gösterir.",
    "limits.laws": "VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye değişir. Sizin için geçerli olanları öğrenin.",
-   "limits.tested": "VPN gerçek bir çekirdek, gerçek bir Ubuntu sunucusu ve gerçek Tor ağıyla denendi. Gerçek engellemelerin olduğu bir ağda veya gerçek telefonda henüz denenmedi. [Neler denendi](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "VPN gerçek bir çekirdek, gerçek bir Ubuntu sunucusu ve gerçek Tor ağıyla denendi. Gerçek engellemelerin olduğu bir ağda veya gerçek telefonda henüz denenmedi. [Neler denendi](roadmap.html?list=tunnel)",
    "privacy.title": "Gizlilik",
    "privacy.local": "Hesap, kullanım analizi veya otomatik hata raporu yok. Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır.",
    "privacy.others": "Bağlandığınız siteler, sunucular ve proxy’ler isteklerinizi görür. [Nelerin nerede saklandığı](privacy.html)"
@@ -5348,6 +5496,9 @@
    "vpn.dns": "**[暗号化 DNS](manual.en.html#open)。** ネットワークから、調べたサイトのアドレスを読まれたり偽られたりしないようにします。",
    "vpn.address": "**[別のアドレス](manual.en.html#open)。** 別のサーバーを使うか、自分のモデム、モバイルプロキシ、クラウドサーバー用の新しいアドレスを取得できます。",
    "vpn.why": "**[サイトが開かない理由](start/site-does-not-open.ja.html)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[スマートフォンでも同じボタン](start/phone-android.ja.html)。** パソコンもアカウントも使わず、専用アプリで接続できます。",
    "android.countries": "**[国](start/phone-android.ja.html)。** いちばん速い国か、好きな国を選べます。",
@@ -5403,9 +5554,11 @@
    "auto.mcp": "**[MCP](mcp-status.html)。** AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。",
    "auto.n8n": "**[n8n](n8n.html)。** コミュニティノード `n8n-nodes-proxy-workbench` を使えます。",
    "auto.docker": "**[Docker](docker.html)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[コマンドライン](guide.html)。** ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。",
    "comfort.title": "使いやすさとプライバシー",
    "comfort.languages": "**12 言語**に対応。ダークテーマとライトテーマを選べます。",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**アカウント不要**。利用状況の統計も集めません。",
    "comfort.stored": "**[データは手元に保存](privacy.html)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。",
    "comfort.move": "**[別のパソコンへ移す](storage.html#move-to-another-computer)。** アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。",
@@ -5435,7 +5588,7 @@
    "limits.owner": "VPN はサイトからあなたのアドレスを隠しますが、サーバーの持ち主には見えます。",
    "limits.checks": "チェックに合格しても、その時点でそのサイトが使えたことを示すだけです。",
    "limits.laws": "VPN やブロックされたサイトに関する法律は国によって異なります。お住まいの国で適用される法律を確認してください。",
-   "limits.tested": "VPN は実際のコア、Ubuntu サーバー、Tor ネットワークでテストしました。実際の規制があるネットワークやスマートフォンではまだ試していません。[テスト内容](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "VPN は実際のコア、Ubuntu サーバー、Tor ネットワークでテストしました。実際の規制があるネットワークやスマートフォンではまだ試していません。[テスト内容](roadmap.html?list=tunnel)",
    "privacy.title": "プライバシー",
    "privacy.local": "アカウント、利用状況の分析、自動クラッシュレポートはありません。リンクや結果はパソコンに保存されます。",
    "privacy.others": "接続先のサイト、サーバー、プロキシにはリクエストが見えます。[データの保存場所](privacy.html)"
@@ -5502,6 +5655,9 @@
    "vpn.dns": "**[加密 DNS](manual.en.html#open)。** 网络无法读取或伪造您查询的网站地址。",
    "vpn.address": "**[另一个地址](manual.en.html#open)。** 选择另一台服务器，或为自己的调制解调器、移动代理或云服务器获取新地址。",
    "vpn.why": "**[网站为什么打不开](start/site-does-not-open.zh-CN.html)。** 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。",
+   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
+   "phone.alt_countries": "Workbench VPN: the page Countries with the speed of each one",
+   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[手机上也能按一下连接](start/phone-android.zh-CN.html)。** 使用我们的应用，不需要电脑，也不用注册账号。",
    "android.countries": "**[国家/地区](start/phone-android.zh-CN.html)。** 可以选择速度最快的，也可以自己挑选。",
@@ -5557,9 +5713,11 @@
    "auto.mcp": "**[MCP](mcp-status.html)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。",
    "auto.n8n": "**[n8n](n8n.html)。** 社区节点 `n8n-nodes-proxy-workbench`。",
    "auto.docker": "**[Docker](docker.html)。** 在服务器或 NAS 上运行检查、API 和网关。",
+   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[命令行](guide.html)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。",
    "comfort.title": "使用体验与隐私",
    "comfort.languages": "**支持 12 种语言，**提供深色和浅色主题。",
+   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**不用注册账号**，也不统计使用情况。",
    "comfort.stored": "**[数据都保存在您这里](privacy.html)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。",
    "comfort.move": "**[换一台电脑继续使用](storage.html#move-to-another-computer)。** 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。",
@@ -5589,7 +5747,7 @@
    "limits.owner": "VPN 能对网站隐藏您的地址，但服务器的运营者仍然能看到。",
    "limits.checks": "检查通过，只表示该网站在当时可以访问。",
    "limits.laws": "不同国家对 VPN 和被屏蔽网站的规定不同。请了解当地规定。",
-   "limits.tested": "我们用真实的核心程序、Ubuntu 服务器和 Tor 网络测试过 VPN。还没有人在实际的网络屏蔽环境或真实手机上测试过。[测试内容](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)",
+   "limits.tested": "我们用真实的核心程序、Ubuntu 服务器和 Tor 网络测试过 VPN。还没有人在实际的网络屏蔽环境或真实手机上测试过。[测试内容](roadmap.html?list=tunnel)",
    "privacy.title": "隐私",
    "privacy.local": "不用注册账号，不收集使用分析，也不自动发送崩溃报告。您的链接和结果都保存在电脑上。",
    "privacy.others": "您连接的网站、服务器和代理都能看到您的请求。[了解数据存放在哪里](privacy.html)"

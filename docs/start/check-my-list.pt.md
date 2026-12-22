@@ -25,7 +25,7 @@ Você tem uma lista de proxies e quer saber quais deles abrem o site de que prec
 6. Pressione **Procurar**. A linha abaixo conta os proxies que funcionam.
 7. Pressione **Copiar** para copiá-los ou escolha **Proxies** à esquerda para ver a velocidade de cada um.
 
-![A página Fontes: listas abertas à esquerda e sua lista à direita](../assets/screenshots/sources-dark.png)
+![A página Fontes: listas abertas à esquerda e sua lista à direita](../assets/screenshots/open/sources.webp)
 
 ## Se não funcionou
 

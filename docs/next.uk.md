@@ -26,14 +26,14 @@
 
 [Інтерактивний список завдань російською](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Потрібна перевірка](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [У роботі](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
-[Русский](next.md#ru) · [Поточні можливості](../README.uk.md) · [Завантажити](https://github.com/DavidVoitenko/proxy-workbench#download-333)
+[Русский](next.md#ru) · [Поточні можливості](../README.uk.md) · [Завантажити](https://github.com/DavidVoitenko/proxy-workbench#download)
 
 | Напрям | Наступні кроки |
 | --- | --- |
 | Відкритий інтернет | Спробувати способи обходу блокувань і помічник для мереж, де дозволено відкривати лише певні сайти, зібрати звіти операторів. |
 | Телефони й модеми | Перевірити програму для Android, передавання ключів на iPhone та зміну адреси модема на справжніх пристроях. |
 | Windows, Mac і Linux | Перевірити системний проксі, зашифрований DNS і системний тунель на більшій кількості комп’ютерів, зокрема після сну й зміни мережі. |
-| Встановлення й оновлення | Підписати програми для Windows і Mac, увімкнути автоматичні оновлення, опублікувати пакети WinGet і PyPI. |
+| Встановлення й оновлення | Підписати програми для Windows і Mac, опублікувати пакети WinGet і PyPI. |
 | Приватні проксі й хмарні сервіси | Перевірити зміну адрес і розрахунки вартості в облікових записах справжніх провайдерів. |
 | Код | Розкласти модулі по папках, не змінюючи поведінки. |
 

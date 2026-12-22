@@ -26,7 +26,7 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 5. Enter `127.0.0.1` as the address and `8899` as the port, or whatever the app shows. Copy the login and the password from the same page too: the address does not work without them. Your program has one field for everything? Paste what you copied in step 3: the login and the password are already in it.
 6. In that program, open any page that shows your IP address. It should not be your own.
 
-![The page with the address for your programs](../assets/screenshots/gateway-dark.png)
+![The page with the address for your programs](../assets/screenshots/open/gateway.webp)
 
 Keep Proxy Workbench running while your program works. You may close its page in the browser. The address is open only to this computer. The password stays the same after a restart, so you enter it once. Does somebody else know it? Press **New password** next to it, then enter the new one in your program.
 

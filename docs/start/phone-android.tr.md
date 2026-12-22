@@ -27,7 +27,7 @@ Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap 
 6. **Bağlandı** yazısını görünce daha önce açılmayan siteyi açın.
 7. 2. adımda verdiğiniz izni geri alın: telefon ayarlarında “bilinmeyen uygulamalar” diye arayın, tarayıcınızı seçip izni kapatın.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Telefonda Workbench VPN: Bağlandı yazısı, ülke ve hız -->
+<img src="../assets/screenshots/open/android-on.webp" alt="Telefonda Workbench VPN: Bağlandı yazısı, ülke ve hız" width="260">
 
 **Bilmeniz gereken bir şey var.** Ücretsiz sunucular başkalarına aittir. Sunucu sahibi hangi siteleri açtığınızı görebilir. Site gezmek ve video izlemek için kullanılabilir; parola ve banka işlemlerinde kullanmayın. Uygulama sunucusuz bir yol kullandığında internet sağlayıcınız da hangi siteleri açtığınızı görür.
 

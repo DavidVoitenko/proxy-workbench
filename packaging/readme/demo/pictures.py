@@ -64,6 +64,28 @@ def found(page):
     page.wait_for_timeout(8000)
 
 
+def tab(page, name):
+    """A page of the menu. Its name glides to its place in the menu first."""
+    page.locator(f'.nav[data-tab={name}]').click()
+    page.wait_for_timeout(2500)
+
+
+def proxies(page):
+    found(page)
+    tab(page, 'results')
+
+
+def details(page):
+    proxies(page)
+    page.get_by_text('192.0.2.11:8080', exact=False).first.click()
+    page.wait_for_timeout(1200)
+
+
+def gateway(page):
+    found(page)
+    tab(page, 'gateway')
+
+
 def free_proxies(page):
     ways(page, 'free', '#ob-proxies-run')
     page.locator('#ob-proxies-site').fill('example.org')
@@ -133,6 +155,10 @@ PICTURES = {
     'connected': connect,
     'quick-start-found': found,
     'whole-computer': whole,
+    'proxies': proxies,
+    'proxy-details': details,
+    'gateway': gateway,
+    'sources': lambda page: tab(page, 'sources'),
     'own-server-added': lambda page: own(page, LINK),
     'own-proxy-checked': lambda page: own(page, 'IP: 198.51.100.24\nPort: 3128\nLogin: demo\nPassword: demo'),
     'free-proxies': free_proxies,
@@ -147,10 +173,11 @@ PICTURES = {
 
 
 #: These show one panel at the side of the window. The rest of the window is blurred, so only the panel is kept.
-PANELS = set(PICTURES) - {'connect', 'connected', 'quick-start-found', 'whole-computer'}
+PANELS = set(PICTURES) - {'connect', 'connected', 'quick-start-found', 'whole-computer', 'proxies', 'gateway', 'sources'}
 EDGES = """() => {
-  const box = document.querySelector('#ob-panel').getBoundingClientRect();
-  const low = Math.max(...[...document.querySelectorAll('#ob-panel *')].filter(item => item.checkVisibility() && item.childElementCount === 0)
+  const panel = [...document.querySelectorAll('#ob-panel, #details-dialog')].find(item => item.checkVisibility());
+  const box = panel.getBoundingClientRect();
+  const low = Math.max(...[...panel.querySelectorAll('*')].filter(item => item.checkVisibility() && item.childElementCount === 0)
     .map(item => item.getBoundingClientRect().bottom));
   return {x: box.x, y: 0, width: box.width, height: Math.min(box.bottom, Math.ceil(low) + 28)};
 }"""

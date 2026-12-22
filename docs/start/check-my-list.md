@@ -25,7 +25,7 @@ You have a list of proxies and want to know which of them open the site you need
 6. Press **Find**. The line below counts the proxies that work.
 7. Press **Copy** to take them, or choose **Proxies** on the left to see the speed of each one.
 
-![The Sources page: open lists on the left, your own list on the right](../assets/screenshots/sources-dark.png)
+![The page Sources: the public lists in groups, each with a switch](../assets/screenshots/open/sources.webp)
 
 ## If it did not work
 

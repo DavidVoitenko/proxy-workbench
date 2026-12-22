@@ -12,6 +12,8 @@
 
 Windows · macOS · Linux · Android · App Store’dan uygulamayla iPhone
 
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=license&amp;message=MIT&amp;color=0f9d6b" alt="license" height="20"></a>
+
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <b>Türkçe</b> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
 
 </div>
@@ -49,6 +51,10 @@ Linux · `sha256sum 'FILE'`
 
 [Tüm indirmeler](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
+GitHub does not open for somebody? [Pass the app on without internet](docs/start/without-internet.tr.md).
+
+<p align="center"><a href="docs/start/connect.tr.md"><img src="docs/assets/screenshots/open/connected.webp" alt="İnternet sayfası: ülke ve büyük yuvarlak düğmeyle bağlantı durumu" width="76%"></a> <a href="docs/start/phone-android.tr.md"><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="21%"></a></p>
+
 <table>
 <tr>
 
@@ -63,8 +69,6 @@ Bilgisayar ve telefon için ücretsiz VPN.
 **2.** **Bağlan** düğmesine basın. Uygulama, ücretsiz başkalarının sunucularını kullanmak için bir kez izin ister.
 
 **3.** **Bağlandınız** veya **Açık, sunucusuz** yazısını bekleyin, ardından siteyi açın.
-
-<a href="docs/start/connect.tr.md"><img src="docs/assets/screenshots/open/connected.webp" alt="İnternet sayfası: ülke ve büyük yuvarlak düğmeyle bağlantı durumu"></a>
 
 **[Adım adım bağlantı kılavuzu →](docs/start/connect.tr.md)**
 
@@ -81,8 +85,6 @@ Test, betik ve programlar için ücretsiz adresler.
 **2.** **Bul** düğmesine basın. Uygulama yalnızca o siteyi gerçekten açan proxy’leri tutar.
 
 **3.** **Kopyala** düğmesine basın ya da programınıza proxy’leri kendi değiştiren tek bir adres verin.
-
-<a href="docs/start/find-free-proxies.tr.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="Uygulama çalışan proxy’leri bulmuş ve Kopyala düğmesini gösteriyor"></a>
 
 **[Proxy bulma kılavuzu →](docs/start/find-free-proxies.tr.md)**
 
@@ -104,6 +106,23 @@ Uygulama her durumda ücretsizdir. Önce tek düğmeyi deneyin. Sabit bir adres 
 | **Başlangıç** | [Tek düğmeye basın](docs/start/connect.tr.md) | [Satıcının gönderdiği satırı yapıştırın](docs/start/own-proxy.tr.md) | [Kurulumu uygulamaya yaptırın](docs/start/own-server.tr.md) |
 
 ## Yapabildikleri
+
+| What it can do | On the computer | On an Android phone |
+| --- | --- | --- |
+| Open blocked sites with one button | ✓ | ✓ |
+| Choose the country | ✓ | ✓ |
+| Connect through your own proxy | ✓ | ✓ |
+| Leave the bank outside the VPN | ✓ | ✓ |
+| Find out why a site does not open | ✓ | ✓ |
+| Find a way that AI services accept | ✓ |  |
+| Bring Telegram back without a server | ✓ |  |
+| Keep a reserve of servers for networks where only approved sites open | ✓ | ✓ |
+| Find free proxies and check them on your sites | ✓ |  |
+| One address for programs, with changing proxies behind it | ✓ |  |
+| Pass the app on without internet | ✓ | ✓ |
+| Connect again after a restart | ✓ | ✓ |
+| Update itself | ✓ | ✓ |
+| API, MCP, n8n and Docker | ✓ |  |
 
 ### Bilgisayarınızda VPN
 
@@ -134,6 +153,8 @@ Uygulama her durumda ücretsizdir. Önce tek düğmeyi deneyin. Sabit bir adres 
 - **[Yakınınızla paylaşın](docs/start/without-internet.tr.md).** İnternet olmasa bile uygulamayı telefondan telefona aktarın.
 
 Yeni; gerçek bir telefonda henüz denenmedi.
+
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone: üç yol
 
@@ -176,6 +197,8 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **[Ücretli hesaplar](docs/provider-adapters.md).** Sağlayıcınızın listesini yükleyin, sağlayıcıları kendi sitelerinizde karşılaştırın.
 - **[Ev yönlendiricinizde kolay kullanım](docs/start/find-free-proxies.tr.md).** Yönlendirici yeni bağlantıları reddederse arama yavaşlayıp yeniden dener.
 
+<a href="docs/start/find-free-proxies.tr.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="Uygulama çalışan proxy’leri bulmuş ve Kopyala düğmesini gösteriyor" width="100%"></a>
+
 ### Programlarınız için tek adres
 
 - **[Tek adres](docs/start/one-address.tr.md),** `127.0.0.1:8899` ile kullanıcı adı ve parola kullanır, HTTP ve SOCKS5 bağlantılarını alır ve her bağlantının arkasına çalışan bir proxy koyar.
@@ -199,11 +222,13 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **[MCP](docs/mcp-status.md).** Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.
 - **[n8n](docs/n8n.md).** Topluluk düğümleri: `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Sunucu veya NAS üzerinde kontroller, API ve gateway.
+- **[Browser extension](docs/browser-extension.md)** for Chrome and Firefox. There are ready files for [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) and [Crawlee](docs/crawlee.md) too.
 - **[Komut satırı](docs/guide.md).** Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.
 
 ### Kolaylık ve gizlilik
 
 - **12 dil,** koyu ve açık tema.
+- **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **Hesap gerekmez** ve kullanım istatistiği tutulmaz.
 - **[Her şey sizde kalır](docs/privacy.md).** Bağlantılar, ayarlar ve sonuçlar bilgisayarınızdaki tek bir klasördedir.
 - **[Başka bilgisayara taşıyın](docs/storage.md#move-to-another-computer).** Uygulamayı kapatıp tüm veri klasörünü kendiniz kopyalayın. Uygulamanın kopyalama özelliği VPN bağlantılarınızı, kendi sunucularınızı ve kayıtlı proxy’leri almaz.
@@ -233,7 +258,7 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - **Sorun:** [çalışmıyor](docs/start/it-does-not-work.tr.md) · [bir site açılmıyor](docs/start/site-does-not-open.tr.md) · [yalnızca birkaç site açılıyor](docs/start/allowed-sites-only.tr.md)
 - **Deneyimli kullanıcılar için:** [kendi sunucunuz](docs/start/i-have-a-key.tr.md) · [yeni sunucu](docs/start/own-server.tr.md) · [kendi giriş sunucunuz](docs/start/own-entry-server.tr.md) · [internetinizi paylaşın](docs/start/help-relatives.tr.md)
 
-[Kullanım kılavuzu](docs/manual.en.md) · [Tüm belgeler](docs/README.md) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)
+[Kullanım kılavuzu](docs/manual.en.md) · [Tüm belgeler](https://davidvoitenko.github.io/proxy-workbench/guides.tr.html) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## Başlamadan önce bilmeniz gerekenler
 
@@ -256,6 +281,8 @@ Python 3.11 ve sonrası, yerel web arayüzü ve yerel Android uygulaması. [Kodu
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 ## Nasıl katkıda bulunabilirsiniz
+
+Did the app help you? Put a star at the top of this page: that way other people find it too.
 
 Ülkenizde neyin çalıştığını, neyin çalışmadığını anlatın: istediğiniz dilde [Tartışmalar](https://github.com/DavidVoitenko/proxy-workbench/discussions). Kod yazmak ister misiniz? Dosyaları ve sonucu nasıl kontrol edeceğinizi belirten bir [başlangıç görevi](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) seçin. Adımlar [CONTRIBUTING.md](CONTRIBUTING.tr.md) dosyasında.
 

@@ -220,20 +220,16 @@
 
 <table>
 <tr>
-<td width="50%"><img src="assets/screenshots/ru/scan-dark.png" alt="Вкладка проверки: цели и ход работы"><br><sub><b>Проверка</b> — цели и прогресс</sub></td>
-<td width="50%"><img src="assets/screenshots/ru/results-dark.png" alt="Вкладка результатов: фильтры и рейтинг"><br><sub><b>Результаты</b> — фильтры, сортировка и экспорт</sub></td>
+<td width="50%"><img src="assets/screenshots/open/connected.ru.webp" alt="Страница «Интернет», программа подключена"><br><sub><b>Интернет</b>: одна кнопка, страна и скорость</sub></td>
+<td width="50%"><img src="assets/screenshots/open/quick-start-found.ru.webp" alt="Страница «Проверка» с найденными прокси"><br><sub><b>Проверка</b>: впишите сайт, нажмите «Найти», скопируйте результат</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/screenshots/ru/details-dark.png" alt="Подробности отдельных попыток проверки"><br><sub><b>Детали</b> — отдельные попытки и ошибки</sub></td>
-<td width="50%"><img src="assets/screenshots/ru/results-light.png" alt="Результаты в светлой теме"><br><sub><b>Светлая тема</b> — переключается в шапке</sub></td>
+<td width="50%"><img src="assets/screenshots/open/proxies.ru.webp" alt="Страница «Прокси»: скорость и страна"><br><sub><b>Прокси</b>: поиск, фильтры, порядок и экспорт</sub></td>
+<td width="50%"><img src="assets/screenshots/open/gateway.ru.webp" alt="Страница «Шлюз» с адресом для программ"><br><sub><b>Шлюз</b>: один адрес для ваших программ</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/screenshots/ru/sources-dark.png" alt="Вкладка источников с каталогом и своими списками"><br><sub><b>Источники</b> — встроенный каталог и свои списки</sub></td>
-<td width="50%"><img src="assets/screenshots/ru/gateway-dark.png" alt="Вкладка шлюза в выключенном состоянии"><br><sub><b>Ротирующий шлюз</b> — настройка локального маршрута; на кадре выключен</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="assets/screenshots/ru/pools-dark.png" alt="Вкладка пулов и расписаний с настройкой размера и резерва"><br><sub><b>Пулы и расписания</b> — цель, резерв и обновление</sub></td>
-<td width="50%"><img src="assets/screenshots/ru/keys-dark.png" alt="Вкладка ключей API без раскрытых секретов"><br><sub><b>Ключи API</b> — права и лимиты без раскрытых секретов</sub></td>
+<td width="50%"><img src="assets/screenshots/open/sources.ru.webp" alt="Страница «Источники» с группами списков"><br><sub><b>Источники</b>: включить и выключить открытые списки</sub></td>
+<td width="50%"><img src="assets/screenshots/open/whole-computer.ru.webp" alt="Включён переключатель «Весь компьютер»"><br><sub><b>Весь компьютер</b>: через VPN идёт каждая программа</sub></td>
 </tr>
 </table>
 

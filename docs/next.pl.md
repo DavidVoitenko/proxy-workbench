@@ -31,7 +31,7 @@ To plany, nie obietnice: nie ma terminów, a kolejność może się zmienić. [Z
 | Otwarty internet | Sprawdzić omijanie blokad i asystenta do sieci z listą dozwolonych stron tam, gdzie blokady są rzeczywiste, oraz zebrać raporty od operatorów. |
 | Telefony i modemy | Przetestować aplikację na Androida, przekazywanie kluczy na iPhone’a i zmianę adresu modemu na prawdziwych urządzeniach. |
 | Windows, Mac i Linux | Przetestować proxy systemowe, szyfrowany DNS i tunel systemowy na różnych komputerach, także po uśpieniu i zmianie sieci. |
-| Instalacja i aktualizacje | Podpisać aplikacje na Windows i Maca, włączyć automatyczne aktualizacje oraz opublikować pakiety w WinGet i PyPI. |
+| Instalacja i aktualizacje | Podpisać aplikacje na Windows i Maca oraz opublikować pakiety w WinGet i PyPI. |
 | Prywatne proxy i chmury | Sprawdzić zmianę adresu i szacowanie kosztów na prawdziwych kontach u dostawców. |
 | Kod | Rozmieścić moduły w folderach bez zmiany ich działania. |
 

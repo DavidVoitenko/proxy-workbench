@@ -12,6 +12,8 @@ Premi **Connetti**: l’app cerca da sola un modo che funziona, si connette e ap
 
 Windows · macOS · Linux · Android · iPhone con un’app dall’App Store
 
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=license&amp;message=MIT&amp;color=0f9d6b" alt="license" height="20"></a>
+
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <b>Italiano</b> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
 
 </div>
@@ -49,6 +51,10 @@ Linux · `sha256sum 'FILE'`
 
 [Tutti i download](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Codice sorgente](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
+GitHub does not open for somebody? [Pass the app on without internet](docs/start/without-internet.it.md).
+
+<p align="center"><a href="docs/start/connect.it.md"><img src="docs/assets/screenshots/open/connected.webp" alt="La pagina Internet: connessione attiva, paese e grande pulsante rotondo" width="76%"></a> <a href="docs/start/phone-android.it.md"><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="21%"></a></p>
+
 <table>
 <tr>
 
@@ -63,8 +69,6 @@ Una VPN gratuita per computer e telefono.
 **2.** Premi **Connetti**. L’app ti chiede una volta se può usare server gratuiti di altre persone.
 
 **3.** Aspetta **Sei connesso** o **Attivo, senza server** e apri il sito.
-
-<a href="docs/start/connect.it.md"><img src="docs/assets/screenshots/open/connected.webp" alt="La pagina Internet: connessione attiva, paese e grande pulsante rotondo"></a>
 
 **[Come connettersi, passo dopo passo →](docs/start/connect.it.md)**
 
@@ -81,8 +85,6 @@ Indirizzi gratuiti per test, script e programmi.
 **2.** Premi **Cerca**. L’app tiene solo i proxy che riescono davvero ad aprire quel sito.
 
 **3.** Premi **Copia**, oppure dai al tuo programma un indirizzo che cambia proxy da solo.
-
-<a href="docs/start/find-free-proxies.it.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="L’app ha trovato proxy funzionanti e mostra il pulsante Copia"></a>
 
 **[Come trovare proxy, passo dopo passo →](docs/start/find-free-proxies.it.md)**
 
@@ -104,6 +106,23 @@ L’app è sempre gratuita. Comincia con un pulsante. Se vuoi un indirizzo stabi
 | **Come iniziare** | [Premi un pulsante](docs/start/connect.it.md) | [Incolla la riga del venditore](docs/start/own-proxy.it.md) | [Lascia che l’app lo configuri](docs/start/own-server.it.md) |
 
 ## Tutto quello che puoi fare
+
+| What it can do | On the computer | On an Android phone |
+| --- | --- | --- |
+| Open blocked sites with one button | ✓ | ✓ |
+| Choose the country | ✓ | ✓ |
+| Connect through your own proxy | ✓ | ✓ |
+| Leave the bank outside the VPN | ✓ | ✓ |
+| Find out why a site does not open | ✓ | ✓ |
+| Find a way that AI services accept | ✓ |  |
+| Bring Telegram back without a server | ✓ |  |
+| Keep a reserve of servers for networks where only approved sites open | ✓ | ✓ |
+| Find free proxies and check them on your sites | ✓ |  |
+| One address for programs, with changing proxies behind it | ✓ |  |
+| Pass the app on without internet | ✓ | ✓ |
+| Connect again after a restart | ✓ | ✓ |
+| Update itself | ✓ | ✓ |
+| API, MCP, n8n and Docker | ✓ |  |
 
 ### VPN sul computer
 
@@ -134,6 +153,8 @@ L’app è sempre gratuita. Comincia con un pulsante. Se vuoi un indirizzo stabi
 - **[Condividere con una persona vicina](docs/start/without-internet.it.md).** L’app passa da un telefono all’altro anche senza internet.
 
 È nuova: nessuno l’ha ancora provata su un telefono vero.
+
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone, tre modi
 
@@ -176,6 +197,8 @@ Nessuno può garantire una via d’uscita da una rete così. Dipende dall’oper
 - **[Account a pagamento](docs/provider-adapters.md).** Carica l’elenco dal fornitore e confronta i fornitori sui tuoi siti.
 - **[Facile sul router di casa](docs/start/find-free-proxies.it.md).** Se il router rifiuta nuove connessioni, la ricerca rallenta e riprova.
 
+<a href="docs/start/find-free-proxies.it.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="L’app ha trovato proxy funzionanti e mostra il pulsante Copia" width="100%"></a>
+
 ### Un indirizzo per i tuoi programmi
 
 - **[Un indirizzo](docs/start/one-address.it.md),** `127.0.0.1:8899` con nome utente e password, accetta HTTP e SOCKS5 e assegna un proxy funzionante a ogni connessione.
@@ -199,11 +222,13 @@ Nessuno può garantire una via d’uscita da una rete così. Dipende dall’oper
 - **[MCP](docs/mcp-status.md).** Un server locale per agenti IA. Legge soltanto, finché non gli dai altri permessi.
 - **[n8n](docs/n8n.md).** Nodi della community `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Controlli, API e gateway su un server o NAS.
+- **[Browser extension](docs/browser-extension.md)** for Chrome and Firefox. There are ready files for [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) and [Crawlee](docs/crawlee.md) too.
 - **[Riga di comando](docs/guide.md).** Quasi tutto funziona anche dal terminale: `proxy-workbench --help` con il pacchetto Python, `proxy-workbench-cli --help` con il programma di installazione per Windows.
 
 ### Comodità e privacy
 
 - **12 lingue,** tema scuro e chiaro.
+- **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **Nessun account** e nessuna statistica d’uso.
 - **[Tutto resta sul tuo computer](docs/privacy.md).** Link, impostazioni e risultati sono in un’unica cartella.
 - **[Passare a un altro computer](docs/storage.md#move-to-another-computer).** Chiudi l’app e copia da te l’intera cartella dei dati. La copia integrata non include i tuoi link VPN, i server e i proxy salvati.
@@ -233,7 +258,7 @@ Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](docs
 - **Problemi:** [non funziona](docs/start/it-does-not-work.it.md) · [un sito non si apre](docs/start/site-does-not-open.it.md) · [si aprono solo pochi siti](docs/start/allowed-sites-only.it.md)
 - **Per chi se ne intende:** [il proprio server](docs/start/i-have-a-key.it.md) · [un nuovo server](docs/start/own-server.it.md) · [il proprio server d’ingresso](docs/start/own-entry-server.it.md) · [condividere la connessione](docs/start/help-relatives.it.md)
 
-[Guida per gli utenti](docs/manual.en.md) · [Tutti i documenti](docs/README.md) · [Sito web](https://davidvoitenko.github.io/proxy-workbench/)
+[Guida per gli utenti](docs/manual.en.md) · [Tutti i documenti](https://davidvoitenko.github.io/proxy-workbench/guides.it.html) · [Sito web](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## Cosa sapere prima di iniziare
 
@@ -256,6 +281,8 @@ Python 3.11 o successivo, un’interfaccia web locale e un’app Android nativa.
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 ## Come contribuire
+
+Did the app help you? Put a star at the top of this page: that way other people find it too.
 
 Raccontaci cosa funziona nel tuo paese e cosa no: [Discussioni](https://github.com/DavidVoitenko/proxy-workbench/discussions), in qualsiasi lingua. Vuoi scrivere codice? Scegli una [prima attività adatta](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue): indica i file e come verificare il risultato. I passaggi sono in [CONTRIBUTING.md](CONTRIBUTING.it.md).
 

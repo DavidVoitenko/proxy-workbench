@@ -17,7 +17,10 @@ layout: base
       <li>{% include line.html key=step %}</li>
       {%- endfor %}
     </ol>
-    <figure class="wide">{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1440" height="900" %}</figure>
+    <div class="wide devices">
+      <figure>{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1440" height="900" %}</figure>
+      <figure>{% assign text = f["phone.alt_on"] %}{% include shot.html name="open/android-on" alt=text width="1080" height="2400" %}</figure>
+    </div>
     <ul class="plain">{% for item in p.steps.notes %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
     {% include link.html path="start/connect" %}<p><a href="{{ url }}">{{ p.steps.more }}</a></p>
   </section>

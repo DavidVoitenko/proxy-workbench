@@ -27,7 +27,7 @@ Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer 
 6. Quando vedi **Connesso**, apri il sito che prima non si apriva.
 7. Togli il permesso dato al passaggio 2: nelle impostazioni del telefono cerca «app sconosciute», scegli il browser e disattivalo.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN sul telefono: Connesso, il paese e la velocità -->
+<img src="../assets/screenshots/open/android-on.webp" alt="Workbench VPN sul telefono: Connesso, il paese e la velocità" width="260">
 
 **Da sapere.** I server gratuiti appartengono a sconosciuti, che possono vedere quali siti apri. Per navigare e guardare video vanno bene; per password e banca è meglio non usarli. Se l’app usa un metodo senza server, il tuo provider internet continua a vedere quali siti apri.
 

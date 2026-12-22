@@ -120,10 +120,6 @@ open:
         title: "Você pode pagar por um servidor pequeno"
         text: "Alugue um servidor com Debian ou Ubuntu. O aplicativo mostra cada mudança e configura tudo. Ele não é compartilhado com desconhecidos. Você só precisa usar o terminal uma vez."
         path: start/own-server
-      - id: help
-        title: "Você mora no exterior e quer ajudar"
-        text: "Um parente usa a internet pelo computador da sua casa enquanto ele estiver ligado. Isso só funciona se o seu provedor deixar outras pessoas se conectarem ao seu computador, e o aplicativo verifica isso. Faça isso só por pessoas em quem você confia: para os outros, parece que foi você quem abriu aqueles sites."
-        path: start/help-relatives
   why:
     heading: "Descubra por que um site não abre"
     text: "Digite o endereço do site. O aplicativo verifica cada etapa do caminho até ele e diz qual é o motivo provável."
@@ -166,10 +162,6 @@ open:
         sees: "Você. A empresa de hospedagem sabe quem aluga o servidor e vê para onde vai o tráfego dele."
         hides: "Não, eles veem o do servidor"
         price: "Aluguel mensal"
-      - way: "O computador de um parente"
-        sees: "O parente e o provedor dele"
-        hides: "Não, eles veem o do parente"
-        price: "Grátis"
       - way: "Tor, se o Tor Browser estiver instalado"
         sees: "Nenhum servidor vê você e o site ao mesmo tempo. O seu provedor pode perceber que você usa o Tor."
         hides: "Não, eles veem o de um servidor do Tor"
@@ -196,17 +188,17 @@ proxies:
     - id: collect
       title: "Reúna"
       text: "As listas públicas já vêm selecionadas. Adicione a sua própria lista ou proxies pagos com login e senha. O aplicativo aceita HTTP, HTTPS, SOCKS4 e SOCKS5."
-      shot: sources
+      shot: open/sources
       alt: "A página Fontes, com listas públicas e um campo para a sua própria lista"
     - id: check
       title: "Verifique"
       text: "Informe o site e como é uma resposta correta: um código de status ou palavras da página. Você vê o tempo de resposta, o país e o motivo de cada falha."
-      shot: details
+      shot: open/proxy-details
       alt: "Detalhes de um proxy, com cada tentativa e o resultado dela"
     - id: use
       title: "Use"
       text: "Copie a lista, salve em um arquivo ou ligue o gateway. Assim, o seu programa só precisa de um endereço, e o aplicativo troca os proxies por trás dele."
-      shot: gateway
+      shot: open/gateway
       alt: "A página do gateway, com o endereço dele e os ajustes para os programas"
   uses:
     heading: "Onde usar os proxies"

@@ -33,7 +33,7 @@ hero:
   dark: docs/assets/hero-dark.webp
   light: docs/assets/hero-light.webp
 
-# One picture of the application for each of the two columns.
+# The pictures of the application on a computer and on a phone.
 pictures:
   open:
     default: docs/assets/screenshots/open/connected.webp
@@ -41,6 +41,32 @@ pictures:
   proxies:
     default: docs/assets/screenshots/open/quick-start-found.webp
     ru: docs/assets/screenshots/open/quick-start-found.ru.webp
+  phone_on:
+    default: docs/assets/screenshots/open/android-on.webp
+    ru: docs/assets/screenshots/open/android-on.ru.webp
+  phone_countries:
+    default: docs/assets/screenshots/open/android-countries.webp
+    ru: docs/assets/screenshots/open/android-countries.ru.webp
+  phone_proxy:
+    default: docs/assets/screenshots/open/android-own-proxy.webp
+    ru: docs/assets/screenshots/open/android-own-proxy.ru.webp
+
+# The table of functions in its order: where each one works today. The words are can.<name> in <language>.yml.
+can:
+  button: computer phone
+  country: computer phone
+  proxy: computer phone
+  bank: computer phone
+  why: computer phone
+  ai: computer
+  telegram: computer
+  reserve: computer phone
+  find: computer
+  address: computer
+  pass: computer phone
+  start: computer phone
+  update: computer phone
+  auto: computer
 
 # A string uses [text](@name). {version} works in links too.
 # A page PAGE.md is replaced by PAGE.<code>.md as soon as that file exists, so only exceptions are named here.
@@ -117,7 +143,18 @@ links:
   start_scripts:
     default: docs/start/api-mcp-n8n.md
   guides:
-    default: docs/README.md
+    default: "https://davidvoitenko.github.io/proxy-workbench/guides.html"
+    ru: "https://davidvoitenko.github.io/proxy-workbench/guides.ru.html"
+    uk: "https://davidvoitenko.github.io/proxy-workbench/guides.uk.html"
+    pl: "https://davidvoitenko.github.io/proxy-workbench/guides.pl.html"
+    de: "https://davidvoitenko.github.io/proxy-workbench/guides.de.html"
+    fr: "https://davidvoitenko.github.io/proxy-workbench/guides.fr.html"
+    es: "https://davidvoitenko.github.io/proxy-workbench/guides.es.html"
+    pt: "https://davidvoitenko.github.io/proxy-workbench/guides.pt.html"
+    it: "https://davidvoitenko.github.io/proxy-workbench/guides.it.html"
+    tr: "https://davidvoitenko.github.io/proxy-workbench/guides.tr.html"
+    ja: "https://davidvoitenko.github.io/proxy-workbench/guides.ja.html"
+    zh-CN: "https://davidvoitenko.github.io/proxy-workbench/guides.zh-CN.html"
   privacy:
     default: docs/privacy.md
   api:
@@ -130,6 +167,16 @@ links:
     default: docs/docker.md
   cli:
     default: docs/guide.md
+  extension:
+    default: docs/browser-extension.md
+  homeassistant:
+    default: docs/home-assistant.md
+  grafana:
+    default: docs/group-metrics.md
+  crawlee:
+    default: docs/crawlee.md
+  update:
+    default: docs/auto-update.md
   results:
     default: docs/speed-test.md
   schedule:

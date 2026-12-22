@@ -27,7 +27,7 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 6. Quand **Connecté** s’affiche, ouvrez le site qui ne s’ouvrait pas.
 7. Retirez l’autorisation accordée à l’étape 2 : dans les réglages du téléphone, cherchez « applications inconnues », choisissez votre navigateur et désactivez l’autorisation.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN sur un téléphone : connecté, avec le pays et la vitesse -->
+<img src="../assets/screenshots/open/android-on.webp" alt="Workbench VPN sur un téléphone : connecté, avec le pays et la vitesse" width="260">
 
 **À savoir.** Les serveurs gratuits appartiennent à des inconnus. Leur propriétaire peut voir les sites que vous ouvrez. Vous pouvez y regarder des sites et des vidéos, mais évitez d’y saisir des mots de passe ou d’ouvrir votre banque. Quand l’application utilise une méthode sans serveur, votre fournisseur d’accès voit encore les sites que vous ouvrez.
 

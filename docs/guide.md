@@ -285,20 +285,16 @@ These features are included in [version 3.1.0](https://github.com/DavidVoitenko/
 
 <table>
 <tr>
-<td width="50%"><img src="assets/screenshots/scan-dark.png" alt="Scan page with targets and live progress"><br><sub><b>Scan</b> — configure targets and follow progress</sub></td>
-<td width="50%"><img src="assets/screenshots/results-dark.png" alt="Results page with proxy filters and ranking"><br><sub><b>Results</b> — review, filter, rank, and export</sub></td>
+<td width="50%"><img src="assets/screenshots/open/connected.webp" alt="The page Internet while it is connected"><br><sub><b>Internet</b>: one button, the country and the speed</sub></td>
+<td width="50%"><img src="assets/screenshots/open/quick-start-found.webp" alt="The page Check with the proxies it has found"><br><sub><b>Check</b>: type a site, press Find, copy the result</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/screenshots/details-dark.png" alt="Details for individual proxy check attempts"><br><sub><b>Details</b> — inspect individual attempts and errors</sub></td>
-<td width="50%"><img src="assets/screenshots/results-light.png" alt="Results page in light theme"><br><sub><b>Light theme</b> — switch from the header</sub></td>
+<td width="50%"><img src="assets/screenshots/open/proxies.webp" alt="The page Proxies with speed and country"><br><sub><b>Proxies</b>: search, filter, sort and export</sub></td>
+<td width="50%"><img src="assets/screenshots/open/gateway.webp" alt="The page Gateway with the address for programs"><br><sub><b>Gateway</b>: one address for your programs</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/screenshots/sources-dark.png" alt="Sources page with bundled catalog and custom lists"><br><sub><b>Sources</b> — bundled catalog and your own lists</sub></td>
-<td width="50%"><img src="assets/screenshots/gateway-dark.png" alt="Gateway page showing local route controls while offline"><br><sub><b>Rotating Gateway</b> — connection setup and route controls; offline until started</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="assets/screenshots/pools-dark.png" alt="Pools and schedules page with target, reserve and schedule controls"><br><sub><b>Pools &amp; Schedules</b> — desired size, reserve, and refresh rules</sub></td>
-<td width="50%"><img src="assets/screenshots/keys-dark.png" alt="API Keys page showing access controls without secrets"><br><sub><b>API Keys</b> — permissions and limits; no secrets shown</sub></td>
+<td width="50%"><img src="assets/screenshots/open/sources.webp" alt="The page Sources with groups of lists"><br><sub><b>Sources</b>: switch public lists on and off</sub></td>
+<td width="50%"><img src="assets/screenshots/open/whole-computer.webp" alt="The switch Entire computer is on"><br><sub><b>Entire computer</b>: every program goes through the VPN</sub></td>
 </tr>
 </table>
 

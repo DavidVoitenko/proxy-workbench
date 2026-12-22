@@ -44,7 +44,7 @@ home:
   phones:
     heading: "On your phone"
   shot:
-    alt: "The results table: each proxy with its response time, success rate and country"
+    alt: "The page Proxies: each address with its speed, its kind and its country"
     caption: "Proxies that passed a check. This is sample data."
   developers:
     heading: "For developers"
@@ -124,10 +124,6 @@ open:
         title: "You can pay for a small server"
         text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
         path: start/own-server
-      - id: help
-        title: "You live abroad and want to help"
-        text: "A relative goes online through your home computer while it is on. This works only if your provider lets others reach your computer, and the app checks that. Do it only for people you trust: to others it looks as if you opened those sites."
-        path: start/help-relatives
   why:
     heading: "Find out why a site does not open"
     text: "Type the address of the site. The app checks each step on the way to it and names the likely reason."
@@ -170,10 +166,6 @@ open:
         sees: "You. The hosting company knows who rents it and sees where its traffic goes."
         hides: "No, they see the server’s"
         price: "Monthly rent"
-      - way: "A relative’s computer"
-        sees: "The relative and their provider"
-        hides: "No, they see the relative’s"
-        price: "Free"
       - way: "Tor, if Tor Browser is installed"
         sees: "No single server sees both you and the site. Your provider may notice that you use Tor."
         hides: "No, they see a Tor server’s"
@@ -200,18 +192,18 @@ proxies:
     - id: collect
       title: "Collect"
       text: "The public lists are already selected. Add your own list or paid proxies with a login and a password. HTTP, HTTPS, SOCKS4 and SOCKS5 are supported."
-      shot: sources
-      alt: "The Sources page with public lists and a field for your own list"
+      shot: open/sources
+      alt: "The page Sources: the public lists in groups, each with a switch"
     - id: check
       title: "Check"
       text: "Enter the site and what a correct answer looks like: a status code or words on the page. You see the response time, the country and the reason for every failure."
-      shot: details
-      alt: "Details of one proxy with every attempt and its result"
+      shot: open/proxy-details
+      alt: "One proxy: its country and speed, whether it hides your address, and the time of the last check"
     - id: use
       title: "Use"
       text: "Copy the list, save it as a file or turn on the gateway. Then your program needs one address, and the app changes the proxies behind it."
-      shot: gateway
-      alt: "The gateway page with its address and the settings for programs"
+      shot: open/gateway
+      alt: "The page Gateway: it is on, with the address, the login and the password for programs"
   uses:
     heading: "Where the proxies can go"
     items:

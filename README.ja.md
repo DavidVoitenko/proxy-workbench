@@ -12,6 +12,8 @@
 
 Windows · macOS · Linux · Android · App Store のアプリを使う iPhone
 
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=license&amp;message=MIT&amp;color=0f9d6b" alt="license" height="20"></a>
+
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a></sub>
 
 </div>
@@ -49,6 +51,10 @@ Linux · `sha256sum 'FILE'`
 
 [すべてのダウンロード](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
+GitHub does not open for somebody? [Pass the app on without internet](docs/start/without-internet.ja.md).
+
+<p align="center"><a href="docs/start/connect.ja.md"><img src="docs/assets/screenshots/open/connected.webp" alt="「ネット」の画面。接続中で、国名と大きな丸いボタンが表示されています" width="76%"></a> <a href="docs/start/phone-android.ja.md"><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="21%"></a></p>
+
 <table>
 <tr>
 
@@ -63,8 +69,6 @@ Linux · `sha256sum 'FILE'`
 **2.** **接続**を押します。初回は、無料の他人のサーバーを使ってよいか、アプリが一度だけ確認します。
 
 **3.** **接続しました**または**オン（サーバーなし）**と表示されたら、サイトを開きます。
-
-<a href="docs/start/connect.ja.md"><img src="docs/assets/screenshots/open/connected.webp" alt="「ネット」の画面。接続中で、国名と大きな丸いボタンが表示されています"></a>
 
 **[接続方法を順番に見る →](docs/start/connect.ja.md)**
 
@@ -81,8 +85,6 @@ Linux · `sha256sum 'FILE'`
 **2.** **検索**を押します。そのサイトを実際に開けたプロキシだけが残ります。
 
 **3.** **コピー**を押すか、プロキシを自動で切り替えるアドレスをプログラムに渡します。
-
-<a href="docs/start/find-free-proxies.ja.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="アプリが使えるプロキシを見つけ、「コピー」ボタンが表示されています"></a>
 
 **[プロキシの探し方を順番に見る →](docs/start/find-free-proxies.ja.md)**
 
@@ -104,6 +106,23 @@ Linux · `sha256sum 'FILE'`
 | **始め方** | [ボタンをひとつ押す](docs/start/connect.ja.md) | [販売元から届いた情報を貼り付ける](docs/start/own-proxy.ja.md) | [アプリに設定してもらう](docs/start/own-server.ja.md) |
 
 ## できること
+
+| What it can do | On the computer | On an Android phone |
+| --- | --- | --- |
+| Open blocked sites with one button | ✓ | ✓ |
+| Choose the country | ✓ | ✓ |
+| Connect through your own proxy | ✓ | ✓ |
+| Leave the bank outside the VPN | ✓ | ✓ |
+| Find out why a site does not open | ✓ | ✓ |
+| Find a way that AI services accept | ✓ |  |
+| Bring Telegram back without a server | ✓ |  |
+| Keep a reserve of servers for networks where only approved sites open | ✓ | ✓ |
+| Find free proxies and check them on your sites | ✓ |  |
+| One address for programs, with changing proxies behind it | ✓ |  |
+| Pass the app on without internet | ✓ | ✓ |
+| Connect again after a restart | ✓ | ✓ |
+| Update itself | ✓ | ✓ |
+| API, MCP, n8n and Docker | ✓ |  |
 
 ### パソコンの VPN
 
@@ -134,6 +153,8 @@ Linux · `sha256sum 'FILE'`
 - **[身近な人に渡す](docs/start/without-internet.ja.md)。** インターネットがなくても、スマートフォンからスマートフォンへアプリを渡せます。
 
 新しいアプリのため、実機ではまだ試されていません。
+
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone、3 つの接続方法
 
@@ -176,6 +197,8 @@ Linux · `sha256sum 'FILE'`
 - **[有料アカウント](docs/provider-adapters.md)。** 提供者からリストを読み込み、自分のサイトで提供者を比べられます。
 - **[家庭用ルーターでも使いやすく](docs/start/find-free-proxies.ja.md)。** ルーターが新しい接続を受け付けない場合、検索を遅くして再試行します。
 
+<a href="docs/start/find-free-proxies.ja.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="アプリが使えるプロキシを見つけ、「コピー」ボタンが表示されています" width="100%"></a>
+
 ### プログラム用のひとつのアドレス
 
 - **[ひとつのアドレス](docs/start/one-address.ja.md)、** `127.0.0.1:8899` はログイン名とパスワードを設定して使います。HTTP と SOCKS5 を受け付け、接続ごとに使えるプロキシへつなぎます。
@@ -199,11 +222,13 @@ Linux · `sha256sum 'FILE'`
 - **[MCP](docs/mcp-status.md)。** AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。
 - **[n8n](docs/n8n.md)。** コミュニティノード `n8n-nodes-proxy-workbench` を使えます。
 - **[Docker](docs/docker.md)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。
+- **[Browser extension](docs/browser-extension.md)** for Chrome and Firefox. There are ready files for [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) and [Crawlee](docs/crawlee.md) too.
 - **[コマンドライン](docs/guide.md)。** ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。
 
 ### 使いやすさとプライバシー
 
 - **12 言語**に対応。ダークテーマとライトテーマを選べます。
+- **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **アカウント不要**。利用状況の統計も集めません。
 - **[データは手元に保存](docs/privacy.md)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。
 - **[別のパソコンへ移す](docs/storage.md#move-to-another-computer)。** アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。
@@ -233,7 +258,7 @@ Linux · `sha256sum 'FILE'`
 - **困ったとき：** [うまくいかない](docs/start/it-does-not-work.ja.md) · [サイトが開かない](docs/start/site-does-not-open.ja.md) · [一部のサイトしか開かない](docs/start/allowed-sites-only.ja.md)
 - **上級者向け：** [自分のサーバー](docs/start/i-have-a-key.ja.md) · [新しいサーバー](docs/start/own-server.ja.md) · [自分の入口サーバー](docs/start/own-entry-server.ja.md) · [インターネットを共有](docs/start/help-relatives.ja.md)
 
-[使い方ガイド](docs/manual.en.md) · [すべてのドキュメント](docs/README.md) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)
+[使い方ガイド](docs/manual.en.md) · [すべてのドキュメント](https://davidvoitenko.github.io/proxy-workbench/guides.ja.html) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## 使い始める前に知っておきたいこと
 
@@ -256,6 +281,8 @@ Python 3.11 以降、ローカルのウェブ画面、Android ネイティブア
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 ## 協力する
+
+Did the app help you? Put a star at the top of this page: that way other people find it too.
 
 お住まいの国で使えるもの、使えないものを教えてください：[ディスカッション](https://github.com/DavidVoitenko/proxy-workbench/discussions)（どの言語でもかまいません）。コードを書きたい方は[はじめやすい課題](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)をご覧ください。必要なファイルと確認方法が書かれています。手順は[CONTRIBUTING.md](CONTRIBUTING.ja.md)にあります。
 

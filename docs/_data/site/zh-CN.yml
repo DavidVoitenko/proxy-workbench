@@ -119,10 +119,6 @@ open:
         title: "您愿意花钱租一台小服务器"
         text: "在国外租一台 Debian 或 Ubuntu 服务器。应用会显示每一项更改并完成设置。没有陌生人与您共用。只需使用一次终端。"
         path: start/own-server
-      - id: help
-        title: "您住在国外，想帮忙"
-        text: "您家里的电脑开着的时候，亲友可以通过它上网。只有您的运营商允许外面的人连到您的电脑，这个方法才行得通，应用会检查这一点。请只为您信任的人这样做：在别人看来，那些网站就像是您打开的。"
-        path: start/help-relatives
   why:
     heading: "查明网站为什么打不开"
     text: "输入网站的地址。应用会检查通往网站的每一步，并说出可能的原因。"
@@ -165,10 +161,6 @@ open:
         sees: "您自己。出租服务器的公司知道是谁租的，也能看到它的流量去了哪里。"
         hides: "看不到，网站看到的是服务器的地址"
         price: "每月付租金"
-      - way: "亲友的电脑"
-        sees: "这位亲友和对方的运营商"
-        hides: "看不到，网站看到的是亲友的地址"
-        price: "免费"
       - way: "Tor（需要已安装 Tor Browser）"
         sees: "没有哪一台服务器能同时看到您和网站。您的运营商可能会发现您在使用 Tor。"
         hides: "看不到，网站看到的是 Tor 服务器的地址"
@@ -195,17 +187,17 @@ proxies:
     - id: collect
       title: "收集"
       text: "公开列表已经选好了。您可以添加自己的列表，或者带用户名和密码的付费代理。支持 HTTP、HTTPS、SOCKS4 和 SOCKS5。"
-      shot: sources
+      shot: open/sources
       alt: "“来源”页面：公开列表和填写您自己列表的输入框"
     - id: check
       title: "检测"
       text: "填写网站，以及正确的回应是什么样子：状态码或页面上的文字。您会看到响应时间、国家和每次失败的原因。"
-      shot: details
+      shot: open/proxy-details
       alt: "单个代理的详细情况：每次尝试及其结果"
     - id: use
       title: "使用"
       text: "复制列表，保存成文件，或者开启网关。有了网关，您的程序只需要一个地址，背后的代理由应用更换。"
-      shot: gateway
+      shot: open/gateway
       alt: "网关页面：网关的地址和供程序使用的设置"
   uses:
     heading: "代理可以用在哪里"

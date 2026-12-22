@@ -26,14 +26,14 @@
 
 [俄文互动进度表](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [待验证](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [进行中](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
-[Русский](next.md#ru) · [当前功能](manual.en.md) · [下载](https://github.com/DavidVoitenko/proxy-workbench#download-333)
+[Русский](next.md#ru) · [当前功能](manual.en.md) · [下载](https://github.com/DavidVoitenko/proxy-workbench#download)
 
 | 方向 | 接下来要做的事 |
 | --- | --- |
 | 开放互联网 | 在确实存在网络屏蔽的环境中测试绕过屏蔽的方法和白名单网络助手，并收集运营商报告。 |
 | 手机和调制解调器 | 在实体设备上测试 Android 应用、向 iPhone 传送密钥，以及更换调制解调器地址。 |
 | Windows、Mac 和 Linux | 在更多电脑上测试系统代理、加密 DNS 和系统隧道，也要检查睡眠唤醒和网络切换后的情况。 |
-| 安装和更新 | 为 Windows 和 Mac 应用签名，启用自动更新，并发布 WinGet 和 PyPI 软件包。 |
+| 安装和更新 | 为 Windows 和 Mac 应用签名，并发布 WinGet 和 PyPI 软件包。 |
 | 私有代理和云服务 | 使用真实的服务商账号，检查地址更换和费用估算。 |
 | 代码 | 按模块整理文件夹，同时保持程序行为不变。 |
 

@@ -96,6 +96,13 @@ layout: base
 
   <section class="site-wrap block" id="phones" aria-labelledby="phones-title">
     <h2 id="phones-title">{{ p.phones.heading }}</h2>
+    {%- assign screens = "on countries proxy" | split: " " %}
+    <div class="screens">
+      {%- for screen in screens %}{% capture alt %}phone.alt_{{ screen }}{% endcapture %}{% assign text = f[alt] %}
+      {%- if screen == "proxy" %}{% assign shot = "open/android-own-proxy" %}{% else %}{% capture shot %}open/android-{{ screen }}{% endcapture %}{% endif %}
+      <figure>{% include shot.html name=shot alt=text width="1080" height="2400" %}</figure>
+      {%- endfor %}
+    </div>
     <div class="phones">
       {%- for phone in phones %}{% capture title %}{{ phone }}.title{% endcapture %}{% capture note %}{{ phone }}.note{% endcapture %}
       <details class="card fold" open>

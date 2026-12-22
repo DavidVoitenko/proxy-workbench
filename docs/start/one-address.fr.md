@@ -26,7 +26,7 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou [vérifi
 5. Saisissez `127.0.0.1` comme adresse et `8899` comme port, ou les valeurs affichées par l’application. Copiez aussi l’identifiant et le mot de passe depuis la même page : sans eux, l’adresse ne fonctionne pas. Votre programme n’a qu’un seul champ pour tout ? Collez ce que vous avez copié à l’étape 3 : l’identifiant et le mot de passe y figurent déjà.
 6. Dans ce programme, ouvrez une page qui affiche votre adresse IP. Elle ne doit pas être la vôtre.
 
-![La page avec l’adresse à utiliser dans vos programmes](../assets/screenshots/gateway-dark.png)
+![La page avec l’adresse à utiliser dans vos programmes](../assets/screenshots/open/gateway.webp)
 
 Laissez Proxy Workbench ouvert pendant que votre programme fonctionne. Vous pouvez fermer sa page dans le navigateur. L’adresse n’est accessible que depuis cet ordinateur. Le mot de passe reste le même après un redémarrage : vous ne le saisissez donc qu’une fois. Quelqu’un d’autre le connaît ? Cliquez sur **Nouveau mot de passe** à côté, puis saisissez le nouveau dans votre programme.
 

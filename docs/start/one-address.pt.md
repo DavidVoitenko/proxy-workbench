@@ -26,7 +26,7 @@ Primeiro, [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique su
 5. Digite `127.0.0.1` como endereço e `8899` como porta, ou os valores que o aplicativo mostrar. Copie também o login e a senha na mesma página: o endereço não funciona sem eles. Seu programa tem um único campo para tudo? Cole o que copiou na etapa 3: o login e a senha já estão incluídos.
 6. Nesse programa, abra uma página que mostre seu endereço IP. Ele não deve ser o seu.
 
-![A página com o endereço para seus programas](../assets/screenshots/gateway-dark.png)
+![A página com o endereço para seus programas](../assets/screenshots/open/gateway.webp)
 
 Deixe o Proxy Workbench aberto enquanto usa o programa. Você pode fechar a página dele no navegador. O endereço só fica disponível neste computador. A senha continua a mesma depois que o aplicativo reinicia, então você só precisa informá-la uma vez. Alguém mais sabe a senha? Pressione **Nova senha** ao lado e informe a nova senha no programa.
 

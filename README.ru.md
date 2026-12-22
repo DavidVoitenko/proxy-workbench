@@ -12,6 +12,8 @@
 
 Windows · macOS · Linux · Android · iPhone через приложение из App Store
 
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&amp;color=0f9d6b" alt="версия" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&amp;color=0f9d6b" alt="скачиваний" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&amp;message=MIT&amp;color=0f9d6b" alt="лицензия" height="20"></a>
+
 <sub><a href="README.md">English</a> · <b>Русский</b> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
 
 </div>
@@ -49,6 +51,10 @@ Linux · `sha256sum 'FILE'`
 
 [Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
+У кого-то не открывается GitHub? [Передайте программу без интернета](docs/start/without-internet.ru.md).
+
+<p align="center"><a href="docs/start/connect.ru.md"><img src="docs/assets/screenshots/open/connected.ru.webp" alt="Страница «Интернет»: подключено, видны страна и большая круглая кнопка" width="76%"></a> <a href="docs/start/phone-android.ru.md"><img src="docs/assets/screenshots/open/android-on.ru.webp" alt="Workbench VPN на телефоне: «Подключено», страна и скорость" width="21%"></a></p>
+
 <table>
 <tr>
 
@@ -63,8 +69,6 @@ Linux · `sha256sum 'FILE'`
 **2.** Нажмите **Подключить**. Программа один раз спросит, можно ли брать бесплатные серверы других людей.
 
 **3.** Дождитесь надписи **Вы подключены** или **Включено, без сервера** и открывайте сайт.
-
-<a href="docs/start/connect.ru.md"><img src="docs/assets/screenshots/open/connected.ru.webp" alt="Страница «Интернет»: подключено, видны страна и большая круглая кнопка"></a>
 
 **[Как подключиться, по шагам →](docs/start/connect.ru.md)**
 
@@ -81,8 +85,6 @@ Linux · `sha256sum 'FILE'`
 **2.** Нажмите **Найти**. Останутся только прокси, через которые он правда открывается.
 
 **3.** Нажмите **Скопировать** или дайте своей программе один адрес, который меняет прокси сам.
-
-<a href="docs/start/find-free-proxies.ru.md"><img src="docs/assets/screenshots/open/quick-start-found.ru.webp" alt="Программа нашла рабочие прокси, видна кнопка «Скопировать»"></a>
 
 **[Как найти прокси, по шагам →](docs/start/find-free-proxies.ru.md)**
 
@@ -104,6 +106,23 @@ Linux · `sha256sum 'FILE'`
 | **С чего начать** | [Нажать одну кнопку](docs/start/connect.ru.md) | [Вставить строку от продавца](docs/start/own-proxy.ru.md) | [Программа настроит его сама](docs/start/own-server.ru.md) |
 
 ## Всё, что умеет программа
+
+| Что умеет | На компьютере | На телефоне Android |
+| --- | --- | --- |
+| Открыть заблокированные сайты одной кнопкой | ✓ | ✓ |
+| Выбрать страну | ✓ | ✓ |
+| Подключиться через свой прокси | ✓ | ✓ |
+| Оставить банк вне VPN | ✓ | ✓ |
+| Узнать, почему не открывается сайт | ✓ | ✓ |
+| Найти способ, который принимают нейросети | ✓ |  |
+| Вернуть Telegram без сервера | ✓ |  |
+| Держать запас серверов для сетей, где открываются только разрешённые сайты | ✓ | ✓ |
+| Найти бесплатные прокси и проверить их на ваших сайтах | ✓ |  |
+| Один адрес для программ, за которым меняются прокси | ✓ |  |
+| Передать программу без интернета | ✓ | ✓ |
+| Подключиться снова после перезагрузки | ✓ | ✓ |
+| Обновляться без вас | ✓ | ✓ |
+| API, MCP, n8n и Docker | ✓ |  |
 
 ### VPN на компьютере
 
@@ -134,6 +153,8 @@ Linux · `sha256sum 'FILE'`
 - **[Поделиться с близким](docs/start/without-internet.ru.md).** Приложение передаётся с телефона на телефон даже без интернета.
 
 Приложение новое, на настоящем телефоне его ещё никто не пробовал.
+
+<p><img src="docs/assets/screenshots/open/android-on.ru.webp" alt="Workbench VPN на телефоне: «Подключено», страна и скорость" width="30%"> <img src="docs/assets/screenshots/open/android-countries.ru.webp" alt="Workbench VPN: страница «Страны» со скоростью каждой страны" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.ru.webp" alt="Workbench VPN: страница «Свой прокси» с кнопкой «Проверить и подключить»" width="30%"></p>
 
 ### iPhone, три способа
 
@@ -176,6 +197,8 @@ Linux · `sha256sum 'FILE'`
 - **[Платные прокси](docs/provider-adapters.md).** Загрузите список от провайдера и сравните провайдеров на своих сайтах.
 - **[Бережно к домашнему роутеру](docs/start/find-free-proxies.ru.md).** Если роутер отклоняет новые подключения, поиск замедляется и пробует ещё раз.
 
+<a href="docs/start/find-free-proxies.ru.md"><img src="docs/assets/screenshots/open/quick-start-found.ru.webp" alt="Программа нашла рабочие прокси, видна кнопка «Скопировать»" width="100%"></a>
+
 ### Один адрес для ваших программ
 
 - **[Один адрес](docs/start/one-address.ru.md)** `127.0.0.1:8899` с логином и паролем принимает HTTP и SOCKS5 и сам ставит рабочий прокси на каждое подключение.
@@ -199,11 +222,13 @@ Linux · `sha256sum 'FILE'`
 - **[MCP](docs/mcp-status.md).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
 - **[n8n](docs/n8n.md).** Узлы сообщества `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Проверки, API и шлюз на сервере или NAS.
+- **[Расширение для браузера](docs/browser-extension.md)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](docs/home-assistant.ru.md), [Grafana](docs/group-metrics.md) и [Crawlee](docs/crawlee.md).
 - **[Командная строка](docs/guide.ru.md).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.
 
 ### Удобство и конфиденциальность
 
 - **12 языков,** тёмная и светлая тема.
+- **[Программа обновляется сама](docs/auto-update.ru.md)** с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.
 - **Без учётной записи** и без сбора статистики.
 - **[Всё остаётся у вас](docs/privacy.ru.md).** Ссылки, настройки и результаты лежат в одной папке на вашем компьютере.
 - **[Переезд на другой компьютер](docs/storage.md#move-to-another-computer).** Закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.
@@ -233,7 +258,7 @@ Linux · `sha256sum 'FILE'`
 - **Не получается:** [программа не работает](docs/start/it-does-not-work.ru.md) · [сайт не открывается](docs/start/site-does-not-open.ru.md) · [открываются только некоторые сайты](docs/start/allowed-sites-only.ru.md)
 - **Для опытных:** [свой сервер](docs/start/i-have-a-key.ru.md) · [новый сервер](docs/start/own-server.ru.md) · [свой сервер входа](docs/start/own-entry-server.ru.md) · [поделиться интернетом](docs/start/help-relatives.ru.md)
 
-[Руководство](docs/manual.ru.md) · [Все документы](docs/README.md) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
+[Руководство](docs/manual.ru.md) · [Все документы](https://davidvoitenko.github.io/proxy-workbench/guides.ru.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## Что важно знать заранее
 
@@ -256,6 +281,8 @@ Python 3.11 и новее, локальный веб-интерфейс и от�
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 ## Как помочь
+
+Программа вам помогла? Поставьте звезду вверху этой страницы: так её найдут и другие.
 
 Расскажите, что в вашей стране работает, а что нет: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), на любом языке. Хотите писать код? Возьмите задачу с меткой [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), в каждой названы файлы и способ проверить результат. Порядок действий описан в [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md).
 

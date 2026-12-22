@@ -1,4 +1,4 @@
-const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。"},"download":{"de":"Herunterladen","en":"Download","es":"Descargar","fr":"Télécharger","it":"Scarica","ja":"ダウンロード","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","zh":"下载"},"places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"releases":"https://github.com/DavidVoitenko/proxy-workbench/releases/latest","codes":{"app":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h45v45h-45z'/><path fill='#000' d='M4,4h7v1h-7zM12,4h1v1h-1zM15,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM23,4h5v1h-5zM29,4h2v1h-2zM34,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h2v1h-2zM19,5h1v1h-1zM22,5h2v1h-2zM25,5h4v1h-4zM30,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM40,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h2v1h-2zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h2v1h-2zM25,6h3v1h-3zM29,6h2v1h-2zM34,6h1v1h-1zM36,6h3v1h-3zM40,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM29,7h1v1h-1zM31,7h2v1h-2zM34,7h1v1h-1zM36,7h3v1h-3zM40,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h1v1h-1zM25,8h1v1h-1zM27,8h1v1h-1zM29,8h2v1h-2zM32,8h1v1h-1zM34,8h1v1h-1zM36,8h3v1h-3zM40,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM14,9h1v1h-1zM16,9h2v1h-2zM19,9h2v1h-2zM24,9h1v1h-1zM26,9h3v1h-3zM30,9h1v1h-1zM32,9h1v1h-1zM34,9h1v1h-1zM40,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM32,10h1v1h-1zM34,10h7v1h-7zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h2v1h-2zM26,11h1v1h-1zM29,11h4v1h-4zM4,12h1v1h-1zM7,12h7v1h-7zM16,12h1v1h-1zM25,12h2v1h-2zM30,12h1v1h-1zM32,12h2v1h-2zM36,12h1v1h-1zM38,12h3v1h-3zM4,13h2v1h-2zM9,13h1v1h-1zM11,13h1v1h-1zM17,13h2v1h-2zM20,13h1v1h-1zM22,13h1v1h-1zM25,13h1v1h-1zM28,13h5v1h-5zM35,13h5v1h-5zM4,14h4v1h-4zM10,14h2v1h-2zM14,14h1v1h-1zM16,14h1v1h-1zM19,14h2v1h-2zM22,14h3v1h-3zM26,14h2v1h-2zM29,14h1v1h-1zM31,14h2v1h-2zM34,14h3v1h-3zM40,14h1v1h-1zM4,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM20,15h5v1h-5zM27,15h2v1h-2zM30,15h3v1h-3zM35,15h1v1h-1zM37,15h4v1h-4zM5,16h1v1h-1zM7,16h5v1h-5zM14,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM27,16h2v1h-2zM31,16h2v1h-2zM34,16h2v1h-2zM37,16h1v1h-1zM40,16h1v1h-1zM4,17h2v1h-2zM8,17h1v1h-1zM11,17h2v1h-2zM14,17h1v1h-1zM16,17h2v1h-2zM19,17h2v1h-2zM22,17h1v1h-1zM24,17h2v1h-2zM27,17h1v1h-1zM29,17h3v1h-3zM36,17h2v1h-2zM4,18h2v1h-2zM8,18h4v1h-4zM19,18h1v1h-1zM22,18h3v1h-3zM29,18h1v1h-1zM31,18h3v1h-3zM36,18h5v1h-5zM6,19h1v1h-1zM8,19h1v1h-1zM11,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM19,19h1v1h-1zM23,19h1v1h-1zM25,19h2v1h-2zM28,19h1v1h-1zM31,19h2v1h-2zM34,19h2v1h-2zM37,19h2v1h-2zM5,20h2v1h-2zM8,20h3v1h-3zM13,20h1v1h-1zM16,20h2v1h-2zM21,20h3v1h-3zM25,20h2v1h-2zM28,20h2v1h-2zM31,20h2v1h-2zM34,20h1v1h-1zM38,20h3v1h-3zM5,21h3v1h-3zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM25,21h3v1h-3zM29,21h3v1h-3zM33,21h1v1h-1zM35,21h1v1h-1zM37,21h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM15,22h4v1h-4zM20,22h1v1h-1zM23,22h1v1h-1zM25,22h2v1h-2zM28,22h2v1h-2zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM37,22h1v1h-1zM40,22h1v1h-1zM5,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM14,23h2v1h-2zM18,23h3v1h-3zM23,23h2v1h-2zM26,23h2v1h-2zM29,23h1v1h-1zM32,23h6v1h-6zM40,23h1v1h-1zM5,24h1v1h-1zM10,24h2v1h-2zM13,24h3v1h-3zM17,24h1v1h-1zM20,24h2v1h-2zM23,24h1v1h-1zM27,24h2v1h-2zM31,24h7v1h-7zM4,25h1v1h-1zM6,25h4v1h-4zM11,25h2v1h-2zM16,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM27,25h1v1h-1zM30,25h2v1h-2zM33,25h1v1h-1zM36,25h1v1h-1zM38,25h1v1h-1zM5,26h1v1h-1zM8,26h1v1h-1zM10,26h1v1h-1zM12,26h2v1h-2zM15,26h1v1h-1zM17,26h1v1h-1zM19,26h2v1h-2zM25,26h1v1h-1zM27,26h2v1h-2zM31,26h2v1h-2zM34,26h2v1h-2zM37,26h1v1h-1zM40,26h1v1h-1zM4,27h2v1h-2zM11,27h3v1h-3zM16,27h1v1h-1zM19,27h1v1h-1zM22,27h2v1h-2zM34,27h5v1h-5zM4,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM14,28h1v1h-1zM18,28h2v1h-2zM21,28h1v1h-1zM24,28h5v1h-5zM31,28h2v1h-2zM34,28h1v1h-1zM39,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM8,29h1v1h-1zM12,29h2v1h-2zM15,29h2v1h-2zM18,29h1v1h-1zM21,29h3v1h-3zM26,29h1v1h-1zM28,29h1v1h-1zM30,29h3v1h-3zM36,29h1v1h-1zM4,30h2v1h-2zM8,30h1v1h-1zM10,30h2v1h-2zM14,30h2v1h-2zM17,30h3v1h-3zM22,30h1v1h-1zM25,30h1v1h-1zM28,30h1v1h-1zM30,30h2v1h-2zM33,30h2v1h-2zM36,30h1v1h-1zM39,30h2v1h-2zM4,31h1v1h-1zM7,31h1v1h-1zM12,31h3v1h-3zM16,31h1v1h-1zM20,31h1v1h-1zM22,31h2v1h-2zM26,31h1v1h-1zM31,31h2v1h-2zM34,31h2v1h-2zM37,31h2v1h-2zM40,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM10,32h4v1h-4zM15,32h6v1h-6zM23,32h2v1h-2zM26,32h2v1h-2zM31,32h10v1h-10zM12,33h8v1h-8zM21,33h1v1h-1zM23,33h4v1h-4zM31,33h2v1h-2zM36,33h1v1h-1zM38,33h2v1h-2zM4,34h7v1h-7zM12,34h1v1h-1zM14,34h1v1h-1zM17,34h3v1h-3zM21,34h4v1h-4zM27,34h1v1h-1zM29,34h1v1h-1zM32,34h1v1h-1zM34,34h1v1h-1zM36,34h1v1h-1zM40,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM15,35h1v1h-1zM20,35h1v1h-1zM25,35h1v1h-1zM28,35h2v1h-2zM31,35h2v1h-2zM36,35h1v1h-1zM4,36h1v1h-1zM6,36h3v1h-3zM10,36h1v1h-1zM12,36h2v1h-2zM15,36h4v1h-4zM20,36h1v1h-1zM22,36h1v1h-1zM24,36h2v1h-2zM30,36h7v1h-7zM40,36h1v1h-1zM4,37h1v1h-1zM6,37h3v1h-3zM10,37h1v1h-1zM12,37h1v1h-1zM14,37h5v1h-5zM21,37h1v1h-1zM24,37h1v1h-1zM26,37h2v1h-2zM32,37h3v1h-3zM40,37h1v1h-1zM4,38h1v1h-1zM6,38h3v1h-3zM10,38h1v1h-1zM13,38h1v1h-1zM15,38h3v1h-3zM21,38h2v1h-2zM25,38h3v1h-3zM31,38h3v1h-3zM36,38h2v1h-2zM40,38h1v1h-1zM4,39h1v1h-1zM10,39h1v1h-1zM15,39h5v1h-5zM21,39h1v1h-1zM28,39h1v1h-1zM31,39h1v1h-1zM33,39h2v1h-2zM36,39h1v1h-1zM38,39h3v1h-3zM4,40h7v1h-7zM12,40h1v1h-1zM14,40h3v1h-3zM18,40h1v1h-1zM20,40h1v1h-1zM22,40h3v1h-3zM27,40h2v1h-2zM32,40h1v1h-1zM34,40h2v1h-2zM37,40h1v1h-1zM40,40h1v1h-1z'/></svg>","example":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h33v33h-33z'/><path fill='#000' d='M4,4h7v1h-7zM13,4h2v1h-2zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM19,5h2v1h-2zM22,5h1v1h-1zM28,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h3v1h-3zM28,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h7v1h-7zM22,7h1v1h-1zM24,7h3v1h-3zM28,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h3v1h-3zM28,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM17,9h3v1h-3zM22,9h1v1h-1zM28,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h7v1h-7zM12,11h1v1h-1zM14,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM16,12h2v1h-2zM22,12h5v1h-5zM4,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM17,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM5,14h1v1h-1zM8,14h3v1h-3zM14,14h2v1h-2zM17,14h4v1h-4zM23,14h1v1h-1zM25,14h1v1h-1zM27,14h2v1h-2zM7,15h2v1h-2zM11,15h1v1h-1zM18,15h3v1h-3zM22,15h2v1h-2zM28,15h1v1h-1zM4,16h1v1h-1zM7,16h2v1h-2zM10,16h1v1h-1zM13,16h1v1h-1zM19,16h1v1h-1zM21,16h2v1h-2zM24,16h1v1h-1zM26,16h3v1h-3zM4,17h1v1h-1zM6,17h2v1h-2zM9,17h1v1h-1zM12,17h1v1h-1zM16,17h2v1h-2zM20,17h1v1h-1zM23,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM6,18h3v1h-3zM10,18h1v1h-1zM12,18h2v1h-2zM17,18h3v1h-3zM22,18h4v1h-4zM27,18h2v1h-2zM4,19h1v1h-1zM8,19h2v1h-2zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h2v1h-2zM19,19h6v1h-6zM28,19h1v1h-1zM4,20h1v1h-1zM6,20h6v1h-6zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM20,20h5v1h-5zM26,20h1v1h-1zM12,21h3v1h-3zM19,21h2v1h-2zM24,21h2v1h-2zM4,22h7v1h-7zM14,22h3v1h-3zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM26,22h3v1h-3zM4,23h1v1h-1zM10,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM24,23h2v1h-2zM28,23h1v1h-1zM4,24h1v1h-1zM6,24h3v1h-3zM10,24h1v1h-1zM12,24h4v1h-4zM19,24h6v1h-6zM26,24h3v1h-3zM4,25h1v1h-1zM6,25h3v1h-3zM10,25h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM16,25h4v1h-4zM21,25h2v1h-2zM24,25h5v1h-5zM4,26h1v1h-1zM6,26h3v1h-3zM10,26h1v1h-1zM12,26h2v1h-2zM17,26h3v1h-3zM25,26h2v1h-2zM28,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM13,27h2v1h-2zM16,27h2v1h-2zM20,27h2v1h-2zM23,27h3v1h-3zM28,27h1v1h-1zM4,28h7v1h-7zM12,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM21,28h8v1h-8z'/></svg>"},"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/relayglass/free-proxy-list/main/protocol/https/https.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/http.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","text https://www.sslproxies.org/","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","html-table https://www.proxynova.com/proxy-server-list/","html-table https://www.freeproxy.world/","auto https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.txt","json-records https://huggingface.co/datasets/litportnet/free-proxy-observations/resolve/main/all.json","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","text https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","https://codeberg.org/dbarker/public-proxy-list/raw/branch/main/proxies.txt","https://gitea.com/vvon/openproxylist/raw/branch/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","auto https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json","json-records https://api.proxynova.com/proxylist","https://api.openproxylist.xyz/http.txt","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","json-records https://raw.githubusercontent.com/Simatwa/free-proxies/main/files/metadata.json","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json","https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt","auto https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt","auto https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt","auto https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt","fields https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv","json-records https://publicvpnlist.com/proxies/export.php?format=json","json-records https://justfreeproxies.com/socks5-proxy-list.json","text https://marcosbl.com/lab/proxies/","json-records https://myproxychecker.com/free-proxy-list/socks5/export.json","json-records https://myproxychecker.com/free-proxy-list/http/export.json","json-records https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json","https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt"],"source_selection":{"schema_version":1,"catalog_revision":2026122201,"selected_ids":["cur-02","cur-03","cur-04","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-19","cur-20","cur-22","cur-23","cur-24","cur-27","cur-28","cur-30","cur-31","cur-32","cur-34","cur-35","cur-36","cur-37","cur-39","cur-40","cur-44","cur-45","cur-46","cur-48","cur-49","cur-50","cur-51","cur-53","new-008","new-009","new-011","new-016","new-022","new-023","new-025","new-029","new-031","new-032","new-033","new-034","new-040","new-041","new-042","new-044","new-048","new-051","new-052","new-054","new-055","new-057","new-060","new-061","new-074","new-075","new-077","new-079","new-080","new-085","new-086","new-101","new-102","new-103","new-104","new-107","new-108","new-109","new-110","new-111","new-112","new-114","new-105"],"download_disabled_ids":[],"sets":[{"id":"default","members":["cur-02","cur-03","cur-04","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-19","cur-20","cur-22","cur-23","cur-24","cur-27","cur-28","cur-30","cur-31","cur-32","cur-34","cur-35","cur-36","cur-37","cur-39","cur-40","cur-44","cur-45","cur-46","cur-48","cur-49","cur-50","cur-51","cur-53","new-008","new-009","new-011","new-016","new-022","new-023","new-025","new-029","new-031","new-032","new-033","new-034","new-040","new-041","new-042","new-044","new-048","new-051","new-052","new-054","new-055","new-057","new-060","new-061","new-074","new-075","new-077","new-079","new-080","new-085","new-086","new-101","new-102","new-103","new-104","new-107","new-108","new-109","new-110","new-111","new-112","new-114","new-105"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}]},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
+const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。"},"download":{"de":"Herunterladen","en":"Download","es":"Descargar","fr":"Télécharger","it":"Scarica","ja":"ダウンロード","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","zh":"下载"},"places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"releases":"https://github.com/DavidVoitenko/proxy-workbench/releases/latest","codes":{"app":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h45v45h-45z'/><path fill='#000' d='M4,4h7v1h-7zM12,4h1v1h-1zM15,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM23,4h5v1h-5zM29,4h2v1h-2zM34,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h2v1h-2zM19,5h1v1h-1zM22,5h2v1h-2zM25,5h4v1h-4zM30,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM40,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h2v1h-2zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h2v1h-2zM25,6h3v1h-3zM29,6h2v1h-2zM34,6h1v1h-1zM36,6h3v1h-3zM40,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM29,7h1v1h-1zM31,7h2v1h-2zM34,7h1v1h-1zM36,7h3v1h-3zM40,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h1v1h-1zM25,8h1v1h-1zM27,8h1v1h-1zM29,8h2v1h-2zM32,8h1v1h-1zM34,8h1v1h-1zM36,8h3v1h-3zM40,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM14,9h1v1h-1zM16,9h2v1h-2zM19,9h2v1h-2zM24,9h1v1h-1zM26,9h3v1h-3zM30,9h1v1h-1zM32,9h1v1h-1zM34,9h1v1h-1zM40,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM32,10h1v1h-1zM34,10h7v1h-7zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h2v1h-2zM26,11h1v1h-1zM29,11h4v1h-4zM4,12h1v1h-1zM7,12h7v1h-7zM16,12h1v1h-1zM25,12h2v1h-2zM30,12h1v1h-1zM32,12h2v1h-2zM36,12h1v1h-1zM38,12h3v1h-3zM4,13h2v1h-2zM9,13h1v1h-1zM11,13h1v1h-1zM17,13h2v1h-2zM20,13h1v1h-1zM22,13h1v1h-1zM25,13h1v1h-1zM28,13h5v1h-5zM35,13h5v1h-5zM4,14h4v1h-4zM10,14h2v1h-2zM14,14h1v1h-1zM16,14h1v1h-1zM19,14h2v1h-2zM22,14h3v1h-3zM26,14h2v1h-2zM29,14h1v1h-1zM31,14h2v1h-2zM34,14h3v1h-3zM40,14h1v1h-1zM4,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM20,15h5v1h-5zM27,15h2v1h-2zM30,15h3v1h-3zM35,15h1v1h-1zM37,15h4v1h-4zM5,16h1v1h-1zM7,16h5v1h-5zM14,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM27,16h2v1h-2zM31,16h2v1h-2zM34,16h2v1h-2zM37,16h1v1h-1zM40,16h1v1h-1zM4,17h2v1h-2zM8,17h1v1h-1zM11,17h2v1h-2zM14,17h1v1h-1zM16,17h2v1h-2zM19,17h2v1h-2zM22,17h1v1h-1zM24,17h2v1h-2zM27,17h1v1h-1zM29,17h3v1h-3zM36,17h2v1h-2zM4,18h2v1h-2zM8,18h4v1h-4zM19,18h1v1h-1zM22,18h3v1h-3zM29,18h1v1h-1zM31,18h3v1h-3zM36,18h5v1h-5zM6,19h1v1h-1zM8,19h1v1h-1zM11,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM19,19h1v1h-1zM23,19h1v1h-1zM25,19h2v1h-2zM28,19h1v1h-1zM31,19h2v1h-2zM34,19h2v1h-2zM37,19h2v1h-2zM5,20h2v1h-2zM8,20h3v1h-3zM13,20h1v1h-1zM16,20h2v1h-2zM21,20h3v1h-3zM25,20h2v1h-2zM28,20h2v1h-2zM31,20h2v1h-2zM34,20h1v1h-1zM38,20h3v1h-3zM5,21h3v1h-3zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM25,21h3v1h-3zM29,21h3v1h-3zM33,21h1v1h-1zM35,21h1v1h-1zM37,21h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM15,22h4v1h-4zM20,22h1v1h-1zM23,22h1v1h-1zM25,22h2v1h-2zM28,22h2v1h-2zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM37,22h1v1h-1zM40,22h1v1h-1zM5,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM14,23h2v1h-2zM18,23h3v1h-3zM23,23h2v1h-2zM26,23h2v1h-2zM29,23h1v1h-1zM32,23h6v1h-6zM40,23h1v1h-1zM5,24h1v1h-1zM10,24h2v1h-2zM13,24h3v1h-3zM17,24h1v1h-1zM20,24h2v1h-2zM23,24h1v1h-1zM27,24h2v1h-2zM31,24h7v1h-7zM4,25h1v1h-1zM6,25h4v1h-4zM11,25h2v1h-2zM16,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM27,25h1v1h-1zM30,25h2v1h-2zM33,25h1v1h-1zM36,25h1v1h-1zM38,25h1v1h-1zM5,26h1v1h-1zM8,26h1v1h-1zM10,26h1v1h-1zM12,26h2v1h-2zM15,26h1v1h-1zM17,26h1v1h-1zM19,26h2v1h-2zM25,26h1v1h-1zM27,26h2v1h-2zM31,26h2v1h-2zM34,26h2v1h-2zM37,26h1v1h-1zM40,26h1v1h-1zM4,27h2v1h-2zM11,27h3v1h-3zM16,27h1v1h-1zM19,27h1v1h-1zM22,27h2v1h-2zM34,27h5v1h-5zM4,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM14,28h1v1h-1zM18,28h2v1h-2zM21,28h1v1h-1zM24,28h5v1h-5zM31,28h2v1h-2zM34,28h1v1h-1zM39,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM8,29h1v1h-1zM12,29h2v1h-2zM15,29h2v1h-2zM18,29h1v1h-1zM21,29h3v1h-3zM26,29h1v1h-1zM28,29h1v1h-1zM30,29h3v1h-3zM36,29h1v1h-1zM4,30h2v1h-2zM8,30h1v1h-1zM10,30h2v1h-2zM14,30h2v1h-2zM17,30h3v1h-3zM22,30h1v1h-1zM25,30h1v1h-1zM28,30h1v1h-1zM30,30h2v1h-2zM33,30h2v1h-2zM36,30h1v1h-1zM39,30h2v1h-2zM4,31h1v1h-1zM7,31h1v1h-1zM12,31h3v1h-3zM16,31h1v1h-1zM20,31h1v1h-1zM22,31h2v1h-2zM26,31h1v1h-1zM31,31h2v1h-2zM34,31h2v1h-2zM37,31h2v1h-2zM40,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM10,32h4v1h-4zM15,32h6v1h-6zM23,32h2v1h-2zM26,32h2v1h-2zM31,32h10v1h-10zM12,33h8v1h-8zM21,33h1v1h-1zM23,33h4v1h-4zM31,33h2v1h-2zM36,33h1v1h-1zM38,33h2v1h-2zM4,34h7v1h-7zM12,34h1v1h-1zM14,34h1v1h-1zM17,34h3v1h-3zM21,34h4v1h-4zM27,34h1v1h-1zM29,34h1v1h-1zM32,34h1v1h-1zM34,34h1v1h-1zM36,34h1v1h-1zM40,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM15,35h1v1h-1zM20,35h1v1h-1zM25,35h1v1h-1zM28,35h2v1h-2zM31,35h2v1h-2zM36,35h1v1h-1zM4,36h1v1h-1zM6,36h3v1h-3zM10,36h1v1h-1zM12,36h2v1h-2zM15,36h4v1h-4zM20,36h1v1h-1zM22,36h1v1h-1zM24,36h2v1h-2zM30,36h7v1h-7zM40,36h1v1h-1zM4,37h1v1h-1zM6,37h3v1h-3zM10,37h1v1h-1zM12,37h1v1h-1zM14,37h5v1h-5zM21,37h1v1h-1zM24,37h1v1h-1zM26,37h2v1h-2zM32,37h3v1h-3zM40,37h1v1h-1zM4,38h1v1h-1zM6,38h3v1h-3zM10,38h1v1h-1zM13,38h1v1h-1zM15,38h3v1h-3zM21,38h2v1h-2zM25,38h3v1h-3zM31,38h3v1h-3zM36,38h2v1h-2zM40,38h1v1h-1zM4,39h1v1h-1zM10,39h1v1h-1zM15,39h5v1h-5zM21,39h1v1h-1zM28,39h1v1h-1zM31,39h1v1h-1zM33,39h2v1h-2zM36,39h1v1h-1zM38,39h3v1h-3zM4,40h7v1h-7zM12,40h1v1h-1zM14,40h3v1h-3zM18,40h1v1h-1zM20,40h1v1h-1zM22,40h3v1h-3zM27,40h2v1h-2zM32,40h1v1h-1zM34,40h2v1h-2zM37,40h1v1h-1zM40,40h1v1h-1z'/></svg>","example":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h33v33h-33z'/><path fill='#000' d='M4,4h7v1h-7zM13,4h2v1h-2zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM19,5h2v1h-2zM22,5h1v1h-1zM28,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h3v1h-3zM28,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h7v1h-7zM22,7h1v1h-1zM24,7h3v1h-3zM28,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h3v1h-3zM28,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM17,9h3v1h-3zM22,9h1v1h-1zM28,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h7v1h-7zM12,11h1v1h-1zM14,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM16,12h2v1h-2zM22,12h5v1h-5zM4,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM17,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM5,14h1v1h-1zM8,14h3v1h-3zM14,14h2v1h-2zM17,14h4v1h-4zM23,14h1v1h-1zM25,14h1v1h-1zM27,14h2v1h-2zM7,15h2v1h-2zM11,15h1v1h-1zM18,15h3v1h-3zM22,15h2v1h-2zM28,15h1v1h-1zM4,16h1v1h-1zM7,16h2v1h-2zM10,16h1v1h-1zM13,16h1v1h-1zM19,16h1v1h-1zM21,16h2v1h-2zM24,16h1v1h-1zM26,16h3v1h-3zM4,17h1v1h-1zM6,17h2v1h-2zM9,17h1v1h-1zM12,17h1v1h-1zM16,17h2v1h-2zM20,17h1v1h-1zM23,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM6,18h3v1h-3zM10,18h1v1h-1zM12,18h2v1h-2zM17,18h3v1h-3zM22,18h4v1h-4zM27,18h2v1h-2zM4,19h1v1h-1zM8,19h2v1h-2zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h2v1h-2zM19,19h6v1h-6zM28,19h1v1h-1zM4,20h1v1h-1zM6,20h6v1h-6zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM20,20h5v1h-5zM26,20h1v1h-1zM12,21h3v1h-3zM19,21h2v1h-2zM24,21h2v1h-2zM4,22h7v1h-7zM14,22h3v1h-3zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM26,22h3v1h-3zM4,23h1v1h-1zM10,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM24,23h2v1h-2zM28,23h1v1h-1zM4,24h1v1h-1zM6,24h3v1h-3zM10,24h1v1h-1zM12,24h4v1h-4zM19,24h6v1h-6zM26,24h3v1h-3zM4,25h1v1h-1zM6,25h3v1h-3zM10,25h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM16,25h4v1h-4zM21,25h2v1h-2zM24,25h5v1h-5zM4,26h1v1h-1zM6,26h3v1h-3zM10,26h1v1h-1zM12,26h2v1h-2zM17,26h3v1h-3zM25,26h2v1h-2zM28,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM13,27h2v1h-2zM16,27h2v1h-2zM20,27h2v1h-2zM23,27h3v1h-3zM28,27h1v1h-1zM4,28h7v1h-7zM12,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM21,28h8v1h-8z'/></svg>"},"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["text https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json","json-records https://myproxychecker.com/free-proxy-list/socks5/export.json","json-records https://myproxychecker.com/free-proxy-list/http/export.json","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.txt","text https://marcosbl.com/lab/proxies/","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt","auto https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json","json-records https://justfreeproxies.com/socks5-proxy-list.json","https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","auto https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt","auto https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt","fields https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv","json-records https://publicvpnlist.com/proxies/export.php?format=json","json-records https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json","https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://api.openproxylist.xyz/http.txt","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","https://raw.githubusercontent.com/relayglass/free-proxy-list/main/protocol/https/https.txt","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","auto https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","json-records https://huggingface.co/datasets/litportnet/free-proxy-observations/resolve/main/all.json","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/http.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt","https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt","text https://www.sslproxies.org/","html-table https://www.proxynova.com/proxy-server-list/","html-table https://www.freeproxy.world/","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","https://codeberg.org/dbarker/public-proxy-list/raw/branch/main/proxies.txt","https://gitea.com/vvon/openproxylist/raw/branch/main/HTTPS_RAW.txt","auto https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt","json-records https://api.proxynova.com/proxylist","json-records https://raw.githubusercontent.com/Simatwa/free-proxies/main/files/metadata.json","json-records https://raw.githubusercontent.com/litportnet/free-proxy-list/live/proxies/countries/us/all.json","socks5 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt","json-records https://raw.githubusercontent.com/relayglass/free-proxy-list/main/all.json","https://raw.githubusercontent.com/ObcbO/getproxy/master/file/http.txt","https://raw.githubusercontent.com/MuRongPIG/Proxy-Master/main/http.txt","https://raw.githubusercontent.com/casals-ar/proxy-list/main/http","https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt","socks5 https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt","socks4 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt","fields https://www.kaggle.com/api/v1/datasets/download/charles1995/free-public-proxies-2026/proxies.csv","auto https://gitlab.com/dp0148475/ProxyList2/-/raw/main/all.txt","auto https://gitlab.com/selfinvestwarehouse/PROXY-List/-/raw/master/http.txt","json-records https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/json/proxies.json","https://raw.githubusercontent.com/rdavydov/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt","https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-http.txt","https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/https/data.txt","geonode https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&protocols=http%2Chttps%2Csocks4%2Csocks5","socks5 https://codeberg.org/SirHowitzer/howitzer-socks5-proxies/raw/branch/main/data.txt","https://gitlab.com/dp0148475/ProxyList4/-/raw/main/all.txt","auto https://raw.githubusercontent.com/saisuiu/Lionkings-Http-Proxys-Proxies/main/free.txt","socks5 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks5/data.txt","text https://free-proxy-list.net/","text https://www.us-proxy.org/","html-table https://advanced.name/freeproxy?country=us","html-table https://www.kuaidaili.com/free/inha/1/","text https://free-proxy-list.net/en/us-proxy.html","https://raw.githubusercontent.com/zevtyardt/proxy-list/main/http.txt","https://raw.githubusercontent.com/ErcinDedeoglu/proxies/main/proxies/http.txt","https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/http.txt","page-json https://roundproxies.com/api/get-free-proxies/?limit=50&page=1&sort_by=lastChecked&sort_type=desc"],"source_selection":{"schema_version":1,"catalog_revision":2026122202,"selected_ids":["new-031","new-055","new-111","new-112","cur-32","new-023","new-110","cur-06","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-107","new-108","new-114","new-105","new-077","cur-24","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","cur-10","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-025","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-12","cur-27","cur-28","cur-35","cur-53","new-011","new-016","new-029","new-033","new-034","new-040","new-042","new-051","new-052","new-054","new-057","new-085","new-024","cur-42","new-076","cur-16","cur-01","cur-17","cur-21","cur-41","cur-47","new-026","new-038","new-039","new-081","cur-05","cur-25","cur-26","cur-29","cur-33","cur-55","new-035","new-036","new-056","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"],"download_disabled_ids":[],"sets":[{"id":"default","members":["new-031","new-055","new-111","new-112","cur-32","new-023","new-110","cur-06","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-107","new-108","new-114","new-105","new-077","cur-24","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","cur-10","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-025","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-12","cur-27","cur-28","cur-35","cur-53","new-011","new-016","new-029","new-033","new-034","new-040","new-042","new-051","new-052","new-054","new-057","new-085","new-024","cur-42","new-076","cur-16","cur-01","cur-17","cur-21","cur-41","cur-47","new-026","new-038","new-039","new-081","cur-05","cur-25","cur-26","cur-29","cur-33","cur-55","new-035","new-036","new-056","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}]},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
 'use strict';
 // The demo shows the real pages of the app. This file stands in for the program behind them:
 // it answers every request of the pages from memory, with invented data, and nothing leaves the browser.
@@ -339,9 +339,14 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
 // ---- bootstrap.js
 'use strict';
 
-// Apply the saved theme before the first paint.
+// Dark whatever the system prefers, light only for a person who has chosen it here. Before the first paint,
+// together with the empty page that a browser shows until the styles are there.
+const pwbSetTheme = theme => {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="color-scheme"]').content = theme;
+};
 try {
-  document.documentElement.dataset.theme = localStorage.getItem('proxy-workbench-theme') || 'dark';
+  if (localStorage.getItem('proxy-workbench-theme') === 'light') pwbSetTheme('light');
 } catch {}
 
 // Terminal height controller
@@ -883,11 +888,10 @@ class SmartCountryCombobox {
       const chip = document.createElement('span');
       chip.className = 'country-chip';
       chip.dataset.code = code;
-      const flag = getCountryFlag(code);
       const name = getCountryName(code);
-      chip.title = `${flag} ${name} (${code})`;
+      chip.title = `${name} (${code})`;
       chip.innerHTML = `
-        <span class="chip-flag">${flag}</span>
+        <span class="chip-flag">${getCountryFlag(code)}</span>
         <span class="chip-code">${code}</span>
         <button type="button" class="country-chip-remove" aria-label="Remove ${code}">×</button>
       `;
@@ -2189,8 +2193,7 @@ function renderResultRows(rowsContainer, data, page, start) {
     const proxyCell = `<div class="proxy-cell">${protoBadge}<span class="proxy-text">${esc(addrText)}</span>${copies}${chooser}</div>`;
     const detailsBtn = `<button class="button chip details-btn" data-details="${index}"><span class="details-icon">↗</span> <span>${esc(t('results.details'))}</span></button>`;
     const isChecked = selectedProxies.has(row.proxy) ? 'checked' : '';
-    const rawFlag = getCountryFlag(row.country);
-    const flag = rawFlag === '🌐' && typeof pwIcon === 'function' ? pwIcon('globe', 14) : rawFlag;
+    const flag = getCountryFlag(row.country);
 
     const telegram = telegramResultLink(rawProxy);
     const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" target="_blank" rel="noopener">TG</a>` : '';
@@ -3011,7 +3014,7 @@ function renderCatalogFacets(view) {
                     group => t(`cat.group.${group}`));
   fillCatalogSelect('catalog-set-filter', (view && view.sets || []).map(item => item.id), item => {
     const set = (view && view.sets || []).find(entry => entry.id === item);
-    return set ? `${set.id} (${set.members})` : item;
+    return set ? `${set.name || set.id} (${set.members})` : item;
   });
   // The support counts come from the server (`App.support_facets`) so the
   // number next to a status is the number of records that really carry it.
@@ -3044,8 +3047,7 @@ function renderCatalogSets(view) {
   container.innerHTML = (view.sets || []).map(item => `
     <div class="catalog-set${item.applied ? ' applied' : ''}">
       <div class="catalog-set-main">
-        <strong>${esc(item.id)}</strong>
-        <span class="catalog-set-name">${esc(item.name)}</span>
+        <strong title="${esc(item.id)}">${esc(item.name || item.id)}</strong>
         <span class="badge subtle">${esc(t('cat.setMembers', {count: fmt(item.members)}))}</span>
         ${item.applied ? `<span class="badge success">${esc(t('cat.choice.selected'))}</span>` : ''}
       </div>
@@ -6367,7 +6369,7 @@ const messages = {
     'workspace.unblock.group.more': "More",
     'workspace.unblock.group.moreHint': "Your own server, a Cloudflare key, what happened",
     'workspace.unblock.invite.title': "An invitation from someone close",
-    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “Phone and other people”, then “Help someone close”. Paste what they send you here.",
+    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “{ways}”, then “{experts}” and “{share}”. Paste what they send you here.",
     'workspace.unblock.invite.label': "Invitation",
     'workspace.unblock.copy': "Copy",
     'workspace.unblock.job.download': "Downloading the app…",
@@ -6981,6 +6983,9 @@ const messages = {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'shell.resetFilters': "Show all again",
+    'shell.gatewayEmptyHint': "There are no working proxies now, so sites will not open",
+    'shell.noMatchTitle': "Nothing matches",
     'shell.lineSpeed': "Speed",
     'shell.lineHides': "Hides your address",
     'shell.hidesYes': "yes",
@@ -7233,6 +7238,8 @@ const messages = {
     'workspace.unblock.ways.w.invite': "Internet from somebody close",
     'workspace.unblock.ways.w.help': "Share my internet",
     'workspace.unblock.ways.w.tunnel': "Tunnels for strictly closed networks",
+    'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
+    'workspace.unblock.home.allowFree': "Allow free servers",
   },
   ru: {
     'shell.startNote': 'Стартовую страницу можно сменить в настройках.',
@@ -10133,7 +10140,7 @@ const messages = {
     'workspace.unblock.group.more': "Дополнительно",
     'workspace.unblock.group.moreHint': "Свой сервер, ключ Cloudflare, что происходило",
     'workspace.unblock.invite.title': "Приглашение от близкого человека",
-    'workspace.unblock.invite.hint': "Попросите близкого, у которого сайты открываются свободно, установить это приложение и открыть «Телефон и другие люди», затем «Помочь близкому». Вставьте сюда то, что он пришлёт.",
+    'workspace.unblock.invite.hint': "Попросите того, у кого сайты открываются свободно, установить это приложение и открыть «{ways}», затем «{experts}» и «{share}». Вставьте сюда то, что он пришлёт.",
     'workspace.unblock.invite.label': "Приглашение",
     'workspace.unblock.copy': "Копировать",
     'workspace.unblock.job.download': "Скачиваем приложение…",
@@ -10747,6 +10754,9 @@ const messages = {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'shell.resetFilters': "Показать все",
+    'shell.gatewayEmptyHint': "Сейчас нет рабочих прокси, поэтому сайты не откроются",
+    'shell.noMatchTitle': "Ничего не подходит",
     'shell.lineSpeed': "Скорость",
     'shell.lineHides': "Скрывает ваш адрес",
     'shell.hidesYes': "да",
@@ -10999,6 +11009,8 @@ const messages = {
     'workspace.unblock.ways.w.invite': "Интернет от близкого",
     'workspace.unblock.ways.w.help': "Поделиться своим интернетом",
     'workspace.unblock.ways.w.tunnel': "Туннели для сильно закрытых сетей",
+    'workspace.unblock.home.strangersOff': "Бесплатные серверы вы не разрешили, а без них сайты здесь не открылись.",
+    'workspace.unblock.home.allowFree': "Разрешить бесплатные серверы",
   }
 };
 
@@ -11574,7 +11586,9 @@ const guiFetch = (() => {
       throw error;
     });
     const pass = await session;
-    const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass};
+    // The menu of the computer speaks the language of the page.
+    const language = globalThis.document?.documentElement?.lang;
+    const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass, ...(language && {'X-Workbench-Language': language})};
     return fetch(path, {...options, ...local, headers});
   };
 })();
@@ -14456,6 +14470,112 @@ function pwIcon(name, size = 18, cls = '') {
 }
 globalThis.pwIcon = pwIcon;
 
+// Round flags for every page. Windows draws no flag signs, it shows two letters instead, so the
+// application brings simple drawings of its own. unblock.js uses the same ones.
+
+function flagShape(tag, attributes) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+}
+
+const flagColors = {w: '#f5f7f8', r: '#d8232f', b: '#1d3f94', g: '#128a4a', y: '#f7c325', k: '#17191c', l: '#6fb7e8', o: '#f08a24', n: '#0d2350', m: '#8a1538'};
+// Stripes: `h` across, `v` upright, with the share of each. `x` is a Nordic cross: ground, cross, inner cross.
+const flagTable = 'NL:h:rwb RU:h:wbr DE:h:kry PL:h:wr UA:h:by AT:h:rwr HU:h:rwg BG:h:wgr EE:h:bkw LT:h:ygr LV:h:mwm:212 LU:h:rwl AM:h:rbo ID:h:rw MC:h:rw SI:h:wbr SK:h:wbr RS:h:rbw ' +
+  'HR:h:rwb AZ:h:lrg IR:h:gwr IN:h:owg TH:h:rwbwr:11211 CO:h:ybr:211 EC:h:ybr:211 BO:h:ryg AR:h:lwl ES:h:ryr:121 EG:h:rwk VE:h:ybr YE:h:rwk UZ:h:lwg BY:h:rg:21 LI:h:br SG:h:rw SY:h:rwk IQ:h:rwk ' +
+  'FR:v:bwr IT:v:gwr IE:v:gwo BE:v:kyr RO:v:byr MD:v:byr MX:v:gwr PE:v:rwr NG:v:gwg CA:v:rwr:121 MT:v:wr PT:v:gr:23 PK:v:wg:13 GT:v:lwl ' +
+  'MM:h:ygr GH:h:ryg ET:h:gyr KE:h:krg:121 LY:h:rkg:121 SD:h:rwk:111 JO:h:kwg KW:h:gwr PS:h:kwg LB:h:rwr:121 HN:h:lwl NI:h:lwl SV:h:bwb CR:h:bwrwb:11211 ' +
+  'PY:h:rwb LA:h:rbr:121 KH:h:brb:121 TJ:h:rwg GA:h:gyb SL:h:gwl BF:h:rg AO:h:rk MU:h:rbyg MG:h:rg NE:h:owg GM:h:rbg CU:h:bwbwb PR:h:rwrwr UY:h:wbwbw OM:h:wrg:111 BA:h:by SM:h:wl HT:h:br ' +
+  'ML:v:gyr GN:v:ryg SN:v:gyr CI:v:owg CM:v:gry TD:v:byr AF:v:krg MN:v:rbr AD:v:byr BH:v:wr:12 QA:v:wm:12 DZ:v:gw VA:v:yw ' +
+  'KG:d:ry MK:d:ry SO:s:lw SE:x:by FI:x:wb DK:x:rw NO:x:rwb IS:x:bwr CH:c:rw GE:c:wr JP:d:wr KR:d:wr KZ:d:ly PW:d:ly BD:d:gr TR:s:rw TN:s:rw VN:s:ry CN:s:ry MA:s:rg HK:s:rw AL:s:rk SA:s:gw';
+const flagRows = new Map(flagTable.split(' ').map(row => {
+  const [code, kind, colors, shares] = row.split(':');
+  return [code, {kind, colors: [...colors].map(sign => flagColors[sign]), shares: shares ? [...shares].map(Number) : null}];
+}));
+function flagStar(x, y, r, fill) {
+  const points = Array.from({length: 10}, (_, at) => {
+    const angle = -Math.PI / 2 + at * Math.PI / 5, far = at % 2 ? r * 0.4 : r;
+    return `${(x + Math.cos(angle) * far).toFixed(2)},${(y + Math.sin(angle) * far).toFixed(2)}`;
+  }).join(' ');
+  return flagShape('polygon', {points, fill});
+}
+/** A flag in a circle of the size of its box. A country without a drawing shows its letters. */
+function drawFlag(code) {
+  const svg = flagShape('svg', {viewBox: '0 0 32 32', 'aria-hidden': 'true'}), add = (tag, attrs) => svg.append(flagShape(tag, attrs));
+  const {w, r, b, y, n, g} = flagColors, row = flagRows.get(code);
+  const bar = (x, top, width, height, fill) => add('rect', {x, y: top, width, height, fill});
+  if (row && 'hv'.includes(row.kind)) {
+    const shares = row.shares || row.colors.map(() => 1), sum = shares.reduce((a, c) => a + c, 0);
+    let at = 0;
+    row.colors.forEach((fill, index) => {
+      const part = shares[index] * 32 / sum;
+      if (row.kind === 'h') bar(0, at, 32, part + .3, fill); else bar(at, 0, part + .3, 32, fill);
+      at += part;
+    });
+    if (code === 'CA') add('path', {d: 'M16 8.5l1.6 3.2 1.9-.9-.7 4 2.3-1.9.5 1.3 2.3-.4-1 2.3 1 .7-4.2 3.2.4 1.5-3.4-.5V24h-1.4v-3.5l-3.4.5.4-1.5-4.2-3.2 1-.7-1-2.3 2.3.4.5-1.3 2.3 1.9-.7-4 1.9.9z', fill: r});
+    if (code === 'SG') { add('circle', {cx: 9, cy: 8, r: 4.2, fill: w}); add('circle', {cx: 10.8, cy: 8, r: 4, fill: r}); }
+    if (code === 'PT') add('circle', {cx: 12.8, cy: 16, r: 5, fill: y});
+    if (code === 'IN') add('circle', {cx: 16, cy: 16, r: 3.6, fill: 'none', stroke: b, 'stroke-width': 1.4});
+    if (code === 'PK') { add('circle', {cx: 20, cy: 16, r: 6.4, fill: w}); add('circle', {cx: 22, cy: 14.6, r: 5.6, fill: g}); }
+  } else if (row?.kind === 'x') {
+    const [ground, cross, inner] = row.colors;
+    bar(0, 0, 32, 32, ground); bar(9, 0, 7, 32, cross); bar(0, 12.5, 32, 7, cross);
+    if (inner) { bar(11, 0, 3, 32, inner); bar(0, 14.5, 32, 3, inner); }
+  } else if (row?.kind === 'c') { bar(0, 0, 32, 32, row.colors[0]); bar(13, 6, 6, 20, row.colors[1]); bar(6, 13, 20, 6, row.colors[1]); }
+  else if (row?.kind === 'd') {
+    bar(0, 0, 32, 32, row.colors[0]); add('circle', {cx: 16, cy: 16, r: 7.4, fill: row.colors[1]});
+    if (code === 'KR') add('path', {d: 'M8.6 16a7.4 7.4 0 0 0 14.8 0 3.7 3.7 0 0 0-7.4 0 3.7 3.7 0 0 1-7.4 0z', fill: b});
+  } else if (row?.kind === 's') {
+    bar(0, 0, 32, 32, row.colors[0]);
+    if (code === 'TR' || code === 'TN') { add('circle', {cx: 13.5, cy: 16, r: 7, fill: w}); add('circle', {cx: 15.4, cy: 16, r: 5.6, fill: r}); svg.append(flagStar(21, 16, 3.4, w)); }
+    else if (code === 'CN') svg.append(flagStar(11, 13, 5.6, y), flagStar(19.5, 7.6, 1.9, y), flagStar(22.6, 11, 1.9, y), flagStar(22.4, 15.6, 1.9, y), flagStar(19.2, 19, 1.9, y));
+    else svg.append(flagStar(16, 16.6, 8, row.colors[1]));
+  } else if (code === 'US') {
+    for (let at = 0; at < 7; at++) bar(0, at * 32 / 7, 32, 32 / 7 + .2, at % 2 ? w : r);
+    bar(0, 0, 17, 18.3, n);
+    for (const [x, top] of [[6, 7], [12.5, 7], [6, 13], [12.5, 13]]) svg.append(flagStar(x, top, 1.9, w));
+  } else if (code === 'GB' || code === 'AU' || code === 'NZ') {
+    bar(0, 0, 32, 32, n);
+    const part = flagShape('g', code === 'GB' ? {} : {transform: 'scale(.56)'}), line = (d, stroke, width) => part.append(flagShape('path', {d, stroke, 'stroke-width': width}));
+    line('M0 0 32 32M32 0 0 32', w, 6); line('M0 0 32 32M32 0 0 32', r, 2.2); line('M16 0v32M0 16h32', w, 10); line('M16 0v32M0 16h32', r, 5.6);
+    svg.append(part);
+    if (code !== 'GB') svg.append(flagStar(9, 25, 3, w), flagStar(24, 9, 2, w), flagStar(24, 25, 2, w), flagStar(20, 16, 2, w), flagStar(28, 15, 2, w));
+  } else if (code === 'BR') { bar(0, 0, 32, 32, g); add('path', {d: 'M16 5 29 16 16 27 3 16z', fill: y}); add('circle', {cx: 16, cy: 16, r: 5.4, fill: b}); }
+  else if (code === 'CZ' || code === 'PH') { bar(0, 0, 32, 16, code === 'CZ' ? w : b); bar(0, 16, 32, 16, r); add('path', {d: 'M0 0v32l17-16z', fill: code === 'CZ' ? b : w}); }
+  else if (code === 'IL') { bar(0, 0, 32, 32, w); bar(0, 5, 32, 4, b); bar(0, 23, 32, 4, b); add('path', {d: 'M16 10.6l4.7 8.1h-9.4zM16 21.4l-4.7-8.1h9.4z', fill: 'none', stroke: b, 'stroke-width': 1.3}); }
+  else if (code === 'GR') { for (let at = 0; at < 9; at++) bar(0, at * 32 / 9, 32, 32 / 9 + .2, at % 2 ? w : b); bar(0, 0, 17.8, 17.8, b); bar(7, 0, 3.6, 17.8, w); bar(0, 7.1, 17.8, 3.6, w); }
+  else if (code === 'AE') { bar(0, 0, 32, 10.7, g); bar(0, 10.7, 32, 10.7, w); bar(0, 21.4, 32, 10.7, flagColors.k); bar(0, 0, 9, 32, r); }
+  else if (code === 'TW') { bar(0, 0, 32, 32, r); bar(0, 0, 17, 16, b); add('circle', {cx: 8.6, cy: 8.4, r: 4, fill: w}); }
+  else if (code === 'CY') { bar(0, 0, 32, 32, w); add('path', {d: 'M7 17q3-4 9-4l8-3-4 6q-3 4-8 3z', fill: flagColors.o}); }
+  else if (code === 'MY') { for (let at = 0; at < 8; at++) bar(0, at * 4, 32, 4.1, at % 2 ? w : r); bar(0, 0, 17, 16, n); add('circle', {cx: 8, cy: 8, r: 4, fill: y}); add('circle', {cx: 9.4, cy: 8, r: 3.4, fill: n}); }
+  else if (code === 'ZA') { bar(0, 0, 32, 16, r); bar(0, 16, 32, 16, b); add('path', {d: 'M0 4l14 12L0 28M12 16h20', stroke: w, 'stroke-width': 9, fill: 'none'}); add('path', {d: 'M0 4l14 12L0 28M12 16h20', stroke: g, 'stroke-width': 5.6, fill: flagColors.k}); }
+  else if (code === 'CL') { bar(0, 0, 32, 16, w); bar(0, 16, 32, 16, r); bar(0, 0, 13, 16, b); svg.append(flagStar(6.5, 8, 3.6, w)); }
+  else {
+    bar(0, 0, 32, 32, '#24594b');
+    const text = flagShape('text', {x: 16, y: 21, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#d9fbea'});
+    text.textContent = code.slice(0, 2);
+    svg.append(text);
+  }
+  // What tells flags with the same stripes apart: a triangle or a band at the pole, a star, a disc.
+  const pole = {PS: r, JO: r, SD: g, CU: r, PR: b}[code], band = {OM: r, MG: w}[code];
+  if (pole) add('path', {d: 'M0 0v32l14-16z', fill: pole});
+  if (code === 'KW') add('path', {d: 'M0 0v32l9-10.7V10.7z', fill: flagColors.k});
+  if (code === 'BA') add('path', {d: 'M11 0h21v32z', fill: y});
+  if (band) bar(0, 0, 10, 32, band);
+  const marks = {MM: [w, 7], GH: [flagColors.k, 5], BF: [y, 6], AO: [y, 5], SN: [g, 4.6], CM: [y, 4.6], CU: [w, 3.6, 5], PR: [w, 3.6, 5]}[code];
+  if (marks) svg.append(flagStar(marks[2] || 16, 16.4, marks[1], marks[0]));
+  const disc = {LA: [w, 5.4], NE: [flagColors.o, 3.8], KH: [w, 4], LB: [g, 3.8], AF: [w, 4]}[code];
+  if (disc) add('circle', {cx: 16, cy: 16, r: disc[1], fill: disc[0]});
+  if (code === 'DZ') { add('circle', {cx: 16, cy: 16, r: 6.6, fill: r}); add('path', {d: 'M18 10.4a5.6 5.6 0 1 0 0 11.2 5 5 0 0 1 0-11.2z', fill: g}); }
+  return svg;
+}
+
+/** A flag for markup, as tall as the words beside it. An unknown country gets a small globe. */
+function getCountryFlag(code) {
+  const known = /^[A-Za-z]{2}$/.test(code || '');
+  return `<span class="flag-round${known ? '' : ' is-globe'}" aria-hidden="true">${known ? drawFlag(code.toUpperCase()).outerHTML : pwIcon('globe', 16)}</span>`;
+}
+
 // The first launch asks once what the person came for. The answer chooses the page
 // that opens at start and can be changed at the bottom of the window.
 const START_TAB_KEY = 'proxy-workbench-start-tab-v1';
@@ -14883,25 +15003,19 @@ const COUNTRIES_LIST = [
 
 const COUNTRIES_BY_CODE = new Map(COUNTRIES_LIST.map(c => [c.code, c]));
 
-function getCountryFlag(code) {
-  if (!code || typeof code !== 'string' || code.length !== 2) return '🌐';
-  const c = code.toUpperCase();
-  if (!/^[A-Z]{2}$/.test(c)) return '🌐';
-  return String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0)));
-}
-
 function getCountryName(code) {
-  const item = COUNTRIES_BY_CODE.get(code.toUpperCase());
-  if (item) return lang === 'ru' ? item.nameRu : item.nameEn;
-  return code.toUpperCase();
+  const upper = String(code || '').toUpperCase();
+  try { return new Intl.DisplayNames([lang], {type: 'region'}).of(upper); } catch {}
+  const item = COUNTRIES_BY_CODE.get(upper);
+  return item ? (lang === 'ru' ? item.nameRu : item.nameEn) : upper;
 }
 
 function countryOption(c, isSelected) {
   const row = document.createElement('div');
   row.className = `country-item ${isSelected ? 'selected' : ''}`;
   const flag = getCountryFlag(c.code);
-  const name = lang === 'ru' ? c.nameRu : c.nameEn;
-  const secondaryName = lang === 'ru' ? c.nameEn : c.nameRu;
+  const name = getCountryName(c.code);
+  const secondaryName = lang === 'en' ? '' : c.nameEn;
   row.innerHTML = `
       <div class="country-checkbox ${isSelected ? 'checked' : ''}">
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -14909,7 +15023,7 @@ function countryOption(c, isSelected) {
       <span class="country-flag">${flag}</span>
       <div class="country-info">
         <span class="country-name">${esc(name)}</span>
-        <span class="country-secondary">${esc(secondaryName)}</span>
+        ${secondaryName && secondaryName !== name ? `<span class="country-secondary">${esc(secondaryName)}</span>` : ''}
       </div>
       <span class="country-code-pill">${c.code}</span>
     `;
@@ -17269,7 +17383,7 @@ function renderCountryDistribution(data) {
   const percent = new Intl.NumberFormat(lang, {style: 'percent', maximumFractionDigits: 1});
   const share = count => percent.format(count / total);
   const title = code => code ? getCountryName(code) : t('regions.unlocated');
-  const label = code => code ? getCountryFlag(code) + ' ' + code : t('regions.unlocated');
+  const label = code => (code ? getCountryFlag(code) + ' ' : '') + esc(code || t('regions.unlocated'));
   const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#64748b'];
   const segments = rows.slice(0, 10);
   if (rows.length > segments.length) {
@@ -17285,7 +17399,7 @@ function renderCountryDistribution(data) {
     segment.style.background = colors[index % colors.length];
   });
   $('country-bar-stats').innerHTML = rows.slice(0, 5).map(row =>
-    `<span class="country-stat-item" title="${esc(title(row.country))}"><b>${esc(label(row.country))}</b> <em>${share(row.total)}</em></span>`
+    `<span class="country-stat-item" title="${esc(title(row.country))}"><b>${label(row.country)}</b> <em>${share(row.total)}</em></span>`
   ).join(' ');
   $('region-scope').textContent = t('regions.scope', {total:fmt(total)});
   const picker = $('result-country');
@@ -21925,7 +22039,7 @@ if (themeBtn) {
     rootEl.classList.add('theme-anim');
     clearTimeout(rootEl._themeAnimTimer);
     rootEl._themeAnimTimer = setTimeout(() => rootEl.classList.remove('theme-anim'), 360);
-    document.documentElement.dataset.theme = theme;
+    pwbSetTheme(theme);
     try { localStorage.setItem('proxy-workbench-theme', theme); } catch {}
     renderTheme();
   };
@@ -22328,7 +22442,7 @@ function catalogRowHtml(row) {
       <div class="catalog-publisher">${esc(row.publisher.name || row.publisher.id || '—')} · ${esc(row.category)}</div>
       ${row.custom ? `<span class="badge subtle">${esc(t('cat.state.custom'))}</span>` : ''}
       ${row.retired ? `<div class="text-muted-warn">${esc(t('cat.retiredNote'))}</div>` : ''}
-      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(set => `<span class="badge subtle">${esc(set)}</span>`).join('')}</div>` : ''}
+      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(id => `<span class="badge subtle">${esc(catalogData?.sets?.find(set => set.id === id)?.name || id)}</span>`).join('')}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-format">
       <span class="badge subtle">${esc(row.adapter)}</span>
@@ -25137,13 +25251,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     node.textContent = t(key);
   }
 
-  function ensureBrandMark() {
-    const brandIcon = document.querySelector('.brand-icon');
-    if (!brandIcon || brandIcon.dataset.pwBrand) return;
-    brandIcon.dataset.pwBrand = '1';
-    brandIcon.innerHTML = typeof pwIcon === 'function' ? pwIcon('layers', 26) : brandIcon.innerHTML;
-  }
-
   function ensureFocusRing() {
     if (!focusRing && globalThis.PWKit?.createFocusRing) {
       focusRing = PWKit.createFocusRing(document);
@@ -25278,7 +25385,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const useShell = small || simpleWide;
 
     document.documentElement.dataset.shellLayout = mode;
-    ensureBrandMark();
     ensureFocusRing();
     wireFirstRunTiles();
 
@@ -25404,10 +25510,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const langName = t('lang.currentName') || lang.toUpperCase();
     const chevron = typeof pwIcon === 'function' ? pwIcon('chevronRight', 16) : '';
     const rows = [
-      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: () => {
-        const langBtn = $('shell-row-lang');
+      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: langBtn => {
         const langMenu = $('lang-menu');
-        if (typeof openLangMenu === 'function' && langBtn && langMenu) {
+        if (typeof openLangMenu === 'function' && langMenu) {
           if (langMenu.classList.contains('hidden')) openLangMenu(langBtn);
           else closeLangMenu();
         } else {
@@ -25429,6 +25534,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         }
       });
     }
+    const updates = globalThis.pwbSelfUpdate?.();
+    if (updates) {
+      rows.push({id: 'shell-row-update', icon: 'refresh', label: updates.label, val: updates.value, run: updates.toggle});
+    }
     const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {
       const btn = document.createElement('button');
@@ -25445,7 +25554,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         `<span class="shell-setting-label">${esc(item.label)}</span>` +
         `<span class="shell-setting-val">${esc(item.val)}</span>` +
         `<span class="shell-setting-chev">${chevron}</span>`;
-      btn.onclick = item.run;
+      btn.onclick = event => {
+        event.stopPropagation();      // The page closes the list of languages at any click it hears of.
+        item.run(btn);
+      };
       return btn;
     }));
     if (focused) $(focused)?.focus({preventScroll: true});
@@ -25458,6 +25570,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     dialog.scrollTop = 0;
     if (narrow.matches) document.documentElement.dataset.pwSheetOpen = 'bottom';
   }
+  document.addEventListener('pwb:self-update', () => { if (menu?.open) renderSettingsRows(); });
   $('shell-gear').onclick = () => openSheet(menu);
   $('shell-filter').onclick = () => openSheet(filters);
   for (const dialog of [menu, filters]) {
@@ -25570,7 +25683,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (!known) return;
     setupGatewaySwitch();
     const online = Boolean(state.gateway?.address);
-    const conns = Number(state?.gateway?.connections || 0);
+    const conns = Number(state.gateway?.active || 0);      // `connections` counts all since the start.
+    const empty = online && Number(state.gateway.available ?? state.gateway.proxies) === 0;
     if (gatewaySwitch) gatewaySwitch.set(online);
     const swBtn = $('shell-gateway-switch-row')?.querySelector('.pw-switch');
     if (swBtn) swBtn.setAttribute('aria-label', t('shell.gatewaySwitch'));
@@ -25581,7 +25695,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     }
     $('shell-gateway').classList.toggle('on', online);
     const hintEl = $('shell-gateway-hint');
-    if (hintEl) hintEl.textContent = t(online ? 'shell.gatewayOnHint' : 'shell.gatewayOffHint');
+    if (hintEl) hintEl.textContent = t(empty ? 'shell.gatewayEmptyHint' : online ? 'shell.gatewayOnHint' : 'shell.gatewayOffHint');
+    $('shell-gateway').classList.toggle('empty', empty);
+    $('shell-gateway-find').hidden = !empty;
     const usersText = $('shell-gateway-users-text');
     if (usersText) {
       usersText.textContent = conns > 0
@@ -25592,6 +25708,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (usersBtn) usersBtn.disabled = !online;
   }
 
+  $('shell-gateway-find').onclick = () => showTab('scan');
   if ($('shell-gateway-users-open')) {
     $('shell-gateway-users-open').onclick = () => {
       const more = $('shell-gateway-more');
@@ -25626,7 +25743,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (activeMode === 'advanced' || !activeMode || currentTab !== 'sources') return;
     const request = ++catalogRequest;
     try {
-      const view = await api('/api/source-catalog?limit=500');
+      const view = await api('/api/source-catalog?limit=500&state=collectable');
       if (request !== catalogRequest) return;
       shellCatalog = Array.isArray(view?.sources) ? view.sources : [];
     } catch {
@@ -25677,8 +25794,14 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     sourceSwitches = [];
     const defs = [
       { key: 'public', label: t('shell.groupPublic'), desc: publicOn ? t('shell.groupSummary', { on: fmt(activeCatCount), total: fmt(catRows.length || urls.length) }) : t('shell.sourcesPaused'), checked: publicOn, toggle: async next => {
-        const cb = $('use_sources');
-        if (cb) { cb.checked = next; cb.dispatchEvent(new Event('change')); }
+        // Only this field is saved. What else stands unsaved in the form below stays unsaved.
+        try {
+          settings = await api('/api/settings', {...await api('/api/settings'), use_sources: next});
+          $('use_sources').checked = next;
+          updateSourceCount();
+        } catch (error) {
+          toast(error.message, true);
+        }
         sources();
       }},
       { key: 'http', label: t('shell.groupHttp') },
@@ -25686,6 +25809,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       { key: 'socks4', label: t('shell.groupSocks4') },
       { key: 'other', label: t('shell.groupOther') },
     ];
+    const focused = host.contains(document.activeElement) && document.activeElement.closest('[data-group]')?.dataset.group;
     host.replaceChildren();
     for (const def of defs) {
       let checked = def.checked;
@@ -25709,6 +25833,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       }
       const row = document.createElement('div');
       row.className = 'shell-group-row';
+      row.dataset.group = def.key;
       const copy = document.createElement('div');
       copy.className = 'shell-group-copy';
       copy.innerHTML = `<strong>${esc(def.label)}</strong><small>${esc(desc)}</small>`;
@@ -25728,15 +25853,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         checked,
         onChange: async next => {
           if (def.toggle) return def.toggle(next);
-          if (sourceGroupBusy || !catRows.length) {
-            // Without catalog loaded, toggle master public switch cleanly
-            if ($('use_sources') && next) {
-              $('use_sources').checked = true;
-              $('use_sources').dispatchEvent(new Event('change'));
-            }
-            sources();
-            return;
-          }
+          if (sourceGroupBusy) return sources();
           sourceGroupBusy = true;
           try {
             const ids = members.filter(row => isOn(row) !== next).map(row => row.id);
@@ -25756,7 +25873,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         swBtn.setAttribute('aria-label', def.label);
         swBtn.querySelector('.pw-switch-label')?.setAttribute('hidden', '');
       }
+      // Without the public lists a group has nothing to switch.
+      if (swBtn && def.key !== 'public') swBtn.disabled = !publicOn;
       sourceSwitches.push(sw);
+      if (focused === def.key) swBtn?.focus({preventScroll: true});
     }
   }
   $('shell-address').onchange = event => { event.target.title = event.target.value; };
@@ -25793,13 +25913,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   // The side panel starts with what everybody looks for: the country, the speed, Copy and four
   // plain lines. The measurements stay unchanged below, folded in the simple view.
   const detailFold = $('shell-detail-more');
-  const countryNames = () => typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(lang, {type: 'region'});
   function countryText(code) {
-    return /^[A-Z]{2}$/.test(code) ? (countryNames() ? countryNames().of(code) : getCountryName(code)) : '';
-  }
-  function flagMarkup(code) {
-    const flag = getCountryFlag(code);
-    return flag === '🌐' ? pwIcon('globe', 18) : flag;
+    return /^[A-Z]{2}$/.test(code) ? getCountryName(code) : '';
   }
 
   function detailLines(row) {
@@ -25832,7 +25947,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const latency = Number.isFinite(row.latency_ms) ? ms(Math.round(row.latency_ms)) : '';
     head.hidden = false;
     head.innerHTML = '<div class="shell-detail-top">' +
-      `<span class="shell-flag pw-proxy-flag" aria-hidden="true"><i>${flagMarkup(code)}</i></span>` +
+      `${getCountryFlag(code)}` +
       `<span class="shell-detail-copy"><strong>${esc(country)}</strong>` +
       `<small>${esc([speed.word, latency].filter(Boolean).join(' · '))}</small>` +
       (differs ? `<small>${esc(t('shell.exitSees', {country: countryText(exit)}))}</small>` : '') + '</span>' +
@@ -25883,8 +25998,11 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     $('shell-pages').classList.toggle('single-page', !data || data.total <= resultPageSize);
     $('shell-pages').classList.toggle('is-empty', !data || !data.total);
     const rows = data?.rows || [];
-    // Nothing was found yet, so there is nothing to search or to sort.
-    $('shell-results').classList.toggle('untouched', !rows.length && Boolean(data) && data.counts?.all === 0);
+    // The bar goes away only when nothing was found yet. The counts follow the search and the filters,
+    // so a search without a match looks the same in them.
+    const query = resultQuery();
+    const filtered = Object.keys(resultFilterDefaults).some(key => key !== 'min_success' && (query[key] ?? '') !== resultFilterDefaults[key]);
+    $('shell-results').classList.toggle('untouched', !rows.length && Boolean(data) && data.counts?.all === 0 && !filtered && !state.export?.available);
     $('shell-results-primary').hidden = !rows.length;
     $('shell-copy-bar').hidden = !rows.length || activeMode !== 'narrow';
 
@@ -25898,10 +26016,15 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         list.replaceChildren(cardHost);
         PWKit.createStateCard(cardHost, {
           kind: retry ? 'error' : 'empty',
-          title: retry ? t('shell.errorTitle') : t('shell.emptyTitle'),
+          title: retry ? t('shell.errorTitle') : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
           description: retry ? (errText || t('error.app')) : (errText || t('shell.emptyDesc')),
-          actionLabel: t(retry ? 'results.retry' : 'shell.title'),
-          onAction: () => retry ? loadResults() : showTab('scan'),
+          actionLabel: t(retry ? 'results.retry' : filtered ? 'shell.resetFilters' : 'shell.title'),
+          onAction: () => {
+            if (retry) return loadResults();
+            if (!filtered) return showTab('scan');
+            changeResultFilter('reset');
+            (narrow.matches ? $('shell-filter') : $('result-search')).focus({preventScroll: true});
+          },
         });
       } else {
         const empty = document.createElement('p');
@@ -25938,7 +26061,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const speed = speedMeta(row.latency_ms);
       const country = String(row.country || row.exit_country || '').toUpperCase();
       const countryLabel = countryText(country) || t('regions.unlocated');
-      const flagHtml = flagMarkup(country);
 
       const mainBtn = document.createElement('button');
       mainBtn.type = 'button';
@@ -25946,7 +26068,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       mainBtn.setAttribute('aria-haspopup', 'dialog');
       mainBtn.setAttribute('aria-label', [t('results.details'), displayAddr, speed.word, valid ? latency : '', protocol, countryLabel].filter(Boolean).join(' · '));
       mainBtn.innerHTML =
-        `<span class="shell-flag pw-proxy-flag"><i>${flagHtml}</i></span>` +
+        getCountryFlag(country) +
           `<span class="shell-host pw-proxy-host">${esc(displayAddr)}</span>` +
           `<span class="pw-proxy-metric">` +
             `<span class="pw-proxy-track" aria-hidden="true" ${valid ? '' : 'hidden'}><span class="pw-proxy-bar" data-speed="${speed.band}"></span></span>` +
@@ -27796,7 +27918,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       return;
     }
     const {code, port, at} = notice;
-    const key = [code, port, at, lang, busy].join('/');
+    const layout = document.documentElement.dataset.shellLayout;
+    const key = [code, port, at, lang, busy, layout].join('/');
     if (recoveryKey === key) return;
     recoveryKey = key;
     const message = uiLabel('gatewayRecovery.' + code, {port});
@@ -27832,7 +27955,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         recoveryPanel.append(button);
       }
     }
-    status.parentElement.after(recoveryPanel);
+    // The simple view has one card with the switch. What went wrong with it stands right below.
+    (layout && layout !== 'advanced' ? $('shell-gateway-switch-card') : status.parentElement).after(recoveryPanel);
     if (at !== recoveryAt) {
       recoveryAt = at;
       toast(message, problem);
@@ -31526,84 +31650,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     });
   });
 
-  // ---- Round flags. Windows draws no flag signs, so the page brings simple ones of its own ----
+  // ---- Round flags. The drawings are shared with the other pages: frontend/app/flags.js ----
 
-  const flagColors = {w: '#f5f7f8', r: '#d8232f', b: '#1d3f94', g: '#128a4a', y: '#f7c325', k: '#17191c', l: '#6fb7e8', o: '#f08a24', n: '#0d2350', m: '#8a1538'};
-  // Stripes: `h` across, `v` upright, with the share of each. `x` is a Nordic cross: ground, cross, inner cross.
-  const flagTable = 'NL:h:rwb RU:h:wbr DE:h:kry PL:h:wr UA:h:by AT:h:rwr HU:h:rwg BG:h:wgr EE:h:bkw LT:h:ygr LV:h:mwm:212 LU:h:rwl AM:h:rbo ID:h:rw MC:h:rw SI:h:wbr SK:h:wbr RS:h:rbw ' +
-    'HR:h:rwb AZ:h:lrg IR:h:gwr IN:h:owg TH:h:rwbwr:11211 CO:h:ybr:211 EC:h:ybr:211 BO:h:ryg AR:h:lwl ES:h:ryr:121 EG:h:rwk VE:h:ybr YE:h:rwk UZ:h:lwg BY:h:rg:21 LI:h:br SG:h:rw SY:h:rwk IQ:h:rwk ' +
-    'FR:v:bwr IT:v:gwr IE:v:gwo BE:v:kyr RO:v:byr MD:v:byr MX:v:gwr PE:v:rwr NG:v:gwg CA:v:rwr:121 MT:v:wr PT:v:gr:23 PK:v:wg:13 GT:v:lwl ' +
-    'SE:x:by FI:x:wb DK:x:rw NO:x:rwb IS:x:bwr CH:c:rw GE:c:wr JP:d:wr KR:d:wr KZ:d:ly PW:d:ly BD:d:gr TR:s:rw TN:s:rw VN:s:ry CN:s:ry MA:s:rg HK:s:rw AL:s:rk SA:s:gw';
-  const flagRows = new Map(flagTable.split(' ').map(row => {
-    const [code, kind, colors, shares] = row.split(':');
-    return [code, {kind, colors: [...colors].map(sign => flagColors[sign]), shares: shares ? [...shares].map(Number) : null}];
-  }));
-  function star(x, y, r, fill) {
-    const points = Array.from({length: 10}, (_, at) => {
-      const angle = -Math.PI / 2 + at * Math.PI / 5, far = at % 2 ? r * 0.4 : r;
-      return `${(x + Math.cos(angle) * far).toFixed(2)},${(y + Math.sin(angle) * far).toFixed(2)}`;
-    }).join(' ');
-    return elSvg('polygon', {points, fill});
-  }
-  /** A flag in a circle of the size of its box. A country without a drawing shows its letters. */
-  function drawFlag(code) {
-    const svg = elSvg('svg', {viewBox: '0 0 32 32', 'aria-hidden': 'true'}), add = (tag, attrs) => svg.append(elSvg(tag, attrs));
-    const {w, r, b, y, n, g} = flagColors, row = flagRows.get(code);
-    const bar = (x, top, width, height, fill) => add('rect', {x, y: top, width, height, fill});
-    if (row && 'hv'.includes(row.kind)) {
-      const shares = row.shares || row.colors.map(() => 1), sum = shares.reduce((a, c) => a + c, 0);
-      let at = 0;
-      row.colors.forEach((fill, index) => {
-        const part = shares[index] * 32 / sum;
-        if (row.kind === 'h') bar(0, at, 32, part + .3, fill); else bar(at, 0, part + .3, 32, fill);
-        at += part;
-      });
-      if (code === 'CA') add('path', {d: 'M16 8.5l1.6 3.2 1.9-.9-.7 4 2.3-1.9.5 1.3 2.3-.4-1 2.3 1 .7-4.2 3.2.4 1.5-3.4-.5V24h-1.4v-3.5l-3.4.5.4-1.5-4.2-3.2 1-.7-1-2.3 2.3.4.5-1.3 2.3 1.9-.7-4 1.9.9z', fill: r});
-      if (code === 'SG') { add('circle', {cx: 9, cy: 8, r: 4.2, fill: w}); add('circle', {cx: 10.8, cy: 8, r: 4, fill: r}); }
-      if (code === 'PT') add('circle', {cx: 12.8, cy: 16, r: 5, fill: y});
-      if (code === 'IN') add('circle', {cx: 16, cy: 16, r: 3.6, fill: 'none', stroke: b, 'stroke-width': 1.4});
-      if (code === 'PK') { add('circle', {cx: 20, cy: 16, r: 6.4, fill: w}); add('circle', {cx: 22, cy: 14.6, r: 5.6, fill: g}); }
-    } else if (row?.kind === 'x') {
-      const [ground, cross, inner] = row.colors;
-      bar(0, 0, 32, 32, ground); bar(9, 0, 7, 32, cross); bar(0, 12.5, 32, 7, cross);
-      if (inner) { bar(11, 0, 3, 32, inner); bar(0, 14.5, 32, 3, inner); }
-    } else if (row?.kind === 'c') { bar(0, 0, 32, 32, row.colors[0]); bar(13, 6, 6, 20, row.colors[1]); bar(6, 13, 20, 6, row.colors[1]); }
-    else if (row?.kind === 'd') {
-      bar(0, 0, 32, 32, row.colors[0]); add('circle', {cx: 16, cy: 16, r: 7.4, fill: row.colors[1]});
-      if (code === 'KR') add('path', {d: 'M8.6 16a7.4 7.4 0 0 0 14.8 0 3.7 3.7 0 0 0-7.4 0 3.7 3.7 0 0 1-7.4 0z', fill: b});
-    } else if (row?.kind === 's') {
-      bar(0, 0, 32, 32, row.colors[0]);
-      if (code === 'TR' || code === 'TN') { add('circle', {cx: 13.5, cy: 16, r: 7, fill: w}); add('circle', {cx: 15.4, cy: 16, r: 5.6, fill: r}); svg.append(star(21, 16, 3.4, w)); }
-      else if (code === 'CN') svg.append(star(11, 13, 5.6, y), star(19.5, 7.6, 1.9, y), star(22.6, 11, 1.9, y), star(22.4, 15.6, 1.9, y), star(19.2, 19, 1.9, y));
-      else svg.append(star(16, 16.6, 8, row.colors[1]));
-    } else if (code === 'US') {
-      for (let at = 0; at < 7; at++) bar(0, at * 32 / 7, 32, 32 / 7 + .2, at % 2 ? w : r);
-      bar(0, 0, 17, 18.3, n);
-      for (const [x, top] of [[6, 7], [12.5, 7], [6, 13], [12.5, 13]]) svg.append(star(x, top, 1.9, w));
-    } else if (code === 'GB' || code === 'AU' || code === 'NZ') {
-      bar(0, 0, 32, 32, n);
-      const part = elSvg('g', code === 'GB' ? {} : {transform: 'scale(.56)'}), line = (d, stroke, width) => part.append(elSvg('path', {d, stroke, 'stroke-width': width}));
-      line('M0 0 32 32M32 0 0 32', w, 6); line('M0 0 32 32M32 0 0 32', r, 2.2); line('M16 0v32M0 16h32', w, 10); line('M16 0v32M0 16h32', r, 5.6);
-      svg.append(part);
-      if (code !== 'GB') svg.append(star(9, 25, 3, w), star(24, 9, 2, w), star(24, 25, 2, w), star(20, 16, 2, w), star(28, 15, 2, w));
-    } else if (code === 'BR') { bar(0, 0, 32, 32, g); add('path', {d: 'M16 5 29 16 16 27 3 16z', fill: y}); add('circle', {cx: 16, cy: 16, r: 5.4, fill: b}); }
-    else if (code === 'CZ' || code === 'PH') { bar(0, 0, 32, 16, code === 'CZ' ? w : b); bar(0, 16, 32, 16, r); add('path', {d: 'M0 0v32l17-16z', fill: code === 'CZ' ? b : w}); }
-    else if (code === 'IL') { bar(0, 0, 32, 32, w); bar(0, 5, 32, 4, b); bar(0, 23, 32, 4, b); add('path', {d: 'M16 10.6l4.7 8.1h-9.4zM16 21.4l-4.7-8.1h9.4z', fill: 'none', stroke: b, 'stroke-width': 1.3}); }
-    else if (code === 'GR') { for (let at = 0; at < 9; at++) bar(0, at * 32 / 9, 32, 32 / 9 + .2, at % 2 ? w : b); bar(0, 0, 17.8, 17.8, b); bar(7, 0, 3.6, 17.8, w); bar(0, 7.1, 17.8, 3.6, w); }
-    else if (code === 'AE') { bar(0, 0, 32, 10.7, g); bar(0, 10.7, 32, 10.7, w); bar(0, 21.4, 32, 10.7, flagColors.k); bar(0, 0, 9, 32, r); }
-    else if (code === 'TW') { bar(0, 0, 32, 32, r); bar(0, 0, 17, 16, b); add('circle', {cx: 8.6, cy: 8.4, r: 4, fill: w}); }
-    else if (code === 'CY') { bar(0, 0, 32, 32, w); add('path', {d: 'M7 17q3-4 9-4l8-3-4 6q-3 4-8 3z', fill: flagColors.o}); }
-    else if (code === 'MY') { for (let at = 0; at < 8; at++) bar(0, at * 4, 32, 4.1, at % 2 ? w : r); bar(0, 0, 17, 16, n); add('circle', {cx: 8, cy: 8, r: 4, fill: y}); add('circle', {cx: 9.4, cy: 8, r: 3.4, fill: n}); }
-    else if (code === 'ZA') { bar(0, 0, 32, 16, r); bar(0, 16, 32, 16, b); add('path', {d: 'M0 4l14 12L0 28M12 16h20', stroke: w, 'stroke-width': 9, fill: 'none'}); add('path', {d: 'M0 4l14 12L0 28M12 16h20', stroke: g, 'stroke-width': 5.6, fill: flagColors.k}); }
-    else if (code === 'CL') { bar(0, 0, 32, 16, w); bar(0, 16, 32, 16, r); bar(0, 0, 13, 16, b); svg.append(star(6.5, 8, 3.6, w)); }
-    else {
-      bar(0, 0, 32, 32, '#24594b');
-      const text = elSvg('text', {x: 16, y: 21, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#d9fbea'});
-      text.textContent = code.slice(0, 2);
-      svg.append(text);
-    }
-    return svg;
-  }
   function putFlag(box, code) {
     if (box.dataset.code === code) return;
     box.dataset.code = code;
@@ -31717,7 +31765,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     return /^[A-Za-z]{2}$/.test(code || '') ? code.toUpperCase() : '';
   };
   const countryName = code => new Intl.DisplayNames([lang], {type: 'region'}).of(code);
-  const countryFlag = item => String.fromCodePoint(...[...countryOf(item)].map(c => c.charCodeAt(0) + 127397));
   /** Without a list of the person the service opens about eighty names. Their number says enough. */
   const bypassText = () => listedSites().length > 3 ? label('home.bypassMany', {count: listedSites().length}) :
     label(addressHidden() === false ? 'home.bypass' : 'note.bypass', {sites: siteNames(listedSites())});      // The line with the shield says the rest.
@@ -31801,7 +31848,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
@@ -31865,7 +31912,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('again').hidden = !pictured;
-    write(el('again'), unrestored ? label('recoverRun') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -32338,7 +32385,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (mustDirty && !await saveMust()) return false;
     if (homeReady && (sheet || inWays)) goTo('', false, true);
     if (!keepsNews()) notice('main');
-    const mine = flow = {stopped: false, job: null};
+    const mine = begin();
     render();
     try {
       await refresh();
@@ -32375,10 +32422,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       }
       stopping = true;
       await act('stop');
-    } catch (error) { report('main', error); } finally {
-      flow = null;
-      render();
-    }
+    } catch (error) { if (!mine.replaced) report('main', error); } finally { mine.end(); }
   }
   /** The component from somebody else's hands, when its own download is blocked. */
   function installFromFile() {
@@ -32428,9 +32472,36 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (options().allow_public || enabledKeys().some(item => item.source !== 'public')) return findWay(options().allow_public);
     return askStrangers();
   }
-  function openAuto() {
+  /** The last search has failed without the servers of strangers, because the person did not want them. */
+  const strangersOff = () => Boolean(auto().code) && !options().allow_public && list(auto().steps).some(row => row.code === 'consent_required');
+  /** Nothing is asked twice while the answer still helps. A country or a service (`needed`) takes a server, and so does
+      a search that has failed without one: then the question comes again, or the same search would fail for ever. */
+  function openAuto(needed = false) {
     hiding = false;
-    return auto().asked ? findWay(options().allow_public) : askStrangers();
+    return auto().asked && (options().allow_public || !needed && !strangersOff()) ? findWay(options().allow_public) : askStrangers();
+  }
+  /** One search or start of this page. `ended` lets a new choice wait for the old one. */
+  function begin() {
+    const mine = {stopped: false, replaced: false, job: null};
+    mine.ended = new Promise(resolve => {
+      mine.end = () => { flow = null; resolve(); render(); };
+    });
+    return flow = mine;
+  }
+  const halt = async mine => {
+    mine.stopped = true;
+    if (mine.job && waiters.has(mine.job)) await act('cancel', {job: mine.job});
+  };
+  /** What the person has just chosen counts from now on. A search with the old choice ends first. */
+  async function startAnew(run) {
+    if (flow) {
+      const old = flow;
+      old.replaced = true;
+      await halt(old).catch(() => {});
+      await old.ended;
+    } else if (auto().running && session().phase !== 'connected') await act('stop').catch(() => {});
+    await refresh();
+    return run();
   }
   function askStrangers() {
     if (panel.open) goTo('', false, true);
@@ -32446,7 +32517,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     consent.hidden = true;
     consent.close();
     notice('main');
-    const mine = flow = {stopped: false, job: null};
+    const mine = begin();
     render();
     showState();
     try {
@@ -32454,11 +32525,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       if (mine.stopped) await act('stop');
     } catch (error) {
       if (error.code !== 'cancelled' && !view?.core?.installed) el('core-file').hidden = false;
-      report('main', error);
-    } finally {
-      flow = null;
-      render();
-    }
+      if (!mine.replaced) report('main', error);
+    } finally { mine.end(); }
+  }
+  /** The way to the other end, in the words of its buttons. */
+  function renderInvite() {
+    write(el('invite-hint'), label('invite.hint', {ways: label('home.ways'), experts: label('ways.g.more'), share: label('ways.w.help')}));
   }
   function renderAuto() {
     const {steps, running: looking} = auto(), rows = list(steps), first = findsWay() && !running() && !flow && !looking;
@@ -32500,12 +32572,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   }
   async function mainButton() {
     if (!view || failed) return refresh();
+    // First of all: a start after "Check and connect" holds the lock of that form during its whole download.
+    if (flow) return halt(flow).catch(error => report('main', error));
     if (working.has('main')) return;
-    if (flow) {
-      flow.stopped = true;
-      if (flow.job && waiters.has(flow.job)) await act('cancel', {job: flow.job}).catch(error => report('main', error));
-      return;
-    }
     if (auto().running && session().phase !== 'connected') {
       // The page was opened in the middle, or the application looks for another way by itself.
       stopping = true;
@@ -32555,7 +32624,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   function renderHero() {
     const {phase: raw, current, ...live} = session();
-    const phase = failed ? 'error' : !view ? 'loading' : phases.has(raw) ? raw : running() ? 'checking' : 'stopped';
+    // The server answers, and the system has not taken over our settings yet. That is neither a success nor a refusal.
+    const settling = raw === 'connected' && live.system_proxy_wanted === true && live.system_proxy !== true;
+    const phase = failed ? 'error' : !view ? 'loading' : settling ? 'checking' : phases.has(raw) ? raw : running() ? 'checking' : 'stopped';
     // Without a key and without a chosen way there is nothing to connect: the form is the next step.
     el('hero').hidden = Boolean(view) && !('auto' in view) && !nodes().length && !running() && !flow && !withoutServer();
     const usable = enabledKeys().length, bare = bypassing(), some = limited(), address = live.port ? '127.0.0.1:' + live.port : '';
@@ -32640,6 +32711,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     el('core-file-where').hidden = !exact;
     if (exact) el('core-file-link').href = 'https://github.com/MetaCubeX/mihomo/releases/tag/' + version;
     renderAuto();
+    renderInvite();
     // On the first screen a button opens the form, so its closed line would only repeat that button.
     el('more-keys').hidden = el('hero').hidden || !el('better').hidden && !el('more-keys').open;
     write(el('more-keys-summary'), label(nodes().length ? 'addMore' : 'addKey'));
@@ -32752,8 +32824,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     });
     if (!saved) return;
     goTo('', false, true);
-    await refresh();
-    return own || !findsWay() && !code ? connect({}, true) : openAuto();
+    return startAnew(() => own || !findsWay() && !code ? connect({}, true) : openAuto(Boolean(code)));
   }
 
   // ---- AI services ------------------------------------------------------------
@@ -32813,8 +32884,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     return work('ai', async () => {
       await act('save_options', {...options(), must_open: wantedSites});
       goTo('', false, true);
-      await refresh();
-    }).then(() => findsWay() ? openAuto() : connect({must_open: options().must_open}, true));
+    }).then(() => startAnew(() => findsWay() ? openAuto(true) : connect({must_open: options().must_open}, true)));
   }
 
   // ---- Own servers: three questions instead of one empty field ------------------
@@ -33221,8 +33291,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     return work('why', async () => {
       await act('save_options', {...options(), must_open: [...new Set([...mustOpen(), host])].slice(-MUST)});
       goTo('', false, true);
-      await refresh();
-    }).then(() => findsWay() ? openAuto() : connect({must_open: options().must_open}, true));
+    }).then(() => startAnew(() => findsWay() ? openAuto(true) : connect({must_open: options().must_open}, true)));
   }
   function diagnose() {
     const host = siteName(el('host').value);

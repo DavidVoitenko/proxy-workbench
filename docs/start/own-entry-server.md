@@ -23,7 +23,7 @@ You need [your own server abroad](own-server.md) and money for a second server i
 
 Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). Press **A site does not open?**, then **Only a few sites open here**. The app leads you through seven steps.
 
-1. **Check the network.** Turn off any VPN and connect the computer to the [hotspot of your phone](allowed-sites-only.md#what-to-do). Press **Check from this computer**.
+1. **Check the network.** Turn off any VPN and connect the computer to the [hotspot of your phone](allowed-sites-only.md#on-a-computer). Press **Check from this computer**.
 2. **A server abroad.** Choose your server abroad and press **Continue**.
 3. **Whose name is on the server.** Read the warning. Go on only if you accept it: tick **I understand that the provider knows who I am** and press **Continue**.
 4. **Rent a server inside the country.** Order the cheapest one, by the hour. The app shows a line that starts with `ssh-ed25519`: paste it where the order asks for an SSH key. Type the address of the new server and press **Continue**.

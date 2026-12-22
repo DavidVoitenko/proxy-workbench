@@ -26,7 +26,7 @@ Primero [encuentre proxies gratis](find-free-proxies.es.md) o [compruebe su prop
 5. Escriba `127.0.0.1` como dirección y `8899` como puerto, o los valores que muestra la aplicación. Copie también el usuario y la contraseña de esa misma página: sin ellos la dirección no funciona. ¿Su programa tiene un solo campo para todo? Pegue lo que copió en el paso 3: ya incluye el usuario y la contraseña.
 6. En ese programa, abra una página que muestre su dirección IP. La dirección no debería ser la suya.
 
-![La página con la dirección para sus programas](../assets/screenshots/gateway-dark.png)
+![La página con la dirección para sus programas](../assets/screenshots/open/gateway.webp)
 
 Deje Proxy Workbench abierto mientras usa su programa. Puede cerrar la página en el navegador. Esta dirección solo está disponible desde este ordenador. La contraseña no cambia al reiniciar, así que solo tiene que introducirla una vez. ¿La conoce otra persona? Pulse **Nueva contraseña**, junto a ella, e introduzca la nueva en su programa.
 

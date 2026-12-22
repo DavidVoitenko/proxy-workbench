@@ -15,6 +15,8 @@ A proxy is somebody else’s computer that passes your requests on. The site the
 
 > **You just want blocked sites to open?** Then [press one button](connect.md) instead: that is easier and faster.
 
+Finding and copying proxies works on a computer. On an Android phone, [the button](phone-android.md) finds free servers by itself.
+
 **The button you need: Find**
 
 ## What to do

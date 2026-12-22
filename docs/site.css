@@ -117,10 +117,16 @@ main h1, main h2, main h3 { color: var(--pw-ink); line-height: 1.2; text-wrap: b
 .caution { max-width: 72ch; padding: .9rem 1.1rem; border-left: 4px solid var(--pw-warn-line); border-radius: 0 8px 8px 0; background: var(--pw-warn-soft); }
 .caution p { margin: 0; }
 figure { margin: 0; }
-picture, figure img, .walk img { display: block; }
-figure img, .walk img { width: 100%; height: auto; border: 1px solid var(--pw-line); border-radius: 18px; }
+figure img { display: block; }
+figure img { width: 100%; height: auto; border: 1px solid var(--pw-line); border-radius: 18px; }
 figcaption { margin-top: .6rem; color: var(--pw-muted); font-size: .9375rem; }
 .wide { margin: 1.75rem 0; }
+/* A computer and a phone as high as each other: 1440 by 900 and 1080 by 2400. */
+.devices { display: grid; grid-template-columns: 1.6fr .45fr; gap: clamp(.5rem, 1.6vw, 1.25rem); }
+.screens { display: grid; grid-template-columns: repeat(3, minmax(0, 15rem)); gap: clamp(.6rem, 2.5vw, 2rem); justify-content: center; margin: 0 0 2rem; }
+.screens img, .devices img { box-shadow: 0 24px 70px var(--pw-glow); }
+.devices figure + figure img, .screens img { border-radius: clamp(10px, 2vw, 22px); }
+.panel { max-width: 23rem; margin: 0 auto; }
 
 .card { padding: clamp(1.25rem, 2.6vw, 1.9rem); border: 1px solid var(--pw-line); border-radius: 22px; background: var(--pw-glass); }
 .card > :last-child { margin-bottom: 0; }
