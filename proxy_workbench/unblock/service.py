@@ -101,6 +101,7 @@ class Service:
         self.tools, self.edges, self.finding = {}, {}, None
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
+        self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = None
@@ -193,21 +194,28 @@ class Service:
         After a login the network appears a little later than the application, so a few attempts follow.
         Any command of the person ends them.
         """
-        connection = self.connection
-        for pause in self.returns:
-            await asyncio.sleep(pause)
-            if connection.session is not None or connection.starting or self.auto.active or not self._left_connected():
-                return
-            for _ in range(120):
-                if await blocking(self.network):
-                    break
-                await asyncio.sleep(1)
-            reply = await blocking(self.act, self.private.get('resume'))
-            while connection.starting or 'job' in reply and self.jobs.get(reply['job']).state == 'running':
-                await asyncio.sleep(.2)
-            if not reply['ok'] or connection.session is not None or connection.code not in (
-                    'no_working_node', 'nothing_worked', 'offline'):
-                return
+        connection, self.returning = self.connection, self.private.get('resume')
+        try:
+            for pause in self.returns:
+                await asyncio.sleep(pause)
+                for _ in range(120):
+                    if await blocking(self.network):
+                        break
+                    await asyncio.sleep(1)
+                if (connection.session is not None or connection.starting or self.auto.active
+                        or not self._left_connected()):
+                    return
+                reply = await blocking(self.act, self.returning)
+                job = self.jobs.get(reply['job']) if 'job' in reply else None
+                while connection.starting or job is not None and job.state == 'running':
+                    await asyncio.sleep(.2)
+                if job is not None and job.state == 'cancelled' and not self._closed:
+                    self.private.set(resume=None)       # By the person, not by the end of the application.
+                if not reply['ok'] or connection.session is not None or connection.code not in (
+                        'no_working_node', 'nothing_worked', 'offline'):
+                    return
+        finally:
+            self.returning = None
 
     async def close_ports(self):
         with suppress(UnblockError):
@@ -568,14 +576,21 @@ class Service:
             from .service_network import entry_follow
             await entry_follow(self)
         else:
+            self._keep_way(None)
             await self.drop('entry')
 
     def _keep_way(self, settings):
-        """Note how to connect again after a restart. A connection for one time is not repeated."""
-        if settings.get('ladder'):
-            way = dict(action='auto.start') if self.options()['auto'] else None
+        """Note how to connect again if the application ends now. The end of the connection (None) removes the note,
+        unless the application is what ends it. A connection for one time and one of the terminal are not repeated.
+        """
+        if self.application is None or settings is None and self._closed:
+            return
+        if settings is None:
+            way = self.returning
         elif settings.get('once'):
             way = None
+        elif settings.get('ladder'):
+            way = dict(action='auto.start') if self.options()['auto'] else None
         elif settings.get('without_server'):
             way = dict(action='start', without_server=True)
         else:

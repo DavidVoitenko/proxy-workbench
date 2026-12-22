@@ -211,7 +211,7 @@ def start(service, remember, without_server, only, **changes):
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     service.loop.run(service.auto.leave())
-    asked = {**service.options(), **changes}
+    asked = {**service.options(), **changes, 'once': not remember}
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False)):
         if remember:
             service.save_options(changes)
@@ -243,9 +243,10 @@ def stop(service):
 
 
 async def _stopped(service):
+    service.returning = None
     await service.auto.leave()
     await service.connection.stop()
-    service.private.set(resume=None)        # After the end: a start that was in progress may have noted itself.
+    service.private.set(resume=None)        # Also when the application is being closed at the same moment.
     return True
 
 

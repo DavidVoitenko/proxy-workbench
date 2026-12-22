@@ -852,6 +852,10 @@ class OwnerTests(Case):
 class ReturnTests(Case):
     """The application was closed, or the computer restarted, while connected."""
 
+    def setUp(self):
+        super().setUp()
+        self.service.application = SimpleNamespace()
+
     def again(self):
         """Another start of the desktop application over the same folder."""
         self.service.close()
@@ -898,6 +902,63 @@ class ReturnTests(Case):
         self.assertTrue(self.service.waiting())
         self.service.private.set(options=dict(device=True))
         self.assertFalse(self.service.waiting())
+
+    def test_not_when_it_was_no_longer_connected(self):
+        self.connect()
+        self.ok('remove', ids=[self.ident('One')])      # Nothing is left to connect to, so the connection ends.
+        until(lambda: self.view()['phase'] == 'stopped' and self.view()['code'] == 'no_nodes')
+        self.assertFalse(self.again())
+
+    def test_a_terminal_leaves_nothing_for_the_application(self):
+        self.service.application = None
+        self.connect()
+        self.assertFalse(self.again())
+
+    def test_a_search_for_one_time_is_not_repeated(self):
+        self.ok('save_options', auto=True)
+        with mock.patch.object(self.service.auto, 'work', new_callable=mock.AsyncMock) as work:
+            self.ok('start', remember=False)
+            until(lambda: work.called)
+        self.service._keep_way(dict(work.call_args.args[1], ladder=True))
+        self.assertFalse(self.again())
+
+    def test_a_cancelled_search_is_not_repeated_but_an_interrupted_one_is(self):
+        async def work(job, settings):
+            await asyncio.sleep(60)
+
+        def search():
+            self.service.private.set(resume=dict(action='auto.start'))
+            self.assertTrue(self.again())
+            with mock.patch.object(self.service.auto, 'work', work):
+                return until(lambda: next((row['id'] for row in self.ok('state')['jobs']), None))
+        self.ok('cancel', job=search())
+        until(lambda: self.service.returning is None)
+        self.assertFalse(self.again())
+        search()
+        self.assertTrue(self.again())
+
+    def test_one_time_stays_one_time_with_a_new_key(self):
+        self.ok('start', remember=False, without_server=True, domains=['example.org'], system_proxy=False)
+        until(self.connected)
+        self.ok('add', text=link('One'))
+        until(lambda: self.view()['way'] == 'key')
+        until(self.service.connection.steady)
+        self.assertFalse(self.again())
+
+    def test_a_connection_made_while_the_network_was_missing_stays(self):
+        self.connect()
+        self.service.close()
+        self.service, place = self.make(), ['']
+        self.service.returns, self.service.application = (0,), SimpleNamespace()
+        self.service.network = lambda: place[0]
+        self.addCleanup(self.service.close)
+        self.service.open()
+        time.sleep(.1)
+        self.ok('start', system_proxy=False)
+        until(self.connected)
+        generation, place[0] = self.service.connection.generation, 'home'
+        time.sleep(1.3)
+        self.assertEqual(self.service.connection.generation, generation)
 
     def test_a_network_that_appears_later(self):
         self.connect()
