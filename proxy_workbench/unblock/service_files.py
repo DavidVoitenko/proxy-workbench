@@ -701,7 +701,7 @@ def _components(folder, platforms):
 
 @job('handoff.inspect', wait=True, key='handoff', files=list)
 async def handoff_inspect(service, job, files):
-    """What is known about installers: `release`, `signed`, `core`, `altered` or `unverified`."""
+    """What is known about installers: `release`, `signed`, `core`, `listed`, `altered` or `unverified`."""
     from . import handoff
     found = await blocking(handoff.inspect_files, [local_path(item) for item in files])
     return dict(files=[item.public() for item in found])

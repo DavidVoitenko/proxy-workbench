@@ -775,6 +775,11 @@ class Desktop(unittest.TestCase):
         self.open()
         area = self.section('handoff')
         area.get_by_label('Windows').check()
+        # There was no list to check the file with, so it was not fetched. Nobody has damaged it.
+        self.stub.replies['handoff.download'] = dict(ok=False, code='unverified')
+        area.locator('#ob-handoff-file').click()
+        expect(area.locator('#ob-handoff-message')).to_contain_text('The app could not be downloaded from any place')
+        del self.stub.replies['handoff.download']
         area.locator('#ob-handoff-file').click()
         result = area.locator('#ob-handoff-result')
         expect(result).to_contain_text('workbench-1.pwopen')
