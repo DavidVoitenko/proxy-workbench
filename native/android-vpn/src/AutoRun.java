@@ -144,6 +144,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** The ticked ones, which the next server has to serve. A search for them in vain, or a tick alone, asks nothing of a later one. */
     static Set<String> needed(Context context, OpenNodes state) {
         Set<String> wanted = pinnedByHand(context, state) || prefs(context).getBoolean("services_rest", false) ? java.util.Collections.emptySet() : ServiceDesk.wanted(context);
+        if (!wanted.isEmpty()) wanted.removeIf(state::past); // goes past every server, so none has to open it
         if (RUN.site == null) return wanted;
         wanted = new java.util.LinkedHashSet<>(wanted);
         wanted.add(RUN.site);
@@ -812,7 +813,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         }
         prefs(context).edit().putString("country", previous).putString("auto_pick", previousPick).apply();
         missed = Objects.equals(asked, previous) ? null : asked;
-        callsMissed = calls;
+        callsMissed = calls && Look.link(context) != null; // a network that has gone says nothing about the servers
         calls = false;
         if (sought) { // the ticks stay on the page, and a lost connection must not wait for them
             unmet = site != null ? Trouble.Reason.SITE_SILENT : Trouble.Reason.SERVICES_SILENT;

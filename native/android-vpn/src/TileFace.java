@@ -35,6 +35,15 @@ final class TileFace {
     }
 
     /**
+     * A search in place of a lost connection says "finding a server" like the page of the app, not "couldn't connect". Only an
+     * old one that still answers, or a phone without a network, says more.
+     */
+    static Health.State during(boolean search, boolean recovering, Health.State now) {
+        boolean says = now == Health.State.CONNECTED || now == Health.State.BYPASS || now == Health.State.NO_NETWORK;
+        return recovering ? says ? now : Health.State.SEARCHING : search ? Health.State.SEARCHING : now;
+    }
+
+    /**
      * `asked`: the person has answered the only question. `permitted`: Android allows this app a VPN, and none of another app
      * runs. `saved`: there is a choice that can start without the window.
      */

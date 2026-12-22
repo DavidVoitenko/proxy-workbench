@@ -32,6 +32,14 @@ public final class TileTest {
         same(TileFace.of(Health.State.NO_NETWORK, true, false, null).text, "Нет сети");
         for (Health.State state : new Health.State[]{Health.State.NO_KEY, Health.State.NO_INTERNET, Health.State.ALLOWED_ONLY, Health.State.BYPASS_FAILS, Health.State.UNCLEAR})
             same(TileFace.of(state, true, false, "Нидерланды").text, "Не удалось");
+        // The page of the app says "finding" while a lost server is being replaced, and the button says the same.
+        for (Health.State state : Health.State.values()) {
+            boolean answers = state == Health.State.CONNECTED || state == Health.State.BYPASS;
+            same(TileFace.during(true, true, state), answers || state == Health.State.NO_NETWORK ? state : "SEARCHING");
+            same(TileFace.during(false, true, state), TileFace.during(true, true, state)); // between two searches
+            same(TileFace.during(true, false, state), "SEARCHING"); // nothing has opened in this search
+            same(TileFace.during(false, false, state), state);
+        }
         for (Recovery.Phase phase : Recovery.Phase.values()) expect((TileFace.pool(phase) == Health.State.CONNECTED) == (phase == Recovery.Phase.WORKS));
         same(TileFace.pool(null), "STARTING");
         System.out.println("Quick settings button OK");

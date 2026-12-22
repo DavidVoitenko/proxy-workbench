@@ -137,6 +137,14 @@ class Service(unittest.TestCase):
         self.assertNotIn('strangers(', follow)      # the consent stays a question
         self.assertIn('AutoRun.changed(this);', (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8'))
 
+    def test_the_app_says_nothing_about_servers_that_nobody_has_checked(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        # The network has gone in the middle of a search for calls: "none of the servers checked fits" would be a lie then.
+        self.assertEqual(re.findall(r'callsMissed = calls[^;]*;', run), ['callsMissed = calls && Look.link(context) != null;'])
+        # A site that goes past every server is no reason to refuse one.
+        needed = run[run.index('static Set<String> needed('):run.index('/** What no server could do')]
+        self.assertIn('wanted.removeIf(state::past);', needed)
+
     def test_a_download_names_a_missing_network_and_a_foreign_vpn(self):
         look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')
         fetch = look[look.index('Map<String, Object> fetch('):look.index('@Override public String redirect')]

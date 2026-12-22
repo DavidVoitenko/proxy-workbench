@@ -33,13 +33,18 @@ public final class HealthTest {
         expect(Must.text(none, codes) == null && Must.text(sites, codes) == null && !Must.closed(sites, codes)); // nobody has asked
         codes.put("one.example", "");
         codes.put("chatgpt", "site_country");
-        same(Must.text(sites, codes), "Проверено: открывается \u2068one.example\u2069");
+        same(Must.text(sites, codes), "Проверено, открывается: \u2068one.example\u2069");
         codes.put("two.example", "");
-        same(Must.text(sites, codes), "Проверено: открывается \u2068one.example\u2069, \u2068two.example\u2069");
+        same(Must.text(sites, codes), "Проверено, открывается: \u2068one.example\u2069, \u2068two.example\u2069");
         expect(Must.text(none, codes) == null && !Must.closed(sites, codes));
         codes.put("two.example", "site_refused");
         same(Must.text(sites, codes), "Сейчас не открывается: \u2068two.example\u2069");
         expect(Must.closed(sites, codes) && !Must.closed(sites.subList(0, 1), codes));
+        // A name in another script is written as the person has typed it.
+        java.util.List<String> typed = OpenNodes.typed("https://bücher.example/a\nпример.example");
+        same(OpenNodes.spoken(typed), "[bücher.example, пример.example]");
+        same(OpenNodes.typed(String.join("\n", OpenNodes.spoken(typed))), typed);
+        same(Must.none(typed.subList(1, 2)), "Не нашли сервер, который открывает \u2068пример.example\u2069");
         same(Must.none(sites.subList(0, 1)), "Не нашли сервер, который открывает \u2068one.example\u2069");
     }
 

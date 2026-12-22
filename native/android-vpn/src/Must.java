@@ -18,10 +18,10 @@ final class Must {
         List<String> opened = new ArrayList<>(), closed = new ArrayList<>();
         for (String site : sites) {
             String code = codes.get(site);
-            if (code != null) (code.isEmpty() ? opened : closed).add(Lang.quoted(site));
+            if (code != null) (code.isEmpty() ? opened : closed).add(site);
         }
-        if (!closed.isEmpty()) return Lang.t("must_closed", String.join(", ", closed));
-        return opened.isEmpty() ? null : Lang.t("must_opens", String.join(", ", opened));
+        if (!closed.isEmpty()) return Lang.t("must_closed", names(closed));
+        return opened.isEmpty() ? null : Lang.t("must_opens", names(opened));
     }
 
     static boolean closed(List<String> sites, Map<String, String> codes) {
@@ -30,9 +30,11 @@ final class Must {
     }
 
     /** Why a search for them has ended. */
-    static String none(List<String> sites) {
+    static String none(List<String> sites) { return Lang.t("must_none", names(sites)); }
+
+    private static String names(List<String> sites) {
         List<String> names = new ArrayList<>();
-        for (String site : sites) names.add(Lang.quoted(site));
-        return Lang.t("must_none", String.join(", ", names));
+        for (String site : OpenNodes.spoken(sites)) names.add(Lang.quoted(site));
+        return String.join(", ", names);
     }
 }

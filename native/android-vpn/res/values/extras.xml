@@ -28,7 +28,7 @@
     <string name="must_lead">Up to 4 sites. We connect only through a server that opens them all.</string>
     <string name="must_find">Find a server that opens them</string>
     <string name="must_many">No more than 4 sites</string>
-    <string name="must_opens">Checked: %1$s opens</string>
+    <string name="must_opens">Checked, opens: %1$s</string>
     <string name="must_closed">Does not open now: %1$s</string>
     <string name="must_none">No server found that opens %1$s</string>
 </resources>

@@ -41,7 +41,7 @@ There is a shorter way: check the site under **A site does not open?** while you
 
 For one site and one search only, check it under **A site does not open?** while you are connected. That page looks for another server too, and does not keep the site for later.
 
-- After connecting, the main page says **Checked: example.org opens**. That is what this server showed right before it was taken.
+- After connecting, the main page says **Checked, opens: example.org**. That is what this server showed right before it was taken.
 - A refusal, a page of a filter, a question whether you are human, a page that breaks off or silence is a “no”.
 - Only the main page of each site is asked for, without cookies or sign-in. The owner of a server sees which sites you open, as with any other visit.
 - The quick settings button and always-on VPN start with the server you used last. It was checked when it was taken, and not again at every start.

@@ -12,7 +12,7 @@ final class MustScreen extends Screen {
         p.head(title(), false, true);
         p.lead(page, t("must_lead"), false);
         Parts.Field sites = p.new Field(page, "globe", t("routes_sites_list"), "example.org", true);
-        sites.edit.setText(String.join("\n", Model.mustOpen(app)));
+        sites.edit.setText(String.join("\n", OpenNodes.spoken(Model.mustOpen(app))));
         p.main(page, t("must_find"), () -> save(sites));
         p.art(page, "server", 210);
     }

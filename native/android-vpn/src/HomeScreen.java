@@ -248,9 +248,9 @@ final class HomeScreen extends Screen {
         // On a low screen, or below a warning, the graphs may lie below the edge. What sites see of the person may not.
         boolean first = now.others || now.cut || app.getResources().getConfiguration().screenHeightDp < 730;
         if (first) exit(code);
+        must(); // the person has named these sites, so the answer is not below the graphs
         graphs();
         if (!first) exit(code);
-        must();
         calls();
         if (now.reason != null) {
             ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());

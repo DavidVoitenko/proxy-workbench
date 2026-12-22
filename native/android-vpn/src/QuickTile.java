@@ -48,7 +48,7 @@ public final class QuickTile extends TileService {
         boolean session = TunnelService.active >= 0 || TunnelService.starting(), search = AutoRun.view().running();
         boolean pool = TunnelService.active >= 0 && !TunnelService.openSession();
         Health.State state = pool ? TileFace.pool(TunnelService.phase()) : quiet != null ? quiet.state
-            : search && !AutoRun.view().recovering() ? Health.State.SEARCHING : TunnelService.health.state;
+            : TileFace.during(search, AutoRun.view().recovering(), TunnelService.health.state);
         Exit exit = quiet != null ? AutoRun.presentExit() : TunnelService.exit;
         return TileFace.of(state, session || search, AutoRun.view().failed() || TunnelService.neverStarted(),
             pool || exit == null || exit.country == null ? null : Countries.name(exit.country));

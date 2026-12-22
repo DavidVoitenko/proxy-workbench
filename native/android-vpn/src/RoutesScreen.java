@@ -31,11 +31,11 @@ final class RoutesScreen extends Screen {
         p.section(more, t("routes_sites"));
         p.note(more, t("routes_sites_hint"));
         Parts.Field sites = p.new Field(more, "globe", t("routes_sites_list"), "example.com", true);
-        sites.edit.setText(String.join("\n", state.sites));
+        sites.edit.setText(String.join("\n", OpenNodes.spoken(state.sites)));
         p.section(more, t("routes_direct"));
         p.note(more, t("routes_direct_hint"));
         Parts.Field direct = p.new Field(more, "direct", t("routes_sites_list"), "bank.example", true);
-        direct.edit.setText(String.join("\n", state.direct));
+        direct.edit.setText(String.join("\n", OpenNodes.spoken(state.direct)));
         if (state.hide && !state.direct.isEmpty()) p.hint(more, "shield", t("routes_direct_waits"), Parts.AMBER);
         Button save = p.second(more, t("save"), () -> {
             if (!valid(sites) || !valid(direct)) return;

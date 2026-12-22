@@ -12,7 +12,7 @@
     <string name="routes_direct">Без VPN, напрямую</string>
     <string name="routes_direct_hint">Для сайтов, которые не пускают из других стран, например банка. Они увидят ваш адрес.</string>
     <string name="routes_direct_waits">Этот список ждёт: включено «Всегда скрывать мой адрес».</string>
-    <string name="exit_but">Сайты, кроме выбранных вами, видят %1$s, а не вас</string>
+    <string name="exit_but">Для сайтов, кроме выбранных вами, вы здесь: %1$s</string>
     <string name="address_hidden_but">Ваш адрес скрыт от всех сайтов, кроме выбранных вами</string>
     <string name="site_past">Открывать без VPN</string>
     <string name="site_past_added">%1$s теперь открывается без VPN и видит ваш адрес. Обновите страницу сайта.</string>
@@ -28,7 +28,7 @@
     <string name="must_lead">До 4 сайтов. Подключаемся только через сервер, который открывает их все.</string>
     <string name="must_find">Найти сервер, который их откроет</string>
     <string name="must_many">Не больше 4 сайтов</string>
-    <string name="must_opens">Проверено: открывается %1$s</string>
+    <string name="must_opens">Проверено, открывается: %1$s</string>
     <string name="must_closed">Сейчас не открывается: %1$s</string>
     <string name="must_none">Не нашли сервер, который открывает %1$s</string>
 </resources>

@@ -130,6 +130,13 @@ final class OpenNodes {
         return text.toLowerCase(Locale.ROOT);
     }
 
+    /** The names as a person writes them: host() keeps "xn--…" for the network, and nobody can read that. */
+    static List<String> spoken(List<String> sites) {
+        List<String> names = new ArrayList<>();
+        for (String site : sites) names.add(IDN.toUnicode(site, IDN.ALLOW_UNASSIGNED));
+        return names;
+    }
+
     static long port(Object value) {
         if (value instanceof String && ((String) value).matches("[0-9]{1,5}")) value = Long.valueOf((String) value);
         require(value instanceof Long && (Long) value >= 1 && (Long) value <= 65535, "invalid_port");
