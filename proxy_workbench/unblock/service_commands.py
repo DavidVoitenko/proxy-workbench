@@ -205,10 +205,14 @@ def _proxies(args):
             client.show(result, *proxy_rows(result))
             return 0 if result['working'] else 1
         if args.what == 'copy':
-            rows = client.act('proxies.addresses', source='own' if args.own else 'found', with_logins=args.with_logins)['addresses']
-            if not rows:
+            reply = client.act('proxies.addresses', source='own' if args.own else 'found', with_logins=args.with_logins)
+            rows, secret = reply['addresses'], reply['with_login']
+            if secret and not client.json:
+                print(tr(f'С логином: {secret}. Показать и их вместе с паролями: --with-logins',
+                         f'With a login: {secret}. To show them too, with their passwords: --with-logins'), file=sys.stderr)
+            if not rows and not secret:
                 raise Failed('no_own_proxies' if args.own else 'no_free_proxies')
-            return client.show(dict(addresses=rows), *rows)
+            return client.show(dict(addresses=rows, with_login=secret), *rows)
         if args.what == 'own':
             rows = client.act('proxies.own')['rows']
             return client.show(dict(rows=rows), *(f'{row["id"]}  {row["proxy"]}  {row["status"]}' for row in rows))

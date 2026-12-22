@@ -17,6 +17,10 @@ from . import links
 from .model import MAX_NODES, UnblockError, host, port
 
 
+class Unreadable(UnblockError):
+    """Why one line cannot be used. It is reported with the number of the line and is never the answer of an action."""
+
+
 @dataclass(frozen=True)
 class Skip:
     """One entry that was not read. JSON entries have no line."""
@@ -202,7 +206,7 @@ def _telegram(text, number):
     if not match:
         return None
     if match[1].lower() == 'proxy':
-        raise UnblockError('telegram_proxy')
+        raise Unreadable('telegram_proxy')
     q = {key: values[0] for key, values in parse_qs(match[2]).items()}
     return _make(number, q['server'], q['port'], q.get('user'), q.get('pass'), 'socks5')
 
@@ -257,7 +261,7 @@ def plain(line, number=1):
                     return _known(found)
         if (match := re.match(r'([0-9A-Fa-f:]+):\d{1,5}(?:\s|$)', line)) and match[1].count(':') > 1:
             ipaddress.IPv6Address(match[1])
-            raise UnblockError('ipv6_brackets')
+            raise Unreadable('ipv6_brackets')
     except (KeyError, ValueError, IndexError):
         return None
     return None
@@ -265,7 +269,7 @@ def plain(line, number=1):
 
 def _known(row):
     if row.kind == 'socks4':
-        raise UnblockError('socks4_unsupported')
+        raise Unreadable('socks4_unsupported')
     return row
 
 

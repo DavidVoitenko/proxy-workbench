@@ -18,6 +18,7 @@ import threading
 import time
 
 from .model import MAX_NAME, Node, UnblockError
+from .proxy_lines import Unreadable
 from .service_jobs import action, blocking, job
 from .service_tools import agreed, given
 
@@ -210,7 +211,13 @@ def _application(service):
         found.close()
 
 
-def _begin(app, sites, country, want, seconds=180):
+def _useful(sources):
+    """The lists without those of SOCKS4: the core cannot use it, and twenty of them would end the search."""
+    return [spec for spec in sources if not re.match(r'socks4a?\s', spec)
+            and not re.search(r'(?:protocol=|/)socks4a?(?:[&./_]|$)', spec)] or sources
+
+
+def _begin(app, sites, country, want, seconds=180, kind='all'):
     from ..maintenance import exclusive_lock
     from . import controller
     if app.running():
@@ -224,7 +231,8 @@ def _begin(app, sites, country, want, seconds=180):
     targets = [dict(name=site, url=f'https://{site}/', statuses=OPENED) for site in sites] or [
         dict(name='HTTPS', url=controller.TEST_URL, statuses=[204])]
     targets = [dict(target, method='GET', headers={}) for target in targets]
-    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=want,
+    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=want, protocol=kind,
+                    sources=_useful(settings['sources']),
                     source_timeout=min(15, settings['source_timeout']))
     try:
         return app.start(dict(action='run', settings=settings, quick_start=True, quick_deadline=seconds))['id']
@@ -239,9 +247,9 @@ async def search(service, sites, country, want, stopped, progress=lambda done, t
     """
     from ..gui_documents import read_json
 
-    def work():
+    def work(kind='all'):
         with _application(service) as app:
-            ident, asked = _begin(app, sites, country, want, seconds), False
+            ident, asked = _begin(app, sites, country, want, seconds, kind), False
             progress(0, 0)
             going = True
             while going:
@@ -258,12 +266,16 @@ async def search(service, sites, country, want, stopped, progress=lambda done, t
             return done.get('exit_code')
     service.proxies.finding = True
     try:
-        code = await blocking(work)
+        code, usable = await blocking(work), []
+        if not code:
+            rows, usable, _ = await blocking(service.proxies.rows)
+            if len(usable) < min(want, FEW) and len(rows) > len(usable) and not stopped():
+                code = await blocking(work, 'http')     # Mixed lists gave SOCKS4 instead of what was needed.
+                _, usable, _ = await blocking(service.proxies.rows)
     finally:
         service.proxies.finding = False
     if code:
         raise UnblockError('check_failed')
-    _, usable, _ = await blocking(service.proxies.rows)
     if not usable:
         raise UnblockError('no_free_proxies')
     return len(usable)
@@ -380,7 +392,7 @@ def _found_out(row):
             raise
         kind = None
     if kind == 'socks4':
-        raise UnblockError('socks4_unsupported')
+        raise Unreadable('socks4_unsupported')
     if kind:
         return plain_node(row, kind)
     if row.other is not None:                   # "john.doe:8080" was the address and not the login.
@@ -455,7 +467,7 @@ async def proxies_check(service, job, ids):
         entry.node for entry, _ in service.entries() if entry.enabled and entry.node.source == 'personal']
     nodes = [node for node in nodes if node.kind in ('http', 'socks5')]
     if not nodes:
-        raise UnblockError('no_own_proxies')
+        raise UnblockError('no_nodes')
     job.progress(0, len(nodes))
     found = await _examine(service, nodes, lambda: job.progress(job.done + 1), job.stopped)
     if job.stopped():

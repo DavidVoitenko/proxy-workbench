@@ -77,6 +77,8 @@ def _parser():
     add('--found', action='store_true', help=tr('через найденные прокси и только через них', 'through the found proxies and only them'))
     add('--own', action='store_true', help=tr('только через своё; вместе с --found найденные прокси будут запасными',
                                               'only through what is yours; with --found the found proxies are the reserve'))
+    add('--change-every', type=float, metavar='MINUTES', help=tr('менять сервер по кругу каждые столько минут',
+                                                                 'take the next server in turn every so many minutes'))
     add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
     add('--must-open', action='append', metavar='SITE', help=tr(
         'подключаться только через то, что открывает этот сайт. Можно до 8 раз', 'connect only through what opens this site. Up to 8 times'))
@@ -240,7 +242,7 @@ def _add(args):
                 checked = client.job('proxies.check')
                 lines += service_commands.proxy_rows(checked)
             except Failed as exc:
-                if exc.code != 'no_own_proxies':
+                if exc.code != 'no_nodes':
                     raise
         client.show(dict(added=reply['added'], duplicates=reply['duplicates'], skipped=reply['skipped'], failed=failed,
                          **({'checked': checked} if checked else {})), *lines)
@@ -307,7 +309,19 @@ def _component(client, args):
     client.job('core.install', confirm=True, archive=archive)
 
 
+def _turn(state, args):
+    """The id of the next server for `--change-every`: the one after the current one that has not failed."""
+    wanted = None if args.found == args.own else 'public' if args.found else 'personal'
+    rows = [row for row in state['nodes'] if row['enabled'] and wanted in (None, row['source'])]
+    ids, current = [row['id'] for row in rows], (state['session']['current'] or {}).get('id')
+    if current in ids:
+        rows = rows[ids.index(current) + 1:] + rows[:ids.index(current)]
+    return next((row['id'] for row in rows if row['last'] and row['last']['ok']), None)
+
+
 def _up(args):
+    if args.change_every is not None and not (.05 <= args.change_every <= 1440 and not args.node and not args.chain):
+        raise Failed('invalid_request')
     options = dict(mode=args.mode, strategy='manual' if args.node else args.strategy, domains=args.site,
                    direct_domains=args.direct, chain=args.chain.split(',') if args.chain else None,
                    system_proxy=args.system_proxy, kill_switch=args.kill_switch, allow_public=args.allow_public,
@@ -332,6 +346,7 @@ def _up(args):
             client.act('select', id=args.node)
         before = frozenset(json.dumps(row) for row in client.act('state')['events'])
         seen, shown, whole, climbed = set(before), None, False, []
+        due = None
         if args.auto:
             if not args.agree and not client.json and sys.stdin.isatty():
                 with suppress(Failed):          # A no leaves the ways without strangers.
@@ -361,8 +376,14 @@ def _up(args):
                 row['action'] == 'auto.start' and row['state'] == 'running' for row in state['jobs'])
 
         def tick(state):
-            nonlocal shown, climbed
+            nonlocal shown, climbed, due
             session = state['session']
+            if args.change_every and session['phase'] == 'connected':
+                due = due or time.monotonic() + args.change_every * 60
+                if time.monotonic() >= due:
+                    due = None
+                    if ident := _turn(state, args):
+                        client.act('select', id=ident)
             steps = [(row['way'], row['state'], row['code']) for row in state['auto']['steps']]
             for way, status, code in steps:
                 if (way, status, code) not in climbed and status != 'waiting' and not client.json:
@@ -400,7 +421,12 @@ def _up(args):
             client.show(dict(session=session), *lines)
             computer(session)
 
-        state = hold(client, alive, lambda: _off(client), tick)
+        try:
+            state = hold(client, alive, lambda: _off(client), tick)
+        finally:
+            if args.change_every:           # The next connection chooses by itself again.
+                with suppress(Failed):
+                    client.act('select', id='auto')
         if state is not None:
             if code := state['session']['code']:
                 events = [row for row in state['events'] if row['code'] == code]

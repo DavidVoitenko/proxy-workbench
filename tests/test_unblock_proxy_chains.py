@@ -7,14 +7,12 @@ from contextlib import suppress
 import json
 import os
 import ssl
-import tempfile
 import time
+from types import SimpleNamespace
 import unittest
-from pathlib import Path
 from unittest import mock
 
-from proxy_workbench.unblock import formats, proxy_check, service_proxies
-from proxy_workbench.unblock.model import UnblockError
+from proxy_workbench.unblock import cli, formats, proxy_check, service_proxies
 from tests import test_unblock_service as base
 from tests.test_unblock_proxies import Lab, LiveTests as Live, SITE
 from tests.test_unblock_service import link, until
@@ -90,6 +88,16 @@ class SpellingTests(unittest.TestCase):
         text = '\n'.join(f'10.{n >> 8}.{n & 255}.1:8080:user{n}:pass{n} Germany' for n in range(3000))
         self.assertEqual(len(read(text)[0]), 3000)
         self.assertLess(time.monotonic() - start, 5)
+
+
+class TurnTests(unittest.TestCase):
+    def test_the_next_server_in_turn(self):
+        def row(ident, source='personal', ok=True):
+            return dict(id=ident, source=source, enabled=True, last=None if ok is None else dict(ok=ok))
+        state = dict(nodes=[row('a'), row('b', ok=False), row('c'), row('d', 'public'), row('e', ok=None)],
+                     session=dict(current=dict(id='c')))
+        for own, found, wanted in ((False, False, 'd'), (True, False, 'a'), (False, True, 'd'), (True, True, 'd')):
+            self.assertEqual(cli._turn(state, SimpleNamespace(own=own, found=found)), wanted)
 
 
 class Sellers(Lab):
@@ -284,6 +292,25 @@ class ReasonTests(base.Case, Trusting):
         node, = self.ok('state')['nodes']
         self.assertEqual((node['server'], node['port']), ('john.doe', 8080))
 
+    def test_addresses_for_another_program(self):
+        node = formats.parse('http://9.9.9.9:80', source='public').nodes[0]
+        self.service.store.save_group('found', [node])
+        self.ok('add', text='socks5://8.8.4.4:1080\nhttp://bob:very-secret@8.8.4.5:80')
+        self.assertEqual(self.ok('proxies.addresses')['addresses'], ['http://9.9.9.9:80'])
+        reply = self.ok('proxies.addresses', source='own')
+        self.assertEqual((reply['addresses'], reply['with_login']), (['socks5://8.8.4.4:1080'], 1))
+        self.assertEqual(self.ok('proxies.addresses', source='own', with_logins=True)['addresses'],
+                         ['socks5://8.8.4.4:1080', 'http://bob:very-secret@8.8.4.5:80'])
+        self.assertEqual(self.act('proxies.addresses', with_logins=True)['code'], 'invalid_request')
+
+    def test_the_search_does_not_ask_for_what_the_core_cannot_use(self):
+        """Twenty SOCKS4 proxies of the fastest list ended a real search with "nothing found"."""
+        lists = ['https://a.example/http.txt', 'socks4 https://a.example/list', 'https://a.example/get?protocol=socks4&x=1',
+                 'https://a.example/protocols/socks4/data.txt', 'socks5 https://a.example/list', 'https://a.example/socks4.txt',
+                 'geonode https://a.example/api?protocols=http%2Csocks4']
+        self.assertEqual(service_proxies._useful(lists), [lists[0], lists[4], lists[6]])
+        self.assertEqual(service_proxies._useful(lists[1:2]), lists[1:2])
+
     def test_own_proxies_come_before_strangers_in_an_ordered_list(self):
         node = formats.parse('http://9.9.9.9:80', source='public').nodes[0]
         self.service.store.save_group('found', [node])
@@ -346,7 +373,7 @@ class ChainTests(Trusting, Live):
         nodes = self.ok('state')['nodes']
         self.ok('select', id=nodes[1]['id'])
         view = self.connected(strategy='manual')
-        self.assertEqual(view['current']['id'], nodes[1]['id'])
+        until(lambda: self.view()['current']['id'] == nodes[1]['id'])
         self.lab.hits.clear()
         self.lab.kill('two')
         until(lambda: self.view()['phase'] != 'connected', 40)
