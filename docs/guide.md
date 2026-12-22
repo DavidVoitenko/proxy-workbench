@@ -2,13 +2,24 @@
 
 [Home](https://davidvoitenko.github.io/proxy-workbench/) · [Русский](guide.ru.md) · [Free proxy guides](guides.md) · [All guides](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/README.md)
 
-[Release 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [Quick start](#-quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS)
+[Release 3.4.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [Quick start](#-quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS)
 
-**The 3.3.3 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing.
+**The 3.4.0 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing.
 
 **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip)
 
 **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip)
+
+## New in 3.4.0
+
+- **Open blocked sites.** The new **Open internet** tab: paste a key, press **Connect**. The app picks a working server and moves to another one if it dies. [Start here](start/i-have-a-key.md).
+- **No key?** Open a site or Telegram without a server, accept an invitation from someone close, use Tor or public servers. [What to choose](start/no-key.md).
+- **Your own server** with one command, and a step-by-step helper for networks where only allowed sites open. [Set up a server](start/own-server.md).
+- **Share it:** connect a phone, share your internet with a relative, hand over the app and keys without internet.
+- **Rotating gateway:** change the exit automatically when a site refuses, export to antidetect browsers, a proxy with many IPv6 addresses of your server.
+- **Fixed:** protection of banking and mail sites in the Docker gateway, the system proxy on macOS and Windows, several Windows failures.
+
+The new part was tested with a real core, a real Ubuntu and the real Tor network. Nobody has yet tried it in a network with real blocking or on a physical phone.
 
 ## New in 3.3.3
 
@@ -321,14 +332,14 @@ The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS
 
 ## 🚀 Quick start
 
-**The 3.3.3 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS)
+**The 3.4.0 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS)
 
 | System | Install or run | Requirements |
 | --- | --- | --- |
 | **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip) to a separate directory. | No Python needed |
 | **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip) | [3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) |
 | **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip) | No Python needed |
-| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
+| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.4.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
 | **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
 | **Docker server/NAS** | Set distinct `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` and run `docker compose up -d --build` with [`compose.yml`](../compose.yml). | Docker; headless CLI/API/gateway, no GUI |
 

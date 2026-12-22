@@ -9,7 +9,7 @@ description: Установка, первая проверка личного с
 
 [Установка](#install) · [Первая проверка](#check) · [Шлюз](#gateway) · [API](#api) · [Экспорт](#export) · [Частые вопросы](#faq) · [Решение проблем](#help)
 
-[Версия 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](next.md#ru)
+[Версия 3.4.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](next.md#ru)
 
 Нативные VPN-клиенты собираются отдельно. В конце каждого раздела можно раскрыть дополнительные инструкции.
 
@@ -38,7 +38,7 @@ proxy-workbench
 В Linux или на другом компьютере с Python 3.11+, Git и pipx установите версию из тега и запустите приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.4.0
 proxy-workbench
 ```
 

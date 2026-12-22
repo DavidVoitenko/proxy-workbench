@@ -9,7 +9,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 [Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
-[Version 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)
+[Version 3.4.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)
 
 Native VPN clients require separate builds. Expand the details at the end of each section for advanced options.
 
@@ -38,7 +38,7 @@ proxy-workbench
 On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.4.0
 proxy-workbench
 ```
 
