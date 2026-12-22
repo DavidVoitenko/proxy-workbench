@@ -54,6 +54,9 @@
     <string name="connect">Conectar</string>
     <string name="copied">Copiado.</string>
     <string name="copy">Copiar</string>
+    <string name="crash_title">O app fechou por causa de um erro</string>
+    <string name="crash_show">Mostrar o que aconteceu</string>
+    <string name="crash_more">O texto não cita sites, servidores nem endereços. O app não o envia a ninguém. Copie-o se quiser relatar o erro.</string>
     <string name="delete">Excluir</string>
     <string name="details">Mais detalhes</string>
     <string name="details_hide">Ocultar</string>

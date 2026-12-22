@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        Crash.watch(this);
         Locales.load(this);
         // Keys, server names and passwords stay out of screenshots, recordings and the list of recent apps.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -91,6 +92,7 @@ public final class MainActivity extends Activity {
         else if (stack.size() == 1 && state != null && state.getBoolean("countries")) stack.add(new CountriesScreen());
         show(top());
         if (state == null) handle(getIntent());
+        root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null) Crash.ask(this); });
     }
 
     private static WindowInsets fit(View view, WindowInsets insets) {

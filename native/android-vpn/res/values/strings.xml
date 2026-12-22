@@ -54,6 +54,9 @@
     <string name="connect">Connect</string>
     <string name="copied">Copied.</string>
     <string name="copy">Copy</string>
+    <string name="crash_title">The app has closed because of an error</string>
+    <string name="crash_show">Show what happened</string>
+    <string name="crash_more">The text below names no sites, servers or addresses. The app sends it to nobody. Copy it if you want to report the error.</string>
     <string name="delete">Delete</string>
     <string name="details">More details</string>
     <string name="details_hide">Hide</string>
