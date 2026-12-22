@@ -422,7 +422,8 @@ def renews(identifier) -> bool:
 
 
 def recommend(nodes, system='ios', *, available=None, country=None) -> list:
-    """Applications for these nodes: those that take the most of them first, then those that need the fewest taps.
+    """Applications for these nodes: those that take the most of them first, then those that need the fewest taps:
+    one tap, a code for the camera of the application, a file.
 
     `available` is the answer of `store_availability`, `country` the store of the person for `STORE_GAPS`.
     A client that is not in that store is left out.
@@ -443,7 +444,7 @@ def recommend(nodes, system='ios', *, available=None, country=None) -> list:
             continue
         tap = bool(export.deeplink and system in (item.direct_systems or item.systems))
         place = _FIRST.index(item.id) if item.id in _FIRST else len(_FIRST)
-        rows.append(((-export.count, not tap, place), dict(
+        rows.append(((-export.count, not tap, export.qr is None, place), dict(
             id=item.id, name=item.name, count=export.count, skipped=len(export.skipped), one_tap=tap,
             qr=export.qr is not None, url=dict(item.install)[system])))
     return [row for _, row in sorted(rows, key=lambda entry: entry[0])]

@@ -534,6 +534,13 @@ class LiveTests(unittest.TestCase):
 
 
 class GapTests(unittest.TestCase):
+    def test_a_wireguard_key_goes_to_an_application_that_scans_it(self):
+        node = Node.build({'type': 'wireguard', 'server': '192.0.2.5', 'port': 51820, 'ip': '10.0.0.2',
+                           'private-key': 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
+                           'public-key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA='}, 'Mine')
+        first = ios_profile.recommend([node], country='ru')[0]      # Karing would get a file to look for
+        self.assertEqual(('amneziawg', True), (first['id'], first['qr']))
+
     def test_a_store_without_an_application(self):
         own = [parse_link(KEY + 'Mine')]
         self.assertEqual([], ios_profile.recommend(own, country='CN'))
