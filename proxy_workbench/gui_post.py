@@ -217,6 +217,8 @@ class PostRoutesMixin:
                 return self.respond(200, self.app.start_gateway())
             if path == '/api/gateway/stop':
                 return self.respond(200, self.app.stop_gateway())
+            if path == '/api/gateway/password':
+                return self.respond(200, self.app.new_gateway_password())
             if path == '/api/gateway/config':
                 return self.respond(200, self.app.gateway_configure(payload))
             if path == '/api/api-keys':

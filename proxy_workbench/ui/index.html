@@ -684,7 +684,7 @@
         </details>
         <details class="ob-section" id="ob-invite">
           <summary><span data-i18n="workspace.unblock.invite.title">An invitation from someone close</span></summary>
-          <p class="hint" data-i18n="workspace.unblock.invite.hint">Ask someone who lives where sites open freely to install this app and open “Phone and other people”, then “Help someone close”. Paste what they send you here.</p>
+          <p class="hint" id="ob-invite-hint"></p>
           <form id="ob-invite-form" autocomplete="off">
             <label for="ob-invite-text" data-i18n="workspace.unblock.invite.label">Invitation</label>
             <textarea id="ob-invite-text" rows="3" maxlength="200000" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
@@ -2449,8 +2449,9 @@
             <button type="button" class="button light chip" id="copy-gateway-login" data-i18n="api.copy" aria-describedby="gateway-login">Copy</button></div>
           <div><span data-i18n="workspace.unblock.handoff.password">Password</span> <code id="gateway-password">••••••••</code>
             <button type="button" class="button light chip" id="show-gateway-password" aria-controls="gateway-password" aria-pressed="false" data-i18n="gateway.showPassword">Show password</button>
-            <button type="button" class="button light chip" id="copy-gateway-password" data-i18n="api.copy" aria-describedby="gateway-password">Copy</button></div>
-          <p class="hint" data-i18n="gateway.accessHint">Enter both in your app, otherwise it gets HTTP 407. The password changes at every start. To keep your own, start Workbench with --gateway-token PASSWORD or set PROXY_WORKBENCH_GATEWAY_TOKEN.</p>
+            <button type="button" class="button light chip" id="copy-gateway-password" data-i18n="api.copy" aria-describedby="gateway-password">Copy</button>
+            <button type="button" class="button light chip" id="new-gateway-password" data-i18n="gateway.newPassword">New password</button></div>
+          <p class="hint" data-i18n="gateway.accessHint">Enter both in your app, otherwise it gets HTTP 407. The password stays the same after a restart. If somebody else knows it, make a new one. While access from the network (LAN) is on, another password applies. To set your own, start Workbench with --gateway-token PASSWORD or set PROXY_WORKBENCH_GATEWAY_TOKEN.</p>
         </div>
 
         <!-- Gateway Stats Banner (Active when gateway has connections) -->
@@ -4217,6 +4218,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <small id="shell-gateway-hint" data-i18n="shell.gatewayOffHint">Turn on to share working proxies through one address</small>
           </div>
           <div id="shell-gateway-switch-row"></div>
+          <button type="button" class="pw-btn pw-btn-primary" id="shell-gateway-find" data-i18n="shell.title" hidden>Find working proxies</button>
         </div>
         <div id="shell-endpoint" class="shell-surface-card">
           <span class="shell-endpoint-label" data-i18n="shell.gatewayAddress">Address for apps and browsers</span>

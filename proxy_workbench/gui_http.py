@@ -182,6 +182,8 @@ class BrowserSessionMixin:
         if (not direct and len(passes) == 1 and self._browser_request()
                 and re.fullmatch(r'[0-9a-f]{32}\.[0-9a-f]{64}', passes[0])
                 and secrets.compare_digest(passes[0], self._browser_pass(passes[0][:32]))):
+            if (speak := getattr(self.app, '_speak', None)) is not None:
+                speak(passes[0][:32], self.headers.get('X-Workbench-Language'))
             return True
         self.respond(403, dict(error='Обновите страницу приложения.', code='session_required'))
         return False
