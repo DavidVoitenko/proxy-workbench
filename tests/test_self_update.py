@@ -210,6 +210,43 @@ class Updates(unittest.TestCase):
             updater.finish()
         return started, time.monotonic() - begun, updater
 
+    def test_nothing_is_imported_after_the_exchange(self):
+        """The file of a packed program on Windows is its library as well, and it has just been exchanged."""
+        import subprocess
+        updater = self.updater()
+        for name, extra in (('good', self.comes(NEW)), ('bad', 'exit 3')):
+            with self.subTest(name):
+                self.program.write_bytes(script(OLD))
+                self.publish(extra)
+                shutil.rmtree(self.cache / self_update.FOLDER, ignore_errors=True)
+                (self.data / self_update.STATE).unlink(missing_ok=True)
+                updater = self.updater()
+                updater.look()
+                done = subprocess.run([sys.executable, '-c', """
+import sys
+from pathlib import Path
+from proxy_workbench import self_update, self_update_install as install
+data, cache, program, old = sys.argv[1:]
+
+class Gone:
+    def find_spec(self, name, path=None, target=None):
+        print('LATE', name)
+        raise ImportError(name)
+
+def apply(self, download, real=install.Exchange.apply):
+    real(self, download)
+    sys.meta_path.insert(0, Gone())
+
+install.Exchange.apply = apply
+updater = self_update.SelfUpdate(data, cache, place=install.Installation('appimage', Path(program), 'linux-x86_64.AppImage'), current=old)
+finish = updater.before_start(quiet=True)
+self_update.COMES_UP = 20
+finish([], None)
+""", self.data, self.cache, self.program, OLD], capture_output=True, text=True, timeout=120,
+                    cwd=Path(__file__).resolve().parents[1], env={**os.environ, 'PYTHONPATH': os.pathsep.join(map(str, sys.path))})
+                self.assertEqual((done.returncode, done.stdout, done.stderr), (0, '', ''))
+                self.assertEqual(self.version(), NEW if name == 'good' else OLD)
+
     def test_a_process_that_only_lives_is_no_success(self):
         """On a real Windows a crashed version lived on behind `Unhandled exception in script`, and the old one never came."""
         alive = self.home / 'alive'

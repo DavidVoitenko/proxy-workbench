@@ -13,13 +13,12 @@ import json
 import os
 from pathlib import Path
 import secrets
+import socket
 import subprocess
 import sys
 import threading
 import time
 from types import SimpleNamespace
-
-import httpx
 
 from . import desktop, self_update_install as install, self_update_release as release, version_notice
 from .branding import PRODUCT_VERSION, PROJECT_URL
@@ -324,6 +323,7 @@ class SelfUpdate:
 
     def finish(self, arguments=(), environment=None):
         """Install, and start the program again after a press. Whatever goes wrong, the old version stays."""
+        _nothing_left_to_import(self.data)
         exchange = install.Exchange(self.place, self._state['ready']['version'])
         installed = self._install(exchange)
         self._lock.close()              # The program that starts now must not wait for this one.
@@ -379,6 +379,7 @@ class SelfUpdate:
 
     def _give_back(self, exchange):
         """The new version did not start. The old one returns, and with it the data it can read."""
+        _nothing_left_to_import(self.data)
         row = _load(self._path)['installed'] or {}
         if exchange.restore():
             exchange.forget()
@@ -503,10 +504,31 @@ def word(data):
         port = json.loads((Path(data) / 'gui-address.json').read_text(encoding='utf-8'))['port']
         if type(port) is not int or not 1 <= port <= 65535:
             return None
-        reply = httpx.head(f'http://127.0.0.1:{port}/', timeout=2, trust_env=False, follow_redirects=False)
-    except (OSError, ValueError, KeyError, TypeError, RecursionError, httpx.HTTPError):
+        # By hand, because nothing may be imported here any more, see `_nothing_left_to_import`.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as link:
+            link.settimeout(2)
+            link.connect(('127.0.0.1', port))
+            link.sendall(f'HEAD / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n'.encode('ascii'))
+            reply = b''
+            while b'\r\n\r\n' not in reply and len(reply) < 65536 and (part := link.recv(4096)):
+                reply += part
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
         return None
-    return reply.headers.get('X-Workbench-Version'), reply.headers.get('X-Workbench-Update')
+    rows = dict(line.partition(b': ')[::2] for line in reply.partition(b'\r\n\r\n')[0].lower().split(b'\r\n'))
+    found = [rows.get(name) for name in (b'x-workbench-version', b'x-workbench-update')]
+    return tuple(value and value.decode('ascii', 'replace') for value in found)
+
+
+def _nothing_left_to_import(data):
+    """A packed program on Windows reads its modules out of its own file, at the moment of each import. After the exchange
+    another program has that name, so a late import ends in a crash. At a login the application has not begun, and little
+    is there yet: the old program ended with `Unhandled exception in script` and stayed in the memory behind that window.
+    """
+    from ctypes import wintypes as _
+    import encodings.idna as _                  # noqa: F811
+    from . import db as _, startup_help as _    # noqa: F811
+    install.myself()
+    word(data)
 
 
 def start_again(arguments, environment, place=None):
