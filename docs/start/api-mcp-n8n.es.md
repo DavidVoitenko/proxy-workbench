@@ -19,8 +19,8 @@ Primero [encuentre proxies gratis](find-free-proxies.es.md) o [compruebe su prop
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Pasarela rotativa** a la izquierda.
-2. Al final de la página, busque la línea **API para tus programas:** y pulse **Copiar**.
+1. Abra Proxy Workbench y elija **Puerta** a la izquierda.
+2. Abra **Más ajustes**. Al final de la página, busque la línea **API para tus programas:** y pulse **Copiar**.
 3. Pegue en el navegador la dirección copiada. Verá un proxy que funciona. Recargue la página para recibir otro.
 4. Use la misma dirección en su script:
 
@@ -42,3 +42,4 @@ Primero [encuentre proxies gratis](find-free-proxies.es.md) o [compruebe su prop
 - **El navegador no puede abrir la dirección.** Proxy Workbench tiene que estar abierto en el mismo ordenador. Compare el puerto con el que aparece en la aplicación.
 - **La API responde 403.** La clave no tiene el permiso necesario. Emita otra que lo tenga.
 - **Usa Docker.** Dentro de un contenedor, `127.0.0.1` es el propio contenedor. Consulte la [guía de Docker](../docker.md) (en inglés).
+- **Los nombres de la izquierda son distintos.** Está activado el **Modo avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.

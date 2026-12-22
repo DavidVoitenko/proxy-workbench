@@ -17,8 +17,8 @@ Nie potrzebujesz serwera. Aplikacja przekazuje połączenie Telegrama przez adre
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz bez własnego serwera**, a następnie **Telegram**.
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Bezpłatne sposoby: bez serwera, przez Telegram**, a następnie **Telegram**.
 3. Naciśnij **Włącz dla Telegrama**. Przycisk zmieni nazwę na **Otwórz w Telegramie**.
 4. Naciśnij **Otwórz w Telegramie**. Jeśli przeglądarka zapyta, czy otworzyć Telegram, zgódź się.
 5. Telegram pokaże małe okno dotyczące serwera proxy z adresem `127.0.0.1`. To Twój komputer. Naciśnij **Połącz proxy**.
@@ -28,14 +28,14 @@ Nie potrzebujesz serwera. Aplikacja przekazuje połączenie Telegrama przez adre
 
 **Warto wiedzieć.** Proxy Workbench nigdy nie prosi o kod ani hasło do Twojego konta Telegram.
 
-Korzystając z Telegrama, pozostaw aplikację uruchomioną. Możesz zamknąć jej stronę w przeglądarce. Aplikacja działa, dopóki nie wybierzesz **Zakończ** w jej menu obok zegara. To rozwiązanie dotyczy tylko Telegrama na tym komputerze. Instrukcje dla telefonu znajdziesz na stronach [Android](phone-android.pl.md) i [iPhone](phone-iphone.pl.md).
+Korzystając z Telegrama, pozostaw aplikację uruchomioną. Możesz zamknąć jej stronę w przeglądarce. Aplikacja działa, dopóki jej nie zamkniesz (na Macu z menu obok zegara, w Windows wybierając **Zakończ Proxy Workbench** w menu Start). Po każdym uruchomieniu aplikacji ponownie włącz tę funkcję w tym miejscu. To rozwiązanie dotyczy tylko Telegrama na tym komputerze. Instrukcje dla telefonu znajdziesz na stronach [Android](phone-android.pl.md) i [iPhone](phone-iphone.pl.md).
 
 ## Gdy już tego nie potrzebujesz
 
-W Telegramie otwórz **Ustawienia → Zaawansowane → Typ połączenia** i wybierz **Wyłącz proxy**. Jeśli usuniesz Proxy Workbench bez wykonania tego kroku, Telegram nadal będzie szukać aplikacji i nie połączy się.
+W Telegramie otwórz **Ustawienia → Zaawansowany → Typ połączenia** i wybierz **Wyłącz proxy**. Jeśli usuniesz Proxy Workbench bez wykonania tego kroku, Telegram nadal będzie szukać aplikacji i nie połączy się.
 
 ## Jeśli się nie udało
 
 - **Telegram bez końca próbuje się połączyć.** W aplikacji naciśnij **Wyłącz**, potem ponownie **Włącz dla Telegrama** i **Otwórz w Telegramie**.
-- **Telegram przestał działać po zamknięciu aplikacji.** Uruchom aplikację ponownie albo wyłącz proxy zgodnie z instrukcją powyżej.
+- **Telegram przestał działać po zamknięciu aplikacji albo ponownym uruchomieniu komputera.** Uruchom aplikację, otwórz to samo miejsce i ponownie naciśnij **Włącz dla Telegrama**. Telegram połączy się sam. Możesz też wyłączyć proxy zgodnie z instrukcją powyżej.
 - **Nic nie pomaga.** Twoja sieć może blokować również stronę Telegrama. Wtedy [połącz się jednym przyciskiem](connect.pl.md).

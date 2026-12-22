@@ -1,46 +1,46 @@
 ---
 layout: guide
 lang: fr
-title: "Utiliser mon serveur ou proxy"
-description: "Collez le lien de votre VPN, d’un proche ou de votre serveur, puis connectez-vous."
+title: "Pour les utilisateurs avertis : connecter son serveur"
+description: "Collez le lien de votre serveur, VLESS, Shadowsocks, Trojan et autres, puis connectez-vous."
 entrance: expert
 order: 30
 ---
 
-# Utiliser mon serveur ou proxy
+# Pour les utilisateurs avertis : connecter son serveur
 
 [English](i-have-a-key.md)
 
-Ce n’est pas obligatoire : l’application trouve aussi des serveurs gratuits. Votre propre serveur est plus stable et plus sûr, car vous savez qui le gère.
+Vous n’en avez pas besoin pour commencer : [un seul bouton](connect.fr.md) trouve des serveurs gratuits tout seul. Vous avez acheté un VPN ? Utilisez alors l’application de ce VPN. Cette page s’adresse aux personnes qui gèrent un serveur.
 
-Un service VPN, un proche ou [votre propre serveur](own-server.fr.md) vous envoie une ligne de texte. Elle commence par `vless://`, `ss://`, `trojan://` ou quelque chose de semblable. On appelle parfois cette ligne une clé. Un lien qui commence par `https://` peut contenir plusieurs serveurs.
+Un serveur vous fournit un lien qui commence par `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` ou `wireguard://`. Un lien qui commence par `https://` peut contenir plusieurs serveurs. Vous n’avez pas encore de serveur ? [L’application en configure un](own-server.fr.md).
 
-**Le bouton qu’il vous faut : Ajouter et se connecter**
+**Le bouton qu’il vous faut : Vérifier et se connecter**
 
 ## Que faire
 
 1. Copiez toute la ligne, de la première à la dernière lettre.
-2. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
-3. Appuyez sur **Mon serveur ou proxy**. Un grand champ s’ouvre.
+2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Appuyez sur **J’ai déjà un proxy**. Le champ qui s’ouvre accepte aussi les liens de serveur.
 4. Collez la ligne. L’application indique ce qu’elle a reconnu.
-5. Appuyez sur **Ajouter et se connecter**. La première fois, l’application télécharge aussi un composant qui lui manque, environ 20 Mo.
-6. Quand le message **Connecté. Vous pouvez ouvrir des sites** apparaît, ouvrez le site qui ne s’ouvrait pas.
+5. Appuyez sur **Vérifier et se connecter**. La première fois, l’application télécharge aussi un composant qui lui manque, environ 20 Mo.
+6. Quand le message **Vous êtes connecté** apparaît, ouvrez le site qui ne s’ouvrait pas.
 
-<img src="../assets/screenshots/open/own-server-added.webp" alt="Le champ contient un lien collé et le bouton Ajouter et se connecter" width="440">
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Le champ contient un lien collé et le bouton Vérifier et se connecter" width="440">
 
-**À savoir.** Le propriétaire du serveur voit les sites que vous ouvrez. N’utilisez que des liens venant de personnes et de services de confiance. Ce projet ne vend rien. Personne n’a besoin d’un code reçu par SMS ni du mot de passe de votre banque pour vous donner un lien : si quelqu’un vous les demande, c’est un escroc.
+**À savoir.** L’hébergeur de votre serveur voit où va son trafic. Le lien ouvre votre serveur : gardez-le pour vous.
 
 ## Plusieurs serveurs
 
 - Collez-en autant que vous voulez. L’application choisit le plus rapide et passe au suivant si l’un ne fonctionne plus.
 - Vos propres serveurs passent toujours avant les serveurs gratuits.
-- Si le vendeur fournit ces renseignements, un VPN payant indique le volume de données restant et sa date d’expiration.
+- Un lien `https://` indique aussi le volume de données restant et sa date d’expiration, si le serveur fournit ces renseignements.
 - Vous voulez les transférer sur un téléphone ? Consultez les guides [Android](phone-android.fr.md) et [iPhone](phone-iphone.fr.md).
 
 ## Si ça n’a pas marché
 
 - **L’application ne reconnaît pas la ligne.** Il en manque une partie. Copiez-la de nouveau.
-- **Vous avez un fichier ou une image avec un code carré.** Sur un téléphone, utilisez le bouton de lecture de code. Sur un ordinateur, demandez le lien sous forme de texte.
-- **Aucun serveur ne répond.** Il est éteint ou bloqué ici. Demandez un autre lien au vendeur ou à votre proche.
-- **Le serveur vous refuse l’accès.** Le lien n’est plus valable ou l’abonnement n’est pas payé. Demandez-en un nouveau.
+- **Vous avez un fichier ou une image avec un code carré.** Sur Android, appuyez sur **Plus**, puis **Mon proxy** et **Scanner un code QR**. Sur un ordinateur, collez le lien comme texte. Un fichier dont le nom se termine par `.pwopen` s’ouvre au même endroit : appuyez sur **Quels autres liens ?**, puis **Ouvrir le fichier**.
+- **Aucun serveur ne répond.** Il est éteint ou bloqué ici. Vérifiez-le dans le panneau de votre hébergeur, ou [configurez-le de nouveau](own-server.fr.md).
+- **Le serveur vous refuse l’accès.** Le lien n’est plus à jour. Récupérez-en un nouveau auprès du serveur.
 - **Vous avez un proxy avec identifiant et mot de passe.** Consultez [Me connecter avec mon proxy](own-proxy.fr.md).

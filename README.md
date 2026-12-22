@@ -163,7 +163,7 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 
 ### Proxies
 
-- **[Free lists](docs/start/find-free-proxies.md).** 80 public lists are on from the start, and you can add your own.
+- **[Free lists](docs/start/find-free-proxies.md).** 112 public lists are on from the start, and you can add your own.
 - **[Your own proxies in any spelling](docs/start/own-proxy.md).** Paste a line, a table, a message from the seller or a link.
 - **[A VPN through free proxies](docs/start/free-proxies-vpn.md).** The app connects only when your sites open through the proxy.
 - **[Checks on your sites](docs/start/check-my-list.md).** Real requests, repeated as often as you want, with the answer you expect.

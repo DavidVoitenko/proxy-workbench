@@ -63,7 +63,7 @@ home:
 
 open:
   title: "無料 VPN：パソコンやスマートフォンでブロックされたサイトを開く · Proxy Workbench"
-  description: "ボタンを押すと、アプリが使える方法を探します。アカウント不要です。自分のサーバーやプロキシ、スマートフォン、Telegram、AI サービス、身近な人にも使えます。"
+  description: "ボタンを押すと、アプリが使える方法を探します。アカウント不要。自分のプロキシ、スマートフォン、Telegram、AIサービスにも使えます。"
   heading: "ボタンひとつの無料 VPN"
   lead: "**接続**を押すと、アプリがサイトを開ける方法を探します。使えなくなったら次の方法に切り替えます。アカウントも自分のサーバーも必要ありません。"
   download: "アプリをダウンロード"
@@ -71,14 +71,14 @@ open:
     heading: "使い方"
     notes:
       - "無料サーバーは他の人が運営しており、どのサイトを開いたかも見えます。サイトや動画を見るのには使えますが、パスワード入力や銀行の利用には使わないでください。"
-      - "アプリの異常終了や停電のあと、何も開けなくなりましたか？アプリをもう一度起動して、**設定を元に戻す**を押してください。"
+      - "アプリの異常終了や停電のあと、何も開けなくなりましたか？アプリをもう一度起動して、**詳細**を押し、次に**設定を元に戻す**を押してください。"
     more: "1 クリックずつの手順と、うまくいかないときの対処"
   ways:
     heading: "こんなときに"
     items:
       - id: own
-        title: "You have bought a proxy"
-        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        title: "プロキシを購入した方"
+        text: "**自分のプロキシを使う**を押し、販売元から届いた情報を貼り付けて、**確認して接続**を押します。アプリが種類を判別し、サイトが開けるか確認します。複数登録しても大丈夫です。最速のものを使います。"
         path: start/own-proxy
       - id: ai
         title: "AI サービスにアクセスできない"
@@ -90,11 +90,11 @@ open:
         path: start/telegram
       - id: whole
         title: "ブラウザーだけでなく、すべてのプログラム"
-        text: "**コンピューター全体**に切り替えます。特定のサイトだけを選んだり、銀行のサイトを対象外にしたりもできます。"
+        text: "**パソコン全体**に切り替えます。特定のサイトだけを選んだり、銀行のサイトを対象外にしたりもできます。"
         path: start/whole-computer
       - id: phone
         title: "スマホで使いたい"
-        text: "Android には同じボタンの専用アプリがあります。iPhone では、自分のサーバーを使う方法、使わない方法、同じ Wi-Fi でアプリを使わない方法の 3 つがあります。実機ではまだ試されていません。"
+        text: "Android には同じボタンの専用アプリがあります。iPhone では、無料サーバーを使う方法、同じ Wi-Fi でアプリを使わない方法、自分のプロキシを使う方法の 3 つがあります。実機ではまだ試されていません。"
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -112,8 +112,8 @@ open:
   experts:
     items:
       - id: links
-        title: "You run a server"
-        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        title: "サーバーをお持ちの方"
+        text: "リンクを貼り付けてください。対応形式：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、サブスクリプション。"
         path: start/i-have-a-key
       - id: own-server
         title: "小さなサーバーの料金を払える"
@@ -150,11 +150,11 @@ open:
     price: "料金"
     items:
       - way: "無料サーバーとプロキシ"
-        sees: "見知らぬ人。パスワードを入力したり、銀行のサイトを開いたりしないでください。"
+        sees: "見知らぬ人。無料プロキシでは、プロバイダーにも見えます。パスワードを入力したり、銀行のサイトを開いたりしないでください。"
         hides: "いいえ。見えるのはサーバーのアドレスです"
         price: "無料"
-      - way: "Your own proxy"
-        sees: "The seller and your provider"
+      - way: "自分のプロキシ"
+        sees: "販売元とプロバイダー"
         hides: "いいえ。見えるのはサーバーのアドレスです"
         price: "販売元の料金"
       - way: "サーバーなし"
@@ -296,7 +296,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone と iPad"
-    text: "専用アプリはありません。パソコンですべて準備し、iPhone でコードを読み取ります。自分のサーバーを使う方法、使わない方法、同じ Wi-Fi でアプリを使わない方法の 3 つがあります。"
+    text: "専用アプリはありません。パソコンですべて準備し、iPhone でコードを読み取ります。無料サーバーを使う方法、同じ Wi-Fi でアプリを使わない方法、自分のプロキシを使う方法の 3 つがあります。"
     setup: "iPhone を接続する方法"
     setup_path: start/phone-iphone
   docker:
@@ -343,8 +343,8 @@ try:
   description: "Proxy Workbench の結果画面を、何もインストールせずに試せます。サンプルのチェック結果を絞り込み、並べ替え、比べてみてください。デモはネットワークに一切アクセスしません。"
 
 guides:
-  title: "ガイド：無料 VPN、スマートフォン、自分のサーバー、無料プロキシ · Proxy Workbench"
-  description: "1 ページにつきひとつの目的を、短い手順で説明します。ボタンひとつでサイトを開く、スマートフォンを接続する、自分のサーバーやプロキシ、Telegram、AI サービス、無料プロキシを使う方法です。"
+  title: "ガイド：無料 VPN、スマートフォン、自分のプロキシ、無料プロキシ · Proxy Workbench"
+  description: "1 ページにつきひとつの目的を、短い手順で説明します。ボタンひとつでサイトを開く、スマートフォンを接続する、自分のプロキシ、Telegram、AIサービスを使う方法や、無料プロキシの探し方を紹介します。"
   heading: "使い方ガイド"
   lead: "1 ページにひとつの目的、手順は最大 7 つです。"
   both: "うまくいかないとき"

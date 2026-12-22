@@ -19,8 +19,8 @@ Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, ken
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve solda **Rotasyonlu Gateway** bölümünü seçin.
-2. Sayfanın altında **Programlarınız için API:** satırını bulun ve **Kopyala** düğmesine tıklayın.
+1. Proxy Workbench'i açın ve solda **Geçit** bölümünü seçin.
+2. **Diğer ayarlar** bölümünü açın. Sayfanın altında **Programlarınız için API:** satırını bulun ve **Kopyala** düğmesine tıklayın.
 3. Kopyaladığınız adresi tarayıcınıza yapıştırın. Çalışan bir proxy görürsünüz. Başka bir tane almak için sayfayı yenileyin.
 4. Aynı adresi betiğinizde kullanın:
 
@@ -38,6 +38,7 @@ Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, ken
 
 ## İşe yaramadıysa
 
+- **Soldaki adlar farklı.** **Gelişmiş mod** açıktır. Bu sayfada anlatılan basit görünüme dönmek için üstteki düğmeye basın.
 - **Tarayıcıda proxy yerine hata görünüyor.** Şu anda SOCKS5 proxy olmayabilir. Adresteki `socks5` sözcüğünü `all` yapın veya yeniden arama yapın.
 - **Tarayıcı adresi açamıyor.** Proxy Workbench aynı bilgisayarda çalışıyor olmalı. Bağlantı noktasını (port) uygulamadakiyle karşılaştırın.
 - **API 403 yanıtı veriyor.** Anahtarın gereken yetkisi yok. Bu yetkiye sahip başka bir anahtar oluşturun.

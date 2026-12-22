@@ -23,12 +23,7 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 - **ChatGPT ve diğer yapay zekâ hizmetleri:** [kabul ettikleri bir adres bulun](ai-services.tr.md).
 - **Telegram:** [mesajlarınızı geri getirin](telegram.tr.md).
 - **Tüm programlar veya yalnızca bazı siteler:** [VPN'den nelerin geçeceğini seçin](whole-computer.tr.md).
-
-Kendime ait bir şeyim var:
-
-- **Satın aldığım bir VPN veya bir arkadaşımdan gelen bağlantı:** [kendi sunucum veya proxy'm](i-have-a-key.tr.md).
-- **Kullanıcı adı ve parolası olan bir proxy:** [proxy'm üzerinden bağlanın](own-proxy.tr.md).
-- **Yalnızca benim kullanacağım bir sunucu istiyorum:** [kendi sunucunuzu kurun](own-server.tr.md).
+- **Satın aldığım bir proxy:** [kendi proxy'm üzerinden bağlanın](own-proxy.tr.md).
 
 ## 2. VPN değil, proxy arıyorum
 
@@ -38,9 +33,8 @@ Kendime ait bir şeyim var:
 - **Bir betik, yapay zekâ ajanı veya n8n için:** [bağlayın](api-mcp-n8n.tr.md).
 - **Ücretsiz VPN olarak:** [ücretsiz proxy'lerle bağlanın](free-proxies-vpn.tr.md).
 
-## 3. Birine yardım etmek istiyorum
+## 3. Uygulamayı birine vermek istiyorum
 
-- **Yaşadığım yerde siteler serbestçe açılıyor:** [internetimi paylaşın](help-relatives.tr.md).
 - **Diğer kişi hiçbir şey indiremez:** [uygulamayı internet olmadan ulaştırın](without-internet.tr.md).
 
 ## 4. Burada neredeyse hiçbir site açılmıyor
@@ -48,3 +42,12 @@ Kendime ait bir şeyim var:
 - **Yalnızca bankalar gibi birkaç site çalışıyor:** [yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md).
 - **Bir site açılmıyor:** [nedenini bulun](site-does-not-open.tr.md).
 - **Uygulama çalışmıyor:** [karşılaştığınız mesajı bulun](it-does-not-work.tr.md).
+
+## Deneyimli kullanıcılar için
+
+Bunların hiçbirine başlamak için ihtiyacınız yok.
+
+- **`vless://…` gibi bir bağlantıyla kendi sunucunuza bağlanın:** [kendi sunucunuz](i-have-a-key.tr.md).
+- **Bir sunucu kiralayın, uygulama kursun:** [yeni sunucu](own-server.tr.md).
+- **Birinin sizin bilgisayarınız üzerinden internete girmesine izin verin:** [internetinizi paylaşın](help-relatives.tr.md).
+- **Yalnızca onaylı sitelerin açıldığı bir ağ:** [kendi giriş sunucunuz](own-entry-server.tr.md).

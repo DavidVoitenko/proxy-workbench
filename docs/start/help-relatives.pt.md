@@ -11,7 +11,7 @@ order: 33
 
 [English](help-relatives.md)
 
-Você mora onde os sites abrem sem restrições, mas alguém próximo não. Essa pessoa acessa a internet pelo seu computador de casa enquanto ele estiver ligado. É de graça. Só funciona se o seu provedor permitir que outras pessoas se conectem ao computador. O aplicativo verifica isso quando você inicia o compartilhamento.
+Para quem entende do assunto. Você mora onde os sites abrem sem restrições, mas alguém próximo não. Essa pessoa acessa a internet pelo seu computador de casa enquanto ele estiver ligado, o aplicativo estiver aberto e o compartilhamento estiver ativado. É de graça. Só funciona se o seu provedor permitir que outras pessoas se conectem ao computador. O aplicativo verifica isso quando você começa.
 
 > **Tudo o que a outra pessoa fizer na internet vai parecer que foi você.** Seu provedor vê quais sites ela abre. Compartilhe só com quem você confia e confira se o provedor permite esse uso.
 
@@ -19,8 +19,8 @@ Você mora onde os sites abrem sem restrições, mas alguém próximo não. Essa
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Pressione **Todas as formas e configurações**, depois **Compartilhar internet ou passar o aplicativo adiante** e **Ajudar alguém próximo: compartilhar sua internet**.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Compartilhar minha internet**.
 3. Confira os três números: 2000 MB por dia, 30 dias e uma pessoa. Você pode deixar assim.
 4. Pressione **Ver o que vai mudar**. O aplicativo mostra quais portas serão abertas neste computador.
 5. Marque **Confio nessas pessoas e entendo o risco** e pressione **Começar a compartilhar**.
@@ -33,14 +33,15 @@ Nunca publique o convite num grupo: qualquer pessoa com o convite pode usar a su
 
 ## O que a outra pessoa faz
 
-1. Em **Internet aberta**, pressione **Meu servidor ou proxy**.
-2. Cole o convite inteiro e pressione **Adicionar e conectar**.
+1. Escolha **Internet** à esquerda e pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Internet de alguém próximo**.
+2. Cole o convite inteiro e pressione **Adicionar**.
+3. Volte à primeira página e pressione **Conectar**.
 
-No celular, o convite é adicionado como qualquer outro link: veja [Android](phone-android.pt.md) ou [iPhone](phone-iphone.pt.md). A pessoa não tem o aplicativo e não consegue baixá-lo? [Passe o aplicativo adiante sem internet](without-internet.pt.md).
+Em um celular Android, toque em **Mais**, depois em **Meu proxy** e cole o convite ali. No iPhone, siga o [terceiro método](phone-iphone.pt.md#3-com-meu-próprio-proxy). A pessoa não tem o aplicativo e não consegue baixá-lo? [Passe o aplicativo adiante sem internet](without-internet.pt.md).
 
 ## Se não funcionou
 
 - **“Seu provedor não permite que outras pessoas se conectem a este computador.”** Muitos provedores colocam várias casas no mesmo endereço. Alugue [seu próprio servidor](own-server.pt.md) e envie um link para a pessoa.
-- **Funcionou, mas depois parou.** O endereço de internet da sua casa provavelmente mudou. Pressione **Copiar convite** ao lado do nome da pessoa e envie de novo.
+- **Funcionou, mas depois parou.** O computador ou o aplicativo foi reiniciado? Abra o mesmo lugar, pressione **Ver o que vai mudar**, marque a caixa e pressione **Começar a compartilhar** de novo. Em geral, o convite antigo continua válido. Se isso não ajudar, talvez o endereço de internet da sua casa tenha mudado: pressione **Copiar convite** e envie novamente.
 - **Está lento.** Cada página passa duas vezes pela sua conexão, na ida e na volta.
 - **Vocês dois moram onde os sites são bloqueados.** Compartilhar não vai ajudar. Se você tem um servidor que funciona, [passe-o adiante](without-internet.pt.md).

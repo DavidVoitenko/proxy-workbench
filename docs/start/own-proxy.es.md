@@ -11,29 +11,29 @@ order: 4
 
 [English](own-proxy.md)
 
-Ha comprado un proxy o se lo han dado en el trabajo. No tiene que cambiar el mensaje del vendedor: la aplicación entiende una línea, una tabla, un correo con «Usuario: … Contraseña: …» o un enlace de Telegram.
+Ha comprado un proxy: el vendedor le ha enviado una dirección, un puerto, un usuario y una contraseña. No tiene que cambiar su mensaje: la aplicación entiende una línea, una tabla, un correo con «Usuario: … Contraseña: …» o un enlace de Telegram.
 
-**El botón que necesita: Añadir y conectar**
+**El botón que necesita: Comprobar y conectar**
 
 ## En un ordenador
 
 1. Copie todo lo que le envió el vendedor.
-2. Abra Proxy Workbench y, a la izquierda, elija **Internet abierto**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
-3. Pulse **Mi propio servidor o proxy** y pegue el texto.
-4. Pulse **Añadir y conectar**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
-5. Cuando aparezca **Conectado. Ya puedes abrir sitios**, mire el país. La aplicación le avisará si no es el que prometió el vendedor.
+2. Abra Proxy Workbench y, a la izquierda, elija **Internet**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Pulse **Tengo mi propio proxy** y pegue el texto.
+4. Pulse **Comprobar y conectar**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
+5. Cuando aparezca **Estás conectado**, mire el país. La aplicación le avisará si no es el que prometió el vendedor.
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Proxy pegado después de la comprobación, con el país y el tiempo de respuesta" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="El mensaje del vendedor en el campo y, debajo, el botón Comprobar y conectar" width="440">
 
 ## En un teléfono
 
-- **Android:** en [Workbench VPN](phone-android.es.md), pulse **Más ajustes**, luego **Mi propio servidor** y **¿Tiene un proxy?**.
-- **iPhone:** añada el proxy en el ordenador y después [páselo con un código](phone-iphone.es.md#1-con-mi-propio-servidor).
+- **Android:** en [Workbench VPN](phone-android.es.md), pulse **Más**, luego **Mi propio proxy**. Pegue la línea y pulse **Comprobar y conectar**.
+- **iPhone:** añada el proxy en el ordenador y después [páselo con un código](phone-iphone.es.md#3-con-mi-propio-proxy).
 
 ## Una dirección o varias
 
 - **Varios proxies.** Péguelos todos, uno por línea. La aplicación usa el más rápido y pasa al siguiente si uno falla.
-- **Siempre la misma dirección.** Elija un proxy en **Todas las opciones y ajustes → Elegir o comprobar mis claves**. La aplicación seguirá usando ese.
+- **Siempre la misma dirección.** Abra **Todas las opciones y ajustes → Para usuarios con experiencia → Mis servidores** y pulse **Usar** junto a un proxy. La aplicación seguirá usando ese.
 - **Una dirección nueva en cada conexión.** Es para programas, no para el navegador: [Una dirección para mi programa](one-address.es.md).
 - **Comprobar una lista larga en su sitio.** Consulte [Comprobar mi propia lista](check-my-list.es.md).
 

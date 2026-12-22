@@ -23,12 +23,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 - **ChatGPT e outros serviços de IA:** [encontrar um endereço que eles aceitem](ai-services.pt.md).
 - **Telegram:** [voltar a receber mensagens](telegram.pt.md).
 - **Em todos os programas ou só em alguns sites:** [escolher o que passa pela VPN](whole-computer.pt.md).
-
-Já tenho algo meu:
-
-- **Uma VPN que comprei ou um link de alguém conhecido:** [meu servidor ou proxy](i-have-a-key.pt.md).
-- **Um proxy com usuário e senha:** [conectar pelo meu proxy](own-proxy.pt.md).
-- **Quero um servidor só meu:** [configurar meu servidor](own-server.pt.md).
+- **Um proxy que comprei:** [conectar pelo meu proxy](own-proxy.pt.md).
 
 ## 2. Preciso de proxies, não de VPN
 
@@ -38,9 +33,8 @@ Já tenho algo meu:
 - **Para um script, agente de IA ou n8n:** [conectar](api-mcp-n8n.pt.md).
 - **Como VPN gratuita:** [conectar por proxies gratuitos](free-proxies-vpn.pt.md).
 
-## 3. Quero ajudar alguém
+## 3. Quero passar o aplicativo para alguém
 
-- **Os sites abrem normalmente onde moro:** [compartilhar minha internet](help-relatives.pt.md).
 - **A outra pessoa não consegue baixar nada:** [passar o aplicativo sem internet](without-internet.pt.md).
 
 ## 4. Quase nada abre aqui
@@ -48,3 +42,12 @@ Já tenho algo meu:
 - **Só alguns sites funcionam, como os bancos:** [só sites permitidos abrem](allowed-sites-only.pt.md).
 - **Um site não abre:** [descobrir o motivo](site-does-not-open.pt.md).
 - **O aplicativo não funciona:** [encontrar a mensagem](it-does-not-work.pt.md).
+
+## Para quem entende do assunto
+
+Você não precisa de nada disso para começar.
+
+- **Conectar a um servidor próprio com um link como `vless://…`:** [seu próprio servidor](i-have-a-key.pt.md).
+- **Alugar um servidor e deixar o aplicativo configurá-lo:** [um servidor novo](own-server.pt.md).
+- **Deixar alguém acessar a internet pelo seu computador:** [compartilhar sua internet](help-relatives.pt.md).
+- **Uma rede onde só abrem sites permitidos:** [seu próprio servidor de entrada](own-entry-server.pt.md).

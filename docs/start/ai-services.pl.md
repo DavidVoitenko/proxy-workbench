@@ -17,12 +17,12 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Naciśnij **Otwórz usługi AI**.
-3. Zaznacz potrzebne usługi. Wybierz tylko te, z których chcesz korzystać. Im więcej ich wybierzesz, tym trudniej znaleźć jeden adres dla wszystkich.
-4. Naciśnij **Sprawdź z tego miejsca**. Jeśli przy każdej usłudze jest napis **Działa**, problem nie dotyczy sieci i nic więcej nie musisz robić.
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Dla usług AI: ChatGPT, Claude, Gemini**.
+3. Wybierz potrzebne usługi. ChatGPT, Claude i Gemini są już wybrane: naciśnij nazwę, aby je odznaczyć. Im więcej usług wybierzesz, tym trudniej znaleźć jeden adres dla wszystkich.
+4. Naciśnij **Sprawdź stąd**. Jeśli wszędzie jest napis **działa**, problem nie dotyczy sieci i nic więcej nie musisz robić.
 5. Naciśnij **Znajdź sposób i połącz**. Aplikacja najpierw spróbuje użyć Twoich serwerów, a przed użyciem serwerów innych osób zapyta Cię o zgodę.
-6. Poczekaj, aż przy każdej wybranej usłudze pojawi się napis **Działa**. Potem otwórz ją i zaloguj się jak zwykle.
+6. Poczekaj na komunikat **Połączono** albo **Włączone, bez serwera**. Aplikacja połączy się dopiero wtedy, gdy wszystkie wybrane usługi wpuszczą Cię. Potem otwórz usługę i zaloguj się jak zwykle.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Lista usług AI z wynikami sprawdzania" width="440">
 
@@ -38,8 +38,8 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 
 ## Jeśli się nie udało
 
-- **„Żaden serwer nie otworzył wszystkich potrzebnych stron”.** Zaznacz mniej usług i spróbuj ponownie. Na liście zobaczysz, która odmówiła dostępu.
-- **Aplikacja pokazuje „Działa”, ale przeglądarka pyta, czy jesteś człowiekiem.** Potwierdź to samodzielnie w przeglądarce. Aplikacja nigdy nie robi tego za Ciebie.
+- **„Żadna z dostępnych w aplikacji metod nie otworzyła tych stron”.** Wybierz mniej usług i spróbuj ponownie. Komunikat wskaże te, które odmówiły dostępu.
+- **Aplikacja pokazuje „działa”, ale przeglądarka pyta, czy jesteś człowiekiem.** Potwierdź to samodzielnie w przeglądarce. Aplikacja nigdy nie robi tego za Ciebie.
 - **Działało, ale przestało.** Usługa zablokowała adres. Naciśnij ponownie **Znajdź sposób i połącz**.
-- **Często się to zdarza.** Te usługi blokują wiele darmowych adresów. [Własny serwer lub proxy](i-have-a-key.pl.md) działa stabilniej, a jego adres się nie zmienia.
-- **Wolisz terminal.** `proxy-workbench unblock check` sprawdza połączenie z tego miejsca, a `proxy-workbench unblock up --auto --for chatgpt` szuka rozwiązania. Dla wszystkich usług wpisz `ai`.
+- **Często się to zdarza.** Te usługi blokują wiele darmowych adresów. [Własne proxy](own-proxy.pl.md) działa stabilniej, a jego adres się nie zmienia.
+- **Wolisz terminal.** Jeśli masz pakiet Pythona, `proxy-workbench unblock check` sprawdza połączenie z tego miejsca, a `proxy-workbench unblock up --auto --for chatgpt --system-proxy` szuka rozwiązania i łączy przeglądarkę. Dla wszystkich usług wpisz `ai`. W instalatorze Windows polecenie to `proxy-workbench-cli`.

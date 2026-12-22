@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Qué hacer paso a paso si el sistema le muestra un aviso](docs/download-warnings.md#if-your-system-warns-about-a-download). ¿Qué Mac tiene? En el menú de Apple, **Acerca de este Mac** indica el chip o el procesador. ¿Va a actualizar? [Guarde primero una copia de sus datos](docs/storage.md#move-to-another-computer).
+[Qué hacer paso a paso si el sistema le muestra un aviso](docs/download-warnings.md#if-your-system-warns-about-a-download). ¿Qué Mac tiene? En el menú de Apple, **Acerca de este Mac** indica el chip o el procesador. ¿Va a actualizar? [Guarde primero una copia de sus datos](docs/storage.md#move-to-another-computer): cierre la aplicación y copie usted mismo toda la carpeta de datos. La copia integrada no incluye sus enlaces VPN, servidores propios ni proxies guardados.
 
 </details>
 
@@ -58,13 +58,13 @@ Linux · `sha256sum 'FILE'`
 
 Una VPN gratis para su ordenador y su teléfono.
 
-**1.** Abra la aplicación y elija **Internet abierto**.
+**1.** Abra la aplicación y elija **Internet**.
 
 **2.** Pulse **Conectar**. La aplicación le pregunta una vez si puede usar servidores gratuitos de otras personas.
 
-**3.** Espere a que aparezca **Conectado. Ya puede abrir sitios** y entre en el sitio.
+**3.** Espere a que aparezca **Estás conectado** o **Activado, sin servidor** y entre en el sitio.
 
-<a href="docs/start/connect.es.md"><img src="docs/assets/screenshots/open/connected.webp" alt="La página Internet abierto muestra la conexión, el país y el gran botón redondo"></a>
+<a href="docs/start/connect.es.md"><img src="docs/assets/screenshots/open/connected.webp" alt="La página Internet muestra la conexión, el país y el gran botón redondo"></a>
 
 **[Cómo conectarse paso a paso →](docs/start/connect.es.md)**
 
@@ -76,13 +76,13 @@ Una VPN gratis para su ordenador y su teléfono.
 
 Direcciones gratis para pruebas, scripts y programas.
 
-**1.** Abra **Escanear → Inicio rápido** y elija un objetivo, o escriba el sitio que quiera comprobar.
+**1.** Elija **Prueba** y escriba un sitio que tenga permiso para comprobar, o deje el campo vacío.
 
-**2.** Pulse **Buscar y comprobar**. La aplicación conserva solo los proxies que de verdad abren el sitio.
+**2.** Pulse **Buscar**. La aplicación conserva solo los proxies que de verdad abren el sitio.
 
 **3.** Pulse **Copiar** o configure su programa con una dirección que cambie de proxy automáticamente.
 
-<a href="docs/start/find-free-proxies.es.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="Inicio rápido ha encontrado proxies que funcionan y muestra el botón Copiar"></a>
+<a href="docs/start/find-free-proxies.es.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="La aplicación ha encontrado proxies que funcionan y muestra el botón Copiar"></a>
 
 **[Cómo encontrar proxies paso a paso →](docs/start/find-free-proxies.es.md)**
 
@@ -91,33 +91,33 @@ Direcciones gratis para pruebas, scripts y programas.
 </tr>
 </table>
 
-## Gratis o con servidor propio
+## Gratis o con su propio proxy o servidor
 
-La aplicación es gratis en cualquier caso. Usted elige de quién son los servidores que usa y puede cambiarlo cuando quiera.
+La aplicación es gratis en cualquier caso. Empiece con un botón. Si quiere una dirección fija, use un proxy que haya comprado. ¿Ha comprado una VPN? Use entonces la aplicación de esa VPN.
 
-|  | Servidores gratuitos de otras personas | Una VPN o un proxy de pago | Su propio servidor |
+|  | Servidores gratuitos de otras personas | Su propio proxy | Su propio servidor, para personas con experiencia |
 | --- | --- | --- | --- |
 | **Precio** | Gratis | El precio que pida el proveedor | Alquiler de un servidor pequeño a una empresa de alojamiento |
 | **Velocidad** | Cambia cada vez. La aplicación usa el más rápido que encuentra | Suele ser estable; depende del proveedor | Estable, nadie más lo comparte con usted |
-| **Quién ve los sitios que visita** | La persona que administra el servidor | El proveedor | La empresa de alojamiento puede ver las direcciones y sabe quién paga |
+| **Quién ve los sitios que visita** | Un desconocido que administra el servidor. Con un proxy gratis o sin servidor, también su proveedor de internet | El vendedor y su proveedor de internet | La empresa de alojamiento puede ver las direcciones y sabe quién paga |
 | **Para qué sirve** | Sitios, noticias y vídeos. No para contraseñas ni para entrar en el banco | Uso diario, una dirección estable y el país que elija | Uso diario, correo y trabajo; también puede compartirlo con su familia |
-| **Cómo empezar** | [Pulse un botón](docs/start/connect.es.md) | [Paste the line from the seller](docs/start/own-proxy.es.md) | [Deje que la aplicación lo configure](docs/start/own-server.es.md) |
+| **Cómo empezar** | [Pulse un botón](docs/start/connect.es.md) | [Pegue la línea del vendedor](docs/start/own-proxy.es.md) | [Deje que la aplicación lo configure](docs/start/own-server.es.md) |
 
 ## Todo lo que puede hacer
 
 ### VPN en su ordenador
 
-- **[Un botón](docs/start/connect.es.md).** La aplicación prueba sus servidores, una opción sin servidor, servidores gratuitos, proxies gratuitos comprobados y Tor.
+- **[Un botón](docs/start/connect.es.md).** La aplicación busca por sí sola una opción: sin servidor, mediante servidores gratuitos o proxies gratis comprobados.
 - **[País](docs/start/connect.es.md).** El más rápido o cualquiera de la lista.
-- **[Your own proxy](docs/start/own-proxy.es.md).** Paste the line from the seller and press **Check and connect**.
+- **[Su propio proxy](docs/start/own-proxy.es.md).** Pegue la línea del vendedor y pulse **Comprobar y conectar**.
 - **[Si un servidor deja de funcionar](docs/start/connect.es.md),** la aplicación pasa al siguiente que funcione.
 - **[Todo el ordenador o solo el navegador](docs/start/whole-computer.es.md).** Usted elige qué programas usan la VPN.
 - **[Qué sitios](docs/start/whole-computer.es.md).** Todos, solo los de su lista o todos salvo esos, como el banco.
-- **[Sitios que deben abrirse](docs/start/connect.es.md).** Indique hasta ocho y la aplicación se conecta solo a través de un servidor que los abra todos.
+- **[Sitios que deben abrirse](docs/start/connect.es.md).** Indique hasta ocho y la aplicación se conecta solo mediante una opción que los abra todos.
 - **[Ocultar mi dirección](docs/start/connect.es.md).** La aplicación evita las opciones que dejan que los sitios vean su dirección.
-- **[Quedarse sin conexión si se corta](docs/start/whole-computer.es.md).** Los sitios esperan a la VPN en vez de abrirse sin ella. Se desactiva hasta que la active.
-- **[Conectarse de nuevo al reiniciar](docs/start/connect.es.md),** si estaba conectado antes.
-- **[Menú junto al reloj](docs/start/connect.es.md).** Muestra el estado y permite desconectarse sin abrir la aplicación.
+- **[Quedarse sin conexión si se corta](docs/start/whole-computer.es.md).** Al principio está desactivado. Así, los sitios del navegador esperan a la VPN en vez de abrirse sin ella. Para todos los programas, active también **Todo el ordenador**.
+- **[Conectarse de nuevo al reiniciar](docs/start/connect.es.md)** si marca **Conectar al encender el ordenador**. Si está activado **Todo el ordenador**, pulse usted **Conectar**: el sistema pide permiso cada vez.
+- **[Menú junto al reloj](docs/start/connect.es.md)** en Mac. En Windows, active primero **Modo avanzado**; después, **Cómo funciona → La capa en segundo plano → Mostrar el icono de la bandeja del sistema**, y pulse **Aplicar**.
 - **[Abrir un sitio sin servidor](docs/start/site-does-not-open.es.md).** La aplicación envía el nombre del sitio por partes y algunos filtros no lo detectan.
 - **[Telegram](docs/start/telegram.es.md).** Recupere los mensajes sin servidor ni cuenta en ningún otro sitio.
 - **[DNS cifrado](docs/manual.en.md#open).** La red no puede leer ni falsear las direcciones de los sitios que buscas.
@@ -129,7 +129,7 @@ La aplicación es gratis en cualquier caso. Usted elige de quién son los servid
 - **[El mismo botón en el teléfono](docs/start/phone-android.es.md).** Una aplicación nuestra, sin ordenador ni cuenta.
 - **[Países](docs/start/phone-android.es.md).** El más rápido o el que elija.
 - **[Qué aplicaciones usan la VPN](docs/start/phone-android.es.md).** Deje fuera el banco y otras aplicaciones.
-- **[Su propio servidor](docs/start/phone-android.es.md).** Pegue un enlace, escanee un código o abra un archivo.
+- **[Su propio proxy](docs/start/phone-android.es.md).** Pegue la línea del vendedor o escanee un código.
 - **[¿No se abre un sitio?](docs/start/phone-android.es.md)** El teléfono encuentra el motivo por sí solo.
 - **[Compartir con alguien cercano](docs/start/without-internet.es.md).** La aplicación pasa de un teléfono a otro, incluso sin internet.
 
@@ -139,7 +139,7 @@ Es nueva y todavía nadie la ha probado en un teléfono real.
 
 - **[Sin nada propio](docs/start/phone-iphone.es.md).** El ordenador encuentra servidores gratuitos y le da al teléfono una lista que se actualiza sola.
 - **[Sin ninguna aplicación](docs/start/phone-iphone.es.md).** El iPhone se conecta a internet a través de su ordenador, por la misma red Wi-Fi.
-- **[Con su propio enlace o servidor](docs/start/phone-iphone.es.md).** Una aplicación del App Store escanea un código que usted muestra en el ordenador.
+- **[Con su propio proxy](docs/start/phone-iphone.es.md).** Tras escanear un código del ordenador, el teléfono funciona sin él.
 
 Estas opciones se probaron sin un iPhone real.
 
@@ -150,7 +150,7 @@ Estas opciones se probaron sin un iPhone real.
 
 ### Redes donde solo se abren sitios autorizados
 
-- **[Averigüe](docs/start/allowed-sites-only.es.md)** si su red es una de ellas.
+- **[Una comprobación](docs/start/allowed-sites-only.es.md).** Averigüe si su red es una de ellas. Por ahora, la aplicación solo conoce los sitios autorizados de un país. La guía explica cómo comprobarlo a mano.
 - **[Guardar una reserva](docs/start/allowed-sites-only.es.md).** Mientras la red siga abierta, la aplicación guarda hasta 200 servidores activos para cuando ya no se pueda descargar nada.
 
 Nadie puede garantizar una forma de salir de una red así. Depende del operador y de la región, y cambia cada día.
@@ -158,12 +158,12 @@ Nadie puede garantizar una forma de salir de una red así. Depende del operador 
 ### Para otras personas
 
 - **[Pasar la aplicación sin internet](docs/start/without-internet.es.md).** En una memoria USB, por Wi-Fi o con códigos en la pantalla.
-- **[Enlaces protegidos con contraseña](docs/start/without-internet.es.md).** Sus servidores van en un solo archivo protegido.
+- **[Con contraseña](docs/start/without-internet.es.md).** Puede llevarse los servidores que funcionan en un solo archivo protegido.
 - **[Conectar un teléfono](docs/start/phone-iphone.es.md)** con un código QR.
 
 ### Proxies
 
-- **[Listas gratuitas](docs/start/find-free-proxies.es.md).** Hay 80 listas públicas activadas desde el principio y puede añadir las suyas.
+- **[Listas gratuitas](docs/start/find-free-proxies.es.md).** Hay 112 listas públicas activadas desde el principio y puede añadir las suyas.
 - **[Sus proxies, escritos de cualquier forma](docs/start/own-proxy.es.md).** Pegue una línea, una tabla, un mensaje del proveedor o un enlace.
 - **[Conectar a una VPN mediante proxies gratuitos](docs/start/free-proxies-vpn.es.md).** La aplicación se conecta solo si sus sitios se abren a través del proxy.
 - **[Comprobar sus sitios](docs/start/check-my-list.es.md).** Haga solicitudes reales tantas veces como quiera y compruebe que la respuesta sea la esperada.
@@ -178,8 +178,8 @@ Nadie puede garantizar una forma de salir de una red así. Depende del operador 
 
 ### Una dirección para sus programas
 
-- **[Una dirección](docs/start/one-address.es.md),** `127.0.0.1:8899`, acepta HTTP y SOCKS5 y usa un proxy que funciona para cada conexión.
-- **[Cambiar automáticamente](docs/exit-rotation.md)** si un sitio lo rechaza, falla la conexión o pasan unos minutos.
+- **[Una dirección](docs/start/one-address.es.md),** `127.0.0.1:8899` con nombre de usuario y contraseña, acepta HTTP y SOCKS5 y usa un proxy que funciona para cada conexión.
+- **[Cambiar automáticamente](docs/exit-rotation.md)** cuando falla la conexión o cada pocos minutos, si activa la opción. Si un sitio https:// lo rechaza, pulse **Cambiar ahora** o pida a su script que lo haga.
 - **[También sus proxies propios y de pago](docs/exit-rotation.md)**, con un límite diario para los de pago.
 - **[Proxies móviles](docs/exit-rotation.md).** La aplicación llama al enlace del proveedor y espera una dirección nueva.
 - **[Mantener la misma dirección](docs/manual.en.md#gateway).** El nombre de sesión del inicio de sesión mantiene el mismo proxy durante el tiempo que indique.
@@ -199,39 +199,39 @@ Nadie puede garantizar una forma de salir de una red así. Depende del operador 
 - **[MCP](docs/mcp-status.md).** Un servidor local para agentes de IA. Solo lee datos hasta que le dé permiso para hacer más.
 - **[n8n](docs/n8n.md).** Nodos comunitarios `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Comprobaciones, API y puerta de enlace en un servidor o NAS.
-- **[Línea de comandos](docs/guide.md).** Casi todo funciona también en una terminal: `proxy-workbench --help`.
+- **[Línea de comandos](docs/guide.md).** Casi todo funciona también en una terminal: `proxy-workbench --help` con el paquete de Python, `proxy-workbench-cli --help` con el instalador de Windows.
 
 ### Comodidad y privacidad
 
 - **12 idiomas,** tema oscuro y claro.
 - **Sin cuenta** ni estadísticas de uso.
 - **[Todo se queda con usted](docs/privacy.md).** Los enlaces, ajustes y resultados se guardan en una carpeta de su ordenador.
-- **[Pasar a otro ordenador](docs/storage.md#move-to-another-computer).** Llévese una copia de esa carpeta.
+- **[Pasar a otro ordenador](docs/storage.md#move-to-another-computer).** Cierre la aplicación y copie usted mismo toda la carpeta de datos. La copia integrada no incluye sus enlaces VPN, servidores propios ni proxies guardados.
 
-### For experienced people
+### Para usuarios con experiencia
 
-- **[Su propio servidor o proxy](docs/start/i-have-a-key.es.md).** Enlaces y suscripciones: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard y AmneziaWG.
+- **[Conectar su propio servidor](docs/start/i-have-a-key.es.md).** Enlaces y suscripciones: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard y AmneziaWG.
 - **[Configurar un servidor nuevo de una vez](docs/start/own-server.es.md).** Alquile uno con Debian o Ubuntu. La aplicación le muestra cada cambio y lo configura.
 - **[Compartir su conexión a internet](docs/start/help-relatives.es.md).** Alguien cercano se conecta a través de su ordenador, con el límite diario que usted decida.
 - **[Su propio servidor de entrada](docs/start/own-entry-server.es.md).** Son siete pasos y la dirección se comprueba antes de que pague más.
 - **[Tor](docs/start/connect.es.md).** Necesita Tor Browser en el ordenador. Incluye puentes para redes que bloquean Tor.
 - **[Cloudflare WARP](docs/start/connect.es.md).** La aplicación consigue un enlace gratis cuando acepta las condiciones de Cloudflare.
-- **[Psiphon](docs/manual.en.md#open).** Puede usar el programa Psiphon que ya tiene como otra opción.
-- **[Cuando no funciona ninguna otra opción](docs/manual.en.md#open).** Un túnel por DNS o un servidor para llamadas (TURN), para personas con experiencia.
+- **[Psiphon](docs/manual.en.md#open).** Funciona con el cliente de consola de Psiphon y su archivo de configuración, que debe aportar usted.
+- **[Cuando nada más funciona](docs/manual.en.md#open).** Un túnel por DNS o un servidor para llamadas (TURN).
 - **[Ayudar a otras personas a usar Tor](docs/manual.en.md#open).** Su ordenador retransmite tráfico cifrado durante las horas que elija.
 - **[Contar qué funciona con su operador](docs/manual.en.md#open).** Un texto sin datos personales que puede leer antes de publicarlo.
 
-You do not need any of this to begin. Try the one button first.
+No necesita nada de esto para empezar. Pruebe primero el botón.
 
 ## Guías según lo que quiera hacer
 
 ¿No sabe por dónde empezar? [Cuatro preguntas le llevan a la página adecuada](docs/start/choose.es.md).
 
-- **Open sites:** [on this computer](docs/start/connect.es.md) · [on Android](docs/start/phone-android.es.md) · [on an iPhone](docs/start/phone-iphone.es.md) · [through my own proxy](docs/start/own-proxy.es.md) · [AI services](docs/start/ai-services.es.md) · [Telegram](docs/start/telegram.es.md) · [for the whole computer](docs/start/whole-computer.es.md)
+- **Abrir sitios:** [en este ordenador](docs/start/connect.es.md) · [en Android](docs/start/phone-android.es.md) · [en iPhone](docs/start/phone-iphone.es.md) · [con mi propio proxy](docs/start/own-proxy.es.md) · [servicios de IA](docs/start/ai-services.es.md) · [Telegram](docs/start/telegram.es.md) · [en todo el ordenador](docs/start/whole-computer.es.md)
 - **Proxies:** [encontrar gratis](docs/start/find-free-proxies.es.md) · [conectarse a través de ellos](docs/start/free-proxies-vpn.es.md) · [comprobar una lista](docs/start/check-my-list.es.md) · [una dirección para un programa](docs/start/one-address.es.md) · [scripts, agentes de IA y n8n](docs/start/api-mcp-n8n.es.md)
-- **Give the app to somebody:** [without internet](docs/start/without-internet.es.md)
+- **Dar la aplicación a alguien:** [sin internet](docs/start/without-internet.es.md)
 - **Problemas:** [no funciona](docs/start/it-does-not-work.es.md) · [no se abre un sitio](docs/start/site-does-not-open.es.md) · [solo se abren unos pocos sitios](docs/start/allowed-sites-only.es.md)
-- **For experienced people:** [your own server](docs/start/i-have-a-key.es.md) · [a new server](docs/start/own-server.es.md) · [your own entry server](docs/start/own-entry-server.es.md) · [share your internet](docs/start/help-relatives.es.md)
+- **Para usuarios con experiencia:** [su propio servidor](docs/start/i-have-a-key.es.md) · [un servidor nuevo](docs/start/own-server.es.md) · [su propio servidor de entrada](docs/start/own-entry-server.es.md) · [compartir su internet](docs/start/help-relatives.es.md)
 
 [Guía de usuario](docs/manual.en.md) · [Todos los documentos](docs/README.md) · [Sitio web](https://davidvoitenko.github.io/proxy-workbench/)
 

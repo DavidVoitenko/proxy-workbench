@@ -11,7 +11,7 @@ order: 31
 
 [English](own-server.md)
 
-Você aluga um servidor pequeno em outro país e o aplicativo configura tudo. Só você usa esse servidor, e a velocidade fica toda para você.
+Para quem entende do assunto. Você aluga um servidor pequeno em outro país e o aplicativo configura tudo. Só você usa esse servidor, e a velocidade fica toda para você.
 
 > **Este processo é mais difícil que os outros guias.** Você vai digitar dois comandos e pagar a uma empresa de hospedagem, que aluga servidores. Nunca abriu um terminal? Peça ajuda a alguém que possa sentar ao seu lado.
 
@@ -25,10 +25,10 @@ Você aluga um servidor pequeno em outro país e o aplicativo configura tudo. S�
 
 ## Depois, deixe o aplicativo configurar tudo
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Pressione **Todas as formas e configurações**, depois **Compartilhar internet ou passar o aplicativo adiante** e **Seu próprio servidor**.
-3. Cole o endereço do servidor novo em **Endereço do servidor**. Em **Arquivo de chave SSH neste computador**, digite `~/.ssh/id_ed25519`.
-4. Em **Site de cobertura**, digite o endereço de um site grande do exterior que abra para você. As outras pessoas vão ver esse site no lugar do seu servidor.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Configurar meu próprio servidor**.
+3. Cole o endereço do servidor novo em **Endereço do servidor**. Em **Arquivo da chave SSH neste computador**, digite `~/.ssh/id_ed25519`.
+4. Em **Site de disfarce**, digite o endereço de um site grande do exterior que abra para você. As outras pessoas vão ver esse site no lugar do seu servidor.
 5. Pressione **Ver o que vai mudar**. Compare a impressão digital com a do site de hospedagem. Se forem diferentes, pare.
 6. Pressione **Configurar o servidor** e espere aparecer **Concluído**.
 7. Pressione **Conectar**.

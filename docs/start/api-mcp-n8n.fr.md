@@ -19,8 +19,8 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou par [vé
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Passerelle rotative** à gauche.
-2. En bas de la page, trouvez la ligne **API pour vos programmes :** et cliquez sur **Copier**.
+1. Ouvrez Proxy Workbench et choisissez **Passerelle** à gauche.
+2. Ouvrez **Plus de réglages**. En bas de la page, trouvez la ligne **API pour vos programmes :** et cliquez sur **Copier**.
 3. Collez l’adresse copiée dans votre navigateur. Vous voyez un proxy qui fonctionne. Rechargez la page pour en obtenir un autre.
 4. Utilisez la même adresse dans votre script :
 
@@ -28,7 +28,7 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou par [vé
    curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
    ```
 
-<!-- screenshot: ../assets/screenshots/open/api-line.fr.png | alt: La ligne API pour vos programmes avec le bouton Copier -->
+<!-- screenshot: ../assets/screenshots/open/api-line.png | alt: La ligne API pour vos programmes avec le bouton Copier -->
 
 ## Si vous avez besoin de plus
 
@@ -42,3 +42,4 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou par [vé
 - **Le navigateur n’arrive pas à ouvrir l’adresse.** Proxy Workbench doit être ouvert sur le même ordinateur. Comparez le port avec celui qu’affiche l’application.
 - **L’API répond 403.** La clé n’a pas le droit nécessaire. Créez-en une autre avec ce droit.
 - **Vous utilisez Docker.** Dans un conteneur, `127.0.0.1` désigne le conteneur lui-même. Lisez le [guide Docker](../docker.md) (en anglais).
+- **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.

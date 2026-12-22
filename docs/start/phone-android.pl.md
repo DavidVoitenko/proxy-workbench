@@ -21,31 +21,35 @@ Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz
 
 1. Otwórz w telefonie [stronę pobierania](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i naciśnij plik dla Androida. Jego nazwa kończy się na `.apk`. Pobierz go tylko z tej strony, nigdy z czatu.
 2. Otwórz pobrany plik. Android zapyta, czy przeglądarka może instalować aplikacje. Zezwól na to i naciśnij **Zainstaluj**.
-3. Otwórz **Workbench VPN** i naciśnij **Start**, a potem **Połącz**.
-4. Aplikacja zapyta o darmowe serwery. Naciśnij **Rozumiem, połącz** albo **Tylko bez cudzych serwerów**.
+3. Otwórz **Workbench VPN** i naciśnij **Zacznij**, a potem **Połącz**.
+4. Aplikacja zapyta o darmowe serwery. Naciśnij **Rozumiem, połącz** albo **Bez cudzych serwerów**.
 5. Android ostrzeże, że aplikacja może monitorować ruch internetowy. Takie ostrzeżenie pojawia się przy każdym VPN. Zaakceptuj je.
 6. Gdy zobaczysz komunikat **Połączono**, otwórz stronę, która wcześniej się nie otwierała.
 7. Cofnij zgodę z kroku 2: w ustawieniach telefonu wyszukaj „nieznane aplikacje”, wybierz swoją przeglądarkę i wyłącz tę opcję.
 
 <!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN na telefonie: komunikat Połączono, kraj i prędkość -->
 
-**Warto wiedzieć.** Darmowe serwery należą do nieznajomych. Ich właściciel widzi, jakie strony otwierasz. Możesz przeglądać strony i oglądać filmy, ale haseł i banku lepiej przez nie nie używać.
+**Warto wiedzieć.** Darmowe serwery należą do nieznajomych. Ich właściciel widzi, jakie strony otwierasz. Możesz przeglądać strony i oglądać filmy, ale haseł i banku lepiej przez nie nie używać. Gdy aplikacja korzysta ze sposobu bez serwera, Twój dostawca internetu nadal widzi, jakie strony otwierasz.
 
 ## Co jeszcze potrafi aplikacja
 
 - **Inny kraj.** Na dole naciśnij **Kraje** i wybierz kraj. Na początku wybrany jest **Najszybszy**.
-- **Nie kieruj banku przez VPN.** Naciśnij **Więcej**, a potem **Które aplikacje używają VPN**.
-- **Własny serwer lub proxy.** Naciśnij **Więcej**, a potem **Mój serwer**. Wklej link, zeskanuj kod albo otwórz plik. [Dowiedz się więcej](i-have-a-key.pl.md).
-- **Serwery z komputera.** Na komputerze naciśnij **Połącz telefon**, wybierz **Android** i zeskanuj kolejno dwa kody. Pierwszy pobierze aplikację, drugi doda Twoje serwery.
-- **Automatyczne włączanie.** Naciśnij **Więcej**, a potem **Włączaj automatycznie**.
-- **Przekaż aplikację komuś w pobliżu.** Naciśnij **Więcej**, a potem **Udostępnij komuś bliskiemu**. Nie potrzeba do tego internetu.
+- **Nie kieruj banku przez VPN.** Naciśnij **Więcej**, potem **Aplikacje przez VPN** i wyłącz bank na liście.
+- **Własne proxy.** Naciśnij **Więcej**, potem **Moje własne proxy**. Wklej wiersz od sprzedawcy i naciśnij **Sprawdź i połącz**. [Dowiedz się więcej](own-proxy.pl.md).
+- **Automatyczne włączanie.** Naciśnij **Więcej**, a potem **Włączaj automatycznie**. Na stronie zobaczysz dwa kroki w ustawieniach Androida.
+- **Przekaż aplikację komuś w pobliżu.** Naciśnij **Więcej**, potem **Udostępnij aplikację**. Kod wymaga internetu w drugim telefonie. Bez internetu wybierz **Udostępnij przez Wi-Fi** albo **Wyślij jako plik**.
 
 ## Jeśli się nie udało
 
 - **Telefon ostrzega przed plikiem.** Określenie „nieznany deweloper” jest typowe dla aplikacji spoza sklepu. Jeśli telefon wykryje wirusa albo nazwie aplikację szkodliwą, przerwij i nie wyłączaj zabezpieczeń.
 - **Nie można zainstalować pliku.** W ustawieniach otwórz **Informacje o telefonie** i sprawdź, czy masz Androida 10 lub nowszego.
-- **„Jeszcze nie”.** Naciśnij **Spróbuj ponownie** albo **Połącz z inną siecią Wi-Fi**.
-- **Jedna strona się nie otwiera.** Naciśnij **Dlaczego ta strona się nie otwiera?** i wpisz jej adres.
+- **„Nie udało się połączyć”.** Naciśnij **Spróbuj ponownie**. Jeśli widzisz przycisk **Wybierz inną sieć**, spróbuj tego.
+- **Jedna strona się nie otwiera.** Naciśnij **Więcej**, potem **Pomoc** i **Strona się nie otwiera?**. Wpisz jej adres.
 - **Jest włączony inny VPN.** Android pozwala korzystać tylko z jednego VPN naraz. Wyłącz ten drugi.
 - **Działają tylko niektóre strony, na przykład banki.** Przeczytaj [otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 - **Aplikacja działa dziwnie.** [Daj nam znać](it-does-not-work.pl.md#zapytaj-innych). Dzięki temu możemy poprawić ją dla wszystkich.
+
+## Dla zaawansowanych
+
+- **Własny serwer.** Pole w **Więcej → Moje własne proxy** przyjmuje też linki takie jak `vless://…`. [Własny serwer](i-have-a-key.pl.md).
+- **Serwery z komputera.** Na komputerze naciśnij **Połącz telefon**, wybierz **Android** i skieruj aparat na kod: pobierze aplikację. Naciśnij **Aplikacja jest zainstalowana**. Zeskanuj kolejny kod z serwerami w samej aplikacji: **Więcej → Moje własne proxy → Zeskanuj kod QR**.

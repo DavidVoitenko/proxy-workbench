@@ -15,12 +15,12 @@ La otra persona no puede abrir la página de descarga. Llévele la aplicación y
 
 > **¿Le pasan la aplicación a usted?** Acéptela solo de alguien que conozca. Un programa de un desconocido puede hacer cualquier cosa en su dispositivo.
 
-**El botón que necesita: Dar la aplicación y las claves sin internet**
+**El botón que necesita: Comparta la aplicación**
 
 ## Están en la misma habitación: por Wi-Fi
 
-1. Abra Proxy Workbench y elija **Internet abierto** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Pulse **Todos los métodos y ajustes**, después **Compartir internet o pasar la aplicación** y **Dar la aplicación y las claves sin internet**.
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pulse **Todas las opciones y ajustes** y después **Comparta la aplicación**.
 3. En **Añadir la aplicación para**, elija el sistema del otro dispositivo.
 4. Pulse **Compartir por Wi-Fi**. Aparecerán un código y un número.
 5. La otra persona se conecta a la misma red Wi-Fi, apunta la cámara al código y escribe el número.
@@ -28,17 +28,17 @@ La otra persona no puede abrir la página de descarga. Llévele la aplicación y
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Código y número para el otro dispositivo" width="440">
 
-Desde un teléfono Android es más sencillo: pulse **Más** y después **Compartir con alguien cercano**. El Wi-Fi no necesita internet; basta con el punto de acceso de un teléfono.
+Desde un teléfono Android es más sencillo: pulse **Más**, luego **Comparta la aplicación** y **Compartir por Wi-Fi**. El Wi-Fi no necesita internet; basta con el punto de acceso de un teléfono.
 
 ## Llévela en una memoria USB
 
 1. Descargue la aplicación para el otro ordenador desde la [página de descarga](https://davidvoitenko.github.io/proxy-workbench/download.es.html). [Compare su suma de comprobación](../download-warnings.md#step-2-compare-the-checksum) (en inglés) y copie el archivo en la memoria.
-2. En la misma sección de la aplicación, elija los servidores que quiere compartir en **Qué claves compartir**.
+2. En la misma sección de la aplicación, elija los servidores en **Qué servidores dar**.
 3. Pulse **Crear un archivo**. Aparecerá un archivo cuyo nombre termina en `.pwopen` y una contraseña.
 4. Copie el archivo en la memoria USB. Apunte la contraseña en un papel y guárdelo por separado.
 5. En el otro ordenador, copie los dos archivos de la memoria y [abra la aplicación de forma segura](../download-warnings.md#step-3-open-the-file) (en inglés).
 6. En la misma sección de la aplicación, pulse **Me han dado un archivo**, elija el archivo y escriba la contraseña.
-7. Pulse **Comprobar el archivo** y después **Añadir las claves y guardar los archivos**. Ahora pulse **Conectar**.
+7. Pulse **Comprobar el archivo** y después **Añadir los servidores y guardar los archivos**. Ahora pulse **Conectar**.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: El archivo está guardado y la aplicación muestra la contraseña -->
 
@@ -47,7 +47,7 @@ Desde un teléfono Android es más sencillo: pulse **Más** y después **Compart
 ## Si no ha funcionado
 
 - **No encuentra el archivo guardado.** Pulse **Copiar** junto a la ruta. En Mac, pulse Cmd+Mayús+G en Finder y pegue la ruta. En Windows, péguela en la barra de direcciones de una carpeta, borre el nombre del archivo al final y pulse Intro.
-- **El otro ordenador dice que no se descargó una parte de la aplicación.** Viene de GitHub y ocupa unos 20 MB. Conecte ese ordenador una vez a una red abierta o pulse **Obtener de un archivo** y elija el archivo `.pwopen`, si incluyó la aplicación para ese sistema.
+- **El otro ordenador dice que no se descargó una parte de la aplicación.** Viene de GitHub y ocupa unos 20 MB. Conecte ese ordenador una vez a una red abierta o pulse **Tomarlo de un archivo** y elija el archivo `.pwopen`, si incluyó la aplicación para ese sistema.
 - **La contraseña no coincide.** Compárela con lo que apuntó, grupo por grupo. No contiene las letras I, L, O ni U.
 - **El navegador avisa del certificado de la página.** Es normal: la página está en su ordenador. Compare el número.
 - **La otra persona tiene un iPhone.** Consulte [Conectar un iPhone](phone-iphone.es.md) (en inglés).

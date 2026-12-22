@@ -15,30 +15,30 @@ A outra pessoa não consegue abrir a página de download. Entregue o aplicativo 
 
 > **Alguém está dando o aplicativo para você?** Aceite só de alguém que conhece. Um programa de desconhecidos pode fazer qualquer coisa no seu aparelho.
 
-**O botão de que você precisa: Passar o aplicativo e as chaves sem internet**
+**O botão de que você precisa: Compartilhar o app**
 
 ## Vocês estão no mesmo lugar: usem o Wi-Fi
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Pressione **Todas as formas e configurações**, depois **Compartilhar internet ou passar o aplicativo adiante** e **Passar o aplicativo e as chaves sem internet**.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Todos os métodos e ajustes**, depois **Compartilhar o app**.
 3. Em **Incluir o aplicativo para**, escolha o sistema do outro aparelho.
-4. Pressione **Compartilhar pelo Wi-Fi**. Vai aparecer um código e um número.
+4. Pressione **Compartilhar por Wi-Fi**. Vai aparecer um código e um número.
 5. A outra pessoa se conecta ao mesmo Wi-Fi, aponta a câmera para o código e digita o número.
 6. Ela baixa o aplicativo nessa página e abre o arquivo.
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Código e número para o outro aparelho" width="440">
 
-Num celular Android é mais simples: toque em **Mais** e depois em **Compartilhar com alguém próximo**. O Wi-Fi não precisa ter internet; o ponto de acesso do celular basta.
+Num celular Android é mais simples: toque em **Mais**, depois em **Compartilhar o app** e **Compartilhar por Wi-Fi**. O Wi-Fi não precisa ter internet; o ponto de acesso do celular basta.
 
 ## Leve num pendrive
 
 1. Baixe o aplicativo para o outro computador na [página de downloads](https://davidvoitenko.github.io/proxy-workbench/download.pt.html). [Confira a soma de verificação](../download-warnings.md#step-2-compare-the-checksum) e copie o arquivo para o pendrive.
-2. Na mesma seção do aplicativo, escolha os servidores em **Quais chaves passar**.
+2. Na mesma seção do aplicativo, escolha os servidores em **Quais servidores passar**.
 3. Pressione **Criar um arquivo**. Vai aparecer um arquivo com nome terminado em `.pwopen` e uma senha.
 4. Copie o arquivo para o pendrive. Anote a senha num papel e guarde-a em outro lugar.
 5. No outro computador, copie os dois arquivos do pendrive e [abra o aplicativo com segurança](../download-warnings.md#step-3-open-the-file).
 6. Na mesma seção do aplicativo, pressione **Recebi um arquivo**, escolha o arquivo e digite a senha.
-7. Pressione **Verificar o arquivo** e depois **Adicionar as chaves e salvar os arquivos**. Por fim, pressione **Conectar**.
+7. Pressione **Verificar o arquivo** e depois **Adicionar os servidores e salvar os arquivos**. Por fim, pressione **Conectar**.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Arquivo salvo e senha mostrada pelo aplicativo -->
 

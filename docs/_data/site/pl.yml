@@ -63,7 +63,7 @@ home:
 
 open:
   title: "Darmowy VPN: otwieraj zablokowane strony na komputerze i telefonie · Proxy Workbench"
-  description: "Naciśnij jeden przycisk, a aplikacja poszuka działającego sposobu. Bez konta. Także z własnym serwerem lub proxy, na telefonie, dla Telegrama, usług AI i bliskich."
+  description: "Naciśnij jeden przycisk, a aplikacja poszuka działającego sposobu. Bez konta. Także z własnym proxy, na telefonie, dla Telegrama i usług AI."
   heading: "Darmowy VPN z jednym przyciskiem"
   lead: "Naciśnij **Połącz**, a aplikacja poszuka sposobu na otwarcie Twoich stron. Gdy przestanie działać, przełączy się na następny. Nie potrzebujesz konta ani własnego serwera."
   download: "Pobierz aplikację"
@@ -71,14 +71,14 @@ open:
     heading: "Jak to działa"
     notes:
       - "Darmowe serwery należą do nieznajomych, a ich właściciel widzi, jakie strony otwierasz. Możesz przeglądać strony i oglądać filmy. Nie wpisuj tam haseł ani nie korzystaj z banku."
-      - "Po awarii lub przerwie w dostawie prądu nic się nie otwiera? Uruchom aplikację ponownie i naciśnij **Przywróć ustawienia**."
+      - "Po awarii lub przerwie w dostawie prądu nic się nie otwiera? Uruchom aplikację ponownie, naciśnij **Szczegóły**, a potem **Przywróć ustawienia**."
     more: "To samo kliknięcie po kliknięciu i co zrobić, jeśli się nie uda"
   ways:
     heading: "W Twojej sytuacji"
     items:
       - id: own
-        title: "You have bought a proxy"
-        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        title: "Kupione proxy"
+        text: "Naciśnij **Mam własne proxy**, wklej wiersz od sprzedawcy i naciśnij **Sprawdź i połącz**. Aplikacja rozpozna rodzaj proxy i sprawdzi, czy otwierają się przez nie strony. Możesz dodać kilka naraz — aplikacja wybierze najszybsze."
         path: start/own-proxy
       - id: ai
         title: "Usługa AI nie wpuszcza"
@@ -112,8 +112,8 @@ open:
   experts:
     items:
       - id: links
-        title: "You run a server"
-        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        title: "Masz serwer"
+        text: "Wklej jego link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard albo subskrypcję."
         path: start/i-have-a-key
       - id: own-server
         title: "Możesz zapłacić za mały serwer"
@@ -150,11 +150,11 @@ open:
     price: "Cena"
     items:
       - way: "Darmowe serwery i proxy"
-        sees: "Obca osoba. Nie wpisuj haseł i nie wchodź na stronę banku."
+        sees: "Obca osoba. Przy darmowym proxy także Twój dostawca internetu. Nie wpisuj haseł i nie wchodź na stronę banku."
         hides: "Nie, widzą adres serwera"
         price: "Za darmo"
-      - way: "Your own proxy"
-        sees: "The seller and your provider"
+      - way: "Własne proxy"
+        sees: "Sprzedawca i Twój dostawca internetu"
         hides: "Nie, widzą adres serwera"
         price: "Cena sprzedawcy"
       - way: "Bez serwera"
@@ -343,8 +343,8 @@ try:
   description: "Wypróbuj ekran wyników Proxy Workbench bez instalowania czegokolwiek. Filtruj, sortuj i porównuj przykładowe wyniki. Demo nie wysyła żadnych zapytań do sieci."
 
 guides:
-  title: "Instrukcje: darmowy VPN, telefon, własny serwer i darmowe proxy · Proxy Workbench"
-  description: "Krótkie instrukcje krok po kroku: otwieranie stron jednym przyciskiem, telefon, własny serwer lub proxy, Telegram, usługi AI i darmowe proxy."
+  title: "Instrukcje: darmowy VPN, telefon, własne proxy i darmowe proxy · Proxy Workbench"
+  description: "Krótkie instrukcje krok po kroku: otwieranie stron jednym przyciskiem, telefon, własne proxy, Telegram, usługi AI i wyszukiwanie darmowych proxy."
   heading: "Instrukcje"
   lead: "Jeden cel na stronę, najwyżej siedem kroków."
   both: "Gdy coś pójdzie nie tak"

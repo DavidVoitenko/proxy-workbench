@@ -17,8 +17,8 @@ Non ti serve un server. L’app fa passare Telegram dall’indirizzo usato dal s
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Tutte le opzioni e impostazioni**, poi **Connetti senza un mio server** e **Telegram**.
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Premi **Tutti i metodi e le impostazioni**, poi **Gratis: senza server o con Telegram** e **Telegram**.
 3. Premi **Attiva per Telegram**. Il pulsante diventa **Apri in Telegram**.
 4. Premi **Apri in Telegram**. Se il browser ti chiede se aprire Telegram, conferma.
 5. Telegram mostra una piccola finestra con i dati di un server proxy e l’indirizzo `127.0.0.1`. È il tuo computer. Premi **Connetti proxy**.
@@ -28,14 +28,14 @@ Non ti serve un server. L’app fa passare Telegram dall’indirizzo usato dal s
 
 **Da sapere.** Proxy Workbench non ti chiederà mai un codice o la password del tuo account Telegram.
 
-Tieni l’app in funzione mentre usi Telegram. Puoi chiudere la pagina nel browser: l’app resta attiva finché non scegli **Esci** dal menu accanto all’orologio. Il collegamento vale solo per Telegram su questo computer. Per un telefono, vedi [Android](phone-android.it.md) o [iPhone](phone-iphone.it.md).
+Tieni l’app in funzione mentre usi Telegram. Puoi chiudere la pagina nel browser: funziona finché non esci dall’app (su Mac dal menu accanto all’orologio, su Windows con **Esci da Proxy Workbench** nel menu Start). Dopo ogni avvio dell’app, riattivala qui. Il collegamento vale solo per Telegram su questo computer. Per un telefono, vedi [Android](phone-android.it.md) o [iPhone](phone-iphone.it.md).
 
 ## Quando non ti serve più
 
-In Telegram apri **Impostazioni → Avanzate → Tipo di connessione** e scegli **Disattiva proxy**. Se elimini Proxy Workbench senza farlo, Telegram continuerà a cercare il proxy e non si collegherà.
+In Telegram apri **Impostazioni → Avanzato → Tipo di connessione** e scegli **Disattiva proxy**. Se elimini Proxy Workbench senza farlo, Telegram continuerà a cercare il proxy e non si collegherà.
 
 ## Se non ha funzionato
 
 - **Telegram continua a connettersi.** Nell’app premi **Disattiva**, poi di nuovo **Attiva per Telegram** e **Apri in Telegram**.
-- **Telegram ha smesso dopo che hai chiuso l’app.** Riavvia l’app oppure disattiva il proxy come descritto sopra.
+- **Telegram si è fermato dopo aver chiuso l’app o riavviato il computer.** Avvia l’app, torna nello stesso punto e premi di nuovo **Attiva per Telegram**. Telegram si riconnette da solo. Oppure disattiva il proxy come descritto sopra.
 - **Non funziona comunque.** La rete potrebbe bloccare anche il sito di Telegram. In quel caso [connettiti con un pulsante](connect.it.md).

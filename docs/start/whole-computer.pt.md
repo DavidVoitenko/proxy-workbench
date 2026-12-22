@@ -17,19 +17,19 @@ No início, a VPN protege o navegador e a maioria dos programas. Alguns ignoram 
 
 ## O computador inteiro
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Toque em **Conectar** e espere aparecer **Conectado**.
-3. Ative **Todo o computador**.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Toque em **Conectar** e espere aparecer **Você está conectado**.
+3. Ative **Todo o computador**. Aparece **Ativado, sem servidor** e não há essa chave? O aplicativo abriu os sites sem servidor, então não há VPN para estender. Pressione **Conectar por um servidor**. Ou pressione **Todos os métodos e ajustes**, depois **Escolher quais sites usam a conexão**, marque **Sempre ocultar meu endereço**, pressione **Salvar** e conecte de novo.
 4. O sistema pedirá permissão. Digite sua senha no Mac ou Linux, ou toque em **Sim** no Windows. Essa janela é do sistema; o aplicativo não vê sua senha.
-5. Espere aparecer **Todos os navegadores e aplicativos** abaixo do botão.
+5. Espere aparecer **Todos os navegadores e apps** abaixo do botão.
 
 ![O botão Todo o computador está ativado; abaixo aparece Todos os navegadores e aplicativos](../assets/screenshots/open/whole-computer.webp)
 
-Desative o botão para a VPN voltar a proteger só o navegador e a maioria dos programas. Nada é instalado no sistema, então ele pedirá permissão de novo quando você reiniciar o aplicativo.
+Enquanto a chave estiver ligada, o aplicativo usa apenas opções que passam por um servidor. Desligue-a para a VPN voltar a proteger só o navegador e a maioria dos programas. Nada é instalado no sistema, então ele pedirá permissão de novo quando você reiniciar o aplicativo.
 
 ## Só alguns sites
 
-1. Toque em **Mais ajustes** e depois em **Escolher quais sites passam pela conexão**.
+1. Toque em **Todos os métodos e ajustes** e depois em **Escolher quais sites usam a conexão**.
 2. Escolha uma das três opções:
    - **Todos.**
    - **Só os sites da minha lista.** Os outros abrem direto, sem VPN.
@@ -39,14 +39,14 @@ Desative o botão para a VPN voltar a proteger só o navegador e a maioria dos p
 
 Os sites que abrem direto sempre veem seu próprio endereço.
 
-## Bloquear tudo quando a VPN cair
+## Se a VPN cair
 
-No mesmo lugar, marque **Ficar offline se a conexão cair**. Se a VPN parar, os sites esperam até ela voltar. Para acessar a internet sem a VPN, toque em **Desconectar**.
+No mesmo lugar, marque **Ficar offline se a conexão cair** e pressione **Salvar**. Os sites no navegador esperam a VPN voltar, e o aplicativo usa apenas opções que passam por um servidor. Programas que ignoram a VPN ainda passam direto: para eles, ative também **Todo o computador**. Sair do aplicativo ou pressionar **Desconectar** encerra essa proteção.
 
 ## Se não funcionar
 
 - **Você fechou a janela do sistema.** Ative o botão de novo e aceite.
 - **Você usa um computador da empresa ou da escola.** Talvez ele não permita isso. Deixe o botão desativado; o navegador funciona sem essa opção.
 - **Outra VPN está ativa.** Desative a outra primeiro.
-- **O Linux não mostra a janela da senha.** O ambiente de trabalho precisa do `pkexec`. Instale o pacote `polkit` e tente de novo.
+- **O Linux não mostra a chave.** O ambiente de trabalho precisa do `pkexec`. Instale o pacote `polkit` (em alguns sistemas, `pkexec`) e abra o aplicativo novamente.
 - **Um site se recusa a abrir.** Adicione-o à lista **Todos, exceto**.

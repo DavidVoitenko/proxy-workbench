@@ -20,11 +20,12 @@ W niektórych sieciach otwierają się tylko strony z zatwierdzonej listy, na pr
 ## Co zrobić
 
 1. W telefonie wyłącz Wi-Fi i każdy VPN, a potem włącz hotspot. Podłącz do niego komputer: będzie teraz korzystać z internetu komórkowego.
-2. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
-3. Naciśnij **Nie otwiera się strona?**
+2. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Naciśnij **Strona się nie otwiera?**
 4. Naciśnij **Sprawdź, czy otwierają się tu tylko dozwolone strony** i przeczytaj odpowiedź.
    - **„Ta sieć nie ma listy dozwolonych stron”.** Wystarczy [jedno naciśnięcie](connect.pl.md).
-   - **„Otwierają się tylko strony z listy dozwolonych”.** Przejdź do kroku 5.
+   - **„W tej sieci otwierają się teraz tylko strony z listy dozwolonych”.** Przejdź do kroku 5.
+   - **Brak jasnej odpowiedzi.** Na razie aplikacja zna listę dozwolonych stron tylko dla jednego kraju. W pozostałych krajach sprawdź to samodzielnie: jeśli otwiera się strona banku, ale `wikipedia.org` i `github.com` nie, przejdź do kroku 5.
 5. Połącz się z inną siecią, na przykład z domowym Wi-Fi, i naciśnij **Połącz**. W domowym internecie często nie ma takiej listy.
 6. Nie masz innej sieci? Naciśnij **Połącz** tutaj. Aplikacja spróbuje użyć serwerów zapisanych wcześniej.
 
@@ -48,6 +49,6 @@ Wynajmujesz dwa serwery: jeden za granicą, drugi w kraju. To kosztuje, a każdy
 
 ## Jeśli się nie udało
 
-- **Sprawdzenie nie daje jasnej odpowiedzi.** Poczekaj kilka minut i spróbuj ponownie. Ograniczenia mogą się pojawiać i znikać.
+- **Sprawdzenie nie daje jasnej odpowiedzi.** W większości krajów to na razie normalne: sprawdź to samodzielnie, jak w kroku 4. W przeciwnym razie poczekaj kilka minut i spróbuj ponownie. Ograniczenia mogą się pojawiać i znikać.
 - **Wczoraj działało.** Lista się zmienia. Jeszcze raz spróbuj połączyć się z inną siecią.
 - **Chcesz tylko zadzwonić lub napisać.** Do zwykłych rozmów telefonicznych i SMS-ów internet nie jest potrzebny.

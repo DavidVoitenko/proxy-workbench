@@ -17,12 +17,12 @@ Le bouton **Se connecter** essaie déjà des proxys gratuits si aucune meilleure
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Appuyez sur **Toutes les solutions et réglages**, puis sur **Se connecter sans mon propre serveur**.
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Solutions gratuites : sans serveur, Telegram**.
 3. Ouvrez **Proxys gratuits : trouver, vérifier et se connecter**.
 4. Saisissez le site voulu, ou laissez le champ vide.
-5. Appuyez sur **Trouver et se connecter**. L’application consulte les listes publiques et affiche **Vérification des proxys** avec le nombre de résultats.
-6. Quand le message **Connecté. Vous pouvez ouvrir des sites** apparaît, ouvrez le site.
+5. Cochez **Je comprends le risque et ne saisirai aucun mot de passe**, puis appuyez sur **Trouver et se connecter**. L’application consulte les listes publiques et affiche **Vérification de ceux qui fonctionnent** avec le nombre de résultats.
+6. Quand le message **Vous êtes connecté** apparaît, ouvrez le site.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="L’application compte les proxys gratuits qu’elle a vérifiés" width="440">
 
@@ -34,9 +34,9 @@ Le bouton **Se connecter** essaie déjà des proxys gratuits si aucune meilleure
 
 ## Ce que voit le propriétaire du proxy
 
-Ces proxys sont gérés par des inconnus. Leur propriétaire voit votre adresse et les sites que vous ouvrez. Il ne voit pas ce que vous lisez ou écrivez sur un site en `https://`.
+Ces proxys sont gérés par des inconnus. Leur propriétaire voit votre adresse et les sites que vous ouvrez. Il ne voit pas ce que vous lisez ou écrivez sur un site en `https://`. Votre fournisseur internet voit toujours les sites que vous ouvrez.
 
-**Évitez-les** pour la banque, vos e-mails, le travail et tout ce qui demande un mot de passe. Pour cela, utilisez [votre serveur ou proxy](i-have-a-key.fr.md).
+**Évitez-les** pour la banque, vos e-mails, le travail et tout ce qui demande un mot de passe. Pour cela, utilisez [votre propre proxy](own-proxy.fr.md).
 
 ## Si ça n’a pas marché
 

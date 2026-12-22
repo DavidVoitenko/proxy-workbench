@@ -13,24 +13,24 @@ order: 9
 
 Wpisz adres. Aplikacja ustali, co przeszkadza, i zaproponuje jeden przycisk, który może pomóc.
 
-**Potrzebny przycisk: Nie otwiera się strona?**
+**Potrzebny przycisk: Strona się nie otwiera?**
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [otwórz ją bezpiecznie](../download-warnings.md#if-your-system-warns-about-a-download). Na telefonie otwórz [Workbench VPN](phone-android.pl.md).
-2. Naciśnij **Nie otwiera się strona?**
+1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [otwórz ją bezpiecznie](../download-warnings.md#if-your-system-warns-about-a-download). Na telefonie z Androidem otwórz [Workbench VPN](phone-android.pl.md), naciśnij **Więcej**, potem **Pomoc** i **Strona się nie otwiera?**. Wpisz adres strony i naciśnij **Test**: aplikacja podpowie, co zrobić.
+2. Naciśnij **Strona się nie otwiera?**
 3. Wpisz adres strony, na przykład `example.org`. W przypadku komunikatora wpisz adres jego strony: `whatsapp.com`, `signal.org` lub `discord.com`. Telegram ma [własny przycisk](telegram.pl.md).
-4. Naciśnij **Sprawdź przyczynę**. Po krótkiej chwili zobaczysz prostą informację o przyczynie, na przykład **Twój dostawca blokuje tę stronę**.
-5. Naciśnij duży zielony przycisk pod informacją, na przykład **Otwórz przez Workbench**.
+4. Naciśnij **Sprawdź przyczynę**. Po krótkiej chwili zobaczysz prostą informację o przyczynie, na przykład **Twoja sieć blokuje tę stronę**.
+5. Naciśnij duży zielony przycisk pod informacją, na przykład **Otwórz przez serwer**.
 6. Odśwież stronę.
 
 <img src="../assets/screenshots/open/why-result.webp" alt="Powód, dla którego strona się nie otwiera, i zielony przycisk, który może pomóc" width="440">
 
 ## Jaki przycisk może się pojawić
 
-- **Otwórz przez Workbench.** Ta strona jest tutaj zablokowana. Aplikacja połączy się i ją otworzy.
-- **Otwórz stronę bez serwera.** Aplikacja szuka bezpłatnego sposobu na ominięcie blokady, bez serwera pośredniczącego. Strona będzie wtedy widzieć Twój własny adres.
-- **Zmień adres IP.** Sieć działa prawidłowo. To sama strona Ci odmawia, a inny adres może pomóc.
+- **Otwórz przez serwer.** Ta strona jest tutaj zablokowana. Aplikacja połączy się i ją otworzy.
+- **Otwórz stronę bez serwera**, w sekcji **Inne sposoby**. Aplikacja szuka bezpłatnego sposobu na ominięcie blokady, bez serwera pośredniczącego. Strona będzie wtedy widzieć Twój własny adres.
+- **Zmień adres IP** albo **Sposoby bez własnego serwera**, jeśli go nie masz. Sieć działa prawidłowo. To sama strona Ci odmawia, a inny adres może pomóc.
 
 **Ważna informacja.** Aby sprawdzić stronę, aplikacja wysyła do niej zapytanie z Twojego komputera, więc Twoja sieć widzi je tak jak każdą inną wizytę.
 

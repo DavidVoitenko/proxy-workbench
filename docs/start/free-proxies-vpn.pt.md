@@ -17,12 +17,12 @@ O botão **Conectar** já tenta proxies gratuitos quando não encontra uma opç�
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Toque em **Mais ajustes** e depois em **Conectar sem meu próprio servidor**.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Todos os métodos e ajustes** e depois **Formas grátis: sem servidor, Telegram**.
 3. Abra **Proxies grátis: encontrar, verificar e conectar**.
 4. Digite o site que você precisa ou deixe o campo vazio.
-5. Toque em **Encontrar e conectar**. O aplicativo consulta listas públicas e mostra a contagem: **Verificando quais funcionam**.
-6. Quando aparecer **Conectado**, abra o site.
+5. Marque **Entendo o risco e não vou digitar senhas** e pressione **Encontrar e conectar**. O aplicativo consulta listas públicas e mostra a contagem: **Verificando quais funcionam**.
+6. Quando aparecer **Você está conectado**, abra o site.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="O aplicativo conta os proxies gratuitos que já foram verificados" width="440">
 
@@ -34,9 +34,9 @@ O botão **Conectar** já tenta proxies gratuitos quando não encontra uma opç�
 
 ## O que o dono do proxy vê
 
-Esses proxies são mantidos por desconhecidos. O dono vê seu endereço e quais sites você acessa. Ele não vê o que você lê ou escreve em sites com `https://`.
+Esses proxies são mantidos por desconhecidos. O dono vê seu endereço e quais sites você acessa. Ele não vê o que você lê ou escreve em sites com `https://`. Seu provedor de internet ainda vê quais sites você acessa.
 
-**Evite usar para:** banco, e-mail, trabalho e qualquer coisa que exija senha. Para isso, use [seu próprio servidor ou proxy](i-have-a-key.pt.md).
+**Evite usar para:** banco, e-mail, trabalho e qualquer coisa que exija senha. Para isso, use [seu próprio proxy](own-proxy.pt.md).
 
 ## Se não funcionar
 

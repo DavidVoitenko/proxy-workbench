@@ -17,8 +17,8 @@ Sie brauchen keinen Server. Die App leitet Telegram über dieselbe Adresse, die 
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Ohne eigenen Server verbinden** und auf **Telegram**.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Kostenlose Wege: ohne Server, Telegram** und auf **Telegram**.
 3. Klicken Sie auf **Für Telegram einschalten**. Der Knopf heißt danach **In Telegram öffnen**.
 4. Klicken Sie auf **In Telegram öffnen**. Fragt der Browser, ob Telegram geöffnet werden soll, stimmen Sie zu.
 5. Telegram zeigt ein kleines Fenster zu einem Proxyserver mit der Adresse `127.0.0.1`. Das ist Ihr eigener Computer. Klicken Sie auf **Proxy verbinden**.
@@ -28,7 +28,7 @@ Sie brauchen keinen Server. Die App leitet Telegram über dieselbe Adresse, die 
 
 **Gut zu wissen.** Proxy Workbench fragt Sie nie nach einem Code oder Passwort für Ihr Telegram-Konto.
 
-Lassen Sie die App laufen, solange Sie Telegram nutzen. Die App-Seite im Browser können Sie schließen. Die App läuft weiter, bis Sie im Menü neben der Uhr **Beenden** auswählen. Das gilt nur für Telegram auf diesem Computer. Für ein Handy siehe [Android](phone-android.de.md) oder [iPhone](phone-iphone.de.md).
+Lassen Sie die App laufen, solange Sie Telegram nutzen. Die App-Seite im Browser können Sie schließen. Die Verbindung bleibt bestehen, bis Sie die App beenden (auf dem Mac im Menü neben der Uhr, unter Windows mit **Proxy Workbench beenden** im Startmenü). Schalten Sie Telegram nach jedem Start der App hier erneut ein. Das gilt nur für Telegram auf diesem Computer. Für ein Handy siehe [Android](phone-android.de.md) oder [iPhone](phone-iphone.de.md).
 
 ## Wenn Sie Telegram nicht mehr so nutzen möchten
 
@@ -37,5 +37,5 @@ Lassen Sie die App laufen, solange Sie Telegram nutzen. Die App-Seite im Browser
 ## Wenn es nicht geklappt hat
 
 - **Telegram verbindet sich ständig.** Klicken Sie in der App auf **Ausschalten**, dann erneut auf **Für Telegram einschalten** und **In Telegram öffnen**.
-- **Telegram ging nicht mehr, nachdem Sie die App geschlossen haben.** Starten Sie die App erneut oder schalten Sie den Proxy wie oben beschrieben aus.
+- **Telegram ging nach dem Schließen der App oder einem Neustart des Computers nicht mehr.** Starten Sie die App, öffnen Sie dieselbe Stelle und klicken Sie erneut auf **Für Telegram einschalten**. Telegram verbindet sich von selbst. Oder schalten Sie den Proxy wie oben beschrieben aus.
 - **Nichts hilft.** Vielleicht sperrt Ihr Netz auch die Telegram-Website. Dann [verbinden Sie sich mit einem Knopf](connect.de.md).

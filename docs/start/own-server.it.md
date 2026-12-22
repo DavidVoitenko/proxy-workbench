@@ -11,7 +11,7 @@ order: 31
 
 [English](own-server.md)
 
-Noleggi un piccolo server in un altro paese e l’app lo configura. Lo userai solo tu e avrai tutta la sua velocità.
+Per chi se ne intende. Noleggi un piccolo server in un altro paese e l’app lo configura. Lo userai solo tu e avrai tutta la sua velocità.
 
 > **È più difficile delle altre guide.** Dovrai scrivere due comandi e pagare un’azienda di hosting, cioè un’azienda che noleggia server. Non hai mai usato il terminale? Chiedi a qualcuno di aiutarti di persona.
 
@@ -25,12 +25,12 @@ Noleggi un piccolo server in un altro paese e l’app lo configura. Lo userai so
 
 ## Poi lascia configurare il server all’app
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Tutte le opzioni e impostazioni**, poi **Configura un mio server o leggi il registro** e **Il tuo server**.
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Configura il mio server**.
 3. Incolla l’indirizzo del nuovo server in **Indirizzo del server**. In **File della chiave SSH su questo computer**, scrivi `~/.ssh/id_ed25519`.
 4. In **Sito di copertura**, scrivi l’indirizzo di un grande sito estero che si apre da te. Gli altri vedranno quel sito al posto del tuo server.
 5. Premi **Guarda cosa cambierà**. Confronta l’impronta con quella sul sito dell’hosting. Se è diversa, fermati.
-6. Premi **Configura il server** e aspetta che compaia **Fatto**.
+6. Premi **Configura il server** e aspetta che compaia **Completato**.
 7. Premi **Connetti**.
 
 <!-- screenshot: ../assets/screenshots/open/own-server-review.png | alt: Modifiche previste sul server e relativa impronta -->

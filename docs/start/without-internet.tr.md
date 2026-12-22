@@ -15,30 +15,30 @@ Diğer kişi indirme sayfasını açamıyor. Uygulamayı ve çalışan sunucular
 
 > **Uygulamayı size biri mi veriyor?** Yalnızca tanıdığınız birinden alın. Yabancıdan gelen bir program cihazınızda her şeyi yapabilir.
 
-**İhtiyacınız olan düğme: Uygulamayı ve anahtarları internetsiz verin**
+**İhtiyacınız olan düğme: Uygulamayı paylaşın**
 
 ## Aynı odadasınız: Wi-Fi ile
 
-1. Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
-2. **Tüm yollar ve ayarlar** düğmesine, ardından **İnterneti paylaş veya uygulamayı ver** ve **Uygulamayı ve anahtarları internetsiz verin** seçeneklerine basın.
-3. **Uygulama verilecek cihaz** alanında diğer cihazın sistemini seçin.
+1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Uygulamayı paylaşın** seçeneğine basın.
+3. **Uygulamayı şunun için ekle** alanında diğer cihazın sistemini seçin.
 4. **Wi-Fi ile paylaş** düğmesine basın. Bir kod ve sayı görürsünüz.
 5. Diğer kişi aynı Wi-Fi ağına bağlanıp kamerayı koda tutar ve sayıyı yazar.
 6. Uygulamayı o sayfadan indirip açar.
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Diğer cihaz için gösterilen kod ve numara" width="440">
 
-Android telefondan işlem daha kısadır: **Daha fazla** seçeneğine, ardından **Yakınınızla paylaşın** seçeneğine dokunun. Wi-Fi'nin internete bağlı olması gerekmez; telefonun erişim noktası yeterlidir.
+Android telefondan işlem daha kısadır: **Daha fazla**, ardından **Uygulamayı paylaşın** ve **Wi-Fi ile paylaş** seçeneklerine dokunun. Wi-Fi'nin internete bağlı olması gerekmez; telefonun erişim noktası yeterlidir.
 
 ## USB bellekle götürün
 
 1. Diğer bilgisayar için uygulamayı [indirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) indirin. [Sağlama toplamını karşılaştırın](../download-warnings.md#step-2-compare-the-checksum) ve dosyayı belleğe kopyalayın.
-2. Uygulamanın aynı bölümünde **Verilecek anahtarlar** alanından sunucuları seçin.
+2. Uygulamanın aynı bölümünde **Hangi sunucular verilsin** alanından sunucuları seçin.
 3. **Dosya oluştur** düğmesine basın. Adı `.pwopen` ile biten bir dosya ve bir parola görürsünüz.
 4. Dosyayı belleğe kopyalayın. Parolayı kâğıda yazıp ayrı yerde saklayın.
 5. Diğer bilgisayarda iki dosyayı da bellekten kopyalayın ve [uygulamayı güvenle açın](../download-warnings.md#step-3-open-the-file).
-6. Uygulamanın aynı bölümünde **Bana dosya verildi** seçeneğine basın, dosyayı seçip parolayı yazın.
-7. **Dosyayı denetle**, ardından **Anahtarları ekle ve dosyaları kaydet** düğmesine basın. Sonra **Bağlan** düğmesine basın.
+6. Uygulamanın aynı bölümünde **Bana bir dosya verildi** seçeneğine basın, dosyayı seçip parolayı yazın.
+7. **Dosyayı denetle**, ardından **Sunucuları ekle ve dosyaları kaydet** düğmesine basın. Sonra **Bağlan** düğmesine basın.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Dosya kaydedildi ve uygulama parolasını gösteriyor -->
 

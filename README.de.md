@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Was Sie bei einer Systemwarnung Schritt für Schritt tun können](docs/download-warnings.md#if-your-system-warns-about-a-download). Welchen Mac haben Sie? **Über diesen Mac** im Apple-Menü zeigt den Chip oder Prozessor an. Aktualisieren Sie die App? [Speichern Sie zuerst eine Kopie Ihrer Daten](docs/storage.md#move-to-another-computer).
+[Was Sie bei einer Systemwarnung Schritt für Schritt tun können](docs/download-warnings.md#if-your-system-warns-about-a-download). Welchen Mac haben Sie? **Über diesen Mac** im Apple-Menü zeigt den Chip oder Prozessor an. Aktualisieren Sie die App? [Speichern Sie zuerst eine Kopie Ihrer Daten](docs/storage.md#move-to-another-computer): Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.
 
 </details>
 
@@ -58,13 +58,13 @@ Linux · `sha256sum 'FILE'`
 
 Ein kostenloses VPN für Ihren Computer und Ihr Telefon.
 
-**1.** Öffnen Sie die App und wählen Sie **Offenes Internet**.
+**1.** Öffnen Sie die App und wählen Sie **Internet**.
 
 **2.** Klicken Sie auf **Verbinden**. Die App fragt einmal, ob sie kostenlose Server von anderen Menschen nutzen darf.
 
-**3.** Warten Sie auf **Verbunden. Webseiten lassen sich öffnen** und rufen Sie die Website auf.
+**3.** Warten Sie auf **Sie sind verbunden** oder **Eingeschaltet, ohne Server** und rufen Sie die Website auf.
 
-<a href="docs/start/connect.de.md"><img src="docs/assets/screenshots/open/connected.webp" alt="Die Seite Offenes Internet: verbunden, mit Land und großem rundem Knopf"></a>
+<a href="docs/start/connect.de.md"><img src="docs/assets/screenshots/open/connected.webp" alt="Die Seite Internet: verbunden, mit Land und großem rundem Knopf"></a>
 
 **[So verbinden Sie sich Schritt für Schritt →](docs/start/connect.de.md)**
 
@@ -76,13 +76,13 @@ Ein kostenloses VPN für Ihren Computer und Ihr Telefon.
 
 Kostenlose Adressen für Tests, Skripte und Programme.
 
-**1.** Öffnen Sie **Scan → Schnellstart** und wählen Sie einen Zweck oder geben Sie eine Website ein, die Sie prüfen möchten.
+**1.** Wählen Sie **Prüfen** und geben Sie eine Website ein, die Sie prüfen möchten, oder lassen Sie das Feld leer.
 
-**2.** Klicken Sie auf **Finden und prüfen**. Die App behält nur Proxys, über die sich die Website tatsächlich öffnen lässt.
+**2.** Klicken Sie auf **Suchen**. Die App behält nur Proxys, über die sich die Website tatsächlich öffnen lässt.
 
 **3.** Klicken Sie auf **Kopieren** oder geben Sie Ihrem Programm eine Adresse, über die die App die Proxys selbst wechselt.
 
-<a href="docs/start/find-free-proxies.de.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="Schnellstart hat funktionierende Proxys gefunden und zeigt den Knopf Kopieren"></a>
+<a href="docs/start/find-free-proxies.de.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="Die App hat funktionierende Proxys gefunden und zeigt die Schaltfläche Kopieren"></a>
 
 **[So finden Sie Schritt für Schritt Proxys →](docs/start/find-free-proxies.de.md)**
 
@@ -91,33 +91,33 @@ Kostenlose Adressen für Tests, Skripte und Programme.
 </tr>
 </table>
 
-## Kostenlos oder mit eigenem Server
+## Kostenlos oder mit eigenem Proxy oder Server
 
-Die App ist immer kostenlos. Sie entscheiden, wessen Server sie nutzt, und können das jederzeit ändern.
+Die App ist immer kostenlos. Fangen Sie mit einem Knopf an. Wenn Sie eine feste Adresse möchten, nutzen Sie einen gekauften Proxy. Haben Sie ein VPN gekauft? Dann nutzen Sie die App dieses VPNs.
 
-|  | Kostenlose Server von anderen Menschen | Ein kostenpflichtiges VPN oder ein Proxy | Ihr eigener Server |
+|  | Kostenlose Server von anderen Menschen | Ihr eigener Proxy | Ihr eigener Server – für Erfahrene |
 | --- | --- | --- | --- |
 | **Preis** | Kostenlos | Der Preis des Anbieters | Miete für einen kleinen Server bei einem Hosting-Anbieter |
 | **Geschwindigkeit** | Jedes Mal anders. Die App nimmt den schnellsten gefundenen Server. | Meist gleichbleibend, abhängig vom Anbieter | Gleichbleibend, Sie teilen ihn mit niemandem |
-| **Wer sieht, welche Webseiten Sie öffnen** | Die fremde Person, die den Server betreibt | Der Anbieter | Der Hosting-Anbieter sieht die Adressen und weiß, wer bezahlt |
+| **Wer sieht, welche Webseiten Sie öffnen** | Die fremde Person, die den Server betreibt. Bei einem kostenlosen Proxy oder ohne Server auch Ihr Internetanbieter | Der Anbieter und Ihr Internetanbieter | Der Hosting-Anbieter sieht die Adressen und weiß, wer bezahlt |
 | **Geeignet für** | Webseiten, Nachrichten und Videos. Nicht für Passwörter oder Bankgeschäfte | Den Alltag, eine feste Adresse und ein Land Ihrer Wahl | Den Alltag, E-Mail und Arbeit sowie zum Teilen mit Ihrer Familie |
-| **So fangen Sie an** | [Klicken Sie auf einen Knopf](docs/start/connect.de.md) | [Paste the line from the seller](docs/start/own-proxy.de.md) | [Lassen Sie die App den Server einrichten](docs/start/own-server.de.md) |
+| **So fangen Sie an** | [Klicken Sie auf einen Knopf](docs/start/connect.de.md) | [Fügen Sie die Zeile des Anbieters ein](docs/start/own-proxy.de.md) | [Lassen Sie die App den Server einrichten](docs/start/own-server.de.md) |
 
 ## Was die App alles kann
 
 ### VPN auf Ihrem Computer
 
-- **[Ein Knopf](docs/start/connect.de.md).** Die App probiert Ihre eigenen Server, einen Weg ohne Server, kostenlose Server, geprüfte kostenlose Proxys und Tor aus.
+- **[Ein Knopf](docs/start/connect.de.md).** Die App sucht selbst einen Weg: ohne Server, über kostenlose Server oder geprüfte kostenlose Proxys.
 - **[Land](docs/start/connect.de.md).** Das schnellste oder ein anderes aus der Liste.
-- **[Your own proxy](docs/start/own-proxy.de.md).** Paste the line from the seller and press **Check and connect**.
+- **[Ihr eigener Proxy](docs/start/own-proxy.de.md).** Fügen Sie die Zeile des Anbieters ein und klicken Sie auf **Prüfen und verbinden**.
 - **[Wenn ein Server ausfällt](docs/start/connect.de.md),** wechselt die App zum nächsten funktionierenden.
 - **[Der ganze Computer oder nur der Browser](docs/start/whole-computer.de.md).** Sie entscheiden, welche Programme das VPN nutzen.
 - **[Welche Webseiten](docs/start/whole-computer.de.md).** Alle, nur die auf Ihrer Liste oder alle außer denen auf Ihrer Liste, zum Beispiel Ihrer Bank.
-- **[Diese Webseiten müssen sich öffnen](docs/start/connect.de.md).** Geben Sie bis zu acht an. Die App verbindet sich nur über einen Server, der alle öffnet.
+- **[Diese Webseiten müssen sich öffnen](docs/start/connect.de.md).** Geben Sie bis zu acht an. Die App verbindet sich nur über einen Weg, der alle öffnet.
 - **[Meine Adresse verbergen](docs/start/connect.de.md).** Die App überspringt dann alle Wege, bei denen Webseiten Ihre eigene Adresse sehen.
-- **[Offline bleiben, wenn die Verbindung abbricht](docs/start/whole-computer.de.md).** Webseiten warten auf das VPN, statt daran vorbei zu öffnen. Die Funktion ist aus, bis Sie sie einschalten.
-- **[Nach einem Neustart wieder verbinden](docs/start/connect.de.md),** wenn Sie vorher verbunden waren.
-- **[Menü neben der Uhr](docs/start/connect.de.md).** Es zeigt den Verbindungsstatus und trennt die Verbindung, ohne die App zu öffnen.
+- **[Offline bleiben, wenn die Verbindung abbricht](docs/start/whole-computer.de.md).** Anfangs ist die Funktion aus. Webseiten im Browser warten dann auf das VPN, statt daran vorbei zu öffnen. Für alle Programme schalten Sie zusätzlich **Ganzer Computer** ein.
+- **[Nach einem Neustart wieder verbinden](docs/start/connect.de.md)**, wenn Sie **Beim Start des Computers verbinden** auswählen. Ist **Ganzer Computer** eingeschaltet, klicken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Erlaubnis.
+- **[Menü neben der Uhr](docs/start/connect.de.md)** auf dem Mac. Unter Windows schalten Sie zuerst **Erweiterter Modus** ein, dann **Anleitung → Der Hintergrunddienst → Systemleisten-Symbol anzeigen** und klicken auf **Anwenden**.
 - **[Eine Website ohne Server öffnen](docs/start/site-does-not-open.de.md).** Die App sendet den Namen der Website in Teilen. So übersehen manche Sperren ihn.
 - **[Telegram](docs/start/telegram.de.md).** Nachrichten kommen ohne Server und ohne Konto irgendwo wieder an.
 - **[Verschlüsseltes DNS](docs/manual.en.md#open).** Das Netz kann die Adressen gesuchter Webseiten weder lesen noch verfälschen.
@@ -129,7 +129,7 @@ Die App ist immer kostenlos. Sie entscheiden, wessen Server sie nutzt, und könn
 - **[Derselbe Knopf auf dem Telefon](docs/start/phone-android.de.md).** Unsere eigene App, ohne Computer und ohne Konto.
 - **[Länder](docs/start/phone-android.de.md).** Das schnellste oder ein Land Ihrer Wahl.
 - **[Welche Apps das VPN nutzen](docs/start/phone-android.de.md).** Lassen Sie Ihre Bank und andere Apps außen vor.
-- **[Ihr eigener Server](docs/start/phone-android.de.md).** Fügen Sie einen Link ein, scannen Sie einen Code oder öffnen Sie eine Datei.
+- **[Ihr eigener Proxy](docs/start/phone-android.de.md).** Fügen Sie die Zeile des Anbieters ein oder scannen Sie einen Code.
 - **[Eine Website öffnet sich nicht?](docs/start/phone-android.de.md)** Das Telefon findet den Grund selbst heraus.
 - **[Mit einer nahestehenden Person teilen](docs/start/without-internet.de.md).** Die App lässt sich auch ohne Internet von Telefon zu Telefon übertragen.
 
@@ -139,7 +139,7 @@ Die App ist neu und wurde noch nicht auf einem echten Telefon ausprobiert.
 
 - **[Ohne etwas Eigenes](docs/start/phone-iphone.de.md).** Der Computer findet kostenlose Server und gibt dem Telefon eine Liste, die sich selbst erneuert.
 - **[Ohne App](docs/start/phone-iphone.de.md).** Das iPhone geht über Ihren Computer und dasselbe WLAN ins Internet.
-- **[Mit Ihrem eigenen Link oder Server](docs/start/phone-iphone.de.md).** Eine App aus dem App Store scannt einen Code von Ihrem Computer.
+- **[Mit Ihrem eigenen Proxy](docs/start/phone-iphone.de.md).** Nach einem Code von Ihrem Computer funktioniert das Telefon ohne ihn.
 
 Diese Wege wurden ohne ein echtes iPhone getestet.
 
@@ -150,7 +150,7 @@ Diese Wege wurden ohne ein echtes iPhone getestet.
 
 ### Netze, in denen nur zugelassene Webseiten öffnen
 
-- **[Finden Sie heraus](docs/start/allowed-sites-only.de.md),** ob Ihr Netz dazugehört.
+- **[Finden Sie heraus](docs/start/allowed-sites-only.de.md),** ob Ihr Netz dazugehört. Bisher kennt die App nur die zugelassenen Websites eines Landes. Die Anleitung zeigt, wie Sie von Hand prüfen.
 - **[Vorrat anlegen](docs/start/allowed-sites-only.de.md).** Solange das Netz noch offen ist, speichert die App bis zu 200 erreichbare Server für den Tag, an dem sich nichts mehr herunterladen lässt.
 
 Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt vom Betreiber und der Region ab und kann sich täglich ändern.
@@ -158,12 +158,12 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 ### Für andere Menschen
 
 - **[Die App ohne Internet weitergeben](docs/start/without-internet.de.md).** Auf einem USB-Stick, über WLAN oder mit Codes auf dem Bildschirm.
-- **[Links mit Passwort schützen](docs/start/without-internet.de.md).** Ihre Server kommen in eine geschützte Datei.
+- **[Mit Passwort schützen](docs/start/without-internet.de.md).** Funktionierende Server können in einer geschützten Datei mitgegeben werden.
 - **[Ein Telefon verbinden](docs/start/phone-iphone.de.md)** – mit einem QR-Code.
 
 ### Proxys
 
-- **[Kostenlose Listen](docs/start/find-free-proxies.de.md).** 80 öffentliche Listen sind von Anfang an eingeschaltet. Sie können eigene hinzufügen.
+- **[Kostenlose Listen](docs/start/find-free-proxies.de.md).** 112 öffentliche Listen sind von Anfang an eingeschaltet. Sie können eigene hinzufügen.
 - **[Ihre Proxys in jedem Format](docs/start/own-proxy.de.md).** Fügen Sie eine Zeile, Tabelle, Nachricht des Anbieters oder einen Link ein.
 - **[VPN über kostenlose Proxys](docs/start/free-proxies-vpn.de.md).** Die App verbindet nur, wenn sich Ihre Webseiten über den Proxy öffnen.
 - **[Prüfungen Ihrer Webseiten](docs/start/check-my-list.de.md).** Echte Anfragen, so oft Sie möchten, mit der Antwort, die Sie erwarten.
@@ -178,8 +178,8 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 
 ### Eine Adresse für Ihre Programme
 
-- **[Eine Adresse](docs/start/one-address.de.md),** `127.0.0.1:8899`, nimmt HTTP und SOCKS5 an und leitet jede Verbindung über einen funktionierenden Proxy.
-- **[Automatisch wechseln](docs/exit-rotation.md),** wenn eine Website ablehnt, eine Verbindung fehlschlägt oder alle paar Minuten.
+- **[Eine Adresse](docs/start/one-address.de.md),** `127.0.0.1:8899` mit Benutzername und Passwort nimmt HTTP und SOCKS5 an und leitet jede Verbindung über einen funktionierenden Proxy.
+- **[Automatisch wechseln](docs/exit-rotation.md)**, wenn eine Verbindung fehlschlägt oder alle paar Minuten, sobald Sie es einschalten. Lehnt eine https://-Website ab, klicken Sie auf **Jetzt wechseln** oder lassen Sie Ihr Skript den Wechsel anfordern.
 - **[Eigene und bezahlte Proxys](docs/exit-rotation.md)** sind ebenfalls dabei. Für bezahlte gilt ein Tageslimit.
 - **[Mobile Proxys](docs/exit-rotation.md).** Die App ruft den Link des Anbieters auf und wartet auf die neue Adresse.
 - **[Eine Adresse beibehalten](docs/manual.en.md#gateway).** Ein Sitzungsname im Login hält den Proxy so lange fest, wie Sie es einstellen.
@@ -199,39 +199,39 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 - **[MCP](docs/mcp-status.md).** Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.
 - **[n8n](docs/n8n.md).** Community-Nodes `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Prüfungen, API und Gateway auf einem Server oder NAS.
-- **[Kommandozeile](docs/guide.md).** Fast alles geht auch im Terminal: `proxy-workbench --help`.
+- **[Kommandozeile](docs/guide.md).** Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.
 
 ### Komfort und Datenschutz
 
 - **12 Sprachen,** ein dunkles und ein helles Design.
 - **Kein Konto** und keine Nutzungsstatistik.
 - **[Alles bleibt bei Ihnen](docs/privacy.md).** Links, Einstellungen und Ergebnisse liegen in einem Ordner auf Ihrem Computer.
-- **[Auf einen anderen Computer umziehen](docs/storage.md#move-to-another-computer).** Nehmen Sie eine Kopie dieses Ordners mit.
+- **[Auf einen anderen Computer umziehen](docs/storage.md#move-to-another-computer).** Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.
 
-### For experienced people
+### Für Fortgeschrittene
 
-- **[Ihr eigener Server oder Proxy](docs/start/i-have-a-key.de.md).** Links und Abos: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard und AmneziaWG.
+- **[Eigenen Server verbinden](docs/start/i-have-a-key.de.md).** Links und Abos: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard und AmneziaWG.
 - **[Einen neuen Server auf einmal einrichten](docs/start/own-server.de.md).** Mieten Sie einen mit Debian oder Ubuntu. Die App zeigt jede Änderung und richtet ihn dann ein.
 - **[Ihr Internet teilen](docs/start/help-relatives.de.md).** Eine nahestehende Person geht über Ihren Computer ins Internet. Sie legen das Tageslimit fest.
 - **[Ihr eigener Eingangsserver](docs/start/own-entry-server.de.md).** In sieben Schritten. Die App prüft die Adresse, bevor Sie mehr dafür bezahlen.
 - **[Tor](docs/start/connect.de.md).** Auf Ihrem Computer ist der Tor Browser nötig. Für Netze mit Tor-Sperren gibt es Brücken.
 - **[Cloudflare WARP](docs/start/connect.de.md).** Wenn Sie die Bedingungen von Cloudflare annehmen, besorgt die App einen kostenlosen Link.
-- **[Psiphon](docs/manual.en.md#open).** Nutzen Sie das Psiphon-Programm, das Sie schon haben, als zusätzlichen Weg.
-- **[Wenn sonst nichts durchkommt](docs/manual.en.md#open).** Ein Tunnel über DNS oder ein Server für Anrufe (TURN), für Erfahrene.
+- **[Psiphon](docs/manual.en.md#open).** Funktioniert mit dem Psiphon-Konsolenprogramm und seiner Einstellungsdatei, die Sie selbst mitbringen.
+- **[Wenn sonst nichts durchkommt](docs/manual.en.md#open).** Ein Tunnel über DNS oder ein Server für Anrufe (TURN).
 - **[Fremden den Zugang zu Tor erleichtern](docs/manual.en.md#open).** Ihr Computer leitet verschlüsselten Datenverkehr zu den von Ihnen gewählten Zeiten weiter.
 - **[Melden, was bei Ihrem Anbieter funktioniert](docs/manual.en.md#open).** Ein Text ohne persönliche Daten, den Sie vor dem Veröffentlichen lesen können.
 
-You do not need any of this to begin. Try the one button first.
+Zum Einstieg brauchen Sie nichts davon. Probieren Sie zuerst den einen Knopf.
 
 ## Anleitungen nach Wunsch
 
 Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden Seite](docs/start/choose.de.md).
 
-- **Open sites:** [on this computer](docs/start/connect.de.md) · [on Android](docs/start/phone-android.de.md) · [on an iPhone](docs/start/phone-iphone.de.md) · [through my own proxy](docs/start/own-proxy.de.md) · [AI services](docs/start/ai-services.de.md) · [Telegram](docs/start/telegram.de.md) · [for the whole computer](docs/start/whole-computer.de.md)
+- **Webseiten öffnen:** [auf diesem Computer](docs/start/connect.de.md) · [auf Android](docs/start/phone-android.de.md) · [auf einem iPhone](docs/start/phone-iphone.de.md) · [mit eigenem Proxy](docs/start/own-proxy.de.md) · [KI-Dienste](docs/start/ai-services.de.md) · [Telegram](docs/start/telegram.de.md) · [auf dem ganzen Computer](docs/start/whole-computer.de.md)
 - **Proxys:** [kostenlose finden](docs/start/find-free-proxies.de.md) · [über sie verbinden](docs/start/free-proxies-vpn.de.md) · [eine Liste prüfen](docs/start/check-my-list.de.md) · [eine Adresse für ein Programm](docs/start/one-address.de.md) · [Skripte, KI-Agenten und n8n](docs/start/api-mcp-n8n.de.md)
-- **Give the app to somebody:** [without internet](docs/start/without-internet.de.md)
+- **Die App weitergeben:** [ohne Internet](docs/start/without-internet.de.md)
 - **Probleme:** [Es funktioniert nicht](docs/start/it-does-not-work.de.md) · [eine Website öffnet sich nicht](docs/start/site-does-not-open.de.md) · [nur wenige Webseiten öffnen](docs/start/allowed-sites-only.de.md)
-- **For experienced people:** [your own server](docs/start/i-have-a-key.de.md) · [a new server](docs/start/own-server.de.md) · [your own entry server](docs/start/own-entry-server.de.md) · [share your internet](docs/start/help-relatives.de.md)
+- **Für Fortgeschrittene:** [eigener Server](docs/start/i-have-a-key.de.md) · [neuer Server](docs/start/own-server.de.md) · [eigener Eingangsserver](docs/start/own-entry-server.de.md) · [Internet teilen](docs/start/help-relatives.de.md)
 
 [Benutzerhandbuch](docs/manual.en.md) · [Alle Dokumente](docs/README.md) · [Website](https://davidvoitenko.github.io/proxy-workbench/)
 

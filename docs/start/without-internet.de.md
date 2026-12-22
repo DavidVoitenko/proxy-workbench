@@ -15,12 +15,12 @@ Die andere Person kann die Download-Seite nicht öffnen. Geben Sie ihr die App u
 
 > **Jemand gibt Ihnen die App weiter?** Nehmen Sie sie nur von einer Person, die Sie kennen. Eine App von Fremden kann alles auf Ihrem Gerät tun.
 
-**Diesen Knopf brauchen Sie: App und Schlüssel ohne Internet weitergeben**
+**Diesen Knopf brauchen Sie: App teilen**
 
 ## Sie sind im selben Raum: über WLAN
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Internet teilen oder App weitergeben** und auf **App und Schlüssel ohne Internet weitergeben**.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **App teilen**.
 3. Wählen Sie unter **App hinzufügen für** das System des anderen Geräts aus.
 4. Klicken Sie auf **Über WLAN teilen**. Ein Code und eine Zahl erscheinen.
 5. Die andere Person verbindet sich mit demselben WLAN, richtet die Kamera auf den Code und gibt die Zahl ein.
@@ -28,17 +28,17 @@ Die andere Person kann die Download-Seite nicht öffnen. Geben Sie ihr die App u
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Code und Zahl für das andere Gerät" width="440">
 
-Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **Mit jemandem aus Ihrem Umfeld teilen**. Das WLAN braucht keinen Internetzugang. Der Hotspot eines Handys genügt.
+Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **App teilen** und **Über WLAN teilen**. Das WLAN braucht keinen Internetzugang. Der Hotspot eines Handys genügt.
 
 ## Sie nehmen alles auf einem USB-Stick mit
 
 1. Laden Sie die App für den anderen Computer von der [Download-Seite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) herunter. [Prüfen Sie die Prüfsumme](../download-warnings.md#step-2-compare-the-checksum) und kopieren Sie die Datei auf den Stick.
-2. Wählen Sie im selben Bereich der App unter **Welche Schlüssel weitergeben** die Server aus.
+2. Wählen Sie im selben Bereich der App unter **Welche Server mitgeben** die Server aus.
 3. Klicken Sie auf **Datei erstellen**. Es erscheint eine Datei mit der Endung `.pwopen` und ein Passwort.
 4. Kopieren Sie die Datei auf den Stick. Schreiben Sie das Passwort auf Papier und bewahren Sie es getrennt davon auf.
 5. Kopieren Sie am anderen Computer beide Dateien vom Stick und [öffnen Sie die App sicher](../download-warnings.md#step-3-open-the-file).
 6. Klicken Sie im selben Bereich auf **Ich habe eine Datei bekommen**, wählen Sie die Datei aus und geben Sie das Passwort ein.
-7. Klicken Sie auf **Datei prüfen**, dann auf **Schlüssel hinzufügen und Dateien speichern**. Klicken Sie anschließend auf **Verbinden**.
+7. Klicken Sie auf **Datei prüfen**, dann auf **Server hinzufügen und Dateien speichern**. Klicken Sie anschließend auf **Verbinden**.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Die Datei ist gespeichert und die App zeigt das dazugehörige Passwort -->
 

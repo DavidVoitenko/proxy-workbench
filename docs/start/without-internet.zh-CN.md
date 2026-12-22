@@ -15,30 +15,30 @@ order: 11
 
 > **有人把应用交给您？** 只从认识的人那里接收。陌生人提供的程序可能会对您的设备做任何事。
 
-**需要的按钮：离线传递应用和密钥**
+**需要的按钮：分享应用**
 
 ## 在同一个房间：通过 Wi-Fi
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
-2. 点击 **所有方式和设置**，再依次点击 **共享网络或传递应用** 和 **离线传递应用和密钥**。
-3. 在 **为设备添加应用** 中选择对方设备的系统。
-4. 点击 **通过 Wi-Fi 共享**。屏幕上会显示一个验证码和一个数字。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+2. 点击 **所有方式与设置**，然后点击 **分享应用**。
+3. 在 **附带适用于以下系统的应用** 中选择对方设备的系统。
+4. 点击 **通过 Wi-Fi 分享**。屏幕上会显示一个验证码和一个数字。
 5. 对方连接到同一个 Wi-Fi，用相机扫描验证码并输入数字。
 6. 对方从打开的页面下载并打开应用。
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="供另一台设备使用的验证码和数字" width="440">
 
-用 Android 手机操作更简单：点击 **更多**，再点击 **分享给亲友**。Wi-Fi 不需要连接互联网，使用手机热点就够了。
+用 Android 手机操作更简单：点按 **更多**，再点按 **分享应用** 和 **通过 Wi-Fi 分享**。Wi-Fi 不需要连接互联网，使用手机热点就够了。
 
 ## 用 U 盘传递
 
 1. 从[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)下载适用于另一台电脑的应用。[核对校验和](../download-warnings.md#step-2-compare-the-checksum)，然后把文件复制到 U 盘。
-2. 在应用的同一页面中，在 **要传递哪些密钥** 下选择服务器。
+2. 在应用的同一页面中，在 **传递哪些服务器** 中选择服务器。
 3. 点击 **生成文件**。应用会生成一个扩展名为 `.pwopen` 的文件，并显示密码。
 4. 把文件复制到 U 盘。将密码写在纸上，分开保管。
 5. 在另一台电脑上从 U 盘复制这两个文件，并[安全地打开应用](../download-warnings.md#step-3-open-the-file)。
-6. 在应用的同一页面中点击 **别人给了我一个文件**，选择文件并输入密码。
-7. 点击 **检查文件**，再点击 **添加密钥并保存文件**。然后点击 **连接**。
+6. 在应用的同一页面中点击 **我收到了一个文件**，选择文件并输入密码。
+7. 点击 **检查文件**，再点击 **添加服务器并保存文件**。然后点击 **连接**。
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: 文件已保存，应用显示文件密码 -->
 

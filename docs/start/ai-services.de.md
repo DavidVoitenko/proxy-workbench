@@ -17,12 +17,12 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Klicken Sie auf **KI-Dienste öffnen**.
-3. Wählen Sie die gewünschten Dienste aus. Nur die, die Sie brauchen: Je mehr Sie auswählen, desto schwieriger ist es, eine Adresse für alle zu finden.
-4. Klicken Sie auf **Von hier prüfen**. Steht überall **Funktioniert**, liegt es nicht am Netz und Sie müssen nichts weiter tun.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Klicken Sie auf **Alle Wege und Einstellungen** und dann auf **Für KI-Dienste: ChatGPT, Claude, Gemini**.
+3. Wählen Sie die gewünschten Dienste aus. ChatGPT, Claude und Gemini sind bereits ausgewählt. Klicken Sie auf einen Dienst, um ihn abzuwählen. Je mehr Dienste Sie auswählen, desto schwieriger ist es, eine Adresse für alle zu finden.
+4. Klicken Sie auf **Von hier prüfen**. Steht überall **funktioniert**, liegt es nicht am Netz und Sie müssen nichts weiter tun.
 5. Klicken Sie auf **Weg finden und verbinden**. Die App versucht es zuerst mit Ihren eigenen Servern. Bevor sie fremde Server nutzt, fragt sie Sie.
-6. Warten Sie, bis bei jedem ausgewählten Dienst **Funktioniert** steht. Öffnen Sie ihn dann und melden Sie sich wie gewohnt an.
+6. Warten Sie, bis **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird. Die App verbindet sich nur, wenn Sie alle ausgewählten Dienste erreichen können. Öffnen Sie dann den Dienst und melden Sie sich wie gewohnt an.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Die Liste der KI-Dienste mit den Prüfergebnissen" width="440">
 
@@ -38,8 +38,8 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 
 ## Wenn es nicht geklappt hat
 
-- **„Kein Server hat alle gewünschten Seiten geöffnet.“** Wählen Sie weniger Dienste aus und versuchen Sie es erneut. In der Liste sehen Sie, welcher Dienst abgelehnt hat.
-- **Die App meldet „Funktioniert“, aber der Browser fragt, ob Sie ein Mensch sind.** Bestätigen Sie das selbst im Browser. Die App übernimmt das nie für Sie.
+- **„Über keinen verfügbaren Weg der App ließen sich alle gewünschten Seiten öffnen.“** Wählen Sie weniger Dienste aus und versuchen Sie es erneut. Die Meldung nennt die Dienste, die nicht erreichbar waren.
+- **Die App meldet „funktioniert“, aber der Browser fragt, ob Sie ein Mensch sind.** Bestätigen Sie das selbst im Browser. Die App übernimmt das nie für Sie.
 - **Es ging erst und dann nicht mehr.** Der Dienst hat die Adresse gesperrt. Klicken Sie noch einmal auf **Weg finden und verbinden**.
-- **Das passiert oft.** Diese Dienste sperren viele kostenlose Adressen. [Ein eigener Server oder Proxy](i-have-a-key.de.md) ist zuverlässiger, und seine Adresse bleibt gleich.
-- **Sie arbeiten lieber im Terminal.** `proxy-workbench unblock check` prüft die Verbindung von hier. `proxy-workbench unblock up --auto --for chatgpt` sucht einen Weg. Für alle Dienste geben Sie `ai` ein.
+- **Das passiert oft.** Diese Dienste sperren viele kostenlose Adressen. [Ein eigener Proxy](own-proxy.de.md) ist zuverlässiger, und seine Adresse bleibt gleich.
+- **Sie arbeiten lieber im Terminal.** Mit dem Python-Paket prüft `proxy-workbench unblock check` die Verbindung von hier. `proxy-workbench unblock up --auto --for chatgpt --system-proxy` sucht einen Weg und verbindet den Browser. Für alle Dienste geben Sie `ai` ein. Mit dem Windows-Installer lautet der Befehl `proxy-workbench-cli`.

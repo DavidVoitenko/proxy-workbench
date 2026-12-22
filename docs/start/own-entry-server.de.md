@@ -13,13 +13,15 @@ order: 32
 
 Lesen Sie zuerst [Es öffnen sich nur erlaubte Webseiten](allowed-sites-only.de.md). Dort erfahren Sie, was das kostet, wer Sie erkennen kann und warum niemand den Erfolg versprechen kann.
 
+Bisher kennt die App nur die erlaubten Webseiten eines Landes und braucht sie für diesen Weg. Anderswo liefert die erste Prüfung kein klares Ergebnis.
+
 Sie brauchen [einen eigenen Server im Ausland](own-server.de.md) und Geld für einen zweiten Server im eigenen Land: den Eingangsserver. Bevor Sie weitermachen, prüft die App, ob das Netz seine Adresse durchlässt.
 
 **Diesen Knopf brauchen Sie: Von diesem Computer prüfen**
 
 ## So geht es
 
-Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Eine Website öffnet sich nicht?**, dann auf **Hier öffnen sich nur wenige Webseiten**. Die App führt Sie durch sieben Schritte.
+Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Eine Seite öffnet sich nicht?**, dann auf **Hier öffnen sich nur wenige Webseiten**. Die App führt Sie durch sieben Schritte.
 
 1. **Netz prüfen.** Schalten Sie jedes VPN aus und verbinden Sie den Computer mit dem [Hotspot Ihres Handys](allowed-sites-only.de.md#so-geht-es). Klicken Sie auf **Von diesem Computer prüfen**.
 2. **Server im Ausland.** Wählen Sie Ihren Server im Ausland aus und klicken Sie auf **Weiter**.

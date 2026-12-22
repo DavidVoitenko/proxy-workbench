@@ -17,12 +17,12 @@ order: 8
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
-2. 点击 **所有方式和设置**，再点击 **不用自己的服务器**。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
+2. 点击 **所有方式与设置**，再点击 **免费方式：无需服务器、Telegram**。
 3. 打开 **免费代理：查找、检查并连接**。
 4. 输入要打开的网站，也可以留空。
-5. 点击 **查找并连接**。应用会读取公开列表并检查代理，页面会显示 **正在检查哪些代理可用**。
-6. 看到 **已连接** 后，打开网站。
+5. 勾选 **我了解风险，不会输入密码**，然后点击 **查找并连接**。应用会读取公开列表并检查代理，页面会显示 **正在检查哪些可用**。
+6. 看到 **您已连接** 后，打开网站。
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="应用正在统计已检查的免费代理" width="440">
 
@@ -34,9 +34,9 @@ order: 8
 
 ## 代理主人能看到什么
 
-这些代理由陌生人运行。代理主人能看到您的网络地址和您访问的网站。您在 `https://` 网站上阅读和输入的内容不会被他们看到。
+这些代理由陌生人运行。代理主人能看到您的网络地址和您访问的网站。您在 `https://` 网站上阅读和输入的内容不会被他们看到。您的网络服务商仍能看到您访问了哪些网站。
 
-**不要用它处理：**银行、邮箱、工作事务，以及任何需要密码的内容。处理这些事情时请用[自己的服务器或代理](i-have-a-key.zh-CN.md)。
+**不要用它处理：**银行、邮箱、工作事务，以及任何需要密码的内容。处理这些事情时请用[自己的代理](own-proxy.zh-CN.md)。
 
 ## 如果没有成功
 

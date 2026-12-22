@@ -1,11 +1,11 @@
 ---
 layout: guide
 lang: ja
-title: "自分のサーバーがなくても、ボタン1つで接続"
+title: "サーバーがなくても、ボタン1つで接続"
 description: "このページは移動しました。今はボタン1つで使える方法を自動で探せます。"
 ---
 
-# 自分のサーバーがなくても、ボタン1つで接続
+# サーバーがなくても、ボタン1つで接続
 
 [English](no-key.md)
 
@@ -13,9 +13,8 @@ description: "このページは移動しました。今はボタン1つで使�
 
 スマホの場合：[Android](phone-android.ja.md) · [iPhone](phone-iphone.ja.md)
 
-自分のサーバーなしで使える、ほかの方法：
+サーバーがなくても使える方法：
 
 - [Telegramを使えるようにする](telegram.ja.md)
 - [無料プロキシで接続する](free-proxies-vpn.ja.md)
-- [近くの人にインターネットの共有を頼む](help-relatives.ja.md)
 - [どれかわからないとき：4つの質問](choose.ja.md)

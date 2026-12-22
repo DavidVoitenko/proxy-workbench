@@ -65,7 +65,7 @@ home:
 
 open:
   title: "VPN gratuit : ouvrir les sites bloqués sur ordinateur et téléphone · Proxy Workbench"
-  description: "Appuyez sur un bouton et l’application cherche une solution qui marche. Sans compte. Aussi pour votre serveur ou proxy, un téléphone, Telegram, l’IA ou un proche."
+  description: "Appuyez sur un bouton et l’application cherche une solution qui marche. Sans compte. Aussi avec votre propre proxy, sur un téléphone, pour Telegram et les services d’IA."
   heading: "Un VPN gratuit, avec un seul bouton"
   lead: "Appuyez sur **Se connecter** : l’application cherche une solution pour ouvrir vos sites. Si elle cesse de fonctionner, elle passe à la suivante. Vous n’avez besoin ni de compte ni de votre propre serveur."
   download: "Télécharger l’application"
@@ -73,14 +73,14 @@ open:
     heading: "Comment ça marche"
     notes:
       - "Les serveurs gratuits appartiennent à des inconnus, qui voient les sites que vous ouvrez. Pour les sites et les vidéos, ça va. Évitez les mots de passe et le site de votre banque."
-      - "Plus rien ne s’ouvre après un plantage ou une coupure de courant ? Relancez l’application et cliquez sur **Rétablir les réglages**."
+      - "Plus rien ne s’ouvre après un plantage ou une coupure de courant ? Relancez l’application, cliquez sur **Détails**, puis sur **Rétablir les réglages**."
     more: "La même chose clic par clic, et que faire en cas d’échec"
   ways:
     heading: "Selon votre besoin"
     items:
       - id: own
-        title: "You have bought a proxy"
-        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        title: "Vous avez acheté un proxy"
+        text: "Cliquez sur **J’ai déjà un proxy**, collez la ligne envoyée par le vendeur, puis cliquez sur **Vérifier et se connecter**. L’application reconnaît le type de proxy et vérifie que les sites s’ouvrent avec. Vous pouvez en coller plusieurs : elle choisira le plus rapide."
         path: start/own-proxy
       - id: ai
         title: "Un service d’IA vous refuse l’accès"
@@ -96,7 +96,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Vous en avez besoin sur un téléphone"
-        text: "Android a sa propre application avec le même bouton. Sur iPhone, trois solutions : avec votre propre serveur, sans serveur ou sans application, sur le même Wi-Fi. Elles n’ont pas encore été essayées sur de vrais téléphones."
+        text: "Android a sa propre application avec le même bouton. Sur iPhone, trois solutions : avec des serveurs gratuits, sans application sur le même Wi-Fi ou avec votre propre proxy. Elles n’ont pas encore été essayées sur de vrais téléphones."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -114,8 +114,8 @@ open:
   experts:
     items:
       - id: links
-        title: "You run a server"
-        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        title: "Vous avez un serveur"
+        text: "Collez son lien : VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard ou un abonnement."
         path: start/i-have-a-key
       - id: own-server
         title: "Vous pouvez payer un petit serveur"
@@ -152,11 +152,11 @@ open:
     price: "Prix"
     items:
       - way: "Serveurs et proxys gratuits"
-        sees: "Un inconnu. Ne saisissez pas de mots de passe et n’allez pas sur le site de votre banque."
+        sees: "Un inconnu. Avec un proxy gratuit, votre fournisseur d’accès aussi. Ne saisissez pas de mots de passe et n’allez pas sur le site de votre banque."
         hides: "Non, ils voient celle du serveur"
         price: "Gratuit"
-      - way: "Your own proxy"
-        sees: "The seller and your provider"
+      - way: "Votre propre proxy"
+        sees: "Le vendeur et votre fournisseur d’accès"
         hides: "Non, ils voient celle du serveur"
         price: "Le prix fixé par le vendeur"
       - way: "Sans serveur"
@@ -298,7 +298,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone et iPad"
-    text: "Nous n’avons pas d’application pour iPhone. Votre ordinateur prépare tout et l’iPhone scanne un code. Trois solutions : avec votre propre serveur, sans serveur ou sans application, sur le même Wi-Fi."
+    text: "Nous n’avons pas d’application pour iPhone. Votre ordinateur prépare tout et l’iPhone scanne un code. Trois solutions : avec des serveurs gratuits, sans application sur le même Wi-Fi ou avec votre propre proxy."
     setup: "Comment connecter un iPhone"
     setup_path: start/phone-iphone
   docker:
@@ -345,8 +345,8 @@ try:
   description: "Essayez l’écran des résultats de Proxy Workbench sans rien installer. Filtrez, triez et comparez des vérifications d’exemple. La démo n’envoie aucune requête sur le réseau."
 
 guides:
-  title: "Guides : VPN gratuit, téléphone, serveur personnel, proxys gratuits · Proxy Workbench"
-  description: "Des guides courts, étape par étape : ouvrir des sites avec un bouton, connecter un téléphone, utiliser votre serveur ou proxy, Telegram, l’IA, des proxys gratuits."
+  title: "Guides : VPN gratuit, téléphone, proxy personnel, proxys gratuits · Proxy Workbench"
+  description: "Des guides courts, une envie par page : ouvrir des sites avec un bouton, connecter un téléphone, utiliser votre propre proxy, Telegram, l’IA et trouver des proxys gratuits."
   heading: "Guides"
   lead: "Une envie par page, sept étapes au maximum."
   both: "Quand quelque chose ne va pas"

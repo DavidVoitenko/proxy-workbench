@@ -20,11 +20,12 @@ Algunas redes solo permiten sitios de una lista aprobada, como bancos, páginas 
 ## Qué hacer
 
 1. En el teléfono, apague el Wi-Fi y cualquier VPN. Después active el punto de acceso (en un iPhone, **Punto de acceso personal**). Conecte el ordenador a ese punto: ahora usa internet móvil.
-2. Abra Proxy Workbench y elija **Internet abierto** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Pulse **¿No se abre un sitio?**
 4. Pulse **Comprobar si aquí solo se abren sitios permitidos** y lea el resultado.
    - **«Esta red no tiene una lista de sitios permitidos».** Basta con [un botón](connect.es.md).
-   - **«Solo se abren sitios de una lista permitida».** Continúe con el paso 5.
+   - **«Ahora, en esta red, solo se abren sitios de una lista permitida».** Continúe con el paso 5.
+   - **No hay una respuesta clara.** Por ahora, la aplicación solo conoce los sitios permitidos de un país. En otros lugares, compruébelo a mano: si abre la página de su banco, pero no `wikipedia.org` ni `github.com`, continúe con el paso 5.
 5. Conéctese a otra red, por ejemplo al Wi-Fi de casa, y pulse **Conectar**. Muchas conexiones domésticas no tienen esa lista.
 6. ¿No tiene otra red? Pulse **Conectar** aquí mismo. La aplicación probará los servidores que guardó de antemano.
 
@@ -48,6 +49,6 @@ Alquilará dos servidores: uno en el extranjero y otro dentro del país. Cuesta 
 
 ## Si no ha funcionado
 
-- **La comprobación no da una respuesta clara.** Espere unos minutos y vuelva a intentarlo. Las restricciones aparecen y desaparecen.
+- **La comprobación no da una respuesta clara.** Por ahora, esto es lo habitual en la mayoría de los países: compruébelo a mano como en el paso 4. Si no, espere unos minutos y vuelva a intentarlo; las restricciones aparecen y desaparecen.
 - **Ayer funcionaba.** La lista cambia. Pruebe otra vez con la otra red.
 - **Solo necesita llamar o escribir.** Las llamadas normales y los SMS no necesitan internet.

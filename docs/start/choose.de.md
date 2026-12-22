@@ -20,15 +20,10 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Am Computer:** [Eine Taste drücken](connect.de.md).
 - **Auf einem Android-Handy:** [Dieselbe Taste auf dem Handy](phone-android.de.md).
 - **Auf einem iPhone:** [Drei Möglichkeiten](phone-iphone.de.md).
+- **Über einen gekauften Proxy:** [Mit meinem eigenen Proxy verbinden](own-proxy.de.md).
 - **ChatGPT und andere KI-Dienste:** [Eine passende Adresse finden](ai-services.de.md).
 - **Telegram:** [Nachrichten wieder empfangen](telegram.de.md).
 - **Für alle Programme oder nur für bestimmte Webseiten:** [Festlegen, was durch das VPN läuft](whole-computer.de.md).
-
-Ich habe schon etwas Eigenes:
-
-- **Ein gekauftes VPN oder einen Link von jemandem:** [Mein eigener Server oder Proxy](i-have-a-key.de.md).
-- **Einen Proxy mit Benutzername und Passwort:** [Über meinen Proxy verbinden](own-proxy.de.md).
-- **Einen Server, den niemand sonst nutzt:** [Einen eigenen Server einrichten](own-server.de.md).
 
 ## 2. Ich brauche Proxys, kein VPN
 
@@ -38,9 +33,8 @@ Ich habe schon etwas Eigenes:
 - **Für ein Skript, einen KI-Agenten oder n8n:** [Verbinden](api-mcp-n8n.de.md).
 - **Als kostenloses VPN:** [Über kostenlose Proxys verbinden](free-proxies-vpn.de.md).
 
-## 3. Ich möchte jemandem helfen
+## 3. Ich möchte jemandem die App geben
 
-- **Webseiten sind bei mir frei zugänglich:** [Meine Internetverbindung teilen](help-relatives.de.md).
 - **Die andere Person kann nichts herunterladen:** [Die App ohne Internet weitergeben](without-internet.de.md).
 
 ## 4. Hier lässt sich fast nichts öffnen
@@ -48,3 +42,12 @@ Ich habe schon etwas Eigenes:
 - **Nur wenige Webseiten funktionieren, zum Beispiel Banken:** [Nur erlaubte Webseiten öffnen](allowed-sites-only.de.md).
 - **Eine Webseite lässt sich nicht öffnen:** [Den Grund herausfinden](site-does-not-open.de.md).
 - **Die App funktioniert nicht:** [Die angezeigte Meldung finden](it-does-not-work.de.md).
+
+## Für erfahrene Nutzer
+
+Das alles brauchen Sie am Anfang nicht.
+
+- **Mit einem Link wie `vless://…` zu einem eigenen Server verbinden:** [Eigener Server](i-have-a-key.de.md).
+- **Einen Server mieten und von der App einrichten lassen:** [Neuen Server](own-server.de.md).
+- **Jemandem über Ihren Computer den Internetzugang ermöglichen:** [Internetverbindung teilen](help-relatives.de.md).
+- **Ein Netz, in dem nur genehmigte Webseiten öffnen:** [Eigener Eingangsserver](own-entry-server.de.md).

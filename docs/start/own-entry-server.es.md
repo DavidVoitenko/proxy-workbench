@@ -13,13 +13,15 @@ order: 32
 
 Lea primero [Solo se abren los sitios aprobados](allowed-sites-only.es.md): explica cuánto cuesta, quién sabrá quién es usted y por qué nadie puede garantizar el resultado.
 
+Por ahora, la aplicación solo conoce los sitios aprobados de un país, y esta opción los necesita. En otros lugares, la primera comprobación no da una respuesta clara.
+
 Necesita [su propio servidor en el extranjero](own-server.es.md) y dinero para un segundo servidor dentro del país, el servidor de entrada. La aplicación comprueba si la red permite el acceso a su dirección antes de continuar.
 
 **El botón que necesita: Comprobar desde este ordenador**
 
 ## Qué hacer
 
-Abra Proxy Workbench y elija **Internet abierto** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download). Pulse **¿No se abre un sitio?** y después **Aquí solo se abren unos pocos sitios**. La aplicación le guiará por siete pasos.
+Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download). Pulse **¿No se abre un sitio?** y después **Aquí solo se abren algunos sitios**. La aplicación le guiará por siete pasos.
 
 1. **Compruebe la red.** Desactive cualquier VPN y conecte el ordenador al [punto de acceso de su teléfono](allowed-sites-only.es.md#qué-hacer). Pulse **Comprobar desde este ordenador**.
 2. **Un servidor en el extranjero.** Elija su servidor en el extranjero y pulse **Continuar**.
@@ -38,6 +40,6 @@ Abra Proxy Workbench y elija **Internet abierto** a la izquierda. ¿Aún no tien
 ## Si no ha funcionado
 
 - **No se aceptaron tres direcciones seguidas.** Pulse **Otro proveedor** o pare aquí. Seguir intentándolo en el mismo sitio rara vez ayuda.
-- **No puede comprobar desde este ordenador.** **Pedir a alguien que esté allí** crea un enlace. Esa persona lo abre en su copia de la aplicación y le envía la respuesta.
+- **No puede comprobar desde este ordenador.** **Pedírselo a alguien que esté allí** crea un enlace. Esa persona lo abre en su copia de la aplicación y le envía la respuesta.
 - **Funcionaba y luego dejó de hacerlo.** Abra la misma sección y vuelva a comprobarlo. La aplicación indica cuál de los dos servidores no responde.
 - **Se rinde.** Elimine ambos servidores en las webs de alojamiento o seguirá pagando.

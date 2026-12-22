@@ -15,25 +15,26 @@ Um proxy é o computador de outra pessoa, que encaminha os seus pedidos. O site 
 
 > **Você só quer abrir sites bloqueados?** É mais fácil e rápido [pressionar um botão](connect.pt.md).
 
-**O botão de que você precisa: Encontrar e verificar**
+**O botão de que você precisa: Procurar**
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Varredura** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Pressione **Início rápido** no alto da página, se ainda não estiver aberto.
-3. Em **Para que você precisa?**, escolha um objetivo. Para o seu site, escolha **Meu site** e digite o endereço. Verifique apenas sites que você tem permissão para testar.
-4. Pressione **Encontrar e verificar**. A linha abaixo mostra a contagem, por exemplo **Encontrados 7 / 20**. A busca pode levar até três minutos.
+1. Abra o Proxy Workbench e escolha **Teste** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Digite o site que os proxies precisam abrir ou deixe o campo vazio. Verifique apenas sites que você tem permissão para verificar.
+3. Precisa deles para Telegram ou YouTube? Abra **Mais definições** e escolha essa opção em **Para que precisa do proxy?**.
+4. Pressione **Procurar**. A linha abaixo mostra a contagem, por exemplo **Encontrados 7 / 20**. A busca pode levar até três minutos.
 5. Pressione **Copiar**. Os endereços que funcionam ficam na área de transferência, um por linha.
 6. Cole um endereço nas configurações de proxy do seu programa. Ou deixe o aplicativo alternar entre eles: [um endereço para o meu programa](one-address.pt.md).
 
-![O início rápido encontrou proxies que funcionam](../assets/screenshots/open/quick-start-found.webp)
+![O aplicativo encontrou proxies que funcionam](../assets/screenshots/open/quick-start-found.webp)
 
 **É bom saber.** Os proxies gratuitos são mantidos por desconhecidos. Nunca digite senhas nem acesse o banco por eles.
 
 ## Se não funcionou
 
-- **Foram encontrados poucos proxies ou nenhum.** Apague o conteúdo do campo **Países**, marque **Todas as fontes ativadas** e pressione **Encontrar e verificar** de novo.
+- **Foram encontrados poucos proxies ou nenhum.** Abra **Mais definições**, apague o conteúdo de **Países**, marque **Todas as fontes ativas** e pressione **Procurar** de novo.
 - **“Serviço indisponível.”** O próprio site não responde ou pede que você espere. Confira o endereço e tente mais tarde.
 - **Funcionava há uma hora, mas agora não.** Isso é normal com proxies gratuitos. Verifique-os de novo pouco antes de usar.
-- **Você quer saber por que um proxy falhou.** Abra **Resultados** à esquerda e escolha **Com falha**.
+- **Você quer saber por que um proxy falhou.** Escolha **Proxies** à esquerda, abra **Mais definições** e escolha **Com falha**.
 - **A internet de casa fica lenta durante a busca.** Muitas conexões ao mesmo tempo sobrecarregam roteadores pequenos. O aplicativo reduz o ritmo quando o roteador recusa conexões. Espere a busca terminar.
+- **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.

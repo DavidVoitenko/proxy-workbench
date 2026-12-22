@@ -20,11 +20,12 @@ Alcune reti aprono solo i siti presenti in un elenco approvato, per esempio banc
 ## Cosa fare
 
 1. Sul telefono spegni il Wi-Fi e qualsiasi VPN, poi attiva l’hotspot (su iPhone, **Hotspot personale**). Collega il computer: ora usa la rete mobile.
-2. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Premi **Un sito non si apre?**
 4. Premi **Verifica se qui si aprono solo i siti consentiti** e leggi la risposta.
    - **«Questa rete non ha un elenco di siti consentiti».** Basta [un pulsante](connect.it.md).
-   - **«Qui si aprono solo i siti consentiti».** Continua con il passo 5.
+   - **«Su questa rete ora si aprono solo i siti dell’elenco consentito».** Continua con il passo 5.
+   - **Nessuna risposta chiara.** Per ora l’app conosce i siti approvati di un solo paese. Negli altri paesi, fai una prova: se si apre la banca ma non `wikipedia.org` e `github.com`, continua con il passo 5.
 5. Collegati a un’altra rete, per esempio al Wi-Fi di casa, e premi **Connetti**. Spesso la rete di casa non ha un elenco del genere.
 6. Non hai un’altra rete? Premi **Connetti** qui. L’app prova i server che ha salvato in anticipo.
 
@@ -36,7 +37,7 @@ Non hai un computer? Se sul telefono si apre il sito della tua banca, ma `wikipe
 
 Su una rete del genere non puoi più scaricare niente, quindi l’app salva i server in anticipo.
 
-1. Premi una volta **Connetti** e consenti l’uso dei server gratuiti con **Ho capito, connetti**.
+1. Premi una volta **Connetti** e consenti l’uso dei server gratuiti con **Capito, connetti**.
 2. Avvia l’app ogni tanto. Una volta al giorno aggiorna una riserva di fino a 200 server attivi e la salva sul computer.
 3. Condividi la riserva anche con una persona vicina: [passale l’app senza internet](without-internet.it.md).
 
@@ -48,6 +49,6 @@ Noleggi due server: uno all’estero e uno nel tuo paese. Ha un costo, e paghi a
 
 ## Se non ha funzionato
 
-- **La verifica non dà una risposta chiara.** Aspetta qualche minuto e riprova. Le restrizioni possono comparire e sparire.
+- **La verifica non dà una risposta chiara.** Per ora è normale nella maggior parte dei paesi: fai una prova come al passo 4. Altrimenti aspetta qualche minuto e riprova; le restrizioni possono comparire e sparire.
 - **Ieri funzionava.** L’elenco cambia. Riprova con l’altra rete.
 - **Devi solo chiamare o scrivere.** Per le normali telefonate e gli SMS non serve internet.

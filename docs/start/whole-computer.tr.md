@@ -17,19 +17,19 @@ Başlangıçta VPN, tarayıcıyı ve programların çoğunu kullanır. Bazı pro
 
 ## Tüm bilgisayar
 
-1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 2. **Bağlan** düğmesine basın ve **Bağlandınız** yazısını bekleyin.
-3. **Tüm bilgisayar** seçeneğini açın.
+3. **Tüm bilgisayar** seçeneğini açın. **Açık, sunucusuz** yazıyor ve böyle bir anahtar mı göremiyorsunuz? Uygulama siteleri sunucusuz açmıştır; bu nedenle genişletilecek VPN yoktur. **Bir sunucu üzerinden bağlan** düğmesine basın. Ya **Tüm yöntemler ve ayarlar** düğmesine, ardından **Bağlantıdan geçecek siteleri seç** düğmesine basın; **Adresimi her zaman gizle** seçeneğini işaretleyin, **Kaydet** düğmesine basın ve yeniden bağlanın.
 4. Sistem izin ister. Mac veya Linux'ta parolanızı girin, Windows'ta **Evet** düğmesine basın. Bu pencere sisteme aittir; uygulama parolanızı görmez.
 5. Düğmenin altında **Tüm tarayıcılar ve uygulamalar** yazmasını bekleyin.
 
 ![Tüm bilgisayar düğmesi açık; altında Tüm tarayıcılar ve uygulamalar yazıyor](../assets/screenshots/open/whole-computer.webp)
 
-Düğmeyi kapatırsanız VPN yeniden yalnızca tarayıcıyı ve programların çoğunu kullanır. Sisteme hiçbir şey yüklenmez. Bu yüzden uygulamayı yeniden başlattığınızda tekrar izin vermeniz gerekir.
+Düğme açıkken uygulama yalnızca sunucu üzerinden çalışan yolları kullanır. Düğmeyi kapatırsanız VPN yeniden yalnızca tarayıcıyı ve programların çoğunu kullanır. Sisteme hiçbir şey yüklenmez. Bu yüzden uygulamayı yeniden başlattığınızda tekrar izin vermeniz gerekir.
 
 ## Yalnızca bazı siteler
 
-1. **Tüm yollar ve ayarlar**, ardından **Bağlantıdan hangi sitelerin geçeceğini seçin** düğmesine basın.
+1. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seç** düğmesine basın.
 2. Üç seçenekten birini belirleyin:
    - **Hepsi.**
    - **Yalnızca listemdeki siteler.** Diğer siteler VPN olmadan, doğrudan açılır.
@@ -39,14 +39,14 @@ Düğmeyi kapatırsanız VPN yeniden yalnızca tarayıcıyı ve programların ç
 
 Doğrudan açılan siteler kendi adresinizi görür.
 
-## VPN kesilirse interneti durdurun
+## VPN kesilirse
 
-Aynı yerde **Bağlantı kesilirse internete çıkma** seçeneğini işaretleyin. VPN kesilirse siteler bağlantı geri gelene kadar bekler. VPN olmadan internete çıkmak için **Bağlantıyı kes** düğmesine basın.
+Aynı yerde **Bağlantı koparsa internete çıkma** seçeneğini işaretleyip **Kaydet** düğmesine basın. VPN geri gelene kadar tarayıcıdaki siteler bekler; uygulama da yalnızca sunucu üzerinden çalışan yolları kullanır. VPN'i dikkate almayan programlar yine doğrudan internete çıkar; onlar için **Tüm bilgisayar** seçeneğini de açın. Uygulamadan çıkmak veya **Bağlantıyı kes** düğmesine basmak bu korumayı sona erdirir.
 
 ## İşe yaramadıysa
 
 - **Sistem penceresini kapattınız.** Düğmeyi yeniden açıp izin verin.
 - **İş veya okul bilgisayarı kullanıyorsunuz.** Sistem izin vermeyebilir. Düğmeyi kapalı bırakın; tarayıcı onsuz da çalışır.
 - **Başka bir VPN açık.** Önce onu kapatın.
-- **Linux parola penceresini göstermiyor.** Masaüstü ortamında `pkexec` gerekir. `polkit` paketini yükleyip yeniden deneyin.
+- **Linux anahtarı göstermiyor.** Masaüstü ortamında `pkexec` gerekir. `polkit` paketini (bazı sistemlerde `pkexec`) yükleyip uygulamayı yeniden başlatın.
 - **Bir site açılmıyor.** Siteyi **Şunlar dışında hepsi** listesine ekleyin.

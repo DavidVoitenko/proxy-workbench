@@ -63,7 +63,7 @@ home:
 
 open:
   title: "Ücretsiz VPN: bilgisayarda ve telefonda engellenen siteleri açın · Proxy Workbench"
-  description: "Bir düğmeye basın, uygulama çalışan bir yol arasın. Hesap gerekmez. Kendi sunucunuz veya proxy’niz, telefon, Telegram, yapay zekâ ve bir yakınınız için de."
+  description: "Bir düğmeye basın, uygulama çalışan bir yol arasın. Hesap gerekmez. Kendi proxy’niz, telefon, Telegram ve yapay zekâ hizmetleri için de."
   heading: "Tek düğmeyle ücretsiz VPN"
   lead: "**Bağlan** düğmesine basın; uygulama sitelerinizi açan bir yol arar. Bu yol çalışmayı durdurursa sıradakine geçer. Hesap veya kendi sunucunuz gerekmez."
   download: "Uygulamayı indirin"
@@ -71,14 +71,14 @@ open:
     heading: "Nasıl çalışır"
     notes:
       - "Ücretsiz sunucular başkalarına aittir; sunucu sahibi hangi siteleri açtığınızı görür. Siteler ve videolar için uygundur. Parola girmeyin, bankanızı açmayın."
-      - "Uygulama çöktükten veya elektrik kesildikten sonra hiçbir şey açılmıyor mu? Uygulamayı yeniden başlatın ve **Ayarları geri yükle** düğmesine basın."
+      - "Uygulama çöktükten veya elektrik kesildikten sonra hiçbir şey açılmıyor mu? Uygulamayı yeniden başlatın, **Ayrıntılar** bölümünü, ardından **Ayarları geri yükle** düğmesini seçin."
     more: "Her adım ayrıntılı olarak ve işe yaramazsa ne yapmalı"
   ways:
     heading: "İhtiyacınıza göre"
     items:
       - id: own
-        title: "You have bought a proxy"
-        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        title: "Bir proxy satın aldınız"
+        text: "**Kendi proxy’m var** düğmesine basın, satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın. Uygulama proxy türünü bulur ve sitelerin açıldığını kontrol eder. Birkaçını birden ekleyebilirsiniz; en hızlısını kullanır."
         path: start/own-proxy
       - id: ai
         title: "Bir yapay zekâ hizmeti sizi kabul etmiyor"
@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Telefonda kullanmak istiyorsunuz"
-        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone için üç yol bulunuyor: kendi sunucunuzla, sunucusuz ve aynı Wi-Fi üzerinden uygulama olmadan. Henüz gerçek telefonlarda denenmediler."
+        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone için üç yol bulunuyor: ücretsiz sunucularla, aynı Wi-Fi üzerinden uygulama olmadan ve kendi proxy’nizle. Henüz gerçek telefonlarda denenmediler."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -112,8 +112,8 @@ open:
   experts:
     items:
       - id: links
-        title: "You run a server"
-        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        title: "Sunucu işletiyorsunuz"
+        text: "Bağlantısını yapıştırın: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard veya abonelik."
         path: start/i-have-a-key
       - id: own-server
         title: "Küçük bir sunucunun ücretini ödeyebiliyorsunuz"
@@ -150,11 +150,11 @@ open:
     price: "Ücret"
     items:
       - way: "Ücretsiz sunucular ve proxy’ler"
-        sees: "Tanımadığınız biri. Parola girmeyin, bankanızı açmayın."
+        sees: "Tanımadığınız biri. Ücretsiz proxy kullanıyorsanız internet sağlayıcınız da görür. Parola girmeyin, bankanızı açmayın."
         hides: "Hayır, sunucunun adresini görürler"
         price: "Ücretsiz"
-      - way: "Your own proxy"
-        sees: "The seller and your provider"
+      - way: "Kendi proxy’niz"
+        sees: "Satıcı ve internet sağlayıcınız"
         hides: "Hayır, sunucunun adresini görürler"
         price: "Satıcının istediği ücret"
       - way: "Sunucusuz"
@@ -296,7 +296,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone ve iPad"
-    text: "Bize ait bir uygulama yok. Bilgisayarınız her şeyi hazırlar, iPhone da bir kodu tarar. Üç yol vardır: kendi sunucunuzla, sunucusuz ve aynı Wi-Fi üzerinden uygulama olmadan."
+    text: "Bize ait bir uygulama yok. Bilgisayarınız her şeyi hazırlar, iPhone da bir kodu tarar. Üç yol vardır: ücretsiz sunucularla, aynı Wi-Fi üzerinden uygulama olmadan ve kendi proxy’nizle."
     setup: "iPhone nasıl bağlanır"
     setup_path: start/phone-iphone
   docker:
@@ -343,8 +343,8 @@ try:
   description: "Proxy Workbench’in sonuç ekranını hiçbir şey kurmadan deneyin. Örnek proxy kontrollerini filtreleyin, sıralayın ve karşılaştırın. Demo ağa hiçbir istek göndermez."
 
 guides:
-  title: "Kılavuzlar: ücretsiz VPN, telefon, kendi sunucunuz, proxy’ler · Proxy Workbench"
-  description: "Kısa, adım adım kılavuzlar: tek düğmeyle site açma, telefon bağlama, kendi sunucunuz veya proxy’niz, Telegram, yapay zekâ hizmetleri ve ücretsiz proxy’ler."
+  title: "Kılavuzlar: ücretsiz VPN, telefon, kendi proxy’niz · Proxy Workbench"
+  description: "Kısa, adım adım kılavuzlar: tek düğmeyle site açma, telefon bağlama, kendi proxy’nizi kullanma, Telegram ve yapay zekâ hizmetleri; ücretsiz proxy bulma."
   heading: "Kılavuzlar"
   lead: "Her sayfada tek ihtiyaç, en fazla yedi adım."
   both: "Bir şey ters gittiğinde"

@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Guarda la riga grande in alto in **Internet aperto**: spiega cosa sta succedendo. A sinistra non c’è **Internet aperto**? Scarica la versione 4.0.0 o una successiva dalla [pagina di download](https://davidvoitenko.github.io/proxy-workbench/download.it.html).
+A sinistra scegli **Internet** e guarda la riga grande: spiega cosa sta succedendo. A sinistra non c’è **Internet**? Scarica la versione 4.0.0 o una successiva dalla [pagina di download](https://davidvoitenko.github.io/proxy-workbench/download.it.html).
 
 **Il pulsante che ti serve: Riprova**
 
@@ -20,17 +20,17 @@ Guarda la riga grande in alto in **Internet aperto**: spiega cosa sta succedendo
 | Cosa vedi | Cosa fare |
 | --- | --- |
 | **Non connesso** | Premi il grande pulsante rotondo. |
-| **Ricerca di un server** da più di tre minuti | Premi il pulsante per fermare la ricerca, poi premilo di nuovo. |
-| **Connesso**, ma un sito non si apre | Ricarica la pagina. Non si apre ancora? Premi **Perché questo sito non si apre?** e [scrivi il suo indirizzo](site-does-not-open.it.md). |
+| **Ricerca del server** da più di tre minuti | Premi il pulsante per fermare la ricerca, poi premilo di nuovo. |
+| **Sei connesso** oppure **Attivo, senza server**, ma un sito non si apre | Ricarica la pagina. Non si apre ancora? Premi **Un sito non si apre?** e [scrivi il suo indirizzo](site-does-not-open.it.md). |
 | **Connessione debole** | Aspetta un minuto. L’app sta scegliendo un altro server. |
 | **Non ancora** | Premi **Riprova**, poi prova un’altra rete Wi-Fi o l’hotspot di un telefono. |
-| **Nessuna connessione internet** | Controlla il Wi-Fi o il cavo. Senza internet l’app non può aiutarti. |
+| **Nessuna connessione** | Controlla il Wi-Fi o il cavo. Senza internet l’app non può aiutarti. |
 
-## Il tuo server non risponde
+## Il tuo proxy non risponde
 
-1. Premi **Tutti i modi e le impostazioni**, poi **Scegli o controlla le mie chiavi**.
-2. Premi **Verifica tutte**. Accanto a un server funzionante compare un numero, per esempio **84 ms**.
-3. Per tutte compare **Non funziona**? Chiedi un nuovo link, oppure rimuovi i server e premi **Connetti**: l’app cerca server gratuiti.
+1. Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **I miei server**.
+2. Premi **Verifica tutte**. Accanto a un proxy o server funzionante compare un numero, per esempio **84 ms**.
+3. Per tutti compare **Non funziona**? Chiedi al venditore un altro proxy oppure rimuovili e premi **Connetti**: l’app cerca server gratuiti.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: L’elenco dei server dopo il controllo, con i tempi e la scritta Non funziona -->
 
@@ -38,7 +38,7 @@ Guarda la riga grande in alto in **Internet aperto**: spiega cosa sta succedendo
 
 Fai subito una foto di questa parte: senza internet non potrai riaprirla.
 
-1. Avvia Proxy Workbench. Se vedi **Ripristina le impostazioni**, premilo. Se non c’è, premi **Disconnetti**.
+1. Avvia Proxy Workbench e scegli **Internet**. Dice che le impostazioni di rete del computer non sono state ripristinate? Premi **Dettagli**, poi **Ripristina le impostazioni**. Se sul grande pulsante leggi **Disconnetti**, premilo.
 2. L’app non si avvia? Disattiva il proxy a mano.
    - **Windows:** apri **Impostazioni → Rete e Internet → Proxy**. In **Configurazione manuale del proxy**, disattiva **Usa un server proxy**. Su Windows 11 premi prima il pulsante accanto e alla fine **Salva**.
    - **Mac:** apri **Impostazioni di Sistema → Rete**, scegli la tua connessione, poi **Dettagli → Proxy**. Disattiva **Proxy web (HTTP)** e **Proxy web sicuro (HTTPS)** e premi **OK**.

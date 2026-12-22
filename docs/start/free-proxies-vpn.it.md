@@ -17,12 +17,12 @@ Quando non trova niente di meglio, il pulsante **Connetti** prova già i proxy g
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Tutti i modi e le impostazioni**, poi **Connettiti senza il mio server**.
-3. Apri **Proxy gratuiti trovati e controllati dall’app**.
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Premi **Tutti i metodi e le impostazioni**, poi **Gratis: senza server o con Telegram**.
+3. Apri **Proxy gratuiti: trova, verifica e connetti**.
 4. Scrivi il sito che ti serve oppure lascia il campo vuoto.
-5. Premi **Trova e connetti**. L’app legge le liste pubbliche e conta i risultati: **Controllo quali funzionano**.
-6. Quando vedi **Connesso**, apri il sito.
+5. Seleziona **Capisco il rischio e non inserirò password** e premi **Trova e connetti**. L’app legge le liste pubbliche e conta i risultati: **Verifica di quelli che funzionano**.
+6. Quando vedi **Sei connesso**, apri il sito.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="L’app conta i proxy gratuiti già controllati" width="440">
 
@@ -34,9 +34,9 @@ Quando non trova niente di meglio, il pulsante **Connetti** prova già i proxy g
 
 ## Cosa vede il proprietario del proxy
 
-Questi proxy sono gestiti da sconosciuti. Il proprietario vede il tuo indirizzo e i siti che apri. Non può leggere quello che leggi o scrivi su un sito con `https://`.
+Questi proxy sono gestiti da sconosciuti. Il proprietario vede il tuo indirizzo e i siti che apri. Non può leggere quello che leggi o scrivi su un sito con `https://`. Anche il tuo provider internet vede quali siti apri.
 
-**Quando evitarli:** per la banca, la posta, il lavoro e tutto ciò che richiede una password. Per queste cose usa [il tuo server o proxy](i-have-a-key.it.md).
+**Quando evitarli:** per la banca, la posta, il lavoro e tutto ciò che richiede una password. Per queste cose usa [il tuo proxy](own-proxy.it.md).
 
 ## Se non ha funzionato
 

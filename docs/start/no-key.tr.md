@@ -1,11 +1,11 @@
 ---
 layout: guide
 lang: tr
-title: "Kendi sunucunuz yok mu? Tek düğmeye basın"
+title: "Sunucunuz yok mu? Tek düğmeye basın"
 description: "Bu sayfa taşındı: tek düğme artık sizin için çalışan bir yol buluyor."
 ---
 
-# Kendi sunucunuz yok mu? Tek düğmeye basın
+# Sunucunuz yok mu? Tek düğmeye basın
 
 [English](no-key.md)
 
@@ -13,9 +13,8 @@ Artık size ait bir şeye ihtiyacınız yok. **Bağlan** düğmesine basın; uyg
 
 Telefonda: [Android](phone-android.tr.md) · [iPhone](phone-iphone.tr.md)
 
-Kendi sunucunuz olmadan başka yollar:
+Sunucunuz olmasa da başka yollar:
 
 - [Telegram'ı geri getirin](telegram.tr.md)
 - [Ücretsiz proxy'lerle bağlanın](free-proxies-vpn.tr.md)
-- [Yakınınızdaki birinden internetini paylaşmasını isteyin](help-relatives.tr.md)
 - [Emin değil misiniz? Dört soru](choose.tr.md)

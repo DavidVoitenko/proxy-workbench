@@ -11,7 +11,7 @@ order: 31
 
 [English](own-server.md)
 
-Başka bir ülkede küçük bir sunucu kiralarsınız, uygulama da onu ayarlar. Başkası kullanmaz; hız yalnızca size aittir.
+Deneyimli kullanıcılar içindir. Başka bir ülkede küçük bir sunucu kiralarsınız, uygulama da onu ayarlar. Başkası kullanmaz; hız yalnızca size aittir.
 
 > **Bu işlem diğer kılavuzlardan daha zordur.** İki komut yazmanız ve sunucu kiralayan bir şirkete ödeme yapmanız gerekir. Daha önce terminal açmadınız mı? Yanınızda oturup yardım edebilecek birinden destek alın.
 
@@ -25,8 +25,8 @@ Başka bir ülkede küçük bir sunucu kiralarsınız, uygulama da onu ayarlar. 
 
 ## Sonra uygulamanın sunucuyu ayarlamasına izin verin
 
-1. Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
-2. **Tüm yollar ve ayarlar** düğmesine, ardından **Kendi sunucumu ayarla veya günlüğü oku** ve **Kendi sunucunuz** seçeneklerine basın.
+1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Deneyimli kullanıcılar için** ve **Kendi sunucunuzu kurun** seçeneklerine basın.
 3. Yeni sunucunun adresini **Sunucu adresi** alanına yapıştırın. **Bu bilgisayardaki SSH anahtar dosyası** alanına `~/.ssh/id_ed25519` yazın.
 4. **Örtü sitesi** alanına bulunduğunuz yerde açılan büyük bir yabancı sitenin adresini yazın. Dışarıdan bakanlar sunucunuz yerine o siteyi görür.
 5. **Neyin değişeceğini gör** düğmesine basın. Parmak izini barındırma sitesindekilerle karşılaştırın. Farklıysa durun.

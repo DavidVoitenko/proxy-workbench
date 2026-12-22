@@ -11,14 +11,14 @@ order: 6
 
 [English](telegram.md)
 
-Você não precisa de servidor. O aplicativo direciona o Telegram pelo endereço usado pelo próprio site, sem intermediários. Como sempre, o Telegram protege suas mensagens com criptografia. Esta forma serve para mensagens. Para chamadas, [conecte com um botão](connect.pt.md) e ative **Computador inteiro** em [toda a máquina](whole-computer.pt.md).
+Você não precisa de servidor. O aplicativo direciona o Telegram pelo endereço usado pelo próprio site, sem intermediários. Como sempre, o Telegram protege suas mensagens com criptografia. Esta forma serve para mensagens. Para chamadas, [conecte com um botão](connect.pt.md) e ative **Todo o computador** em [toda a máquina](whole-computer.pt.md).
 
 **O botão de que você precisa: Ativar para o Telegram**
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Pressione **Todas as formas e configurações**, depois **Conectar sem meu próprio servidor** e **Telegram**.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Todos os métodos e ajustes**, depois **Formas grátis: sem servidor, Telegram** e **Telegram**.
 3. Pressione **Ativar para o Telegram**. O botão muda para **Abrir no Telegram**.
 4. Pressione **Abrir no Telegram**. Se o navegador perguntar se pode abrir o Telegram, permita.
 5. O Telegram mostra uma pequena janela sobre um servidor proxy com o endereço `127.0.0.1`. Esse é o seu computador. Pressione **Conectar proxy**.
@@ -28,14 +28,14 @@ Você não precisa de servidor. O aplicativo direciona o Telegram pelo endereço
 
 **É bom saber.** O Proxy Workbench nunca pede o código nem a senha da sua conta do Telegram.
 
-Deixe o aplicativo aberto enquanto usa o Telegram. Você pode fechar a página no navegador: o acesso continua até você escolher **Sair** no menu ao lado do relógio. Isso só funciona no Telegram deste computador. Para um celular, veja [Android](phone-android.pt.md) ou [iPhone](phone-iphone.pt.md).
+Deixe o aplicativo aberto enquanto usa o Telegram. Você pode fechar a página no navegador: ele funciona até você sair do aplicativo (no Mac, pelo menu ao lado do relógio; no Windows, com **Sair do Proxy Workbench** no menu Iniciar). Depois de cada vez que abrir o aplicativo, ative-o aqui novamente. Isso só funciona no Telegram deste computador. Para um celular, veja [Android](phone-android.pt.md) ou [iPhone](phone-iphone.pt.md).
 
 ## Quando não precisar mais
 
-No Telegram, abra **Configurações → Avançado → Tipo de conexão** e escolha **Desativar proxy**. Se excluir o Proxy Workbench sem fazer isso, o Telegram continuará tentando se conectar pelo proxy.
+No Telegram, abra **Definições → Avançado → Tipo de conexão** e escolha **Desativar proxy**. Se excluir o Proxy Workbench sem fazer isso, o Telegram continuará tentando se conectar pelo proxy.
 
 ## Se não funcionou
 
 - **O Telegram continua tentando se conectar.** No aplicativo, pressione **Desativar**, depois **Ativar para o Telegram** e **Abrir no Telegram** de novo.
-- **O Telegram parou depois que você fechou o aplicativo.** Abra o aplicativo novamente ou desative o proxy como explicado acima.
+- **O Telegram parou depois que você fechou o aplicativo ou reiniciou o computador.** Abra o aplicativo, volte ao mesmo lugar e pressione **Ativar para o Telegram**. O Telegram se conecta de novo sozinho. Ou desative o proxy como explicado acima.
 - **Nada resolveu.** Talvez a sua rede também bloqueie o site do Telegram. Nesse caso, [conecte com um botão](connect.pt.md).

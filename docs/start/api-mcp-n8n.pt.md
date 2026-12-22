@@ -19,8 +19,8 @@ Primeiro [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique a s
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Gateway Rotativo** à esquerda.
-2. No fim da página, encontre a linha **API para os seus programas:** e clique em **Copiar**.
+1. Abra o Proxy Workbench e escolha **Gateway** à esquerda.
+2. Abra **Mais definições**. No fim da página, encontre a linha **API para os seus programas:** e clique em **Copiar**.
 3. Cole o endereço copiado no navegador. Você vê um proxy que funciona. Recarregue a página para receber outro.
 4. Use o mesmo endereço no seu script:
 
@@ -42,3 +42,4 @@ Primeiro [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique a s
 - **O navegador não abre o endereço.** O Proxy Workbench precisa estar aberto no mesmo computador. Compare a porta com a que aparece no aplicativo.
 - **A API responde 403.** A chave não tem a permissão necessária. Emita outra com essa permissão.
 - **Você usa Docker.** Dentro de um contêiner, `127.0.0.1` é o próprio contêiner. Veja o [guia do Docker](../docker.md) (em inglês).
+- **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.

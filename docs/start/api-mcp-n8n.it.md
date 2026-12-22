@@ -19,8 +19,8 @@ Prima [trova dei proxy gratuiti](find-free-proxies.it.md) o [verifica il tuo ele
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Gateway rotante**.
-2. In fondo alla pagina trova la riga **API per i tuoi programmi:** e premi **Copia**.
+1. Apri Proxy Workbench e a sinistra scegli **Gateway**.
+2. Apri **Altre impostazioni**. In fondo alla pagina trova la riga **API per i tuoi programmi:** e premi **Copia**.
 3. Incolla nel browser l’indirizzo copiato. Vedi un proxy che funziona. Ricarica la pagina per averne un altro.
 4. Usa lo stesso indirizzo nel tuo script:
 
@@ -28,7 +28,7 @@ Prima [trova dei proxy gratuiti](find-free-proxies.it.md) o [verifica il tuo ele
    curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
    ```
 
-<!-- screenshot: ../assets/screenshots/open/api-line.it.png | alt: La riga API per i tuoi programmi con il pulsante Copia -->
+<!-- screenshot: ../assets/screenshots/open/api-line.png | alt: La riga API per i tuoi programmi con il pulsante Copia -->
 
 ## Quando ti serve di più
 
@@ -42,3 +42,4 @@ Prima [trova dei proxy gratuiti](find-free-proxies.it.md) o [verifica il tuo ele
 - **Il browser non riesce ad aprire l’indirizzo.** Proxy Workbench deve essere in funzione sullo stesso computer. Confronta la porta con quella che vedi nell’app.
 - **L’API risponde 403.** La chiave non ha il permesso necessario. Emettine un’altra con quel permesso.
 - **Usi Docker.** Dentro un container, `127.0.0.1` è il container stesso. Leggi la [guida a Docker](../docker.md) (in inglese).
+- **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premi il pulsante in alto per tornare alla vista semplice descritta in questa pagina.

@@ -19,8 +19,8 @@ Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własn�
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Gateway rotacyjny**.
-2. Na dole strony znajdź wiersz **API dla Twoich programów:** i kliknij **Kopiuj**.
+1. Otwórz Proxy Workbench i wybierz po lewej **Brama**.
+2. Otwórz **Więcej ustawień**. Na dole strony znajdź wiersz **API dla Twoich programów:** i kliknij **Kopiuj**.
 3. Wklej skopiowany adres w przeglądarce. Zobaczysz jedno działające proxy. Odśwież stronę, żeby dostać inne.
 4. Użyj tego samego adresu w swoim skrypcie:
 
@@ -42,3 +42,4 @@ Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własn�
 - **Przeglądarka nie może otworzyć adresu.** Proxy Workbench musi działać na tym samym komputerze. Porównaj port z tym w aplikacji.
 - **API odpowiada 403.** Klucz nie ma potrzebnego uprawnienia. Wystaw inny, z tym uprawnieniem.
 - **Używasz Dockera.** Wewnątrz kontenera `127.0.0.1` oznacza sam kontener. Zobacz [instrukcję dla Dockera](../docker.md) (po angielsku).
+- **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.

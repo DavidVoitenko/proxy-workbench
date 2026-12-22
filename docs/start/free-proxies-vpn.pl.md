@@ -17,11 +17,11 @@ Przycisk **Połącz** już próbuje darmowych proxy, gdy nie znajdzie nic lepsze
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Połącz bez własnego serwera**.
-3. Otwórz **Darmowe proxy: znajdź, sprawdź i połącz**.
+1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Bezpłatne sposoby: bez serwera, przez Telegram**.
+3. Otwórz **Bezpłatne proxy: znajdź, sprawdź i połącz**.
 4. Wpisz adres potrzebnej strony albo zostaw pole puste.
-5. Naciśnij **Znajdź i połącz**. Aplikacja przeszuka publiczne listy i pokaże licznik: **Sprawdzanie, które działają**.
+5. Zaznacz **Rozumiem ryzyko i nie będę wpisywać haseł** i naciśnij **Znajdź i połącz**. Aplikacja przeszuka publiczne listy i pokaże licznik: **Sprawdzanie, które działają**.
 6. Gdy zobaczysz komunikat **Połączono**, otwórz stronę.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="Aplikacja liczy sprawdzone darmowe proxy" width="440">
@@ -34,9 +34,9 @@ Przycisk **Połącz** już próbuje darmowych proxy, gdy nie znajdzie nic lepsze
 
 ## Co widzi właściciel proxy
 
-Te proxy prowadzą nieznajome osoby. Właściciel widzi Twój adres i strony, które otwierasz. Nie widzi treści, które czytasz i wpisujesz na stronie z adresem `https://`.
+Te proxy prowadzą nieznajome osoby. Właściciel widzi Twój adres i strony, które otwierasz. Nie widzi treści, które czytasz i wpisujesz na stronie z adresem `https://`. Twój dostawca internetu nadal widzi, jakie strony otwierasz.
 
-**Nie używaj ich** do banku, poczty, pracy ani niczego, co wymaga hasła. W takich sytuacjach skorzystaj z [własnego serwera lub proxy](i-have-a-key.pl.md).
+**Nie używaj ich** do banku, poczty, pracy ani niczego, co wymaga hasła. W takich sytuacjach skorzystaj z [własnego proxy](own-proxy.pl.md).
 
 ## Jeśli się nie udało
 

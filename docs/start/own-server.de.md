@@ -11,7 +11,7 @@ order: 31
 
 [English](own-server.md)
 
-Sie mieten einen kleinen Server in einem anderen Land. Die App richtet ihn ein. Niemand sonst nutzt ihn, und die ganze Geschwindigkeit steht Ihnen zur Verfügung.
+Für Fortgeschrittene. Sie mieten einen kleinen Server in einem anderen Land. Die App richtet ihn ein. Niemand sonst nutzt ihn, und die ganze Geschwindigkeit steht Ihnen zur Verfügung.
 
 > **Das ist schwieriger als die anderen Anleitungen.** Sie geben zwei Befehle ein und bezahlen einen Hosting-Anbieter, also eine Firma, die Server vermietet. Haben Sie noch nie ein Terminal geöffnet? Bitten Sie jemanden, der sich damit auskennt, sich neben Sie zu setzen.
 
@@ -25,10 +25,10 @@ Sie mieten einen kleinen Server in einem anderen Land. Die App richtet ihn ein. 
 
 ## Lassen Sie dann die App den Server einrichten
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Eigenen Server einrichten oder Protokoll ansehen** und auf **Eigener Server**.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Für Fortgeschrittene** und **Eigenen Server einrichten**.
 3. Fügen Sie die Adresse des neuen Servers bei **Serveradresse** ein. Geben Sie bei **SSH-Schlüsseldatei auf diesem Computer** `~/.ssh/id_ed25519` ein.
-4. Geben Sie bei **Tarnseite** die Adresse einer großen ausländischen Website ein, die bei Ihnen erreichbar ist. Außenstehende sehen dann diese Seite statt Ihres Servers.
+4. Geben Sie bei **Website zur Tarnung** die Adresse einer großen ausländischen Website ein, die bei Ihnen erreichbar ist. Außenstehende sehen dann diese Seite statt Ihres Servers.
 5. Klicken Sie auf **Anzeigen, was sich ändert**. Vergleichen Sie den Fingerabdruck mit dem auf der Hosting-Seite. Sind sie unterschiedlich? Brechen Sie hier ab.
 6. Klicken Sie auf **Server einrichten** und warten Sie, bis **Fertig** erscheint.
 7. Klicken Sie auf **Verbinden**.

@@ -11,7 +11,7 @@ order: 31
 
 [English](own-server.md)
 
-Vous louez un petit serveur dans un autre pays et l’application le configure. Personne d’autre ne l’utilise : la vitesse est pour vous seul.
+Pour les utilisateurs avertis. Vous louez un petit serveur dans un autre pays et l’application le configure. Personne d’autre ne l’utilise : la vitesse est pour vous seul.
 
 > **C’est plus difficile que les autres guides.** Vous devrez saisir deux commandes et payer un hébergeur, c’est-à-dire une entreprise qui loue des serveurs. Vous n’avez jamais ouvert de terminal ? Demandez à quelqu’un de rester près de vous.
 
@@ -25,11 +25,11 @@ Vous louez un petit serveur dans un autre pays et l’application le configure. 
 
 ## Ensuite, laissez l’application le configurer
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Cliquez sur **Tous les moyens et réglages**, puis sur **Configurer mon serveur ou consulter le journal** et **Votre propre serveur**.
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Configurer mon propre serveur**.
 3. Collez l’adresse du nouveau serveur dans **Adresse du serveur**. Dans **Fichier de clé SSH sur cet ordinateur**, saisissez `~/.ssh/id_ed25519`.
 4. Dans **Site de couverture**, saisissez l’adresse d’un grand site étranger accessible depuis chez vous. Les autres le verront à la place de votre serveur.
-5. Cliquez sur **Voir les changements prévus**. Comparez l’empreinte avec celle du site de l’hébergeur. Elles sont différentes ? Arrêtez-vous là.
+5. Cliquez sur **Voir ce qui va changer**. Comparez l’empreinte avec celle du site de l’hébergeur. Elles sont différentes ? Arrêtez-vous là.
 6. Cliquez sur **Configurer le serveur** et attendez le message **Terminé**.
 7. Cliquez sur **Se connecter**.
 
@@ -44,4 +44,4 @@ Vous louez un petit serveur dans un autre pays et l’application le configure. 
 - **Le site de l’hébergeur n’affiche pas d’empreinte.** Dans la même console, exécutez `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
 - **« Ce site de couverture ne convient pas. »** Saisissez l’adresse d’un autre grand site.
 - **Ça a fonctionné, puis ça s’est arrêté.** Cliquez sur **Vérifier le serveur**. S’il fonctionne, son adresse est peut-être bloquée : demandez-en une autre à l’hébergeur.
-- **Vous n’en avez plus besoin.** Cliquez sur **Supprimer du serveur**. Supprimez ensuite le serveur sur le site de l’hébergeur, sinon vous continuerez à payer.
+- **Vous n’en avez plus besoin.** Cliquez sur **Retirer du serveur**. Supprimez ensuite le serveur sur le site de l’hébergeur, sinon vous continuerez à payer.

@@ -20,15 +20,11 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 - **En este ordenador:** [pulse un botón](connect.es.md).
 - **En un teléfono Android:** [el mismo botón en el teléfono](phone-android.es.md).
 - **En un iPhone:** [tres maneras](phone-iphone.es.md).
+- **He comprado un proxy:** [conéctese a través de su propio proxy](own-proxy.es.md).
 - **ChatGPT y otros servicios de IA:** [busque una dirección que acepten](ai-services.es.md).
 - **Telegram:** [recupere los mensajes](telegram.es.md).
 - **En todos los programas o solo para algunos sitios:** [elija qué pasa por la VPN](whole-computer.es.md).
 
-Ya tengo algo propio:
-
-- **Una VPN que compré o un enlace de un conocido:** [mi propio servidor o proxy](i-have-a-key.es.md).
-- **Un proxy con usuario y contraseña:** [conéctese a través de mi proxy](own-proxy.es.md).
-- **Quiero un servidor que no use nadie más:** [configure su propio servidor](own-server.es.md).
 
 ## 2. Necesito proxies, no una VPN
 
@@ -38,9 +34,8 @@ Ya tengo algo propio:
 - **Para un script, un agente de IA o n8n:** [conéctelo](api-mcp-n8n.es.md).
 - **Como VPN gratuita:** [conéctese a través de proxies gratuitos](free-proxies-vpn.es.md).
 
-## 3. Quiero ayudar a alguien
+## 3. Quiero pasarle la aplicación a alguien
 
-- **Donde vivo los sitios se abren sin problemas:** [comparta su conexión a internet](help-relatives.es.md).
 - **La otra persona no puede descargar nada:** [pásele la aplicación sin internet](without-internet.es.md).
 
 ## 4. Aquí casi no se abre nada
@@ -48,3 +43,12 @@ Ya tengo algo propio:
 - **Solo funcionan algunos sitios, como los bancos:** [solo se abren los sitios permitidos](allowed-sites-only.es.md).
 - **No se abre un sitio:** [averigüe por qué](site-does-not-open.es.md).
 - **La aplicación no funciona:** [busque el mensaje que aparece](it-does-not-work.es.md).
+
+## Para usuarios con experiencia
+
+No necesita nada de esto para empezar.
+
+- **Conectarse a un servidor propio con un enlace como `vless://…`:** [su propio servidor](i-have-a-key.es.md).
+- **Alquilar un servidor y dejar que la aplicación lo configure:** [un servidor nuevo](own-server.es.md).
+- **Permitir que alguien se conecte a internet a través de su ordenador:** [comparta su conexión a internet](help-relatives.es.md).
+- **Una red donde solo se abren sitios permitidos:** [su propio servidor de entrada](own-entry-server.es.md).

@@ -13,24 +13,24 @@ order: 9
 
 Geben Sie die Adresse ein. Die App findet heraus, was den Zugang verhindert, und schlägt eine Taste vor, die helfen kann.
 
-**Die Taste, die Sie brauchen: Webseite lässt sich nicht öffnen?**
+**Die Taste, die Sie brauchen: Eine Seite öffnet sich nicht?**
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Auf dem Handy öffnen Sie [Workbench VPN](phone-android.de.md).
-2. Drücken Sie **Webseite lässt sich nicht öffnen?**
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Auf einem Android-Handy öffnen Sie [Workbench VPN](phone-android.de.md), tippen auf **Mehr**, dann auf **Hilfe** und **Eine Seite öffnet sich nicht?**. Geben Sie die Webseite ein und tippen Sie auf **Prüfen**. Die App sagt Ihnen, was Sie tun können.
+2. Drücken Sie **Eine Seite öffnet sich nicht?**
 3. Geben Sie die Webseite ein, zum Beispiel `example.org`. Bei einem Messenger geben Sie dessen Webseite ein: `whatsapp.com`, `signal.org` oder `discord.com`. Für Telegram gibt es [eine eigene Taste](telegram.de.md).
-4. Drücken Sie **Herausfinden**. Nach kurzer Zeit wird der Grund in einfachen Worten angezeigt, zum Beispiel **Ihr Anbieter blockiert diese Webseite**.
-5. Drücken Sie die große grüne Taste darunter, zum Beispiel **Über Workbench öffnen**.
+4. Drücken Sie **Herausfinden**. Nach kurzer Zeit wird der Grund in einfachen Worten angezeigt, zum Beispiel **Ihr Netz sperrt diese Webseite**.
+5. Drücken Sie die große grüne Taste darunter, zum Beispiel **Über einen Server öffnen**.
 6. Laden Sie die Webseite neu.
 
 <img src="../assets/screenshots/open/why-result.webp" alt="Der Grund, warum sich eine Webseite nicht öffnen lässt, und eine hilfreiche grüne Taste" width="440">
 
 ## Welche Taste angezeigt werden kann
 
-- **Über Workbench öffnen.** Die Webseite wird hier blockiert. Die App verbindet Sie und öffnet sie.
-- **Webseite ohne Server öffnen.** Die App sucht kostenlos nach einem Weg an der Sperre vorbei, ohne Zwischenserver. Dann sieht die Webseite Ihre eigene Adresse.
-- **IP-Adresse ändern.** Mit dem Netzwerk ist alles in Ordnung. Die Webseite selbst lehnt Sie ab. Eine andere Adresse kann helfen.
+- **Über einen Server öffnen.** Die Webseite wird hier blockiert. Die App verbindet Sie und öffnet sie.
+- **Website ohne Server öffnen**, unter **Andere Wege**. Die App sucht kostenlos nach einem Weg an der Sperre vorbei, ohne Zwischenserver. Dann sieht die Webseite Ihre eigene Adresse.
+- **IP-Adresse wechseln** oder **Wege ohne eigenen Server**, falls Sie keinen haben. Mit dem Netzwerk ist alles in Ordnung. Die Webseite selbst lehnt Sie ab. Eine andere Adresse kann helfen.
 
 **Gut zu wissen.** Um eine Webseite zu prüfen, ruft die App sie von Ihrem Computer aus auf. Ihr Netzwerk sieht diese Anfrage wie jeden anderen Besuch.
 

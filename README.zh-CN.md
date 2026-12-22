@@ -33,7 +33,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[系统发出警告时该怎么做：分步说明](docs/download-warnings.md#if-your-system-warns-about-a-download). 您用的是哪款 Mac？点击 Apple 菜单中的 **关于本机**，就能看到芯片或处理器型号。 准备更新？请先[备份数据](docs/storage.md#move-to-another-computer)。
+[系统发出警告时该怎么做：分步说明](docs/download-warnings.md#if-your-system-warns-about-a-download). 您用的是哪款 Mac？点击 Apple 菜单中的 **关于本机**，就能看到芯片或处理器型号。 准备更新？请先[备份数据](docs/storage.md#move-to-another-computer)：退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
 
 </details>
 
@@ -58,13 +58,13 @@ Linux · `sha256sum 'FILE'`
 
 电脑和手机都能用的免费 VPN。
 
-**1.** 打开应用，选择 **开放互联网**。
+**1.** 打开应用，选择 **互联网**。
 
 **2.** 按 **连接**。应用会先征求一次同意，之后才能使用免费服务器。
 
-**3.** 等到出现 **已连接，可以打开网站了**，然后打开网站。
+**3.** 等到出现 **您已连接** 或 **已开启，不经过服务器**，然后打开网站。
 
-<a href="docs/start/connect.zh-CN.md"><img src="docs/assets/screenshots/open/connected.webp" alt="“开放互联网”页面显示已连接、所在国家和醒目的圆形按钮"></a>
+<a href="docs/start/connect.zh-CN.md"><img src="docs/assets/screenshots/open/connected.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮"></a>
 
 **[连接步骤说明 →](docs/start/connect.zh-CN.md)**
 
@@ -76,13 +76,13 @@ Linux · `sha256sum 'FILE'`
 
 免费代理地址，可用于测试、脚本和程序。
 
-**1.** 打开 **扫描 → 快速开始**，选择用途，或者输入一个要检查的网站。
+**1.** 选择 **检测**，输入一个可以检测的网站；也可以留空。
 
-**2.** 按 **查找并检查**。应用只会留下确实能打开该网站的代理。
+**2.** 按 **查找**。应用只会留下确实能打开该网站的代理。
 
 **3.** 按 **复制**，或者把一个会自动切换代理的地址交给您的程序。
 
-<a href="docs/start/find-free-proxies.zh-CN.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="“快速开始”找到可用代理，并显示“复制”按钮"></a>
+<a href="docs/start/find-free-proxies.zh-CN.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="应用找到可用代理，并显示“复制”按钮"></a>
 
 **[查找代理步骤说明 →](docs/start/find-free-proxies.zh-CN.md)**
 
@@ -91,33 +91,33 @@ Linux · `sha256sum 'FILE'`
 </tr>
 </table>
 
-## 免费使用，或连接自己的服务器
+## 免费使用，或连接自己的代理或服务器
 
-无论怎么用，应用都是免费的。您可以选择使用谁的服务器，也可以随时更改。
+无论怎么用，应用都是免费的。先试试一键连接。如果您想要一个固定地址，可以使用自己买的代理。买了 VPN？那就使用该 VPN 自带的应用。
 
-|  | 免费服务器（由他人运营） | 付费 VPN 或代理 | 自己的服务器 |
+|  | 免费服务器（由他人运营） | 自己的代理 | 自己的服务器，适合有经验的用户 |
 | --- | --- | --- | --- |
 | **费用** | 免费 | 按服务商的价格 | 向主机服务商租一台小服务器的费用 |
 | **速度** | 每次都不同。应用会选择找到的最快服务器 | 通常比较稳定，具体取决于服务商 | 稳定，只有您自己使用 |
-| **谁能看到您打开了哪些网站** | 运营服务器的人 | 服务商 | 主机服务商能看到网站地址，也知道是谁付费 |
+| **谁能看到您打开了哪些网站** | 运营服务器的人。使用免费代理或不经过服务器时，您的网络服务提供商也能看到 | 卖家和您的网络服务提供商 | 主机服务商能看到网站地址，也知道是谁付费 |
 | **适合做什么** | 浏览网站、看新闻和视频。不适合输入密码或使用网银 | 日常使用、固定地址或选择特定国家 | 日常使用、收发邮件和工作，也可以与家人共用 |
-| **如何开始** | [按一下按钮](docs/start/connect.zh-CN.md) | [Paste the line from the seller](docs/start/own-proxy.zh-CN.md) | [让应用帮您设置](docs/start/own-server.zh-CN.md) |
+| **如何开始** | [按一下按钮](docs/start/connect.zh-CN.md) | [粘贴卖家发来的那一行](docs/start/own-proxy.zh-CN.md) | [让应用帮您设置](docs/start/own-server.zh-CN.md) |
 
 ## 功能一览
 
 ### 电脑上的 VPN
 
-- **[按一下按钮](docs/start/connect.zh-CN.md)。** 应用会自动尝试您自己的服务器、不用服务器的方式、免费服务器、检查过的免费代理和 Tor。
+- **[按一下按钮](docs/start/connect.zh-CN.md)。** 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。
 - **[国家/地区](docs/start/connect.zh-CN.md)。** 选择速度最快的，也可以从列表中挑选。
-- **[Your own proxy](docs/start/own-proxy.zh-CN.md).** Paste the line from the seller and press **Check and connect**.
+- **[自己的代理](docs/start/own-proxy.zh-CN.md)。** 粘贴卖家发来的那一行，再点击 **检查并连接**。
 - **[服务器失效时](docs/start/connect.zh-CN.md)，**应用会自动切换到下一个可用的服务器。
 - **[整台电脑或仅浏览器](docs/start/whole-computer.zh-CN.md)。** 您可以选择哪些程序使用 VPN。
 - **[哪些网站走 VPN](docs/start/whole-computer.zh-CN.md)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
-- **[必须能打开的网站](docs/start/connect.zh-CN.md)。** 最多填写 8 个网站。应用只会通过能打开全部这些网站的服务器连接。
+- **[必须能打开的网站](docs/start/connect.zh-CN.md)。** 最多填写 8 个网站。应用只会通过能打开所有这些网站的方式连接。
 - **[隐藏我的地址](docs/start/connect.zh-CN.md)。** 开启后，应用会跳过所有会让网站看到您真实地址的连接方式。
-- **[断线时保持离线](docs/start/whole-computer.zh-CN.md)。** VPN 断开后，网站会等连接恢复，不会绕过 VPN 打开。默认关闭。
-- **[重启后自动连接](docs/start/connect.zh-CN.md)，**如果重启前已连接，应用会再次连接。
-- **[时钟旁的菜单](docs/start/connect.zh-CN.md)。** 在这里查看连接状态或断开连接，不用打开应用。
+- **[断线时保持离线](docs/start/whole-computer.zh-CN.md)。** 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 **整台电脑**。
+- **[重启后自动连接](docs/start/connect.zh-CN.md)**：勾选 **电脑启动时自动连接**。如果开启了 **整台电脑**，请自行点击 **连接**；系统每次都会要求您授权。
+- Mac 上可以使用**[时钟旁的菜单](docs/start/connect.zh-CN.md)**。在 Windows 上，请先开启 **高级模式**，再依次选择 **使用说明 → 后台层 → 显示系统托盘图标**，然后点击 **应用**。
 - **[不用服务器打开网站](docs/start/site-does-not-open.zh-CN.md)。** 应用会把网站名称拆成几段发送，有些屏蔽系统就认不出来。
 - **[Telegram](docs/start/telegram.zh-CN.md)。** 不用服务器，也不用注册其他账号，就能恢复消息连接。
 - **[加密 DNS](docs/manual.en.md#open)。** 网络无法读取或伪造您查询的网站地址。
@@ -129,7 +129,7 @@ Linux · `sha256sum 'FILE'`
 - **[手机上也能按一下连接](docs/start/phone-android.zh-CN.md)。** 使用我们的应用，不需要电脑，也不用注册账号。
 - **[国家/地区](docs/start/phone-android.zh-CN.md)。** 可以选择速度最快的，也可以自己挑选。
 - **[哪些应用使用 VPN](docs/start/phone-android.zh-CN.md)。** 可以让银行应用等不经过 VPN。
-- **[自己的服务器](docs/start/phone-android.zh-CN.md)。** 粘贴链接、扫描二维码或打开文件即可。
+- **[自己的代理](docs/start/phone-android.zh-CN.md)。** 粘贴卖家发来的那一行，或扫描二维码。
 - **[网站打不开？](docs/start/phone-android.zh-CN.md)** 手机会自动查找原因。
 - **[分享给身边的人](docs/start/without-internet.zh-CN.md)。** 即使没有网络，也可以把应用从一部手机传到另一部。
 
@@ -139,7 +139,7 @@ Linux · `sha256sum 'FILE'`
 
 - **[不用自己的资源](docs/start/phone-iphone.zh-CN.md)。** 电脑会查找免费服务器，并生成会自动更新的手机连接列表。
 - **[不用安装任何应用](docs/start/phone-iphone.zh-CN.md)。** iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。
-- **[使用自己的链接或服务器](docs/start/phone-iphone.zh-CN.md)。** 从 App Store 下载应用，用它扫描电脑上的二维码。
+- **[使用自己的代理](docs/start/phone-iphone.zh-CN.md)。** 手机扫描电脑生成的二维码后，就能脱离电脑使用。
 
 这些方式还没有在真实 iPhone 上测试过。
 
@@ -150,7 +150,7 @@ Linux · `sha256sum 'FILE'`
 
 ### 只能访问获准网站的网络
 
-- **[检查一下](docs/start/allowed-sites-only.zh-CN.md)** 您的网络是不是这种情况。
+- **[检查一下](docs/start/allowed-sites-only.zh-CN.md)。** 看看您的网络是不是这种情况。目前应用只知道一个国家获准访问的网站。指南中介绍了手动测试方法。
 - **[预先保存](docs/start/allowed-sites-only.zh-CN.md)。** 趁网络还开放，应用可以保存最多 200 台可用服务器，以备无法下载时使用。
 
 没人能保证一定能绕过这种网络限制。能否连接取决于运营商和地区，而且情况每天都可能变化。
@@ -158,12 +158,12 @@ Linux · `sha256sum 'FILE'`
 ### 与他人分享
 
 - **[不用网络也能传送应用](docs/start/without-internet.zh-CN.md)。** 可以用 U 盘、Wi-Fi，或屏幕上的二维码。
-- **[用密码保护的链接](docs/start/without-internet.zh-CN.md)。** 您的服务器信息会放在一个受保护的文件里，方便携带。
+- **[用密码保护](docs/start/without-internet.zh-CN.md)。** 可以把可用服务器一起放进一个受保护的文件里带走。
 - 用二维码**[连接手机](docs/start/phone-iphone.zh-CN.md)**。
 
 ### 代理
 
-- **[免费列表](docs/start/find-free-proxies.zh-CN.md)。** 应用预先启用了 80 个公开列表，您也可以添加自己的列表。
+- **[免费列表](docs/start/find-free-proxies.zh-CN.md)。** 应用预先启用了 112 个公开列表，您也可以添加自己的列表。
 - **[支持各种格式的自有代理](docs/start/own-proxy.zh-CN.md)。** 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
 - **[通过免费代理连接 VPN](docs/start/free-proxies-vpn.zh-CN.md)。** 只有代理能打开您需要的网站时，应用才会连接。
 - **[检查您指定的网站](docs/start/check-my-list.zh-CN.md)。** 应用会实际访问网站，您可以随时重复检查，并设定预期结果。
@@ -178,8 +178,8 @@ Linux · `sha256sum 'FILE'`
 
 ### 给程序使用的单一地址
 
-- **[单一地址](docs/start/one-address.zh-CN.md)** `127.0.0.1:8899`，支持 HTTP 和 SOCKS5，并为每个连接分配一个可用代理。
-- **[自动切换](docs/exit-rotation.md)**：网站拒绝连接、连接失败时，或每隔几分钟切换。
+- **[单一地址](docs/start/one-address.zh-CN.md)，**`127.0.0.1:8899`，带用户名和密码，支持 HTTP 和 SOCKS5，并为每个连接分配一个可用代理。
+- **[自动切换](docs/exit-rotation.md)**：开启后，在连接失败或每隔几分钟时切换。https:// 网站拒绝连接时，点击 **立即更换**，也可以让脚本发出切换请求。
 - **[自己的代理和付费代理](docs/exit-rotation.md)**也会参与切换；付费代理每天有使用上限。
 - **[移动代理](docs/exit-rotation.md)。** 应用会访问服务商提供的链接，并等待新地址生效。
 - **[保持同一个地址](docs/manual.en.md#gateway)。** 在登录信息中填写会话名称，就能按设定时间使用同一个代理。
@@ -199,39 +199,39 @@ Linux · `sha256sum 'FILE'`
 - **[MCP](docs/mcp-status.md)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
 - **[n8n](docs/n8n.md)。** 社区节点 `n8n-nodes-proxy-workbench`。
 - **[Docker](docs/docker.md)。** 在服务器或 NAS 上运行检查、API 和网关。
-- **[命令行](docs/guide.md)。** 几乎所有功能都能在终端中使用：`proxy-workbench --help`。
+- **[命令行](docs/guide.md)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。
 
 ### 使用体验与隐私
 
 - **支持 12 种语言，**提供深色和浅色主题。
 - **不用注册账号**，也不统计使用情况。
 - **[数据都保存在您这里](docs/privacy.md)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。
-- **[换一台电脑继续使用](docs/storage.md#move-to-another-computer)。** 把这个文件夹备份一份带过去。
+- **[换一台电脑继续使用](docs/storage.md#move-to-another-computer)。** 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
 
-### For experienced people
+### 适合有经验的用户
 
-- **[自己的服务器或代理](docs/start/i-have-a-key.zh-CN.md)。** 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。
+- **[连接自己的服务器](docs/start/i-have-a-key.zh-CN.md)。** 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。
 - **[一次设置新服务器](docs/start/own-server.zh-CN.md)。** 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
 - **[分享您的网络](docs/start/help-relatives.zh-CN.md)。** 身边的人可以通过您的电脑上网；每天的使用时长由您设置。
 - **[自己的入口服务器](docs/start/own-entry-server.zh-CN.md)。** 只需七步，付款之前还会先测试地址。
 - **[Tor](docs/start/connect.zh-CN.md)。** 电脑上需要安装 Tor Browser。还提供适用于屏蔽 Tor 的网络的网桥。
 - **[Cloudflare WARP](docs/start/connect.zh-CN.md)。** 同意 Cloudflare 的条款后，应用会为您获取免费链接。
-- **[Psiphon](docs/manual.en.md#open)。** 可以把您已安装的 Psiphon 程序作为另一种连接方式。
-- **[其他方法都行不通时](docs/manual.en.md#open)。** 通过 DNS 建立隧道，或使用通话服务器（TURN），适合有经验的用户。
+- **[Psiphon](docs/manual.en.md#open)。** 可配合 Psiphon 命令行客户端和您自行准备的设置文件使用。
+- **[其他方法都行不通时](docs/manual.en.md#open)。** 通过 DNS 建立隧道，或使用通话服务器（TURN）。
 - **[帮助陌生人连接 Tor](docs/manual.en.md#open)。** 您可以选择时间，让电脑转发加密流量。
 - **[告诉大家您的运营商下哪些方式可用](docs/manual.en.md#open)。** 提交前可以先查看报告内容，不含个人信息。
 
-You do not need any of this to begin. Try the one button first.
+刚开始时不需要这些功能，先试试一键连接。
 
 ## 按需求查看指南
 
 不知道从哪里开始？[回答四个问题，就能找到合适的页面](docs/start/choose.zh-CN.md)。
 
-- **Open sites:** [on this computer](docs/start/connect.zh-CN.md) · [on Android](docs/start/phone-android.zh-CN.md) · [on an iPhone](docs/start/phone-iphone.zh-CN.md) · [through my own proxy](docs/start/own-proxy.zh-CN.md) · [AI services](docs/start/ai-services.zh-CN.md) · [Telegram](docs/start/telegram.zh-CN.md) · [for the whole computer](docs/start/whole-computer.zh-CN.md)
+- **打开网站：**[在这台电脑上](docs/start/connect.zh-CN.md) · [在 Android 上](docs/start/phone-android.zh-CN.md) · [在 iPhone 上](docs/start/phone-iphone.zh-CN.md) · [使用自己的代理](docs/start/own-proxy.zh-CN.md) · [AI 服务](docs/start/ai-services.zh-CN.md) · [Telegram](docs/start/telegram.zh-CN.md) · [整台电脑](docs/start/whole-computer.zh-CN.md)
 - **代理：**[查找免费代理](docs/start/find-free-proxies.zh-CN.md) · [通过代理连接](docs/start/free-proxies-vpn.zh-CN.md) · [检查列表](docs/start/check-my-list.zh-CN.md) · [给程序使用的单一地址](docs/start/one-address.zh-CN.md) · [脚本、AI 代理和 n8n](docs/start/api-mcp-n8n.zh-CN.md)
-- **Give the app to somebody:** [without internet](docs/start/without-internet.zh-CN.md)
+- **把应用交给别人：**[不通过互联网](docs/start/without-internet.zh-CN.md)
 - **遇到问题：**[无法使用](docs/start/it-does-not-work.zh-CN.md) · [网站打不开](docs/start/site-does-not-open.zh-CN.md) · [只能打开少数网站](docs/start/allowed-sites-only.zh-CN.md)
-- **For experienced people:** [your own server](docs/start/i-have-a-key.zh-CN.md) · [a new server](docs/start/own-server.zh-CN.md) · [your own entry server](docs/start/own-entry-server.zh-CN.md) · [share your internet](docs/start/help-relatives.zh-CN.md)
+- **适合有经验的用户：**[自己的服务器](docs/start/i-have-a-key.zh-CN.md) · [新建服务器](docs/start/own-server.zh-CN.md) · [自己的入口服务器](docs/start/own-entry-server.zh-CN.md) · [分享您的网络](docs/start/help-relatives.zh-CN.md)
 
 [用户指南](docs/manual.en.md) · [全部文档](docs/README.md) · [网站](https://davidvoitenko.github.io/proxy-workbench/)
 

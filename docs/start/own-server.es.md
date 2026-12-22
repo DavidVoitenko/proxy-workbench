@@ -11,7 +11,7 @@ order: 31
 
 [English](own-server.md)
 
-Alquile un servidor pequeño en otro país y la aplicación lo configurará. Nadie más lo usa y toda la velocidad será para usted.
+Esta guía es para usuarios con experiencia. Alquile un servidor pequeño en otro país y la aplicación lo configurará. Nadie más lo usa y toda la velocidad será para usted.
 
 > **Esta guía es más difícil que las demás.** Tendrá que escribir dos comandos y pagar a una empresa de alojamiento, es decir, una empresa que alquila servidores. ¿Nunca ha abierto una terminal? Pida a alguien que sepa hacerlo que se siente a su lado.
 
@@ -25,12 +25,12 @@ Alquile un servidor pequeño en otro país y la aplicación lo configurará. Nad
 
 ## Después, deje que la aplicación lo configure
 
-1. Abra Proxy Workbench y elija **Internet abierto** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Pulse **Todas las formas y ajustes**, después **Configurar mi propio servidor o leer el registro** y **Su propio servidor**.
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Configure su propio servidor**.
 3. Pegue la dirección del servidor nuevo en **Dirección del servidor**. En **Archivo de clave SSH en este ordenador**, escriba `~/.ssh/id_ed25519`.
 4. En **Sitio de camuflaje**, escriba la dirección de un sitio extranjero importante que se abra donde usted está. Las personas ajenas verán ese sitio en lugar de su servidor.
 5. Pulse **Ver qué va a cambiar**. Compare la huella con la que aparece en la web de alojamiento. ¿Son distintas? Deténgase.
-6. Pulse **Configurar el servidor** y espere hasta que aparezca **Listo**.
+6. Pulse **Configurar el servidor** y espere hasta que aparezca **Hecho**.
 7. Pulse **Conectar**.
 
 <!-- screenshot: ../assets/screenshots/open/own-server-review.png | alt: Lista de cambios en el servidor y su huella -->

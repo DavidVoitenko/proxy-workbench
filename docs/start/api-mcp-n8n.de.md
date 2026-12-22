@@ -19,8 +19,8 @@ Diese Seite ist für alle, die Skripte schreiben oder Abläufe automatisieren. I
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Rotierendes Gateway**.
-2. Suchen Sie unten auf der Seite die Zeile **API für Ihre Programme:** und klicken Sie auf **Kopieren**.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Gateway**.
+2. Öffnen Sie **Weitere Einstellungen**. Suchen Sie unten auf der Seite die Zeile **API für Ihre Programme:** und klicken Sie auf **Kopieren**.
 3. Fügen Sie die kopierte Adresse in Ihren Browser ein. Sie sehen einen Proxy, der funktioniert. Wenn Sie die Seite neu laden, bekommen Sie einen anderen.
 4. Verwenden Sie dieselbe Adresse in Ihrem Skript:
 
@@ -42,3 +42,4 @@ Diese Seite ist für alle, die Skripte schreiben oder Abläufe automatisieren. I
 - **Der Browser kann die Adresse nicht öffnen.** Proxy Workbench muss auf demselben Computer laufen. Vergleichen Sie den Port mit dem in der App.
 - **Die API antwortet mit 403.** Dem Schlüssel fehlt das nötige Recht. Stellen Sie einen anderen mit diesem Recht aus.
 - **Sie verwenden Docker.** In einem Container steht `127.0.0.1` für den Container selbst. Lesen Sie die [Docker-Anleitung](../docker.md) (auf Englisch).
+- **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.

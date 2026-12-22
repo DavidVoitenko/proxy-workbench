@@ -20,15 +20,12 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **Na tym komputerze:** [połącz się jednym przyciskiem](connect.pl.md).
 - **Na telefonie z Androidem:** [ten sam przycisk w telefonie](phone-android.pl.md).
 - **Na iPhonie:** [trzy sposoby](phone-iphone.pl.md).
+- **Przez kupione proxy:** [połącz się przez własne proxy](own-proxy.pl.md).
 - **ChatGPT i inne usługi AI:** [znajdź adres, który zaakceptują](ai-services.pl.md).
 - **Telegram:** [przywróć wiadomości](telegram.pl.md).
 - **We wszystkich programach albo tylko dla niektórych stron:** [wybierz, co przechodzi przez VPN](whole-computer.pl.md).
 
-Mam już coś własnego:
 
-- **Kupiony VPN albo link od znajomej osoby:** [własny serwer lub proxy](i-have-a-key.pl.md).
-- **Proxy z loginem i hasłem:** [połącz się przez swoje proxy](own-proxy.pl.md).
-- **Chcę serwer tylko dla siebie:** [skonfiguruj własny serwer](own-server.pl.md).
 
 ## 2. Potrzebuję proxy, a nie VPN
 
@@ -38,13 +35,21 @@ Mam już coś własnego:
 - **Do skryptu, agenta AI lub n8n:** [połącz go](api-mcp-n8n.pl.md).
 - **Jak darmowy VPN:** [połącz się przez darmowe proxy](free-proxies-vpn.pl.md).
 
-## 3. Chcę komuś pomóc
+## 3. Chcę przekazać komuś aplikację
 
-- **U mnie strony otwierają się bez problemu:** [udostępnij swój internet](help-relatives.pl.md).
 - **Druga osoba nie może niczego pobrać:** [przekaż aplikację bez internetu](without-internet.pl.md).
 
-## 4. Prawie nic się tu nie otwiera
+## Prawie nic się tu nie otwiera
 
 - **Działają tylko niektóre strony, na przykład banki:** [otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 - **Nie otwiera się jedna strona:** [znajdź przyczynę](site-does-not-open.pl.md).
 - **Aplikacja nie działa:** [znajdź swój komunikat](it-does-not-work.pl.md).
+
+## Dla zaawansowanych
+
+Nie musisz korzystać z tych możliwości, aby zacząć.
+
+- **Połącz się z własnym serwerem za pomocą linku, na przykład `vless://…`:** [własny serwer](i-have-a-key.pl.md).
+- **Wynajmij serwer i pozwól aplikacji go skonfigurować:** [nowy serwer](own-server.pl.md).
+- **Pozwól komuś korzystać z internetu przez Twój komputer:** [udostępnij swój internet](help-relatives.pl.md).
+- **Sieć, w której otwierają się tylko dozwolone strony:** [własny serwer wejściowy](own-entry-server.pl.md).

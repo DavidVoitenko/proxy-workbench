@@ -20,15 +20,10 @@ order: 0
 - **在这台电脑上：**[点一个按钮](connect.zh-CN.md)。
 - **在 Android 手机上：**[在手机上点同一个按钮](phone-android.zh-CN.md)。
 - **在 iPhone 上：**[三种连接方法](phone-iphone.zh-CN.md)。
+- **通过买来的代理：**[连接自己的代理](own-proxy.zh-CN.md)。
 - **ChatGPT 和其他 AI 服务：**[找一个能用的地址](ai-services.zh-CN.md)。
 - **Telegram：**[恢复消息连接](telegram.zh-CN.md)。
 - **让所有程序或部分网站通过 VPN：**[选择 VPN 接管哪些连接](whole-computer.zh-CN.md)。
-
-我已经有自己的服务：
-
-- **买来的 VPN，或朋友发来的链接：**[使用自己的服务器或代理](i-have-a-key.zh-CN.md)。
-- **带用户名和密码的代理：**[连接自己的代理](own-proxy.zh-CN.md)。
-- **想要一台只供自己使用的服务器：**[设置自己的服务器](own-server.zh-CN.md)。
 
 ## 2. 我需要代理，不需要 VPN
 
@@ -38,10 +33,18 @@ order: 0
 - **给脚本、AI 助手或 n8n 使用：**[连接它](api-mcp-n8n.zh-CN.md)。
 - **当作免费 VPN：**[通过免费代理连接](free-proxies-vpn.zh-CN.md)。
 
-## 3. 我想帮助别人
+## 3. 我想把应用交给别人
 
-- **我这里可以自由访问网站：**[分享自己的网络](help-relatives.zh-CN.md)。
 - **对方无法下载任何东西：**[不用网络把应用传给对方](without-internet.zh-CN.md)。
+
+## 适合有经验的用户
+
+开始使用时不需要这些功能。
+
+- **用 `vless://…` 这类链接连接自己的服务器：**[自己的服务器](i-have-a-key.zh-CN.md)。
+- **租一台服务器，让应用帮您设置：**[新服务器](own-server.zh-CN.md)。
+- **让别人通过您的电脑上网：**[分享自己的网络](help-relatives.zh-CN.md)。
+- **网络只允许打开获准的网站：**[自己的入口服务器](own-entry-server.zh-CN.md)。
 
 ## 4. 这里几乎什么都打不开
 

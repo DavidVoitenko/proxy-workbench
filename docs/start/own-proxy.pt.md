@@ -11,29 +11,29 @@ order: 4
 
 [English](own-proxy.md)
 
-Você comprou um proxy ou recebeu um do trabalho. Não precisa transformar a mensagem do vendedor em outro formato. O aplicativo entende uma linha, uma tabela, um e-mail com “Login: … Senha: …” e um link do Telegram.
+Você comprou um proxy: o vendedor enviou um endereço, uma porta, um login e uma senha. Não precisa transformar a mensagem do vendedor em outro formato. O aplicativo entende uma linha, uma tabela, um e-mail com “Login: … Senha: …” e um link do Telegram.
 
-**O botão que você precisa: Adicionar e conectar**
+**O botão que você precisa: Verificar e conectar**
 
 ## No computador
 
 1. Copie tudo o que o vendedor enviou.
-2. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
-3. Toque em **Meu servidor ou proxy** e cole o conteúdo.
-4. Toque em **Adicionar e conectar**. O aplicativo identifica o tipo de proxy, verifica se os sites abrem por ele e se conecta.
-5. Quando aparecer **Conectado**, confira o país. O aplicativo avisa se não for o país prometido pelo vendedor.
+2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Toque em **Tenho meu próprio proxy** e cole o conteúdo.
+4. Toque em **Verificar e conectar**. O aplicativo identifica o tipo de proxy, verifica se os sites abrem por ele e se conecta.
+5. Quando aparecer **Você está conectado**, confira o país. O aplicativo avisa se não for o país prometido pelo vendedor.
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Proxy colado após a verificação, com o país e o tempo de resposta" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="A mensagem do vendedor no campo e, abaixo, o botão Verificar e conectar" width="440">
 
 ## No celular
 
-- **Android:** no [Workbench VPN](phone-android.pt.md), toque em **Mais**, depois em **Meu servidor** e em **Tem um proxy?**
-- **iPhone:** adicione o proxy no computador e [passe-o com um código](phone-iphone.pt.md#1-com-meu-servidor).
+- **Android:** no [Workbench VPN](phone-android.pt.md), toque em **Mais** e depois em **Meu proxy**. Cole a linha e toque em **Verificar e conectar**.
+- **iPhone:** adicione o proxy no computador e [passe-o com um código](phone-iphone.pt.md#3-com-meu-próprio-proxy).
 
 ## Um endereço ou vários
 
 - **Vários proxies.** Cole todos, um por linha. O aplicativo usa o mais rápido e troca quando ele para de funcionar.
-- **Sempre o mesmo endereço.** Escolha um proxy em **Mais ajustes → Escolher ou verificar minhas chaves**. O aplicativo continuará usando esse proxy.
+- **Sempre o mesmo endereço.** Abra **Todos os métodos e ajustes → Para quem entende do assunto → Meus servidores** e pressione **Usar** ao lado de um proxy. O aplicativo continuará usando esse proxy.
 - **Um endereço novo a cada conexão.** Isso serve para programas, não para um navegador: [um endereço para meu programa](one-address.pt.md).
 - **Testar uma lista longa nos seus sites.** Veja [verificar minha lista](check-my-list.pt.md).
 

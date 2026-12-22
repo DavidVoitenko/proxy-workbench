@@ -15,25 +15,26 @@ Proxy, isteklerinizi ileten başka birinin bilgisayarıdır. Site sizin adresini
 
 > **Engelli siteler açılsın mı istiyorsunuz?** Bunun yerine [tek düğmeye basın](connect.tr.md); daha kolay ve hızlıdır.
 
-**İhtiyacınız olan düğme: Bul ve kontrol et**
+**İhtiyacınız olan düğme: Bul**
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **Tarama** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Henüz açık değilse sayfanın üstündeki **Hızlı başlangıç** seçeneğine basın.
-3. **Ne gerekiyor?** alanında bir hedef seçin. Kendi siteniz için **Web sitem** seçip adresini yazın. Yalnızca kontrol etme izniniz olan siteleri seçin.
-4. **Bul ve kontrol et** düğmesine basın. Alttaki satır `Bulundu 7 / 20` gibi sayar. Arama üç dakikaya kadar sürebilir.
+1. Proxy Workbench'i açıp soldan **Test** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy'lerin açması gereken sitenin adresini yazın veya alanı boş bırakın. Yalnızca kontrol etme izniniz olan siteleri kontrol edin.
+3. Telegram veya YouTube için mi gerekiyor? **Diğer ayarlar** bölümünü açıp **Proxy ne için gerekli?** alanından seçin.
+4. **Bul** düğmesine basın. Alttaki satır `Bulundu 7 / 20` gibi sayar. Arama üç dakikaya kadar sürebilir.
 5. **Kopyala** düğmesine basın. Çalışan adresler artık panonuzdadır; her satırda bir adres bulunur.
 6. Bir adresi programınızın proxy ayarlarına yapıştırın. Ya da uygulamanın adresler arasında geçiş yapmasını sağlayın: [Programım için tek adres](one-address.tr.md).
 
-![Hızlı başlangıç çalışan proxy'ler buldu](../assets/screenshots/open/quick-start-found.webp)
+![Uygulama çalışan proxy'ler buldu](../assets/screenshots/open/quick-start-found.webp)
 
 **Bilmeniz gereken bir şey var.** Ücretsiz proxy'leri yabancılar işletir. Bu proxy'ler üzerinden parola girmeyin ve bankanızı açmayın.
 
 ## İşe yaramadıysa
 
-- **Az proxy bulundu veya hiç bulunmadı.** **Ülkeler** alanını boşaltın, **Etkin tüm kaynaklar** kutusunu işaretleyin ve yeniden **Bul ve kontrol et** düğmesine basın.
+- **Az proxy bulundu veya hiç bulunmadı.** **Diğer ayarlar** bölümünü açın, **Ülkeler** alanını boşaltın, **Etkin tüm kaynaklar** kutusunu işaretleyip yeniden **Bul** düğmesine basın.
 - **“Hizmet kullanılamıyor.”** Sitenin kendisi yanıt vermiyor ya da beklemenizi istiyor olabilir. Adresini kontrol edip daha sonra deneyin.
 - **Bir saat önce çalışıyorlardı, şimdi çalışmıyorlar.** Ücretsiz proxy'lerde bu normaldir. Kullanmadan hemen önce yeniden kontrol edin.
-- **Bir proxy'nin neden çalışmadığını öğrenmek istiyorsunuz.** Solda **Sonuçlar** bölümünü açıp **Başarısız** seçeneğini seçin.
+- **Bir proxy'nin neden çalışmadığını öğrenmek istiyorsunuz.** Soldan **Proxy** bölümünü seçin, **Diğer ayarlar** bölümünü açıp **Başarısız** seçeneğini belirleyin.
 - **Arama sırasında ev interneti yavaşlıyor.** Aynı anda çok sayıda bağlantı küçük bir yönlendiriciyi zorlayabilir. Yönlendirici bağlantıları reddederse uygulama aramayı yavaşlatır. Aramanın bitmesini bekleyin.
+- **Soldaki adlar farklı.** **Gelişmiş mod** açıktır. Bu sayfada anlatılan basit görünüme dönmek için üstteki düğmeye basın.

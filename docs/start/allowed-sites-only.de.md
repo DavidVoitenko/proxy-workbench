@@ -20,11 +20,12 @@ In manchen Netzen öffnen sich nur Webseiten aus einer genehmigten Liste, zum Be
 ## So geht es
 
 1. Schalten Sie am Handy das WLAN und jedes VPN aus. Schalten Sie dann den Hotspot ein (beim iPhone heißt er **Persönlicher Hotspot**). Verbinden Sie den Computer damit. Er nutzt jetzt das mobile Internet.
-2. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
-3. Klicken Sie auf **Eine Website öffnet sich nicht?**
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Klicken Sie auf **Eine Seite öffnet sich nicht?**
 4. Klicken Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden** und lesen Sie die Antwort.
    - **„Dieses Netz hat keine Liste erlaubter Seiten.“** Eine [Verbindung mit einem Knopf](connect.de.md) genügt.
-   - **„In diesem Netz öffnen sich nur erlaubte Webseiten.“** Weiter mit Schritt 5.
+   - **„In diesem Netz öffnen sich derzeit nur Webseiten aus einer genehmigten Liste.“** Weiter mit Schritt 5.
+   - **Keine eindeutige Antwort.** Bisher kennt die App die erlaubten Webseiten nur für ein Land. In anderen Ländern prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
 5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und klicken Sie auf **Verbinden**. Beim Internet zu Hause gibt es so eine Liste oft nicht.
 6. Sie haben kein anderes Netz? Klicken Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.
 
@@ -48,6 +49,6 @@ Sie mieten zwei Server: einen im Ausland und einen im eigenen Land. Das kostet G
 
 ## Wenn es nicht geklappt hat
 
-- **Die Prüfung ist nicht eindeutig.** Warten Sie ein paar Minuten und versuchen Sie es noch einmal. Die Beschränkungen kommen und gehen.
+- **Die Prüfung ist nicht eindeutig.** Das ist in den meisten Ländern bisher normal. Prüfen Sie es wie in Schritt 4 selbst. Andernfalls warten Sie ein paar Minuten und versuchen Sie es noch einmal. Die Beschränkungen kommen und gehen.
 - **Gestern ging es noch.** Die Liste ändert sich. Versuchen Sie es noch einmal über das andere Netz.
 - **Sie möchten nur telefonieren oder schreiben.** Für normale Anrufe und SMS brauchen Sie kein Internet.

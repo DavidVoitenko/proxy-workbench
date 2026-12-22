@@ -17,12 +17,12 @@ El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción m
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y, a la izquierda, elija **Internet abierto**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Pulse **Todas las opciones y ajustes** y después **Conectar sin mi propio servidor**.
-3. Abra **Proxies gratuitos encontrados y comprobados por la aplicación**.
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pulse **Todas las opciones y ajustes** y después **Opciones gratis: sin servidor, Telegram**.
+3. Abra **Proxies gratuitos: buscar, comprobar y conectar**.
 4. Escriba el sitio que necesita o deje el campo vacío.
-5. Pulse **Buscar y conectar**. La aplicación consulta listas públicas y muestra el recuento: **Comprobando cuáles funcionan**.
-6. Cuando aparezca **Conectado. Ya puedes abrir sitios**, abra el sitio.
+5. Marque **Entiendo el riesgo y no escribiré contraseñas** y pulse **Buscar y conectar**. La aplicación consulta listas públicas y muestra el recuento: **Comprobando cuáles funcionan**.
+6. Cuando aparezca **Estás conectado**, abra el sitio.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="La aplicación cuenta los proxies gratuitos que ha comprobado" width="440">
 
@@ -34,9 +34,9 @@ El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción m
 
 ## Qué puede ver el dueño del proxy
 
-Estos proxies los usan desconocidos. Sus dueños pueden ver su dirección y qué sitios abre. No pueden leer lo que usted lee o escribe en un sitio con `https://`.
+Estos proxies los usan desconocidos. Sus dueños pueden ver su dirección y qué sitios abre. No pueden leer lo que usted lee o escribe en un sitio con `https://`. Su proveedor de internet sigue viendo qué sitios abre.
 
-**No lo use** para el banco, el correo, el trabajo ni nada que requiera una contraseña. Para eso, use [su propio servidor o proxy](i-have-a-key.es.md).
+**No lo use** para el banco, el correo, el trabajo ni nada que requiera una contraseña. Para eso, use [su propio proxy](own-proxy.es.md).
 
 ## Si no ha funcionado
 

@@ -17,19 +17,19 @@ Zu Beginn schützt das VPN den Browser und die meisten Programme. Manche Program
 
 ## Ganzer Computer
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Drücken Sie **Verbinden** und warten Sie, bis **Verbunden** angezeigt wird.
-3. Schalten Sie **Ganzer Computer** ein.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Drücken Sie **Verbinden** und warten Sie, bis **Sie sind verbunden** angezeigt wird.
+3. Schalten Sie **Ganzer Computer** ein. Sehen Sie **Eingeschaltet, ohne Server** und keinen solchen Schalter? Die App hat die Webseiten ohne Server geöffnet, deshalb gibt es kein VPN, das erweitert werden könnte. Klicken Sie auf **Über einen Server verbinden**. Oder klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Wählen, welche Seiten über die Verbindung gehen**, aktivieren Sie **Meine Adresse immer verbergen**, klicken Sie auf **Speichern** und verbinden Sie sich erneut.
 4. Das System fragt nach Ihrer Zustimmung. Geben Sie auf einem Mac oder unter Linux Ihr Passwort ein. Unter Windows drücken Sie **Ja**. Das Fenster gehört zum System; die App sieht Ihr Passwort nicht.
 5. Warten Sie, bis unter dem Schalter **Alle Browser und Apps** steht.
 
 ![Der Schalter Ganzer Computer ist eingeschaltet. Darunter steht Alle Browser und Apps.](../assets/screenshots/open/whole-computer.webp)
 
-Schalten Sie den Schalter aus, nutzt das VPN wieder nur den Browser und die meisten Programme. Es wird nichts im System installiert. Deshalb fragt es nach einem Neustart der App erneut nach Ihrer Zustimmung.
+Solange der Schalter eingeschaltet ist, nutzt die App nur Wege über einen Server. Schalten Sie ihn aus, nutzt das VPN wieder nur den Browser und die meisten Programme. Es wird nichts im System installiert. Deshalb fragt es nach einem Neustart der App erneut nach Ihrer Zustimmung.
 
 ## Nur bestimmte Webseiten
 
-1. Drücken Sie **Alle Wege und Einstellungen** und dann **Auswählen, welche Webseiten die Verbindung nutzen**.
+1. Drücken Sie **Alle Wege und Einstellungen** und dann **Wählen, welche Seiten über die Verbindung gehen**.
 2. Wählen Sie eine der drei Möglichkeiten:
    - **Alles.**
    - **Nur Webseiten aus meiner Liste.** Alle anderen werden direkt geöffnet, ohne VPN.
@@ -39,14 +39,14 @@ Schalten Sie den Schalter aus, nutzt das VPN wieder nur den Browser und die meis
 
 Webseiten, die direkt geöffnet werden, sehen immer Ihre eigene Adresse.
 
-## Keine Verbindung ohne VPN
+## Wenn das VPN ausfällt
 
-Aktivieren Sie am selben Ort **Offline bleiben, wenn die Verbindung abbricht**. Wenn das VPN ausfällt, warten die Webseiten, bis es wieder funktioniert. Um ohne VPN ins Internet zu gehen, drücken Sie **Trennen**.
+Aktivieren Sie am selben Ort **Offline bleiben, wenn die Verbindung abbricht** und klicken Sie auf **Speichern**. Webseiten im Browser warten dann, bis das VPN wieder funktioniert. Die App nutzt nur Wege über einen Server. Programme, die das VPN ignorieren, gehen weiterhin daran vorbei: Schalten Sie für sie auch **Ganzer Computer** ein. Wenn Sie die App beenden oder auf **Trennen** klicken, endet dieser Schutz.
 
 ## Wenn es nicht funktioniert
 
 - **Sie haben das Systemfenster geschlossen.** Schalten Sie den Schalter wieder ein und stimmen Sie zu.
 - **Sie nutzen einen Computer Ihrer Firma oder Schule.** Möglicherweise ist das nicht erlaubt. Lassen Sie den Schalter aus; der Browser funktioniert auch ohne ihn.
 - **Ein anderes VPN ist eingeschaltet.** Schalten Sie es zuerst aus.
-- **Unter Linux erscheint kein Fenster für das Passwort.** Der Desktop braucht `pkexec`. Installieren Sie das Paket `polkit` und versuchen Sie es erneut.
-- **Eine Webseite lässt sich nicht öffnen.** Fügen Sie sie zu **Alles außer** hinzu.
+- **Unter Linux wird der Schalter nicht angezeigt.** Die Desktopumgebung braucht `pkexec`. Installieren Sie das Paket `polkit` (auf manchen Systemen `pkexec`) und starten Sie die App erneut.
+- **Eine Webseite lässt sich nicht öffnen.** Fügen Sie sie zu **Alle außer** hinzu.

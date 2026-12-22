@@ -17,12 +17,12 @@ Un service d’IA peut afficher sa page, puis refuser votre pays ou votre adress
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Cliquez sur **Ouvrir les services d’IA**.
-3. Cochez les services dont vous avez besoin, et seulement ceux-là. Plus vous en choisissez, plus il est difficile de trouver une seule adresse qui les ouvre tous.
-4. Cliquez sur **Vérifier depuis ici**. Si chaque service indique **Fonctionne**, le problème ne vient pas du réseau et vous n’avez rien d’autre à faire.
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Pour les services d’IA : ChatGPT, Claude, Gemini**.
+3. Choisissez les services dont vous avez besoin. ChatGPT, Claude et Gemini sont déjà sélectionnés : cliquez sur l’un d’eux pour le retirer. Plus vous en choisissez, plus il est difficile de trouver une seule adresse qui les ouvre tous.
+4. Cliquez sur **Vérifier d’ici**. Si chaque service indique **fonctionne**, le problème ne vient pas du réseau et vous n’avez rien d’autre à faire.
 5. Cliquez sur **Trouver une solution et se connecter**. L’application essaie d’abord vos propres serveurs et vous demande votre accord avant d’utiliser ceux d’inconnus.
-6. Attendez que chaque service choisi indique **Fonctionne**, puis ouvrez-le et connectez-vous comme d’habitude.
+6. Attendez **Vous êtes connecté** ou **Activé, sans serveur**. L’application se connecte seulement si tous les services choisis vous laissent entrer. Ouvrez ensuite le service et connectez-vous comme d’habitude.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="La liste des services d’IA et le résultat de la vérification" width="440">
 
@@ -38,8 +38,8 @@ Un service d’IA peut afficher sa page, puis refuser votre pays ou votre adress
 
 ## Si ça n’a pas marché
 
-- **« Aucun serveur n’a ouvert tous les sites nécessaires. »** Cochez moins de services et réessayez. La liste indique lequel a refusé la connexion.
+- **« Aucun moyen proposé par l’application n’a ouvert ces sites. »** Choisissez moins de services et réessayez. Le message nomme ceux qui ont refusé.
 - **L’application indique « Fonctionne », mais le navigateur demande si vous êtes un humain.** Confirmez-le vous-même dans le navigateur. L’application ne le fait jamais à votre place.
 - **Ça fonctionnait, puis ça s’est arrêté.** Le service a bloqué l’adresse. Cliquez de nouveau sur **Trouver une solution et se connecter**.
-- **Cela arrive souvent.** Ces services bloquent beaucoup d’adresses gratuites. [Votre propre serveur ou proxy](i-have-a-key.fr.md) est plus stable et garde la même adresse.
-- **Vous préférez le terminal.** `proxy-workbench unblock check` vérifie depuis votre réseau et `proxy-workbench unblock up --auto --for chatgpt` cherche une solution. Pour tous les services, écrivez `ai`.
+- **Cela arrive souvent.** Ces services bloquent beaucoup d’adresses gratuites. [Votre propre proxy](own-proxy.fr.md) est plus stable et garde la même adresse.
+- **Vous préférez le terminal.** Avec le paquet Python, `proxy-workbench unblock check` vérifie depuis votre réseau et `proxy-workbench unblock up --auto --for chatgpt --system-proxy` cherche une solution et connecte le navigateur. Pour tous les services, écrivez `ai`. Avec l’installateur Windows, la commande est `proxy-workbench-cli`.

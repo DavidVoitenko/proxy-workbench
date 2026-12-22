@@ -15,16 +15,17 @@ Bazı ağlarda yalnızca onaylı listedeki siteler açılır. Bu listede bankala
 
 **Böyle bir ağdan çıkış yolu bulunacağını kimse garanti edemez; uygulama da edemez.** Sonuç operatöre ve bölgeye bağlıdır, bir gün içinde değişebilir.
 
-**İhtiyacınız olan düğme: Yalnızca izinli sitelerin açılıp açılmadığını denetle**
+**İhtiyacınız olan düğme: Burada yalnızca izinli sitelerin açılıp açılmadığını denetle**
 
 ## Ne yapmalısınız
 
 1. Telefonda Wi-Fi'yi ve varsa VPN'i kapatın, sonra internet paylaşımını açın (iPhone'da **Kişisel Erişim Noktası**). Bilgisayarı telefona bağlayın; artık mobil interneti kullanıyor.
-2. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
-3. **Site açılmıyor mu?** düğmesine basın.
-4. **Yalnızca izinli sitelerin açılıp açılmadığını denetle** düğmesine basın ve yanıtı okuyun.
+2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+3. **Bir site açılmıyor mu?** düğmesine basın.
+4. **Burada yalnızca izinli sitelerin açılıp açılmadığını denetle** düğmesine basın ve yanıtı okuyun.
    - **“Bu ağda izin verilen site listesi yok.”** [Tek düğmeye basmanız](connect.tr.md) yeterli.
-   - **“Yalnızca izin verilen siteler açılıyor.”** 5. adıma geçin.
+   - **“Bu ağda şu anda yalnızca izin verilen siteler açılıyor.”** 5. adıma geçin.
+   - **Net yanıt yok.** Şimdilik uygulama yalnızca bir ülkedeki izin verilen siteleri tanıyor. Başka yerlerde elle deneyin: bankanız açılıyor ama `wikipedia.org` ve `github.com` açılmıyorsa 5. adıma geçin.
 5. Ev Wi-Fi'si gibi başka bir ağa bağlanıp **Bağlan** düğmesine basın. Ev internetinde çoğu zaman böyle bir liste olmaz.
 6. Başka ağ yok mu? Buradayken **Bağlan** düğmesine basın. Uygulama önceden kaydettiği sunucuları dener.
 
@@ -48,6 +49,6 @@ Biri yurt dışında, diğeri ülkenizde olmak üzere iki sunucu kiralarsınız.
 
 ## İşe yaramadıysa
 
-- **Denetim net yanıt vermiyor.** Birkaç dakika bekleyip yeniden deneyin. Kısıtlamalar gelip gidebilir.
+- **Denetim net yanıt vermiyor.** Şimdilik çoğu ülkede bu normaldir: 4. adımda anlatıldığı gibi elle deneyin. Olmazsa birkaç dakika bekleyip yeniden deneyin; kısıtlamalar gelip gidebilir.
 - **Dün çalışıyordu.** Liste değişmiş olabilir. Başka ağı yeniden deneyin.
 - **Yalnızca aramanız veya mesaj yazmanız gerekiyor.** Normal telefon görüşmeleri ve SMS için internet gerekmez.

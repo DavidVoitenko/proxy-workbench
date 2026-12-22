@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Veja a mensagem grande no alto de **Internet aberta**. Ela explica o que está acontecendo. Não aparece **Internet aberta** à esquerda? Baixe a versão 4.0.0 ou mais recente na [página de download](https://davidvoitenko.github.io/proxy-workbench/download.pt.html).
+Escolha **Internet** à esquerda e veja a mensagem grande. Ela explica o que está acontecendo. Não aparece **Internet** à esquerda? Baixe a versão 4.0.0 ou mais recente na [página de download](https://davidvoitenko.github.io/proxy-workbench/download.pt.html).
 
 **O botão que você precisa: Tentar de novo**
 
@@ -20,17 +20,17 @@ Veja a mensagem grande no alto de **Internet aberta**. Ela explica o que está a
 | O que aparece | O que fazer |
 | --- | --- |
 | **Desconectado** | Toque no botão redondo grande. |
-| **Procurando um servidor** há mais de três minutos | Toque no botão para parar e depois toque nele de novo. |
-| **Conectado**, mas um site continua fechado | Atualize a página. Ainda não abriu? Toque em **Um site não abre?** e [digite o endereço](site-does-not-open.pt.md). |
+| **Procurando servidor** há mais de três minutos | Toque no botão para parar e depois toque nele de novo. |
+| **Você está conectado** ou **Ativado, sem servidor**, mas um site continua fechado | Atualize a página. Ainda não abriu? Toque em **Um site não abre?** e [digite o endereço](site-does-not-open.pt.md). |
 | **Conexão fraca** | Espere um minuto. O aplicativo está escolhendo outro servidor. |
-| **Ainda não** | Toque em **Tentar de novo** e experimente outra rede Wi-Fi ou o ponto de acesso de um celular. |
+| **Ainda não deu** | Toque em **Tentar de novo** e experimente outra rede Wi-Fi ou o ponto de acesso de um celular. |
 | **Sem internet** | Confira o Wi-Fi ou o cabo. O aplicativo não ajuda sem acesso à internet. |
 
-## Seu próprio servidor não responde
+## Seu próprio proxy não responde
 
-1. Toque em **Mais ajustes** e depois em **Escolher ou verificar minhas chaves**.
-2. Toque em **Verificar todas**. Um servidor que funciona mostra um número, por exemplo **84 ms**.
-3. Todas mostram **Não funciona**? Peça um link novo, ou remova os servidores e toque em **Conectar**. O aplicativo procura servidores gratuitos.
+1. Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Meus servidores**.
+2. Pressione **Verificar todas**. Um proxy ou servidor que funciona mostra um número, por exemplo **84 ms**.
+3. Todos mostram **Não funciona**? Peça outro proxy ao vendedor ou remova-os e pressione **Conectar**: o aplicativo procura servidores gratuitos.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista de servidores após a verificação, com os tempos e a indicação Não funciona -->
 
@@ -38,9 +38,9 @@ Veja a mensagem grande no alto de **Internet aberta**. Ela explica o que está a
 
 Tire uma foto desta parte agora: sem internet, você não vai conseguir abri-la.
 
-1. Abra o Proxy Workbench. Se aparecer **Restaurar os ajustes**, toque nela. Caso contrário, toque em **Desconectar**.
+1. Abra o Proxy Workbench e escolha **Internet**. A mensagem diz que as configurações de rede do computador não foram restauradas? Pressione **Detalhes** e depois **Restaurar os ajustes**. Se o botão grande disser **Desconectar**, pressione-o.
 2. O aplicativo não inicia? Desative o proxy manualmente.
-   - **Windows:** abra **Configurações → Rede e Internet → Proxy**. Em **Configuração manual de proxy**, desative **Usar um servidor proxy**. No Windows 11, primeiro toque no botão ao lado e, no fim, toque em **Salvar**.
+   - **Windows:** abra **Definições → Rede e Internet → Proxy**. Em **Configuração manual de proxy**, desative **Usar um servidor proxy**. No Windows 11, primeiro toque no botão ao lado e, no fim, toque em **Salvar**.
    - **Mac:** abra **Ajustes do Sistema → Rede**, escolha sua conexão e depois **Detalhes → Proxies**. Desative **Proxy da web (HTTP)** e **Proxy seguro da web (HTTPS)** e toque em **OK**.
 
 ## Falar com outras pessoas

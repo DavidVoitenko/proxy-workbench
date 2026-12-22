@@ -63,7 +63,7 @@ home:
 
 open:
   title: "免费 VPN：在电脑和手机上打开被屏蔽的网站 · Proxy Workbench"
-  description: "按下一个按钮，应用就会寻找可用的方式。无需账号。也支持您自己的服务器或代理、手机、Telegram、AI 服务，还能帮助家人。"
+  description: "按下一个按钮，应用就会寻找可用的方式。无需账号。也支持您自己的代理、手机、Telegram 和 AI 服务。"
   heading: "一个按钮的免费 VPN"
   lead: "按下**连接**，应用就会寻找能打开您所需网站的方式。当前方式失效时，它会自动换到下一个。无需账号，也无需自己的服务器。"
   download: "下载应用"
@@ -71,14 +71,14 @@ open:
     heading: "使用过程"
     notes:
       - "免费服务器属于陌生人，服务器的主人能看到您打开了哪些网站。浏览网站和看视频没有问题，但最好不要通过它们输入密码或使用网上银行。"
-      - "应用崩溃或停电以后，什么都打不开了？请重新启动应用，点击 **恢复设置**。"
+      - "应用崩溃或停电以后，什么都打不开了？请重新启动应用，点击 **详细信息**，再点击 **恢复设置**。"
     more: "同样的步骤，详细到每一次点击，以及不成功时怎么办"
   ways:
     heading: "按您的情况选择"
     items:
       - id: own
-        title: "You have bought a proxy"
-        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        title: "您买了代理"
+        text: "点击 **我有自己的代理**，粘贴卖家发来的那一行，再点击 **检查并连接**。应用会识别代理类型，并检查网站能否通过它打开。可以一次添加多个，应用会选择最快的。"
         path: start/own-proxy
       - id: ai
         title: "AI 服务不让您使用"
@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "要在手机上用"
-        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用自己的服务器、不使用自己的服务器，以及不装任何应用、通过同一 Wi-Fi。目前还没有人在真实手机上试过。"
+        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。目前还没有人在真实手机上试过。"
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -112,8 +112,8 @@ open:
   experts:
     items:
       - id: links
-        title: "You run a server"
-        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        title: "您有自己的服务器"
+        text: "粘贴服务器链接：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard，或订阅链接。"
         path: start/i-have-a-key
       - id: own-server
         title: "您愿意花钱租一台小服务器"
@@ -150,11 +150,11 @@ open:
     price: "费用"
     items:
       - way: "免费服务器和代理"
-        sees: "陌生人。请不要输入密码，也不要打开网上银行。"
+        sees: "陌生人。使用免费代理时，您的网络服务提供商也能看到。请不要输入密码，也不要打开网上银行。"
         hides: "看不到，网站看到的是服务器的地址"
         price: "免费"
-      - way: "Your own proxy"
-        sees: "The seller and your provider"
+      - way: "您自己的代理"
+        sees: "卖家和您的网络服务提供商"
         hides: "看不到，网站看到的是服务器的地址"
         price: "由卖家定价"
       - way: "不用服务器"
@@ -296,7 +296,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone 和 iPad"
-    text: "我们没有自己的 iPhone 应用。一切由您的电脑准备好，iPhone 只需扫描一个二维码。有三种方式：使用自己的服务器、不使用自己的服务器，以及不装任何应用、通过同一 Wi-Fi。"
+    text: "我们没有自己的 iPhone 应用。一切由您的电脑准备好，iPhone 只需扫描一个二维码。有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
     setup: "怎样连接 iPhone"
     setup_path: start/phone-iphone
   docker:
@@ -343,8 +343,8 @@ try:
   description: "不用安装，就能试用 Proxy Workbench 的结果页面。筛选、排序和比较示例代理的检测结果。演示不会发出任何网络请求。"
 
 guides:
-  title: "指南：免费 VPN、手机、自己的服务器、免费代理 · Proxy Workbench"
-  description: "简短的分步指南，每页解决一个需求：一键打开网站、连接手机、使用自己的服务器或代理、Telegram、AI 服务和免费代理。"
+  title: "指南：免费 VPN、手机、自己的代理、免费代理 · Proxy Workbench"
+  description: "简短的分步指南，每页解决一个需求：一键打开网站、连接手机、使用自己的代理、Telegram、AI 服务，以及查找免费代理。"
   heading: "使用指南"
   lead: "每页解决一个需求，最多七步。"
   both: "出问题时"

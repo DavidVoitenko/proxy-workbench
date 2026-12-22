@@ -17,19 +17,19 @@ All’inizio la VPN protegge il browser e la maggior parte dei programmi. Alcuni
 
 ## Tutto il computer
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Connetti** e aspetta di vedere **Connesso**.
-3. Attiva **Tutto il computer**.
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Premi **Connetti** e aspetta di vedere **Sei connesso**.
+3. Attiva **Tutto il computer**. Vedi **Attivo, senza server** e non trovi l’interruttore? L’app ha aperto i siti senza server, quindi non c’è una VPN da estendere. Premi **Connetti attraverso un server**. Oppure premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo**, premi **Salva** e connettiti di nuovo.
 4. Il sistema ti chiede il permesso. Su Mac o Linux inserisci la password; su Windows premi **Sì**. La finestra è del sistema e l’app non vede la password.
 5. Aspetta che sotto l’interruttore compaia **Tutti i browser e le app**.
 
 ![L’interruttore Tutto il computer è attivo, sotto si legge Tutti i browser e le app](../assets/screenshots/open/whole-computer.webp)
 
-Disattiva l’interruttore per far passare di nuovo dalla VPN solo il browser e la maggior parte dei programmi. Non viene installato niente nel sistema, quindi dopo aver riavviato l’app dovrai dare il permesso un’altra volta.
+Quando l’interruttore è attivo, l’app usa solo metodi tramite server. Disattivalo per far passare di nuovo dalla VPN solo il browser e la maggior parte dei programmi. Non viene installato niente nel sistema, quindi dopo aver riavviato l’app dovrai dare il permesso un’altra volta.
 
 ## Solo alcuni siti
 
-1. Premi **Tutti i modi e le impostazioni**, poi **Scegli quali siti passano dalla connessione**.
+1. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**.
 2. Scegli una delle tre opzioni:
    - **Tutti.**
    - **Solo i siti della mia lista.** Gli altri si aprono direttamente, come senza VPN.
@@ -39,14 +39,14 @@ Disattiva l’interruttore per far passare di nuovo dalla VPN solo il browser e 
 
 I siti che si aprono direttamente vedono sempre il tuo indirizzo.
 
-## Non far passare niente fuori dalla VPN
+## Se la VPN si interrompe
 
-Nella stessa pagina seleziona **Resta offline se la connessione si interrompe**. Se la VPN cade, i siti aspettano che torni. Per collegarti a internet senza VPN, premi **Disconnetti**.
+Nella stessa pagina seleziona **Resta offline se la connessione cade** e premi **Salva**. I siti nel browser aspetteranno che la VPN torni e l’app userà solo metodi tramite server. I programmi che ignorano la VPN continueranno a collegarsi fuori: attiva anche **Tutto il computer** per loro. Uscire dall’app o premere **Disconnetti** interrompe questa protezione.
 
 ## Se non ha funzionato
 
 - **Hai chiuso la finestra del sistema.** Riattiva l’interruttore e dai il permesso.
 - **Usi un computer del lavoro o della scuola.** Potrebbe non consentirtelo. Lascia spento l’interruttore: il browser funziona anche così.
 - **È attiva un’altra VPN.** Spegnila prima.
-- **Linux non mostra la richiesta della password.** Il desktop ha bisogno di `pkexec`. Installa il pacchetto `polkit` e riprova.
+- **Linux non mostra l’interruttore.** Il desktop ha bisogno di `pkexec`. Installa il pacchetto `polkit` (su alcuni sistemi `pkexec`) e riavvia l’app.
 - **Un sito non si apre.** Aggiungilo a **Tutti tranne**.

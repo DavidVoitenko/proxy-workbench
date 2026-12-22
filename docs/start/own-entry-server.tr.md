@@ -15,11 +15,13 @@ order: 32
 
 [Yurt dışında kendi sunucunuz](own-server.tr.md) ve ülkenizde kiralayacağınız ikinci bir sunucu, yani giriş sunucusu için para gerekir. Devam etmeden önce uygulama, ağın bu sunucunun adresine izin verip vermediğini kontrol eder.
 
+Şimdilik uygulama yalnızca bir ülkenin izin verilen sitelerini biliyor; bu yöntem de bu bilgiye ihtiyaç duyar. Başka yerlerde ilk denetim net bir yanıt vermez.
+
 **İhtiyacınız olan düğme: Bu bilgisayardan denetle**
 
 ## Ne yapmalısınız
 
-Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download). **Site açılmıyor mu?** düğmesine, ardından **Burada yalnızca bazı siteler açılıyor** düğmesine basın. Uygulama sizi yedi adımda yönlendirir.
+Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download). **Bir site açılmıyor mu?** düğmesine, ardından **Burada yalnızca bazı siteler açılıyor** düğmesine basın. Uygulama sizi yedi adımda yönlendirir.
 
 1. **Ağı denetleyin.** VPN varsa kapatın ve bilgisayarı [telefonunuzun erişim noktasına](allowed-sites-only.tr.md#ne-yapmalısınız) bağlayın. **Bu bilgisayardan denetle** düğmesine basın.
 2. **Yurt dışında bir sunucu.** Yurt dışındaki sunucunuzu seçip **Devam et** düğmesine basın.
@@ -38,6 +40,6 @@ Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulam
 ## İşe yaramadıysa
 
 - **Arka arkaya üç adres geçmedi.** **Başka sağlayıcı** düğmesine basın veya burada durun. Aynı yerde daha çok denemek genellikle işe yaramaz.
-- **Bu bilgisayardan denetleyemiyorsunuz.** **Oradaki birinden isteyin** seçeneği bir bağlantı oluşturur. O kişi bağlantıyı uygulamasında açıp yanıtı size gönderir.
+- **Bu bilgisayardan denetleyemiyorsunuz.** **Oradaki birinden iste** seçeneği bir bağlantı oluşturur. O kişi bağlantıyı uygulamasında açıp yanıtı size gönderir.
 - **Çalışıyordu, sonra durdu.** Aynı bölümü açıp yeniden denetleyin. Uygulama iki sunucudan hangisinin yanıt vermediğini söyler.
 - **Vazgeçtiniz.** Ödemeye devam etmemek için barındırma sitelerinden iki sunucuyu da silin.

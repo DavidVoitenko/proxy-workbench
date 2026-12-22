@@ -21,8 +21,8 @@ O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não preci
 
 1. No celular, abra a [página de download](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e toque no arquivo para Android. O nome termina em `.apk`. Baixe-o somente nessa página, nunca por um chat.
 2. Abra o arquivo baixado. O Android pergunta se o navegador pode instalar aplicativos. Permita e toque em **Instalar**.
-3. Abra o **Workbench VPN** e toque em **Iniciar** e depois em **Conectar**.
-4. O aplicativo pergunta sobre servidores gratuitos. Toque em **Entendi, conectar** ou em **Só sem servidores de outras pessoas**.
+3. Abra o **Workbench VPN** e toque em **Começar** e depois em **Conectar**.
+4. O aplicativo pergunta sobre servidores gratuitos. Toque em **Entendi, conectar** ou em **Sem servidores de terceiros**.
 5. O Android avisa que o aplicativo pode monitorar seu tráfego. Ele mostra esse aviso para todas as VPNs. Aceite.
 6. Quando aparecer **Conectado**, abra o site que não abria antes.
 7. Retire a permissão que você deu na etapa 2: nas configurações do celular, pesquise “aplicativos desconhecidos”, escolha seu navegador e desative a permissão.
@@ -33,19 +33,23 @@ O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não preci
 
 ## O que mais o aplicativo faz
 
-- **Outro país.** Toque em **Países** na parte de baixo e escolha um. No início, a opção é **A mais rápida**.
-- **Deixar o banco fora da VPN.** Toque em **Mais** e depois em **Quais aplicativos usam a VPN**.
-- **Seu servidor ou proxy.** Toque em **Mais** e depois em **Meu servidor**. Cole o link, leia um código ou abra um arquivo. [Saiba mais](i-have-a-key.pt.md).
-- **Seus servidores do computador.** No computador, toque em **Conectar um celular**, escolha **Android** e leia os dois códigos, um depois do outro. O primeiro instala o aplicativo; o segundo traz seus servidores.
-- **Conectar automaticamente.** Toque em **Mais** e depois em **Ativar automaticamente**.
-- **Passar o aplicativo para alguém por perto.** Toque em **Mais** e depois em **Compartilhar com alguém próximo**. Não precisa de internet.
+- **Outro país.** Toque em **Países** na parte de baixo e escolha um. No início, a opção é **Mais rápido**.
+- **Deixar o banco fora da VPN.** Toque em **Mais** e depois em **Aplicativos que usam a VPN**. Desative o banco na lista.
+- **Seu proxy.** Toque em **Mais** e depois em **Meu proxy**. Cole a linha do vendedor e toque em **Verificar e conectar**. [Saiba mais](own-proxy.pt.md).
+- **Conectar automaticamente.** Toque em **Mais** e depois em **Ativar automaticamente**. A página mostra duas etapas nas configurações do Android.
+- **Passar o aplicativo para alguém por perto.** Toque em **Mais** e depois em **Compartilhar o app**. O código precisa de internet no outro celular. Sem internet, use **Compartilhar por Wi-Fi** ou **Enviar como arquivo**.
 
 ## Se não funcionar
 
 - **O celular avisa sobre o arquivo.** “Desenvolvedor desconhecido” é um aviso comum para aplicativos de fora da loja. Se o celular disser que há um vírus ou que o aplicativo é perigoso, pare e não desative a proteção.
 - **O arquivo não instala.** Nas configurações, abra **Sobre o telefone** e confira se você tem Android 10 ou mais recente.
-- **“Ainda não”.** Toque em **Tentar de novo** ou em **Conectar a outra rede Wi-Fi**.
-- **Um site não abre.** Toque em **Um site não abre?** e digite o endereço.
+- **“Ainda não foi possível conectar”.** Toque em **Tentar de novo**. Se aparecer **Escolher outra rede**, tente essa opção.
+- **Um site não abre.** Toque em **Mais**, depois em **Ajuda** e **Um site não abre?**. Digite o endereço.
 - **Outra VPN está ativa.** O Android permite usar uma por vez. Desative a outra.
 - **Só alguns sites abrem, como os bancos.** Leia [só sites permitidos abrem](allowed-sites-only.pt.md).
 - **O aplicativo está estranho.** [Conte para nós](it-does-not-work.pt.md#falar-com-outras-pessoas). Isso ajuda a corrigir o aplicativo para outras pessoas.
+
+## Para quem entende do assunto
+
+- **Seu próprio servidor.** O campo em **Mais → Meu proxy** também aceita links como `vless://…`. [Seu próprio servidor](i-have-a-key.pt.md).
+- **Seus servidores do computador.** No computador, pressione **Conectar um celular**, escolha **Android** e aponte a câmera para o código: ele instala o aplicativo. Pressione **O aplicativo está instalado**. No próprio aplicativo, leia o próximo código com seus servidores: **Mais → Meu proxy → Escanear um código QR**.

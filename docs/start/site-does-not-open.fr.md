@@ -13,24 +13,24 @@ order: 9
 
 Saisissez l’adresse. L’application cherche ce qui bloque le site et propose un bouton qui peut aider.
 
-**Le bouton qu’il vous faut : Pourquoi ce site ne s’ouvre-t-il pas ?**
+**Le bouton qu’il vous faut : Un site ne s’ouvre pas ?**
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download). Sur un téléphone, ouvrez [Workbench VPN](phone-android.fr.md).
-2. Appuyez sur **Pourquoi ce site ne s’ouvre-t-il pas ?**
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download). Sur un téléphone Android, ouvrez [Workbench VPN](phone-android.fr.md), touchez **Plus**, puis **Aide** et **Un site ne s’ouvre pas ?** Saisissez le site et touchez **Test** : l’application vous indique quoi faire.
+2. Appuyez sur **Un site ne s’ouvre pas ?**
 3. Saisissez l’adresse du site, par exemple `example.org`. Pour une messagerie, saisissez l’adresse de son site : `whatsapp.com`, `signal.org` ou `discord.com`. Telegram a [son propre bouton](telegram.fr.md).
-4. Appuyez sur **Chercher la cause**. Après un court instant, l’application explique le problème en termes simples, par exemple **Votre fournisseur bloque ce site**.
-5. Appuyez sur le gros bouton vert qui apparaît dessous, par exemple **Ouvrir via Workbench**.
+4. Appuyez sur **Chercher la cause**. Après un court instant, l’application explique le problème en termes simples, par exemple **Votre réseau bloque ce site**.
+5. Appuyez sur le gros bouton vert qui apparaît dessous, par exemple **Ouvrir par un serveur**.
 6. Rechargez la page du site.
 
 <img src="../assets/screenshots/open/why-result.webp" alt="La raison pour laquelle un site ne s’ouvre pas et un bouton vert qui peut aider" width="440">
 
 ## Les boutons que vous pouvez voir
 
-- **Ouvrir via Workbench.** Le site est bloqué sur ce réseau. L’application se connecte et l’ouvre.
-- **Ouvrir un site sans serveur.** L’application cherche gratuitement un moyen de contourner le blocage, sans serveur intermédiaire. Le site voit alors votre adresse.
-- **Changer d’adresse IP.** Le réseau fonctionne. C’est le site lui-même qui refuse votre adresse ; une autre peut aider.
+- **Ouvrir par un serveur.** Le site est bloqué sur ce réseau. L’application se connecte et l’ouvre.
+- **Ouvrir un site sans serveur**, sous **Autres solutions**. L’application cherche gratuitement un moyen de contourner le blocage, sans serveur intermédiaire. Le site voit alors votre adresse.
+- **Changer d’adresse IP**, ou **Solutions sans serveur personnel** si vous n’avez pas votre propre serveur. Le réseau fonctionne. C’est le site lui-même qui refuse votre adresse ; une autre peut aider.
 
 **À savoir.** Pour vérifier un site, l’application le consulte depuis votre ordinateur. Votre réseau voit cette demande comme une visite ordinaire.
 

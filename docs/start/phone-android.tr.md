@@ -20,32 +20,36 @@ Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap 
 ## Ne yapmalısınız
 
 1. Telefonunuzdan [indirme sayfasını](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) açıp Android dosyasına dokunun. Dosya adı `.apk` ile biter. Yalnızca bu sayfadan indirin, sohbetten gelen dosyaları kullanmayın.
-2. İnen dosyayı açın. Android, tarayıcınızın uygulama yüklemesine izin verip vermeyeceğini sorar. İzin verin ve **Yükle** düğmesine dokunun.
-3. **Workbench VPN** uygulamasını açın. Önce **Başlat**, sonra **Bağlan** düğmesine dokunun.
-4. Uygulama ücretsiz sunucuları kullanıp kullanmayacağınızı sorar. **Anladım, bağlan** veya **Başkalarının sunucuları olmadan bağlan** seçeneğine dokunun.
+2. İnen dosyayı açın. Android, tarayıcınızın uygulama yüklemesine izin verip vermeyeceğini sorar. İzin verin ve **{app} uygulamasını yükle** düğmesine dokunun.
+3. **Workbench VPN** uygulamasını açın. Önce **Başla**, sonra **Bağlan** düğmesine dokunun.
+4. Uygulama ücretsiz sunucuları kullanıp kullanmayacağınızı sorar. **Anladım, bağlan** veya **Başkalarının sunucuları olmadan** seçeneğine dokunun.
 5. Android uygulamanın trafiğinizi izleyebileceği konusunda uyarır. Her VPN için bu uyarı çıkar. Kabul edin.
-6. **Bağlandınız** yazısını görünce daha önce açılmayan siteyi açın.
+6. **Bağlandı** yazısını görünce daha önce açılmayan siteyi açın.
 7. 2. adımda verdiğiniz izni geri alın: telefon ayarlarında “bilinmeyen uygulamalar” diye arayın, tarayıcınızı seçip izni kapatın.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Telefonda Workbench VPN: Bağlandınız yazısı, ülke ve hız -->
+<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Telefonda Workbench VPN: Bağlandı yazısı, ülke ve hız -->
 
-**Bilmeniz gereken bir şey var.** Ücretsiz sunucular başkalarına aittir. Sunucu sahibi hangi siteleri açtığınızı görebilir. Site gezmek ve video izlemek için kullanılabilir; parola ve banka işlemlerinde kullanmayın.
+**Bilmeniz gereken bir şey var.** Ücretsiz sunucular başkalarına aittir. Sunucu sahibi hangi siteleri açtığınızı görebilir. Site gezmek ve video izlemek için kullanılabilir; parola ve banka işlemlerinde kullanmayın. Uygulama sunucusuz bir yol kullandığında internet sağlayıcınız da hangi siteleri açtığınızı görür.
 
 ## Uygulamada başka neler yapabilirsiniz
 
-- **Başka ülke seçin.** Alttaki **Ülkeler** düğmesine dokunup ülke seçin. Başlangıçta **En hızlısı** seçilidir.
-- **Bankayı VPN dışında bırakın.** **Daha fazla**, ardından **Hangi uygulamalar VPN kullanıyor** seçeneğine dokunun.
-- **Kendi sunucunuz veya proxy'niz.** **Daha fazla**, ardından **Kendi sunucum** seçeneğine dokunun; bağlantıyı yapıştırın, kodu tarayın veya dosyayı açın. [Ayrıntılı bilgi](i-have-a-key.tr.md).
-- **Sunucularınızı bilgisayardan aktarın.** Bilgisayarda **Telefon bağla**, ardından **Android** seçeneğine basın. İki kodu sırayla tarayın: ilki uygulamayı, ikincisi sunucularınızı getirir.
-- **Otomatik başlatın.** **Daha fazla**, ardından **Otomatik başlat** seçeneğine dokunun.
-- **Uygulamayı yakındaki biriyle paylaşın.** **Daha fazla**, ardından **Yakınımdaki biriyle paylaş** seçeneğine dokunun. İnternet gerekmez.
+- **Başka ülke seçin.** Alttaki **Ülkeler** düğmesine dokunup ülke seçin. Başlangıçta **En hızlı** seçilidir.
+- **Bankayı VPN dışında bırakın.** **Daha fazla**, ardından **VPN kullanan uygulamalar** seçeneğine dokunup listedeki bankanın anahtarını kapatın.
+- **Kendi proxy'niz.** **Daha fazla**, ardından **Kendi proxy’m** seçeneğine dokunun. Satıcının gönderdiği satırı yapıştırıp **Denetle ve bağlan** düğmesine dokunun. [Ayrıntılı bilgi](own-proxy.tr.md).
+- **Otomatik açın.** **Daha fazla**, ardından **Otomatik aç** seçeneğine dokunun. Sayfada Android ayarlarında yapmanız gereken iki adım gösterilir.
+- **Uygulamayı yakındaki biriyle paylaşın.** **Daha fazla**, ardından **Uygulamayı paylaşın** seçeneğine dokunun. Diğer telefonun kodu kullanabilmesi için internet gerekir. İnternet yoksa **Wi-Fi ile paylaş** veya **Dosya olarak gönder** seçeneğini kullanın.
 
 ## İşe yaramadıysa
 
 - **Telefon dosya konusunda uyarıyor.** Mağaza dışından yüklenen uygulamalarda “Bilinmeyen geliştirici” uyarısı olağandır. Telefon virüs olduğunu söyler veya uygulamayı zararlı olarak işaretlerse durun; korumayı kapatmayın.
 - **Dosya yüklenmiyor.** Ayarlarda **Telefon hakkında** bölümünden Android 10 veya daha yenisi olduğunu denetleyin.
-- **“Henüz olmadı”.** **Yeniden dene** veya **Başka Wi-Fi ağına bağlan** seçeneğine dokunun.
-- **Bir site açılmıyor.** **Site açılmıyor mu?** düğmesine dokunup adresi yazın.
+- **“Henüz bağlanılamadı”.** **Yeniden dene** düğmesine dokunun. **Başka ağ seç** düğmesi varsa ona da dokunup deneyin.
+- **Bir site açılmıyor.** **Daha fazla**, ardından **Yardım** ve **Bir site açılmıyor mu?** seçeneklerine dokunup adresi yazın.
 - **Başka bir VPN açık.** Android aynı anda yalnızca bir VPN'e izin verir. Diğer VPN'i kapatın.
 - **Yalnızca bankalar gibi birkaç site açılıyor.** [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
 - **Uygulama tuhaf davranıyor.** Lütfen [bize bildirin](it-does-not-work.tr.md#insanlara-danışın). Bu, uygulamanın başkaları için de düzeltilmesine yardımcı olur.
+
+## Deneyimli kullanıcılar için
+
+- **Kendi sunucunuz.** **Daha fazla → Kendi proxy’m** alanına `vless://…` gibi bağlantıları da yapıştırabilirsiniz. [Kendi sunucunuz](i-have-a-key.tr.md).
+- **Sunucularınızı bilgisayardan aktarın.** Bilgisayarda **Telefon bağla** düğmesine, ardından **Android** seçeneğine basıp kamerayı koda tutun; bu kod uygulamayı getirir. **Uygulama kuruldu** düğmesine basın. Sunucularınızın olduğu sonraki kodu uygulamanın içinden tarayın: **Daha fazla → Kendi proxy’m → QR kodu tara**.

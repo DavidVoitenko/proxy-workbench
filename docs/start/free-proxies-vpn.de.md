@@ -17,12 +17,12 @@ Die Taste **Verbinden** probiert kostenlose Proxys bereits aus, wenn nichts Bess
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Drücken Sie **Alle Wege und Einstellungen** und dann **Ohne eigenen Server verbinden**.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Drücken Sie **Alle Wege und Einstellungen** und dann **Kostenlose Wege: ohne Server, Telegram**.
 3. Öffnen Sie **Kostenlose Proxys: finden, prüfen und verbinden**.
 4. Geben Sie die gewünschte Webseite ein oder lassen Sie das Feld leer.
-5. Drücken Sie **Finden und verbinden**. Die App liest öffentliche Listen ein und zeigt den Fortschritt an: **Prüfe, welche funktionieren**.
-6. Sobald **Verbunden** angezeigt wird, öffnen Sie die Webseite.
+5. Aktivieren Sie **Ich verstehe das Risiko und gebe keine Passwörter ein** und drücken Sie **Finden und verbinden**. Die App liest öffentliche Listen ein und zeigt den Fortschritt an: **Es wird geprüft, welche funktionieren**.
+6. Sobald **Sie sind verbunden** angezeigt wird, öffnen Sie die Webseite.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="Die App zählt geprüfte kostenlose Proxys" width="440">
 
@@ -34,9 +34,9 @@ Die Taste **Verbinden** probiert kostenlose Proxys bereits aus, wenn nichts Bess
 
 ## Was der Betreiber eines Proxys sieht
 
-Diese Proxys werden von fremden Menschen betrieben. Der Betreiber sieht Ihre Adresse und die Webseiten, die Sie öffnen. Was Sie auf einer Webseite mit `https://` lesen und schreiben, kann er nicht sehen.
+Diese Proxys werden von fremden Menschen betrieben. Der Betreiber sieht Ihre Adresse und die Webseiten, die Sie öffnen. Was Sie auf einer Webseite mit `https://` lesen und schreiben, kann er nicht sehen. Ihr Internetanbieter sieht weiterhin, welche Webseiten Sie öffnen.
 
-**Nicht verwenden für:** Bankgeschäfte, E-Mails, die Arbeit oder alles, wofür Sie ein Passwort brauchen. Nutzen Sie dafür [Ihren eigenen Server oder Proxy](i-have-a-key.de.md).
+**Nicht verwenden für:** Bankgeschäfte, E-Mails, die Arbeit oder alles, wofür Sie ein Passwort brauchen. Nutzen Sie dafür [Ihren eigenen Proxy](own-proxy.de.md).
 
 ## Wenn es nicht funktioniert
 

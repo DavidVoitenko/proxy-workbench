@@ -20,11 +20,12 @@ Em algumas redes, só abrem os sites de uma lista aprovada, como bancos, sites d
 ## O que fazer
 
 1. No celular, desligue o Wi-Fi e qualquer VPN. Depois, ative o roteador Wi-Fi (no iPhone, **Acesso Pessoal**). Conecte o computador a ele: assim, o computador usa a internet móvel.
-2. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Pressione **Um site não abre?**
 4. Pressione **Verificar se aqui só abrem sites permitidos** e leia a resposta.
    - **“Esta rede não tem uma lista de sites permitidos.”** Basta [um botão](connect.pt.md).
-   - **“Só abrem sites de uma lista permitida.”** Continue no passo 5.
+   - **“Só abrem agora sites de uma lista permitida nesta rede.”** Continue no passo 5.
+   - **Não há uma resposta clara.** Por enquanto, o aplicativo conhece os sites aprovados de um só país. Em outros lugares, faça um teste: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
 5. Conecte-se a outra rede, por exemplo, ao Wi-Fi de casa, e pressione **Conectar**. Muitas vezes, a internet de casa não tem essa lista.
 6. Não tem outra rede? Pressione **Conectar** aqui mesmo. O aplicativo tenta usar os servidores que guardou antes.
 
@@ -48,6 +49,6 @@ Você aluga dois servidores: um no exterior e outro dentro do país. Isso custa 
 
 ## Se não funcionou
 
-- **A verificação não dá uma resposta clara.** Espere alguns minutos e tente de novo. As restrições podem aparecer e sumir.
+- **A verificação não dá uma resposta clara.** Por enquanto, isso é comum na maioria dos países: faça um teste como no passo 4. Caso contrário, espere alguns minutos e tente de novo; as restrições podem aparecer e sumir.
 - **Funcionava ontem.** A lista muda. Tente outra rede mais uma vez.
 - **Você só precisa ligar ou mandar uma mensagem.** Ligações comuns e SMS não precisam de internet.

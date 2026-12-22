@@ -15,12 +15,12 @@ Druga osoba nie może otworzyć strony pobierania. Przekaż jej aplikację i dzi
 
 > **Ktoś przekazuje Ci aplikację?** Przyjmij ją tylko od znanej Ci osoby. Program od nieznajomego może zrobić wszystko na Twoim urządzeniu.
 
-**Potrzebny przycisk: Przekaż aplikację i klucze bez internetu**
+**Potrzebny przycisk: Udostępnij aplikację**
 
 ## Jesteście w jednym miejscu: przez Wi-Fi
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Udostępnij internet lub przekaż aplikację**, a następnie **Przekaż aplikację i klucze bez internetu**.
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Udostępnij aplikację**.
 3. W polu **Dodaj aplikację dla** wybierz system drugiego urządzenia.
 4. Naciśnij **Udostępnij przez Wi-Fi**. Zobaczysz kod i numer.
 5. Druga osoba łączy się z tą samą siecią Wi-Fi, kieruje aparat na kod i wpisuje numer.
@@ -28,17 +28,17 @@ Druga osoba nie może otworzyć strony pobierania. Przekaż jej aplikację i dzi
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Kod i numer dla drugiego urządzenia" width="440">
 
-Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, a potem **Udostępnij komuś bliskiemu**. Sieć Wi-Fi nie musi mieć internetu. Wystarczy hotspot telefonu.
+Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, potem **Udostępnij aplikację** i **Udostępnij przez Wi-Fi**. Sieć Wi-Fi nie musi mieć internetu. Wystarczy hotspot telefonu.
 
 ## Przenosisz aplikację na pendrivie
 
 1. Pobierz aplikację dla drugiego komputera ze [strony pobierania](https://davidvoitenko.github.io/proxy-workbench/download.pl.html). [Porównaj sumę kontrolną](../download-warnings.md#step-2-compare-the-checksum) i skopiuj plik na pendrive.
-2. W tej samej części aplikacji wybierz serwery w polu **Które klucze przekazać**.
+2. W tej samej części aplikacji wybierz serwery w polu **Które serwery przekazać**.
 3. Naciśnij **Utwórz plik**. Zobaczysz plik z nazwą kończącą się na `.pwopen` oraz hasło.
 4. Skopiuj plik na pendrive. Zapisz hasło na kartce i przechowuj ją osobno.
 5. Na drugim komputerze skopiuj oba pliki z pendrive’a i [bezpiecznie otwórz aplikację](../download-warnings.md#step-3-open-the-file).
-6. W tej samej części aplikacji naciśnij **Dostałem plik**, wybierz go i wpisz hasło.
-7. Naciśnij **Sprawdź plik**, a potem **Dodaj klucze i zapisz pliki**. Na koniec naciśnij **Połącz**.
+6. W tej samej części aplikacji naciśnij **Mam plik od kogoś**, wybierz go i wpisz hasło.
+7. Naciśnij **Sprawdź plik**, a potem **Dodaj serwery i zapisz pliki**. Na koniec naciśnij **Połącz**.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Plik jest zapisany, a aplikacja pokazuje jego hasło -->
 
@@ -47,7 +47,7 @@ Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, a pote
 ## Jeśli się nie udało
 
 - **Nie możesz znaleźć zapisanego pliku.** Naciśnij **Kopiuj** obok jego ścieżki. Na Macu naciśnij Cmd+Shift+G w Finderze i wklej ścieżkę. W Windows wklej ją w pasek adresu folderu, usuń z końca nazwę pliku i naciśnij Enter.
-- **Drugi komputer informuje, że nie pobrała się część aplikacji.** Ten plik, około 20 MB, pochodzi z GitHuba. Połącz komputer raz z otwartą siecią albo naciśnij **Pobierz z pliku** i wybierz plik `.pwopen`, jeśli aplikacja została dodana dla tego systemu.
+- **Drugi komputer informuje, że nie pobrała się część aplikacji.** Ten plik, około 20 MB, pochodzi z GitHuba. Połącz komputer raz z otwartą siecią albo naciśnij **Weź z pliku** i wybierz plik `.pwopen`, jeśli aplikacja została dodana dla tego systemu.
 - **Hasło nie pasuje.** Porównaj je z tym zapisanym na kartce, znak po znaku. Nie zawiera liter I, L, O ani U.
 - **Przeglądarka ostrzega o certyfikacie strony.** To normalne: strona znajduje się na Twoim komputerze. Porównaj numer.
 - **Druga osoba ma iPhone’a.** Zobacz instrukcję [Połącz iPhone’a](phone-iphone.pl.md).

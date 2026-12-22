@@ -13,24 +13,24 @@ order: 9
 
 Scrivi l’indirizzo. L’app scopre cosa impedisce di aprirlo e ti propone un pulsante che può aiutarti.
 
-**Il pulsante che ti serve: Perché questo sito non si apre?**
+**Il pulsante che ti serve: Un sito non si apre?**
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download). Sul telefono apri [Workbench VPN](phone-android.it.md).
-2. Premi **Perché questo sito non si apre?**
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download). Su un telefono Android apri [Workbench VPN](phone-android.it.md), tocca **Altro**, poi **Aiuto** e **Un sito non si apre?**. Scrivi il sito e tocca **Verifica**: l’app ti dice cosa fare.
+2. Premi **Un sito non si apre?**
 3. Scrivi il sito, per esempio `example.org`. Per un’app di messaggistica, scrivi il suo sito web: `whatsapp.com`, `signal.org` o `discord.com`. Telegram ha [un pulsante tutto suo](telegram.it.md).
-4. Premi **Scopri**. Dopo poco vedrai il motivo, spiegato in parole semplici, per esempio **Il tuo provider blocca questo sito**.
-5. Premi il grande pulsante verde sotto il messaggio, per esempio **Apri tramite Workbench**.
+4. Premi **Scopri**. Dopo poco vedrai il motivo, spiegato in parole semplici, per esempio **La tua rete blocca questo sito**.
+5. Premi il grande pulsante verde sotto il messaggio, per esempio **Apri attraverso un server**.
 6. Ricarica la pagina del sito.
 
 <img src="../assets/screenshots/open/why-result.webp" alt="Il motivo per cui un sito non si apre e un pulsante verde che può aiutare" width="440">
 
 ## Quale pulsante puoi vedere
 
-- **Apri tramite Workbench.** Il sito è bloccato sulla tua rete. L’app si connette e lo apre.
-- **Apri un sito senza server.** L’app cerca un modo gratuito per aggirare il blocco, senza un server in mezzo. Così il sito vede il tuo indirizzo.
-- **Cambia indirizzo IP.** La rete funziona: è il sito stesso che non ti lascia entrare. Un altro indirizzo potrebbe aiutare.
+- **Apri attraverso un server.** Il sito è bloccato sulla tua rete. L’app si connette e lo apre.
+- **Apri un sito senza server**, in **Altri modi**. L’app cerca un modo gratuito per aggirare il blocco, senza un server in mezzo. Così il sito vede il tuo indirizzo.
+- **Cambia indirizzo IP**, oppure **Modi senza un server personale** se non ne hai uno. La rete funziona: è il sito stesso che non ti lascia entrare. Un altro indirizzo potrebbe aiutare.
 
 **Da sapere.** Per controllare un sito, l’app lo contatta dal tuo computer e la tua rete vede la richiesta come una normale visita.
 

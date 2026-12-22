@@ -11,29 +11,29 @@ order: 4
 
 [English](own-proxy.md)
 
-Sie haben einen Proxy gekauft oder bei der Arbeit erhalten. Sie müssen die Nachricht des Anbieters nicht umschreiben. Die App erkennt eine einzelne Zeile, eine Tabelle, eine E-Mail mit „Login: … Passwort: …“ und auch einen Telegram-Link.
+Sie haben einen Proxy gekauft: Der Anbieter hat Ihnen Adresse, Port, Benutzernamen und Passwort geschickt. Sie müssen seine Nachricht nicht umschreiben. Die App erkennt eine einzelne Zeile, eine Tabelle, eine E-Mail mit „Login: … Passwort: …“ und auch einen Telegram-Link.
 
-**Die Taste, die Sie brauchen: Hinzufügen und verbinden**
+**Die Taste, die Sie brauchen: Prüfen und verbinden**
 
 ## Am Computer
 
 1. Kopieren Sie alles, was Ihnen der Anbieter geschickt hat.
-2. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
-3. Drücken Sie **Mein eigener Server oder Proxy** und fügen Sie die Angaben ein.
-4. Drücken Sie **Hinzufügen und verbinden**. Die App erkennt den Proxy-Typ, prüft, ob sich Webseiten damit öffnen lassen, und verbindet Sie.
-5. Sobald **Verbunden** angezeigt wird, sehen Sie sich das Land an. Die App weist Sie darauf hin, wenn es nicht dem versprochenen Land entspricht.
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Drücken Sie **Ich habe einen eigenen Proxy** und fügen Sie die Angaben ein.
+4. Drücken Sie **Prüfen und verbinden**. Die App erkennt den Proxy-Typ, prüft, ob sich Webseiten damit öffnen lassen, und verbindet Sie.
+5. Sobald **Sie sind verbunden** angezeigt wird, sehen Sie sich das Land an. Die App weist Sie darauf hin, wenn es nicht dem versprochenen Land entspricht.
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Eingefügter Proxy nach der Prüfung mit Land und Antwortzeit" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Die Nachricht des Anbieters im Feld, darunter die Taste Prüfen und verbinden" width="440">
 
 ## Auf dem Handy
 
-- **Android:** Öffnen Sie [Workbench VPN](phone-android.de.md), tippen Sie auf **Mehr**, dann auf **Eigener Server** und **Haben Sie einen Proxy?**
-- **iPhone:** Fügen Sie den Proxy am Computer hinzu und [übertragen Sie ihn mit einem Code](phone-iphone.de.md#1-mit-eigenem-server).
+- **Android:** Öffnen Sie [Workbench VPN](phone-android.de.md), tippen Sie auf **Mehr**, dann auf **Mein eigener Proxy**. Fügen Sie die Zeile ein und tippen Sie auf **Prüfen und verbinden**.
+- **iPhone:** Fügen Sie den Proxy am Computer hinzu und [übertragen Sie ihn mit einem Code](phone-iphone.de.md#3-mit-eigenem-proxy).
 
 ## Eine oder mehrere Adressen
 
 - **Mehrere Proxys.** Fügen Sie alle ein, einen pro Zeile. Die App nutzt den schnellsten und wechselt, wenn einer ausfällt.
-- **Immer dieselbe Adresse.** Wählen Sie unter **Alle Wege und Einstellungen → Meine Schlüssel auswählen oder prüfen** einen Proxy aus. Die App bleibt dann bei diesem Proxy.
+- **Immer dieselbe Adresse.** Öffnen Sie **Alle Wege und Einstellungen → Für Fortgeschrittene → Meine Server** und klicken Sie neben einem Proxy auf **Verwenden**. Die App bleibt dann bei diesem Proxy.
 - **Eine neue Adresse bei jeder Verbindung.** Das ist für Programme gedacht, nicht für einen Browser: [Eine Adresse für mein Programm](one-address.de.md).
 - **Eine lange Liste für Ihre Webseite prüfen.** Siehe [Meine eigene Liste prüfen](check-my-list.de.md).
 

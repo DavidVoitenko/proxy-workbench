@@ -15,12 +15,12 @@ L’autre personne ne peut pas ouvrir la page de téléchargement. Donnez-lui l�
 
 > **Quelqu’un vous donne l’application ?** Acceptez-la uniquement d’une personne que vous connaissez. Un programme reçu d’un inconnu peut tout faire sur votre appareil.
 
-**Le bouton qu’il vous faut : Transmettre l’application et les clés sans internet**
+**Le bouton qu’il vous faut : Partager l’application**
 
 ## Vous êtes dans la même pièce : par Wi-Fi
 
-1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Cliquez sur **Tous les moyens et réglages**, puis sur **Partager internet ou transmettre l’application** et **Transmettre l’application et les clés sans internet**.
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Partager l’application**.
 3. Dans **Ajouter l’application pour**, choisissez le système de l’autre appareil.
 4. Cliquez sur **Partager par Wi-Fi**. Un code et un numéro s’affichent.
 5. L’autre personne se connecte au même Wi-Fi, pointe l’appareil photo vers le code et saisit le numéro.
@@ -28,17 +28,17 @@ L’autre personne ne peut pas ouvrir la page de téléchargement. Donnez-lui l�
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Un code et un numéro à saisir sur l’autre appareil" width="440">
 
-C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Partager avec un proche**. Le Wi-Fi n’a pas besoin d’internet : le point d’accès d’un téléphone suffit.
+C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Partager l’application** et **Partager par Wi-Fi**. Le Wi-Fi n’a pas besoin d’internet : le point d’accès d’un téléphone suffit.
 
 ## Vous l’apportez sur une clé USB
 
 1. Téléchargez l’application pour l’autre ordinateur depuis la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.fr.html). [Vérifiez sa somme de contrôle](../download-warnings.md#step-2-compare-the-checksum), puis copiez le fichier sur la clé.
-2. Au même endroit dans l’application, choisissez les serveurs dans **Quelles clés transmettre**.
+2. Au même endroit dans l’application, choisissez les serveurs dans **Quels serveurs donner**.
 3. Cliquez sur **Créer un fichier**. Un fichier dont le nom se termine par `.pwopen` et un mot de passe s’affichent.
 4. Copiez ce fichier sur la clé. Notez le mot de passe sur papier et gardez-le à part.
 5. Sur l’autre ordinateur, copiez les deux fichiers de la clé et [ouvrez l’application sans risque](../download-warnings.md#step-3-open-the-file).
-6. Au même endroit dans l’application, cliquez sur **J’ai reçu un fichier**, choisissez-le et saisissez le mot de passe.
-7. Cliquez sur **Vérifier le fichier**, puis sur **Ajouter les clés et enregistrer les fichiers**. Cliquez ensuite sur **Se connecter**.
+6. Au même endroit dans l’application, cliquez sur **On m’a donné un fichier**, choisissez-le et saisissez le mot de passe.
+7. Cliquez sur **Vérifier le fichier**, puis sur **Ajouter les serveurs et enregistrer les fichiers**. Cliquez ensuite sur **Se connecter**.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Le fichier est enregistré et l’application affiche son mot de passe -->
 
@@ -47,7 +47,7 @@ C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Par
 ## Si ça n’a pas marché
 
 - **Vous ne trouvez pas le fichier enregistré.** Cliquez sur **Copier** à côté de son chemin. Sur Mac, dans le Finder, appuyez sur Cmd+Shift+G et collez le chemin. Sur Windows, collez-le dans la barre d’adresse d’un dossier, effacez le nom du fichier à la fin et appuyez sur Entrée.
-- **L’autre ordinateur indique qu’un élément de l’application n’a pas été téléchargé.** Il vient de GitHub et pèse environ 20 MB. Connectez cet ordinateur une fois à un réseau ouvert, ou cliquez sur **Le récupérer depuis un fichier** et choisissez le fichier `.pwopen`, si vous aviez ajouté l’application pour ce système.
+- **L’autre ordinateur indique qu’un élément de l’application n’a pas été téléchargé.** Il vient de GitHub et pèse environ 20 MB. Connectez cet ordinateur une fois à un réseau ouvert, ou cliquez sur **Le prendre dans un fichier** et choisissez le fichier `.pwopen`, si vous aviez ajouté l’application pour ce système.
 - **Le mot de passe ne fonctionne pas.** Comparez-le au papier, groupe par groupe. Il ne contient jamais les lettres I, L, O ou U.
 - **Le navigateur signale un problème de certificat pour la page.** C’est normal : la page se trouve sur votre ordinateur. Comparez le numéro.
 - **L’autre personne a un iPhone.** Consultez [Connecter un iPhone](phone-iphone.fr.md).

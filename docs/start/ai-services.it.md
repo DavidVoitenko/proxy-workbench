@@ -13,16 +13,16 @@ order: 5
 
 Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il tuo indirizzo. L’app controlla ogni servizio secondo le sue regole: se leggi «non disponibile nel tuo paese», il servizio non è accessibile. L’app conosce ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral.
 
-**Il pulsante che ti serve: Trova una soluzione e connetti**
+**Il pulsante che ti serve: Trova un modo e connetti**
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Apri i servizi di IA**.
-3. Seleziona i servizi che ti servono, e solo quelli: più ne scegli, più è difficile trovare un indirizzo che vada bene per tutti.
-4. Premi **Verifica da qui**. Se per tutti compare **Funziona**, il problema non è la rete e non devi fare altro.
-5. Premi **Trova una soluzione e connetti**. L’app prova prima i tuoi server e ti chiede il permesso prima di usare quelli di altre persone.
-6. Aspetta che per ogni servizio scelto compaia **Funziona**, poi aprilo e accedi come al solito.
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Premi **Tutti i metodi e le impostazioni**, poi **Per i servizi di IA: ChatGPT, Claude, Gemini**.
+3. Scegli i servizi che ti servono. ChatGPT, Claude e Gemini sono già selezionati: premi uno per escluderlo. Più servizi scegli, più è difficile trovare un indirizzo che vada bene per tutti.
+4. Premi **Controlla da qui**. Se per tutti compare **funziona**, il problema non è la rete e non devi fare altro.
+5. Premi **Trova un modo e connetti**. L’app prova prima i tuoi server e ti chiede il permesso prima di usare quelli di altre persone.
+6. Aspetta di vedere **Sei connesso** oppure **Attivo, senza server**. L’app si connette solo quando tutti i servizi scelti ti lasciano entrare. Poi apri il servizio e accedi come al solito.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Elenco dei servizi di IA con il risultato della verifica" width="440">
 
@@ -38,8 +38,8 @@ Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il 
 
 ## Se non ha funzionato
 
-- **«Nessun server ha aperto tutti i siti che ti servono».** Seleziona meno servizi e riprova. Nell’elenco vedi quale ha rifiutato la connessione.
-- **L’app dice «Funziona», ma il browser ti chiede se sei una persona.** Confermalo tu nel browser. L’app non lo fa mai al posto tuo.
-- **Funzionava, poi ha smesso.** Il servizio ha bloccato l’indirizzo. Premi di nuovo **Trova una soluzione e connetti**.
-- **Succede spesso.** Questi servizi bloccano molti indirizzi gratuiti. [Un tuo server o proxy](i-have-a-key.it.md) è più stabile e mantiene lo stesso indirizzo.
-- **Preferisci il terminale.** `proxy-workbench unblock check` verifica da qui; `proxy-workbench unblock up --auto --for chatgpt` cerca una soluzione. Per tutti i servizi, scrivi `ai`.
+- **«Nessuno dei modi disponibili nell’app ha aperto questi siti».** Scegli meno servizi e riprova. Il messaggio indica quali hanno rifiutato la connessione.
+- **L’app dice «funziona», ma il browser ti chiede se sei una persona.** Confermalo tu nel browser. L’app non lo fa mai al posto tuo.
+- **Funzionava, poi ha smesso.** Il servizio ha bloccato l’indirizzo. Premi di nuovo **Trova un modo e connetti**.
+- **Succede spesso.** Questi servizi bloccano molti indirizzi gratuiti. [Un tuo proxy](own-proxy.it.md) è più stabile e mantiene lo stesso indirizzo.
+- **Preferisci il terminale.** Con il pacchetto Python, `proxy-workbench unblock check` verifica da qui, mentre `proxy-workbench unblock up --auto --for chatgpt --system-proxy` trova una soluzione e connette il browser. Per tutti i servizi, scrivi `ai`. Con l’installer per Windows, il comando è `proxy-workbench-cli`.

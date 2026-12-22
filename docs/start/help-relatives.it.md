@@ -11,7 +11,7 @@ order: 33
 
 [English](help-relatives.md)
 
-Tu vivi dove i siti si aprono liberamente, ma una persona a te vicina no. Può collegarsi tramite il tuo computer di casa quando è acceso. È gratuito, ma funziona solo se il tuo operatore permette agli altri di raggiungere il computer: l’app lo verifica all’avvio.
+Per chi se ne intende. Vivi dove i siti si aprono liberamente, ma una persona a te vicina no. Può collegarsi tramite il tuo computer di casa quando è acceso, l’app è in funzione e la condivisione è attiva. È gratuito. Funziona solo se il tuo operatore permette agli altri di raggiungere il computer: l’app lo verifica all’avvio.
 
 > **Tutto quello che fa online la persona ospite sembrerà fatto da te.** Il tuo operatore vede quali siti apre. Condividi la connessione solo con persone fidate e verifica che il tuo operatore lo consenta.
 
@@ -19,8 +19,8 @@ Tu vivi dove i siti si aprono liberamente, ma una persona a te vicina no. Può c
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Tutte le opzioni e impostazioni**, poi **Condividi internet o passa l’app** e **Aiuta una persona cara: condividi il tuo internet**.
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Condividi la mia connessione**.
 3. Controlla i tre valori: 2000 MB al giorno, 30 giorni, una persona. Puoi lasciarli così.
 4. Premi **Guarda cosa cambierà**. L’app indica quali porte aprirà su questo computer.
 5. Seleziona **Mi fido di queste persone e capisco il rischio** e premi **Inizia a condividere**.
@@ -33,14 +33,15 @@ Non pubblicare l’invito in una chat di gruppo: chiunque lo riceva può usare l
 
 ## Cosa deve fare l’altra persona
 
-1. In **Internet aperto**, premi **Il mio server o proxy**.
-2. Incolla tutto l’invito e premi **Aggiungi e connetti**.
+1. A sinistra scegli **Internet** e premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Internet da qualcuno vicino**.
+2. Incolla tutto l’invito e premi **Aggiungi**.
+3. Torna alla prima pagina e premi **Connetti**.
 
-Sul telefono, l’invito si aggiunge come un normale link: vedi [Android](phone-android.it.md) o [iPhone](phone-iphone.it.md). Se l’altra persona non ha l’app e non può scaricarla, [passagliela senza internet](without-internet.it.md).
+Su un telefono Android, premi **Altro**, poi **Il mio proxy** e incolla lì l’invito. Su un iPhone, segui il [terzo metodo](phone-iphone.it.md#3-con-il-mio-proxy). L’altra persona non ha l’app e non può scaricarla? [Passagliela senza internet](without-internet.it.md).
 
 ## Se non ha funzionato
 
 - **«Il tuo operatore non permette ad altri di collegarsi a questo computer».** Molti operatori fanno condividere un indirizzo a più case. Noleggia [un tuo server](own-server.it.md) e mandale un link.
-- **Funzionava, poi ha smesso.** Probabilmente è cambiato l’indirizzo internet di casa. Premi **Copia l’invito** accanto al nome della persona ospite e mandale il nuovo invito.
+- **Funzionava, poi ha smesso.** Hai riavviato il computer o l’app? Apri la stessa pagina, premi **Guarda cosa cambierà**, seleziona la casella e premi di nuovo **Inizia a condividere**. Di solito il vecchio invito resta valido. Se non basta, probabilmente è cambiato l’indirizzo internet di casa: premi **Copia l’invito** e invialo di nuovo.
 - **È lento.** Ogni pagina passa due volte dalla tua connessione: in entrata e in uscita.
 - **Vivete entrambi dove i siti sono bloccati.** La condivisione non risolve il problema. Se hai un server funzionante, [passaglielo](without-internet.it.md).

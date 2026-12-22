@@ -20,32 +20,36 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 ## So geht es
 
 1. Öffnen Sie auf dem Handy die [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und tippen Sie auf die Android-Datei. Ihr Name endet auf `.apk`. Laden Sie sie nur dort herunter, niemals aus einem Chat.
-2. Öffnen Sie die heruntergeladene Datei. Android fragt, ob Ihr Browser Apps installieren darf. Erlauben Sie es und tippen Sie auf **Installieren**.
-3. Öffnen Sie **Workbench VPN** und tippen Sie auf **Starten**, dann auf **Verbinden**.
-4. Die App fragt nach kostenlosen Servern. Tippen Sie auf **Verstanden, verbinden** oder **Nur ohne fremde Server**.
+2. Öffnen Sie die heruntergeladene Datei. Android fragt, ob Ihr Browser Apps installieren darf. Erlauben Sie es und tippen Sie auf **{app} installieren**.
+3. Öffnen Sie **Workbench VPN** und tippen Sie auf **Los geht’s**, dann auf **Verbinden**.
+4. Die App fragt nach kostenlosen Servern. Tippen Sie auf **Verstanden, verbinden** oder **Ohne fremde Server**.
 5. Android warnt, dass die App Ihren Datenverkehr überwachen kann. Diese Warnung erscheint bei jedem VPN. Stimmen Sie zu.
 6. Sobald **Verbunden** angezeigt wird, öffnen Sie die Webseite, die vorher nicht erreichbar war.
 7. Entziehen Sie die Berechtigung aus Schritt 2 wieder: Suchen Sie in den Einstellungen des Handys nach „Unbekannte Apps“, wählen Sie Ihren Browser aus und schalten Sie die Berechtigung aus.
 
 <!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN auf einem Handy: Verbunden, Land und Geschwindigkeit -->
 
-**Gut zu wissen.** Kostenlose Server gehören anderen Menschen. Ihre Betreiber können sehen, welche Webseiten Sie öffnen. Für Webseiten und Videos sind sie in Ordnung. Passwörter und Bankgeschäfte sollten Sie darüber nicht aufrufen.
+**Gut zu wissen.** Kostenlose Server gehören anderen Menschen. Ihre Betreiber können sehen, welche Webseiten Sie öffnen. Für Webseiten und Videos sind sie in Ordnung. Passwörter und Bankgeschäfte sollten Sie darüber nicht aufrufen. Wenn die App einen Weg ohne Server nutzt, sieht Ihr Internetanbieter weiterhin, welche Webseiten Sie öffnen.
 
 ## Was die App noch kann
 
-- **Ein anderes Land.** Tippen Sie unten auf **Länder** und wählen Sie eines aus. Anfangs ist **Der schnellste** ausgewählt.
-- **Die Bank vom VPN ausnehmen.** Tippen Sie auf **Mehr** und dann auf **Welche Apps nutzen das VPN**.
-- **Eigener Server oder Proxy.** Tippen Sie auf **Mehr**, dann auf **Eigener Server**. Fügen Sie den Link ein, scannen Sie einen Code oder öffnen Sie eine Datei. [Mehr dazu](i-have-a-key.de.md).
-- **Server vom Computer übernehmen.** Drücken Sie am Computer **Handy verbinden**, wählen Sie **Android** und scannen Sie die beiden Codes nacheinander: Der erste lädt die App, der zweite Ihre Server.
-- **Automatisch einschalten.** Tippen Sie auf **Mehr** und dann auf **Automatisch einschalten**.
-- **Die App an jemanden in Ihrer Nähe weitergeben.** Tippen Sie auf **Mehr** und dann auf **Mit jemandem in der Nähe teilen**. Dafür brauchen Sie kein Internet.
+- **Ein anderes Land.** Tippen Sie unten auf **Länder** und wählen Sie eines aus. Anfangs ist **Schnellstes Land** ausgewählt.
+- **Die Bank vom VPN ausnehmen.** Tippen Sie auf **Mehr**, dann auf **Apps über VPN** und schalten Sie die Bank in der Liste aus.
+- **Ihr eigener Proxy.** Tippen Sie auf **Mehr**, dann auf **Mein eigener Proxy**. Fügen Sie die Zeile des Anbieters ein und tippen Sie auf **Prüfen und verbinden**. [Mehr dazu](own-proxy.de.md).
+- **Automatisch einschalten.** Tippen Sie auf **Mehr**, dann auf **Automatisch einschalten**. Die Seite zeigt zwei Schritte in den Android-Einstellungen.
+- **Die App an jemanden in Ihrer Nähe weitergeben.** Tippen Sie auf **Mehr**, dann auf **App teilen**. Das andere Handy braucht dafür Internet. Ohne Internet wählen Sie **Über WLAN teilen** oder **Als Datei senden**.
 
 ## Wenn es nicht funktioniert
 
 - **Das Handy warnt vor der Datei.** „Unbekannter Entwickler“ ist bei Apps außerhalb des App Stores normal. Nennt das Handy einen Virus oder eine schädliche App, brechen Sie ab und schalten Sie den Schutz nicht aus.
 - **Die Datei lässt sich nicht installieren.** Suchen Sie in den Einstellungen unter **Über das Telefon** nach der Android-Version. Sie brauchen Android 10 oder neuer.
-- **„Noch nicht“.** Tippen Sie auf **Erneut versuchen** oder auf **Mit anderem WLAN verbinden**.
-- **Eine Webseite lässt sich nicht öffnen.** Tippen Sie auf **Webseite lässt sich nicht öffnen?** und geben Sie die Adresse ein.
+- **„Verbindung noch nicht möglich“.** Tippen Sie auf **Erneut versuchen**. Gibt es die Taste **Anderes Netz wählen**, versuchen Sie es damit.
+- **Eine Webseite lässt sich nicht öffnen.** Tippen Sie auf **Mehr**, dann auf **Hilfe** und **Eine Seite öffnet sich nicht?** Geben Sie die Adresse ein.
 - **Ein anderes VPN ist eingeschaltet.** Android erlaubt nur eines. Schalten Sie das andere aus.
 - **Nur wenige Webseiten funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Webseiten öffnen](allowed-sites-only.de.md).
 - **Die App verhält sich merkwürdig.** [Berichten Sie uns davon](it-does-not-work.de.md#fragen-sie-andere). So können wir die App auch für andere verbessern.
+
+## Für Fortgeschrittene
+
+- **Eigener Server.** In das Feld unter **Mehr → Mein eigener Proxy** können Sie auch Serverlinks wie `vless://…` einfügen. [Ihr eigener Server](i-have-a-key.de.md).
+- **Server vom Computer übernehmen.** Drücken Sie am Computer **Telefon verbinden**, wählen Sie **Android** und richten Sie die Kamera auf den Code. Damit wird die App übertragen. Drücken Sie **Die App ist installiert**. Scannen Sie den nächsten Code mit Ihren Servern in der App unter **Mehr → Mein eigener Proxy → QR-Code scannen**.

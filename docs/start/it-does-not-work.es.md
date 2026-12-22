@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Mire el mensaje grande que aparece arriba, en **Internet abierto**. Ahí se indica qué está pasando. ¿No ve **Internet abierto** a la izquierda? Descargue la versión 4.0.0 o posterior desde la [página de descarga](https://davidvoitenko.github.io/proxy-workbench/download.es.html).
+Elija **Internet** a la izquierda y mire el mensaje grande. Ahí se indica qué está pasando. ¿No ve **Internet** a la izquierda? Descargue la versión 4.0.0 o posterior desde la [página de descarga](https://davidvoitenko.github.io/proxy-workbench/download.es.html).
 
 **El botón que necesita: Volver a intentarlo**
 
@@ -20,17 +20,17 @@ Mire el mensaje grande que aparece arriba, en **Internet abierto**. Ahí se indi
 | Lo que ve | Qué hacer |
 | --- | --- |
 | **Sin conexión** | Pulse el botón redondo grande. |
-| **Buscando un servidor** durante más de tres minutos | Pulse el botón para detener la búsqueda y vuelva a pulsarlo. |
-| **Conectado. Ya puedes abrir sitios**, pero un sitio sigue sin abrirse | Recargue la página. ¿Sigue sin abrirse? Pulse **¿No se abre un sitio?** y [escriba su dirección](site-does-not-open.es.md). |
+| **Buscando servidor** durante más de tres minutos | Pulse el botón para detener la búsqueda y vuelva a pulsarlo. |
+| **Estás conectado** o **Activado, sin servidor**, pero un sitio sigue sin abrirse | Recargue la página. ¿Sigue sin abrirse? Pulse **¿No se abre un sitio?** y [escriba su dirección](site-does-not-open.es.md). |
 | **Conexión débil** | Espere un minuto. La aplicación está buscando otro servidor. |
-| **Todavía no** | Pulse **Volver a intentarlo** y pruebe otra red Wi-Fi o el punto de acceso de un teléfono. |
+| **Aún no ha salido** | Pulse **Volver a intentarlo** y pruebe otra red Wi-Fi o el punto de acceso de un teléfono. |
 | **Sin internet** | Compruebe la red Wi-Fi o el cable. La aplicación no puede ayudarle si no tiene conexión a internet. |
 
-## Su servidor no responde
+## Su propio proxy no responde
 
-1. Pulse **Todas las opciones y ajustes** y después **Elegir o comprobar mis claves**.
-2. Pulse **Comprobar todas**. Junto a un servidor que funciona aparecerá un número, por ejemplo **84 ms**.
-3. ¿En todos aparece **No funciona**? Pida un enlace nuevo o elimine esos servidores y pulse **Conectar**. La aplicación buscará servidores gratuitos.
+1. Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Mis servidores**.
+2. Pulse **Comprobar todas**. Junto a un proxy o servidor que funciona aparecerá un número, por ejemplo **84 ms**.
+3. ¿En todos aparece **No funciona**? Pida otro proxy al vendedor o elimínelos y pulse **Conectar**. La aplicación buscará servidores gratuitos.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista de servidores después de comprobarlos, con los tiempos y la marca No funciona -->
 
@@ -38,9 +38,9 @@ Mire el mensaje grande que aparece arriba, en **Internet abierto**. Ahí se indi
 
 Haga una foto de esta parte ahora: sin internet no podrá volver a abrirla.
 
-1. Inicie Proxy Workbench. Si ve **Restaurar los ajustes**, púlselo. Si no, pulse **Desconectar**.
+1. Inicie Proxy Workbench y elija **Internet**. ¿Indica que los ajustes de red del ordenador no se han restaurado? Pulse **Detalles** y después **Restaurar los ajustes**. Si el botón grande dice **Desconectar**, púlselo.
 2. ¿La aplicación no se inicia? Desactive el proxy manualmente.
-   - **Windows:** abra **Configuración → Red e internet → Proxy**. En **Configuración manual del proxy**, desactive **Usar un servidor proxy**. En Windows 11, pulse primero el botón que hay al lado y, al final, pulse **Guardar**.
+   - **Windows:** abra **Ajustes → Red e internet → Proxy**. En **Configuración manual del proxy**, desactive **Usar un servidor proxy**. En Windows 11, pulse primero el botón que hay al lado y, al final, pulse **Guardar**.
    - **Mac:** abra **Ajustes del Sistema → Red**, elija su conexión y después **Detalles → Proxies**. Desactive **Proxy web (HTTP)** y **Proxy web seguro (HTTPS)** y pulse **Aceptar**.
 
 ## Pida ayuda
