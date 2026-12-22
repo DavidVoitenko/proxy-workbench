@@ -424,7 +424,8 @@ public final class MainActivity extends Activity {
             say(Problem.text(failed instanceof OpenNodes.Failure ? ((OpenNodes.Failure) failed).code : "not_saved"), Ui.BAD);
             return false;
         }
-        if (now && !TunnelService.update(store.state)) {
+        if (!now) return true;
+        if (!TunnelService.update(store.state)) {
             home("", Ui.IDLE); // the session has ended rather than go on without its key, and the main page says it
             return false;
         }
