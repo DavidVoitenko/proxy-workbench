@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench import cli_parser, gateway, own_exits, proxytool, rotation_cli, rotation_settings
+from proxy_workbench import cli_parser, gateway, gateway_recovery, own_exits, proxytool, rotation_cli, rotation_settings
 from proxy_workbench.rotation_mobile import Result
 from proxy_workbench.unblock.model import UnblockError
 from tests import web_support as ws
@@ -150,6 +150,41 @@ class Page(Case):
         self.assertEqual((state['own']['pasted'], state['own']['personal'], state['own']['exits']), (1, 1, []))
         self.assertEqual([self.get(page.app.gateway.port) for _ in range(2)], [200, 200])
         self.assertEqual((stranger.logins, own.logins, dead.logins), ([], ['me:pw'] * 2, []))
+
+    def test_own_proxies_added_while_the_gateway_runs_take_over_without_a_look_at_the_page(self):
+        stranger, first, second = self.exit(), self.exit(), self.exit()
+        write_export(self.home, [stranger.url])
+        page = self.open()
+        self.enterContext(mock.patch.object(gateway_recovery, 'CHECK_INTERVAL', .05))
+        page.app.start_gateway()
+        gateway = page.app.gateway
+
+        def tiers():
+            rotation = gateway.gateway.rotation
+            return rotation and [len(rotation.pools[name].source_rows) for name in rotation.pools]
+        self.assertEqual((self.get(gateway.port), len(stranger.logins)), (200, 1))
+        for count, server in enumerate((first, second), 1):
+            self.own(page, server)
+            until = time.monotonic() + 20
+            while tiers() != [count] and time.monotonic() < until:
+                time.sleep(.02)
+            self.assertEqual(tiers(), [count])
+        self.assertEqual([self.get(gateway.port) for _ in range(4)], [200] * 4)
+        self.assertEqual((len(stranger.logins), len(first.logins), len(second.logins)), (1, 2, 2))
+
+    def test_a_named_session_keeps_its_address_when_the_list_changes(self):
+        logins = [f'http://me{number}:pw@192.0.2.1:8000' for number in range(3)]
+
+        def rotation(rows):
+            return rotation_settings.Rotation(rotation_settings.policy(dict(rotation_settings.DEFAULTS, tiers=['personal'])),
+                                              pools=dict(personal=rotation_settings.FixedPool(self.home, rows)))
+        before, after = rotation(logins), rotation(logins[1:])
+        for number in range(3):
+            before.pools['personal'].bind_session(f'n{number}', 'http://192.0.2.1:8000' + (f'#{number + 1}' if number else ''))
+        rotation_settings._carry(before, after)
+        pool, now = after.pools['personal'], time.monotonic()
+        self.assertEqual([(proxy := pool._session(f'n{number}', now)) and pool._logins[proxy][1] for number in range(3)],
+                         [None, 'me1', 'me2'])
 
     def test_chosen_own_proxies_never_give_way_to_free_ones(self):
         stranger = self.exit()

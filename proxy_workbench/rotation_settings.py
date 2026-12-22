@@ -95,6 +95,20 @@ class _Closed(FixedPool):
         self.source_rows, self.rows = [], []
 
 
+def _carry(before, after):
+    """A program with the login `session-NAME` keeps its address when the list of own proxies changes around it."""
+    for name, pool in after.pools.items():
+        old = before.pools.get(name) if before is not None else None
+        if not isinstance(old, FixedPool) or not isinstance(pool, FixedPool):
+            continue
+        # One address can have many logins, and their numbers depend on the list. The login itself does not.
+        places = {(row['proxy'].partition('#')[0], pool._logins.get(row['proxy'])): row['proxy'] for row in pool.source_rows}
+        with old.lock:
+            sessions = {key: (places.get((proxy.partition('#')[0], old._logins.get(proxy))), until)
+                        for key, (proxy, until) in old.sessions.items()}
+        pool.sessions.update({key: value for key, value in sessions.items() if value[0]})
+
+
 class Desk:
     """The settings of one application and the policy inside its running gateway."""
 
@@ -103,7 +117,7 @@ class Desk:
         self.lock = threading.RLock()
         self.error = None
         self._path, self._links = app.data / CONFIG_FILE, app.data / LINKS_FILE
-        self._runner = self._stamp = None
+        self._runner = self._stamp = self._signs = None
         self._rotators = {}     # access id -> (link row, exit, MobileRotator). The pause of a provider outlives a save.
 
     # --- saved choice ---
@@ -213,7 +227,9 @@ class Desk:
                     self._stamp = None
                     return
                 tiers = self._split(settings)[0] if set(settings['tiers']) - {'public'} else dict(personal=[], paid=[])
-                runner.set_rotation(self._build(settings, tiers))
+                rotation = self._build(settings, tiers)
+                _carry(runner.gateway.rotation, rotation)
+                runner.set_rotation(rotation)
                 self._runner, self._stamp = runner, self._fingerprint(settings, tiers)
                 return
             except UnblockError as error:
@@ -239,6 +255,27 @@ class Desk:
             return self.install(runner)
         self._refuse(settings, runner)
         threading.Thread(target=self.install, args=(runner,), daemon=True, name='gateway-rotation').start()
+
+    def follow(self, runner):
+        """Own proxies that were added while the gateway runs take over without a look at the page.
+
+        The watcher of the listener asks every two seconds, so nothing is read until something was written.
+        """
+        service = getattr(getattr(self.app, '_unblock', None), 'service', None)
+        signs = [runner, service and service.entries(), *(conn.total_changes for conn in list(self.app.personal._db.values()))]
+        before, self._signs = self._signs or (), signs
+        if len(before) == len(signs) and all(old is new or type(new) is int and old == new for old, new in zip(before, signs)):
+            return
+        with self.lock:
+            settings = self.settings()
+            if runner is self._live() and settings['enabled'] and settings['tiers'] != ['public']:
+                try:
+                    stamp = self._fingerprint(settings, self._split(settings)[0])
+                except UnblockError:        # Somebody works with them at this moment.
+                    self._signs = None
+                    return
+                if runner is not self._runner or self._stamp != stamp:
+                    self.install(runner)
 
     # --- actions of the page ---
 

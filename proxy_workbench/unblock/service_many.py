@@ -8,18 +8,15 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
-import socket
 import time
 
 from .. import i18n
 from .model import MAX_NAME, Node, UnblockError
 from .service_jobs import action, blocking, report
-from .service_ports import Ports
+from .service_ports import Ports, _online
 
 
 DAY = 1440                          # minutes
-#: The two places that answer everywhere where there is internet at all. One is enough.
-_ANYWHERE = (('www.gstatic.com', 443), ('1.1.1.1', 443))
 
 
 class Many:
@@ -56,7 +53,8 @@ class Turn:
 
     def __init__(self, service, clock=time.monotonic):
         self._service, self._clock = service, clock
-        self._current = self._due = self._pace = None
+        self._current = self._due = self._pace = self._asked = None
+        self._vain = {}             # id -> until when it is left out: it answers, but the connection did not take it.
 
     @property
     def minutes(self):
@@ -99,15 +97,23 @@ class Turn:
             return
         now, ident = self._clock(), current['id']
         if self._due is None or ident != self._current or minutes != self._pace:
-            self._current, self._pace, self._due = ident, minutes, now + minutes * 60
+            self._current, self._pace, self._due, self._asked = ident, minutes, now + minutes * 60, None
+            self._vain.pop(ident, None)
             return
         if now < self._due:
             return
         ids, why = await blocking(self.among)
         self._due = now + (min(60, minutes * 60) if why else self.soon)
         others = ids[ids.index(ident) + 1:] + ids[:ids.index(ident)] if ident in ids else ids
-        if not why and others:
-            connection.select(others[0])
+        if self._asked:             # The address is still the same, so that one did not take over. The next one may.
+            self._vain[self._asked] = now + 3600
+        left = [other for other in others if self._vain.get(other, now) <= now]
+        if others and not left:     # Once around in vain. All of them get another chance with the next turn.
+            self._vain.clear()
+            self._asked, self._due = None, now + minutes * 60
+        elif not why and left:
+            self._asked = left[0]
+            connection.select(left[0])
 
     def view(self):
         minutes = self.minutes
@@ -181,16 +187,19 @@ class Watch:
 
     async def look(self):
         """One check of everything, and the message when it is due."""
-        service, (_, least) = self._service, self._settings()
+        service, least = self._service, self._settings()[1]
         self.running, self.done, self.total = True, 0, 0
         try:
             nodes, skipped = await blocking(own_proxies, service)
             self.total = len(nodes)
             found = await self._ask(nodes)
-            silent = [node for node in nodes if found[node.key].code]
+            silent = [node for node in nodes if node.key in found and found[node.key].code]
             if silent and len(nodes) - len(silent) < min(least, len(nodes)):
                 await asyncio.sleep(self.again)     # One bad moment is no reason to wake a person up.
                 found.update(await self._ask(silent))
+            if not self.on or len(found) < len(nodes):      # Switched off meanwhile: no result and no message.
+                return
+            least = self._settings()[1]             # The number may have changed as well.
             working = sum(row.code is None for row in found.values())
             self.offline = bool(nodes) and not working and not await blocking(_online)
             if self.offline:
@@ -216,7 +225,7 @@ class Watch:
 
         def one():
             self.done += 1
-        return await _examine(self._service, nodes, one, lambda: False)
+        return await _examine(self._service, nodes, one, lambda: not self.on)
 
     def _tell(self, key, working, total):
         from ..tray_texts import words
@@ -237,14 +246,6 @@ class Watch:
                     offline=self.offline, messages=native_alerts.executable() is not None,
                     last=dict(last, low=bool(last.get('low'))) if type(last.get('at')) is int else None,
                     next=int(due) if minutes and due and not self.running else None)
-
-
-def _online():
-    for address in _ANYWHERE:
-        with suppress(OSError):
-            socket.create_connection(address, 5).close()
-            return True
-    return False
 
 
 def own_proxies(service):

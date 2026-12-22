@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+import re
 import socket
 import subprocess
 import threading
@@ -19,6 +20,8 @@ from .service_jobs import action, blocking, job, report
 
 
 MOST = 20
+_ANYWHERE = (('www.gstatic.com', 443), ('1.1.1.1', 443))
+_FOLDER = re.compile('[0-9a-f]{1,64}')
 #: Below the ports that systems give out by themselves, so that a port is still free after a restart.
 NUMBERS = range(19101, 19301)
 #: Without this a call page in the browser would send its packets past the proxy. Both spellings are in use.
@@ -50,39 +53,71 @@ class Ports:
         self._cores = self._core = None
         self._states, self._loaded, self._going, self._closed = {}, None, False, False
         self._checked, self._tried, self._pause = float('-inf'), float('-inf'), self.look
+        self._silent, self._asked = frozenset(), float('-inf')
+
+    def _rows(self, name):
+        """Pairs of a server and its port. `folder` is there when the server of a profile has changed."""
+        return [row for row in self._service.private.get(name, []) if type(row) is dict and type(row.get('id')) is str
+                and type(row.get('port')) is int and 1024 <= row['port'] < 65536
+                and _FOLDER.fullmatch(row.get('folder', '0')) and _FOLDER.fullmatch(row['id'])]
 
     def saved(self):
-        """The fixed pairs of a server and its port. They stay the same until the person removes one."""
-        return [row for row in self._service.private.get('ports', []) if type(row) is dict
-                and type(row.get('id')) is str and type(row.get('port')) is int and 1024 <= row['port'] < 65536][:MOST]
+        """The fixed pairs. They stay the same until the person changes them."""
+        return self._rows('ports')[:MOST]
 
     def _nodes(self):
         return {public['id']: entry.node for entry, public in self._service.entries() if entry.node.source == 'personal'}
 
-    # What the person asks for
-
-    def add(self, ident):
-        """Give a server its port and open it. The same server keeps the port it has. Blocks."""
+    def _own(self, ident):
         node = self._nodes().get(ident)
         if node is None:                        # An account on the server of a stranger would be a gift to him.
             raise UnblockError('unknown_node')
+        # A group of the list is replaced as a whole one day. What an account uses belongs to the person from now on.
+        self._service.save_nodes([node])
+
+    # What the person asks for
+
+    def add(self, ident):
+        """Give a server its port and open it. The same server keeps the port it has, and gets it back. Blocks."""
+        self._own(ident)
         with self._lock:
-            rows = self.saved()
+            rows, left = self.saved(), self._rows('ports_left')
             row = next((row for row in rows if row['id'] == ident), None)
             if row is None:
                 if len(rows) >= MOST:
                     raise UnblockError('too_many_ports')
-                row = dict(id=ident, port=self._free({row['port'] for row in rows}))
-                self._service.private.set(ports=[*rows, row])
-            try:
-                self._serve()
-            finally:
-                self.begin()                    # A busy computer can miss the first start. The next one follows by itself.
+                used = {row['port'] for row in rows}
+                row = next((row for row in reversed(left) if row['id'] == ident and row['port'] not in used), None)
+                row = row or dict(id=ident, port=self._free(used, [row['port'] for row in left]))
+                self._service.private.set(ports=[*rows, row],
+                                          ports_left=[item for item in left if item['port'] != row['port']] or None)
+            self._bring()
         return row
 
+    def move(self, number, ident):
+        """Another own server behind the same port: the one before has ended, and the profile stays as it is. Blocks."""
+        self._own(ident)
+        with self._lock:
+            rows = self.saved()
+            row = next((row for row in rows if row['port'] == number), None)
+            if row is None or any(item['id'] == ident for item in rows if item is not row):
+                raise UnblockError('invalid_selection')
+            new = dict(id=ident, port=number, folder=row.get('folder', row['id']))
+            self._service.private.set(ports=[new if item is row else item for item in rows])
+            self._bring()
+
+    def _bring(self):
+        try:
+            self._serve()
+        finally:
+            self.begin()                        # A busy computer can miss the first start. The next one follows by itself.
+
     @staticmethod
-    def _free(used):
-        for number in NUMBERS:
+    def _free(used, left):
+        """A number that no profile knows yet. Somewhere a removed one may still be set, and it would show the address
+        of another account there. So they come last, the oldest first.
+        """
+        for number in [*(number for number in NUMBERS if number not in left), *left]:
             if number not in used:
                 with suppress(UnblockError):
                     for sock in bind(number):
@@ -92,8 +127,26 @@ class Ports:
 
     def remove(self, ident):
         with self._lock:
-            self._service.private.set(ports=[row for row in self.saved() if row['id'] != ident] or None)
+            rows = self.saved()
+            gone = [row for row in rows if row['id'] == ident]
+            self._service.private.set(ports=[row for row in rows if row not in gone] or None,
+                                      ports_left=[*self._rows('ports_left'), *gone][-len(NUMBERS):] or None)
             self._serve()
+
+    def follow(self, changed):
+        """`{old id: new id}` of lines that the person has corrected. The port of the old one now means the new one."""
+        with self._lock:
+            rows = self.saved()
+            if not any(row['id'] in changed for row in rows):
+                return
+            taken, result = {row['id'] for row in rows}, []
+            for row in rows:
+                new = changed.get(row['id'])
+                if new and new not in taken:
+                    taken.add(new)
+                    row = dict(id=new, port=row['port'], folder=row.get('folder', row['id']))
+                result.append(row)
+            self._service.private.set(ports=result)     # `_look` brings the core to it.
 
     # The core
 
@@ -126,8 +179,11 @@ class Ports:
                 self._pause = self.look
             core, rows = self._core, self._open()
         if core is not None and now - self._checked >= self.check:
-            self._checked = now
+            self._checked = self._asked = now
             self._measure(core, rows)
+        elif core is not None and self._silent and now - self._asked >= self.retry:
+            self._asked = now                   # What was silent may work again long before the next round.
+            self._measure(core, [row for row in rows if row[0] in self._silent])
 
     def _wanted(self):
         nodes = self._nodes()
@@ -177,7 +233,7 @@ class Ports:
         except UnblockError:
             self._drop()
             raise
-        self._states, self._loaded, self._checked = states, rows, float('-inf')
+        self._states, self._loaded, self._checked, self._silent = states, rows, float('-inf'), frozenset()
 
     def _drop(self):
         core, cores, self._core, self._cores = self._core, self._cores, None, None
@@ -195,11 +251,14 @@ class Ports:
         def work(row):
             number, node = row
             try:
-                return dict(id=node.key[:16], delay=core.controller.delay(f'p{number}', url, 6.0, expected_status(url)), code=None)
+                return number, dict(id=node.key[:16], delay=core.controller.delay(f'p{number}', url, 6.0, expected_status(url)), code=None)
             except UnblockError as exc:
-                return dict(id=node.key[:16], delay=None, code='timeout' if exc.code == 'timeout' else 'unknown')
+                return number, dict(id=node.key[:16], delay=None, code='timeout' if exc.code == 'timeout' else 'unknown')
         measure(rows, work, parallel=8, stopped=lambda: self._closed, found=found.append)
-        self._service.remember(found)
+        silent = frozenset(number for number, row in found if row['code'])
+        self._silent = self._silent - {number for number, _ in found} | silent
+        if len(silent) < len(found) or not found or _online():     # Without internet nothing is said about a server.
+            self._service.remember([row for _, row in found])
 
     async def close(self):
         self._closed = True
@@ -231,9 +290,18 @@ class Ports:
             raise UnblockError('unknown_node' if row is None else 'browser_missing')
         if self._states.get(row['port']) != 'on':       # The window would only show an error.
             raise UnblockError('port_unavailable')
-        folder = self._service.folder / 'browsers' / ident
+        folder = self._service.folder / 'browsers' / row.get('folder', ident)
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         _start(command(program, folder, row['port']))
+
+
+def _online():
+    """Whether one of two places answers that answer everywhere where there is internet at all."""
+    for address in _ANYWHERE:
+        with suppress(OSError):
+            socket.create_connection(address, 5).close()
+            return True
+    return False
 
 
 def _answers(number):
@@ -277,6 +345,12 @@ async def port_add(service, job, id):
 @job('port.remove', wait=True, key='ports', id=str)
 async def port_remove(service, job, id):
     await blocking(service.many.ports.remove, id)
+
+
+@job('port.move', wait=True, key='ports', port=int, id=str)
+async def port_move(service, job, port, id):
+    """The same port and the same browser profile, from now on through another own server."""
+    await blocking(service.many.ports.move, port, id)
 
 
 @action('port.browser', id=str)
