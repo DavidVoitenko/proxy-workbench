@@ -31,13 +31,17 @@ from urllib.parse import urlsplit
 from .model import MAX_NAME, Node, UnblockError, host, port, unique
 
 
-OPEN, AUTO, DESYNC = 'Open', 'Auto', 'Desync'
+OPEN, AUTO, DESYNC, STOPPED = 'Open', 'Auto', 'Desync', 'Stopped'
 LOOPBACK = '127.0.0.1'
 MAX_TARGETS = 200_000
 #: Names the core or this module already uses for something else.
-RESERVED = frozenset({OPEN, AUTO, DESYNC, 'DIRECT', 'REJECT', 'REJECT-DROP', 'COMPATIBLE', 'PASS',
+RESERVED = frozenset({OPEN, AUTO, DESYNC, STOPPED, 'DIRECT', 'REJECT', 'REJECT-DROP', 'COMPATIBLE', 'PASS',
                       'PASS-RULE', 'GLOBAL'})
 DEFAULT_DNS = ('https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'https://9.9.9.9/dns-query')
+
+#: Where programs send everything unencrypted: files, terminals, mail, pages, directories, devices, screens.
+PLAIN_PORTS = (21, 23, 25, 80, 110, 143, 389, 587, 1883, 5900, 8080)
+PAGE_PORTS = (80, 8080)
 
 STRATEGIES = {'auto': 'url-test', 'fallback': 'fallback', 'balance': 'load-balance', 'manual': None}
 MODES = ('all', 'blocked', 'except')
@@ -91,7 +95,9 @@ class Options:
     direct_private: bool = True
     chain: tuple = ()                   # node keys or their public ids, entry first
     allow_public: bool = False
-    allow_plain_http: bool = False      # only matters when a public node can read the traffic
+    allow_plain_http: bool = False      # the ports of `PLAIN_PORTS`, when a public node can read the traffic
+    plain_port: int | None = None       # our own port that tells the person what was stopped there
+    plain_sites: tuple = ()             # pages without encryption that the person has opened all the same
     ipv6: bool = False
     udp: bool = True
     block_quic: bool = False
@@ -132,6 +138,8 @@ class Options:
                 raise UnblockError('invalid_option', name)
         if self.desync_port is not None:
             object.__setattr__(self, 'desync_port', port(self.desync_port))
+        if self.plain_port is not None:
+            object.__setattr__(self, 'plain_port', port(self.plain_port))
         if not _is_url(self.test_url):
             raise UnblockError('invalid_test_url')
         if not self.dns:
@@ -143,6 +151,7 @@ class Options:
             resolver(value, plain=True)
         if any(resolver(value, plain=True).scheme != 'udp' for value in self.near_dns):
             raise UnblockError('invalid_dns')
+        targets(self.plain_sites)
         targets(self.domains), targets(self.direct_domains), country_names(self.direct_countries)
         if targets(self.bypass_addresses)[0]:
             raise UnblockError('invalid_address')
@@ -410,6 +419,8 @@ def _outbounds(route, options):
         result.append(proxy)
     if options.desync_port is not None:
         result.append(dict(name=DESYNC, type='socks5', server=LOOPBACK, port=options.desync_port, udp=False))
+    if _guarded(route, options) and options.plain_port is not None:
+        result.append(dict(name=STOPPED, type='socks5', server=LOOPBACK, port=options.plain_port, udp=False))
     return result
 
 
@@ -438,11 +449,19 @@ def _groups(route, options):
     return [{'name': OPEN, 'type': 'select', 'proxies': exits or [DESYNC], 'empty-fallback': 'REJECT'}, *groups]
 
 
+def _guarded(route, options):
+    """Whether traffic without encryption has to stay away from the servers of this route."""
+    return route.readable and not options.allow_plain_http
+
+
 class _Rules:
     """Rules with their inline rule sets. A set keeps a long list to one lookup."""
 
-    def __init__(self, guard_http):
-        self.lines, self.sets, self.guard_http = [], {}, guard_http
+    def __init__(self, guard_plain, told=False, opened=()):
+        self.lines, self.sets, self.guard_plain, self.told = [], {}, guard_plain, told
+        names, networks = targets(opened)
+        self.opened = [*(f'(DOMAIN-SUFFIX,{name})' for name in names),
+                       *(f'(IP-CIDR{6 if ":" in item else ""},{item},no-resolve)' for item in networks)]
 
     def _conditions(self, name, names=(), networks=(), apps=()):
         for kind, behavior, payload in (
@@ -465,14 +484,18 @@ class _Rules:
             self.through(rule, tail)
 
     def through(self, rule, tail=''):
-        if self.guard_http:
-            self.lines.append('DST-PORT,80,REJECT' if rule == 'MATCH' else
-                              f'AND,((DST-PORT,80),({rule}{tail})),REJECT')
+        if self.guard_plain:
+            this, ports = '' if rule == 'MATCH' else f',({rule}{tail})', '/'.join(map(str, PLAIN_PORTS))
+            pages = '/'.join(map(str, PAGE_PORTS))
+            self.lines += [f'AND,((NETWORK,TCP),(DST-PORT,{pages}),{site}{this}),{OPEN}' for site in self.opened]
+            if self.told:                       # A port of ours that is gone refuses as well.
+                self.lines.append(f'AND,((NETWORK,TCP),(DST-PORT,{ports}){this}),{STOPPED}')
+            self.lines.append(f'AND,((DST-PORT,{ports}){this}),REJECT' if this else f'DST-PORT,{ports},REJECT')
         self.lines += [f'{rule},{OPEN}{tail}', f'{rule},REJECT{tail}']
 
 
 def _rules(route, options):
-    rules = _Rules(route.readable and not options.allow_plain_http)
+    rules = _Rules(_guarded(route, options), options.plain_port is not None, options.plain_sites)
     add = rules.lines.append
     rules.direct('helpers', networks=targets(options.bypass_addresses)[1], apps=options.local_apps)
     # True for the traffic of another device.
@@ -580,7 +603,7 @@ def _tun(options):
 
 def _listeners(route, options, mixed_port, control_port, secret, password):
     mixed_port, control_port = port(mixed_port), None if control_port is None else port(control_port)
-    used = [value for value in (mixed_port, control_port, options.desync_port) if value is not None]
+    used = [value for value in (mixed_port, control_port, options.desync_port, options.plain_port) if value is not None]
     if len(set(used)) != len(used):
         raise UnblockError('invalid_port')
     if any(is_local(link.node.server) and link.node.port in used for link in route.links):

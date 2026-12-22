@@ -104,6 +104,7 @@ class Session:
         self._make_cores, self._profile = cores or (lambda: Cores(data)), profile
         # Tests bring cores of their own. Those need no administrator's process unless the test brings that too.
         self._make_device = device or (None if cores else _device)
+        self.held = False                   # Like the kill switch for the system proxy, until the person has answered.
         self._op = threading.RLock()        # Starts, reloads, choices and the end. Never held during a test.
         self._lock = threading.RLock()      # Short state updates.
         self._stop, self._kick, self._first = threading.Event(), threading.Event(), threading.Event()
@@ -215,6 +216,12 @@ class Session:
         self._first.wait()
         return self.state()
 
+    def adjust(self, **changes):
+        """Change options of the running configuration. Its nodes, the choice and open connections stay."""
+        with self._op:
+            self._running()
+            self._apply(self._pool, self._live, replace(self._options, **changes), True)
+
     def decline(self):
         """Take back the question of the system, if one is open. Whatever waits for it fails with 'interrupted'."""
         self._declined.set()
@@ -305,7 +312,7 @@ class Session:
         if self._stop.is_set() or self._state == 'off':
             return False
         # A single quick restart is not a reason to send traffic past the node.
-        return self.kill_switch or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
+        return self.kill_switch or self.held or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
 
     # -- helpers -----------------------------------------------------------
 

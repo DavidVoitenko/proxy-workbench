@@ -122,7 +122,7 @@ class Service:
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = self._auto = self._reserve = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = self._guard = None
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -326,6 +326,7 @@ class Service:
             await self.auto.leave()
         with suppress(Exception):
             await self.connection.stop()
+        await self.guard.close()
         await asyncio.gather(*(self.drop(name) for name in list(self.tools)), return_exceptions=True)
         self.uploads.drop()
         if self.essential:
@@ -452,6 +453,14 @@ class Service:
             return self._auto
 
     @property
+    def guard(self):
+        with self._life:
+            if self._guard is None:
+                from .service_guard import Guard
+                self._guard = Guard(self)
+            return self._guard
+
+    @property
     def reserve(self):
         with self._life:
             if self._reserve is None:
@@ -473,7 +482,8 @@ class Service:
         """
         from . import service_countries
         if only == 'reserve':
-            return service_countries.only(self, self.reserve.nodes(), country) if public else []
+            return service_countries.only(self, [node for node in self.reserve.nodes() if not self.guard.bad(node)],
+                                          country) if public else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -482,7 +492,7 @@ class Service:
             entries.sort(key=lambda entry: 1 if entry.check is None else 0 if entry.check['ok'] else 2)
         else:                               # Strangers are the reserve, whenever somebody added a key of his own.
             entries.sort(key=lambda entry: entry.node.source != 'personal')
-        nodes = [entry.node for entry in entries] + [
+        nodes = [entry.node for entry in entries if not self.guard.bad(entry.node)] + [
             tool.node for name, tool in list(self.tools.items())
             if tool.node and (only is None or only == 'keys' and name != 'tor')]
         if not public:
@@ -682,6 +692,7 @@ class Service:
                 self._yield()
                 self.sites.tick()
                 self.auto.tick()
+                self.guard.tick()
                 await self.proxies.tick()
                 if time.monotonic() >= due:
                     due = time.monotonic() + 600
@@ -727,6 +738,7 @@ class Service:
         if 'country' in changes:
             from .service_countries import clean
             changes = dict(changes, country=clean(changes['country']))
+        changes = self.guard.completed(self, changes)
         self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
@@ -815,7 +827,7 @@ class Service:
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
-                    auto=self.auto.view(), reserve=self.reserve.view(),
+                    auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {}))),
                     recovery=bool(self.marks.get('system_proxy')) and self.connection.unsettled(),

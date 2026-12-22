@@ -36,16 +36,6 @@ _FOREIGN = ('settings_changed', 'scope_changed', 'unsupported_settings', 'pac_in
 _NEXT = ('no_working_node', 'sites_not_open', 'invalid_node')
 
 
-def _warp(node):
-    from .warp import NETWORKS
-    with suppress(ValueError):
-        address = ipaddress.ip_address(node.server)
-        return node.kind == 'wireguard' and any(
-            address in ipaddress.ip_network(f'{four}/24') or address in ipaddress.ip_network(f'{six}/48')
-            for four, six in NETWORKS)
-    return node.server.endswith('.cloudflareclient.com')
-
-
 #: A server that nobody has: the address is reserved for examples. A session with it alone lets nothing through.
 NOBODY = Node.build(dict(type='trojan', server='192.0.2.1', port=443, password='-'), '-')
 
@@ -84,7 +74,8 @@ class Connection:
                 device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
         return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
                        direct_domains=settings['direct_domains'], chain=settings['chain'],
-                       allow_public=settings['allow_public'], desync_port=port, **{**device, **self._service.extra})
+                       allow_public=settings['allow_public'], desync_port=port,
+                       **{**self._service.guard.options(), **device, **self._service.extra})
 
     def _whole(self, settings):
         """Whether a virtual network card takes the traffic of the whole computer."""
@@ -164,7 +155,7 @@ class Connection:
         chosen = self._service.private.get('selected')     # A stranger the person has named is no reserve.
         own = [node for node in nodes if node.source == 'personal' or node.key[:16] == chosen]
         others = [node for node in nodes if node.source != 'personal' and node.key[:16] != chosen]
-        if (settings['strategy'] != 'auto' or settings['chain'] or not others
+        if (settings['strategy'] not in ('auto', 'fallback') or settings['chain'] or not others
                 or not any(node.source == 'personal' for node in own)):
             return [(nodes, settings)]
         return [(own, settings)][self._spare:] + [([*own, *others], {**settings, 'strategy': 'fallback'})]
@@ -315,6 +306,7 @@ class Connection:
             first, before = self.session is None, self.settings
             fallback = not first and before.get('without_server') and not settings.get('without_server')
             try:
+                await self._service.guard.ready()
                 port = await self._bypass(settings['use_desync'], settings.get('plain'))
                 nodes, options = await blocking(self.prepare, settings, port)
                 self._left, self.settings, self._why = before, settings, None
@@ -322,6 +314,8 @@ class Connection:
                 self._tell_left_out(settings)
                 sites, watch, self._opening = self._service.sites.wanted(settings), self._service.sites, first
                 state, steps = None, self._order(nodes, settings) if nodes else [(nodes, settings)]
+                if not first and not self._spare and not self._service.guard.may():
+                    steps = steps[:1]           # Strangers do not replace an own server in silence.
                 for nodes, now in steps:
                     last = now is steps[-1][1]
                     self._spare = now is not settings
@@ -606,7 +600,10 @@ class Connection:
         if state['state'] == 'on':
             self._why = None
         elif (state['state'] == 'no_node' and not self._spare and not self.starting and not self.settings.get('without_server')
+              and not self.settings.get('ladder')
               and len(self._order(self.candidates(self.settings), self.settings)) > 1):
+            if not self._service.guard.helps():
+                return                          # The person is asked first, and nothing goes out meanwhile.
             self._spare = True                  # The last own node has died. Strangers help until one is back.
             self.renew()
             return
@@ -686,7 +683,7 @@ class Connection:
         elif row['state'] == 'starting' or self._opening or self.starting and row['state'] in ('no_node', 'offline'):
             phase = 'checking' if row['nodes'] else 'starting'
         else:
-            phase = _PHASES.get(row['state']) or ('blocked' if session.kill_switch else 'reconnecting')
+            phase = _PHASES.get(row['state']) or ('blocked' if self._service.guard.closed(session) else 'reconnecting')
         running, on = phase != 'stopped', phase == 'connected'
         settings = self.settings if running else self._service.options()
         current, traffic = row and row['current'], row['traffic'] if row else {}
@@ -734,14 +731,7 @@ class Connection:
             return None
         if (measured := self._service.auto.hidden(current['id'])) is not None:
             return measured
-        if tool:
-            return True
-        from . import public_nodes
-        with suppress(UnblockError):
-            node = self._service.find(current['id'])
-            # A server inside this network has its address, and Cloudflare may tell its own sites who uses WARP.
-            return True if public_nodes.public_host(node.server) and not _warp(node) else None
-        return None
+        return True if tool == 'tor' else None      # Nobody has looked yet. A public address of the server proves nothing.
 
     def health(self):
         """The latest result of each node of the session, by id."""

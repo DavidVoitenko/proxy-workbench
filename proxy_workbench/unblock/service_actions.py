@@ -16,7 +16,7 @@ import asyncio
 import re
 import threading
 
-from . import (service_auto, service_countries, service_files, service_network,        # noqa: F401  (they register more)
+from . import (service_auto, service_countries, service_files, service_guard, service_network,     # noqa: F401  (they register more)
                service_programs, service_proxies, service_servers, service_sites)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
@@ -206,6 +206,7 @@ def start(service, remember, without_server, only, **changes):
         changes['must_open'] = service.sites.clean(changes['must_open'])
     if 'country' in changes:
         changes['country'] = service_countries.clean(changes['country'])
+    changes = service.guard.completed(service, changes)
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
