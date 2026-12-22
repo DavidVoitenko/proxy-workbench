@@ -56,6 +56,12 @@ class RecordedExamples(unittest.TestCase):
             with self.subTest(text=row['text']):
                 self.assertEqual(row, fresh, HINT.replace('golden.py', 'proxies.py'))
 
+    def test_ai_services(self):
+        spec = importlib.util.spec_from_file_location('android_services', PHONE / 'tests/desktop/services.py')
+        services = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(services)
+        self.assertEqual(json.loads(services.FILE.read_text(encoding='utf-8')), plain(services.table()), HINT.replace('golden.py', 'services.py'))
+
     def test_everything_else(self):
         saved, fresh = json.loads(golden.PHONE.read_text(encoding='utf-8')), plain(golden.phone())
         for name in ('qr', 'reports', 'ways', 'public', 'approved', 'pinned', 'weeks', 'words', 'mirrors', 'tasks'):

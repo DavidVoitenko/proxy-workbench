@@ -194,6 +194,8 @@ type openRequest struct {
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
+	Services     []need // AI services that have to work through the node
+	Trace        string // the page that names the country of an exit, for their published lists
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -211,6 +213,9 @@ type report struct {
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool `json:"silent,omitempty"`
+	// Of a check with AI services: the nodes through which all of them work, and how many have been asked.
+	Passed []int `json:"passed,omitempty"`
+	Asked  int   `json:"asked,omitempty"`
 }
 
 func (r report) send(conn io.Writer) error {
@@ -455,7 +460,8 @@ func framed(conn io.Reader, request any) bool {
 }
 
 func (r openRequest) valid() bool {
-	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains)
+	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains) &&
+		validNeeds(r.Services, r.Trace)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {

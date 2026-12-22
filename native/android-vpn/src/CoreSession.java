@@ -17,7 +17,9 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import org.json.JSONObject;
 
@@ -40,6 +42,7 @@ final class CoreSession implements Runnable {
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
     private boolean silentDns;
+    private Map<String, Object> services = Collections.emptyMap();
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
 
@@ -89,6 +92,12 @@ final class CoreSession implements Runnable {
         return this;
     }
 
+    /** A check names only those servers as passed with which these services work, see Services.question(). */
+    CoreSession needs(Map<String, Object> question) {
+        services = question;
+        return this;
+    }
+
     void cancel() {
         cancelled = true;
         core.kill();
@@ -133,7 +142,7 @@ final class CoreSession implements Runnable {
     }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns);
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, services);
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);
