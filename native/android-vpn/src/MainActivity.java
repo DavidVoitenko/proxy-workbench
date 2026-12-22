@@ -228,11 +228,11 @@ public final class MainActivity extends Activity {
             LinearLayout body = ui.column(null);
             body.setClipChildren(false); // the tabs keep their whole shadow, and only the page is cut at its place
             root.addView(body);
-            scroll.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
-                view.setClipBounds(new android.graphics.Rect(0, 0, r - l, b - t));
-                light.frame(body.getTop() + t, body.getTop() + b);
-            });
-            body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            FrameLayout place = new FrameLayout(this); // it cuts the page; clip bounds would move with the page without a GPU
+            place.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) ->
+                light.frame(body.getTop() + t, body.getTop() + b));
+            place.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+            body.addView(place,new LinearLayout.LayoutParams(-1,0,1));
             if (destination >= 0) {
                 LinearLayout.LayoutParams bar = Ui.wide(ui.dp(4));
                 bar.leftMargin = bar.rightMargin = ui.dp(10);

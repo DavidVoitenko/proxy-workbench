@@ -172,7 +172,7 @@ final class HomeScreen extends Screen {
             if (!search && animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
             if (!search) heading.show(on ? t("health_connected") : weak ? Face.word("home_weak") : Face.word("off"),
                 weak ? ui.warn() : ui.text());
-            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (compact ? 191 : 219) : (compact ? 244 : 284));
+            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (compact ? 176 : 219) : (compact ? 244 : 284));
         }
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
@@ -253,10 +253,10 @@ final class HomeScreen extends Screen {
         boolean hidden = now.hidden && all;
         String who = hidden ? code == null ? t("address_hidden") : Face.word("exit",Countries.name(code))
             : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t("address_visible");
-        TextView line = ui.type(foot,who,16,500);
+        TextView line = ui.type(foot,who,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(16);
+        middle.topMargin = ui.dp(compact ? 11 : 16);
         line.setLayoutParams(middle);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setCompoundDrawablePadding(ui.dp(10));
