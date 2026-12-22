@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 import re
 import secrets
@@ -178,6 +178,7 @@ class Sites:
         self._service, self._lock = service, threading.Lock()
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
+        self._held = None                       # The same while another way is being tried, see `aside`.
         self.done = self.total = 0
         self._due, self._task = 0.0, None
 
@@ -190,7 +191,22 @@ class Sites:
 
     def rows(self):
         with self._lock:
-            return [dict(site=site, ok=ok, code=code) for site, (ok, code) in self._rows.items()]
+            rows = self._rows if self._held is None else self._held
+            return [dict(site=site, ok=ok, code=code) for site, (ok, code) in rows.items()]
+
+    @contextmanager
+    def aside(self):
+        """Try another way while the present one works. A failure must not look like one of the present way."""
+        with self._lock:
+            self._held = before = dict(self._rows)
+        try:
+            yield
+        except BaseException:
+            with self._lock:
+                self._rows = before
+            raise
+        finally:
+            self._held = None
 
     def about(self, node):
         """The same rows for one node of the list, or None when nobody has looked."""

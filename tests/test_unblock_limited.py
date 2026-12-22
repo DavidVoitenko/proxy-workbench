@@ -21,16 +21,35 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import system_proxy
-from proxy_workbench.unblock import (desync, diagnose, entry_wizard, runtime, server, service, service_auto, service_sites,
-                                     whitelist, whitelist_relay)
+from proxy_workbench.unblock import (desync, diagnose, entry_wizard, runtime, server, service, service_auto,
+                                     service_programs, service_sites, whitelist, whitelist_relay)
 from proxy_workbench.unblock.diagnose_net import DNS
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.profile import Options
+from proxy_workbench.unblock.service_tools import Tool
 from tests import test_unblock_auto as ladder, test_unblock_service as base
 from tests.test_unblock_auto import stranger
 from tests.test_unblock_service import link, until
 from tests.test_unblock_whitelist import free_port
+
+
+async def quiet(wizard):
+    """The watch over the entry, which would look at the real network."""
+    return
+    yield
+
+
+def ready(data, plan):
+    """The file of a wizard that is done: the entry was seen from a limited network and leads to the exit."""
+    wizard = entry_wizard.Wizard(data)
+    wizard._commit(
+        network=dict(limited=True, code=None), identified=1, identity=dict(path='key', public='key'),
+        exit=dict(options=plan.exit.options, name=plan.exit.name, source=plan.exit.source), address='87.228.101.7',
+        relay=plan.to_dict(), verdict=dict(passed=True, code='passed', at=1, vantage='computer', names=[]),
+        installed=dict(at=1, outside=[], warnings=[]), seen=dict(at=1, vantage='computer'),
+        chain=dict(delay=50, at=1, limited_at=1), ready=1)
+    assert wizard.state == 'ready', wizard.state
 
 
 class Case(ladder.Case):
@@ -159,16 +178,133 @@ class Flapping(Case):
         until(lambda: self.steps()['without_server'][0] == 'chosen')
         self.assertIn('whitelist_off', self.codes())
 
-    def test_one_open_look_or_no_ordinary_way_changes_nothing(self):
+    def test_without_an_ordinary_way_nothing_changes(self):
         self.active = True
         self.reserve('Kept')
         self.opens.add('Kept')
-        self.start(allow_public=True)
+        self.ok('add', text=link('Mine'))
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='reserve'))
+        before, shown = self.view(), set()
+        self.asked.clear()
         self.active = False
-        time.sleep(1.5)
-        view = self.view()
-        self.assertEqual((view['phase'], view['current']['name'], view['code']), ('connected', 'Kept', None))
+
+        def tried():
+            shown.update((row['ok'], row['code']) for row in self.view()['checks'])
+            return self.asked and self.asked[-1] == desync.DEFAULTS[-1].name
+        until(tried)
+        time.sleep(.3)
+        tried()
+        self.assertIn(['Mine'], self.asked)
+        self.assertEqual({name: self.view()[name] for name in ('phase', 'current', 'code', 'checks')},
+                         {name: before[name] for name in ('phase', 'current', 'code', 'checks')})
+        self.assertEqual(shown, {(True, None)}, 'the page shows the present way and not the one being tried')
         self.assertNotIn('nothing_worked', self.codes())
+
+    def test_one_open_look_is_not_enough(self):
+        self.active = True
+        self.reserve('Kept')
+        self.opens.add('Kept')
+        self.bypass.add(desync.DEFAULTS[0].name)
+        self.start(allow_public=True)
+        answers = iter([False])
+
+        async def flaps(network=None):
+            return diagnose.WhitelistReport(next(answers, True), 'high', names=('vk.com',))
+        with mock.patch.object(diagnose, 'whitelist', flaps):
+            until(lambda: next(answers, None) is None)
+            time.sleep(1)
+            self.assertEqual((self.view()['way'], self.ok('state')['auto']['network']), ('public', 'limited'))
+
+    def test_a_key_that_works_under_limits_is_left_alone(self):
+        self.ok('add', text=link('Mine'))
+        self.opens.add('Mine')
+        self.active = True
+        self.assertEqual(self.start()['result'], dict(way='own'))
+        self.active = False
+        until(lambda: self.ok('state')['auto']['network'] == 'open')
+        time.sleep(.3)
+        self.assertEqual(self.sessions[0].log, ['start'], 'every change can cut a download')
+
+    def test_a_network_that_cannot_be_told_uses_the_reserve_every_time(self):
+        async def unclear(network=None):
+            return diagnose.WhitelistReport(None, 'low', names=('vk.com',))
+        self.reserve('Kept')
+        self.opens.add('Kept')
+        with mock.patch.object(diagnose, 'whitelist', unclear):
+            for _ in range(2):
+                self.assertEqual(self.start(allow_public=True)['result'], dict(way='reserve'), self.steps())
+                self.stop()
+
+    def test_a_step_that_is_left_early_does_not_go_on_beside_the_next_one(self):
+        self.reserve('Kept')
+        self.opens.add('Public')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+        self.stop()
+        self.opens.add('Kept')
+        self.service.finding, ended = None, []
+
+        async def slow(network=None):
+            await asyncio.sleep(.3)
+            return diagnose.WhitelistReport(True, 'high', names=('vk.com',))
+
+        def look(found, nodes, sites, options, stopped, want, in_order=False):
+            if nodes[0].name == 'Kept':
+                time.sleep(1)
+                found.keep(nodes[0], dict.fromkeys(sites))
+                ended.append('reserve')
+                return nodes
+            end = time.monotonic() + 5
+            while not stopped() and time.monotonic() < end:
+                time.sleep(.01)
+            ended.append('public')
+            return []
+        with mock.patch.object(diagnose, 'whitelist', slow), mock.patch.object(service_sites.Sites, '_look', look):
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='reserve'))
+            until(lambda: len(ended) == 2)
+        self.assertEqual(ended, ['public', 'reserve'])
+
+    def test_a_way_that_dies_during_the_look_for_a_better_one_is_replaced_at_once(self):
+        self.active = True
+        self.reserve('Kept', 'Spare')
+        self.opens.add('Kept')
+        self.ok('add', text=link('Mine'))
+        self.start(allow_public=True)
+        trying, real = threading.Event(), service_sites.Sites._look
+
+        def look(found, nodes, sites, options, stopped, want, in_order=False):
+            if nodes[0].name == 'Mine' and not self.active and not trying.is_set():
+                trying.set()
+                end = time.monotonic() + 6
+                while not stopped() and time.monotonic() < end:
+                    time.sleep(.01)
+                return []
+            return real(found, nodes, sites, options, stopped, want, in_order)
+        with mock.patch.object(service_sites.Sites, '_look', look):
+            self.active = False
+            self.assertTrue(trying.wait(5))
+            self.active = True
+            self.opens.clear()
+            self.opens.add('Spare')
+            self.sessions[0].phase, begun = 'no_node', time.monotonic()
+            until(lambda: (self.view()['current'] or {}).get('name') == 'Spare', 20)
+        self.assertLess(time.monotonic() - begun, 3)
+
+    def test_tor_with_bridges_keeps_its_time_under_limits(self):
+        self.active, waited = True, []
+
+        def tor_start(found, **options):
+            async def close():
+                waited.append(time.monotonic() - begun)
+            found.loop.run(found.hold('tor', Tool(lambda: dict(progress=5), close)))
+        with mock.patch.object(self.service, 'tor_available', return_value=True), \
+                mock.patch.object(service_programs, 'tor_start', tor_start), \
+                mock.patch.object(service_auto, 'LIMITED', .2), mock.patch.dict(service_auto.BUDGET, tor=1.0):
+            for bridges in (None, ['bridge']):
+                self.service.private.set(bridges=bridges)
+                begun = time.monotonic()
+                self.assertEqual(self.start()['code'], 'entry_needed')
+        self.assertLess(waited[0], .9)
+        self.assertGreaterEqual(waited[1], 1)
 
 
 class Bypass(Case):
@@ -266,15 +402,78 @@ class OwnEntry(Case):
         self.assertEqual(self.start(hide_address=True)['result'], dict(way='own'))
         self.assertEqual((self.sessions[0].options.mode, list(self.sessions[0].options.direct_domains)), ('all', []))
 
+    def test_a_pair_that_is_not_needed_stays_out_of_the_list(self):
+        self.own_entry()
+        self.ok('add', text=link('Mine'))
+        self.opens.add('Mine')
+        real = service_sites.Sites._look
+
+        def look(*args, **options):
+            time.sleep(.5)                                      # The pair answers first.
+            return real(*args, **options)
+        with mock.patch.object(service_sites.Sites, '_look', look):
+            self.assertEqual(self.start()['result'], dict(way='own'))
+        time.sleep(.3)
+        self.assertIn('entry', self.asked)
+        self.assertEqual([node['name'] for node in self.ok('state')['nodes']], ['Mine'])
+        self.assertEqual(self.sessions[0].log, ['start'])
+
+    def test_a_key_follows_a_pair_behind_which_the_sites_stay_closed(self):
+        self.own_entry()
+        self.ok('add', text=link('Mine'))
+        self.opens.add('Mine')
+        self.active = True
+
+        async def visits(network, sites, timeout, found=None):
+            return dict.fromkeys(sites, 'site_refused' if self.sessions[-1].options.chain else None)
+        with mock.patch.object(service_sites, 'visits', visits):
+            self.assertEqual(self.start()['result'], dict(way='own'), self.steps())
+            self.assertEqual(self.view()['way'], 'key')
+
+    def test_a_new_pair_takes_over_from_the_reserve(self):
+        self.active = True
+        self.reserve('Kept')
+        self.opens.add('Kept')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='reserve'))
+        self.service.save_nodes(self.own_entry())               # What the last button of the wizard does.
+        until(lambda: self.view()['way'] == 'chain')
+
+    def test_in_an_open_network_a_dead_new_key_does_not_bring_the_pair(self):
+        self.own_entry(delay=None)
+        self.opens.add('Public')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+        self.delay = 80
+        self.asked.clear()
+        self.ok('add', text=link('Dead'))
+        until(lambda: any('Dead' in item for item in self.asked if type(item) is list))
+        time.sleep(.5)
+        self.assertEqual(self.view()['way'], 'public')
+
+    def test_the_saved_state_of_the_wizard_is_enough(self):
+        """The real wizard and its file, as a new process of the application finds them."""
+        self.own_entry()
+        self.service.wizard = None
+        plan = whitelist_relay.relay_plan('87.228.101.7', parse_link(link('Exit', 443, host='45.76.10.20')),
+                                          port=443, sni='max.ru')
+        (self.service.folder / 'entry.json').unlink()
+        ready(self.data, plan)
+        self.active = True
+        with mock.patch.object(entry_wizard.Wizard, 'watch', quiet):
+            self.assertEqual(self.start()['result'], dict(way='own'), self.steps())
+        self.assertEqual(self.view()['way'], 'chain')
+        self.assertEqual([node.server for node in self.sessions[0].nodes], ['87.228.101.7', '45.76.10.20'])
+
     def test_it_returns_to_the_key_and_comes_back(self):
         self.own_entry()
         self.ok('add', text=link('Mine'))
         self.active = True
         self.assertEqual(self.start()['result'], dict(way='own'))
         self.assertEqual(self.view()['way'], 'chain')
+        self.assertIn('entry', self.service.tools)
         self.opens.add('Mine')
         self.active = False
         until(lambda: self.view()['way'] == 'key', 20)
+        until(lambda: 'entry' not in self.service.tools)        # Nobody looks after an entry that is not in use.
         self.active = True
         self.opens.clear()
         self.sessions[0].phase = 'no_node'
@@ -420,19 +619,11 @@ class LiveTests(unittest.TestCase):
             timing=runtime.Timing(probe=.5, retry=.1, timeout=2),
             manager=runtime._Manager(None, self.data / 'system-proxy', system_proxy.MacOS, base.Adapter()))
         self.addCleanup(self.service.close)
-        chain, relay = whitelist_relay.chain(self.relay), self.relay
-
-        class Wizard:
-            def connection(self):
-                return whitelist_relay.client_nodes(relay), Options(mode='except', chain=chain, direct_domains=('vk.com',))
-
-            async def watch(self):
-                return
-                yield
-        Wizard.relay = relay
-        self.service.wizard = Wizard()
-        self.service.folder.mkdir(parents=True, exist_ok=True)
-        (self.service.folder / 'entry.json').write_text('{}')
+        for patch in (mock.patch.object(whitelist_relay, '_check'),     # It refuses the addresses of this test.
+                      mock.patch.object(entry_wizard.Wizard, 'watch', quiet)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        ready(self.data, self.relay)            # The service reads the pair from the file of the real wizard.
 
     def core(self, name, config, port):
         config['listeners'] = config['listeners'][:1]

@@ -250,7 +250,7 @@ class Auto:
         self._base = self._waiting = None
         self._direct, self._exit = None, (None, None)       # (network, address), (node id, whether it hides)
         self._installing, self._halt, self._waited = None, threading.Event(), 0.0   # The download of the component.
-        self._detour = self._returning = False      # The present way was chosen under limits. It is being left.
+        self._detour = self._single = False     # The present way was chosen under limits. The own entry is left out.
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
 
     # What the page shows
@@ -452,7 +452,7 @@ class Auto:
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
-        service = self._service
+        service, self._single = self._service, False
         look = asyncio.ensure_future(self._look())
         self._ready['network'] = look
         self._ready['direct'] = asyncio.ensure_future(self._ask_direct())
@@ -468,7 +468,8 @@ class Auto:
             left.insert(0, first)
         self._prepare(left)
         while left:
-            if self.network is None and (look.done() or left[0] not in ('own', remembered)):
+            # The reserve is for some states of the network only, so it always waits for the look.
+            if self.network is None and (look.done() or left[0] == 'reserve' or left[0] not in ('own', remembered)):
                 self.network = await look
                 if self.network == 'limited':
                     left = self._under_limits(left)
@@ -524,6 +525,7 @@ class Auto:
         try:
             await asyncio.wait({step, look}, return_when=asyncio.FIRST_COMPLETED)
             if not step.done() and look.result() == 'limited':
+                self._generation += 1           # Its thread would go on testing beside the next step.
                 raise _Limited
             return await step
         finally:
@@ -538,8 +540,14 @@ class Auto:
             try:
                 return await self._connect(way, extra)
             except UnblockError as exc:
-                if exc.code not in ('no_working_node', 'auth', 'sites_not_open', 'address_visible') or (
-                        not extra.get('only') or time.monotonic() - begun - self._waited + waited > BUDGET[way]):
+                if exc.code not in ('no_working_node', 'auth', 'sites_not_open', 'address_visible'):
+                    raise
+                if chain := extra.get('chain'):         # The pair answers, and the sites stay closed behind it.
+                    if all(node.key[:16] in chain for node in self._keys()):
+                        raise
+                    self._single = True                 # A key may still open them.
+                    continue
+                if not extra.get('only') or time.monotonic() - begun - self._waited + waited > BUDGET[way]:
                     raise
                 nodes = self._service.usable(True, only=extra['only'])
                 if exc.code == 'address_visible':       # Only this one is in the person's own network.
@@ -623,7 +631,7 @@ class Auto:
 
         The entry leads through two servers, so it waits for the keys unless the limits are certain.
         """
-        entry = None if self._returning else await self._entry()    # The way back leads to one server only.
+        entry = None if self._single else await self._entry()
         if entry is None:
             if not self._keys():
                 raise _Skip('no_nodes')
@@ -635,10 +643,17 @@ class Auto:
             if network is None and look is not None:
                 network = await asyncio.shield(look)
             first, second = (both, keys) if network == 'limited' else (keys, both)
-            with suppress(UnblockError):
-                return await first
-            return await second
+            try:
+                found = await first
+            except UnblockError:
+                found = await second
+            if found.get('chain'):              # Only now: a pair that is not needed does not appear in the list.
+                saved = {node.key for node in self._keys()}
+                if not {node.key for node in entry[1]} <= saved:
+                    await blocking(self._service.save_nodes, entry[1])
+            return found
         finally:
+            self._generation += 1               # The thread of the other one has nothing to look for any more.
             for task in (both, keys):
                 task.cancel()
             await _surely(asyncio.wait({both, keys}))
@@ -664,9 +679,6 @@ class Auto:
         url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
         if await blocking(entry_wizard.chain_delay, self._service.data, wizard.relay, timeout=8.0, **url) is None:
             raise UnblockError('no_working_node')
-        saved = {node.key for node in self._service.usable(False, only='keys')}
-        if not {node.key for node in nodes} <= saved:
-            await blocking(self._service.save_nodes, nodes)
         found = dict(only=None, allow_public=False, chain=[node.key[:16] for node in nodes])
         if not self._settings['hide_address']:  # Approved sites open as they are, and refuse foreign addresses.
             found.update(mode=options.mode, direct_domains=list(options.direct_domains))
@@ -800,7 +812,9 @@ class Auto:
                     tor_start, service, country=None, path=None, approve=False,
                     bridges='saved' if service.private.get('bridges') else None))
                 await asyncio.shield(began)
-            async with asyncio.timeout(LIMITED if self.network == 'limited' else BUDGET['tor']):
+            # Without bridges Tor has no chance under limits. With them it needs its time.
+            hopeless = self.network == 'limited' and not service.private.get('bridges')
+            async with asyncio.timeout(LIMITED if hopeless else BUDGET['tor']):
                 while (tool := service.tools.get('tor')) is not None and tool.node is None:
                     await asyncio.sleep(.2)
             if tool is None:
@@ -963,6 +977,9 @@ class Auto:
             self._spawn(self._prefer_own)
 
     def _resume(self):
+        if self._task is not None:              # It looks for something better, and now nothing works at all.
+            self._task.cancel()
+            self._generation += 1
         self._service.sites.clear()             # What passed before may be exactly what has died.
         self._service.finding = None            # The network itself may have changed a minute ago.
         self.running, self._dead = True, 0.0
@@ -1002,15 +1019,18 @@ class Auto:
             await asyncio.sleep(pause)
             if await self._look(0) != 'open':
                 return
-        self.network, self._returning = 'open', True
+        self.network = 'open'
         self._service.sites.clear()             # What did not open under the limits may open now.
+        if self.way == 'own' and not self._service.connection.settings['chain']:
+            self._detour = False                # A key that works under limits is the ordinary way already.
+            return
+        self._single = True                     # The way back leads to one server or to none, not to the pair.
         try:
-            for way in dict.fromkeys(('own', self._remembered(), 'without_server')):
-                if way in ('own', 'without_server') and await self._prefer(way):
+            for way in ('own', 'without_server'):
+                if await self._prefer(way):
                     self._detour = False
                     return self._service.event('whitelist_off')
         finally:
-            self._returning = False
             if (plain := self._ready.pop('plain', None)) is not None:
                 plain.cancel()
         self._peek = time.monotonic() + NO_RETURN
@@ -1020,7 +1040,8 @@ class Auto:
         connection = self._service.connection
         before = connection.settings
         try:
-            await self._connect(way, await getattr(self, '_step_' + way)())
+            with self._service.sites.aside():
+                await self._connect(way, await getattr(self, '_step_' + way)())
         except (UnblockError, _Skip):
             connection.code = None
             if connection.settings is not before and connection.settings != before:
@@ -1033,6 +1054,7 @@ class Auto:
 
     async def _prefer_own(self):
         """A key of the person has appeared. It takes over from a stranger's server if it opens everything."""
+        self._single = self.network != 'limited'        # Two servers are a detour where one is enough.
         await self._prefer('own')
 
 

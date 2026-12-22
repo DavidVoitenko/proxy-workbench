@@ -809,14 +809,14 @@ class Hosting:
 
     @property
     def closed(self):
-        """Most phones did not reach a rented server there. Lists of its blocks promise what nobody gets."""
+        """Most phones did not reach a server rented there. Then the published blocks promise too much."""
         return self.measured is not None and self.measured['opened'] * 2 < self.measured['of']
 
     def public(self):
         return dict(asdict(self), closed=self.closed, notes=HOSTING_NOTES)
 
 
-#: Rented servers of a provider tried through many phones at once: modems that reached one, of how many.
+#: One rented server of a provider tried through many phones in one hour: modems that reached it, of how many.
 MEASURED = {'yandex-cloud': dict(opened=4, of=35, date='2026-12-10',
                                  origin='https://habr.com/ru/companies/redatlas/articles/1119292/')}
 #: Texts belong to the interface. Each one is a documented finding, see the module docstring.
