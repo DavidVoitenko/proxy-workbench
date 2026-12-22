@@ -11,6 +11,7 @@ import socket
 import ssl
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
@@ -291,6 +292,20 @@ class PastedTests(base.Case):
         self.assertNotIn('se:cret', json.dumps(self.ok('state')))
         found = {entry.node.options.get('password') for entry, _ in self.service.entries() if entry.node.kind != 'ss'}
         self.assertEqual((found, self.lab.hits), ({'se:cret'}, {'one': ['www.gstatic.com']}))    # No login was sent.
+
+    def test_an_http_proxy_that_waits_for_more_is_known_at_once(self):
+        async def patient(reader, writer):
+            if (await reader.read(1)) == b'C':
+                await reader.readuntil(b'\r\n\r\n')
+                writer.write(b'HTTP/1.1 407 Proxy Authentication Required\r\n\r\n')
+            await reader.read()
+            writer.close()
+        waits = self.lab.run(asyncio.wait_for(asyncio.start_server(patient, '127.0.0.1', 0), 5))
+        self.lab._servers['patient'] = waits
+        begin = time.monotonic()
+        row = formats.plain('127.0.0.1:%d' % waits.sockets[0].getsockname()[1])
+        self.assertEqual(service_proxies.kind_of(row), 'http')
+        self.assertLess(time.monotonic() - begin, 2)
 
     def test_the_person_names_the_kind(self):
         reply = self.ok('add', text='192.0.2.5:3128:bob:pw', kind='https')

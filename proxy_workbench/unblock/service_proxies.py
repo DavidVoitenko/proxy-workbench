@@ -8,10 +8,11 @@ and nothing is searched again without a click.
 from __future__ import annotations
 
 import asyncio
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from datetime import datetime
 import json
 import re
+import selectors
 import socket
 import threading
 import time
@@ -361,21 +362,31 @@ def plain_node(row, kind):
 
 
 def kind_of(row, timeout=5.0):
-    """Ask the proxy itself: a SOCKS5 greeting first, then an HTTP one. No login is sent. Returns None if unclear."""
-    def ask(greeting, size):
-        try:
-            sock = socket.create_connection((row.host, row.port), timeout)
-        except OSError:
-            raise UnblockError('proxy_silent') from None    # Nobody is there, so another greeting is useless.
-        with sock, suppress(OSError):           # An HTTP proxy waits for the rest of the other greeting or hangs up.
-            sock.settimeout(timeout)
-            sock.sendall(greeting)
-            return sock.recv(size)
-        return b''
-    if ask(b'\5\2\0\2', 2)[:1] == b'\5':
-        return 'socks5'
+    """Ask the proxy itself: a SOCKS5 greeting and an HTTP one at once. No login is sent. Returns None if unclear.
+
+    Most HTTP proxies wait for the rest of a greeting they do not know, so asking in turn costs all of `timeout`.
+    """
     connect = b'CONNECT www.gstatic.com:443 HTTP/1.1\r\nHost: www.gstatic.com:443\r\n\r\n'
-    return 'http' if ask(connect, 5) == b'HTTP/' else None
+    end = time.monotonic() + timeout
+    with selectors.DefaultSelector() as waiting, ExitStack() as opened:
+        for kind, greeting, answer in (('socks5', b'\5\2\0\2', b'\5'), ('http', connect, b'HTTP/')):
+            try:
+                sock = opened.enter_context(socket.create_connection((row.host, row.port), timeout))
+                sock.settimeout(timeout)
+                sock.sendall(greeting)
+            except OSError:
+                if not waiting.get_map():
+                    raise UnblockError('proxy_silent') from None    # Nobody is there.
+                continue                        # Only one connection at a time is allowed.
+            waiting.register(sock, selectors.EVENT_READ, (kind, answer))
+        while waiting.get_map() and (left := end - time.monotonic()) > 0:
+            for key, _ in waiting.select(left):
+                kind, answer = key.data
+                waiting.unregister(key.fileobj)
+                with suppress(OSError):
+                    if key.fileobj.recv(5).startswith(answer):
+                        return kind
+    return None
 
 
 async def detect(service, job, rows):
