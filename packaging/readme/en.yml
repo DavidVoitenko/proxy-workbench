@@ -196,7 +196,7 @@ comfort.languages: "**12 languages,** a dark and a light theme."
 comfort.update: "**[The app updates itself](@update)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off."
 comfort.account: "**No account** and no usage statistics."
 comfort.stored: "**[Your links and results stay on your computer](@privacy),** in one folder together with the settings."
-comfort.move: "**[Move to another computer](@backup).** Quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies."
+comfort.move: "**[Move to another computer](@start_move).** Quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies."
 
 expert.title: "For experienced people"
 expert.own: "**[Connect your own server](@start_key).** Links and subscriptions: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard and AmneziaWG."
@@ -216,7 +216,7 @@ guides.text: "Not sure where to begin? [Four questions lead you to the right pag
 guides.open: "**Open sites:** [on this computer](@start_connect) · [on Android](@start_android) · [on an iPhone](@start_iphone) · [through my own proxy](@start_ownproxy) · [AI services](@start_ai) · [Telegram](@start_telegram) · [for the whole computer](@start_whole)"
 guides.proxies: "**Proxies:** [find free ones](@start_find) · [connect through them](@start_freevpn) · [check a list](@start_list) · [one address for a program](@start_address) · [scripts, AI agents, n8n](@start_scripts)"
 guides.people: "**Give the app to somebody:** [without internet](@start_offline)"
-guides.trouble: "**Trouble:** [it does not work](@start_trouble) · [a site does not open](@start_site) · [only a few sites open](@start_allowed)"
+guides.trouble: "**Trouble:** [it does not work](@start_trouble) · [a site does not open](@start_site) · [only a few sites open](@start_allowed) · [move to a new computer](@start_move) · [remove the app](@start_remove)"
 guides.expert: "**For experienced people:** [your own server](@start_key) · [a new server](@start_server) · [your own entry server](@start_entry) · [share your internet](@start_relatives)"
 guides.line: "[User guide](@manual) · [All documents](@guides) · [Website](@site)"
 

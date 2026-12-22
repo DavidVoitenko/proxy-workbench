@@ -134,6 +134,10 @@ links:
     default: docs/start/help-relatives.md
   start_trouble:
     default: docs/start/it-does-not-work.md
+  start_move:
+    default: docs/start/new-computer.md
+  start_remove:
+    default: docs/start/remove-the-app.md
   start_find:
     default: docs/start/find-free-proxies.md
   start_list:

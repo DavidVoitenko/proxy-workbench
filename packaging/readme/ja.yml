@@ -165,7 +165,7 @@ comfort.title: "使いやすさとプライバシー"
 comfort.languages: "**12 言語**に対応。ダークテーマとライトテーマを選べます。"
 comfort.account: "**アカウント不要**。利用状況の統計も集めません。"
 comfort.stored: "**[データは手元に保存](@privacy)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。"
-comfort.move: "**[別のパソコンへ移す](@backup)。** アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。"
+comfort.move: "**[別のパソコンへ移す](@start_move)。** アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。"
 
 expert.title: "上級者向け"
 expert.own: "**[自分のサーバーに接続](@start_key)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG のリンクやサブスクリプションに対応しています。"
@@ -185,7 +185,6 @@ guides.text: "どこから始めるか迷っていますか？[4 つの質問で
 guides.open: "**サイトを開く：** [このパソコンで](@start_connect) · [Android で](@start_android) · [iPhone で](@start_iphone) · [自分のプロキシ経由で](@start_ownproxy) · [AI サービス](@start_ai) · [Telegram](@start_telegram) · [パソコン全体で](@start_whole)"
 guides.proxies: "**プロキシ：** [無料のものを探す](@start_find) · [プロキシ経由で接続](@start_freevpn) · [リストをチェック](@start_list) · [プログラム用のひとつのアドレス](@start_address) · [スクリプト、AI エージェント、n8n](@start_scripts)"
 guides.people: "**アプリを人に渡す：** [インターネットなしで](@start_offline)"
-guides.trouble: "**困ったとき：** [うまくいかない](@start_trouble) · [サイトが開かない](@start_site) · [一部のサイトしか開かない](@start_allowed)"
 guides.expert: "**上級者向け：** [自分のサーバー](@start_key) · [新しいサーバー](@start_server) · [自分の入口サーバー](@start_entry) · [インターネットを共有](@start_relatives)"
 guides.line: "[使い方ガイド](@manual) · [すべてのドキュメント](@guides) · [ウェブサイト](@site)"
 

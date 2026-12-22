@@ -231,7 +231,7 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **Hesap gerekmez** ve kullanım istatistiği tutulmaz.
 - **[Her şey sizde kalır](docs/privacy.md).** Bağlantılar, ayarlar ve sonuçlar bilgisayarınızdaki tek bir klasördedir.
-- **[Başka bilgisayara taşıyın](docs/storage.md#move-to-another-computer).** Uygulamayı kapatıp tüm veri klasörünü kendiniz kopyalayın. Uygulamanın kopyalama özelliği VPN bağlantılarınızı, kendi sunucularınızı ve kayıtlı proxy’leri almaz.
+- **[Başka bilgisayara taşıyın](docs/start/new-computer.md).** Uygulamayı kapatıp tüm veri klasörünü kendiniz kopyalayın. Uygulamanın kopyalama özelliği VPN bağlantılarınızı, kendi sunucularınızı ve kayıtlı proxy’leri almaz.
 
 ### Deneyimli kullanıcılar için
 
@@ -255,7 +255,7 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - **Siteleri açın:** [bu bilgisayarda](docs/start/connect.tr.md) · [Android’de](docs/start/phone-android.tr.md) · [iPhone’da](docs/start/phone-iphone.tr.md) · [kendi proxy’niz üzerinden](docs/start/own-proxy.tr.md) · [yapay zekâ hizmetleri](docs/start/ai-services.tr.md) · [Telegram](docs/start/telegram.tr.md) · [tüm bilgisayarda](docs/start/whole-computer.tr.md)
 - **Proxy’ler:** [ücretsiz olanları bulun](docs/start/find-free-proxies.tr.md) · [üzerlerinden bağlanın](docs/start/free-proxies-vpn.tr.md) · [listeyi kontrol edin](docs/start/check-my-list.tr.md) · [program için tek adres](docs/start/one-address.tr.md) · [betikler, yapay zekâ ajanları, n8n](docs/start/api-mcp-n8n.tr.md)
 - **Uygulamayı birine verin:** [internet olmadan](docs/start/without-internet.tr.md)
-- **Sorun:** [çalışmıyor](docs/start/it-does-not-work.tr.md) · [bir site açılmıyor](docs/start/site-does-not-open.tr.md) · [yalnızca birkaç site açılıyor](docs/start/allowed-sites-only.tr.md)
+- **Trouble:** [it does not work](docs/start/it-does-not-work.tr.md) · [a site does not open](docs/start/site-does-not-open.tr.md) · [only a few sites open](docs/start/allowed-sites-only.tr.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
 - **Deneyimli kullanıcılar için:** [kendi sunucunuz](docs/start/i-have-a-key.tr.md) · [yeni sunucu](docs/start/own-server.tr.md) · [kendi giriş sunucunuz](docs/start/own-entry-server.tr.md) · [internetinizi paylaşın](docs/start/help-relatives.tr.md)
 
 [Kullanım kılavuzu](docs/manual.en.md) · [Tüm belgeler](https://davidvoitenko.github.io/proxy-workbench/guides.tr.html) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)

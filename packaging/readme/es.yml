@@ -162,7 +162,7 @@ comfort.title: "Comodidad y privacidad"
 comfort.languages: "**12 idiomas,** tema oscuro y claro."
 comfort.account: "**Sin cuenta** ni estadísticas de uso."
 comfort.stored: "**[Todo se queda con usted](@privacy).** Los enlaces, ajustes y resultados se guardan en una carpeta de su ordenador."
-comfort.move: "**[Pasar a otro ordenador](@backup).** Cierre la aplicación y copie usted mismo toda la carpeta de datos. La copia integrada no incluye sus enlaces VPN, servidores propios ni proxies guardados."
+comfort.move: "**[Pasar a otro ordenador](@start_move).** Cierre la aplicación y copie usted mismo toda la carpeta de datos. La copia integrada no incluye sus enlaces VPN, servidores propios ni proxies guardados."
 
 expert.title: "Para usuarios con experiencia"
 expert.own: "**[Conectar su propio servidor](@start_key).** Enlaces y suscripciones: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard y AmneziaWG."
@@ -182,7 +182,6 @@ guides.text: "¿No sabe por dónde empezar? [Cuatro preguntas le llevan a la pá
 guides.open: "**Abrir sitios:** [en este ordenador](@start_connect) · [en Android](@start_android) · [en iPhone](@start_iphone) · [con mi propio proxy](@start_ownproxy) · [servicios de IA](@start_ai) · [Telegram](@start_telegram) · [en todo el ordenador](@start_whole)"
 guides.proxies: "**Proxies:** [encontrar gratis](@start_find) · [conectarse a través de ellos](@start_freevpn) · [comprobar una lista](@start_list) · [una dirección para un programa](@start_address) · [scripts, agentes de IA y n8n](@start_scripts)"
 guides.people: "**Dar la aplicación a alguien:** [sin internet](@start_offline)"
-guides.trouble: "**Problemas:** [no funciona](@start_trouble) · [no se abre un sitio](@start_site) · [solo se abren unos pocos sitios](@start_allowed)"
 guides.expert: "**Para usuarios con experiencia:** [su propio servidor](@start_key) · [un servidor nuevo](@start_server) · [su propio servidor de entrada](@start_entry) · [compartir su internet](@start_relatives)"
 guides.line: "[Guía de usuario](@manual) · [Todos los documentos](@guides) · [Sitio web](@site)"
 

@@ -165,7 +165,7 @@ comfort.title: "Wygoda i prywatność"
 comfort.languages: "**12 języków,** ciemny i jasny motyw."
 comfort.account: "**Bez konta** i bez statystyk użycia."
 comfort.stored: "**[Wszystko zostaje u Ciebie](@privacy).** Linki, ustawienia i wyniki są w jednym folderze na komputerze."
-comfort.move: "**[Przenieś dane na inny komputer](@backup).** Zamknij aplikację i samodzielnie skopiuj cały folder danych. Wbudowana kopia nie obejmuje linków VPN, własnych serwerów ani zapisanych proxy."
+comfort.move: "**[Przenieś dane na inny komputer](@start_move).** Zamknij aplikację i samodzielnie skopiuj cały folder danych. Wbudowana kopia nie obejmuje linków VPN, własnych serwerów ani zapisanych proxy."
 
 expert.title: "Dla zaawansowanych"
 expert.own: "**[Podłącz własny serwer](@start_key).** Linki i subskrypcje: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard i AmneziaWG."
@@ -185,7 +185,6 @@ guides.text: "Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a traf
 guides.open: "**Otwieraj strony:** [na tym komputerze](@start_connect) · [na Androidzie](@start_android) · [na iPhonie](@start_iphone) · [przez własne proxy](@start_ownproxy) · [usługi AI](@start_ai) · [Telegram](@start_telegram) · [na całym komputerze](@start_whole)"
 guides.proxies: "**Proxy:** [znajdź darmowe](@start_find) · [połącz się przez nie](@start_freevpn) · [sprawdź listę](@start_list) · [jeden adres dla programu](@start_address) · [skrypty, agenci AI, n8n](@start_scripts)"
 guides.people: "**Przekaż komuś aplikację:** [bez internetu](@start_offline)"
-guides.trouble: "**Problemy:** [aplikacja nie działa](@start_trouble) · [strona się nie otwiera](@start_site) · [otwierają się tylko niektóre strony](@start_allowed)"
 guides.expert: "**Dla zaawansowanych:** [własny serwer](@start_key) · [nowy serwer](@start_server) · [własny serwer wejściowy](@start_entry) · [udostępnij internet](@start_relatives)"
 guides.line: "[Podręcznik użytkownika](@manual) · [Wszystkie dokumenty](@guides) · [Strona internetowa](@site)"
 

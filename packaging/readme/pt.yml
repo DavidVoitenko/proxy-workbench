@@ -164,7 +164,7 @@ comfort.title: "Conforto e privacidade"
 comfort.languages: "**12 idiomas,** tema escuro e claro."
 comfort.account: "**Sem cadastro** e sem estatísticas de uso."
 comfort.stored: "**[Tudo fica com você](@privacy).** Links, configurações e resultados ficam em uma pasta no seu computador."
-comfort.move: "**[Mudar para outro computador](@backup).** Feche o aplicativo e copie toda a pasta de dados. A cópia integrada não inclui seus links de VPN, servidores próprios nem proxies salvos."
+comfort.move: "**[Mudar para outro computador](@start_move).** Feche o aplicativo e copie toda a pasta de dados. A cópia integrada não inclui seus links de VPN, servidores próprios nem proxies salvos."
 
 expert.title: "Para quem entende do assunto"
 expert.own: "**[Conecte seu próprio servidor](@start_key).** Links e assinaturas: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard e AmneziaWG."
@@ -184,7 +184,6 @@ guides.text: "Não sabe por onde começar? [Quatro perguntas levam à página ce
 guides.open: "**Abrir sites:** [neste computador](@start_connect) · [no Android](@start_android) · [no iPhone](@start_iphone) · [com meu próprio proxy](@start_ownproxy) · [serviços de IA](@start_ai) · [Telegram](@start_telegram) · [no computador inteiro](@start_whole)"
 guides.people: "**Passe o aplicativo para alguém:** [sem internet](@start_offline)"
 guides.proxies: "**Proxies:** [encontrar grátis](@start_find) · [conectar por eles](@start_freevpn) · [testar uma lista](@start_list) · [um endereço para um programa](@start_address) · [scripts, agentes de IA, n8n](@start_scripts)"
-guides.trouble: "**Problemas:** [não funciona](@start_trouble) · [um site não abre](@start_site) · [só alguns sites abrem](@start_allowed)"
 guides.expert: "**Para quem entende do assunto:** [seu próprio servidor](@start_key) · [um servidor novo](@start_server) · [seu próprio servidor de entrada](@start_entry) · [compartilhe sua internet](@start_relatives)"
 guides.line: "[Guia do usuário](@manual) · [Todos os documentos](@guides) · [Site](@site)"
 

@@ -231,7 +231,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **Без облікового запису** й без статистики використання.
 - **[Усе залишається у вас](docs/privacy.md).** Посилання, налаштування й результати зберігаються в одній папці на вашому комп’ютері.
-- **[Перехід на інший комп’ютер](docs/storage.md#move-to-another-computer).** Закрийте застосунок і самі скопіюйте всю папку даних. Вбудована копія не містить ваших посилань VPN, власних серверів і збережених проксі.
+- **[Перехід на інший комп’ютер](docs/start/new-computer.md).** Закрийте застосунок і самі скопіюйте всю папку даних. Вбудована копія не містить ваших посилань VPN, власних серверів і збережених проксі.
 
 ### Для досвідчених
 
@@ -255,7 +255,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **Відкрити сайти:** [на цьому комп’ютері](docs/start/connect.uk.md) · [на Android](docs/start/phone-android.uk.md) · [на iPhone](docs/start/phone-iphone.uk.md) · [через власний проксі](docs/start/own-proxy.uk.md) · [сервіси ШІ](docs/start/ai-services.uk.md) · [Telegram](docs/start/telegram.uk.md) · [на всьому комп’ютері](docs/start/whole-computer.uk.md)
 - **Проксі:** [знайти безкоштовні](docs/start/find-free-proxies.uk.md) · [підключитися через них](docs/start/free-proxies-vpn.uk.md) · [перевірити список](docs/start/check-my-list.uk.md) · [одна адреса для програми](docs/start/one-address.uk.md) · [скрипти, ШІ-агенти, n8n](docs/start/api-mcp-n8n.uk.md)
 - **Передати застосунок:** [без інтернету](docs/start/without-internet.uk.md)
-- **Якщо не виходить:** [застосунок не працює](docs/start/it-does-not-work.uk.md) · [сайт не відкривається](docs/start/site-does-not-open.uk.md) · [відкриваються лише деякі сайти](docs/start/allowed-sites-only.uk.md)
+- **Trouble:** [it does not work](docs/start/it-does-not-work.uk.md) · [a site does not open](docs/start/site-does-not-open.uk.md) · [only a few sites open](docs/start/allowed-sites-only.uk.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
 - **Для досвідчених:** [власний сервер](docs/start/i-have-a-key.uk.md) · [новий сервер](docs/start/own-server.uk.md) · [власний вхідний сервер](docs/start/own-entry-server.uk.md) · [поділитися інтернетом](docs/start/help-relatives.uk.md)
 
 [Посібник користувача](docs/manual.en.md) · [Усі документи](https://davidvoitenko.github.io/proxy-workbench/guides.uk.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)

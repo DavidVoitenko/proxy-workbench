@@ -43,6 +43,11 @@ Pick the line that sounds like you. Every page has a few short steps.
 - **One site does not open:** [find the reason](site-does-not-open.md).
 - **The app does not work:** [find your message](it-does-not-work.md).
 
+## The app is already here
+
+- **I have a new computer:** [take everything with you](new-computer.md).
+- **I no longer need it:** [remove the app](remove-the-app.md).
+
 ## For experienced people
 
 You do not need any of this to begin.

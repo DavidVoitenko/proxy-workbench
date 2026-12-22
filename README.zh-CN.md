@@ -231,7 +231,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **不用注册账号**，也不统计使用情况。
 - **[数据都保存在您这里](docs/privacy.md)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。
-- **[换一台电脑继续使用](docs/storage.md#move-to-another-computer)。** 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
+- **[换一台电脑继续使用](docs/start/new-computer.md)。** 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
 
 ### 适合有经验的用户
 
@@ -255,7 +255,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **打开网站：**[在这台电脑上](docs/start/connect.zh-CN.md) · [在 Android 上](docs/start/phone-android.zh-CN.md) · [在 iPhone 上](docs/start/phone-iphone.zh-CN.md) · [使用自己的代理](docs/start/own-proxy.zh-CN.md) · [AI 服务](docs/start/ai-services.zh-CN.md) · [Telegram](docs/start/telegram.zh-CN.md) · [整台电脑](docs/start/whole-computer.zh-CN.md)
 - **代理：**[查找免费代理](docs/start/find-free-proxies.zh-CN.md) · [通过代理连接](docs/start/free-proxies-vpn.zh-CN.md) · [检查列表](docs/start/check-my-list.zh-CN.md) · [给程序使用的单一地址](docs/start/one-address.zh-CN.md) · [脚本、AI 代理和 n8n](docs/start/api-mcp-n8n.zh-CN.md)
 - **把应用交给别人：**[不通过互联网](docs/start/without-internet.zh-CN.md)
-- **遇到问题：**[无法使用](docs/start/it-does-not-work.zh-CN.md) · [网站打不开](docs/start/site-does-not-open.zh-CN.md) · [只能打开少数网站](docs/start/allowed-sites-only.zh-CN.md)
+- **Trouble:** [it does not work](docs/start/it-does-not-work.zh-CN.md) · [a site does not open](docs/start/site-does-not-open.zh-CN.md) · [only a few sites open](docs/start/allowed-sites-only.zh-CN.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
 - **适合有经验的用户：**[自己的服务器](docs/start/i-have-a-key.zh-CN.md) · [新建服务器](docs/start/own-server.zh-CN.md) · [自己的入口服务器](docs/start/own-entry-server.zh-CN.md) · [分享您的网络](docs/start/help-relatives.zh-CN.md)
 
 [用户指南](docs/manual.en.md) · [全部文档](https://davidvoitenko.github.io/proxy-workbench/guides.zh-CN.html) · [网站](https://davidvoitenko.github.io/proxy-workbench/)

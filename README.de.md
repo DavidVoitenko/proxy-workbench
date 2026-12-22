@@ -231,7 +231,7 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 - **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **Kein Konto** und keine Nutzungsstatistik.
 - **[Alles bleibt bei Ihnen](docs/privacy.md).** Links, Einstellungen und Ergebnisse liegen in einem Ordner auf Ihrem Computer.
-- **[Auf einen anderen Computer umziehen](docs/storage.md#move-to-another-computer).** Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.
+- **[Auf einen anderen Computer umziehen](docs/start/new-computer.md).** Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.
 
 ### Für Fortgeschrittene
 
@@ -255,7 +255,7 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 - **Webseiten öffnen:** [auf diesem Computer](docs/start/connect.de.md) · [auf Android](docs/start/phone-android.de.md) · [auf einem iPhone](docs/start/phone-iphone.de.md) · [mit eigenem Proxy](docs/start/own-proxy.de.md) · [KI-Dienste](docs/start/ai-services.de.md) · [Telegram](docs/start/telegram.de.md) · [auf dem ganzen Computer](docs/start/whole-computer.de.md)
 - **Proxys:** [kostenlose finden](docs/start/find-free-proxies.de.md) · [über sie verbinden](docs/start/free-proxies-vpn.de.md) · [eine Liste prüfen](docs/start/check-my-list.de.md) · [eine Adresse für ein Programm](docs/start/one-address.de.md) · [Skripte, KI-Agenten und n8n](docs/start/api-mcp-n8n.de.md)
 - **Die App weitergeben:** [ohne Internet](docs/start/without-internet.de.md)
-- **Probleme:** [Es funktioniert nicht](docs/start/it-does-not-work.de.md) · [eine Website öffnet sich nicht](docs/start/site-does-not-open.de.md) · [nur wenige Webseiten öffnen](docs/start/allowed-sites-only.de.md)
+- **Trouble:** [it does not work](docs/start/it-does-not-work.de.md) · [a site does not open](docs/start/site-does-not-open.de.md) · [only a few sites open](docs/start/allowed-sites-only.de.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
 - **Für Fortgeschrittene:** [eigener Server](docs/start/i-have-a-key.de.md) · [neuer Server](docs/start/own-server.de.md) · [eigener Eingangsserver](docs/start/own-entry-server.de.md) · [Internet teilen](docs/start/help-relatives.de.md)
 
 [Benutzerhandbuch](docs/manual.en.md) · [Alle Dokumente](https://davidvoitenko.github.io/proxy-workbench/guides.de.html) · [Website](https://davidvoitenko.github.io/proxy-workbench/)

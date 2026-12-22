@@ -231,7 +231,7 @@ Linux · `sha256sum 'FILE'`
 - **[Программа обновляется сама](docs/auto-update.ru.md)** с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.
 - **Без учётной записи** и без сбора статистики.
 - **[Ссылки и результаты остаются на вашем компьютере](docs/privacy.ru.md),** в одной папке вместе с настройками.
-- **[Переезд на другой компьютер](docs/storage.md#move-to-another-computer).** Закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.
+- **[Переезд на другой компьютер](docs/start/new-computer.ru.md).** Закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.
 
 ### Для опытных
 
@@ -255,7 +255,7 @@ Linux · `sha256sum 'FILE'`
 - **Открыть сайты:** [на этом компьютере](docs/start/connect.ru.md) · [на Android](docs/start/phone-android.ru.md) · [на iPhone](docs/start/phone-iphone.ru.md) · [через свой прокси](docs/start/own-proxy.ru.md) · [нейросети](docs/start/ai-services.ru.md) · [Telegram](docs/start/telegram.ru.md) · [для всего компьютера](docs/start/whole-computer.ru.md)
 - **Прокси:** [найти бесплатные](docs/start/find-free-proxies.ru.md) · [подключиться через них](docs/start/free-proxies-vpn.ru.md) · [проверить список](docs/start/check-my-list.ru.md) · [один адрес для программы](docs/start/one-address.ru.md) · [скрипты, ИИ-агенты, n8n](docs/start/api-mcp-n8n.ru.md)
 - **Передать программу другому:** [без интернета](docs/start/without-internet.ru.md)
-- **Не получается:** [программа не работает](docs/start/it-does-not-work.ru.md) · [сайт не открывается](docs/start/site-does-not-open.ru.md) · [открываются только некоторые сайты](docs/start/allowed-sites-only.ru.md)
+- **Не получается:** [программа не работает](docs/start/it-does-not-work.ru.md) · [сайт не открывается](docs/start/site-does-not-open.ru.md) · [открываются только некоторые сайты](docs/start/allowed-sites-only.ru.md) · [переехать на новый компьютер](docs/start/new-computer.ru.md) · [удалить программу](docs/start/remove-the-app.ru.md)
 - **Для опытных:** [свой сервер](docs/start/i-have-a-key.ru.md) · [новый сервер](docs/start/own-server.ru.md) · [свой сервер входа](docs/start/own-entry-server.ru.md) · [поделиться интернетом](docs/start/help-relatives.ru.md)
 
 [Руководство](docs/manual.ru.md) · [Все документы](https://davidvoitenko.github.io/proxy-workbench/guides.ru.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)

@@ -164,7 +164,7 @@ comfort.title: "Comodità e privacy"
 comfort.languages: "**12 lingue,** tema scuro e chiaro."
 comfort.account: "**Nessun account** e nessuna statistica d’uso."
 comfort.stored: "**[Tutto resta sul tuo computer](@privacy).** Link, impostazioni e risultati sono in un’unica cartella."
-comfort.move: "**[Passare a un altro computer](@backup).** Chiudi l’app e copia da te l’intera cartella dei dati. La copia integrata non include i tuoi link VPN, i server e i proxy salvati."
+comfort.move: "**[Passare a un altro computer](@start_move).** Chiudi l’app e copia da te l’intera cartella dei dati. La copia integrata non include i tuoi link VPN, i server e i proxy salvati."
 
 expert.title: "Per chi se ne intende"
 expert.own: "**[Connetti il tuo server](@start_key).** Link e abbonamenti: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard e AmneziaWG."
@@ -184,7 +184,6 @@ guides.text: "Non sai da dove cominciare? [Quattro domande ti portano alla pagin
 guides.open: "**Aprire i siti:** [su questo computer](@start_connect) · [su Android](@start_android) · [su iPhone](@start_iphone) · [con il mio proxy](@start_ownproxy) · [servizi di IA](@start_ai) · [Telegram](@start_telegram) · [su tutto il computer](@start_whole)"
 guides.proxies: "**Proxy:** [trovarne gratis](@start_find) · [connettersi tramite proxy](@start_freevpn) · [controllare un elenco](@start_list) · [un indirizzo per un programma](@start_address) · [script, agenti IA, n8n](@start_scripts)"
 guides.people: "**Dare l’app a qualcuno:** [senza internet](@start_offline)"
-guides.trouble: "**Problemi:** [non funziona](@start_trouble) · [un sito non si apre](@start_site) · [si aprono solo pochi siti](@start_allowed)"
 guides.expert: "**Per chi se ne intende:** [il proprio server](@start_key) · [un nuovo server](@start_server) · [il proprio server d’ingresso](@start_entry) · [condividere la connessione](@start_relatives)"
 guides.line: "[Guida per gli utenti](@manual) · [Tutti i documenti](@guides) · [Sito web](@site)"
 

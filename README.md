@@ -231,7 +231,7 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 - **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **No account** and no usage statistics.
 - **[Your links and results stay on your computer](docs/privacy.md),** in one folder together with the settings.
-- **[Move to another computer](docs/storage.md#move-to-another-computer).** Quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies.
+- **[Move to another computer](docs/start/new-computer.md).** Quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies.
 
 ### For experienced people
 
@@ -255,7 +255,7 @@ Not sure where to begin? [Four questions lead you to the right page](docs/start/
 - **Open sites:** [on this computer](docs/start/connect.md) · [on Android](docs/start/phone-android.md) · [on an iPhone](docs/start/phone-iphone.md) · [through my own proxy](docs/start/own-proxy.md) · [AI services](docs/start/ai-services.md) · [Telegram](docs/start/telegram.md) · [for the whole computer](docs/start/whole-computer.md)
 - **Proxies:** [find free ones](docs/start/find-free-proxies.md) · [connect through them](docs/start/free-proxies-vpn.md) · [check a list](docs/start/check-my-list.md) · [one address for a program](docs/start/one-address.md) · [scripts, AI agents, n8n](docs/start/api-mcp-n8n.md)
 - **Give the app to somebody:** [without internet](docs/start/without-internet.md)
-- **Trouble:** [it does not work](docs/start/it-does-not-work.md) · [a site does not open](docs/start/site-does-not-open.md) · [only a few sites open](docs/start/allowed-sites-only.md)
+- **Trouble:** [it does not work](docs/start/it-does-not-work.md) · [a site does not open](docs/start/site-does-not-open.md) · [only a few sites open](docs/start/allowed-sites-only.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
 - **For experienced people:** [your own server](docs/start/i-have-a-key.md) · [a new server](docs/start/own-server.md) · [your own entry server](docs/start/own-entry-server.md) · [share your internet](docs/start/help-relatives.md)
 
 [User guide](docs/manual.en.md) · [All documents](https://davidvoitenko.github.io/proxy-workbench/guides.html) · [Website](https://davidvoitenko.github.io/proxy-workbench/)

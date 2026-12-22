@@ -165,7 +165,7 @@ comfort.title: "Confort et confidentialité"
 comfort.languages: "**12 langues,** un thème sombre et un thème clair."
 comfort.account: "**Sans compte** et sans statistiques d’utilisation."
 comfort.stored: "**[Tout reste chez vous](@privacy).** Liens, réglages et résultats sont dans un seul dossier sur votre ordinateur."
-comfort.move: "**[Passer à un autre ordinateur](@backup).** Quittez l’application et copiez vous-même tout le dossier de données. La copie intégrée n’inclut pas vos liens VPN, vos serveurs personnels ni les proxys enregistrés."
+comfort.move: "**[Passer à un autre ordinateur](@start_move).** Quittez l’application et copiez vous-même tout le dossier de données. La copie intégrée n’inclut pas vos liens VPN, vos serveurs personnels ni les proxys enregistrés."
 
 expert.title: "Pour les utilisateurs avertis"
 expert.own: "**[Connecter votre propre serveur](@start_key).** Liens et abonnements : VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard et AmneziaWG."
@@ -185,7 +185,6 @@ guides.text: "Vous ne savez pas par où commencer ? [Quatre questions vous orien
 guides.open: "**Ouvrir des sites :** [sur cet ordinateur](@start_connect) · [sur Android](@start_android) · [sur iPhone](@start_iphone) · [avec mon propre proxy](@start_ownproxy) · [services d’IA](@start_ai) · [Telegram](@start_telegram) · [pour tout l’ordinateur](@start_whole)"
 guides.proxies: "**Proxys :** [en trouver gratuitement](@start_find) · [se connecter par leur intermédiaire](@start_freevpn) · [vérifier une liste](@start_list) · [une adresse pour un programme](@start_address) · [scripts, agents IA, n8n](@start_scripts)"
 guides.people: "**Donner l’application à quelqu’un :** [sans internet](@start_offline)"
-guides.trouble: "**Problèmes :** [ça ne fonctionne pas](@start_trouble) · [un site ne s’ouvre pas](@start_site) · [seuls quelques sites s’ouvrent](@start_allowed)"
 guides.expert: "**Pour les utilisateurs avertis :** [votre propre serveur](@start_key) · [un nouveau serveur](@start_server) · [votre propre serveur d’entrée](@start_entry) · [partager votre internet](@start_relatives)"
 guides.line: "[Guide d’utilisation](@manual) · [Tous les documents](@guides) · [Site web](@site)"
 

@@ -231,7 +231,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **アカウント不要**。利用状況の統計も集めません。
 - **[データは手元に保存](docs/privacy.md)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。
-- **[別のパソコンへ移す](docs/storage.md#move-to-another-computer)。** アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。
+- **[別のパソコンへ移す](docs/start/new-computer.md)。** アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。
 
 ### 上級者向け
 
@@ -255,7 +255,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **サイトを開く：** [このパソコンで](docs/start/connect.ja.md) · [Android で](docs/start/phone-android.ja.md) · [iPhone で](docs/start/phone-iphone.ja.md) · [自分のプロキシ経由で](docs/start/own-proxy.ja.md) · [AI サービス](docs/start/ai-services.ja.md) · [Telegram](docs/start/telegram.ja.md) · [パソコン全体で](docs/start/whole-computer.ja.md)
 - **プロキシ：** [無料のものを探す](docs/start/find-free-proxies.ja.md) · [プロキシ経由で接続](docs/start/free-proxies-vpn.ja.md) · [リストをチェック](docs/start/check-my-list.ja.md) · [プログラム用のひとつのアドレス](docs/start/one-address.ja.md) · [スクリプト、AI エージェント、n8n](docs/start/api-mcp-n8n.ja.md)
 - **アプリを人に渡す：** [インターネットなしで](docs/start/without-internet.ja.md)
-- **困ったとき：** [うまくいかない](docs/start/it-does-not-work.ja.md) · [サイトが開かない](docs/start/site-does-not-open.ja.md) · [一部のサイトしか開かない](docs/start/allowed-sites-only.ja.md)
+- **Trouble:** [it does not work](docs/start/it-does-not-work.ja.md) · [a site does not open](docs/start/site-does-not-open.ja.md) · [only a few sites open](docs/start/allowed-sites-only.ja.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
 - **上級者向け：** [自分のサーバー](docs/start/i-have-a-key.ja.md) · [新しいサーバー](docs/start/own-server.ja.md) · [自分の入口サーバー](docs/start/own-entry-server.ja.md) · [インターネットを共有](docs/start/help-relatives.ja.md)
 
 [使い方ガイド](docs/manual.en.md) · [すべてのドキュメント](https://davidvoitenko.github.io/proxy-workbench/guides.ja.html) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)

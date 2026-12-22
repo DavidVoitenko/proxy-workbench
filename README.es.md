@@ -231,7 +231,7 @@ Nadie puede garantizar una forma de salir de una red así. Depende del operador 
 - **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **Sin cuenta** ni estadísticas de uso.
 - **[Todo se queda con usted](docs/privacy.md).** Los enlaces, ajustes y resultados se guardan en una carpeta de su ordenador.
-- **[Pasar a otro ordenador](docs/storage.md#move-to-another-computer).** Cierre la aplicación y copie usted mismo toda la carpeta de datos. La copia integrada no incluye sus enlaces VPN, servidores propios ni proxies guardados.
+- **[Pasar a otro ordenador](docs/start/new-computer.md).** Cierre la aplicación y copie usted mismo toda la carpeta de datos. La copia integrada no incluye sus enlaces VPN, servidores propios ni proxies guardados.
 
 ### Para usuarios con experiencia
 
@@ -255,7 +255,7 @@ No necesita nada de esto para empezar. Pruebe primero el botón.
 - **Abrir sitios:** [en este ordenador](docs/start/connect.es.md) · [en Android](docs/start/phone-android.es.md) · [en iPhone](docs/start/phone-iphone.es.md) · [con mi propio proxy](docs/start/own-proxy.es.md) · [servicios de IA](docs/start/ai-services.es.md) · [Telegram](docs/start/telegram.es.md) · [en todo el ordenador](docs/start/whole-computer.es.md)
 - **Proxies:** [encontrar gratis](docs/start/find-free-proxies.es.md) · [conectarse a través de ellos](docs/start/free-proxies-vpn.es.md) · [comprobar una lista](docs/start/check-my-list.es.md) · [una dirección para un programa](docs/start/one-address.es.md) · [scripts, agentes de IA y n8n](docs/start/api-mcp-n8n.es.md)
 - **Dar la aplicación a alguien:** [sin internet](docs/start/without-internet.es.md)
-- **Problemas:** [no funciona](docs/start/it-does-not-work.es.md) · [no se abre un sitio](docs/start/site-does-not-open.es.md) · [solo se abren unos pocos sitios](docs/start/allowed-sites-only.es.md)
+- **Trouble:** [it does not work](docs/start/it-does-not-work.es.md) · [a site does not open](docs/start/site-does-not-open.es.md) · [only a few sites open](docs/start/allowed-sites-only.es.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
 - **Para usuarios con experiencia:** [su propio servidor](docs/start/i-have-a-key.es.md) · [un servidor nuevo](docs/start/own-server.es.md) · [su propio servidor de entrada](docs/start/own-entry-server.es.md) · [compartir su internet](docs/start/help-relatives.es.md)
 
 [Guía de usuario](docs/manual.en.md) · [Todos los documentos](https://davidvoitenko.github.io/proxy-workbench/guides.es.html) · [Sitio web](https://davidvoitenko.github.io/proxy-workbench/)

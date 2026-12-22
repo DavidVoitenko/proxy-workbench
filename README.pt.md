@@ -231,7 +231,7 @@ Ninguém pode prometer uma saída dessa rede. Depende da operadora e da região 
 - **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **Sem cadastro** e sem estatísticas de uso.
 - **[Tudo fica com você](docs/privacy.md).** Links, configurações e resultados ficam em uma pasta no seu computador.
-- **[Mudar para outro computador](docs/storage.md#move-to-another-computer).** Feche o aplicativo e copie toda a pasta de dados. A cópia integrada não inclui seus links de VPN, servidores próprios nem proxies salvos.
+- **[Mudar para outro computador](docs/start/new-computer.md).** Feche o aplicativo e copie toda a pasta de dados. A cópia integrada não inclui seus links de VPN, servidores próprios nem proxies salvos.
 
 ### Para quem entende do assunto
 
@@ -255,7 +255,7 @@ Não sabe por onde começar? [Quatro perguntas levam à página certa](docs/star
 - **Abrir sites:** [neste computador](docs/start/connect.pt.md) · [no Android](docs/start/phone-android.pt.md) · [no iPhone](docs/start/phone-iphone.pt.md) · [com meu próprio proxy](docs/start/own-proxy.pt.md) · [serviços de IA](docs/start/ai-services.pt.md) · [Telegram](docs/start/telegram.pt.md) · [no computador inteiro](docs/start/whole-computer.pt.md)
 - **Proxies:** [encontrar grátis](docs/start/find-free-proxies.pt.md) · [conectar por eles](docs/start/free-proxies-vpn.pt.md) · [testar uma lista](docs/start/check-my-list.pt.md) · [um endereço para um programa](docs/start/one-address.pt.md) · [scripts, agentes de IA, n8n](docs/start/api-mcp-n8n.pt.md)
 - **Passe o aplicativo para alguém:** [sem internet](docs/start/without-internet.pt.md)
-- **Problemas:** [não funciona](docs/start/it-does-not-work.pt.md) · [um site não abre](docs/start/site-does-not-open.pt.md) · [só alguns sites abrem](docs/start/allowed-sites-only.pt.md)
+- **Trouble:** [it does not work](docs/start/it-does-not-work.pt.md) · [a site does not open](docs/start/site-does-not-open.pt.md) · [only a few sites open](docs/start/allowed-sites-only.pt.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
 - **Para quem entende do assunto:** [seu próprio servidor](docs/start/i-have-a-key.pt.md) · [um servidor novo](docs/start/own-server.pt.md) · [seu próprio servidor de entrada](docs/start/own-entry-server.pt.md) · [compartilhe sua internet](docs/start/help-relatives.pt.md)
 
 [Guia do usuário](docs/manual.en.md) · [Todos os documentos](https://davidvoitenko.github.io/proxy-workbench/guides.pt.html) · [Site](https://davidvoitenko.github.io/proxy-workbench/)
