@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Compile the phone app for Robolectric with the class of the laboratory in the place of CoreProcess.java.
+
+    build.py OUT        OUT gets classes/, libraries/, android.jar, aapt2, core and the resources
+"""
+from __future__ import annotations
+
+import base64
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+SOURCE = ROOT / 'native/android-vpn'
+MAVEN = 'https://repo.maven.apache.org/maven2/'
+# The same files with the same SHA-256 as in native/android-vpn/build.sh.
+SDK = ('https://android.googlesource.com/platform/prebuilts/sdk/+/3af7c93524be6f51e092b87b17f009f13ee98b43/35/public/android.jar?format=TEXT',
+       '2983733ea44ec808d25ce4cfd64eb48ff32b0cf540921839c2043a0ee8e0b71f')
+AAPT = ('https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/8.11.1-12782657/aapt2-8.11.1-12782657-linux.jar',
+        '5ce2f1c4262b99174047f3d413816c57ceef5fb00a520264cf5ed564576bf250')
+TAGS = 'with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier'
+JAVA = Path(os.environ['JAVA_HOME']) / 'bin' if os.environ.get('JAVA_HOME') else Path()
+
+
+def fetch(url, digest, path):
+    if not path.exists():
+        part = path.with_suffix('.part')
+        subprocess.run(['curl', '-q', '-fsSL', '--proto', '=https', '--retry', '8', '--retry-all-errors', '--connect-timeout', '15', url, '-o', part], check=True)
+        part.replace(path)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise SystemExit('SHA-256 mismatch: ' + path.name)
+    return path
+
+
+def compile(out, android, jars):
+    classes, sources = out / 'classes', out / 'src'
+    for folder in (classes, sources):
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+    for file in (*(SOURCE / 'src').glob('*.java'), *(HERE / 'replaced').glob('*.java')):
+        shutil.copyfile(file, sources / file.name)
+    compiler = [JAVA / 'javac', '-proc:none', '-nowarn', '-encoding', 'UTF-8', '-d', classes]
+    subprocess.run([*compiler, '--release', '11', '-Xlint:-options', '-cp', android, *sorted(sources.glob('*.java'))], check=True)
+    path = os.pathsep.join(map(str, [classes, android, *(jar for jar in jars if not jar.name.startswith('android-all-'))]))
+    subprocess.run([*compiler, '-cp', path, *sorted((HERE / 'lab').glob('*.java'))], check=True)
+
+
+def main():
+    out = Path(sys.argv[1]).resolve()
+    libraries = out / 'libraries'
+    libraries.mkdir(parents=True, exist_ok=True)
+    rows = [line.split() for line in (HERE / 'deps.lock').read_text().splitlines()]
+    with ThreadPoolExecutor(2) as pool:
+        jars = list(pool.map(lambda row: fetch(MAVEN + row[1], row[0], libraries / Path(row[1]).name), rows))
+    android = out / 'android.jar'
+    android.write_bytes(base64.b64decode(fetch(*SDK, out / 'android.b64').read_bytes()))
+    with zipfile.ZipFile(fetch(*AAPT, out / 'aapt2.jar')) as archive:
+        (out / 'aapt2').write_bytes(archive.read('aapt2'))
+    (out / 'aapt2').chmod(0o755)
+    compile(out, android, jars)
+    subprocess.run([out / 'aapt2', 'compile', '--dir', SOURCE / 'res', '-o', out / 'res.zip'], check=True)
+    shutil.copyfile(SOURCE / 'AndroidManifest.xml', out / 'AndroidManifest.xml')
+    subprocess.run(['go', 'build', '-mod=readonly', '-trimpath', '-tags', TAGS, '-o', out / 'core', '.'], cwd=SOURCE / 'engine', check=True,
+                   env=dict(os.environ, CGO_ENABLED='0'))
+
+
+if __name__ == '__main__':
+    main()

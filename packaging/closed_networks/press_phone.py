@@ -1,0 +1,46 @@
+"""Press the button of the phone's app. Its real classes run in Robolectric, its real core runs as a process beside it."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import places
+
+
+def main():
+    seat = Path(sys.argv[1])
+    order = json.loads((seat / 'order.json').read_text())
+    built = Path(os.environ['LAB_PHONE'])
+    home, assets = seat / 'phone', seat / 'assets'
+    for folder in (home / 'com/android/tools', assets, seat / 'tmp'):
+        folder.mkdir(parents=True)
+    for name in ('public_sources.json', 'whitelist_data.json'):
+        shutil.copyfile(places.UNBLOCK / name, assets / name)
+    shutil.copyfile(seat / 'seed_servers.json', assets / 'seed_servers.json')
+    apk, manifest = seat / 'resources.apk', built / 'AndroidManifest.xml'
+    subprocess.run([built / 'aapt2', 'link', '-I', built / 'android.jar', '--manifest', manifest, '-o', apk, '-A', assets, built / 'res.zip'], check=True)
+    (home / 'com/android/tools/test_config.properties').write_text(
+        f'android_merged_manifest={manifest.as_uri()}\nandroid_resource_apk={apk.as_uri()}\nandroid_custom_package=org.proxyworkbench.vpn\n')
+    (home / 'robolectric.properties').write_text('qualifiers=en-w392dp-h872dp-port-notnight-440dpi\n')
+    jars = [jar for jar in sorted((built / 'libraries').glob('*.jar')) if not jar.name.startswith('android-all-')]
+    options = {'java.io.tmpdir': seat / 'tmp', 'java.awt.headless': 'true', 'robolectric.offline': 'true',
+               'robolectric.dependency.dir': built / 'libraries', 'lab.seat': seat, 'lab.core': built / 'core',
+               'lab.bridge': built / 'bridge', 'lab.tun': 'phone0', 'lab.resolver': places.RESOLVER}
+    subprocess.run([Path(os.environ['JAVA_HOME']) / 'bin/java', '-Xmx1500m', *(f'-D{key}={value}' for key, value in options.items()),
+                    '-cp', os.pathsep.join(map(str, (home, built / 'classes', built / 'android.jar', *jars))),
+                    'org.junit.runner.JUnitCore', 'org.proxyworkbench.vpn.Press'], cwd=seat)
+    result = json.loads((seat / 'phone.json').read_text())
+    seconds = result.pop('tenths', 0) / 10
+    if result['connected']:
+        result.update(json.loads((seat / 'connected.at').read_text()), seconds=seconds, **json.loads((seat / 'measured.json').read_text()))
+    else:
+        result.update(way=None, told_after=seconds)
+    (seat / 'result.json').write_text(json.dumps(result))
+
+
+if __name__ == '__main__':
+    main()

@@ -38,3 +38,19 @@ def look(order, proxy, seconds):
                  big_whole=big['whole'] and big['bytes'] == 1 << 20, big_bytes=big['bytes'], big_seconds=big['seconds'],
                  address=address, address_hidden=address is not None and address != order['person'])
     return found
+
+
+def main():
+    """As a user of the phone: no proxy is set, and whatever is sent goes into the tunnel by itself."""
+    import json
+    from pathlib import Path
+    import sys
+    seat = Path(sys.argv[1])
+    found = look(json.loads((seat / 'order.json').read_text()), None, 30)
+    part = seat / 'measured.part'
+    part.write_text(json.dumps(dict(found, measured_until=time.time())))
+    part.rename(seat / 'measured.json')
+
+
+if __name__ == '__main__':
+    main()

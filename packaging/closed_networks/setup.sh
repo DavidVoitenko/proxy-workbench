@@ -24,6 +24,12 @@ for section, target in (('targets', 'linux-amd64'), ('compatible', 'linux-amd64-
         os.chmod(core, 0o755)
 PY
 export CGO_ENABLED=0 GOBIN="$tools"
-for name in filter world; do (cd "$here/$name" && go vet . && go test ./... && go build -trimpath -o "$tools/$name" .); done
+for name in filter world bridge; do (cd "$here/$name" && go vet . && go test ./... && go build -trimpath -o "$tools/$name" .); done
 go install github.com/amnezia-vpn/amneziawg-go@v0.2.19
+if [ "${2:-}" = phone ]; then
+  unset GOBIN
+  mkdir -p "$tools/phone"
+  python3 "$here/phone/build.py" "$tools/phone"
+  cp "$tools/bridge" "$tools/phone/bridge"
+fi
 "$tools/mihomo" -v

@@ -22,15 +22,28 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-  computer:
+  laboratory:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        profile: [open, names-and-freeze]
+        include:
+          - name: computer
+            orders: >-
+              kinds:open:all computer:open:all
+              kinds:names-and-freeze:all computer:names-and-freeze:all computer:names-and-freeze:packed
+              computer:names-and-freeze:closed computer-with-core:names-and-freeze:closed
+              computer:names-and-freeze:own computer:names-and-freeze:none
+          - name: phone
+            orders: >-
+              phone:open:all phone:names-and-freeze:all phone:names-and-freeze:packed phone:names-and-freeze:closed
+              phone:names-and-freeze:own phone:names-and-freeze:none
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -38,21 +51,30 @@ jobs:
         with:
           go-version: '1.27.5'
           cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Get and build the parts
+        env:
+          PART: ${{ matrix.name }}
         run: |
           python -m pip install --quiet .
           python -m pip uninstall --quiet --yes proxy-workbench
           sudo apt-get install -y -qq ethtool iproute2 iptables >/dev/null
-          packaging/closed_networks/setup.sh "$RUNNER_TEMP/tools"
+          packaging/closed_networks/setup.sh "$RUNNER_TEMP/tools" "$PART"
       - name: Press the button behind the filter
+        env:
+          ORDERS: ${{ matrix.orders }}
         run: |
-          sudo --preserve-env=PYTHONDONTWRITEBYTECODE,PYTHONUTF8,PATH,LD_LIBRARY_PATH "$(which python)" packaging/closed_networks/lab.py \
-            --work "$RUNNER_TEMP/lab" --core "$RUNNER_TEMP/tools/mihomo" --archives "$RUNNER_TEMP/tools/archives" \
-            --tools "$RUNNER_TEMP/tools" --out "$RUNNER_TEMP/results" \
-            --run "kinds:${{ matrix.profile }}:all" --run "computer:${{ matrix.profile }}:all"
+          set --
+          for order in $ORDERS; do set -- "$@" --run "$order"; done
+          sudo --preserve-env=PYTHONDONTWRITEBYTECODE,PYTHONUTF8,PATH,LD_LIBRARY_PATH,JAVA_HOME "$(which python)" packaging/closed_networks/lab.py \
+            --work /tmp/closed-networks --core "$RUNNER_TEMP/tools/mihomo" --archives "$RUNNER_TEMP/tools/archives" \
+            --tools "$RUNNER_TEMP/tools" --out "$RUNNER_TEMP/results" "$@"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: closed-networks-${{ matrix.profile }}
+          name: closed-networks-${{ matrix.name }}
           path: ${{ runner.temp }}/results
           retention-days: 14

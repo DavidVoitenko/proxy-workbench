@@ -18,6 +18,7 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1])]
@@ -34,7 +35,7 @@ SCENARIOS = {
     'own': 'one own server, no consent to strangers',
     'none': 'no server answers at all',
 }
-USER = 1001
+USER, BROWSER = 1001, 1002           # The application, and whoever opens pages on the phone. Android keeps them apart too.
 
 
 def run(*command, **options):
@@ -77,6 +78,12 @@ class Lab:
                 run(*inside(name, 'ethtool', '-K', device, 'tso', 'off', 'gso', 'off', 'gro', 'off', 'tx', 'off'),
                     stdout=subprocess.DEVNULL)
         ip('-n', 'person', 'route', 'add', 'default', 'via', places.PERSON_ROUTER)
+        # The phone: everything of other applications goes into the device of its VPN, and its own core goes outside.
+        ip('-n', 'person', 'tuntap', 'add', 'dev', 'phone0', 'mode', 'tun', 'user', USER)
+        ip('-n', 'person', 'addr', 'add', '198.18.0.1/30', 'dev', 'phone0')
+        ip('-n', 'person', 'link', 'set', 'phone0', 'mtu', 1280, 'up')
+        ip('-n', 'person', 'route', 'add', 'default', 'dev', 'phone0', 'table', 200)
+        ip('-n', 'person', 'rule', 'add', 'uidrange', f'{BROWSER}-{BROWSER}', 'lookup', 200, 'pref', 50)
         # All packets of the person pass one TUN device, where the filter reads them.
         ip('-n', 'filter', 'tuntap', 'add', 'dev', 'dpi0', 'mode', 'tun')
         ip('-n', 'filter', 'link', 'set', 'dpi0', 'up', 'txqueuelen', 5000)
@@ -255,6 +262,21 @@ class Lab:
         ip('-n', 'servers', 'addr', 'add', f'10.66.{tunnel["number"]}.1/24', 'dev', device)
         ip('-n', 'servers', 'link', 'set', device, 'mtu', 1280, 'up')
 
+    def preflight(self):
+        """Does the bare road work at all? Printed for whoever has to repair the laboratory."""
+        self.content('all')
+        self.open_side('all')
+        self.filter('open', 'all')
+        for command in (['curl', '-sS', '-m', '8', '-o', '/dev/null', '-w', '%{http_code} %{remote_ip} %{time_total} s\\n', 'https://www.wikipedia.org/'],
+                        ['curl', '-sS', '-m', '8', 'https://1.1.1.1/cdn-cgi/trace'],
+                        ['curl', '-sSL', '-m', '20', '-o', '/dev/null', '-w', '%{http_code} %{size_download} %{time_total} s\\n',
+                         *(f'https://github.com/MetaCubeX/mihomo/releases/download/{item.name.rpartition("-")[2].removesuffix(".gz")}/{item.name}'
+                           for item in list(self.archives.glob('mihomo-*.gz'))[:1])],
+                        ['curl', '-sS', '-m', '8', '-o', '/dev/null', '-w', '%{http_code} %{size_download}\\n', places.catalog()[0]['url']]):
+            done = subprocess.run(inside('person', *command), capture_output=True, text=True)
+            print('  ', command[-1], '->', (done.stdout + done.stderr).strip().replace('\n', ' '), flush=True)
+        print('   servers:', (self.work / 'servers.log').read_text('utf-8', 'replace')[-1500:], flush=True)
+
     # The filter -----------------------------------------------------------------
 
     def filter(self, profile, scenario):
@@ -304,7 +326,12 @@ class Lab:
             command = [sys.executable, HERE / 'press_computer.py', seat]
         elif app == 'phone':
             command = [sys.executable, HERE / 'press_phone.py', seat]
+            from proxy_workbench.unblock.links import to_link
+            from proxy_workbench.unblock.model import Node
+            seat.joinpath('own.txt').write_text(to_link(Node.build(own.options, 'mine')))
             seat.joinpath('seed_servers.json').write_text(json.dumps(dict(schema=1, date=time.strftime('%Y-%m-%d'), nodes=packed)))
+            seat.joinpath('resolv.conf').write_text('nameserver 198.18.0.2\noptions timeout:5 attempts:2\n')
+            shutil.copyfile(HERE / 'measure.py', seat / 'measure.py')
             environment.update(LAB_PHONE=str(self.tools / 'phone'), JAVA_HOME=os.environ.get('JAVA_HOME', ''))
         elif app == 'kinds':
             command = [sys.executable, HERE / 'press_kinds.py', seat]
@@ -313,15 +340,21 @@ class Lab:
         else:
             raise SystemExit(f'unknown application {app}')
         run('chown', '-R', f'{USER}:{USER}', seat)
+        seat.chmod(0o777)
         started = time.time()
         log = self.work / 'press.log'
         with log.open('wb') as out:
             process = subprocess.Popen(inside('person', 'setpriv', f'--reuid={USER}', f'--regid={USER}', '--clear-groups', *command),
                                        env=environment, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
-            try:
-                process.wait(seconds + 90)
-            except subprocess.TimeoutExpired:
-                pass
+            end = time.monotonic() + seconds + 90 + 60 * (app == 'phone')
+            browser = None
+            while process.poll() is None and time.monotonic() < end:
+                if browser is None and seat.joinpath('connected.json').exists():
+                    seat.joinpath('connected.at').write_text(json.dumps(dict(connected_at=time.time())))
+                    browser = subprocess.Popen(inside('person', 'unshare', '-m', 'sh', '-c', 'mount --bind "$1/resolv.conf" /etc/resolv.conf && exec setpriv '
+                                                      f'--reuid={BROWSER} --regid={BROWSER} --clear-groups "$2" "$1/measure.py" "$1"', 'sh', seat, sys.executable),
+                                               env=environment, stdout=out, stderr=subprocess.STDOUT)
+                time.sleep(.1)
             with suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGTERM)
             time.sleep(1)
@@ -396,11 +429,15 @@ def main():
     try:
         lab.authority()
         lab.build()
+        lab.preflight()
         for order in args.run:
             app, profile, scenario = order.split(':')
             print(f'== {order}', flush=True)
             began = time.time()
-            result = lab.press(app, profile, scenario, args.seconds)
+            try:
+                result = lab.press(app, profile, scenario, args.seconds)
+            except Exception:                   # One broken press must not take the others with it.
+                result = dict(app=app, profile=profile, scenario=scenario, connected=False, error=traceback.format_exc()[-3000:])
             name = order.replace(':', '--')
             args.out.joinpath(f'{name}.json').write_text(json.dumps(result, indent=1, ensure_ascii=False))
             for log in ('press.log', 'decisions.jsonl', 'requests.jsonl', 'servers.log', 'filter.log', 'world.log'):
