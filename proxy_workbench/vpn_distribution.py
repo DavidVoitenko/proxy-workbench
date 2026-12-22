@@ -35,8 +35,14 @@ _BUCKET_HOSTS = {'gcs': 'storage.googleapis.com', 's3': 's3.amazonaws.com'}
 _DOWNLOAD_SECONDS = 120
 #: With somebody watching the bytes a slow network may take its time. A silent one still ends after 20 seconds.
 _PATIENT_SECONDS, _CUTS = 1800, 3
+#: A connection that brings less than this before it ends is no progress. Some networks stop each one after 16 KB.
+_WEAK = 64 * 1024
 _BUCKET = re.compile(r'[a-z0-9][a-z0-9-]{1,61}[a-z0-9]')
 _ASSET_PATH = re.compile(r'/github-production-release-asset/[0-9]{1,20}/[A-Za-z0-9_-]{1,128}')
+#: The copy of the same releases that SourceForge keeps, for networks that close GitHub. Its files are the same to the
+#: byte, and like those of GitHub they count only with the pinned SHA-256.
+_COPY_HOST, _COPY_PATH = 'downloads.sourceforge.net', '/project/mihomo.mirror/'
+_COPY_ASSET = re.compile(r'[a-z0-9-]{1,40}\.dl\.sourceforge\.net')
 
 
 @dataclass(frozen=True, repr=False)
@@ -476,6 +482,8 @@ def _fetch(pin, source, deadline, part=None):
     if source == 'github':
         host = 'github.com'
         path = f'/MetaCubeX/mihomo/releases/download/{pin.version}/{pin.archive}'
+    elif source == 'copy':
+        host, path = _COPY_HOST, f'{_COPY_PATH}{pin.version}/{pin.archive}'
     else:
         provider, _, bucket = source.partition(':')
         host = _BUCKET_HOSTS[provider]
@@ -487,7 +495,7 @@ def _fetch(pin, source, deadline, part=None):
                 if response.status == 200 or response.status == 206 and offset:
                     size = response.getheader('Content-Length')
                     whole = pin.archive_size - (offset if response.status == 206 else 0)
-                    if (size is not None and size != str(whole)
+                    if (size != str(whole) and (size is not None or source == 'copy')
                             or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
                         raise VpnError('archive_mismatch')
                     try:
@@ -502,9 +510,9 @@ def _fetch(pin, source, deadline, part=None):
                     part.anew()                 # It has no such place in the file.
                 if response.status not in (301, 302, 303, 307, 308):
                     raise VpnError('download_failed')
-                # A signed redirect belongs only to this GitHub attempt.
+                # A signed redirect belongs only to this attempt.
                 location = response.getheader('Location', '')
-                if (source != 'github' or attempt or len(location) > 8192
+                if (source not in ('github', 'copy') or attempt or len(location) > 8192
                         or not location.isascii() or not location.isprintable()
                         or any(ch in location for ch in (' ', '#', '\\'))):
                     raise VpnError('download_refused')
@@ -512,8 +520,9 @@ def _fetch(pin, source, deadline, part=None):
                     url = urlsplit(location)
                 except ValueError:
                     raise VpnError('download_refused') from None
-                if (url.scheme != 'https' or url.netloc not in _ASSET_HOSTS
-                        or not _ASSET_PATH.fullmatch(url.path)):
+                known = (url.netloc in _ASSET_HOSTS and _ASSET_PATH.fullmatch(url.path) if source == 'github' else
+                         _COPY_ASSET.fullmatch(url.netloc) and url.path == path)
+                if url.scheme != 'https' or not known:
                     raise VpnError('download_refused')
                 host = url.netloc
                 path = url.path + ('?' + url.query if url.query else '')
@@ -543,9 +552,10 @@ def _download(pin, mirrors=None):
 
 
 def _watched(pin, progress, detours, root):
-    """The archive from GitHub for a person who waits: `progress(bytes, total)`, and an exception in it ends the wait.
+    """The archive for a person who waits: `progress(bytes, total)`, and an exception in it ends the wait.
 
-    `detours` return the port of a local proxy. They are tried in turn where GitHub does not answer directly.
+    It comes from GitHub or from the copy at SourceForge. `detours` return the port of a local proxy. All ways are
+    tried in turn, and each goes on where the last one has ended: whatever comes together, its SHA-256 decides.
     What has arrived stays in `root`, and the next call goes on from there.
     """
     with closing(_Kept(root, pin)) as kept:
@@ -553,29 +563,48 @@ def _watched(pin, progress, detours, root):
 
 
 def _patient(pin, part, progress, detours):
-    deadline, ways, misses = monotonic() + _PATIENT_SECONDS, [lambda: None, *detours], 0
+    deadline, misses = monotonic() + _PATIENT_SECONDS, 0
+    ways = [(source, way) for way in (None, *detours) for source in ('github', 'copy')]
+    ways.sort(key=lambda item: item[1] is not None and item[0] == 'copy')       # GitHub knows its files best.
     while True:
-        before = part.size
+        before, (source, way) = part.size, ways[0]
         try:
             if part.complete:                   # Only its last step was missing.
                 return part.verified()
-            part.route = dict(proxy=ways[0](), wait=20 if before > part.earlier or len(ways) == 1 else 8)
-            return _fetch(pin, 'github', deadline, part)
+            part.route = dict(proxy=way and way(), wait=20 if before > part.earlier and not misses else 8)
+            return _fetch(pin, source, deadline, part)
         except VpnError as exc:
-            if exc.code == 'archive_mismatch':
+            code = exc.code
+            if code == 'archive_mismatch' and (source == 'github' or part.complete):
                 earlier = part.earlier
                 part.anew()
                 if earlier:
                     continue                    # Its beginning was from an earlier press. The server may be right after all.
-                raise
-            misses = 0 if part.size > before else misses + 1
-            if exc.code != 'download_failed' or misses >= max(_CUTS, len(ways)):
-                raise
+            if source == 'copy' and code in ('archive_mismatch', 'download_refused'):
+                code = 'download_failed'        # Its page for people, or a file of another day.
+            # A connection that is cut early every time looks like progress and never ends.
+            gained = part.size - before
+            misses = misses + 1 if gained <= 0 else misses + .5 if gained < min(_WEAK, pin.archive_size // 100) else 0
+            if code != 'download_failed' or misses >= max(_CUTS, len(ways)):
+                raise VpnError(code) from None
         progress(part.size, pin.archive_size)
         if misses:
             ways.append(ways.pop(0))
-        if not misses or len(ways) == 1:
-            sleep(1 + misses)
+        sleep(min(misses, 1) or 1)
+
+
+def packed(name) -> bool:
+    """Whether the package of the application brings this archive along."""
+    return bool(name) and Path(__file__).with_name('core').joinpath(name).is_file()
+
+
+def _packed(pin):
+    """The archive that came inside the package of the application, or None. It needs no network at all."""
+    try:
+        with open(Path(__file__).with_name('core') / pin.archive, 'rb') as stream:
+            return _archive_bytes(stream, pin)
+    except (OSError, VpnError):
+        return None                             # Not packed, or damaged: then it is downloaded.
 
 
 def _unpack(archive, pin, output):
@@ -976,8 +1005,9 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False,
         variant = baseline if cpu == 'compatible' else selected.target if selected and cpu is None else target
         pin = next(iter((_pins(variant) if variant != target else pins).values()))
         if download:
-            verified = (_download(pin, mirrors) if mirrors is not None else
-                        _watched(pin, progress, detours, root) if progress is not None else _download(pin))
+            verified = _packed(pin) or (
+                _download(pin, mirrors) if mirrors is not None else
+                _watched(pin, progress, detours, root) if progress is not None else _download(pin))
         else:
             verified = _local_archive(archive, pin)
         # A download can take minutes. Recheck the directory before writing

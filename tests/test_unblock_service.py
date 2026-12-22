@@ -30,7 +30,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, server, service, service_jobs
+from proxy_workbench.unblock import controller, runtime, seed, server, service, service_jobs
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -159,6 +159,8 @@ class Case(unittest.TestCase):
         self.data = Path(folder.name).resolve()
         self.adapter = Adapter()
         self.sessions = []
+        self.packed = []                        # The public servers that came inside the package.
+        self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
         self.addCleanup(self.service.close)
@@ -358,7 +360,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -418,7 +420,7 @@ class RequestTests(Case):
         from proxy_workbench.unblock import public_nodes
         asked = []
 
-        def fetcher(proxy=None):
+        def fetcher(proxy=None, partial=False):
             async def fetch(url):
                 asked.append(bool(proxy))
                 if not proxy or 'gone' in url:
@@ -790,6 +792,23 @@ class SystemProxyTests(Case):
         until(lambda: self.view()['system_proxy'])
         self.assertIs(self.service.options()['system_proxy'], False)
 
+    def test_a_desktop_that_takes_only_a_personal_gateway_follows_this_connection(self):
+        """On GNOME nobody who had agreed to free servers ever got the system proxy, not even for an own one."""
+        from proxy_workbench import system_proxy_runtime
+        self.adapter.personal_only = True
+        native = lambda: (system_proxy.MacOS, self.adapter)
+        with mock.patch.object(system_proxy_runtime, 'native', native), \
+                mock.patch.object(system_proxy_runtime, 'default_dir', lambda: self.data / 'system-proxy'):
+            self.assertTrue(system_proxy_runtime.Manager(None, self.data / 'gateway', *native()).personal_only)
+            self.service.manager = None
+            self.ok('add', text=link('One'))
+            self.ok('start', system_proxy=True, allow_public=True)
+            until(lambda: self.view()['system_proxy'])
+            self.assertEqual(self.adapter.fields, system_proxy.MacOS.target(41234))
+            self.ok('stop')
+            self.phase('stopped')
+        self.assertEqual(self.adapter.fields, {})
+
     def test_a_refusal_names_its_reason_and_is_not_asked_again(self):
         calls = []
 
@@ -971,9 +990,12 @@ class SystemProxyTests(Case):
         self.adapter.fields = system_proxy.MacOS.target(41234)
         self.service.marks.set(system_proxy=41234)
         self.assertTrue(self.service.left_behind())
-        self.ok('state')
+        first = self.ok('state')            # Its own work of a few seconds is no failure that a person has to repair.
+        self.assertEqual((first['restoring'], first['recovery']), (True, False))
         until(lambda: self.adapter.fields == before)
         until(lambda: 'system_proxy_restored' in self.codes())
+        until(lambda: not self.ok('state')['restoring'])
+        self.assertFalse(self.ok('state')['recovery'])
         self.assertFalse(self.service.left_behind())
 
     def test_the_journal_of_another_feature_is_left_alone(self):
@@ -1341,12 +1363,12 @@ class ToolTests(Case):
             asked.append((host, country))
             return diagnose.Report(host, 443, 'ok', 'high', redirect='www.example.net')
         with mock.patch.multiple(diagnose, whitelist=whitelist, diagnose=measure):
-            for country, code in ((None, 'whitelist_unclear'), ('RU', 'offline'), ('IR', 'whitelist_unclear')):
+            for country, code in ((None, 'whitelist_unclear'), ('RU', 'offline'), ('TM', 'whitelist_unclear')):
                 self.assertEqual(self.job('whitelist.check', country=country)['code'], code)
             active[0] = False
-            self.assertIs(self.job('whitelist.check', country='IR')['result']['active'], False)
-            result = self.job('diagnose', host='example.org', country='IR')['result']
-        self.assertEqual((asked, result['redirect']), ([None, 'RU', 'IR', 'IR', ('example.org', 'IR')], 'www.example.net'))
+            self.assertIs(self.job('whitelist.check', country='TM')['result']['active'], False)
+            result = self.job('diagnose', host='example.org', country='TM')['result']
+        self.assertEqual((asked, result['redirect']), ([None, 'RU', 'TM', 'TM', ('example.org', 'TM')], 'www.example.net'))
         self.assertEqual(self.job('diagnose', host='example.org', country='Iran')['code'], 'invalid_country')
 
     def test_an_address_copied_from_a_browser_is_a_site(self):
