@@ -124,6 +124,7 @@ def discussions(apply):
                   f'description "{wanted["description"]}"')
         elif have['description'] != wanted['description']:
             print(f'BY HAND: give the category "{wanted["name"]}" the description "{wanted["description"]}"')
+    published = {row['tag_name'] for row in pages('releases?per_page=100') if not row['draft']}
     for slug, title, text in posts():
         if title.startswith('#'):
             have = next((row for row in page['discussions']['nodes'] if row['number'] == int(title[1:])), None)
@@ -134,6 +135,9 @@ def discussions(apply):
                 ask('mutation($id: ID!, $body: String!) { updateDiscussion(input: {discussionId: $id, body: $body}) '
                     '{ discussion { url } } }', id=have['id'], body=text)
         elif any(row['title'] == title for row in page['discussions']['nodes']):
+            continue
+        elif slug == 'announcements' and not set(re.findall(r'/releases/tag/(v[\d.]+)\)', text)) <= published:
+            print(f'later, when the version is published: "{title}"')
             continue
         elif slug not in categories:
             print(f'later, when the category exists: "{title}"')

@@ -160,13 +160,15 @@ jobs:
           ' CHANGELOG.md > dist/notes.md
           test -s dist/notes.md || echo "See CHANGELOG.md." > dist/notes.md
       - name: Thank the people whose work is in this version
-        # Two lines at the end of the text. A release never waits for them or fails because of them.
-        continue-on-error: true
+        # Two lines at the end of the text. A release does not fail when GitHub does not name them.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python packaging/community/thanks.py release "$TAG" --commit "$GITHUB_SHA" > "$RUNNER_TEMP/thanks.md"
-          cat "$RUNNER_TEMP/thanks.md" >> dist/notes.md
+          if timeout 120 python packaging/community/thanks.py release "$TAG" --commit "$GITHUB_SHA" > "$RUNNER_TEMP/thanks.md"; then
+            cat "$RUNNER_TEMP/thanks.md" >> dist/notes.md
+          else
+            echo "::notice::The people behind this version could not be read. Add them to the text by hand."
+          fi
       - name: Review existing VirusTotal reports by digest
         id: review
         if: vars.PWB_VT_REVIEW == 'enabled'

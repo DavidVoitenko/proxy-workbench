@@ -38,6 +38,27 @@ Proxy Workbench — бесплатный VPN и бесплатные прокс�
 
 Писать можно на любом языке.
 
+## announcements: Version 4.0 is out / Вышла версия 4.0
+Proxy Workbench is now a free VPN as well. Press one button on the computer or the phone: the app looks for a way that opens blocked sites and connects by itself. No account. Free proxies are still here, with a check on your own sites.
+
+- [Download](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) and [everything that is new](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)
+- [Which guide do I need?](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/choose.md)
+
+**What we know too little about:** networks with real blocking. If you can write about it without danger, [four choices](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) help everybody in your country. What you post is public.
+
+Seventeen people have sent changes for this version. Thank you!
+
+---
+
+Теперь Proxy Workbench ещё и бесплатный VPN. Нажмите одну кнопку на компьютере или телефоне: программа поищет способ, который открывает заблокированные сайты, и подключится сама. Без регистрации. Бесплатные прокси остались, с проверкой на ваших сайтах.
+
+- [Скачать](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) и [всё, что нового](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)
+- [Какое руководство мне нужно?](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/choose.ru.md)
+
+**О чём мы знаем слишком мало:** о сетях с настоящими блокировками. Если вам не опасно об этом писать, [четыре ответа на выбор](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) помогут всем в вашей стране. Ответ видно всем.
+
+Изменения для этой версии прислали семнадцать человек. Спасибо!
+
 ## q-a: How to get an answer quickly / Как быстро получить ответ
 Three things help most:
 

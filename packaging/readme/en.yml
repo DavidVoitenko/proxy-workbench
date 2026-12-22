@@ -231,7 +231,7 @@ expert.report: "**[Tell what works with your operator](@manual_open).** A text w
 expert.note: "You do not need any of this to begin. Try the one button first."
 
 works.title: "Where it works"
-works.text: "This is what people wrote in the last eight weeks. 7 / 9 means that the app opened blocked sites for 7 of 9 people. A network gets a number when at least five people have written about it."
+works.text: "This is what people wrote in the last eight weeks. 7 / 9 means that the app opened blocked sites for 7 of 9 people, always or sometimes. A network gets a number when at least five people have written about it."
 works.none: "There is no table yet. It appears when at least five people have written about the same kind of network in one country."
 works.link: "**[Tell whether it works in your network](@works_form)**: four choices, two minutes."
 works.all: "All reports"
