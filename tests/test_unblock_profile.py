@@ -1076,10 +1076,11 @@ class LiveTest(Live):
         public = Node.build(tunnel.node().options, 'public', 'public')
         self.start([public], Options(allow_public=True, strategy='manual', mode='blocked', desync_port=bypass.port,
                                      domains=('blocked.example',)))
-        self.assertIsNone(self.get('blocked.example'))
-        self.assertEqual([self.get('blocked.example', 8080), self.get('other.example')],
+        self.assertEqual([self.get('blocked.example', port) for port in (80, 8080, 8081)], [None] * 3)
+        # Any other port may carry encryption, so it stays open. The page of the protection says that.
+        self.assertEqual([self.get('blocked.example', 8888), self.get('other.example')],
                          ['public blocked.example', 'bypass other.example'])
-        self.assertEqual((tunnel.seen, bypass.seen), ([('blocked.example', 8080)], [('other.example', 80)]))
+        self.assertEqual((tunnel.seen, bypass.seen), ([('blocked.example', 8888)], [('other.example', 80)]))
 
     def test_udp_never_leaves_directly_when_the_node_cannot_carry_it(self):
         tunnel, names, (sink, port) = self.add(Socks('tunnel')), self.add(Names()), self.sink()

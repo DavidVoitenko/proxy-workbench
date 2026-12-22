@@ -21,6 +21,7 @@ on:
       - .github/workflows/native-checks.yml
       - packaging/native_checks/device_vpn.py
       - proxy_workbench/unblock/elevated*.py
+      - proxy_workbench/unblock/plain_gate.py
       - proxy_workbench/unblock/profile.py
       - proxy_workbench/unblock/runtime.py
       - proxy_workbench/wireguard_port_guard.py

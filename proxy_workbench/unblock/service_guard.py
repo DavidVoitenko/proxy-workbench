@@ -215,7 +215,8 @@ class Guard:
         connection, (again, self._fresh) = self._service.connection, (self._fresh, False)
         with suppress(UnblockError, OSError):
             node = self._service.find(ident)
-            self.note('server', proven(node), ident)
+            if all(tool.node != node for tool in list(self._service.tools.values())):
+                self.note('server', proven(node), ident)        # A helper on this computer is not on the way.
             if self._guards():
                 self.note('plain', await self._stops(connection.session), ident)
             await self._address(ident, again)

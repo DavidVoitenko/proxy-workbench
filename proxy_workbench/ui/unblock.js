@@ -3641,7 +3641,8 @@
     placeMainMessage();
     ring = renderSteps(searching);
     const unrestored = Boolean(view?.recovery || view?.dns_recovery);
-    el('helps').hidden = !pictured || offline || unrestored;
+    // Another network does not help against a server that forges sites.
+    el('helps').hidden = !pictured || offline || unrestored || session().code === 'server_forged';
     el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;

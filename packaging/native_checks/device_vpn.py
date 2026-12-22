@@ -9,6 +9,9 @@ answers a service at an address that nobody has here, so a reply proves the whol
 route, adapter, node, exit. Programs in this check know nothing about a proxy. With a list of sites the rest
 has to reach the real internet, so the connections of the core and of the local bypass leave past the adapter.
 
+A server of a stranger carries the computer once as well: a page without encryption has to end at the application,
+through the adapter and the firewall, and the server may not see it.
+
 Then the application, the administrator's process and the core are killed, and each time the network has to
 be as it was. With the kill switch the machine loses GitHub for less than a minute. A separate process ends
 everything after a time limit, whatever happens to this one.
@@ -485,9 +488,8 @@ def check_connection(data, rows, exit_, root, before, sniffer):
 
 
 @contextmanager
-def local_bypass():
-    """The helper that opens sites without a server, in this process as in the application. Gives its port."""
-    from proxy_workbench.unblock import desync
+def beside(helper):
+    """A helper of the application in this process, on a loop of its own as there. Gives its port."""
     loop = asyncio.new_event_loop()
     thread = threading.Thread(target=loop.run_forever, daemon=True)
     thread.start()
@@ -496,14 +498,56 @@ def local_bypass():
         return asyncio.run_coroutine_threadsafe(call, loop).result(20)
 
     try:
-        proxy = desync.Proxy()
         try:
-            yield run(proxy.start())
+            yield run(helper.start())
         finally:
-            run(proxy.close())
+            run(helper.close())
     finally:
         loop.call_soon_threadsafe(loop.stop)
         thread.join(5)
+
+
+def local_bypass():
+    """The helper that opens sites without a server."""
+    from proxy_workbench.unblock import desync
+    return beside(desync.Proxy())
+
+
+def page(host):
+    """What a browser gets that opens a page without encryption and knows nothing about a proxy."""
+    found = b''
+    with suppress(OSError), socket.create_connection((host, 80), timeout=8) as sock:
+        sock.sendall(f'GET /private HTTP/1.1\r\nHost: {host}\r\nUpgrade-Insecure-Requests: 1\r\n\r\n'.encode())
+        while part := sock.recv(4096):
+            found += part
+    return found
+
+
+def check_stopped_pages(data, rows, server, exit_, root, before, sniffer):
+    """A stranger's server carries the computer. A page without encryption ends at the application, and the end of the
+    server opens nothing."""
+    from proxy_workbench.unblock import plain_gate, runtime
+    from proxy_workbench.unblock.model import Node
+    stranger, gate = Node.build(rows[0].options, rows[0].name, 'public'), plain_gate.Gate()
+    with beside(gate) as port, session(data, kill_switch=True, timing=runtime.Timing(probe=2, rescan=(2,))) as found:
+        begin(found, [stranger], allow_public=True, plain_port=port)
+        reply(SERVICE, exit_, root, stranger.name)
+        refused = len(exit_.refused)
+        for host in (SERVICE, TARGET):
+            answer = page(host)
+            require(answer.startswith(b'HTTP/1.1 403 ') and f'https://{host}/private'.encode() in answer,
+                    'page_not_stopped', f'{host} {answer[:200]}')
+        require([*gate.pages] == [SERVICE, TARGET], 'page_not_noted', str([*gate.pages]))
+        require(exit_.refused[refused:] == [], 'stranger_has_seen_a_page', str(exit_.refused[refused:]))
+        server.stop()
+        wait(lambda: found.state()['state'] == 'no_node', 'dead_server_not_noticed', 40)
+        require(not reaches_outside(), 'leak_without_the_stranger')
+        sniffer.check('packets_of_a_stopped_page')
+        server.start()
+        wait(lambda: found.state()['state'] == 'on', 'server_not_found_again', 40)
+    restored(before, 'not_restored_after_stopped_pages')
+    require(reaches_outside(), 'network_lost_after_stopped_pages')
+    say('pages without encryption end at the application, everything is back')
 
 
 def check_lists(data, rows, exit_, root, before):
@@ -823,6 +867,7 @@ def run(archive=None):
         try:
             check_connection(data, rows, exit_, authority.root, before, sniffer)
             check_lists(data, rows, exit_, authority.root, before)
+            check_stopped_pages(data, rows, server, exit_, authority.root, before, sniffer)
             check_local_helper(data, binary, exit_, before, work)
             check_killed_application(data, rows, before)
             check_killed_administrator(data, rows, before)
