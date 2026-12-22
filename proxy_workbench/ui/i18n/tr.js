@@ -9146,7 +9146,7 @@
     'workspace.unblock.phone.s.paste': "{app} uygulamasını açıp anahtarı panodan ekleyin.",
     'workspace.unblock.phone.s.any': "{app} uygulamasını açıp yeni profil ekleyin: metni yapıştırın veya uygulama dosya isterse kaydettiğiniz dosyayı seçin.",
     'workspace.unblock.phone.s.connect': "Uygulamada bağlantıyı açın ve telefon VPN sorduğunda izin verin.",
-    'workspace.unblock.phone.store': "Bu listedeki ücretsiz iPhone uygulamalarından Rusya App Store’da yalnızca Karing var (Aralık 2026).",
+    'workspace.unblock.phone.store': "App Store’daki uygulamalar ülkeye göre değişir. Sizde biri yoksa listeden başka birini seçin.",
     'workspace.unblock.ip.renew': "Adresi değiştir",
     'workspace.unblock.mobile.title': "Mobil proxy’niz",
     'workspace.unblock.mobile.hint': "Kiralanmış mobil proxy için. Sağlayıcı, proxy’nin yeni adres almasını sağlayan bir bağlantı verir.",

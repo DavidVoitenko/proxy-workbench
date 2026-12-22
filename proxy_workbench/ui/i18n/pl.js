@@ -9146,7 +9146,7 @@
     'workspace.unblock.phone.s.paste': "Otwórz {app} i dodaj klucz ze schowka.",
     'workspace.unblock.phone.s.any': "Otwórz {app} i dodaj nowy profil: wklej tekst albo, jeśli aplikacja prosi o plik, wybierz zapisany.",
     'workspace.unblock.phone.s.connect': "Włącz połączenie w aplikacji i zezwól na nie, gdy telefon zapyta o VPN.",
-    'workspace.unblock.phone.store': "Z bezpłatnych aplikacji na iPhone’a z tej listy w rosyjskim App Store jest tylko Karing (grudzień 2026).",
+    'workspace.unblock.phone.store': "Zestaw aplikacji w App Store zależy od kraju. Jeśli u Ciebie jakiejś brakuje, wybierz inną z listy.",
     'workspace.unblock.ip.renew': "Zmień adres",
     'workspace.unblock.mobile.title': "Twoje mobilne proxy",
     'workspace.unblock.mobile.hint': "Dla wynajętego mobilnego proxy. Dostawca daje link, po którym proxy bierze nowy adres.",

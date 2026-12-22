@@ -9146,7 +9146,7 @@
     'workspace.unblock.phone.s.paste': "打开 {app}，从剪贴板添加密钥。",
     'workspace.unblock.phone.s.any': "打开 {app} 并添加新配置：粘贴文本；如果应用要求文件，请选择已保存的文件。",
     'workspace.unblock.phone.s.connect': "在应用中开启连接，手机询问 VPN 时选择允许。",
-    'workspace.unblock.phone.store': "此列表中的免费 iPhone 应用，俄罗斯 App Store 目前只有 Karing（2026 年 12 月）。",
+    'workspace.unblock.phone.store': "App Store 中的应用因国家或地区而异。如果您那里没有，请从列表中选择另一个。",
     'workspace.unblock.ip.renew': "更换地址",
     'workspace.unblock.mobile.title': "您的移动代理",
     'workspace.unblock.mobile.hint': "适用于租用的移动代理。服务商会提供一个让代理获取新地址的链接。",

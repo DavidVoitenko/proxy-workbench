@@ -9146,7 +9146,7 @@
     'workspace.unblock.phone.s.paste': "{app} を開き、クリップボードからキーを追加します。",
     'workspace.unblock.phone.s.any': "{app} を開いて新しいプロファイルを追加します。テキストを貼り付けるか、ファイルを求められたら保存したものを選びます。",
     'workspace.unblock.phone.s.connect': "アプリで接続をオンにし、スマホで VPN の確認が出たら許可します。",
-    'workspace.unblock.phone.store': "この一覧の無料 iPhone アプリのうち、ロシアの App Store にあるのは Karing だけです（2026 年 12 月）。",
+    'workspace.unblock.phone.store': "App Store で入手できるアプリは国によって異なります。見つからない場合は、一覧から別のアプリを選んでください。",
     'workspace.unblock.ip.renew': "アドレスを変更",
     'workspace.unblock.mobile.title': "自分のモバイルプロキシ",
     'workspace.unblock.mobile.hint': "レンタルのモバイルプロキシ用です。事業者が、新しいアドレスに切り替えるリンクを発行します。",
