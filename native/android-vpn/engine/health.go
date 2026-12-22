@@ -346,9 +346,16 @@ func (p *pilot) locate() {
 	}
 	p.asked, p.exit = p.chosen, nil
 	at := p.chosen
+	// Behind two servers a direct question would tell one service both ends within a moment. Only a server of the person
+	// can stand where this phone is, so only then somebody is asked.
+	silent := p.request.Double != nil && !slices.Contains(p.request.Double.Own, at)
 	go func() {
 		direct := make(chan *exit, 1)
 		go func() {
+			if silent {
+				direct <- nil
+				return
+			}
 			direct <- seen(via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}))
 		}()
 		found := seen(throughCore(autoGroup))

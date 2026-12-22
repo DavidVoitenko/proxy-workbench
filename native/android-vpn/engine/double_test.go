@@ -16,16 +16,22 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/metacubex/mihomo/component/dialer"
+	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
+	mdns "github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/listener"
 	"github.com/metacubex/mihomo/tunnel/statistic"
+	"github.com/miekg/dns"
 )
 
 // ---- The choice of pairs, without any network ----
@@ -42,7 +48,10 @@ func TestSecondServerIsSealed(t *testing.T) {
 		`{"type":"vless","tls":true,"alpn":["h3","h2"]}`:                                  {false, false},
 		`{"type":"vless","tls":true,"ech-opts":{"enable":true}}`:                          {false, false},
 		`{"type":"vless","tls":true,"xhttp-opts":{"download-settings":{"server":"a.b"}}}`: {false, false},
-		`{"type":"vless","reality-opts":{"public-key":"x"}}`:                              {true, true},
+		`{"type":"vless","tls":true,"reality-opts":{"public-key":"x"}}`:                   {true, true},
+		// The core leaves an empty key out, and then nothing is encrypted at all.
+		`{"type":"vless","reality-opts":{"public-key":""}}`:                 {false, false},
+		`{"type":"vmess","cipher":"none","reality-opts":{"public-key":""}}`: {false, false},
 		// The password stands in a public list, so whoever runs the first server can read along.
 		`{"type":"ss","cipher":"aes-256-gcm"}`: {false, true},
 		`{"type":"ss","cipher":"none"}`:        {false, false},
@@ -63,6 +72,9 @@ func TestSecondServerIsSealed(t *testing.T) {
 	item := strict(parsed(t, `{"type":"trojan","skip-cert-verify":true,"tfo":true}`))
 	if item["skip-cert-verify"] != false || item["tfo"] != nil {
 		t.Fatal("the first server could pretend to be the second one", item)
+	}
+	if strict(parsed(t, `{"type":"socks5","tls":true,"udp":true}`))["udp"] != false || strict(parsed(t, `{"type":"trojan","udp":true}`))["udp"] != true {
+		t.Fatal("datagrams of a proxy go beside its encrypted connection")
 	}
 }
 
@@ -209,7 +221,9 @@ func newWorld(t *testing.T) *world {
 	swap(t, &testURL, "http://test.example/generate_204")
 	swap(t, &traceURL, "http://trace.example/cdn-cgi/trace")
 	swap(t, &siteURLs, []string{"http://site.example/"})
-	swap(t, &secureDNS, []string{"http://192.0.2.53/dns-query"})
+	swap(t, &pairFar, []string{"http://192.0.2.53/dns-query"})
+	swap(t, &pairNear, []string{"http://192.0.2.54/dns-query"})
+	swap(t, &pairTwin, nil)
 	swap(t, &settling, 300*time.Millisecond)
 	// Whoever asks here about a name gets none, as this phone must not know the second server's address.
 	swap(t, &pinnedNames, &ordered{Resolver: fixed{}, gate: new(gate)})
@@ -402,19 +416,27 @@ func TestPairsThatProtectNobody(t *testing.T) {
 	}
 }
 
+func at(node map[string]any, server string) map[string]any {
+	node = maps.Clone(node)
+	node["server"] = server
+	return node
+}
+
 // A server alone never takes the place of two, and nothing here talks to a second one, whatever asks for it.
 func TestNothingWeakerThanAPair(t *testing.T) {
 	w := newWorld(t)
 	_, first, _ := w.server("203.0.113.5", "PL")
 	_, second, road := w.server("192.0.2.200", "JP")
 	second["skip-cert-verify"] = true
+	first["server"] = "first.example" // the two do not share the address of this machine
 	open := maps.Clone(first)
 	delete(open, "reality-opts")
 	open["tls"] = false
 	r := openRequest{Nodes: []map[string]any{first, couples(second, first, "pair"), couples(open, second, "the first one reads along"),
-		couples(second, couples(first, first, ""), "three")}, Pick: 0, Everything: true, Double: &quest{}}.paired()
+		couples(second, couples(first, first, ""), "three"), couples(second, second, "one server twice"),
+		couples(at(second, "104.16.1.1"), at(first, "172.67.3.4"), "one company opens the encryption of both")}, Pick: 0, Everything: true, Double: &quest{}}.paired()
 	nodes, proxies, refused := r.prepare(r.Pick)
-	if len(nodes) != 1 || proxies[1] == nil || len(refused) != 3 || r.Pick != -1 {
+	if len(nodes) != 1 || proxies[1] == nil || len(refused) != 5 || r.Pick != -1 {
 		t.Fatal(nodes, refused, r.Pick)
 	}
 	if nodes[1]["skip-cert-verify"] != false {
@@ -456,5 +478,148 @@ func TestOwnSecondServerHasAReserve(t *testing.T) {
 		if result != '+' || len(last.Pairs) != want || want == 2 && last.Pairs[0].First == last.Pairs[1].First {
 			t.Fatal(own, string(result), last.Pairs)
 		}
+	}
+}
+
+// The first server is given by its name. What stands behind that name may be the network of the second one.
+func TestFirstServerWithANameIsLookedUp(t *testing.T) {
+	for address, want := range map[string]byte{"127.0.0.1": '+', "": '!'} {
+		w := newWorld(t)
+		alice, first, _ := w.server("203.0.113.5", "PL")
+		_, second, road := w.server("192.0.2.200", "JP")
+		swap(t, &pinnedNames, &ordered{Resolver: fixed{"first.example": "127.0.0.1"}, gate: new(gate)})
+		openRequest{}.install()
+		if address == "" { // the second one stands in the same network, as its name says to the first server
+			lookup := httptest.NewServer(answers127(t))
+			t.Cleanup(lookup.Close)
+			alice.way["192.0.2.53:80"] = lookup.Listener.Addr().String()
+		}
+		first["server"] = "first.example"
+		var stream bytes.Buffer
+		openRequest{Nodes: []map[string]any{first, far(second, "second.example", road, alice)}, Double: &quest{Entries: []int{0}, Exits: []int{1}}}.seek(&stream)
+		if last, result := messages(t, &stream); result != want {
+			t.Fatal(address, string(result), last)
+		}
+		if road.count.Load() == 0 {
+			t.Fatal("the pair was not even tried")
+		}
+	}
+	h := &half{item: map[string]any{"server": "cdn.example"}}
+	swap[resolver.Resolver](t, &resolver.ProxyServerHostResolver, fixed{"cdn.example": "104.16.1.1"})
+	if !h.stands(t.Context()) || apart(h, piece(1, "JP", "", "172.67.3.4")) {
+		t.Fatal("one company opens the encryption of both", h.places)
+	}
+	if (&half{item: map[string]any{"server": "unknown.example"}}).stands(t.Context()) {
+		t.Fatal("nobody knows where this server stands")
+	}
+}
+
+// Whoever is asked which address it sees, or for names, hears from one end only.
+func TestNobodyIsAskedFromBothEnds(t *testing.T) {
+	for _, own := range [][]int{{}, {0}} {
+		w := newWorld(t)
+		alice, first, _ := w.server("198.18.77.1", "PL")
+		carol, second, road := w.server("192.0.2.200", "JP")
+		second = far(second, "second.example", road, alice)
+		var questions atomic.Int32
+		service := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+			questions.Add(1)
+			fmt.Fprint(rw, "ip=192.0.2.200\nloc=JP\nwarp=off\n")
+		}))
+		t.Cleanup(service.Close)
+		address := service.Listener.Addr().String()
+		carol.way[address] = address
+		traceURL = "http://" + address + "/cdn-cgi/trace"
+		var direct atomic.Int32
+		next := dialer.DefaultSocketHook
+		dialer.DefaultSocketHook = func(network, to string, raw syscall.RawConn) error {
+			if to == address {
+				direct.Add(1)
+			}
+			if next != nil {
+				return next(network, to, raw)
+			}
+			return nil
+		}
+		s := start(t, openRequest{Nodes: []map[string]any{couples(second, first, "one")}, Pick: 0, Everything: true, Double: &quest{Own: own}}.paired())
+		s.until("the pair", working(0))
+		exit := s.until("what sites see", func(event any) bool { r, ok := event.(report); return ok && r.Exit != nil && r.Exit.Own != nil }).(report).Exit
+		// Here the service gives the same answer to both, as it does when the person's own server stands where the phone is.
+		if len(own) == 0 && (direct.Load() != 0 || questions.Load() != 1 || *exit.Own) {
+			t.Fatal("one service has heard from the phone and from the second server", direct.Load(), questions.Load(), *exit.Own)
+		}
+		if len(own) == 1 && (direct.Load() != 1 || !*exit.Own) {
+			t.Fatal("the own server at home was not noticed", direct.Load(), *exit.Own)
+		}
+	}
+	// The search: only a server of the person can stand where the phone is.
+	for own, want := range map[int]int32{0: 1, 9: 0} {
+		w := newWorld(t)
+		_, first, _ := w.server("203.0.113.5", "PL")
+		var direct atomic.Int32
+		service := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { direct.Add(1) }))
+		t.Cleanup(service.Close)
+		traceURL = "http://" + service.Listener.Addr().String() + "/cdn-cgi/trace"
+		q := &quest{Entries: []int{0}, Exits: []int{1}}
+		if own == 0 {
+			q.Own = []int{0}
+		}
+		openRequest{Nodes: []map[string]any{first, at(first, "second.example")}, Double: q}.seek(io.Discard)
+		if direct.Load() != want {
+			t.Fatal("direct questions in the search: ", direct.Load(), " own: ", own)
+		}
+	}
+}
+
+func TestResolversOfAPairHaveOneEndEach(t *testing.T) {
+	host := func(list []string) (hosts []string) {
+		for _, text := range list {
+			address, _ := url.Parse(text)
+			hosts = append(hosts, address.Host)
+		}
+		return
+	}
+	near, twin, away := openRequest{Double: &quest{}}.services()
+	for _, address := range append(host(near), host(twin)...) {
+		if slices.Contains(host(away), address) || strings.Contains(traceURL, address) {
+			t.Error(address, "is asked by the phone and by the second server")
+		}
+	}
+	if near, twin, away = (openRequest{}).services(); !slices.Equal(near, secureDNS) || !slices.Equal(twin, twinDNS) || !slices.Equal(away, secureDNS) {
+		t.Error("an ordinary session has changed")
+	}
+	w := newWorld(t)
+	_, first, _ := w.server("203.0.113.5", "PL")
+	_, second, road := w.server("192.0.2.200", "JP")
+	r := openRequest{Nodes: []map[string]any{couples(far(second, "second.example", road), first, "pair")}, Everything: true, Double: &quest{}}
+	nodes, proxies, _ := r.prepare(-1)
+	proxies[0].Close()
+	cfg, err := r.config(checkOnly, []map[string]any{nodes[0]})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list := cfg.DNS.NameServer; len(list) != 1 || !strings.Contains(list[0].Addr, "192.0.2.53") || list[0].ProxyName != autoGroup {
+		t.Error("names of sites: ", list)
+	}
+	for _, list := range [][]mdns.NameServer{cfg.DNS.ProxyServerNameserver, cfg.DNS.DirectNameServer, cfg.DNS.DefaultNameserver} {
+		if len(list) != 1 || !strings.Contains(list[0].Addr, "192.0.2.54") {
+			t.Error("names that the phone needs itself: ", list)
+		}
+	}
+}
+
+func answers127(t *testing.T) http.HandlerFunc {
+	return func(rw http.ResponseWriter, r *http.Request) {
+		body, _ := base64.RawURLEncoding.DecodeString(r.URL.Query().Get("dns"))
+		q := new(dns.Msg)
+		if q.Unpack(body) != nil {
+			return
+		}
+		a := new(dns.Msg).SetReply(q)
+		record, _ := dns.NewRR(q.Question[0].Name + " 60 IN A 127.0.77.7")
+		a.Answer = []dns.RR{record}
+		packed, _ := a.Pack()
+		rw.Header().Set("Content-Type", "application/dns-message")
+		rw.Write(packed)
 	}
 }

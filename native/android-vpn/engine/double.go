@@ -29,6 +29,7 @@ import (
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/proxydialer"
+	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/miekg/dns"
 )
@@ -41,8 +42,14 @@ const (
 	fruitless = 40    // tests in vain, after which a first server gives its place away
 )
 
+// Behind two servers no operator hears from both ends: names that this phone needs itself are asked at Quad9, which runs
+// nothing else, and everything that a server asks goes to the others.
 // Variables only for the loopback tests.
 var (
+	pairNear = []string{"https://9.9.9.9/dns-query"}
+	pairTwin = []string{"https://149.112.112.112/dns-query"}
+	pairFar  = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"}
+
 	pairTime = 8 * time.Second // one request through two servers
 	questEnd = 45 * time.Second
 	settling = 3 * time.Second // for other pairs after the first one, which make the reserve
@@ -94,10 +101,11 @@ func sealed(item map[string]any, own bool) bool {
 	switch text("type") {
 	case "trojan", "anytls":
 		return true
+	// The core insists on TLS for a Reality key and leaves an empty one out, so the key alone says nothing.
 	case "vless":
-		return is("tls") || item["reality-opts"] != nil || text("encryption") != "" && text("encryption") != "none"
+		return is("tls") || text("encryption") != "" && text("encryption") != "none"
 	case "vmess":
-		return is("tls") || item["reality-opts"] != nil || own && !slices.Contains([]string{"none", "zero"}, text("cipher"))
+		return is("tls") || own && !slices.Contains([]string{"none", "zero"}, text("cipher"))
 	case "ss":
 		return own && !slices.Contains([]string{"none", "plain", "dummy", "table"}, text("cipher"))
 	case "socks5", "http":
@@ -115,8 +123,8 @@ func strict(item map[string]any) map[string]any {
 	for _, key := range []string{"ip-version", "tfo", "mptcp"} {
 		delete(item, key)
 	}
-	if item["type"] == "ss" && item["udp-over-tcp"] != true {
-		item["udp"] = false // it would need datagrams from the first server
+	if item["type"] == "socks5" || item["type"] == "ss" && item["udp-over-tcp"] != true {
+		item["udp"] = false // they would go beside the encrypted connection, and the first server would read them
 	}
 	return item
 }
@@ -218,6 +226,15 @@ func marksOf(item map[string]any, label string) (marks []string) {
 	return
 }
 
+func halfOf(at int, item map[string]any, label string) *half {
+	h := &half{at: at, item: item, marks: marksOf(item, label)}
+	server, _ := item["server"].(string)
+	if ip, err := netip.ParseAddr(server); err == nil {
+		h.places = []netip.Addr{ip}
+	}
+	return h
+}
+
 // apart tells whether nothing known says that the two belong to one owner or stand in one country.
 func apart(first, second *half) bool {
 	if first.at == second.at || first.country != "" && first.country == second.country {
@@ -281,6 +298,15 @@ func secret(host string) bool {
 
 // ---- Pairs in a session ----
 
+// services are the encrypted resolvers for the names that this phone needs itself, other addresses of them, and those that
+// a server asks for the sites.
+func (r openRequest) services() (near, twin, far []string) {
+	if r.Double == nil {
+		return secureDNS, twinDNS, secureDNS
+	}
+	return pairNear, pairTwin, pairFar
+}
+
 // paired makes a session of nothing but pairs, and closes the direct way to their second servers.
 func (r openRequest) paired() openRequest {
 	if r.Double == nil {
@@ -317,7 +343,8 @@ func (r openRequest) outer(raw map[string]any, at int) (map[string]any, error) {
 		return nil, err
 	}
 	first, err := clean(front, "v"+name)
-	if err != nil || !sealed(item, r.Double != nil && slices.Contains(r.Double.Own, at)) {
+	// The search has seen more than this, but a pair may also come from a file or from an earlier version.
+	if err != nil || !sealed(item, r.Double != nil && slices.Contains(r.Double.Own, at)) || !apart(halfOf(0, first, ""), halfOf(1, item, "")) {
 		return nil, errNode
 	}
 	item = strict(item)
@@ -398,7 +425,7 @@ type search struct {
 	tries   map[int]int // of a second server, whoever was in front of it
 	taken   map[int]bool
 	rows    []tested
-	here    chan *exit // what sites see without a server. Nil when that way is closed
+	here    chan *exit // what sites see without a server. Nil when that way is closed or nobody has to be asked
 	found   chan couple
 }
 
@@ -434,6 +461,16 @@ func (s *search) self() *exit {
 	found := <-s.here
 	s.here <- found
 	return found
+}
+
+// stands finds the address of a first server that is given by its name. This phone has just asked for the name to get
+// there. Without the address nobody could say that one company does not open the encryption of both servers.
+func (h *half) stands(ctx context.Context) bool {
+	if len(h.places) == 0 {
+		server, _ := h.item["server"].(string)
+		h.places, _ = resolver.ProxyServerHostResolver.LookupIP(ctx, server)
+	}
+	return len(h.places) > 0
 }
 
 // place notes what sites see behind a half. Without an answer nobody could say who it is and where.
@@ -500,8 +537,8 @@ func (s *search) try(first, second *half) (*couple, int) {
 	unknown := len(second.places) == 0
 	if unknown {
 		questions.Go(func() {
-			for _, resolver := range secureDNS[:min(2, len(secureDNS))] {
-				if addresses = ask(via(first.proxy), resolver, server); len(addresses) > 0 {
+			for _, service := range pairFar {
+				if addresses = ask(via(first.proxy), service, server); len(addresses) > 0 {
 					return
 				}
 			}
@@ -523,14 +560,14 @@ func (s *search) try(first, second *half) (*couple, int) {
 }
 
 // ask finds the address of a second server through the first one, so nobody hears from the phone about it.
-func ask(dial dialing, resolver, host string) (list []netip.Addr) {
+func ask(dial dialing, service, host string) (list []netip.Addr) {
 	q := new(dns.Msg).SetQuestion(dns.Fqdn(host), dns.TypeA)
 	q.Id = 0
 	packed, err := q.Pack()
 	if err != nil {
 		return
 	}
-	stream, m, target := reach(dial, resolver+"?dns="+base64.RawURLEncoding.EncodeToString(packed), nodeTimeout)
+	stream, m, target := reach(dial, service+"?dns="+base64.RawURLEncoding.EncodeToString(packed), nodeTimeout)
 	if stream == nil {
 		return
 	}
@@ -576,10 +613,8 @@ func (r openRequest) halves() (first, second []*half, refused [][2]int) {
 			return nil
 		}
 		label, _ := r.Nodes[at]["name"].(string)
-		h := &half{at: at, item: item, own: own, marks: marksOf(item, label)}
-		if ip, err := netip.ParseAddr(item["server"].(string)); err == nil {
-			h.places = []netip.Addr{ip}
-		}
+		h := halfOf(at, item, label)
+		h.own = own
 		if later {
 			h.item = strict(item)
 			return h
@@ -622,15 +657,19 @@ func (r openRequest) seek(conn io.Writer) {
 	defer stop()
 	s := &search{openRequest: r, ctx: ctx, seconds: second, tried: map[[2]int]bool{}, tries: map[int]int{}, taken: map[int]bool{},
 		here: make(chan *exit, 1), found: make(chan couple)}
-	go func() {
-		s.here <- seen(via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}))
-	}()
+	if len(r.Double.Own) == 0 {
+		s.here <- nil // nobody but the person has a server where this phone is, and whoever is asked would know both ends
+	} else {
+		go func() {
+			s.here <- seen(via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}))
+		}()
+	}
 	proxies, ready, asking := map[int]C.Proxy{}, make(chan *half, len(first)+1), new(atomic.Int32)
 	order := make([]int, 0, len(first))
 	for _, h := range first {
 		order = append(order, h.at)
 		proxies[h.at] = answering{h.proxy, asking, func() {
-			if s.place(h, via(h.proxy)) && (r.Double.From == "" || r.Double.From == h.country) {
+			if h.stands(ctx) && s.place(h, via(h.proxy)) && (r.Double.From == "" || r.Double.From == h.country) {
 				ready <- h
 			}
 		}}

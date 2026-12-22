@@ -357,8 +357,9 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		// blocked site would miss its rule and see the person's own address.
 		sniffers["QUIC"] = map[string]any{"ports": secure}
 	}
-	nameservers := make([]string, len(secureDNS))
-	for i, server := range secureDNS {
+	near, _, far := r.services()
+	nameservers := make([]string, len(far))
+	for i, server := range far {
 		nameservers[i] = server + through
 	}
 	profile := map[string]any{
@@ -369,8 +370,8 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		"dns": map[string]any{"enable": true, "ipv6": true, "use-hosts": false, "use-system-hosts": false,
 			"enhanced-mode": "fake-ip", "fake-ip-range": placeholderBlock(time.Now()),
 			"fake-ip-filter": homeZones, "nameserver-policy": policy,
-			"default-nameserver": secureDNS, "nameserver": nameservers,
-			"proxy-server-nameserver": secureDNS, "direct-nameserver": secureDNS},
+			"default-nameserver": near, "nameserver": nameservers,
+			"proxy-server-nameserver": near, "direct-nameserver": near},
 		// An app with its own DNS, or one that cached a placeholder before a restart.
 		"sniffer": map[string]any{"enable": true, "parse-pure-ip": true, "override-destination": false, "sniff": sniffers},
 		"proxies": proxies, "proxy-groups": groups, "rules": r.rules(),
