@@ -545,7 +545,7 @@ See [release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 - [Choose comparable personal exits](vpn-pool-update.md), [assign sites to verified exit countries](country-routes.md) or [simulate intermittent TCP delays](network-lab.md).
 - [Prepare a verified offline dependency kit](offline-kit.md) for a compatible Python environment.
 
-- [Limit a device to approved sites](vpn-subscription.md#limit-a-device-to-approved-sites) or [follow the Russian walkthrough](device-rules.md).
+- [Limit a device to approved sites](vpn-subscription.md#limit-a-device-to-approved-sites) or [follow the device rules walkthrough](device-rules.md).
 
 - [Poll results with stable ETags](api.md#poll-results-without-downloading-an-unchanged-page) and [resume a filtered job](run-stream-recovery.md).
 - [Review storage costs and restore points](retention-year.md), [check a portable archive](offline-kit.md) or [compare saved regional runs](region-report.md#compare-redirects-across-saved-runs).

@@ -1683,7 +1683,7 @@ Keep the same application version across processes sharing this store.
 Downloaded files can be edited. For enforcement by Workbench itself,
 [assign the grant to a personal listener](listener-usage.md). A listener
 accepts one current access. Traffic outside Workbench is outside this
-control. See the [Russian instructions and request examples](device-rules.md).
+control. See the [device rules instructions and request examples](device-rules.md).
 
 ## Allow exact DIRECT exceptions on a local subscription
 
