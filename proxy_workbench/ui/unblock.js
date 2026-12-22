@@ -3274,7 +3274,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai']) el(id).hidden = false;
+    for (const id of ['countries', 'ai', 'check']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
@@ -3671,6 +3671,8 @@
       el('place').title = [speed(current.latency_ms), nameOf(current)].filter(Boolean).join(' · ');
     }
     renderFlow(on);
+    el('check-open').hidden = !window.pwbCheck || searching || reconnecting || problem;
+    write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     const seen = on ? addressHidden() : null;
     el('shield').hidden = seen === null;
     el('shield').classList.toggle('ob-open', seen === false);
@@ -5437,6 +5439,36 @@
     });
   }
 
+  /** What the check of speed and cleanliness (line-check.js) needs from this page. `next` tells whether to check again. */
+  const lineBridge = {
+    state: () => ({on: session().phase === 'connected', id: session().current?.id || '', hides: options().hide_address === true, canDevice: view?.capabilities?.device === true && !bypassing()}),
+    async next() {
+      const next = nextAddress();
+      if (!next) return goTo('countries', inWays);
+      let changed = false;
+      await work('ip', async () => {
+        if (session().current?.id) visited.push(session().current.id);
+        await act('select', {id: next.id});
+        visited.push(next.id);
+        changed = true;
+      });
+      const there = () => session().phase === 'connected' && session().current?.id === next.id;
+      for (let look = 0; changed && !there() && look < 30; look++) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await refresh();
+      }
+      return changed && there();
+    },
+    connect() {
+      goTo('', inWays, true);
+      el('connect').click();
+    },
+    whole() {
+      goTo('', inWays, true);
+      el('device-switch').click();
+    },
+  };
+
   // ---- Phone ------------------------------------------------------------------
 
   function hideCode() {
@@ -6665,6 +6697,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('main-actions').hidden = [...el('main-actions').children].every(item => item.hidden);
     if (sheet === 'countries') renderCountries();
     if (sheet === 'ai') renderAi();
+    if (sheet === 'check') window.pwbCheck?.draw();
     if (sheet === 'more-keys') renderOwn();
     if (opened('phone')) {
       fillPhone();
@@ -7053,7 +7086,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, check: () => window.pwbCheck?.open(lineBridge), entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();

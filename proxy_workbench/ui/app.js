@@ -10105,6 +10105,121 @@ const messages = {
     'tray.gatewayError': "Gateway error. Open the interface.",
     'tray.gatewayOn': "Gateway running",
     'tray.proxy': "Proxy",
+    'workspace.unblock.check.title': "Speed and cleanliness",
+    'workspace.unblock.check.what.server': "This checks your connection the way sites see it.",
+    'workspace.unblock.check.what.sites': "Only the sites you chose go through the connection. The rest is your ordinary internet, and this checks it.",
+    'workspace.unblock.check.what.none': "You are not connected. This checks your ordinary internet.",
+    'workspace.unblock.check.speed.title': "Speed",
+    'workspace.unblock.check.address.title': "Clean address",
+    'workspace.unblock.check.leaks.title': "Leaks",
+    'workspace.unblock.check.waiting': "In a moment",
+    'workspace.unblock.check.running': "Checking…",
+    'workspace.unblock.check.failed': "Did not work",
+    'workspace.unblock.check.failedHint': "The checking service did not answer. Try again.",
+    'workspace.unblock.check.busy': "Another check is still running. Try again in a moment.",
+    'workspace.unblock.check.notReady': "The connection is not ready yet. Check when it is.",
+    'workspace.unblock.check.none': "not checked",
+    'workspace.unblock.check.delay': "Delay",
+    'workspace.unblock.check.part.delay': "delay",
+    'workspace.unblock.check.part.down': "download, Mbit/s",
+    'workspace.unblock.check.part.up': "upload, Mbit/s",
+    'workspace.unblock.check.speed.4k': "Excellent",
+    'workspace.unblock.check.speed.4kHint': "Enough for 4K video.",
+    'workspace.unblock.check.speed.hd': "Good",
+    'workspace.unblock.check.speed.hdHint': "Enough for Full HD video.",
+    'workspace.unblock.check.speed.web': "Slow",
+    'workspace.unblock.check.speed.webHint': "Enough for sites and music. Video may stop now and then.",
+    'workspace.unblock.check.speed.slow': "Very slow",
+    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly.",
+    'workspace.unblock.check.ip': "Address",
+    'workspace.unblock.check.country': "Country",
+    'workspace.unblock.check.provider': "Provider",
+    'workspace.unblock.check.kind': "Kind of network",
+    'workspace.unblock.check.kind.home': "home internet",
+    'workspace.unblock.check.kind.mobile': "mobile internet",
+    'workspace.unblock.check.kind.company': "a company",
+    'workspace.unblock.check.kind.hosting': "a data centre",
+    'workspace.unblock.check.kind.none': "not known",
+    'workspace.unblock.check.knownAs': "Known as",
+    'workspace.unblock.check.sign.vpn': "VPN",
+    'workspace.unblock.check.sign.proxy': "a proxy",
+    'workspace.unblock.check.sign.tor': "Tor",
+    'workspace.unblock.check.sign.neither': "not a VPN, not a proxy",
+    'workspace.unblock.check.lists': "Black lists",
+    'workspace.unblock.check.listsNone': "not there, asked {count}",
+    'workspace.unblock.check.address.clean': "Clean",
+    'workspace.unblock.check.address.cleanPlain': "It is not on black lists and looks like an ordinary address.",
+    'workspace.unblock.check.address.cleanOnly': "It is not on black lists. Whether sites take it for a VPN could not be found out.",
+    'workspace.unblock.check.address.noted': "It is not on black lists. But sites can tell that it is not a home address: a bank or a video service may refuse it.",
+    'workspace.unblock.check.address.listed': "On black lists",
+    'workspace.unblock.check.address.listedHint': "Sites may ask more often whether you are a human, or not open. Take another server.",
+    'workspace.unblock.check.address.listedOwn': "Somebody may have had this address before you. Restart the router: providers often give a new one.",
+    'workspace.unblock.check.address.unknown': "Not clear",
+    'workspace.unblock.check.address.unknownHint': "Too few lists have answered. Try again later.",
+    'workspace.unblock.check.leaks.ok': "No leaks",
+    'workspace.unblock.check.leaks.leak': "There is a leak",
+    'workspace.unblock.check.leaks.partly': "Not all was checked",
+    'workspace.unblock.check.leaks.open': "You are visible",
+    'workspace.unblock.check.leaks.okHint': "All programs of the computer go through the connection.",
+    'workspace.unblock.check.leaks.okBrowser': "The browser is covered. To cover all programs, turn on “Entire computer”.",
+    'workspace.unblock.check.leaks.partlyHint': "Nothing bad was seen, but some of the questions had no answer. Try again.",
+    'workspace.unblock.check.leaks.leakHint': "Your address or your provider shows through. Take another server.",
+    'workspace.unblock.check.leaks.wholeHint': "Turn on “Entire computer”: then nothing goes past the connection.",
+    'workspace.unblock.check.leaks.openHint': "This is how it is without a connection. Connect, and sites will see another address.",
+    'workspace.unblock.check.leak.address': "Your address",
+    'workspace.unblock.check.leak.address.ok': "sites do not see it",
+    'workspace.unblock.check.leak.address.leak': "sites see it",
+    'workspace.unblock.check.leak.address.open': "sites see it",
+    'workspace.unblock.check.leak.address.unknown': "not checked",
+    'workspace.unblock.check.leak.dns': "Names of sites (DNS)",
+    'workspace.unblock.check.leak.dns.ok': "not looked up by your provider",
+    'workspace.unblock.check.leak.dns.leak': "your provider sees them",
+    'workspace.unblock.check.leak.dns.open': "seen by {names}",
+    'workspace.unblock.check.leak.dns.unknown': "not checked",
+    'workspace.unblock.check.leak.ipv6': "Second address (IPv6)",
+    'workspace.unblock.check.leak.ipv6.ok': "does not give you away",
+    'workspace.unblock.check.leak.ipv6.leak': "gives you away",
+    'workspace.unblock.check.leak.ipv6.open': "sites see it",
+    'workspace.unblock.check.leak.ipv6.none': "you have none",
+    'workspace.unblock.check.leak.ipv6.unknown': "not checked",
+    'workspace.unblock.check.leak.webrtc': "This browser (WebRTC)",
+    'workspace.unblock.check.leak.webrtc.ok': "does not tell your address",
+    'workspace.unblock.check.leak.webrtc.leak': "tells your address",
+    'workspace.unblock.check.leak.webrtc.open': "tells your address",
+    'workspace.unblock.check.leak.webrtc.none': "does not tell your address",
+    'workspace.unblock.check.leak.webrtc.unknown': "not checked",
+    'workspace.unblock.check.leaks.past': "Past the connection",
+    'workspace.unblock.check.leaks.pastHint': "The browser does not use the connection now, so sites see your address. “Entire computer” covers all programs.",
+    'workspace.unblock.check.next': "Another server",
+    'workspace.unblock.check.connect': "Connect",
+    'workspace.unblock.check.whole': "Turn on “Entire computer”",
+    'workspace.unblock.check.again': "Check again",
+    'workspace.unblock.check.moved': "The connection has changed since then. Check again.",
+    'workspace.unblock.check.nextFailed': "The app could not move to another server. Try again.",
+    'workspace.unblock.check.real': "You are not connected, and you asked to always hide your address. This check would show your real address to the services below. Connect first, or press the button if that is all right.",
+    'workspace.unblock.check.cost': "One check loads up to 25 MB.",
+    'workspace.unblock.check.who': "Who is asked",
+    'workspace.unblock.check.whoText': "Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.",
+    'shell.checkRun': "Check speed and cleanliness",
+    'shell.checking': "Checking…",
+    'shell.checkCost': "Up to 1 MB for each",
+    'shell.onlyClean': "Only clean",
+    'shell.onlyFast': "Only fast",
+    'shell.fastFirst': "Fastest first",
+    'shell.checkNone': "None of the checked ones fits",
+    'shell.checkNoneHint': "Check the shown proxies or take the filter away.",
+    'shell.signClean': "clean",
+    'shell.signListed': "on black lists",
+    'shell.signUnknown': "not known if clean",
+    'shell.signDead': "did not answer",
+    'shell.signSilent': "speed not measured",
+    'shell.lineClean': "Black lists",
+    'shell.need': "What matters",
+    'shell.needHint': "The search takes longer: every found proxy is measured, at most 1 MB each. Fast means from 5 Mbit/s.",
+    'shell.sifting': "Checking speed and cleanliness: {done} of {total}",
+    'shell.sifted': "{count} of {total} found ones fit",
+    'shell.siftedNone': "None of the {total} found ones fits. Clean ones are rare among free proxies: untick a box or search again.",
+    'shell.siftFailed': "Speed and cleanliness could not be checked. These proxies only open the site.",
   },
   ru: {
     // The page with all tools
@@ -20192,6 +20307,121 @@ const messages = {
     'tray.gatewayError': "Ошибка шлюза. Откройте интерфейс.",
     'tray.gatewayOn': "Шлюз работает",
     'tray.proxy': "Прокси",
+    'workspace.unblock.check.title': "Скорость и чистота",
+    'workspace.unblock.check.what.server': "Проверяем ваше подключение: таким его видят сайты.",
+    'workspace.unblock.check.what.sites': "Через подключение идут только выбранные сайты. Остальное открывается напрямую, это мы и проверяем.",
+    'workspace.unblock.check.what.none': "Вы не подключены. Проверяем ваш обычный интернет.",
+    'workspace.unblock.check.speed.title': "Скорость",
+    'workspace.unblock.check.address.title': "Чистота адреса",
+    'workspace.unblock.check.leaks.title': "Утечки",
+    'workspace.unblock.check.waiting': "Сейчас проверим",
+    'workspace.unblock.check.running': "Проверяем…",
+    'workspace.unblock.check.failed': "Не получилось",
+    'workspace.unblock.check.failedHint': "Сервис проверки не ответил. Попробуйте ещё раз.",
+    'workspace.unblock.check.busy': "Ещё идёт другая проверка. Попробуйте чуть позже.",
+    'workspace.unblock.check.notReady': "Подключение ещё не готово. Проверьте, когда оно установится.",
+    'workspace.unblock.check.none': "не проверено",
+    'workspace.unblock.check.delay': "Задержка",
+    'workspace.unblock.check.part.delay': "задержка",
+    'workspace.unblock.check.part.down': "загрузка, Мбит/с",
+    'workspace.unblock.check.part.up': "отдача, Мбит/с",
+    'workspace.unblock.check.speed.4k': "Отлично",
+    'workspace.unblock.check.speed.4kHint': "Хватит для видео 4K.",
+    'workspace.unblock.check.speed.hd': "Хорошо",
+    'workspace.unblock.check.speed.hdHint': "Хватит для видео Full HD.",
+    'workspace.unblock.check.speed.web': "Медленно",
+    'workspace.unblock.check.speed.webHint': "Хватит для сайтов и музыки. Видео может останавливаться.",
+    'workspace.unblock.check.speed.slow': "Очень медленно",
+    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго.",
+    'workspace.unblock.check.ip': "Адрес",
+    'workspace.unblock.check.country': "Страна",
+    'workspace.unblock.check.provider': "Провайдер",
+    'workspace.unblock.check.kind': "Чья это сеть",
+    'workspace.unblock.check.kind.home': "домашний интернет",
+    'workspace.unblock.check.kind.mobile': "мобильный интернет",
+    'workspace.unblock.check.kind.company': "организация",
+    'workspace.unblock.check.kind.hosting': "дата-центр",
+    'workspace.unblock.check.kind.none': "неизвестно",
+    'workspace.unblock.check.knownAs': "Известен как",
+    'workspace.unblock.check.sign.vpn': "VPN",
+    'workspace.unblock.check.sign.proxy': "прокси",
+    'workspace.unblock.check.sign.tor': "Tor",
+    'workspace.unblock.check.sign.neither': "не VPN и не прокси",
+    'workspace.unblock.check.lists': "Чёрные списки",
+    'workspace.unblock.check.listsNone': "не значится, спросили {count}",
+    'workspace.unblock.check.address.clean': "Чистый",
+    'workspace.unblock.check.address.cleanPlain': "В чёрных списках его нет, и выглядит он как обычный.",
+    'workspace.unblock.check.address.cleanOnly': "В чёрных списках его нет. Узнать, не принимают ли его за VPN, не удалось.",
+    'workspace.unblock.check.address.noted': "В чёрных списках его нет. Но видно, что адрес не домашний: банк или видеосервис может его не пустить.",
+    'workspace.unblock.check.address.listed': "В чёрных списках",
+    'workspace.unblock.check.address.listedHint': "Сайты могут чаще спрашивать, человек ли вы, или не открыться. Возьмите другой сервер.",
+    'workspace.unblock.check.address.listedOwn': "Возможно, раньше этот адрес был у кого-то другого. Перезагрузите роутер: часто провайдер выдаёт новый.",
+    'workspace.unblock.check.address.unknown': "Неясно",
+    'workspace.unblock.check.address.unknownHint': "Ответило слишком мало списков. Попробуйте позже.",
+    'workspace.unblock.check.leaks.ok': "Утечек нет",
+    'workspace.unblock.check.leaks.leak': "Есть утечка",
+    'workspace.unblock.check.leaks.partly': "Проверено не всё",
+    'workspace.unblock.check.leaks.open': "Вас видно",
+    'workspace.unblock.check.leaks.okHint': "Все программы компьютера идут через подключение.",
+    'workspace.unblock.check.leaks.okBrowser': "Браузер закрыт. Чтобы закрыть все программы, включите «Весь компьютер».",
+    'workspace.unblock.check.leaks.partlyHint': "Плохого не нашли, но на часть вопросов ответа не было. Попробуйте ещё раз.",
+    'workspace.unblock.check.leaks.leakHint': "Виден ваш адрес или ваш провайдер. Возьмите другой сервер.",
+    'workspace.unblock.check.leaks.wholeHint': "Включите «Весь компьютер»: тогда ничего не пойдёт мимо подключения.",
+    'workspace.unblock.check.leaks.openHint': "Без подключения так и бывает. Подключитесь, и сайты увидят другой адрес.",
+    'workspace.unblock.check.leak.address': "Ваш адрес",
+    'workspace.unblock.check.leak.address.ok': "сайты его не видят",
+    'workspace.unblock.check.leak.address.leak': "сайты его видят",
+    'workspace.unblock.check.leak.address.open': "сайты его видят",
+    'workspace.unblock.check.leak.address.unknown': "не проверено",
+    'workspace.unblock.check.leak.dns': "Имена сайтов (DNS)",
+    'workspace.unblock.check.leak.dns.ok': "узнаёт не ваш провайдер",
+    'workspace.unblock.check.leak.dns.leak': "их видит ваш провайдер",
+    'workspace.unblock.check.leak.dns.open': "видит {names}",
+    'workspace.unblock.check.leak.dns.unknown': "не проверено",
+    'workspace.unblock.check.leak.ipv6': "Второй адрес (IPv6)",
+    'workspace.unblock.check.leak.ipv6.ok': "вас не выдаёт",
+    'workspace.unblock.check.leak.ipv6.leak': "выдаёт вас",
+    'workspace.unblock.check.leak.ipv6.open': "сайты его видят",
+    'workspace.unblock.check.leak.ipv6.none': "его у вас нет",
+    'workspace.unblock.check.leak.ipv6.unknown': "не проверено",
+    'workspace.unblock.check.leak.webrtc': "Этот браузер (WebRTC)",
+    'workspace.unblock.check.leak.webrtc.ok': "ваш адрес не выдаёт",
+    'workspace.unblock.check.leak.webrtc.leak': "выдаёт ваш адрес",
+    'workspace.unblock.check.leak.webrtc.open': "выдаёт ваш адрес",
+    'workspace.unblock.check.leak.webrtc.none': "ваш адрес не выдаёт",
+    'workspace.unblock.check.leak.webrtc.unknown': "не проверено",
+    'workspace.unblock.check.leaks.past': "Мимо подключения",
+    'workspace.unblock.check.leaks.pastHint': "Браузер сейчас не пользуется подключением, и сайты видят ваш адрес. «Весь компьютер» закрывает все программы.",
+    'workspace.unblock.check.next': "Другой сервер",
+    'workspace.unblock.check.connect': "Подключиться",
+    'workspace.unblock.check.whole': "Включить «Весь компьютер»",
+    'workspace.unblock.check.again': "Проверить ещё раз",
+    'workspace.unblock.check.moved': "С тех пор подключение изменилось. Проверьте ещё раз.",
+    'workspace.unblock.check.nextFailed': "Перейти на другой сервер не получилось. Попробуйте ещё раз.",
+    'workspace.unblock.check.real': "Вы не подключены, а в настройках включено «Всегда скрывать мой адрес». Эта проверка покажет ваш настоящий адрес сервисам, которые названы ниже. Сначала подключитесь или нажмите кнопку, если вас это устраивает.",
+    'workspace.unblock.check.cost': "Одна проверка загружает до 25 МБ.",
+    'workspace.unblock.check.who': "Кого мы спрашиваем",
+    'workspace.unblock.check.whoText': "Скорость: Cloudflare. Адрес и списки: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de и Tor Project. Имена сайтов: bash.ws. Они видят адрес, который проверяется. Какие сайты вы открываете, они не узнают.",
+    'shell.checkRun': "Проверить скорость и чистоту",
+    'shell.checking': "Проверяем…",
+    'shell.checkCost': "До 1 МБ на каждый",
+    'shell.onlyClean': "Только чистые",
+    'shell.onlyFast': "Только быстрые",
+    'shell.fastFirst': "Сначала быстрые",
+    'shell.checkNone': "Среди проверенных таких нет",
+    'shell.checkNoneHint': "Проверьте показанные прокси или снимите фильтр.",
+    'shell.signClean': "чистый",
+    'shell.signListed': "в чёрных списках",
+    'shell.signUnknown': "чистота неизвестна",
+    'shell.signDead': "не ответил",
+    'shell.signSilent': "скорость не измерена",
+    'shell.lineClean': "Чёрные списки",
+    'shell.need': "Что важно",
+    'shell.needHint': "Поиск займёт дольше: каждый найденный прокси измерим, не больше 1 МБ на каждый. Быстрый значит от 5 Мбит/с.",
+    'shell.sifting': "Проверяем скорость и чистоту: {done} из {total}",
+    'shell.sifted': "Подходят {count} из {total} найденных",
+    'shell.siftedNone': "Из {total} найденных не подошёл ни один. Чистые среди бесплатных прокси редки: снимите отметку или поищите ещё раз.",
+    'shell.siftFailed': "Скорость и чистоту проверить не удалось. Про эти прокси известно только, что они открывают сайт.",
   }
 };
 
@@ -35671,7 +35901,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   }
 
   function detailLines(row) {
-    const speed = row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
+    const checked = globalThis.pwbCheck?.of(row.proxy);
+    const speed = checked?.tried && !checked.silent ? pwbCheck.speedText(checked) : row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
       ? new Intl.NumberFormat(lang, {maximumFractionDigits: row.speed.mbps < 10 ? 1 : 0}).format(row.speed.mbps) + ' ' + t('col.mbps')
       : t('shell.notChecked');
     const hides = {elite: 'hidesYes', anonymous: 'hidesPartly', transparent: 'hidesNo'}[row.anonymity?.level] || 'notChecked';
@@ -35687,7 +35918,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const [unit, scale] = age >= 86400 ? ['day', 86400] : age >= 3600 ? ['hour', 3600] : ['minute', 60];
       last = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'}).format(-Math.max(age >= 60 ? 1 : 0, Math.floor(age / scale)), age < 60 ? 'second' : unit);
     }
-    return [['lineSpeed', speed, ''], ['lineHides', t('shell.' + hides), hides], ['lineWorks', sites, ''], ['lineLast', last, '']];
+    const clean = globalThis.pwbCheck?.ready() ? [['lineClean', pwbCheck.cleanText(checked) + (checked?.lists?.length ? ': ' + checked.lists.join(', ') : ''),
+      {clean: 'hidesYes', listed: 'hidesNo'}[checked?.clean] || '']] : [];
+    return [['lineSpeed', speed, ''], ...clean, ['lineHides', t('shell.' + hides), hides], ['lineWorks', sites, ''], ['lineLast', last, '']];
   }
 
   function drawDetail(row) {
@@ -35706,7 +35939,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       (differs ? `<small>${esc(t('shell.exitSees', {country: countryText(exit)}))}</small>` : '') + '</span>' +
       `<button type="button" class="pw-btn pw-btn-primary pw-copy-btn" id="shell-detail-copy"><span class="pw-copy-icons" aria-hidden="true">${pwIcon('copy', 20)}${pwIcon('check', 20)}</span><span>${esc(t('shell.copyProxy'))}</span></button></div>` +
       '<dl class="shell-detail-lines">' + detailLines(row).map(([key, value, mark]) =>
-        `<div><dt>${esc(t('shell.' + key))}</dt><dd data-mark="${mark}">${esc(value)}</dd></div>`).join('') + '</dl>';
+        `<div><dt>${esc(t('shell.' + key))}</dt><dd data-mark="${mark}">${esc(value)}</dd></div>`).join('') + '</dl>' +
+      (globalThis.pwbCheck?.ready() && pwbCheck.can(String(row.proxy)) ? `<button type="button" class="pw-btn shell-detail-check" id="shell-detail-check" ${pwbCheck.busy() ? 'disabled' : ''}>${esc(t(pwbCheck.busy() ? 'shell.checking' : 'shell.checkRun'))}</button>` : '');
+    if ($('shell-detail-check')) $('shell-detail-check').onclick = () => pwbCheck.measure([String(row.proxy)]);
     const button = $('shell-detail-copy');
     button.onclick = async () => {
       try {
@@ -35794,14 +36029,23 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
     const fromPager = !filters.open && data.offset !== displayedOffset;
     displayedOffset = data.offset;
-    const signature = rows.map(r => r.proxy).join('|');
+    const listed = globalThis.pwbCheck?.arrange(rows) || rows;      // Speed and cleanliness: order and filters.
+    if (!listed.length) {
+      const host = document.createElement('div');
+      host.className = 'shell-state-slot';
+      list.replaceChildren(host);
+      PWKit.createStateCard(host, {kind: 'empty', title: t('shell.checkNone'), description: t('shell.checkNoneHint'),
+        actionLabel: t('shell.resetFilters'), onAction: () => pwbCheck.reset()});
+      return;
+    }
+    const signature = listed.map(r => r.proxy).join('|');
     const shouldStagger = !listEnteredOnce && !reduce.matches && signature !== lastRowsSignature;
     lastRowsSignature = signature;
 
     const copySvg = typeof pwIcon === 'function' ? pwIcon('copy', 17) : '';
     const checkSvg = typeof pwIcon === 'function' ? pwIcon('check', 17) : '';
 
-    list.replaceChildren(...rows.map((row, idx) => {
+    list.replaceChildren(...listed.map((row, idx) => {
       const item = document.createElement('div');
       item.className = 'shell-proxy';
       item.setAttribute('role', 'group');
@@ -35851,6 +36095,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       };
 
       item.append(mainBtn, copyBtn);
+      const signs = globalThis.pwbCheck?.mark(item, row);
+      if (signs) mainBtn.setAttribute('aria-label', mainBtn.getAttribute('aria-label') + ' · ' + signs);
       if (shouldStagger) {
         item.style.opacity = '0';
         item.style.transform = 'translate3d(0, 10px, 0)';
@@ -35872,12 +36118,25 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   $('shell-copy').onclick = () => {
     const btn = $('shell-copy');
+    if (globalThis.pwbCheck?.narrowed()) {
+      // Only the rows that passed the filters of the check, as they are shown.
+      const lines = pwbCheck.arrange(resultData?.rows || []).map(row => row.proxy.includes('://') ? row.proxy : `${row.protocol || 'http'}://${row.proxy}`);
+      navigator.clipboard.writeText(lines.join('\n')).then(() => { showCopyFeedback(btn); toast(t('results.copied')); }, () => toast(t('toast.copyFailed'), true));
+      return;
+    }
     bulkAction('copy', { scope: 'all_matching', button: btn }).then(copied => {
       if (copied) showCopyFeedback(btn);
       updateCopy();
     });
   };
   const resultObserver = new MutationObserver(results);
+  document.addEventListener('DOMContentLoaded', () => globalThis.pwbCheck?.onChange(() => {
+    // Signs arrive while the person is in the list, so the focus stays where it is.
+    const focused = [...$('shell-list').querySelectorAll('button')].indexOf(document.activeElement);
+    results();
+    if (focused >= 0) $('shell-list').querySelectorAll('button')[focused]?.focus({preventScroll: true});
+    if ($('details-body')?.closest('dialog')?.open) detailChanged();
+  }), {once: true});
   resultObserver.observe($('result-rows'), { childList: true });
   resultObserver.observe($('result-table'), { attributes: true, attributeFilter: ['aria-busy'] });
 
