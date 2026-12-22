@@ -242,12 +242,16 @@
     <string name="step_sites">Otwieramy strony</string>
     <string name="note_visible">Strony znów widzą twój adres</string>
     <string name="note_visible_more">Żaden serwer teraz nie odpowiada, więc strony otwierają się bez niego.</string>
+    <string name="note_visible_home">Serwer, który teraz działa, ma ten sam adres co ten telefon.</string>
     <string name="error_socks4">To SOCKS4, tutaj nie działa. Poproś sprzedawcę o SOCKS5 lub HTTP.</string>
     <string name="error_telegram">To proxy działa tylko w Telegramie. Otwórz link właśnie tam.</string>
     <string name="error_brackets">Ujmij adres IPv6 w nawiasy: [2001:db8::1]:1080.</string>
     <string name="proxy_open">Proxy nie szyfruje: dostawca nadal widzi, które strony otwierasz</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Jak w telefonie</string>
+    <string name="theme">Motyw</string>
+    <string name="theme_dark">Ciemny</string>
+    <string name="theme_light">Jasny</string>
     <string name="license">Wolne oprogramowanie na licencji GPL-3.0. Rdzeń: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Więcej</string>
@@ -580,6 +584,7 @@
     <string name="why_whitelist_only">W tej sieci otwierają się teraz tylko dozwolone strony. Zwykłe serwery mogą nie działać.</string>
     <string name="home_change">Zmień serwer</string>
     <string name="home_alone">Próbujemy bez serwera</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Sprawdzamy serwery innych osób</string>
     <string name="home_progress">Sprawdzamy serwery, %1$s z %2$s</string>
     <string name="address_hidden">Twój adres jest ukryty</string>
@@ -598,6 +603,7 @@
     <string name="home_weak_more">Łączymy ponownie</string>
     <string name="home_reserve">Sprawdzamy serwery zapasowe</string>
     <string name="home_reserve_progress">Sprawdzamy serwery zapasowe, %1$s z %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">szybko</string>
     <string name="speed_normal">normalnie</string>
     <string name="speed_slow">wolno</string>

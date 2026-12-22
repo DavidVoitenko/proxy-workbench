@@ -242,12 +242,16 @@
     <string name="step_sites">Siteler açılıyor</string>
     <string name="note_visible">Siteler adresinizi yeniden görüyor</string>
     <string name="note_visible_more">Şu an hiçbir sunucu yanıt vermiyor, bu yüzden siteler sunucusuz açılıyor.</string>
+    <string name="note_visible_home">Şu anda çalışan sunucunun adresi bu telefonunkiyle aynı.</string>
     <string name="error_socks4">Bu SOCKS4, burada çalışmaz. Satıcıdan SOCKS5 veya HTTP isteyin.</string>
     <string name="error_telegram">Bu proxy yalnızca Telegram içinde çalışır. Bağlantıyı orada açın.</string>
     <string name="error_brackets">IPv6 adresini köşeli paranteze alın: [2001:db8::1]:1080.</string>
     <string name="proxy_open">Proxy şifrelemez: sağlayıcınız hangi siteleri açtığınızı görmeye devam eder</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Telefondaki gibi</string>
+    <string name="theme">Tema</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="theme_light">Açık</string>
     <string name="license">GPL-3.0 lisanslı özgür yazılım. Çekirdek: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s dk</string>
     <string name="more">Daha fazla</string>
@@ -580,6 +584,7 @@
     <string name="why_whitelist_only">Bu ağda şu an yalnızca izin verilen siteler açılıyor. Sıradan sunucular çalışmayabilir.</string>
     <string name="home_change">Sunucuyu değiştir</string>
     <string name="home_alone">Sunucusuz deneniyor</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Başkalarının sunucuları kontrol ediliyor</string>
     <string name="home_progress">Sunucular kontrol ediliyor, %1$s / %2$s</string>
     <string name="address_hidden">Adresiniz gizli</string>
@@ -598,6 +603,7 @@
     <string name="home_weak_more">Yeniden bağlanıyor</string>
     <string name="home_reserve">Yedek sunucular kontrol ediliyor</string>
     <string name="home_reserve_progress">Yedek sunucular kontrol ediliyor, %1$s / %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">hızlı</string>
     <string name="speed_normal">normal</string>
     <string name="speed_slow">yavaş</string>

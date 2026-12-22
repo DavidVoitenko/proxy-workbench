@@ -50,6 +50,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private final Progress progress = new Progress();
     private static final long EXIT_MS = 6_000, PROOF_MS = 8_000; // so long a chosen country and a hidden address wait for the proof
     private boolean hid;            // sites see a server, or did until it was lost
+    private String hider;           // key of the server that was proven to hide the address
     private boolean denied;         // the server in use now works and leads elsewhere, or shows the address
     private final Set<String> bare = new HashSet<>(); // servers of this search through which sites see the phone itself
     // The network that has been asked whether only approved sites open in it.
@@ -130,7 +131,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     /** The person wants just one own server, which says more than a country. choose() ends that. */
-    private static boolean pinnedByHand(Context context, OpenNodes state) {
+    static boolean pinnedByHand(Context context, OpenNodes state) {
         return state.mode == OpenNodes.Mode.PICKED && !state.strangers.contains(state.picked)
             && !brief(state.picked).equals(prefs(context).getString("auto_pick", null));
     }
@@ -160,6 +161,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         silent.clear();
         bare.clear();
         denied = false;
+        hider = null;
         Way last = null;
         try { last = Way.valueOf(prefs(context).getString("last_way", "")); }
         catch (IllegalArgumentException unknown) { /* first search */ }
@@ -182,14 +184,17 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         visible = true; // somebody has pressed a button of it
         Network here = app.getSystemService(ConnectivityManager.class).getActiveNetwork();
         Way now = search.chosen();
+        boolean unwatched = !active();
         prepare(app.getApplication(), app.store);
         originWay = now;
+        // Android or a page has started this session, and it may be lost already. Its traffic is closed then, and stays so.
+        if (ownsSession && unwatched) hid = saved.state.mode != OpenNodes.Mode.ALONE && saved.state.everything;
         strangers(context, allowed);
         origin = saved.state;
         previous = before;
         previousPick = prefs(context).getString("auto_pick", null);
         boolean good = ownsSession && TunnelService.health.good();
-        if (good) hides(TunnelService.health); // nobody has watched a session that Android has started
+        if (good) hides(TunnelService.health);
         hid &= ownsSession; // without a session nothing was hidden, and the person looks at the page now
         shown(false);
         remember(good ? "watch" : "search"); // after a restart in between the connection that works goes on
@@ -250,7 +255,27 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         RUN.refresh();
     }
 
-    /** Called with every message of the service and from MainActivity.refresh(). Never switch the core inside its own status callback. */
+    /** From the window, which may show a session that no search has started. */
+    static void changed(MainActivity app) {
+        RUN.window = new WeakReference<>(app);
+        RUN.follow(app);
+        changed();
+    }
+
+    /** "Check and connect", the button of a notice and an always-on VPN start a server directly. Once it works, it is watched like any other. */
+    private void follow(MainActivity app) {
+        if (active() || refreshing || stopOnGrant || app.store == null || app.starting() || app.state().mode == OpenNodes.Mode.ALONE
+            || !TunnelService.openSession() || TunnelService.health.state != Health.State.CONNECTED) return;
+        prepare(app.getApplication(), app.store);
+        hid = false;
+        hides(TunnelService.health);
+        search.watch(AutoWay.of(saved.state));
+        applied = search.chosen();
+        remember("watch");
+        watchLimits(PEEK_MS);
+    }
+
+    /** Called with every message of the service. Never switch the core inside its own status callback. */
     static void changed() {
         MainActivity app = RUN.activity();
         if (app != null && !RUN.active()) ReserveKeeper.consider(app);
@@ -293,7 +318,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     @Override public boolean country() { return wanted(context, saved.state) != null; }
     @Override public boolean strangersAllowed() { return strangers(context); }
     @Override public boolean limited() { return limited(context); }
-    @Override public boolean hide() { return saved.state.hide; }
+    /** Without a server sites see this phone. Where nobody would learn that such a way has begun, it stays closed as well. */
+    @Override public boolean hide() { return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context); }
     @Override public boolean hides() { return hid; }
     @Override public boolean reserve() { return !ReserveKeeper.empty(context); }
     @Override public boolean freshKeys() { return prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
@@ -526,6 +552,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             shown(false);
             TunnelService.hidden(context);
         }
+        // Among several own servers the core moves by itself. The same server has only come home together with the phone.
+        String key = TunnelService.lastKey();
+        if (hid && !now && saved.state.everything && health.state == Health.State.CONNECTED && hider != null && !hider.equals(key)) TunnelService.home(context);
+        if (now && exit != null && Boolean.TRUE.equals(exit.hidden)) hider = key;
         hid = now;
     }
 
@@ -899,7 +929,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             SystemClock.elapsedRealtime() + 35_000, report -> { }, null, result -> {
                 checking = null;
                 if (run != search || run.current() != Way.WITHOUT_SERVER) return;
-                if (result != Pool.Check.PASSED) run.fail("bypass_fails");
+                if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails"); // the person may have left the page meanwhile
                 else if (denied || TunnelService.health.state != Health.State.CONNECTED) apply(choice); // else a server has come back
                 changed();
             });

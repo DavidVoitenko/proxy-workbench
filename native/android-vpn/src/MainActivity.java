@@ -62,6 +62,7 @@ public final class MainActivity extends Activity {
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Locales.wrap(base)); }
 
     @Override public void onCreate(Bundle state) {
+        Theme.apply(this);
         super.onCreate(state);
         Crash.watch(this);
         Locales.load(this);
@@ -330,7 +331,7 @@ public final class MainActivity extends Activity {
     }
 
     void refresh() {
-        AutoRun.changed();
+        AutoRun.changed(this);
         if (TunnelService.active >= 0) {
             failure = "";
             locked = false;

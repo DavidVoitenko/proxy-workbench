@@ -242,12 +242,16 @@
     <string name="step_sites">Abriendo sitios</string>
     <string name="note_visible">Los sitios vuelven a ver tu dirección</string>
     <string name="note_visible_more">Ningún servidor responde ahora, así que los sitios se abren sin él.</string>
+    <string name="note_visible_home">El servidor que funciona ahora tiene la misma dirección que este teléfono.</string>
     <string name="error_socks4">Es SOCKS4 y aquí no funciona. Pide al vendedor SOCKS5 o HTTP.</string>
     <string name="error_telegram">Este proxy funciona solo dentro de Telegram. Abre el enlace allí.</string>
     <string name="error_brackets">Pon la dirección IPv6 entre corchetes: [2001:db8::1]:1080.</string>
     <string name="proxy_open">Un proxy no cifra: tu proveedor sigue viendo qué sitios abres</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Como en el teléfono</string>
+    <string name="theme">Tema</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_light">Claro</string>
     <string name="license">Software libre con licencia GPL-3.0. Núcleo: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Más</string>
@@ -580,6 +584,7 @@
     <string name="why_whitelist_only">En esta red ahora solo se abren sitios autorizados. Los servidores normales quizá no funcionen.</string>
     <string name="home_change">Cambiar de servidor</string>
     <string name="home_alone">Probando sin servidor</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Comprobando servidores de otras personas</string>
     <string name="home_progress">Comprobando servidores, %1$s de %2$s</string>
     <string name="address_hidden">Tu dirección está oculta</string>
@@ -598,6 +603,7 @@
     <string name="home_weak_more">Volviendo a conectar</string>
     <string name="home_reserve">Comprobando servidores de reserva</string>
     <string name="home_reserve_progress">Comprobando servidores de reserva, %1$s de %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">rápido</string>
     <string name="speed_normal">normal</string>
     <string name="speed_slow">lento</string>

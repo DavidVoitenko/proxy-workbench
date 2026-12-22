@@ -12,7 +12,8 @@ has only the private pool and the USB mode, and its labels are in Russian.
 
 The app speaks the language of the phone: English, Russian, German, Spanish,
 French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
-**More → Language** changes it for this app alone.
+**More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
+**Light** and **As on the phone**.
 
 ## Open blocked sites
 
@@ -80,7 +81,7 @@ big button and can change it under **More → For experienced people**.
 | Connected | A page came through. Below it you see the server or **No server**, its speed, and whether sites see your address |
 | Finding a way | The app tries one way after another and names the present one |
 | Weak connection | A connection that worked is being brought back. There is nothing to do |
-| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. Without a network the second button opens the network settings, otherwise **I have a key** adds one |
+| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. If the VPN is still on, **Turn off the VPN** ends it. Until then it may keep the internet closed, so that sites do not see your address, and the page says so. Below are the other ways, such as another network or **My own proxy** |
 
 If Android did not show its permission window at all, another VPN is probably set as always-on:
 tap **Open the settings** and turn that off.
@@ -142,7 +143,9 @@ minutes, and the connection stays on until then. Without either it stays with th
 that runs at the moment of the change can break off.
 
 While you are connected through a server, the app goes on without one only when no server works any
-more. Then a notification says **Sites see your address again**, with a button to disconnect. With
+more. Then a notification says **Sites see your address again**, with a button to disconnect. If you have
+turned the notifications of this app off, it never does that behind your back: sites stay closed until a
+server answers or you open the app. With
 **Always hide my address** or a chosen country it never does that.
 
 ### Your own network
@@ -220,7 +223,7 @@ If the app closes because of an error, its next start says so. **Show what happe
 opens a short text without sites, servers or addresses, and **Copy** takes it. The
 same text stays on the page **Help** for 14 days. The app never sends it.
 
-The app fits a small screen, the largest font, the dark theme and a turned
+The app fits a small screen, the largest font, both themes and a turned
 phone, and every control has a name for TalkBack.
 
 ## Коротко по-русски

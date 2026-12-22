@@ -495,6 +495,11 @@ final class Parts {
         if (mark != null) place.setBackground(mark);
         else place.setBackground(ui.box(0, dark ? 0x669DB5AF : 0x88527168, 14));
         row.addView(place, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        radio(row, chosen);
+        return row;
+    }
+
+    private static void radio(View row, boolean chosen) {
         row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
@@ -503,7 +508,17 @@ final class Parts {
                 info.setChecked(chosen);
             }
         });
-        return row;
+    }
+
+    /** One line of a list from which one is chosen, with the tick at its end. */
+    void choice(LinearLayout list, String name, boolean chosen, Runnable action) {
+        LinearLayout row = bare(list, action);
+        row.setMinimumHeight(dp(58));
+        text(row, name, "");
+        View mark = new View(app);
+        if (chosen) mark.setBackground(new Mark(this));
+        row.addView(mark, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        radio(row, chosen);
     }
 
     /** The quiet line on the bright glass of a chosen row. */

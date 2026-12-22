@@ -242,12 +242,16 @@
     <string name="step_sites">Ouverture des sites</string>
     <string name="note_visible">Les sites voient de nouveau votre adresse</string>
     <string name="note_visible_more">Aucun serveur ne répond, donc les sites s’ouvrent sans serveur.</string>
+    <string name="note_visible_home">Le serveur qui fonctionne maintenant a la même adresse que ce téléphone.</string>
     <string name="error_socks4">C’est du SOCKS4, qui ne fonctionne pas ici. Demandez au vendeur du SOCKS5 ou du HTTP.</string>
     <string name="error_telegram">Ce proxy fonctionne uniquement dans Telegram. Ouvrez le lien là-bas.</string>
     <string name="error_brackets">Mettez l’adresse IPv6 entre crochets : [2001:db8::1]:1080.</string>
     <string name="proxy_open">Un proxy ne chiffre pas : votre fournisseur voit toujours les sites que vous ouvrez</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Comme sur le téléphone</string>
+    <string name="theme">Thème</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_light">Clair</string>
     <string name="license">Logiciel libre sous licence GPL-3.0. Noyau : Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Plus</string>
@@ -580,6 +584,7 @@
     <string name="why_whitelist_only">Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant. Les serveurs ordinaires peuvent ne pas marcher.</string>
     <string name="home_change">Changer de serveur</string>
     <string name="home_alone">Essai sans serveur</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Vérification des serveurs d’autres personnes</string>
     <string name="home_progress">Vérification des serveurs, %1$s sur %2$s</string>
     <string name="address_hidden">Votre adresse est masquée</string>
@@ -598,6 +603,7 @@
     <string name="home_weak_more">Reconnexion en cours</string>
     <string name="home_reserve">Vérification des serveurs de secours</string>
     <string name="home_reserve_progress">Serveurs de secours, %1$s sur %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">rapide</string>
     <string name="speed_normal">moyen</string>
     <string name="speed_slow">lent</string>

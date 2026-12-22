@@ -242,12 +242,16 @@
     <string name="step_sites">Відкриваємо сайти</string>
     <string name="note_visible">Сайти знову бачать вашу адресу</string>
     <string name="note_visible_more">Сервери зараз не відповідають, тому сайти відкриваються без них.</string>
+    <string name="note_visible_home">Сервер, який працює зараз, має ту саму адресу, що й телефон.</string>
     <string name="error_socks4">Це SOCKS4, він тут не працює. Попросіть у продавця SOCKS5 або HTTP.</string>
     <string name="error_telegram">Цей проксі працює лише в самому Telegram. Відкрийте посилання там.</string>
     <string name="error_brackets">Адресу IPv6 візьміть у дужки: [2001:db8::1]:1080.</string>
     <string name="proxy_open">Проксі не шифрує: провайдер і далі бачить, які сайти ви відкриваєте</string>
     <string name="rate_mbit">%1$s Мбіт/с</string>
     <string name="language_phone">Як у телефоні</string>
+    <string name="theme">Тема</string>
+    <string name="theme_dark">Темна</string>
+    <string name="theme_light">Світла</string>
     <string name="license">Вільна програма, ліцензія GPL-3.0. Ядро: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s хв</string>
     <string name="more">Ще</string>
@@ -580,6 +584,7 @@
     <string name="why_whitelist_only">У цій мережі зараз відкриваються лише дозволені сайти. Звичайні сервери можуть не працювати.</string>
     <string name="home_change">Змінити сервер</string>
     <string name="home_alone">Пробуємо без сервера</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Перевіряємо сервери інших людей</string>
     <string name="home_progress">Перевіряємо сервери, %1$s із %2$s</string>
     <string name="address_hidden">Вашу адресу приховано</string>
@@ -598,6 +603,7 @@
     <string name="home_weak_more">Підключаємося знову</string>
     <string name="home_reserve">Перевіряємо запасні сервери</string>
     <string name="home_reserve_progress">Перевіряємо запасні сервери, %1$s із %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">швидко</string>
     <string name="speed_normal">нормально</string>
     <string name="speed_slow">повільно</string>

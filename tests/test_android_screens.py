@@ -45,6 +45,20 @@ class Manifest(unittest.TestCase):
         self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
         self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'false')
 
+    def test_the_first_window_is_dark_on_every_phone(self):
+        # Android draws it from the manifest before any code runs, so a style for the night would be white by day.
+        self.assertEqual(self.app.get(NS + 'theme'), '@style/App')
+        self.assertFalse((PHONE / 'res/values-night').exists())
+        theme = (PHONE / 'res/values/theme.xml').read_text(encoding='utf-8')
+        dark = theme[theme.index('name="App"'):theme.index('name="Light"')]
+        self.assertIn('parent="@android:style/Theme.Material.NoActionBar"', dark)
+        self.assertEqual(dark.count('@color/night'), 3)
+        self.assertNotIn('@color/paper', dark)
+        self.assertIn('<color name="night">#080c12</color>', theme)
+        source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
+        self.assertLess(source.index('Theme.apply(this)'), source.index('super.onCreate(state)'))
+        self.assertIn('getString("theme", "dark")', (PHONE / 'src/Theme.java').read_text(encoding='utf-8'))
+
     def test_links_and_files_that_open_the_app(self):
         filters = self.app.find('activity').findall('intent-filter')
         schemes, browsable = set(), set()
@@ -111,6 +125,16 @@ class Manifest(unittest.TestCase):
         source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
         self.assertRegex(source, r'if \(!TunnelService\.update\(store\.state\)\) \{[^}]*return false;')
 
+    def test_a_failure_always_leaves_a_way_to_switch_the_vpn_off(self):
+        # The VPN stays on and closes everything while no server hides the address. The big button is not on that page.
+        source = (PHONE / 'src/HomeScreen.java').read_text(encoding='utf-8')
+        page = source[source.index('private void trouble()'):]
+        self.assertIn('if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);', page)
+        self.assertLess(page.index('Trouble.Help.RETRY.text()'), page.index('home_turn_off'))
+        self.assertIn('+ now.on + ":" + shut();', source)     # part of what makes the page draw itself again
+        # The reason is said only where it is true: ordinary sites may go past the VPN, or there is no network at all.
+        self.assertRegex(source, r'now\.on && !TunnelService\.health\.ordinary && now\.reason != Trouble\.Reason\.NO_NETWORK && now\.reason != Trouble\.Reason\.NO_INTERNET')
+
     def test_the_first_question_has_only_answers(self):
         source = (PHONE / 'src/FirstScreen.java').read_text(encoding='utf-8')
         self.assertNotRegex(source, r'RadioButton|setChecked|\.check\(')
@@ -162,6 +186,13 @@ class Texts(unittest.TestCase):
             for here, there in same.items():
                 with self.subTest(language=language, text=here):
                     self.assertEqual(phone[here], computer[there], 'Bring native/android-vpn/res in line with the desktop')
+
+    def test_the_theme_has_the_words_of_the_desktop(self):
+        for language in self.languages():
+            path = ROOT / f'frontend/app/{language}.mjs' if language in ('en', 'ru') else UI / f'i18n/{language}.js'
+            source = path.read_text(encoding='utf-8')
+            for here, there in {'theme': 'themeLabel', 'theme_dark': 'themeDark', 'theme_light': 'themeLight'}.items():
+                self.assertEqual(texts(language)[here], re.search(rf"'shell\.{there}': \"([^\"]*)\"", source)[1], f'{language} {here}')
 
 
 if __name__ == '__main__':

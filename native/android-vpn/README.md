@@ -274,8 +274,12 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   sites see the phone, such as one at home, is refused. The way without a server comes last, after the
   reserve, and never when the address must stay hidden. It is tested while the traffic is still closed,
   and a server that has come back meanwhile stays. When it does take over, a notification says **Sites
-  see your address again** and offers to disconnect, because hardly anybody looks at the page then. It
-  comes again when Android starts the VPN in that state after a restart of the phone.
+  see your address again** and offers to disconnect, because hardly anybody looks at the page then. Where
+  that notification cannot appear, because the person has refused notifications or its channel, this way is closed
+  while no page is on the screen: the VPN stays on, sites stay closed, and the search goes on. The
+  notification comes again when Android starts the VPN in that state after a restart of the phone. The core moves
+  among several own servers by itself, and a move from one that was proven to hide the address to one that does not
+  is told in the same way.
 * A setting or a server that the person changes while connected ends neither the search nor the watch,
   and a search in vain does not take it back. Another server chosen by hand is the one to watch from then on.
 * When the chosen way is silent for 15 seconds, the search goes on, with another server of
@@ -444,11 +448,15 @@ Every page outside of the main one is made of `Parts`: a page says what it shows
 looks. A page has one headline, at most two short sentences and one bright button. What only some people
 need is behind **More details**.
 
+The app is dark unless the person chooses otherwise. `Theme` puts the choice into the configuration of the window, and
+`Locales.wrap` passes it on together with the language, so `drawable-night-nodpi` follows it as well. The style in the manifest is
+dark in every folder: Android draws the first window from it before any code runs.
+
 | Part | For |
 | --- | --- |
 | `head`, `lead` | The way back, the sign of the app, the headline and the sentences below it |
 | `art`, `emblem` | A picture of `drawable-nodpi`, or a large sign in glass where there is none |
-| `card`, `group`, `row`, `toggle`, `answer`, `step` | Panes of glass and what lies on them. TalkBack reads a row once, as a button, a switch or a choice |
+| `card`, `group`, `row`, `toggle`, `choice`, `answer`, `step` | Panes of glass and what lies on them. TalkBack reads a row once, as a button, a switch or a choice |
 | `main`, `second`, `danger`, `quiet`, `pair` | Buttons by their weight |
 | `Field`, `chips`, `details` | What is typed, small answers, and the rest behind one tap |
 | `busy`, `result`, `code` | Work in progress, its end with a picture, and a QR code |
