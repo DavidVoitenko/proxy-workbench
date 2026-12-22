@@ -453,7 +453,7 @@ def local_os_error(exc):
 
 
 async def reachable(proxy, timeout):
-    """Whether anything accepts a TCP connection at the proxy's address."""
+    """Whether anything accepts a TCP connection at the proxy's address. None if the connection was refused."""
     from .proxytool import asyncio, local_os_error
 
     _, host, port = formats.split(proxy)
@@ -464,7 +464,7 @@ async def reachable(proxy, timeout):
     except OSError as exc:
         if local_os_error(exc) is not None:
             raise
-        return False
+        return None if isinstance(exc, ConnectionRefusedError) else False
     writer.close()
     with contextlib.suppress(OSError):
         await writer.wait_closed()

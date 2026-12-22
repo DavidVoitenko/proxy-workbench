@@ -13,11 +13,13 @@ import sys
 
 from . import core, diagnostics
 from . import db as schema
+from .connection_pace import ConnectionPace
 from .i18n import tr
 from .pipeline import MeasurementDeferred
 from .probe_results import check_proxy
 from .probe_runtime import _CheckRun
 from .reputation import Denylist
+from .saved_measurements import _often_listed
 from .workbench import WorkbenchError
 
 
@@ -160,6 +162,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                             min_success=min_success, service_limits=service_limits)
     if _batches is not None:
         _batches.limiter = limiter
+    # One for the whole run: its batches share the line.
+    pace = limiter.pace = getattr(limiter, 'pace', None) or ConnectionPace()
     limiter.max_latency = max_latency
     limiter.site_guard = site_guard
     denylist = denylist or Denylist.empty()
@@ -756,7 +760,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # Proven addresses first, so the first results of a run are the ones
         # most likely to work.  With an empty known-good index the order is the
         # address order, which is also the cheapest order to insert into SQLite.
-        phases = (True, False) if proven else (None,)
+        # After them the addresses that the most lists name, which work far more often than the rest.
+        listed = _often_listed(db, collection_id, window, time.time()) if want else {}
+        phases = sorted({2, *listed.values(), *((-1,) if proven else ())})
         for phase in phases:
             # Pages come in address order, so the thousands of ports some lists
             # publish for one IP arrive together and every worker queued behind
@@ -766,7 +772,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             # parallel and the per-host limit still holds.
             spread = HostSpread()
             for page in _candidate_batches(db, collection_id, CANDIDATE_PAGE, job_window=job_window):
-                if phase and paged_priority:
+                if phase == -1 and paged_priority:
                     # Restrict lookups by the indexed endpoint key. Retain the
                     # matches for the second pass so no address is sent twice.
                     for start in range(0, len(page), lookup_size):
@@ -788,7 +794,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                         # measure it again — the same rule the whole continuation
                         # is built on, applied where the addresses are read.
                         continue
-                    if phase is not None and (proxy in proven) is not phase:
+                    if len(phases) > 1 and (-1 if proxy in proven else listed.get(proxy, 2)) != phase:
                         continue
                     if spread.admit(proxy):
                         body.append(proxy)
@@ -870,7 +876,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             return denied
         try:
             with limit.budget:
-                if await reachable(proxy, prefilter_timeout):
+                if await pace.connect(lambda: reachable(proxy, prefilter_timeout), limiter.check):
                     return chain.StageOutcome(stage, True)
         except OSError as exc:
             if _network_down(exc):
