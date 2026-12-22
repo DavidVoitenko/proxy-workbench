@@ -62,22 +62,18 @@ public final class ShareFiles extends ContentProvider {
     static SeekableByteChannel open(Context context, Uri document) throws IOException {
         ParcelFileDescriptor file = context.getContentResolver().openFileDescriptor(document, "r");
         if (file == null) throw new IOException();
-        FileChannel channel = new ParcelFileDescriptor.AutoCloseInputStream(file).getChannel();
+        FileInputStream source = new ParcelFileDescriptor.AutoCloseInputStream(file);
+        FileChannel channel = source.getChannel();
         try {
             if (file.getStatSize() > 0 && channel.position(0).position() == 0) return channel;
-        } catch (IOException stream) { /* A pipe has no position. */ }
+        } catch (IOException stream) { /* A pipe has no position, so it is read as a stream below and never as a channel. */ }
         File copy = create(context, "received.bin");
-        try (FileOutputStream target = new FileOutputStream(copy)) {
-            long limit = 512L << 20, size = target.getChannel().transferFrom(channel, 0, limit + 1);
-            for (long more; size <= limit && (more = target.getChannel().transferFrom(channel, size, limit + 1 - size)) > 0;) size += more;
-            if (size > limit) throw new OpenNodes.Failure("bundle_too_large");
-        } catch (IOException | RuntimeException failed) {
-            copy.delete();
-            throw failed;
+        try (FileInputStream input = source; FileOutputStream target = new FileOutputStream(copy)) {
+            Handoff.receive(input, target, Handoff.MAX_BUNDLE);
+            return new FileInputStream(copy).getChannel();
         } finally {
-            channel.close();
+            copy.delete(); // the open channel keeps the content until it is closed
         }
-        return new FileInputStream(copy).getChannel();
     }
 
     static void clean(Context context, long olderMs) {

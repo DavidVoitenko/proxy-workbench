@@ -24,17 +24,17 @@ final class ReportScreen extends Screen {
         ui.label(page, t("report_hint"), 16);
         if (attempts().isEmpty()) {
             ui.message(page, t("error_nothing_to_report"), Ui.WAIT);
-            if (!app.state().nodes.isEmpty()) ui.button(page, t("keys_check"), Ui.PRIMARY, () -> app.open(new TestScreen(false)));
-            ui.button(page, t("bypass_test"), Ui.TONAL, () -> app.open(new TestScreen(true)));
+            if (!app.state().nodes.isEmpty()) ui.button(page, t("keys_test"), Ui.PRIMARY, () -> app.open(new TestScreen(false, true)));
+            ui.button(page, t("bypass_test"), Ui.TONAL, () -> app.open(new TestScreen(true, true)));
             return;
         }
         if (text != null) {
             exact();
             return;
         }
-        if (country == null) {
+        if (network == null) {
             String here = Look.country(app).toLowerCase(Locale.ROOT);
-            country = FieldReport.COUNTRIES.containsKey(here) ? here : "ru";
+            country = FieldReport.COUNTRIES.containsKey(here) ? here : null;
             network = "wifi".equals(Look.link(app)) ? "home" : "mobile";
         }
         List<String> countries = new ArrayList<>(FieldReport.COUNTRIES.keySet());
@@ -42,6 +42,7 @@ final class ReportScreen extends Screen {
             if (!value.equals(country)) operator = region = null;
             country = value;
         });
+        if (country == null) return;
         choice("report_operator", FieldReport.operators(country), operator, ReportScreen::operatorName, value -> operator = value);
         choice("report_network", FieldReport.NETWORKS, network, value -> t("report_" + value), value -> network = value);
         if (!FieldReport.regions(country).isEmpty()) {
@@ -60,7 +61,7 @@ final class ReportScreen extends Screen {
         int index = values.indexOf(now);
         ui.row(page, t(name), index < 0 ? t("report_choose") : words.get(index), () -> app.choose(t(name), words, index, chosen -> {
             set.accept(values.get(chosen));
-            redraw();
+            redrawHere();
         }));
     }
 
@@ -92,7 +93,7 @@ final class ReportScreen extends Screen {
         if (region != null) ui.note(page, t("report_narrow"));
         if (FieldReport.nothingWorked(text)) ui.message(page, t("report_nothing"), Ui.WAIT);
         ui.button(page, t("share"), Ui.PRIMARY, () -> app.shareText(text));
-        ui.button(page, t("copy"), Ui.SECONDARY, () -> app.copy(text, false));
+        ui.button(page, t("copy"), Ui.SECONDARY, () -> app.copy(text));
         ui.message(page, t("report_github"), Ui.WAIT);
         ui.button(page, t("report_open"), Ui.SECONDARY, () -> {
             String link;

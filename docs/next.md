@@ -10,12 +10,12 @@
 
 | Направление | Что ещё предстоит сделать |
 | --- | --- |
-| Установка и обновление | Подписать приложения для Windows и Mac, пройти проверку Apple и проверить автоматическое обновление с сохранением данных. |
-| Работа в поездках | Проверить переключение между Wi-Fi и мобильной сетью на физических устройствах, включая обрыв связи и выход из сна. |
-| Windows и macOS | Проверить восстановление системных настроек после сбоя, появление значка в трее при входе на Windows ARM64 и работу системного туннеля на разных конфигурациях. |
-| Личные данные на Windows | Проверить сохранение разрешений устройств, восстановление доступа после смены сети и чтение закрытых файлов под разными учётными записями. |
-| Личные прокси | Расширить набор форматов импорта и сравнить расчёт трафика и стоимости с данными реальных тарифов. |
-| Телефоны и роутеры | Проверить передачу настроек на большем числе устройств. Для отдельного приложения iPhone ещё нужны условия для распространения. |
+| Открытый интернет | Проверить обход и мастер белых списков в сетях с настоящими блокировками, собрать отчёты по операторам. |
+| Телефоны и модемы | Проверить приложение Android, передачу ключей на iPhone и смену адреса модема на физических устройствах. |
+| Windows, Mac и Linux | Проверить системный прокси, защищённый DNS и системный туннель на разных компьютерах, в том числе после сна и смены сети. |
+| Установка и обновление | Подписать приложения для Windows и Mac, включить автоматическое обновление, опубликовать пакеты в WinGet и PyPI. |
+| Личные прокси и облака | Проверить смену адреса и расчёт стоимости на настоящих аккаунтах провайдеров. |
+| Код | Разложить модули по папкам без изменения поведения. |
 
 Сроки пока не назначены. Часть функций уже можно попробовать на отдельных системах. Условия и результаты проверок указаны в [таблице требований](implementation.ru.md). В ней отдельно отмечены отложенные задачи и ограничения продукта. Для них выпуск пока не запланирован.
 
@@ -38,11 +38,11 @@
 
 | Area | Next steps |
 | --- | --- |
-| Installation and updates | Sign the Windows and Mac apps, complete Apple notarization and test automatic updates with existing data. |
-| Changing networks | Check recovery after sleep, disconnection and switching between Wi-Fi and mobile data on physical devices. |
-| Windows and macOS | Test system settings recovery, tray registration at login on Windows ARM64 and system tunnels on more configurations. |
-| Private data on Windows | Check device permissions, recovery after switching networks and private file access with different Windows accounts. |
-| Private proxies | Support more import formats and compare traffic and cost estimates with actual provider bills. |
-| Phones and routers | Test setup on more devices. A standalone iPhone client still needs a distribution path. |
+| Open internet | Try the ways around blocking and the helper for allowed-sites networks where blocking is real, collect operator reports. |
+| Phones and modems | Test the Android app, handing keys to an iPhone and modem address changes on physical devices. |
+| Windows, Mac and Linux | Test the system proxy, encrypted DNS and system tunnel on more computers, also after sleep and network changes. |
+| Installation and updates | Sign the Windows and Mac apps, turn on automatic updates, publish the WinGet and PyPI packages. |
+| Private proxies and clouds | Check address changes and cost estimates with real provider accounts. |
+| Code | Sort the modules into folders without changing behaviour. |
 
 Some features already work on selected systems. No release dates have been set. The [detailed tracker in Russian](implementation.ru.md) also lists deferred requests and product limits separately.

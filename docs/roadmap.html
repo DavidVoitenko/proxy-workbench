@@ -1,21 +1,33 @@
-<!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Какие функции Proxy Workbench уже проверены, что можно попробовать сейчас и что осталось сделать. Статус каждого из 196 предложений, включая VPN.">
-  <title>Карта возможностей · Proxy Workbench</title>
-  <link rel="stylesheet" href="roadmap.css">
-  <script defer src="roadmap-data.js"></script>
-  <script defer src="roadmap.js"></script>
-</head>
-<body id="top">
-  <a class="skip" href="#items">К списку функций</a>
-  <header><div class="wrap bar">
-    <a class="brand" href="index.html"><span aria-hidden="true">PW</span> Proxy Workbench</a>
-    <nav aria-label="Основное меню"><a href="manual.ru.html">Руководство</a><a href="next.html#ru">Планы</a><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/latest">Скачать ↗</a></nav>
-  </div></header>
-  <main class="wrap">
+---
+layout: base
+lang: ru
+title: "Карта возможностей"
+description: "Какие функции Proxy Workbench уже проверены, что можно попробовать сейчас и что осталось сделать. Статус каждого из 196 предложений, включая VPN."
+elsewhere: features
+styles: ["roadmap.css"]
+scripts: ["roadmap-data.js", "roadmap.js"]
+---
+<style>
+  /* The page keeps its own stylesheet. Here it takes the colours of the site, in both themes. */
+  .site { --bg: var(--pw-bg); --panel: var(--pw-surface); --raised: var(--pw-sunken); --line: var(--pw-line); --ink: var(--pw-ink); --muted: var(--pw-muted); --mint: var(--pw-open); }
+  .site .wrap { width: min(100% - 2.5rem, 70rem); }
+  @media (max-width: 30rem) { .site .wrap { width: calc(100% - 2rem); } }
+  .site .detail p { color: var(--pw-text); }
+  .site aside [aria-pressed=true], .site aside [aria-pressed=true] b { background: var(--pw-open-soft); }
+  .site #search::placeholder { color: var(--pw-muted); }
+  .site .eyebrow { margin: 0; }
+  .site .closing { margin-top: 3rem; color: var(--pw-muted); font-size: .9375rem; }
+  .site .layout a, .site .plan, .site .closing a, .site noscript a { color: var(--pw-open); text-decoration: underline; text-underline-offset: .22em; }
+  @media (prefers-color-scheme: light) {
+    .site .verified { --tone: #047857; }
+    .site .review { --tone: #0369a1; }
+    .site .partial { --tone: #a14d06; }
+    .site .open { --tone: #7e3bd0; }
+    .site .deferred { --tone: #55637a; }
+    .site .limited { --tone: #be2f3f; }
+  }
+</style>
+<main class="wrap">
     <div class="intro">
       <div><p class="eyebrow">Proxy Workbench · 3.3.3</p><h1>Карта возможностей</h1>
         <p>Выберите раздел или статус. Откройте пункт, чтобы узнать, что проверили и что ещё предстоит сделать.</p>
@@ -53,6 +65,4 @@
       </section>
     </div>
   </main>
-  <footer class="wrap"><span>Каждое предложение учтено один раз в своём списке. Проверка относится к указанной среде.</span><a href="#top">Наверх ↑</a></footer>
-</body>
-</html>
+  <p class="wrap closing">Каждое предложение учтено один раз в своём списке. Проверка относится к указанной среде. <a href="#top">Наверх ↑</a></p>

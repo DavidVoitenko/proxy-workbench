@@ -864,8 +864,8 @@ class TelegramProxy:
     def _failed(self, route, reason, started):
         """Rest a failed route, longer after each failure in a row. `started` is the time of the attempt."""
         self._last_error = reason
-        if started < self._since.get(route.kind, started):
-            return                          # The attempt went the old way.
+        if started <= self._since.get(route.kind, float('-inf')):
+            return                          # The old way. Windows counts 16 ms at once, so the same moment is old too.
         _, pause, since = self._down.get(route, (0, 0, 0))
         if pause and since >= started:      # a parallel connection has reported the same failure
             return

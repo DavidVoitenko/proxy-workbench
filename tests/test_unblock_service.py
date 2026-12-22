@@ -71,7 +71,7 @@ class Adapter:
 
 class Session:
     """What `Connection` uses of `runtime.Session`. Nodes answer when their name is in `alive`."""
-    alive, gate = set(), None
+    alive, gate, answer = set(), None, 'auth'
 
     def __init__(self, kill_switch, on_event):
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
@@ -91,7 +91,7 @@ class Session:
         good = [node for node in self.nodes if node.name in self.alive]
         pinned = [node for node in good if node.key[:16] == self.chosen]
         self.now = (pinned or good or [None])[0]
-        self.phase = 'on' if good else 'no_node'
+        self.phase = 'on' if good or not self.nodes else 'no_node'     # Without nodes only the bypass works.
         if self.now:
             self.on_event(dict(event='node_found', name=self.now.name))
 
@@ -109,8 +109,8 @@ class Session:
         return self.state()
 
     def test(self):
-        self.failure = 'auth'
-        return [SimpleNamespace(key=node.key, delay=None, code='auth') for node in self.nodes]
+        self.failure = self.answer
+        return [SimpleNamespace(key=node.key, delay=None, code=self.answer) for node in self.nodes]
 
     def stop(self):
         if self.system is not None:
@@ -149,7 +149,7 @@ class Case(unittest.TestCase):
         self.data = Path(folder.name).resolve()
         self.adapter = Adapter()
         self.sessions = []
-        Session.alive, Session.gate = {'One', 'Two'}, None
+        Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
         self.addCleanup(self.service.close)
 
@@ -288,6 +288,8 @@ class JobTests(unittest.TestCase):
                     if isinstance(node, ast.ImportFrom) and node.level:
                         base = importlib.import_module('.' * node.level + (node.module or ''), 'proxy_workbench.unblock')
                         for item in node.names:
+                            if item.name == 'elevated' and not (ROOT / 'elevated.py').exists():
+                                continue            # An optional part: `capabilities` says that it is not there.
                             if not hasattr(base, item.name):
                                 importlib.import_module(f'{base.__name__}.{item.name}')
                             names[item.asname or item.name] = getattr(base, item.name)
@@ -346,7 +348,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'dns_recovery'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -441,8 +443,10 @@ class RequestTests(Case):
             self.assertEqual(self.job('core.install', confirm=True)['result'], dict(version='v1'))
             guard = install.call_args.kwargs['guard']
             guard(None)
-            install.side_effect = lambda data, guard, download: (time.sleep(.2), guard(None))
+            begun = threading.Event()
+            install.side_effect = lambda data, guard, download: (begun.set(), time.sleep(.2), guard(None))
             ident = self.ok('core.install', confirm=True)['job']
+            self.assertTrue(begun.wait(10))         # Later the real installer would be back in its place.
             self.ok('cancel', job=ident)
             self.assertEqual(self.ok('state')['jobs'][-1]['state'], 'cancelled')
 
@@ -467,13 +471,17 @@ class ConnectionTests(Case):
         self.assertTrue(self.ok('state')['nodes'][0]['last']['ok'], 'the result was not kept')
 
     def test_a_start_without_a_working_node_ends_with_its_reason(self):
-        Session.alive = set()
+        Session.alive, Session.answer = set(), 'timeout'
         self.ok('add', text=link('One'))
         self.ok('start', system_proxy=True)
         until(lambda: self.codes()[-1:] == ['no_working_node'])
-        self.assertEqual((self.view()['running'], self.view()['code']), (False, 'no_working_node'))
+        self.assertEqual({key: self.view()[key] for key in ('running', 'code', 'reason')},
+                         dict(running=False, code='no_working_node', reason='timeout'))
         self.assertEqual(self.adapter.writes, [])
-        self.assertEqual(self.ok('state')['nodes'][0]['last']['code'], 'auth')
+        self.assertEqual(self.ok('state')['nodes'][0]['last']['code'], 'timeout')
+        Session.answer = 'auth'                 # The server is there and refuses the key: the network is not to blame.
+        self.ok('start', system_proxy=True)
+        until(lambda: self.view()['code'] == 'auth')
         Session.alive = {'One'}
         self.ok('start', system_proxy=False)
         self.assertIsNone(self.phase('connected')['code'])
@@ -668,6 +676,7 @@ class SystemProxyTests(Case):
         session = self.sessions[0]
         session.phase = 'no_node'
         until(lambda: not self.adapter.fields)
+        until(lambda: not self.view()['system_proxy'])      # The settings are back before the switch has ended.
         session.phase = 'on'
         self.service.connection._retry = 0
         until(lambda: self.view()['system_proxy'])
@@ -853,6 +862,27 @@ class ToolTests(Case):
         self.assertEqual((asked, result['redirect']), ([None, 'RU', 'IR', 'IR', ('example.org', 'IR')], 'www.example.net'))
         self.assertEqual(self.job('diagnose', host='example.org', country='Iran')['code'], 'invalid_country')
 
+    def test_an_address_copied_from_a_browser_is_a_site(self):
+        from proxy_workbench.unblock import desync, diagnose
+        asked = []
+
+        async def measure(host, *, country):
+            asked.append(host)
+            return diagnose.Report(host, 443, 'ok', 'high')
+
+        async def find(host):
+            asked.append(host)
+            return desync.Result(None, (), 'direct')
+        with mock.patch.object(diagnose, 'diagnose', new=measure), mock.patch.object(desync, 'find', new=find):
+            for text in ('https://www.example.org/watch?v=1', 'Example.org/', 'example.org:8443', '192.0.2.1', '[2001:db8::1]:443',
+                         '2001:db8::1', 'example.org/login?next=https://other.example.net/'):
+                for name in ('diagnose', 'desync.find'):
+                    self.assertEqual(self.job(name, host=text)['state'], 'done', text)
+            self.assertEqual(self.job('diagnose', host='https://')['code'], 'invalid_server')
+        self.assertEqual(asked[::2], ['www.example.org', 'example.org', 'example.org', '192.0.2.1', '2001:db8::1', '2001:db8::1',
+                                      'example.org'])
+        self.assertEqual(asked[1::2], asked[::2])
+
     def test_a_found_strategy_is_remembered(self):
         from proxy_workbench.unblock import desync
         result = desync.Result(desync.DEFAULTS[2], (desync.Trial(desync.DEFAULTS[2], True, 'ok', 'body'),), 'found')
@@ -1031,6 +1061,27 @@ class ToolTests(Case):
             self.assertEqual([(reply['added'], reply['duplicates']) for reply in (take(), take())], [(1, 0), (0, 1)])
         self.assertNotIn(PASSWORD, json.dumps(self.ok('state')))
 
+    def test_a_first_try_without_anything_is_explained_in_the_terminal(self):
+        from proxy_workbench.unblock.service_texts import TEXT
+        self.ok('add', text=link('One'))
+        replies = [self.job('psiphon.start'), self.job('address.change'), self.act('volunteer.preview'),
+                   self.job('turn.start', id=self.ident('One'), url='turn:192.0.2.1:3478'),
+                   self.act('cloud.preview', provider='hetzner', server='1'), self.act('desync.start', strategy='none'),
+                   self.act('handoff.codes', ids=[]),
+                   self.act('tunnel.server_plan', domain='t.example.org', address='127.0.0.1')]
+        self.assertEqual([reply['code'] for reply in replies if reply['code'] not in TEXT], [])
+
+    def test_a_running_tor_does_not_spoil_the_keys_for_somebody_else(self):
+        """It is a working key in the list, but its address means this computer."""
+        self.ok('add', text=link('One') + '\nsocks5://127.0.0.1:9050#Tor')
+        both, tor = [self.ident('One'), self.ident('Tor')], [self.ident('Tor')]
+        self.assertEqual(self.ok('handoff.create', ids=both)['nodes'], 1)
+        codes = self.ok('handoff.codes', ids=both)
+        self.assertEqual(self.ok('handoff.join', texts=codes['texts'])['duplicates'], 1)
+        shared = self.ok('share', ids=both, client='workbench-vpn')
+        self.assertEqual((shared['count'], shared['skipped']), (1, [dict(id=tor[0], code='local_only')]))
+        self.assertEqual(self.act('handoff.create', ids=tor)['code'], 'local_only')
+
 
 @unittest.skipUnless(LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
 class LiveTests(unittest.TestCase):
@@ -1159,6 +1210,7 @@ class LiveTests(unittest.TestCase):
         (first if name == 'First' else second)[0].kill()
         port = connected({'First': 'Second', 'Second': 'First'}[name])['port']
         self.assertEqual(self.request(port), b'the target')
+        until(lambda: not next(row for row in act('state')['nodes'] if row['name'] == name)['last']['ok'], 20)
         mine = set(self.children(os.getpid())) - before
         self.assertTrue(mine)
         act('stop')

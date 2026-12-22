@@ -38,6 +38,7 @@ class OfflineDemoTests(unittest.TestCase):
                  if 'href' in attrs or 'src' in attrs]
         self.assertCountEqual(links, [
             ('link', 'demo.css'), ('script', 'demo.js'),
+            ('a', './'),    # the home page of the site, or the app that shows this file
             ('a', 'https://github.com/DavidVoitenko/proxy-workbench/releases/latest'),
         ])
         self.assertIn("connect-src 'none'", HTML)

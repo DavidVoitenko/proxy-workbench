@@ -142,6 +142,30 @@ public final class PhoneTest {
 
     // ---- A series of codes ----
 
+    /** Many apps hand a document over as a pipe, which has no size and no position. */
+    private static void streams() throws Exception {
+        byte[] sent = new byte[200_000];
+        new java.util.Random(3).nextBytes(sent);
+        for (int limit : new int[]{sent.length, sent.length - 1}) {
+            java.io.PipedOutputStream far = new java.io.PipedOutputStream();
+            java.io.PipedInputStream near = new java.io.PipedInputStream(far);
+            Thread writer = new Thread(() -> {
+                try { for (int at = 0; at < sent.length; at += 5_000) far.write(sent, at, 5_000); far.close(); }
+                catch (IOException refused) { /* The reader has seen enough. */ }
+            });
+            writer.start();
+            ByteArrayOutputStream got = new ByteArrayOutputStream();
+            if (limit == sent.length) {
+                Handoff.receive(near, got, limit);
+                expect(Arrays.equals(got.toByteArray(), sent));
+            } else {
+                refuse("bundle_too_large", () -> Handoff.receive(near, got, limit));
+            }
+            near.close();
+            writer.join();
+        }
+    }
+
     private static void series() throws Exception {
         for (Map<String, Object> row : rows("series")) {
             byte[] wanted = data(row);
@@ -305,6 +329,19 @@ public final class PhoneTest {
             {Json.strings(rows("series").get(0), "codes").get(0), "SERIES"}, {"https://sub.example/list?token=1", "SUBSCRIPTION"},
             {"trojan://x@a.example:1#a", "KEYS"}, {"http://example.org", "PAGE"}, {"https://example.org", "PAGE"}, {"hello", "UNKNOWN"}, {"", "UNKNOWN"}};
         for (String[] row : cases) same(Incoming.of(row[0]), row[1]);
+        // A friend writes a few words around the link.
+        String task = cases[0][0];
+        String[][] messages = {{"Привет! Вот ключ: trojan://x@a.example:1#Home, попробуй", "KEYS"}, {"check this please " + task + "\nthanks", "TASK"},
+            {"list (https://sub.example/list?token=1)", "SUBSCRIPTION"}, {"see https://a.example/x or https://b.example/y", "UNKNOWN"},
+            {"glass://x@a.example:1", "UNKNOWN"}, {"see <trojan://x@a.example:1> and <trojan://y@b.example:2>", "KEYS"}};
+        for (String[] row : messages) {
+            same(Incoming.of(row[0]), "UNKNOWN");
+            same(Incoming.of(Incoming.inside(row[0])), row[1]);
+        }
+        same(OpenNodes.parse(Incoming.inside(messages[5][0])).nodes.size(), 2);
+        same(Incoming.inside("see glass://x@a.example:1"), ""); // the end of another word is not a key
+        same(Incoming.inside(messages[0][0]), "trojan://x@a.example:1#Home");
+        same(Incoming.inside(messages[2][0]), "https://sub.example/list?token=1");
         System.out.println("Incoming OK");
     }
 
@@ -483,6 +520,18 @@ public final class PhoneTest {
         // Nobody finds the page without its address, and a site in a browser cannot ask for it.
         for (String wrong : new String[]{"/", "/abc/", path + "../x", path + "other", file.replace(path, "/")}) expect(ask(url, wrong)[0].startsWith("HTTP/1.1 404"));
         expect(ask(url, path, "Host: evil.example")[0].startsWith("HTTP/1.1 400"));
+        // On a phone an exception on any thread stops the whole app and the VPN with it.
+        List<Throwable> crashes = Collections.synchronizedList(new ArrayList<>());
+        Thread.UncaughtExceptionHandler usual = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, crash) -> crashes.add(crash));
+        try {
+            for (String garbage : new String[]{"\r\n\r\n", " \r\n\r\n", "GET\r\n\r\n", "\0\r\n\r\n", "\r\n\r\n\r\n"}) try (Socket peer = new Socket("127.0.0.1", java.net.URI.create(url).getPort())) {
+                peer.getOutputStream().write(garbage.getBytes(StandardCharsets.ISO_8859_1));
+                peer.setSoTimeout(5_000);
+                expect(new String(peer.getInputStream().readAllBytes(), StandardCharsets.ISO_8859_1).startsWith("HTTP/1.1 400"));
+            }
+        } finally { Thread.setDefaultUncaughtExceptionHandler(usual); }
+        expect(crashes.isEmpty());
         expect(page.running() && page.leftMs() > 0);
         page.close();
         expect(!page.running() && events[0] >= 3);
@@ -506,6 +555,7 @@ public final class PhoneTest {
             incoming();
             tasks();
             bundles();
+            streams();
             series();
             reports();
             updates();

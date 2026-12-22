@@ -1759,6 +1759,7 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-text')).to_be_focused()
         # The same result is still there after the page was closed, and a restricted network leads to the wizard.
         self.stub.state['auto']['code'] = 'entry_needed'
+        self.stub.state['session']['code'] = 'entry_needed'
         self.page.reload()
         expect(steps).to_have_count(4)
         message.get_by_role('button', name='Only a few sites open here').click()

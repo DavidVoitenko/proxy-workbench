@@ -126,11 +126,14 @@ class QuickStartFixture(unittest.TestCase):
         self.goal = self.page.locator('#quick-goal')
         self.run_button = self.page.locator('#quick-run')
 
-    def open(self):
+    def open(self, asked=True):
         from playwright.sync_api import expect
         self.page.goto(self.base)
         # An empty workspace first asks what the person came for.
-        self.page.locator('#first-run-scan').click(timeout=15000)
+        if asked:
+            self.page.locator('#first-run-scan').click(timeout=15000)
+        else:                       # Saved settings belong to somebody who has worked here already.
+            expect(self.page.locator('#first-run-scan')).to_be_hidden()
         expect(self.goal).to_be_visible(timeout=15000)
         expect(self.page.locator('#quick-count')).to_have_value('20')
         expect(self.page.locator('#quick-countries')).to_have_value('')
@@ -259,7 +262,7 @@ class QuickStartBrowser(QuickStartFixture):
         self.app.save(dict(gui.defaults(), watch=60, workers=3, want=12, denylist='192.0.2.87:8000'))
         files = [self.home / name for name in ('gui-settings.json', 'denylist.txt')]
         original = [file.read_bytes() for file in files]
-        self.open()
+        self.open(asked=False)
         self.submit(SHORT)
         calls = self.complete()
         self.assertCountEqual(calls, ENDPOINTS)

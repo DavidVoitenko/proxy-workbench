@@ -34,6 +34,12 @@ def address_save_link(service, url, method, interval, allow_http):
     service.private.set(mobile=saved)
 
 
+@action('address.forget_link')
+def address_forget_link(service):
+    service.private.set(mobile=None)
+    service.rotator = None
+
+
 def _rotator(service, saved):
     from .. import rotation_mobile
     options = {name: value for name, value in saved.items() if name != 'url'}

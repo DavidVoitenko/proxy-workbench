@@ -7,7 +7,8 @@ quoted in an error: a `Skip` holds a line number and a code.
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import ipaddress
 from itertools import islice
 import json
 import re
@@ -15,7 +16,7 @@ from urllib.parse import urlsplit
 import zlib
 
 from . import links
-from .model import MAX_NODES, Node, UnblockError, unique
+from .model import MAX_NODES, Node, UnblockError, host, port, unique
 from .options import certificate_pin, seconds
 
 
@@ -896,3 +897,65 @@ def _read_containers(value, found):
             for index in range(before, len(found.nodes)):
                 node, title = found.nodes[index], _name(value.get('description'), str(container.get('container'))[8:])
                 found.nodes[index] = Node.build(node.options, title or node.name, node.source)
+
+
+# --- Proxies without a kind -------------------------------------------------
+
+@dataclass(frozen=True)
+class Plain:
+    """`host:port`, `host:port:login:password` or `login:password@host:port`. The kind has to be found out."""
+
+    line: int
+    host: str
+    port: int
+    username: str | None = field(default=None, repr=False)
+    password: str | None = field(default=None, repr=False)
+
+
+#: An address, or a name with a real last label: "12:30", "v1.2:80" and "note:5" are ordinary text.
+_ADDRESS = (r'(?P<host>(?:\d{1,3}\.){3}\d{1,3}|\[[0-9A-Fa-f:.]+\]|'
+            r'(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,24}|xn--[A-Za-z0-9-]{2,59}))'
+            r':(?P<port>\d{1,5})')
+_PLAIN_TAIL = re.compile(_ADDRESS + r'(?::(?P<user>[^\s:]+):(?P<word>\S+))?')
+_PLAIN_HEAD = re.compile(r'(?P<user>[^\s:]+):(?P<word>\S+)@' + _ADDRESS)
+
+
+def plain(line, number=1):
+    """One line as `Plain`, or None when it is something else.
+
+    A password may hold colons and `@`, so a line can fit both forms with a login. It is refused
+    then, as `ambiguous_proxy`, unless one of them starts with an address, which nobody has as a login.
+    An IPv6 address needs its brackets.
+    """
+    line = line.strip().rstrip(',;')
+    if not line or len(line) > 1024 or '://' in line or not line.isprintable():
+        return None
+    tail, head = _PLAIN_TAIL.fullmatch(line), _PLAIN_HEAD.fullmatch(line)
+    if tail and head and not re.match(r'[\d.]+:|\[', line):
+        raise UnblockError('ambiguous_proxy')
+    found = tail or head
+    if not found:
+        return None
+    try:
+        address = found['host'].strip('[]')
+        if not re.search('[A-Za-z]', address) or ':' in address:
+            address = str(ipaddress.ip_address(address))        # "300.1.1.1" is neither an address nor a name.
+        return Plain(number, host(address), port(int(found['port'])), found['user'], found['word'])
+    except (UnblockError, ValueError):
+        return None
+
+
+def split_plain(text):
+    """(`Plain` rows, skipped lines, the text without them). The numbers of the other lines stay."""
+    rows, skipped, rest = [], [], []
+    for number, line in enumerate(re.sub(r'\r\n?', '\n', text.lstrip('\ufeff')).split('\n'), 1):
+        try:
+            found = plain(line, number)
+        except UnblockError as exc:
+            skipped.append(Skip(number, exc.code))
+            rest.append('')
+            continue
+        if found is not None:
+            rows.append(found)
+        rest.append('' if found is not None else line)
+    return rows[:MAX_NODES], skipped, '\n'.join(rest)

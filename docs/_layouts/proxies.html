@@ -1,0 +1,58 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = t.proxies -%}
+<main>
+  <section class="opening site-wrap">
+    <h1>{{ p.heading }}</h1>
+    <p class="lead">{% include text.html s=p.lead %}</p>
+    {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.demo }}</a></p>
+  </section>
+
+  <figure class="site-wrap wide">
+    {% include shot.html name="results" alt=t.home.shot.alt loading="eager" %}
+    <figcaption>{{ t.home.shot.caption }}</figcaption>
+  </figure>
+
+  <ol class="walk site-wrap">
+    {%- for item in p.steps %}
+    <li id="{{ item.id }}">
+      <div>
+        <h2>{{ item.title }}</h2>
+        <p>{% include text.html s=item.text %}</p>
+      </div>
+      {% include shot.html name=item.shot alt=item.alt %}
+    </li>
+    {%- endfor %}
+  </ol>
+
+  <section class="site-wrap block" aria-labelledby="uses-title">
+    <h2 id="uses-title">{{ p.uses.heading }}</h2>
+    <ul class="rows">
+      {%- for item in p.uses.items %}
+      {%- include link.html path=item.path %}
+      <li>{% if url == "" %}<b>{{ item.title }}</b>{% else %}<a href="{{ url }}">{{ item.title }}</a>{% endif %}<span>{% include text.html s=item.text %}</span></li>
+      {%- endfor %}
+    </ul>
+  </section>
+
+  <section class="site-wrap block" id="terminal" aria-labelledby="code-title">
+    <h2 id="code-title">{{ p.code.heading }}</h2>
+    <p>{% include text.html s=p.code.text %}</p>
+    <pre tabindex="0"><code>proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal</code></pre>
+    <p>{{ p.code.api }}</p>
+    <pre tabindex="0"><code>curl 'http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt'</code></pre>
+    {% include link.html path=p.code.path %}<p><a href="{{ url }}">{{ p.code.more }}</a></p>
+  </section>
+
+  <section class="site-wrap block" aria-labelledby="limits-title">
+    <h2 id="limits-title">{{ p.limits.heading }}</h2>
+    <ul class="plain">{% for item in p.limits.items %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
+  </section>
+
+  <section class="site-wrap block" aria-labelledby="guides-title">
+    <h2 id="guides-title">{{ p.guides }}</h2>
+    {% include guide-list.html entrance="proxies" promise=true %}
+  </section>
+</main>

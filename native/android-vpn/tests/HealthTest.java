@@ -91,6 +91,9 @@ public final class HealthTest {
         OpenNodes strange = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@c.example:1#Free").ofStrangers());
         step(strange, works, "{\"now\":0,\"rows\":[[0,40]],\"real\":44}");
         expect(now.stranger && now.line().contains("незнакомца") && now.detail().contains("пароли"));
+        // A network that cuts downloads is one more reason for words, not a replacement of the warning.
+        step(strange, works, "{\"now\":0,\"rows\":[[0,40]],\"real\":44,\"cut\":true}");
+        expect(now.line().contains("незнакомца") && now.line().contains("обрывает"));
         same(Health.stopped(5).state, "STOPPED");
         expect(Health.OFF.ordinary && Health.OFF.title().equals("Не подключено"));
         for (Health.State state : Health.State.values()) if (state != Health.State.OFF && state != Health.State.STOPPED) expect(state.name().length() > 0);

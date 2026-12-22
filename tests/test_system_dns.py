@@ -748,6 +748,27 @@ class MacTest(SwitchCase):
         self.assertEqual(switch.restore(confirmed=True)['state'], 'off')
         self.assertFalse(switch.journal.exists() or opened.exists())
 
+    def test_a_requested_removal_is_remembered_until_the_profile_is_gone(self):
+        system = FakeMac()
+        switch = self.switch('profile', apply.MacProfile(system))
+        plan = switch.preview(dns.Choice.of(CLOUDFLARE, 'doh'), 'profile')
+        switch.apply(plan, confirmed=True)
+        self.assertIs(switch.status()['removing'], False)
+        system.profile = True
+        switch.restore(confirmed=True)
+        again = self.switch('profile', apply.MacProfile(system))        # The application was started again.
+        again.directory, again.journal = switch.directory, switch.journal
+        for found in (switch.status(), again.status()):
+            self.assertEqual((found['state'], found['removing']), ('waiting_for_user', True))
+        self.assertEqual(switch.apply(plan, confirmed=True), 'on')      # A change of mind needs no new profile.
+        self.assertEqual((switch.status()['state'], switch.status()['removing']), ('on', False))
+        other = switch.preview(dns.Choice.of(QUAD9, 'doh'), 'profile')
+        switch.restore(confirmed=True)
+        self.assertEqual(code_of(switch.apply, other, confirmed=True), 'already_on')
+        system.profile = False
+        self.assertEqual(again.status(), dict(state='off', method=None, choice=None))
+        self.assertEqual([path.name for path in switch.directory.iterdir() if path.suffix != '.lock'], [])
+
     def test_services_with_hardware_are_read_and_changed(self):
         system = FakeMac()
         backend = apply.MacServices(system)

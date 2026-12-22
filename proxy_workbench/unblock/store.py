@@ -44,6 +44,10 @@ EXPORTS = ('links', 'base64', 'mihomo')
 #: Proxies the core always has. One node with such a name makes it refuse the whole file.
 BUILT_IN = frozenset({'DIRECT', 'REJECT', 'REJECT-DROP', 'COMPATIBLE', 'PASS', 'PASS-RULE', 'GLOBAL'})
 MANUAL, PUBLIC = 'manual', 'public'
+#: Proxies that the application has found and checked, and the person's own ones from "My proxies".
+FOUND, OWN = 'found', 'own'
+STRANGERS = frozenset({PUBLIC, FOUND})
+GROUPS = frozenset({MANUAL, PUBLIC, FOUND, OWN})
 _CODE = re.compile(r'[a-z][a-z0-9_]{0,39}')
 _ID = re.compile(r's-[0-9a-f]{12}')
 _KEY = re.compile('[0-9a-f]{64}')
@@ -142,6 +146,7 @@ class Entry:
     subscriptions: tuple
     added: int
     check: dict | None
+    groups: tuple = ()              # PUBLIC, FOUND and OWN
 
     def public(self):
         return dict(self.node.public(), enabled=self.enabled, manual=self.manual,
@@ -457,15 +462,15 @@ class Store:
             for label, record in zip(labels, state.nodes.values()):
                 owners = record.owners
                 active = record.enabled and any(
-                    o in (MANUAL, PUBLIC) or o in state.subscriptions and state.subscriptions[o].enabled
+                    o in GROUPS or o in state.subscriptions and state.subscriptions[o].enabled
                     for o in owners)
-                node = Node(label.name, label.options, PUBLIC if set(owners) == {PUBLIC} else 'personal')
+                node = Node(label.name, label.options, PUBLIC if STRANGERS.issuperset(owners) else 'personal')
                 if (enabled not in (None, active) or source not in (None, node.source)
                         or subscription is not None and subscription not in owners):
                     continue
                 result.append(Entry(node, active, MANUAL in owners,
-                                    tuple(o for o in owners if o not in (MANUAL, PUBLIC)), record.added,
-                                    _view(record.checks, network)))
+                                    tuple(o for o in owners if o not in GROUPS), record.added,
+                                    _view(record.checks, network), tuple(o for o in owners if o in GROUPS - {MANUAL})))
         return tuple(sorted(result, key=_rank) if order == 'best' else result)
 
     def nodes(self, *, enabled=True, source=None, subscription=None, network=None, order='added'):
@@ -513,7 +518,7 @@ class Store:
         extra = len(state.nodes) - MAX_NODES
         if extra > 0:
             # The public list can be downloaded again, so it gives way: old entries first, then the last ones.
-            spare = [key for key, record in state.nodes.items() if record.owners == [PUBLIC]]
+            spare = [key for key, record in state.nodes.items() if STRANGERS.issuperset(record.owners)]
             spare = sorted(reversed(spare), key=given.__contains__)[:extra]
             if len(spare) < extra:
                 raise UnblockError('too_many_nodes')
@@ -608,7 +613,7 @@ class Store:
                 for owner in state.nodes.pop(key).owners:
                     if owner in state.subscriptions:
                         state.subscriptions[owner].ignored.append(key)
-                    elif owner == PUBLIC and not emptied:
+                    elif owner in STRANGERS and not emptied:
                         state.removed.pop(key, None)        # Last in the order again.
                         state.removed[key] = None
             for item in items:
@@ -651,6 +656,21 @@ class Store:
                 self._disown(state, PUBLIC, {node.key for node in nodes})
             self._own(state, nodes, PUBLIC)
             return _owned(state, PUBLIC)
+
+    def save_group(self, group, nodes):
+        """Replace FOUND or OWN with these nodes, in this order. Returns the number saved."""
+        source = PUBLIC if group == FOUND else 'personal'
+        nodes = [node for node in unique(nodes) if node.source == source]
+        with self._edit() as state:
+            if group == FOUND:
+                nodes = [node for node in nodes if node.key not in state.removed]
+            self._disown(state, group, {node.key for node in nodes})
+            for node in nodes:                  # The order says which to try first.
+                record = state.nodes.get(node.key)
+                if record is not None and record.owners == [group]:
+                    state.nodes[node.key] = state.nodes.pop(node.key)
+            self._own(state, nodes, group)
+            return _owned(state, group)
 
     def record(self, results, *, network=None):
         """Save check results: items with `key` (or `node`, `id`), `delay` in ms and `code` on failure.
@@ -811,7 +831,7 @@ def _owned(state, owner):
 def _emptied(state, keys):
     """Whether these nodes are the whole public list and not all of them were found dead. Nobody has judged
     each server then: the person wants no public list now, not other servers in it."""
-    public = {key for key, record in state.nodes.items() if set(record.owners) == {PUBLIC}}
+    public = {key for key, record in state.nodes.items() if STRANGERS.issuperset(record.owners)}
     return len(public) > 1 and public <= set(keys) and not all(
         (check := _view(state.nodes[key].checks, None)) and not check['ok'] for key in public)
 

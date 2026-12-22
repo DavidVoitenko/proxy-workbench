@@ -60,7 +60,7 @@ class LocalPackages(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             package = install_js(Path(tmp)) / 'node_modules/proxy-workbench-crawlee'
             self.assertFalse(package.is_symlink())
-            self.assertEqual({p.name for p in package.iterdir()}, {'package.json', 'index.mjs', 'monitor.mjs'})
+            self.assertEqual({p.name for p in package.iterdir()}, {'package.json', 'index.mjs', 'monitor.mjs', 'README.md'})
             metadata = json.loads((package / 'package.json').read_text(encoding='utf-8'))
             self.assertEqual(metadata['peerDependencies'], {'@crawlee/basic': '4.0.1'})
             self.assertTrue(metadata['private'])

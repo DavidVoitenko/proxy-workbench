@@ -137,6 +137,29 @@ public final class DeviceCheck extends Instrumentation {
         });
     }
 
+    /** The private pool is behind two pages. A row of a page has its title in the first line. */
+    private void openPool() {
+        click("Ещё");
+        for (String title : new String[]{"Для опытных", "Пул своих серверов"}) onMain(() -> {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                TextView row = row(root, title + "\n");
+                if (row != null && row.isEnabled()) return row.performClick();
+            }
+            return false;
+        });
+        onMain(() -> find("Открыть файл") != null || find("Заменить пул") != null);
+    }
+
+    private static TextView row(View view, String start) {
+        if (!view.isShown()) return null;
+        if (view instanceof TextView && ((TextView) view).getText().toString().startsWith(start)) return (TextView) view;
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            TextView result = row(((ViewGroup) view).getChildAt(i), start);
+            if (result != null) return result;
+        }
+        return null;
+    }
+
     private void importFile(byte[] bytes, String action, String next) throws Exception {
         ContentResolver resolver = getTargetContext().getContentResolver();
         ContentValues metadata = new ContentValues();
@@ -268,6 +291,9 @@ public final class DeviceCheck extends Instrumentation {
         ui.setServiceInfo(serviceInfo);
         Activity initial = startActivitySync(new Intent().setClassName(APP, "org.proxyworkbench.vpn.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        stage = "first-page";
+        onMain(() -> find("Добавить ключ") != null && find("У меня нет ключа") != null && find("Не подключено") != null);
+        openPool();
         stage = "import";
         String secret = UUID.randomUUID().toString();
         String link = "trojan://" + secret + "@8.8.8.8:443?sni=server.example";

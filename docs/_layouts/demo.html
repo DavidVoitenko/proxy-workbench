@@ -1,0 +1,30 @@
+---
+layout: base
+---
+{%- comment -%}
+The demo itself lives in demo.html, which the app also ships. This page takes its
+controls and content from that file, so there is one demo and no second copy.
+{%- endcomment -%}
+{%- include setup.html -%}
+{%- capture source -%}{%- include_relative demo.html -%}{%- endcapture -%}
+{%- assign language = source | split: "<label>" -%}
+<script>
+  // demo.js reads the language from the address.
+  if (!/[?&]lang=/.test(location.search)) history.replaceState(null, '', '?lang={{ lang }}' + location.hash);
+</script>
+<style>
+  .site { --bg: var(--pw-bg); --surface: var(--pw-surface); --surface-strong: var(--pw-sunken); --border: var(--pw-line); --text: var(--pw-ink); --muted: var(--pw-muted); --accent: var(--pw-open); }
+  .site .site-wrap a:not(.button) { font-size: inherit; font-weight: inherit; }
+  .site .shell { width: auto; }
+  .site .address { white-space: nowrap; text-align: left; }
+  .site .actions { margin-top: 1.5rem; font-size: 1.0625rem; }
+  .site .eyebrow { color: var(--pw-open); }
+  .site select, .site input, .site button { border-color: var(--pw-line-strong); }
+  .site .pass { color: var(--pw-open); }
+  @media (prefers-color-scheme: light) { .site .failure { color: #a14d06; } }
+</style>
+<div hidden><label>{{ language[1] | split: "</label>" | first }}</label></div>
+<main class="site-wrap">
+  <div class="shell">{{ source | split: '<main class="shell">' | last | split: "</main>" | first }}</div>
+  {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ t.proxies.download }}</a></p>
+</main>

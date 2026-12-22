@@ -17,16 +17,28 @@ final class NoKeyScreen extends Screen {
     @Override String title() { return t("no_key"); }
 
     @Override void build() {
+        if (searching) { // alone on the page: at the end of a long one nobody would see it
+            ui.progress(page, t("public_searching"), () -> {
+                leave();
+                redraw();
+            });
+            return;
+        }
         LinearLayout bypass = ui.card(page);
         ui.heading(bypass, t("bypass_title"), 18);
         ui.label(bypass, t("bypass_hint"), 15);
         ui.button(bypass, t("bypass_on"), Ui.PRIMARY, this::bypass);
-        ui.button(bypass, t("bypass_check"), Ui.SECONDARY, () -> app.open(new TestScreen(true)));
+        ui.button(bypass, t("bypass_check"), Ui.SECONDARY, () -> app.open(new TestScreen(true, false)));
 
         LinearLayout friend = ui.card(page);
         ui.heading(friend, t("invite_title"), 18);
         ui.label(friend, t("invite_hint"), 15);
-        ui.button(friend, t("invite_paste"), Ui.TONAL, () -> app.open(new AddScreen()));
+        ui.button(friend, t("invite_paste"), Ui.TONAL, () -> {
+            String text = app.clipboard();
+            if (text.trim().isEmpty()) app.say(t("clipboard_empty"), Ui.WAIT);
+            else app.take(text, true);
+        });
+        ui.button(friend, t("add_scan"), Ui.SECONDARY, () -> app.open(new ScanScreen(null)));
 
         LinearLayout strangers = ui.card(page);
         ui.heading(strangers, t("public_title"), 18);
@@ -40,14 +52,6 @@ final class NoKeyScreen extends Screen {
         });
         find.setEnabled(agreed);
         ui.style(find, Ui.TONAL);
-        if (searching) {
-            find.setEnabled(false);
-            ui.style(find, Ui.TONAL);
-            ui.progress(strangers, t("public_searching"), () -> {
-                leave();
-                redraw();
-            });
-        }
     }
 
     private void bypass() {
@@ -72,7 +76,7 @@ final class NoKeyScreen extends Screen {
     }
 
     private void find() {
-        if (!agreed || working() || app.store == null) return;
+        if (!agreed || working() || !app.readable()) return;
         MainActivity owner = app;
         String region = Look.country(owner).toLowerCase(java.util.Locale.ROOT);
         boolean limited = WhyScreen.limited();
@@ -90,14 +94,14 @@ final class NoKeyScreen extends Screen {
         }, network::cancel, new Look.Answer<OpenNodes.Import>() {
             @Override public void done(OpenNodes.Import list) {
                 searching = false;
+                redraw(); // first, because save() may have something to say on this page
                 if (app.save(app.state().add(list).choose(OpenNodes.Mode.AUTO, null)))
-                    app.home(t("public_done", list.nodes.size()), Ui.GOOD);
-                else redraw();
+                    app.home(t(app.idle() ? "public_done" : "review_added", list.nodes.size()), Ui.GOOD);
             }
             @Override public void failed(String code) {
                 searching = false;
                 redraw();
-                app.say(t("public_none"), Ui.BAD);
+                app.say(unreachable(t("public_none")), Ui.BAD);
             }
         });
         searching = true;

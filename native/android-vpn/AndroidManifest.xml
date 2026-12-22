@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Granted without a question. Only for the notice that the VPN is off after a restart of the phone. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Asked for on the page that reads QR codes, and used only there. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
@@ -23,8 +25,9 @@
     <application android:allowBackup="false" android:extractNativeLibs="true"
         android:usesCleartextTraffic="false" android:label="Workbench VPN"
         android:supportsRtl="true" android:theme="@style/App">
-        <!-- Everything below fills a page that asks the person first, see MainActivity.handle. -->
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+        <!-- Everything below fills a page that asks the person first, see MainActivity.handle. Without an
+             affinity another app cannot put its own window, such as a false field for a key, into this task on Android 10. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:taskAffinity=""
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -84,7 +87,15 @@
             <intent-filter>
                 <action android:name="android.net.VpnService"/>
             </intent-filter>
-            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="false"/>
+            <!-- Android then starts the saved choice of the open mode by itself, never the private pool. -->
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="true"/>
         </service>
+        <!-- Tells that the VPN is off after a restart of the phone or an update of the app. Starts nothing. -->
+        <receiver android:name=".Restarted" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

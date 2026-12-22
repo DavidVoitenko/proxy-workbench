@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import copy
 import hashlib
 import ipaddress
@@ -109,7 +108,6 @@ _BLOCKED_PATH_TOKENS = frozenset({
     'turnstile', 'bypass', 'unblock',
 })
 
-_SHORT_BASIC_RE = re.compile(r'\bBasic\s+([A-Za-z0-9+/]{2,11}={0,2})(?![A-Za-z0-9+/=])', re.I)
 _PRIVATE_KEY_RE = re.compile(
     r'-----BEGIN\b|PRIVATE\s+KEY|\bssh-(?:rsa|ed25519)\b|\becdsa-sha2-'
     r'|\bprivate[-_ ]?key\b',
@@ -313,16 +311,7 @@ def _strict_json(raw: bytes, *, where: str = 'bundle') -> Any:
     return data
 
 
-def _embedded_auth(text: str) -> bool:
-    if re.search(r'\bBearer\s+\S', text, re.I):
-        return True
-    for match in _SHORT_BASIC_RE.finditer(text):
-        try:
-            if b':' in base64.b64decode(match[1] + '=' * (-len(match[1]) % 4), validate=True):
-                return True
-        except ValueError:
-            continue
-    return False
+_embedded_auth = backup_guard._embedded_auth
 
 
 def _has_control_chars(value: str, *, allow_newline_tab: bool = False) -> bool:

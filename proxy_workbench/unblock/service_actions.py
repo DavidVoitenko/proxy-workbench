@@ -15,9 +15,11 @@ from __future__ import annotations
 import asyncio
 import threading
 
-from . import service_files, service_network, service_programs, service_servers     # noqa: F401  (they register more)
+from . import (service_auto, service_files, service_network, service_programs,      # noqa: F401  (they register more)
+               service_proxies, service_servers, service_sites)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
+from .service_connection import WITHOUT_SERVER
 from .service_tools import Tool, agreed, given, stopper
 
 
@@ -28,14 +30,40 @@ def state(service):
     return service.state()
 
 
-@action('add', local=True, text=str)
-def add(service, text):
-    from . import formats       # noqa: F401  (`public_nodes` loads it by name, which a packager does not see)
-    found = service.store.add_text(text)
-    repeated = [item for item in found.skipped if item.code == 'duplicate']
+@action('add', local=True, text=str, kind=(str, None))
+def add(service, text, kind):
+    """Save keys, links and proxies. A plain `host:port` does not say its kind: `detecting` is the job that asks it.
+
+    What stays unclear there is sent again with `kind`: `socks5`, `http` or `https`.
+    """
+    from . import formats
+    if kind not in (None, 'socks5', 'http', 'https'):
+        raise UnblockError('invalid_request')
+    rows, refused, rest = formats.split_plain(text)
+    reply = dict(added=0, duplicates=0, subscriptions=[], detecting=None,
+                 skipped=[dict(line=row.line, code=row.code) for row in refused])
+    if rest.strip() or not rows and not refused:
+        try:
+            found = service.store.add_text(rest)
+        except UnblockError as exc:
+            if exc.code != 'nothing_recognized' or not rows:
+                raise
+        else:
+            repeated = [item for item in found.skipped if item.code == 'duplicate']
+            reply.update(added=found.added, duplicates=found.known + len(repeated),
+                         subscriptions=list(found.subscriptions))
+            reply['skipped'] += [dict(line=item.line, code=item.code) for item in found.skipped if item not in repeated]
+    if rows and kind:
+        nodes = [service_proxies.plain_node(row, kind) for row in rows]
+        known = {node.key for node in service.store.nodes(enabled=None)}
+        reply['added'] += len({node.key for node in nodes} - known)
+        reply['duplicates'] += len({node.key for node in nodes} & known)
+        service.save_nodes(nodes)
+    elif rows:
+        found = service.jobs.start('proxies.detect', lambda job: service_proxies.detect(service, job, rows))
+        reply['detecting'] = found.id
     service.connection.renew()
-    return dict(added=found.added, duplicates=found.known + len(repeated), subscriptions=list(found.subscriptions),
-                skipped=[dict(line=item.line, code=item.code) for item in found.skipped if item not in repeated])
+    return reply
 
 
 async def _refresh(service, only):
@@ -129,25 +157,50 @@ async def test(service, job, ids):
 
 _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), direct_domains=(list, None),
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
-                 use_desync=(bool, None))
+                 use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
+                 hide_address=(bool, None))
 
 
-@action('start', remember=(bool, True), **_SETTINGS)
-def start(service, remember, **changes):
+@action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), **_SETTINGS)
+def start(service, remember, without_server, only, **changes):
     """Connect, or replace the settings of a running connection.
+
+    With `"without_server": true` the listed sites open through the DPI bypass and all others directly.
+    That lasts for this connection: only the list is remembered, and a new key ends it. `only` is `found` or
+    `own`, to connect through the proxies of that group and nothing else, also for this time.
 
     With `"remember": false` the values are for this time only, and the settings of the
     computer change only by an explicit `system_proxy` or by a choice saved earlier.
     """
     changes = given(changes)
+    if 'must_open' in changes:
+        changes['must_open'] = service.sites.clean(changes['must_open'])
+    if only not in (None, 'found', 'own'):
+        raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
-    service.connection.start({**service.options(), **changes}, changes if remember else None)
+    service.loop.run(service.auto.leave())
+    asked = {**service.options(), **changes}
+    if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False)):
+        if remember:
+            service.save_options(changes)
+        service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')
+        return
+    if not without_server and changes.get('mode') == 'blocked' and changes.get('use_desync'):
+        without_server = not service.usable(True)       # The same wish in the words of the settings.
+    if without_server:
+        domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
+        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains})
+        return service.private.set(without_server=dict(domains=domains))
+    service.connection.start({**service.options(), **changes, 'only': only}, changes if remember else None)
 
 
 @action('save_options', **_SETTINGS)
 def save_options(service, **changes):
+    before = service.options()['hide_address']
     service.save_options(given(changes))
+    if (wish := service.options()['hide_address']) != before:
+        service.loop.submit(service.auto.change(hide_address=wish))
 
 
 @action('stop')
@@ -157,6 +210,7 @@ def stop(service):
 
 
 async def _stopped(service):
+    await service.auto.leave()
     await service.connection.stop()
     return True
 
@@ -200,12 +254,27 @@ async def recover(service, job, keep):
 async def diagnose(service, job, host, country):
     """`country` is a two-letter code. Without it only the Russian list of approved sites is tried."""
     from . import diagnose as module
-    report = await module.diagnose(host, country=country)
+    from .service_sites import typed
+    report = await module.diagnose(typed(host), country=country)
     service.found(report)
     server = service.private.get('server')
     advice = module.advise(report, has_nodes=bool(service.usable(True)), has_own_server=bool(server),
                            has_domain=bool(server and server.get('domain')))
-    return dict(report.public(), advice=[item.public() for item in advice])
+    shown = dict(report.public(), advice=[item.public() for item in advice])
+    if _no_such_name(report):
+        shown.update(code='dns_not_found', confidence='high', advice=[])
+    return shown
+
+
+def _no_such_name(report):
+    """Both the resolver of the system and an independent encrypted one say that the name does not exist.
+
+    One of them alone proves nothing: a blocked name also disappears from the system resolver.
+    """
+    system, other = ({item.outcome for item in report.evidence if item.probe == probe}
+                     for probe in ('system_dns', 'doh'))
+    return (report.code == 'unknown' and bool(system) and system <= {'not_found', 'no_data'}
+            and 'nxdomain' in other and 'ok' not in other)
 
 
 @job('whitelist.check', country=(str, None))
@@ -236,6 +305,8 @@ def _strategy(value):
 @job('desync.find', host=str)
 async def desync_find(service, job, host):
     from . import desync
+    from .service_sites import typed
+    host = typed(host)
     result = await desync.find(host)
     if result.strategy is not None:
         service.private.set(desync=result.strategy.to_dict())

@@ -360,6 +360,10 @@ def frozen_main(argv):
     appdir = Path(sys.executable).resolve().parents[2]
     base = appdir.with_name(appdir.name + '.profile')
     try:
+        if argv[:2] == ['--wireguard-guard', 'device']:
+            # The one part for the administrator. It must not open the profile of the person.
+            from proxy_workbench.__main__ import main as launch_guard
+            return launch_guard(argv)
         if os.geteuid() == 0:
             raise ValueError('Run Proxy Workbench as your normal user.')
         if (not os.environ.get('APPDIR') or Path(os.environ['APPDIR']).resolve() != appdir

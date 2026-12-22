@@ -6,6 +6,8 @@ from pathlib import Path
 import socket
 import sys
 import tempfile
+import threading
+import traceback
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -37,6 +39,11 @@ class Attempts(list):
 
     def record(self, operation):
         self.append(f'{self.current} ({operation})')
+        # The test may be innocent: a thread of an earlier one can still be at work. Name the code.
+        frames = [f'{Path(frame.filename).name}:{frame.lineno}' for frame in traceback.extract_stack()
+                  if 'proxy_workbench' in Path(frame.filename).parts[-3:-1]]
+        print(f'offline guard: {self[-1]} in {threading.current_thread().name}: {" < ".join(frames[-4:][::-1])}',
+              file=sys.stderr, flush=True)
 
     def collect_children(self):
         if self.log.exists():

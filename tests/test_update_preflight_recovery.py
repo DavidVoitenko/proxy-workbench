@@ -222,7 +222,7 @@ class Recovery(SignedFixture):
             result = self.rehearse(digest)
         opener.assert_called_once()
         isolated = opener.call_args.args[0]
-        self.assertEqual(isolated.parent.parent, self.home)
+        self.assertEqual(isolated.parent.parent.resolve(), self.home.resolve())
         self.assertNotEqual(isolated, self.database)
         self.assertFalse(isolated.parent.exists())
         self.assertFalse(opener.call_args.kwargs['create'])

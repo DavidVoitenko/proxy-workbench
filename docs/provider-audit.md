@@ -201,7 +201,7 @@ a provider count that exceeds the gateway meter by more than you accept.
 Without it the JSON and HTML stay unchanged, and no flag is needed.
 
 ```json
-"overuse_alert": {"max_excess_bytes": 150000000, "max_excess_percent": "10"}
+{"overuse_alert": {"max_excess_bytes": 150000000, "max_excess_percent": "10"}}
 ```
 
 Supply one or both settings. `max_excess_bytes` is an integer of bytes,

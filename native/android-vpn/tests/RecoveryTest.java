@@ -32,6 +32,8 @@ public final class RecoveryTest extends Recovery<String> {
     private boolean hurried; // the open mode does not make a person wait for a minute
     @Override long settleMs() { return hurried ? 1_000 : super.settleMs(); }
     @Override long resumeLimitMs() { return hurried ? 5_000 : super.resumeLimitMs(); }
+    private int looks; // the open mode asks its core instead of cutting the connections
+    @Override boolean revalidated() { return hurried && phase() == Phase.WORKS && ++looks > 0; }
 
     @Override long now() { return time; }
     @Override void schedule(Runnable task, long delay) {
@@ -219,6 +221,18 @@ public final class RecoveryTest extends Recovery<String> {
         vpn.order(1, 1);
         vpn.stop();
         expect(vpn.worker == null && vpn.timer == null);
+        // A working session of the open mode stays. One that has failed uses the good news for a new attempt.
+        vpn = new RecoveryTest(1, false);
+        vpn.hurried = true;
+        vpn.connect("wifi");
+        Pool.Selection session = vpn.worker;
+        vpn.checked(session);
+        for (boolean valid : new boolean[]{false, true, false, true}) vpn.capabilities("wifi", true, valid, false);
+        expect(vpn.worker == session && vpn.phase() == Phase.WORKS && vpn.timer == null && vpn.looks == 2);
+        vpn.fail(true);
+        vpn.capabilities("wifi", true, false, false);
+        vpn.capabilities("wifi", true, true, false);
+        expect(vpn.phase() == Phase.SETTLING && vpn.looks == 2);
     }
 
     private static void successResetsPass() {
@@ -584,7 +598,7 @@ public final class RecoveryTest extends Recovery<String> {
         RecoveryTest vpn = new RecoveryTest(0, false);
         vpn.hurried = true;
         vpn.renew(); // before any network has come
-        expect(vpn.worker == null && vpn.timer == null && vpn.phase() == Phase.WAITING);
+        expect(vpn.worker == null && vpn.timer == null && vpn.phase() == Phase.WAITING && vpn.lastStatus.contains("note_wait_network"));
         vpn.connect("wifi");
         Pool.Selection old = vpn.worker;
         vpn.checked(old);

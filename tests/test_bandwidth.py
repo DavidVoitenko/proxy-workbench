@@ -17,6 +17,13 @@ from proxy_workbench import proxytool as p
 #: admission contract has no "fresh forever" state.
 _NOW = time.time()
 
+
+def setUpModule():
+    """The rows expire, and this module may start long after it was imported."""
+    global _NOW
+    _NOW = time.time()
+
+
 BIG = 400_000
 
 

@@ -134,16 +134,16 @@ final class LocalPage implements Closeable {
                 if (next < 0 || head.length() > MAX_HEAD) return;
                 head.append((char) next);
             }
-            answer(peer.getOutputStream(), head.toString().split("\r\n"));
-        } catch (IOException gone) {
-            // The phone went away. It may ask again.
+            answer(peer.getOutputStream(), head.toString().split("\r\n", -1)); // never empty, whatever came
+        } catch (IOException | RuntimeException gone) {
+            // The phone went away and may ask again. An exception out of here would stop the app and its VPN.
         } finally {
             end(peer);
         }
     }
 
     private void answer(OutputStream output, String[] head) throws IOException {
-        String[] request = head[0].split(" ");
+        String[] request = head[0].split(" ", -1);
         boolean ours = false;
         long from = 0;
         for (String line : head) {

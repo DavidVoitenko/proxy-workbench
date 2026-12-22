@@ -40,6 +40,7 @@ NEUTRAL = 'example.com'
 #: censor: the others are blocked one by one in some countries that have no allowed list.
 CONTROL = (NEUTRAL, 'github.com', 'www.wikipedia.org', '1.1.1.1', '8.8.8.8')
 
+BUSY = 1.5                  # seconds until a router that refuses everything has room for new connections
 _MAX_NAMES = 5              # per list: 5 + 5 + two follow-up probes = MAX_CONNECTIONS
 _FREEZE = 12 * 1024         # a stall before this many raw bytes is not the 16-20 KiB pattern
 #: Nothing at all came back from the other side. 'error' is a local failure and proves nothing.
@@ -347,10 +348,18 @@ async def whitelist(network=Network(), allowed=None, control=CONTROL, *, timeout
     allowed, control = approved(country) if allowed is None else _entries(allowed), _entries(control)
     twins = dict(zip((ip for ip, _ in RESOLVERS), (ip for ip, _ in _resolvers(network))))
     control = tuple(twins.get(name, name) for name in control)      # A network may have only IPv6.
-    run = _Run(network, timeout)
-    results = await _together(*(_reach(run, 'allowed', name) for name in allowed),
-                              *(_reach(run, 'control', name) for name in control))
-    report = await _judge(run, results[:len(allowed)], results[len(allowed):])
+    for pause in (BUSY, None):
+        run = _Run(network, timeout)
+        results = await _together(*(_reach(run, 'allowed', name) for name in allowed),
+                                  *(_reach(run, 'control', name) for name in control))
+        report = await _judge(run, results[:len(allowed)], results[len(allowed):])
+        # Refusals from everywhere at once come from a busy router, not from the sites. It may have let the first
+        # connections through, and those are the approved sites.
+        outcomes = [outcome for _, _, outcome in results]
+        busy = set(outcomes[len(allowed):]) == {'refused'} if report.addresses else 'refused' in outcomes
+        if pause is None or report.active is False or not busy:
+            break
+        await asyncio.sleep(pause)
     return replace(report, evidence=run.evidence)
 
 

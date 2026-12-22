@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from ..i18n import tr
 from .service_terminal import Client, agree, foreground, hold, latency, say, secret
+from .service_texts import TEXT
 
 
 def add_parsers(command, group):
@@ -14,12 +15,33 @@ def add_parsers(command, group):
     where = tr('файл с секретом вместо ввода', 'a file with the secret instead of typing it')
     node = tr('id ключа из list', 'id of a key from list')
 
+    sub = group('proxies', 'найти прокси и подключиться через них', 'find proxies and connect through them')
+    risk = tr('согласиться, что владелец чужого прокси видит, какие сайты вы открываете, и может читать и менять страницы без HTTPS',
+              'agree that the owner of a stranger\'s proxy sees which sites you open and can read and change pages without HTTPS')
+    item = command('find', 'найти и проверить бесплатные прокси', 'find and check free proxies', sub)
+    item.add_argument('--site', help=tr('сайт, который должен открываться. Иначе все из --must-open', 'the site that has to open. Else all of --must-open'))
+    item.add_argument('--country', metavar='CODE')
+    item.add_argument('--want', type=int, default=20, help=tr('сколько искать', 'how many to look for'))
+    item.add_argument('--agree', action='store_true', help=risk)
+    item = command('use', 'взять найденные прокси в список', 'take the found proxies into the list', sub)
+    item.add_argument('--own', nargs='+', metavar='ID', help=tr('взять свои прокси по id, вместе с сохранённым логином',
+                                                                'take your own proxies by id, with their saved login'))
+    item.add_argument('--agree', action='store_true', help=risk)
+    command('own', 'показать «Мои прокси»', 'show "My proxies"', sub)
+    command('clear', 'убрать найденные прокси из списка', 'take the found proxies out of the list', sub).add_argument(
+        '--own', action='store_true', help=tr('убрать свои', 'take out your own'))
+    command('reserve', 'серверы на день, когда откроются только разрешённые сайты',
+            'servers for the day when only approved sites open').add_argument(
+        '--refresh', action='store_true', help=tr('обновить сейчас', 'renew them now'))
+    command('recheck', 'проверить нужные сайты через текущее соединение', 'check the needed sites through the current connection')
+
     sub = group('address', 'сменить адрес мобильного прокси ссылкой провайдера', 'change the address of a mobile proxy by the provider\'s link')
     item = command('save', 'сохранить ссылку смены адреса. Она секретна', 'save the change link. It is a secret', sub)
     item.add_argument('--file', metavar='FILE', help=where)
     item.add_argument('--method', choices=('GET', 'POST', 'PUT', 'PATCH'), default='GET')
     item.add_argument('--interval', type=int, default=60, help=tr('пауза между сменами, секунд', 'pause between changes, seconds'))
     item.add_argument('--allow-http', action='store_true', help=tr('разрешить ссылку без шифрования', 'allow a link without encryption'))
+    command('forget', 'забыть сохранённую ссылку', 'forget the saved link', sub)
     command('change', 'взять новый адрес', 'take a new address', sub).add_argument('--yes', action='store_true', help=yes)
 
     sub = group('modem', 'переподключить свой модем, телефон или роутер', 'reconnect your own modem, phone or router')
@@ -52,6 +74,8 @@ def add_parsers(command, group):
     item.add_argument('--file', metavar='FILE', help=where)
     item.add_argument('--key-id', help=tr('id ключа, только для lightsail', 'id of the key, only for lightsail'))
     item.add_argument('--forget', action='store_true', help=tr('удалить сохранённый ключ', 'delete the saved key'))
+    item = cloud('servers', 'показать серверы и их адреса', 'show the servers and their addresses')
+    item.add_argument('--place', help=tr('регион или зона для lightsail и scaleway', 'region or zone for lightsail and scaleway'))
     for name, ru, en in (('preview', 'показать, что изменится и сколько стоит', 'show what will change and what it costs'),
                          ('rotate', 'сменить адрес после согласия', 'change the address after a yes')):
         item = cloud(name, ru, en)
@@ -92,18 +116,18 @@ def add_parsers(command, group):
     item.add_argument('--kind', choices=('ssh', 'socks', 'node'), default='ssh')
     item = command('run', 'держать туннель до Ctrl+C', 'keep the tunnel until Ctrl+C', sub)
     item.add_argument('domain')
-    item.add_argument('--program', required=True, metavar='FILE', help=tr('ваш dnstt-client', 'your dnstt-client'))
+    item.add_argument('--program', metavar='FILE', help=tr('ваш dnstt-client, нужен в первый раз', 'your dnstt-client, needed the first time'))
     item.add_argument('--sha256', help=tr('проверенная сумма программы', 'the checksum of the program you have checked'))
-    item.add_argument('--public-key', required=True, help=tr('открытый ключ сервера туннеля', 'public key of the tunnel server'))
-    item.add_argument('--resolver', required=True, help=tr('сервер DNS из tunnel resolvers', 'a DNS server from tunnel resolvers'))
-    item.add_argument('--transport', choices=('doh', 'dot', 'udp'), default='doh')
-    item.add_argument('--kind', choices=('ssh', 'socks', 'node'), default='socks')
+    item.add_argument('--public-key', help=tr('открытый ключ сервера туннеля', 'public key of the tunnel server'))
+    item.add_argument('--resolver', help=tr('сервер DNS из tunnel resolvers', 'a DNS server from tunnel resolvers'))
+    item.add_argument('--transport', choices=('doh', 'dot', 'udp'))
+    item.add_argument('--kind', choices=('ssh', 'socks', 'node'))
     item.add_argument('--node', metavar='ID', help=tr('ключ сервера за туннелем', 'the key of the server behind the tunnel'))
     item.add_argument('--yes', action='store_true', help=yes)
 
     item = command('psiphon', 'запустить свой клиент Psiphon до Ctrl+C', 'run your own Psiphon client until Ctrl+C')
-    item.add_argument('--program', required=True, metavar='FILE')
-    item.add_argument('--config', required=True, metavar='FILE', help=tr('ваш файл настроек Psiphon', 'your Psiphon configuration file'))
+    item.add_argument('--program', metavar='FILE', help=tr('ваша программа, нужна в первый раз', 'your program, needed the first time'))
+    item.add_argument('--config', metavar='FILE', help=tr('ваш файл настроек Psiphon', 'your Psiphon configuration file'))
     item.add_argument('--sha256', help=tr('проверенная сумма программы', 'the checksum of the program you have checked'))
     item.add_argument('--region', help=tr('страна выхода, например DE', 'exit country, for example DE'))
     item.add_argument('--yes', action='store_true', help=yes)
@@ -118,6 +142,86 @@ def add_parsers(command, group):
     item.add_argument('--on-metered', action='store_true')
     item.add_argument('--yes', action='store_true', help=yes)
     command('stop', 'отозвать согласие', 'withdraw the consent', sub)
+
+
+_RISK = ('Владелец чужого прокси видит, какие сайты вы открываете, и может читать и менять страницы без HTTPS. Пароли на таких '
+         'страницах не вводите.',
+         'The owner of a stranger\'s proxy sees which sites you open and can read and change pages without HTTPS. Never type '
+         'passwords on such pages.')
+
+
+def stranger(client, args):
+    """Say what a stranger's proxy can do, and ask."""
+    if args.agree:
+        return
+    if not client.json:
+        print(tr(*_RISK), flush=True)
+    agree(args, tr('Продолжить?', 'Continue?'))
+
+
+def _proxies(args):
+    with Client(args) as client:
+        if args.what == 'own':
+            rows = client.act('proxies.own')['rows']
+            return client.show(dict(rows=rows), *(f'{row["id"]}  {row["proxy"]}  {row["status"]}' for row in rows))
+        if args.what == 'clear':
+            client.act('proxies.clear', source='own' if args.own else None)
+            return client.show({}, tr('Убрано.', 'Done.'))
+        if args.what == 'find':
+            stranger(client, args)
+            result = client.job('proxies.find', consent=True, site=args.site, country=args.country, want=args.want)
+            return client.show(result, tr(f'Найдено рабочих: {result["found"]}. Дальше: unblock proxies use',
+                                          f'Working proxies found: {result["found"]}. Next: unblock proxies use'))
+        if args.own:
+            if not args.agree:
+                agree(args, tr('Взять эти прокси вместе с сохранёнными логинами?', 'Take these proxies with their saved logins?'))
+            result = client.job('proxies.use', consent=True, source='own', ids=args.own)
+        else:
+            stranger(client, args)
+            result = client.job('proxies.use', consent=True)
+        client.show(result, tr(f'Проверено: {result["tested"]}, работает: {result["working"]}. Подключиться: unblock up --found',
+                               f'Checked: {result["tested"]}, working: {result["working"]}. Connect: unblock up --found'))
+        return 0 if result['working'] else 1
+
+
+_WAYS = {
+    'own': ('ваши ключи', 'your own keys'), 'without_server': ('без сервера', 'without a server'),
+    'public': ('публичные серверы', 'public servers'), 'proxies': ('бесплатные прокси', 'free proxies'),
+    'reserve': ('резерв для сетей с белым списком', 'the reserve for networks with an approved list'), 'tor': ('Tor', 'Tor'),
+}
+_STATES = {'trying': ('проверяю', 'trying'), 'failed': ('не подошло', 'did not work'), 'chosen': ('подошло', 'works'),
+           'skipped': ('пропущено', 'skipped')}
+
+
+def step(way, state, code):
+    """One line about a step of the automatic search."""
+    return f'{tr(*_WAYS[way])}: {tr(*_STATES[state])}' + (f' ({say(TEXT, code)})' if code else '')
+
+
+def _reserve(args):
+    with Client(args) as client:
+        if args.refresh:
+            client.job('reserve.refresh')
+        found = client.act('state')['reserve']
+        client.show(dict(reserve=found), tr('Резерв пуст.', 'The reserve is empty.') if found is None else tr(
+            f'В резерве живых серверов: {found["count"]}, из них с разрешёнными адресами: {found["approved"]}. Откроются ли они '
+            'в сети с белым списком, станет известно только там.',
+            f'Live servers in the reserve: {found["count"]}, at approved addresses: {found["approved"]}. Whether they open in '
+            'a network with an approved list can only be found out there.'))
+
+
+def checks(rows):
+    """Lines about the sites the person needs."""
+    return [f'  {row["site"]}: ' + (tr('открывается', 'opens') if row['ok'] else tr('проверяется', 'being checked')
+                                    if row['ok'] is None else say(TEXT, row['code'])) for row in rows]
+
+
+def _recheck(args):
+    with Client(args) as client:
+        rows = client.job('recheck')['checks']
+        client.show(dict(checks=rows), *checks(rows) or [tr('Список нужных сайтов пуст: up --must-open САЙТ',
+                                                            'The list of needed sites is empty: up --must-open SITE')])
+        return 1 if any(row['ok'] is False for row in rows) else 0
 
 
 def _changed(client, result):
@@ -145,6 +249,9 @@ def _address(args):
                        method=args.method, interval=args.interval, allow_http=args.allow_http)
             return client.show({}, tr('Ссылка сохранена. Сменить адрес: unblock address change',
                                       'The link is saved. Change the address: unblock address change'))
+        if args.what == 'forget':
+            client.act('address.forget_link')
+            return client.show({}, tr('Ссылка удалена.', 'The link is forgotten.'))
         agree(args, tr('Соединения через этот прокси прервутся. Сменить адрес?',
                        'Connections through this proxy will break. Change the address?'))
         return _changed(client, client.job('address.change'))
@@ -190,6 +297,10 @@ def _cloud(args):
             token = secret(args.file, tr('Ключ доступа к API:', 'The API access key:'))
             client.act('cloud.save_token', provider=args.provider, token=token, key_id=args.key_id)
             return client.show({}, tr('Ключ доступа сохранён в связке ключей.', 'The access key is saved in the keyring.'))
+        if args.what == 'servers':
+            rows = client.job('cloud.servers', provider=args.provider, place=args.place)['servers']
+            return client.show(dict(servers=rows), *([f'{row["id"]}  {row["name"]}  {", ".join(row["addresses"])}' for row in rows]
+                                                     or [tr('Серверов нет.', 'There are no servers.')]))
         if args.what == 'unfinished':
             if args.forget:
                 client.act('cloud.forget', id=args.forget)
@@ -291,7 +402,7 @@ def _tunnel(args):
             reply = client.act('tunnel.server_plan', domain=args.domain, address=args.address, kind=args.kind)
             return client.show(dict(text=reply['text']), reply['text'])
         rows = client.job('tunnel.resolvers', domain=args.domain)['resolvers']
-        client.show(dict(resolvers=rows), *(' '.join(str(value) for value in row.values()) for row in rows))
+        client.show(dict(resolvers=rows), *(f'{row["transport"]:4} {row["address"]}  {row["code"]}  {latency(row["ms"])}' for row in rows))
 
 
 def _psiphon(args):
@@ -318,5 +429,5 @@ def _volunteer(args):
         hold(client, lambda state: 'volunteer' in state['tools'], lambda: None)     # Closing stops the bridge.
 
 
-COMMANDS = dict(address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
+COMMANDS = dict(reserve=_reserve, proxies=_proxies, recheck=_recheck, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
                 volunteer=_volunteer)

@@ -42,7 +42,7 @@
     <string name="apps_title">VPN dışındaki uygulamalar</string>
     <string name="back">Geri</string>
     <string name="bypass_check">Önce denetle</string>
-    <string name="bypass_hint">Ağ siteyi adından tanıyorsa yardımcı olur. Adresinizi gizlemez.</string>
+    <string name="bypass_hint">Engellenen bazı siteleri hemen ve ücretsiz açabilir. Her ağda işe yaramaz ve sizi gizlemez: siteler kendi adresinizi görür.</string>
     <string name="bypass_on">Sunucusuz aç</string>
     <string name="bypass_test">Siteleri sunucusuz denetle</string>
     <string name="bypass_test_hint">Neyin çalıştığını görmek için YouTube, Discord ve Instagram’ı açar.</string>
@@ -50,7 +50,7 @@
     <string name="bypass_worked">Denetlendi: bu site sunucusuz açıldı.</string>
     <string name="cancel">İptal</string>
     <string name="check">Denetle</string>
-    <string name="clipboard_empty">Pano boş. Önce anahtarı kopyalayın.</string>
+    <string name="clipboard_empty">Pano boş. Önce anahtarı veya bağlantıyı kopyalayın, sonra buraya dönün.</string>
     <string name="close">Kapat</string>
     <string name="connect">Bağlan</string>
     <string name="copied">Kopyalandı.</string>
@@ -83,7 +83,7 @@
     <string name="error_mirrors">Uygulama hiçbir yerden indirilemedi. Önce bağlanın veya daha sonra deneyin.</string>
     <string name="error_newer">Bu, daha yeni bir sürümle yapılmış. Uygulamayı güncelleyin.</string>
     <string name="error_no_network">Ağ yok veya denetim sırasında değişti. Yeniden deneyin.</string>
-    <string name="error_nothing_to_report">Henüz anlatılacak bir şey yok. Önce anahtarlarınızı denetleyin.</string>
+    <string name="error_nothing_to_report">Henüz anlatılacak bir şey yok. Önce bir denetim yapın.</string>
     <string name="error_nothing_to_share">Ne vereceğinizi seçin: anahtarlar veya uygulama.</string>
     <string name="error_other_app">Bu dosya başka bir programa ait. Sıradan bir anahtar veya bağlantı isteyin.</string>
     <string name="error_password">Parola uymuyor. Denetleyip yeniden deneyin.</string>
@@ -93,9 +93,10 @@
     <string name="error_task">Bu bir görev değil veya bozulmuş. Bağlantının tamamını yeniden kopyalayın.</string>
     <string name="error_too_many">Aynı anda çok fazla anahtar. Parça parça ekleyin veya gereksizleri silin.</string>
     <string name="error_unverified">Dosya bu uygulamanın geliştiricilerinden değil. Silindi.</string>
-    <string name="error_vpn_on">Bir VPN açık, denetim yanlış olur. Kapatıp yeniden deneyin.</string>
+    <string name="error_vpn_on">Açık olan bir VPN engel oluyor. Kapatıp yeniden deneyin.</string>
     <string name="expert_hint">Kendi sunucu havuzunuz, USB üzerinden vekil, QUIC</string>
     <string name="expert_title">İleri düzey kullanıcılar için</string>
+    <string name="field_empty">Önce bu alanı doldurun.</string>
     <string name="give_app">Bu uygulama</string>
     <string name="give_app_hint">Kurulum dosyasını Bluetooth, Quick Share veya mesajlaşma uygulamasıyla gönderin. Android 10 veya üstü ve ARM64 işlemcili bir telefon gerekir.</string>
     <string name="give_app_share">Uygulamayı gönder</string>
@@ -149,8 +150,8 @@
     <string name="health_unclear">Bağlantı doğrulanmadı</string>
     <string name="health_unclear_more">Uygulama kendiliğinden yeniden denetleyecek.</string>
     <string name="home_connecting">Bağlanıyor…</string>
-    <string name="home_no_keys">Bir anahtar yapıştırın, kod tarayın veya dosya açın. Anahtarsız yollar da var.</string>
-    <string name="home_ready">Hazır anahtar: %1$s</string>
+    <string name="home_no_keys">Bağlanmak için bir anahtar gerekir: VPN hizmetinden veya bir tanıdığınızdan aldığınız bağlantı, kod ya da dosya. Anahtarsız yollar da var.</string>
+    <string name="home_ready">Kayıtlı anahtar: %1$s</string>
     <string name="home_stopped">Bağlantı durdu</string>
     <string name="interrupted">Uygulamadan çıktığınız için işlem durdu. Yeniden başlatın.</string>
     <string name="invite_hint">Sitelerin serbestçe açıldığı yerde yaşayan bir yakınınızdan bilgisayarına Proxy Workbench kurmasını, “Telefon ve diğer kişiler” bölümünü açıp “Bir yakınınıza yardım edin: internetinizi paylaşın” seçeneğini seçmesini isteyin. Gönderdiğini buraya yapıştırın.</string>
@@ -178,6 +179,7 @@
     <string name="keys_remove_ask">Silinecek anahtar: %1$s. Bu geri alınamaz. Silinsin mi?</string>
     <string name="keys_remove_dead">Çalışmayanları sil (%1$s)</string>
     <string name="keys_show_more">Daha fazla göster</string>
+    <string name="keys_test">Anahtarları denetle</string>
     <string name="keys_title">Anahtarlarım</string>
     <string name="keys_unreadable">Kayıtlı anahtarlar okunamıyor</string>
     <string name="keys_unreadable_more">Silip yeniden ekleyin.</string>
@@ -188,7 +190,8 @@
     <string name="minutes">%1$s dk</string>
     <string name="more">Daha fazla</string>
     <string name="ms">%1$s ms</string>
-    <string name="next">Sonraki</string>
+    <string name="next">İleri</string>
+    <string name="next_code">Sonraki kod</string>
     <string name="no_file_app">Bu telefonda dosya açan bir uygulama yok.</string>
     <string name="no_key">Anahtarım yok</string>
     <string name="note_apps_stale">Uygulama seçimi güncel değil. Tünel duraklatıldı. Bağlantıyı kesip yeniden seçin.</string>
@@ -211,7 +214,7 @@
     <string name="note_not_started">VPN başlamadı.</string>
     <string name="note_off">VPN kapalı.</string>
     <string name="note_only_apps">Yalnızca seçilen uygulamalar (%1$s)</string>
-    <string name="note_revoked">Android VPN iznini geri aldı.</string>
+    <string name="note_revoked">Android bu VPN’i kapattı. Başka bir VPN açılmış olabilir.</string>
     <string name="note_server">Sunucu %1$s</string>
     <string name="note_switch_cancelled">Geçiş iptal edildi.</string>
     <string name="note_unconfirmed">Bağlantı doğrulanmadı.</string>
@@ -325,7 +328,7 @@
     <string name="pool_unlock">Kilidi aç</string>
     <string name="pool_unlocked">Korumalı dosyanın kilidi açıldı.</string>
     <string name="pool_unreadable">Kayıtlı havuz okunamıyor. “Havuzu sil” düğmesine dokunup dosyayı yeniden açın.</string>
-    <string name="previous">Önceki</string>
+    <string name="previous">Önceki kod</string>
     <string name="public_agree">Riski anlıyorum ve parola girmeyeceğim</string>
     <string name="public_done">Bulunan sunucu: %1$s. “Bağlan” düğmesine basın.</string>
     <string name="public_find">Herkese açık sunucu bul</string>
@@ -404,6 +407,7 @@
     <string name="route_server">%1$s üzerinden</string>
     <string name="routes_all">Hepsi</string>
     <string name="routes_all_hint">Siteler sizin yerinize anahtarın adresini görür. Hiçbir anahtar yanıt vermezse siteler açılmaz.</string>
+    <string name="routes_alone">Anahtar kullanılmadığı sürece bu seçim bir şey değiştirmez: tüm siteler kendi adresinizi görür.</string>
     <string name="routes_blocked">Yalnızca engellenenler</string>
     <string name="routes_blocked_hint">Geri kalanı doğrudan, daha hızlı açılır ve kendi adresinizi görür.</string>
     <string name="routes_sites">Her zaman anahtar üzerinden</string>
@@ -429,6 +433,7 @@
     <string name="share">Paylaş</string>
     <string name="size_kb">%1$s KB</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="stay">Bitene kadar uygulamadan çıkmayın.</string>
     <string name="subscription_ask">Anahtarlar %1$s adresinden yüklensin mi? O sunucu IP adresinizi görecek.</string>
     <string name="subscription_done">Abonelik yenilendi. Anahtar: %1$s.</string>
     <string name="subscription_load">Anahtarları yükle</string>
@@ -497,9 +502,9 @@
     <string name="usb_usage">Gönderilen %1$s bayt\nAlınan %2$s bayt\nKalan %3$s bayt · %4$s sn</string>
     <string name="usb_waiting">Android’in mobil veriyi doğrulaması bekleniyor…</string>
     <string name="use_keys">Anahtarlarımı kullan</string>
-    <string name="vpn_no_window">Bu telefon VPN izin penceresini göstermiyor. Ayarları VPN’i yasaklıyor olabilir.</string>
+    <string name="vpn_no_window">Android izin penceresini göstermedi. Başka bir VPN her zaman açık olarak ayarlanmış veya telefon VPN’i yasaklıyor olabilir. Android ayarlarına bakın.</string>
     <string name="vpn_not_started">VPN başlamadı. Yeniden deneyin. İşe yaramazsa telefonu yeniden başlatın.</string>
-    <string name="vpn_permission">Android VPN izni soracak. “Tamam” düğmesine dokunun.</string>
+    <string name="vpn_permission">Android VPN izni soracak. “Tamam” düğmesine dokunun. Aynı uyarıyı her VPN için gösterir.</string>
     <string name="vpn_refused">Android VPN iznini almadı. Düğmeye yeniden dokunup Android penceresinde izin verin.</string>
     <string name="wait_time">Site beklemenizi istedi: %1$s.</string>
     <string name="why_added">%1$s artık anahtar üzerinden gidiyor. Sitenin sayfasını yenileyin.</string>
@@ -513,9 +518,9 @@
     <string name="why_ip_blocked">Ağ bu sitenin adresini engelliyor. Yurt dışındaki bir sunucu üzerinden açılabilir.</string>
     <string name="why_likely">Bu olası, ama tek bir telefon bunu kanıtlayamaz.</string>
     <string name="why_offline">İnternet yok. Wi-Fi’yi, mobil veriyi veya bakiyenizi denetleyip yeniden deneyin.</string>
-    <string name="why_ok">Site buradan açılıyor. Tarayıcı hata gösteriyorsa sayfayı yenileyin veya eklentileri kapatın.</string>
+    <string name="why_ok">Site buradan açılıyor. Tarayıcı hata gösteriyorsa sayfayı yenileyin veya başka bir tarayıcı deneyin.</string>
     <string name="why_other">Diğer yollar</string>
-    <string name="why_quic_blocked">Ağ, videoların ve bazı anahtarların kullandığı hızlı bağlantıyı engelliyor. Başka türde bir anahtar seçin.</string>
+    <string name="why_quic_blocked">Site açılıyor ama ağ hızlı QUIC bağlantısını engelliyor. Video ve aramalar daha yavaş başlayabilir.</string>
     <string name="why_redirect">Site %1$s adresine yönlendiriyor, sonuç bu adresle ilgilidir.</string>
     <string name="why_site_rate_limited">Sorun ağda değil: site bu adresten çok fazla istek aldı. Bekleyin veya IP adresini değiştirin.</string>
     <string name="why_site_refused">Sorun ağda değil: site adresinizi kabul etmiyor. IP adresini değiştirin.</string>

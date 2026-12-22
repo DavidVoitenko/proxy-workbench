@@ -73,6 +73,16 @@ _LOG_REASONS = tuple((re.compile(pattern, re.IGNORECASE), code) for pattern, cod
 # The person's own tor
 
 
+def _remove(folder, patience=2.0):
+    """Windows keeps the files of a process that has just ended open for a moment."""
+    until = time.monotonic() + patience
+    while True:
+        shutil.rmtree(folder, ignore_errors=True)
+        if not isdir(folder) or time.monotonic() >= until:
+            return
+        time.sleep(.05)
+
+
 @dataclass(frozen=True)
 class Plugin:
     """A transport program and what it said it can do."""
@@ -577,7 +587,7 @@ class Tor:
         finally:
             self._process = self._output = self._run = None
             if run:
-                shutil.rmtree(run, ignore_errors=True)
+                _remove(run)
 
     # State
 

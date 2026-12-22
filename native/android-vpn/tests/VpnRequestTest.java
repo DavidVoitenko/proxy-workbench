@@ -127,8 +127,33 @@ public final class VpnRequestTest {
         expect(!closed.open);
     }
 
+    /** Only devices of the same network stay outside, also with an address that hides an IPv4 one inside IPv6. */
+    private static void routes() throws Exception {
+        List<String> routes = new ArrayList<>();
+        TunnelRoutes.add((address, bits) -> routes.add(address + "/" + bits));
+        expect(routes.size() < 100); // each one is a message to the kernel
+        for (String address : ("8.8.8.8 1.1.1.1 0.0.0.1 9.255.255.255 11.0.0.0 100.63.255.255 100.128.0.0 172.15.255.255 172.32.0.0 192.167.255.255 "
+                + "192.169.0.0 198.18.0.2 223.255.255.255 240.0.0.1 255.255.255.254 64:ff9b::808:808 64:ff9b::c0a8:105 64:ff9b:1::1 "
+                + "2002:c0a8:105::1 2001:0:1::1 2606:4700:4700::1111 ::1:2 3fff::1 fbff::1 fe00::1 fec0::1").split(" ")) if (covering(routes, address) != 1) throw new AssertionError(address);
+        for (String address : "10.0.0.1 100.64.0.1 169.254.1.1 172.16.0.1 172.31.255.255 192.168.1.5 224.0.0.251 239.255.255.250 255.255.255.255 fc00::1 fdff::1 fe80::1 febf::1 ff02::fb".split(" "))
+            if (covering(routes, address) != 0) throw new AssertionError(address);
+    }
+
+    private static long covering(List<String> routes, String address) throws Exception {
+        byte[] target = java.net.InetAddress.getByName(address).getAddress();
+        long count = 0;
+        for (String route : routes) {
+            String[] parts = route.split("/");
+            byte[] base = java.net.InetAddress.getByName(parts[0]).getAddress();
+            int rest = base.length * 8 - Integer.parseInt(parts[1]);
+            if (base.length == target.length && new java.math.BigInteger(1, base).shiftRight(rest).equals(new java.math.BigInteger(1, target).shiftRight(rest))) count++;
+        }
+        return count;
+    }
+
     public static void main(String[] args) throws Exception {
         validation();
+        routes();
         consent();
         openMode();
         startFailures();

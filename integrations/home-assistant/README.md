@@ -1,0 +1,23 @@
+# Home Assistant integration
+
+Packages a read-only Home Assistant local app that displays fresh Proxy Workbench counts, shortage vs minimum, and queue depth in the sidebar (from a live internal HTTPS API or a local `snapshot.json` file).
+
+## Files
+
+- `package.py` — Builds the `proxy_workbench-0.5.2.zip` local app bundle from the repository.
+- `automation.yaml` — Example Home Assistant automation.
+- `config-events.yaml.example` — Example event configuration.
+- `watch.example.json` — Example watch configuration.
+- `proxy_workbench/` — Local app source (`config.yaml`, `Dockerfile`, `panel.py`, `DOCS.md`, `README.md`, `translations/`).
+
+## Try it
+
+Build the local app bundle from the repository root (Python 3.11+):
+
+```sh
+python3 integrations/home-assistant/package.py
+```
+
+## Full guide
+
+See [`docs/home-assistant.md`](../../docs/home-assistant.md) for Supervisor installation, LXC snapshot mode, and HTTPS setup.

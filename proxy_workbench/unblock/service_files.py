@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from contextlib import suppress
+from functools import lru_cache
 import hashlib
 import os
 from pathlib import Path
@@ -23,14 +24,74 @@ from .service_tools import Tool, agreed, local_path, stopper, through
 
 # To a phone -------------------------------------------------------------------
 
+PHONE = 'workbench-vpn'                         # the Android application of this project
+#: What `OpenNodes.java` accepts.
+_PHONE_KINDS = ('anytls', 'hysteria2', 'ss', 'trojan', 'tuic', 'vless', 'vmess', 'wireguard')
+_CODES_RESERVE = 15                             # more would be a series of codes that nobody scans to the end
+
+
+def phone_app():
+    """Our application as a row of the list. It is installed from the file of the current release."""
+    from .. import branding
+    name = f'workbench-vpn-{branding.PRODUCT_VERSION}-android-arm64.apk'
+    return dict(id=PHONE, name='Workbench VPN', platform='android', format='pwbpool', kinds=list(_PHONE_KINDS),
+                install_url=f'{branding.PROJECT_URL}/releases/download/v{branding.PRODUCT_VERSION}/{name}',
+                source=branding.PROJECT_URL, one_tap=False)
+
+
+@lru_cache(maxsize=64)
+def _install_qr(address):
+    from . import share
+    return share.qr_svg(address) if share.qr_fits(address) else None
+
+
 @action('share.clients')
 def share_clients(service):
-    """One row per application and system. An application of several systems gets `name@system` as its id."""
+    """One row per application and system, ours first. An application of several systems gets `name@system` as its id.
+
+    `install_qr` is a code of the download page for the camera of the phone.
+    """
     from . import share
-    rows = share.clients()
+    rows = [phone_app(), *share.clients()]
     several = {row['id'] for row in rows if sum(other['id'] == row['id'] for other in rows) > 1}
-    return dict(clients=[dict(row, id=f'{row["id"]}@{row["platform"]}' if row['id'] in several else row['id'])
-                         for row in rows])
+    return dict(clients=[dict(row, id=f'{row["id"]}@{row["platform"]}' if row['id'] in several else row['id'],
+                              install_qr=_install_qr(row['install_url'])) for row in rows])
+
+
+def _chosen(service, ids):
+    """The keys to hand over. A running Tor or tunnel answers only on this computer, so among others it is left out."""
+    from .profile import is_local
+    nodes = [service.find(ident) for ident in dict.fromkeys(ids)]
+    return [node for node in nodes if not is_local(node.server)] or nodes
+
+
+def _reserved(service, wanted, limit=None):
+    """Servers of the reserve for somebody else. They are strangers' servers there too, and are marked as such."""
+    if not wanted:
+        return []
+    agreed(service.options()['allow_public'])
+    nodes = service.reserve.nodes()[:limit]
+    if not nodes:
+        raise UnblockError('reserve_empty')
+    return nodes
+
+
+def _for_phone(service, ids, reserve):
+    """Codes that our Android application joins. They are readable keys: only for a screen shown face to face."""
+    from . import handoff, profile, share
+    allowed, nodes, skipped = service.options()['allow_public'], [], []
+    for node in (service.find(ident) for ident in dict.fromkeys(ids)):
+        code = ('public_nodes_need_consent' if node.source == 'public' and not allowed else
+                'local_only' if profile.is_local(node.server) else
+                None if node.kind in _PHONE_KINDS else 'unsupported_node')
+        if code:
+            skipped.append(dict(id=node.key[:16], code=code))
+        else:
+            nodes.append(node)
+    nodes += _reserved(service, reserve, _CODES_RESERVE)
+    codes = [share.qr_svg(text) for text in handoff.qr_chunks(handoff.pack_nodes(nodes))] if nodes else []
+    return dict(client=PHONE, format='pwbpool', count=len(nodes), links=None, deeplink=None, file=None, skipped=skipped,
+                qr_svg=codes[0] if len(codes) == 1 else None, codes=codes if len(codes) > 1 else None)
 
 
 def _export(service, ids, client):
@@ -41,10 +102,14 @@ def _export(service, ids, client):
     return nodes, share.export(nodes, client, allow_public=service.options()['allow_public'])
 
 
-@action('share', ids=list, client=str)
-def share_nodes(service, ids, client):
+@action('share', ids=(list, []), client=str, reserve=(bool, False))
+def share_nodes(service, ids, client, reserve):
     """Keys for one application on a phone. The reply holds them, because the person asked for exactly that."""
     from . import share
+    if client.partition('@')[0] == PHONE:
+        return _for_phone(service, ids, reserve)
+    if reserve:
+        raise UnblockError('invalid_request')   # Other applications could not say whose servers these are.
     try:
         return _export(service, ids, client)[1].as_dict()
     except UnblockError as exc:
@@ -262,29 +327,34 @@ async def core_install(service, job, confirm, archive, upload, password):
 
     A bundle needs no password for this: the core is not a secret, and its SHA-256 proves it.
     """
-    from .. import vpn_distribution
     agreed(confirm, 'confirm_required')
     if archive is not None and upload is not None:
         raise UnblockError('invalid_request')
+    path = service.uploads.path(upload) if upload else local_path(archive) if archive is not None else None
+    version = await blocking(install_core, service, job, path)
+    if upload:
+        service.uploads.drop()
+    return dict(version=version)
+
+
+def install_core(service, job, path=None):
+    """Install the pinned core from GitHub or from a file, and return its version. Blocks."""
+    from .. import vpn_distribution
 
     def guard(pin):
         if job.stopped():
             raise UnblockError('cancelled')
-
-    def install():
-        if archive is None and upload is None:
-            return vpn_distribution.install(service.data, guard=guard, download=True)
-        path = service.uploads.path(upload) if upload else local_path(archive)
+    guard(None)                 # A job that was cancelled before it began contacts nobody.
+    if path is None:
+        result = vpn_distribution.install(service.data, guard=guard, download=True)
+    else:
         service.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='core-', dir=service.folder) as folder:
             source, cpu = component(path, folder)
-            return vpn_distribution.install(service.data, guard=guard, archive=source.resolve(), cpu=cpu)
-    result = await blocking(install)
+            result = vpn_distribution.install(service.data, guard=guard, archive=source.resolve(), cpu=cpu)
     if not result['ok']:
         raise UnblockError(result['code'])
-    if upload:
-        service.uploads.drop()
-    return dict(version=result['version'])
+    return result['version']
 
 
 # Without internet: files and codes --------------------------------------------
@@ -335,14 +405,15 @@ async def handoff_inspect(service, job, files):
 
 
 @job('handoff.create', wait=True, key='handoff', ids=(list, []), files=(list, []), components=(list, []),
-     days=(int, None))
-async def handoff_create(service, job, ids, files, components, days):
+     days=(int, None), reserve=(bool, False))
+async def handoff_create(service, job, ids, files, components, days, reserve):
     """One file with the application, the core for other computers and the keys.
 
-    With `components` the receiver connects the first time without GitHub. The password is only in this reply.
+    With `components` the receiver connects the first time without GitHub, and with `reserve` there are public
+    servers for a network that lets only approved sites through. The password is only in this reply.
     """
     from . import handoff
-    nodes = [service.find(ident) for ident in dict.fromkeys(ids)]
+    nodes = _chosen(service, ids) + _reserved(service, reserve)
     password = handoff.new_password() if nodes else None
 
     def make():
@@ -357,14 +428,20 @@ async def handoff_create(service, job, ids, files, components, days):
 
 
 async def _receive(service, nodes):
-    """Add the keys somebody gave. The same file or codes may come twice, and then nothing is new."""
+    """Add the keys somebody gave. The same file or codes may come twice, and then nothing is new.
+
+    Servers of strangers go to the reserve and stay strangers' servers: they are used only after a consent.
+    """
+    strangers = [node for node in nodes if node.source == 'public']
+    reserve = await blocking(service.reserve.merge, strangers, time.time()) if strangers else 0
+    nodes = [node for node in nodes if node.source != 'public']
     if not nodes:
-        return dict(added=0, duplicates=0)
+        return dict(added=0, duplicates=0, reserve=reserve)
     known = {node.key for node in await blocking(lambda: service.store.nodes(enabled=None))}
     ids = await blocking(service.save_nodes, nodes)
     service.connection.renew()
     added = len({node.key for node in nodes} - known)
-    return dict(added=added, duplicates=len(ids) - added)
+    return dict(added=added, duplicates=len(ids) - added, reserve=reserve)
 
 
 @job('handoff.open', wait=True, key='handoff', path=(str, None), upload=(str, None), password=(str, None),
@@ -394,7 +471,7 @@ async def handoff_open(service, job, path, upload, password, keep, allow_unverif
 async def handoff_codes(service, job, ids, password):
     """Keys as a series of QR codes. With `password` other people may see the screen."""
     from . import handoff, share
-    nodes, secret = [service.find(ident) for ident in dict.fromkeys(ids)], handoff.new_password() if password else None
+    nodes, secret = _chosen(service, ids), handoff.new_password() if password else None
     texts = await blocking(lambda: handoff.qr_chunks(handoff.pack_nodes(nodes, secret)))
     job.answer = dict(codes=await blocking(lambda: [share.qr_svg(text) for text in texts]), texts=texts,
                       password=secret)
@@ -408,8 +485,8 @@ async def handoff_join(service, job, texts, password):
 
 
 @job('handoff.page', wait=True, key='handoff', ids=(list, []), client=(str, None), files=(list, []),
-     minutes=(int, 15), people=(int, 1), accept_public=(bool, False))
-async def handoff_page(service, job, ids, client, files, minutes, people, accept_public):
+     minutes=(int, 15), people=(int, 1), accept_public=(bool, False), reserve=(bool, False))
+async def handoff_page(service, job, ids, client, files, minutes, people, accept_public, reserve):
     """Give installers and keys to devices in the same Wi-Fi or behind a phone's hotspot.
 
     With keys the page also has `pool.pwb`, which the Android application of this project opens
@@ -422,9 +499,9 @@ async def handoff_page(service, job, ids, client, files, minutes, people, accept
     def make():
         nonlocal password
         sources = [local_path(item) for item in files]
-        if ids:
+        if ids or reserve:
             password = handoff.new_password()
-            packed = handoff.pack_nodes([service.find(ident) for ident in dict.fromkeys(ids)], password)
+            packed = handoff.pack_nodes(_chosen(service, ids) + _reserved(service, reserve), password)
             sources.append(share.File(handoff.KEYS, handoff.MIME, packed))
         return HandoffPage(sources, export=export, minutes=minutes, people=people, accept_public=accept_public)
     page = await blocking(make)             # It reads every installer to the end.

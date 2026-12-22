@@ -4204,6 +4204,7 @@ tbody tr:hover td.td-num {
 }
 
 .code-editor-badge {
+  text-transform: uppercase;
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 700;

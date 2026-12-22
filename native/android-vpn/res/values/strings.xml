@@ -42,7 +42,7 @@
     <string name="apps_title">Apps without the VPN</string>
     <string name="back">Back</string>
     <string name="bypass_check">Check first</string>
-    <string name="bypass_hint">Helps when the network recognizes a site by its name. It does not hide your address.</string>
+    <string name="bypass_hint">Can open some blocked sites at once, free of charge. It does not help in every network and does not hide you: sites see your own address.</string>
     <string name="bypass_on">Turn on without a server</string>
     <string name="bypass_test">Check sites without a server</string>
     <string name="bypass_test_hint">Opens YouTube, Discord and Instagram to see what works.</string>
@@ -50,7 +50,7 @@
     <string name="bypass_worked">Checked: this site opened without a server.</string>
     <string name="cancel">Cancel</string>
     <string name="check">Check</string>
-    <string name="clipboard_empty">The clipboard is empty. Copy the key first.</string>
+    <string name="clipboard_empty">The clipboard is empty. Copy the key or the link first, then come back here.</string>
     <string name="close">Close</string>
     <string name="connect">Connect</string>
     <string name="copied">Copied.</string>
@@ -83,7 +83,7 @@
     <string name="error_mirrors">The app could not be downloaded from any place. Connect first or try later.</string>
     <string name="error_newer">This was made with a newer version. Update the app.</string>
     <string name="error_no_network">There is no network, or it changed during the check. Try again.</string>
-    <string name="error_nothing_to_report">There is nothing to tell yet. First check your keys.</string>
+    <string name="error_nothing_to_report">There is nothing to tell yet. Run a check first.</string>
     <string name="error_nothing_to_share">Choose keys or an app to give.</string>
     <string name="error_other_app">This file belongs to another program. Ask for an ordinary key or a link.</string>
     <string name="error_password">The password does not fit. Check it and try again.</string>
@@ -93,9 +93,10 @@
     <string name="error_task">This is not a task, or it is damaged. Copy the whole link again.</string>
     <string name="error_too_many">Too many keys at once. Add them in parts or delete the ones you do not need.</string>
     <string name="error_unverified">The file is not from the developers of this app. It has been deleted.</string>
-    <string name="error_vpn_on">A VPN is on, so the check would be wrong. Turn it off and try again.</string>
+    <string name="error_vpn_on">A VPN is on and gets in the way. Turn it off and try again.</string>
     <string name="expert_hint">Your own pool of servers, a proxy over USB, QUIC</string>
     <string name="expert_title">For advanced users</string>
+    <string name="field_empty">Fill in this field first.</string>
     <string name="give_app">This app</string>
     <string name="give_app_hint">Send the installation file over Bluetooth, Quick Share or a messenger. It needs a phone with Android 10 or later and an ARM64 processor.</string>
     <string name="give_app_share">Send the app</string>
@@ -149,8 +150,8 @@
     <string name="health_unclear">The connection is not confirmed</string>
     <string name="health_unclear_more">The app will check again by itself.</string>
     <string name="home_connecting">Connecting…</string>
-    <string name="home_no_keys">Paste a key, scan a code or open a file. There are ways without a key too.</string>
-    <string name="home_ready">Keys ready: %1$s</string>
+    <string name="home_no_keys">To connect you need a key: a link, a code or a file from a VPN service or a friend. There are ways without a key too.</string>
+    <string name="home_ready">Keys saved: %1$s</string>
     <string name="home_stopped">The connection has stopped</string>
     <string name="interrupted">The work stopped because you left the app. Start it again.</string>
     <string name="invite_hint">Ask someone who lives where sites open freely to install Proxy Workbench on a computer, open “Phone and other people” and choose “Help someone close: share your internet”. Paste what they send you here.</string>
@@ -178,6 +179,7 @@
     <string name="keys_remove_ask">Delete keys: %1$s? This cannot be undone.</string>
     <string name="keys_remove_dead">Delete those that do not work (%1$s)</string>
     <string name="keys_show_more">Show more</string>
+    <string name="keys_test">Check the keys</string>
     <string name="keys_title">My keys</string>
     <string name="keys_unreadable">The saved keys cannot be read</string>
     <string name="keys_unreadable_more">Delete them and add them again.</string>
@@ -189,6 +191,7 @@
     <string name="more">More</string>
     <string name="ms">%1$s ms</string>
     <string name="next">Next</string>
+    <string name="next_code">Next code</string>
     <string name="no_file_app">This phone has no app that opens files.</string>
     <string name="no_key">I have no key</string>
     <string name="note_apps_stale">The choice of apps is out of date. The tunnel is paused. Disconnect and choose again.</string>
@@ -211,7 +214,7 @@
     <string name="note_not_started">The VPN did not start.</string>
     <string name="note_off">The VPN is off.</string>
     <string name="note_only_apps">Only chosen apps (%1$s)</string>
-    <string name="note_revoked">Android took the VPN permission back.</string>
+    <string name="note_revoked">Android turned this VPN off. Perhaps another VPN was turned on.</string>
     <string name="note_server">Server %1$s</string>
     <string name="note_switch_cancelled">The switch is cancelled.</string>
     <string name="note_unconfirmed">The connection is not confirmed.</string>
@@ -325,7 +328,7 @@
     <string name="pool_unlock">Unlock</string>
     <string name="pool_unlocked">The protected file is unlocked.</string>
     <string name="pool_unreadable">The saved pool cannot be read. Tap “Delete the pool”, then open the file again.</string>
-    <string name="previous">Previous</string>
+    <string name="previous">Previous code</string>
     <string name="public_agree">I understand the risk and will not enter passwords</string>
     <string name="public_done">Servers found: %1$s. Press “Connect”.</string>
     <string name="public_find">Find public servers</string>
@@ -404,6 +407,7 @@
     <string name="route_server">Through %1$s</string>
     <string name="routes_all">Everything</string>
     <string name="routes_all_hint">Sites see the address of the key instead of yours. If no key answers, sites do not open.</string>
+    <string name="routes_alone">While no key is in use, this choice changes nothing: all sites see your own address.</string>
     <string name="routes_blocked">Only blocked sites</string>
     <string name="routes_blocked_hint">The rest opens directly, faster, and sees your own address.</string>
     <string name="routes_sites">Always through the key</string>
@@ -429,6 +433,7 @@
     <string name="share">Share</string>
     <string name="size_kb">%1$s KB</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="stay">Stay in the app until this ends.</string>
     <string name="subscription_ask">Load keys from %1$s? That server will see your IP address.</string>
     <string name="subscription_done">The subscription is refreshed. Keys: %1$s.</string>
     <string name="subscription_load">Load the keys</string>
@@ -497,9 +502,9 @@
     <string name="usb_usage">Sent %1$s bytes\nReceived %2$s bytes\nLeft %3$s bytes · %4$s s</string>
     <string name="usb_waiting">Waiting until Android confirms mobile data…</string>
     <string name="use_keys">Use my keys</string>
-    <string name="vpn_no_window">This phone does not show the VPN permission. Its settings may forbid a VPN.</string>
+    <string name="vpn_no_window">Android did not show its permission window. Perhaps another VPN is set as always-on, or this phone forbids VPNs. Look in the settings of Android.</string>
     <string name="vpn_not_started">The VPN did not start. Try again. If it does not help, restart the phone.</string>
-    <string name="vpn_permission">Android will ask for the VPN permission. Tap “OK”.</string>
+    <string name="vpn_permission">Android will ask to allow a VPN. Tap “OK”. It shows the same warning for every VPN.</string>
     <string name="vpn_refused">Android did not get your permission for the VPN. Tap the button again and agree in the window of Android.</string>
     <string name="wait_time">The site asked to wait: %1$s.</string>
     <string name="why_added">%1$s now goes through the key. Reload the page of the site.</string>
@@ -513,9 +518,9 @@
     <string name="why_ip_blocked">The network blocks the address of this site. It can be opened through a server abroad.</string>
     <string name="why_likely">This is likely, but one phone cannot prove it.</string>
     <string name="why_offline">There is no internet. Check Wi-Fi, mobile data or your balance and try again.</string>
-    <string name="why_ok">The site opens from here. If your browser shows an error, reload the page or turn off extensions.</string>
+    <string name="why_ok">The site opens from here. If your browser shows an error, reload the page or try another browser.</string>
     <string name="why_other">Other ways</string>
-    <string name="why_quic_blocked">The network blocks the fast connection that video and some keys use. Choose another kind of key.</string>
+    <string name="why_quic_blocked">The site opens, but the network blocks the fast QUIC connection. Video and calls may start slower.</string>
     <string name="why_redirect">The site leads to %1$s, so the result is about that address.</string>
     <string name="why_site_rate_limited">The network is fine: the site received too many requests from this address. Wait or change the IP address.</string>
     <string name="why_site_refused">The network is fine: the site itself refuses your address. Change the IP address.</string>

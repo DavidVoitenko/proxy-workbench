@@ -23,6 +23,8 @@ final class ReceiveScreen extends Screen {
 
     ReceiveScreen(Handoff bundle) { this.bundle = bundle; }
 
+    @Override String saved() { return bundle == null ? super.saved() : null; }
+
     @Override String title() { return t("receive_title"); }
 
     @Override void build() {
@@ -69,7 +71,7 @@ final class ReceiveScreen extends Screen {
         if (!bundle.sealed) ui.message(page, t("receive_unsealed"), Ui.WAIT);
         ui.button(page, t("receive_check"), Ui.PRIMARY, () -> {
             char[] typed = password == null ? new char[0] : PasswordScreen.take(password);
-            if (password != null && typed.length == 0) password.requestFocus();
+            if (password != null && typed.length == 0) Ui.missing(password);
             else check(typed);
         });
     }

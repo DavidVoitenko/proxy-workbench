@@ -429,6 +429,24 @@ func TestEntryTaskMatchesDesktop(t *testing.T) {
 	}
 }
 
+// A blocked address often answers nothing at all. The keys must get their turn before the person gives up.
+func TestDownloadLeavesSilentAddress(t *testing.T) {
+	swap(t, &nodeTimeout, 200*time.Millisecond)
+	file, result := &fetchTask{URL: "https://example.org/list", Limit: 1000}, fetched{Code: "unreachable"}
+	began := time.Now()
+	reached := file.get(func(ctx context.Context, _ string, _ int) (net.Conn, error) {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(20 * time.Second):
+			return nil, syscall.ETIMEDOUT // the kernel gives up after two minutes
+		}
+	}, io.Discard, &result)
+	if reached || time.Since(began) > 5*time.Second || result.Code != "unreachable" {
+		t.Fatal("the next way has no time left", reached, time.Since(began))
+	}
+}
+
 // A child process answers questions through the real channel. The parent below stands in for Android.
 func TestLookProcess(t *testing.T) {
 	origin := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
