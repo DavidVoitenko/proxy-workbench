@@ -7,7 +7,7 @@ The helpers use HTTP proxying through **127.0.0.1**. Each factory asks the liste
 ## 1. Check the pool before starting a job
 
 1. Start the local gateway and check its port. The default is 8899. Set `PROXY_WORKBENCH_GATEWAY_PORT` in the client environment if your listener uses another port.
-2. For a password-protected gateway, provide its password in `PROXY_WORKBENCH_GATEWAY_TOKEN`. If starting the GUI yourself, you can supply the same variable to the GUI and the client before starting either. The GUI otherwise creates a password for the current run. **Copy address** on the gateway screen can include it. Treat the full address as a secret. Do not paste it into code or logs. The client variable takes only the password. A control key in `PROXY_WORKBENCH_KEY` is separate and stays out of these requests.
+2. For a password-protected gateway, provide its password in `PROXY_WORKBENCH_GATEWAY_TOKEN`. If starting the GUI yourself, you can supply the same variable to the GUI and the client before starting either. The GUI otherwise creates a password at its first start and keeps it. **Copy address** on the gateway screen can include it. Treat the full address as a secret. Do not paste it into code or logs. The client variable takes only the password. A control key in `PROXY_WORKBENCH_KEY` is separate and stays out of these requests.
 3. Run this snippet in the client environment.
 
 ```python
@@ -22,7 +22,7 @@ Expect a positive integer. On failure, catch `proxy_workbench.clients.GatewayErr
 | `offline` | Start Proxy Workbench and the local gateway. Verify the port. |
 | `invalid_port` | Use a decimal port from 1 to 65535. |
 | `invalid_status` | Verify that this port serves the Workbench gateway and its status response. |
-| `authentication` | Check the current gateway password. It may have changed on restart. |
+| `authentication` | Check the current gateway password on the gateway page. It is another one while LAN access is on. |
 | `empty` | Run a scan. Check the active export, pool filters and available slots. |
 | `missing_requests` | Install Requests in the Python environment running your script. |
 | `missing_playwright` | Install the Playwright Python package for the signed request API. |

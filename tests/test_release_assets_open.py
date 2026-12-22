@@ -166,6 +166,32 @@ class ReleaseWorkflow(unittest.TestCase):
                 self.assertEqual({name for name in made if any(fnmatchcase(name, p) for p in attached)}, made)
             self.assertEqual(sorted(total), sorted(origin.asset_names(tag)))
 
+    def test_a_release_becomes_the_latest_one_only_when_it_is_complete(self):
+        steps = re.findall(r'uses: softprops/action-gh-release@v3\n        with:\n((?: {10}.+\n)+)', WORKFLOW)
+        self.assertEqual(len(steps), WORKFLOW.count('softprops/action-gh-release@'))
+        for step in steps:
+            self.assertIn("          make_latest: 'false'\n", step)
+        last = JOBS['release-checksums']
+        self.assertEqual(WORKFLOW.count('--latest'), 1)
+        self.assertLess(last.index('proxy_workbench.release_provenance "$TAG"'), last.index('--latest'))
+
+    @unittest.skipIf(os.name == 'nt', 'the job runs on Linux')
+    def test_an_older_tag_never_takes_the_place_of_a_newer_release(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program, log = Path(folder, 'gh'), Path(folder, 'log')
+            program.write_text('#!/bin/sh\necho "$@" >> "$LOG"\n[ "$1" = release ] || echo "$LATEST"\n')
+            program.chmod(0o755)
+            for latest, tag, moved in (('v3.3.3', 'v4.0.0', True), ('v3.9.0', 'v3.10.0', True),
+                                       ('v4.0.0', 'v4.0.0', True), ('v4.0.0', 'v3.3.4', False)):
+                log.write_text('')
+                env = {**os.environ, 'PATH': folder + os.pathsep + os.environ['PATH'], 'LOG': str(log), 'LATEST': latest,
+                       'TAG': tag, 'GITHUB_REPOSITORY': 'owner/name'}
+                subprocess.run(['bash', '-e', '-c', shell('release-checksums', 'Make the complete release the latest one')],
+                               env=env, check=True)
+                calls = ['api repos/owner/name/releases/latest --jq .tag_name']
+                self.assertEqual(log.read_text().splitlines(),
+                                 calls + [f'release edit {tag} --repo owner/name --latest'] * moved, (latest, tag))
+
     def test_common_job_waits_for_the_appimages_only_when_the_version_has_them(self):
         gate = JOBS['python-package-and-desktop-release']
         condition = ' '.join(gate.split('    if: >-\n', 1)[1].split('    runs-on:', 1)[0].split())

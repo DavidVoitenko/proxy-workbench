@@ -42,7 +42,8 @@ def main(argv=None):
         os.environ[DATA_ENV] = str(Path(options.data).expanduser().resolve())
     argv = host_argv
     if argv and argv[0] in ('--print-paths', '--portable', '--update-notice', '--autostart',
-                            '--autostart-status', '--status', '--quit', '--migrate-preview'):
+                            '--autostart-status', '--status', '--quit', '--migrate-preview',
+                            '--new-gateway-password'):
         return _host_command(argv)
     if any(token in ('-h', '--help', '--version') for token in argv):
         # `--help` and `--version` ask a question and change nothing, so they
@@ -150,6 +151,8 @@ def _host_command(argv):
         return 0 if answer.get('ok') else 2
     if command == '--quit':
         return _quit_running(layout)
+    if command == '--new-gateway-password':
+        return _new_gateway_password(layout)
     location = os.environ.get(UPDATE_MANIFEST_ENV)
     if not location:
         print(tr(f'Укажите файл манифеста обновления или переменную {UPDATE_MANIFEST_ENV}.',
@@ -198,6 +201,33 @@ def _quit_running(layout, *, timeout=QUIT_WAIT_S):
     print(tr(f'Приложение ещё не закрылось за {timeout:.0f} с.',
              f'The application has not quit within {timeout:.0f}s.'), file=sys.stderr, flush=True)
     return 2
+
+
+def _new_gateway_password(layout):
+    """Replace the saved password of the rotating proxy. The page shows it, a terminal keeps what it has printed."""
+    from . import gateway_password
+    from .desktop import control_request, interface_holder, read_instance, sys, tr
+
+    running = read_instance(layout)
+    if running is not None:
+        answer = control_request(running.control, running.token, dict(action='gateway-password'))
+        failed = '' if answer.get('ok') else str(answer.get('error') or answer)
+    elif interface_holder(layout):
+        failed = tr('Приложение уже запущено. Нажмите «Новый пароль» на странице шлюза.',
+                    'The application is running. Choose New password on the gateway page.')
+    else:
+        try:
+            gateway_password.renew(layout.data)
+            failed = ''
+        except OSError:
+            failed = tr('Не удалось сохранить новый пароль. Проверьте доступ к папке данных.',
+                        'Could not save the new password. Check access to the data folder.')
+    if failed:
+        print(failed, file=sys.stderr, flush=True)
+        return 2
+    print(tr('У ротирующего прокси новый пароль. Скопируйте его на странице шлюза.',
+             'The rotating proxy has a new password. Copy it on the gateway page.'), flush=True)
+    return 0
 
 
 def choose_gui_port(message):

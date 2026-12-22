@@ -810,6 +810,15 @@ class DesktopHost:
             return dict(self.status(), **outcome)
         if action in ('gateway-pause', 'gateway-resume') and self.platform in ('linux', 'win32'):
             return self.gateway_action(action)
+        if action == 'gateway-password':
+            if self.app is None or self._quitting:
+                return dict(ok=False, error=tr('Интерфейс ещё не запущен.', 'The interface is not up yet.'))
+            try:
+                self.app.new_gateway_password()
+            except Exception as exc:
+                return dict(ok=False, error=str(exc))
+            journal(self.layout, 'gateway.password')
+            return self.status()
         if action == 'system-proxy-stop':
             # A menu click can arrive after another client stopped the proxy.
             # Never turn a stale click into a recovery or forward caller options.
