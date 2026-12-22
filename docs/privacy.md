@@ -602,7 +602,7 @@ Each address is contacted only after you press the matching button. If you close
 | A new address for your cloud server | Your provider: `api.hetzner.cloud`, `api.digitalocean.com`, `api.vultr.com`, `api.scaleway.com` or `lightsail.<region>.amazonaws.com`. |
 | A new address of a mobile proxy or modem | The link you saved, or the modem itself, and `api64.ipify.org`, which names the address that sites see. |
 | Sharing your internet | Your router, which opens a port. Then `stun.cloudflare.com`, to learn the address of your home. The cover site `www.samsung.com`, which answers strangers in place of the app. Your guests see your address too. |
-| A phone through this computer | The same as this computer. The phone asks only `captive.apple.com` directly, whether the Wi-Fi has internet. If the computer does not answer, the phone opens sites directly. |
+| A phone, a console or a TV through this computer | The same as this computer. The phone asks only `captive.apple.com` directly, whether the Wi-Fi has internet. If the computer does not answer, the phone opens sites directly. Until you turn this off, the computer keeps the home network addresses of the devices you allowed. |
 | Apps for a phone | `itunes.apple.com` checks whether an app is available in your country. Buttons open `apps.apple.com` or `play.google.com`. |
 | App and keys without internet | People on the same Wi-Fi who have the code. If you add the app for another computer: `github.com` or a mirror you choose, such as `archive.org`. |
 | What works with other operators | `raw.githubusercontent.com` or `davidvoitenko.github.io`, to read the summary. |
