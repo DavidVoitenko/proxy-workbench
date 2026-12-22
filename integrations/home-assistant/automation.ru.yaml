@@ -1,0 +1,66 @@
+# Copy this automation into Home Assistant. It consumes the state event only and
+# never starts proxy jobs. Replace the notify action with your local notification
+# action if needed. The templates expect the default event name and helper IDs
+# documented in README.md.
+alias: "Proxy Workbench · Состояние заданий и пула"
+description: "Одно местное уведомление при нехватке, остановке или потере данных."
+trigger:
+  - platform: event
+    event_type: proxy_workbench_state
+condition:
+  - condition: template
+    value_template: "{{ trigger.event.data is mapping }}"
+action:
+  - variables:
+      report: "{{ trigger.event.data }}"
+      pool_shortage: >-
+        {{ report.get('tasks', []) | selectattr('shortage', 'defined') |
+        selectattr('shortage', 'gt', 0) | list }}
+      paused: >-
+        {{ report.get('tasks', []) | selectattr('health', 'equalto', 'paused') |
+        list }}
+      stopped_or_failed: >-
+        {{ report.get('tasks', []) | selectattr('health', 'in',
+        ['stopped', 'failed']) | list }}
+      unavailable: >-
+        {{ report.get('tasks', []) | selectattr('health', 'equalto',
+        'unavailable') | list }}
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ report.get('status') == 'stale' }}"
+        sequence:
+          - action: notify.persistent_notification
+            data:
+              title: Proxy Workbench
+              message: >-
+                Сводка устарела. Проверьте подключение к Workbench.
+      - conditions:
+          - condition: template
+            value_template: "{{ report.get('status') == 'unavailable' }}"
+        sequence:
+          - action: notify.persistent_notification
+            data:
+              title: Proxy Workbench
+              message: >-
+                Новые данные не получены. Проверьте доступ к API и настройки
+                наблюдения.
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ pool_shortage | count > 0 or paused | count > 0 or
+              stopped_or_failed | count > 0 or unavailable | count > 0 }}
+        sequence:
+          - action: notify.persistent_notification
+            data:
+              title: Proxy Workbench
+              message: >-
+                {% if pool_shortage | count > 0 %}Не хватает в пуле
+                {{ pool_shortage | count }}. {% endif %}
+                {% if paused | count > 0 %}На паузе {{ paused | count }}. {% endif %}
+                {% if stopped_or_failed | count > 0 %}Остановлены или завершены
+                с проблемой {{ stopped_or_failed | count }}. {% endif %}
+                {% if unavailable | count > 0 %}Недоступны
+                {{ unavailable | count }}.{% endif %}
+mode: single
+max_exceeded: silent
