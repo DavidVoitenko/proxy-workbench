@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from tests import test_personal_browser as personal
-from tests.test_simple_pages_browser import RESULTS
+from tests.test_simple_pages_browser import RESULTS, STATE
 from tests.test_unblock_ui import Stub, node, passed
 from tests.web_support import folded
 
@@ -169,6 +169,40 @@ class LineCheck(unittest.TestCase):
         self.page.locator('#shell-check-fast').click()
         expect(cards).to_have_count(2)
         self.assertEqual(self.stub.refused, [])
+
+    def test_a_search_for_fast_and_clean_ones_measures_what_it_found(self):
+        from playwright.sync_api import expect
+        names = [f'http://192.0.2.{n}:80' for n in range(1, 5)]
+        found = {name: dict(at=1, tried=True, mbps=speed, clean=sign, lists=[], tor=False)
+                 for name, speed, sign in zip(names, (6.0, 30.0, 40.0, 1.0), ('clean', 'clean', 'listed', 'clean'))}
+        self.stub.replies['check.known'] = dict(ok=True, rows={}, fast=5.0)
+        self.stub.replies['check.now'] = dict(ok=True, line=None, proxies=None)
+
+        def measure(body):
+            self.stub.replies['check.now'] = dict(ok=True, line=None, proxies=dict(job='p1', state='done', done=4, total=4, rows=found))
+            return dict(ok=True, job='p1')
+        self.stub.replies['check.proxies'] = measure
+        answer, started = self.server.client.get('/api/state').json(), []
+
+        def start(route):
+            started.append(route.request.post_data_json)
+            answer.update(running=False, job=dict(id='s1', action='run', exit_code=0), progress=dict(generation='g1', phase='complete', found=4),
+                          export=dict(answer.get('export') or {}, generation='g1', published=True, stale=False, available=4), downloads=['proxies.txt'])
+            route.fulfill(json=dict(id='s1'))
+        self.page.route(STATE, lambda route: route.fulfill(json=answer) if 'stream' not in route.request.url else route.abort())
+        self.page.route('**/api/start', start)
+        self.page.route('**/api/download/proxies.txt', lambda route: route.fulfill(body='\n'.join(names)))
+        self.show('scan')
+        hint = self.page.locator('#shell-need-hint')
+        expect(hint).to_be_hidden()
+        self.page.locator('#shell-need-fast').check()
+        self.page.locator('#shell-need-clean').check()
+        expect(hint).to_contain_text('takes longer')
+        self.page.locator('#quick-run').click()
+        expect(self.page.locator('#quick-status')).to_have_text('2 of 4 found ones fit', timeout=12000)
+        expect(self.page.locator('#quick-list')).to_have_value('\n'.join([names[1], names[0]]))      # The fastest first.
+        self.assertEqual(started[0]['settings']['want'], 60)      # Twenty are wanted, and many will not pass.
+        self.assertEqual(self.asked('check.proxies')[0], dict(action='check.proxies', proxies=names, speed=True, clean=True))
 
     def test_without_the_service_the_list_stays_as_it_was(self):
         from playwright.sync_api import expect
