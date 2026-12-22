@@ -627,7 +627,7 @@
     <string name="tor_bridges">Свои мосты</string>
     <string name="tor_bridges_hint">Мост это вход в Tor, которого нет в открытых списках, поэтому его закрывают реже. Мосты бесплатно даёт бот @GetBridgesBot в Telegram и почта bridges@torproject.org. Вставьте строки целиком.</string>
     <string name="error_bridges">Здесь нет строк с мостами.</string>
-    <string name="home_tor">Через Tor, %1$s%%</string>
+    <string name="home_tor">Через Tor, %1$s</string>
     <string name="home_tor_offer">Попробовать и через Tor?</string>
     <string name="warp_hint">Бесплатный сервис Cloudflare, с маскировкой</string>
     <string name="warp_ask">Бесплатный сервис компании Cloudflare. Приложение зарегистрирует в нём этот телефон без имени и почты, замаскирует соединение и найдёт адрес, через который открываются сайты.</string>

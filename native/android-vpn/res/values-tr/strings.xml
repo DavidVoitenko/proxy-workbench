@@ -627,7 +627,7 @@
     <string name="tor_bridges">My own bridges</string>
     <string name="tor_bridges_hint">A bridge is an entrance to Tor that is in no open list, so it is closed less often. The bot @GetBridgesBot in Telegram and the address bridges@torproject.org give them away. Paste whole lines.</string>
     <string name="error_bridges">There are no lines of bridges here.</string>
-    <string name="home_tor">Through Tor, %1$s%%</string>
+    <string name="home_tor">Through Tor, %1$s</string>
     <string name="home_tor_offer">Try Tor as well?</string>
     <string name="warp_hint">A free service of Cloudflare, in disguise</string>
     <string name="warp_ask">A free service of Cloudflare. The app registers this phone there without a name or an e-mail address, disguises the connection and looks for an address through which sites open.</string>

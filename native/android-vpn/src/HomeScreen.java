@@ -208,7 +208,7 @@ final class HomeScreen extends Screen {
         }
         if (count != null) {
             boolean tor = AutoRun.view().current() == AutoWay.Way.TOR;
-            Ui.put(count,now.total > 0 ? tor ? t("home_tor",now.done) : Face.word("progress",now.done,now.total) : "");
+            Ui.put(count,now.total > 0 ? tor ? t("home_tor",now.done+"%") : Face.word("progress",now.done,now.total) : "");
             boolean reserve = AutoRun.view().current() == AutoWay.Way.RESERVE;
             if (now.total>0 && !tor) count.setContentDescription(t(reserve ? "home_reserve_progress" : "home_progress",now.done,now.total));
             else count.setContentDescription(null);
