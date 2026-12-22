@@ -14,6 +14,7 @@
 
       <!-- Unified Command Center Hero Card -->
       <div class="gateway-unified-card">
+        <section class="card" id="gateway-main">
         <div class="gateway-top-bar">
           <div class="gateway-heading-row">
             <div class="gw-live-status-pill">
@@ -57,6 +58,8 @@
           <a class="button chip" id="telegram-gateway" aria-disabled="true" data-i18n="gateway.telegram">Telegram</a>
           <span class="gateway-stats" id="gateway-stats"></span>
         </div>
+
+        </section>
 
         <!-- Connection path: pool -> client -> fields -> route control -> disconnect -->
       <div class="card connect-card" id="connect-card" role="region" data-i18n-aria-label="connect.title" aria-label="Connection path">
@@ -110,7 +113,7 @@
       <section class="card" id="group-ports"></section>
       <section class="card" id="appsec-tools"></section>
       <!-- Split View: Config Tabs + Mobile QR Box -->
-        <div class="gw-center-split">
+        <div class="card gw-center-split" id="gateway-clients">
           <!-- Left: Quick Client Config Switchers -->
           <div class="gateway-tabs-wrap">
             <div class="gateway-tabs-nav gateway-tabs-spaced">
