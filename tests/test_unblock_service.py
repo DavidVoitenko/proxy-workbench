@@ -375,6 +375,12 @@ class RequestTests(Case):
         self.assertEqual(self.service.private.get('names'), {})
         self.assertEqual(self.act('remove', ids=['0' * 16]), dict(ok=False, code='unknown_node', reason='unknown_id'))
 
+    def test_a_long_list_does_not_ask_the_system_for_each_node(self):
+        self.ok('add', text='\n'.join(f'trojan://pw@n{number}.example:443#{number}' for number in range(300)))
+        with mock.patch('proxy_workbench.local_network.route_addresses', return_value=('192.0.2.7',)) as asked:
+            self.assertEqual(len(self.ok('state')['nodes']), 300)
+        self.assertLess(asked.call_count, 10)
+
     def test_private_replies_do_not_stay_in_the_list_of_jobs(self):
         @service_jobs.job('probe.private', wait=True)
         async def probe(found, job):
