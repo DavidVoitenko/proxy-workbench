@@ -29,7 +29,10 @@ def connect(page):
 def ways(page, section, inner=None):
     """All ways and settings, one of its sections and, inside it, the part that holds the element `inner`."""
     page.locator('#ob-home-ways').click()
-    page.locator(f'#ob-ways button[data-ob-open="{section}"]:visible').first.click()
+    button = page.locator(f'#ob-ways button[data-ob-open="{section}"]').first
+    if not button.is_visible():
+        page.locator('#ob-experts > summary').click()
+    button.click()
     page.wait_for_timeout(700)
     if inner:
         # The panel lists its parts by the titles that they have in the page.
@@ -43,9 +46,8 @@ def tile(page, section):
     page.wait_for_timeout(700)
 
 
-def own(page, kind, text):
+def own(page, text):
     page.locator('#ob-home-own').click()
-    page.locator(f'#ob-own-{kind}').click()
     page.locator('#ob-text').fill(text)
     page.wait_for_timeout(600)
 
@@ -96,11 +98,10 @@ def allowed(page):
 
 
 def phone(page):
-    own(page, 'bought', LINK)
-    page.locator('#ob-add-only').click()
-    page.wait_for_timeout(900)
-    page.keyboard.press('Escape')
-    page.wait_for_timeout(500)
+    own(page, LINK)
+    page.locator('#ob-add-run').click()
+    page.locator('#ob-place').wait_for(state='visible', timeout=20000)
+    page.wait_for_timeout(700)
     tile(page, 'phone')
     page.locator('#ob-phone-os-ios').click()
     page.wait_for_timeout(500)
@@ -109,7 +110,7 @@ def phone(page):
 
 
 def sharing(page):
-    ways(page, 'others', '#ob-help-preview')
+    ways(page, 'help')
     page.locator('#ob-help-preview').click()
     page.wait_for_timeout(500)
     page.locator('#ob-help-agree').check()
@@ -118,7 +119,7 @@ def sharing(page):
 
 
 def hand_over(page):
-    ways(page, 'others', '#ob-handoff-wifi')
+    ways(page, 'handoff')
     page.locator('#ob-handoff-apps input').first.check()
     page.locator('#ob-handoff-wifi').click()
     page.wait_for_timeout(3500)
@@ -132,8 +133,8 @@ PICTURES = {
     'connected': connect,
     'quick-start-found': found,
     'whole-computer': whole,
-    'own-server-added': lambda page: own(page, 'bought', LINK),
-    'own-proxy-checked': lambda page: own(page, 'seller', 'IP: 198.51.100.24\nPort: 3128\nLogin: demo\nPassword: demo'),
+    'own-server-added': lambda page: own(page, LINK),
+    'own-proxy-checked': lambda page: own(page, 'IP: 198.51.100.24\nPort: 3128\nLogin: demo\nPassword: demo'),
     'free-proxies': free_proxies,
     'phone-qr': phone,
     'ai-services': ai,
