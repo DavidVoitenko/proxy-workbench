@@ -526,9 +526,9 @@ class ReachTests(Case):
             until(lambda: item.full)
             self.answers = {}
         item = pace.Pace()
-        item._best = .0085                      # A busy computer needs more than six milliseconds for a refusal.
         threading.Thread(target=recover, args=(item,), daemon=True).start()
-        found, began, _ = self.ask(['router', 'open'], item, control=('refused', .0005))
+        with mock.patch.object(pace.Pace, 'nearness', 1.0):     # A busy computer needs its time for a refusal.
+            found, began, _ = self.ask(['router', 'open'], item, control=('refused', .0005))
         self.assertEqual((found, len(began), item.falls), (True, 2, 1), item.state())
 
     def test_a_router_that_never_has_room_is_no_verdict(self):
