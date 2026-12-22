@@ -145,9 +145,12 @@ class Passing:
             turn.append((last and group[0] in BARE, place[group] / worth(node) ** 2, number, node))
         return [row[-1] for row in sorted(turn, key=lambda row: row[:3])]
 
-    def first(self, nodes):
-        """The servers of the first look: a few of every kind, or mostly those that have passed here before."""
-        nodes = self.order(nodes)
+    def first(self, nodes, chosen=()):
+        """The servers of the first look: a few of every kind, or mostly those that have passed here before.
+
+        `chosen` by the person is among them, whatever its kind is. After this look `order` follows what was learned.
+        """
+        nodes = [*chosen, *(node for node in self.order(nodes) if node not in chosen)]
         if sum(good for good, _ in self._counts('kinds').values()) >= 3:
             return nodes[:FIRST]
         count, chosen = Counter(), []
@@ -156,15 +159,3 @@ class Passing:
             if count[kind(node)] <= EACH:
                 chosen.append(node)
         return chosen[:FIRST]
-
-    def rounds(self, nodes, chosen=()):
-        """All servers in parts, to be tested one part after another. Each part follows from what the last one said.
-
-        `chosen` by the person is in the first part, whatever its kind is.
-        """
-        left, part = list(nodes), [*chosen, *(node for node in self.first(nodes) if node not in chosen)]
-        while part:
-            yield part
-            taken = {node.key for node in part}
-            left = [node for node in left if node.key not in taken]
-            part = self.order(left)[:NEXT]

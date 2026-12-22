@@ -87,18 +87,12 @@ class Memory(unittest.TestCase):
     def test_after_the_look_most_tests_go_to_the_kind_that_passes(self):
         nodes = [server(shape, number + 100 * index) for index, shape in enumerate(('ss', 'tls', 'quic', 'reality'))
                  for number in range(60)]
-        rounds = self.memory.rounds(nodes)
-        look = next(rounds)
+        look = self.memory.first(nodes)
         self.memory.learn([result(node, passing.kind(node) == 'quic') for node in look])
-        kinds = [passing.kind(node) for node in next(rounds)]
+        kinds = [passing.kind(node) for node in self.memory.order([node for node in nodes if node not in look])]
         self.assertGreaterEqual(kinds[:40].count('quic'), 30)
         self.assertLess(set(kinds[:40]), {'ss', 'tls', 'quic', 'reality'} | {'none'})
         self.assertGreater(len(set(kinds)), 1, 'its servers may be dead, so the others are not forgotten')
-
-    def test_every_server_has_its_turn_once(self):
-        nodes = [server(shape, number, port) for number in range(90) for shape, port in (('ss', 8388), ('tls', 443))]
-        seen = [node.key for part in self.memory.rounds(nodes) for node in part]
-        self.assertEqual((len(seen), set(seen)), (180, {node.key for node in nodes}))
 
     def test_the_next_search_begins_with_what_has_passed(self):
         nodes = [server(shape, number + 100 * index) for index, shape in enumerate(('reality', 'web', 'quic'))
@@ -165,21 +159,21 @@ class Filtered(Case):
 
     def setUp(self):
         super().setUp()
-        self.checked, self.seconds, self.passes = [], .01, lambda node: False
+        self.checked, self.seconds, self.passes, self.refusal = [], .01, lambda node: False, None
         case = self
 
         def check(data, nodes, *, want=None, cancelled=None, on_result=None, **options):
             rows, good = [], 0
-            for start in range(0, len(nodes), 64):              # What the real one tests at the same time.
+            for start in range(0, len(nodes), 32):              # What the real one tests at the same time.
                 if cancelled() or want and good >= want:
                     break
                 time.sleep(case.seconds)
-                for node in nodes[start:start + 64]:
+                for node in nodes[start:start + 32]:
                     case.checked.append(node)
                     rows.append(result(node, case.passes(node)))
                     good += rows[-1].ok
                     on_result(rows[-1])
-            return rows
+            return rows + [controller.Result(node, None, 'not_checked') for node in nodes[len(rows):]]
 
         class Scan:
             def __init__(self, cores, sites, *, want, cancelled, on_result, on_site, **options):
@@ -193,7 +187,7 @@ class Filtered(Case):
                 for node in nodes:
                     if self.stopped():
                         return
-                    self.results[node.key] = service_sites.Seen(node, dict.fromkeys(self.sites))
+                    self.results[node.key] = service_sites.Seen(node, dict.fromkeys(self.sites, case.refusal))
                     self.on_result(self.results[node.key])
         for patch in (mock.patch.object(service_sites.Sites, '_look', self.real_look),
                       mock.patch.object(service_sites, '_Scan', Scan), mock.patch.object(controller, 'check', check),
@@ -217,6 +211,13 @@ class Filtered(Case):
         self.assertLess(len(self.checked), 400)
         kinds = [passing.kind(node) for node in self.checked[passing.FIRST:]][:60]
         self.assertGreater(kinds.count('reality') * 2, len(kinds), 'the look must bring the force to the kind that passes')
+
+    def test_every_server_has_its_turn_once_also_after_a_look_that_ended_early(self):
+        nodes = [server(shape, number, port) for number in range(90) for shape, port in (('ss', 8388), ('tls', 443))]
+        self.passes, self.refusal = lambda node: passing.kind(node) == 'tls', 'throttled'
+        with self.assertRaises(UnblockError):
+            self.look(nodes, budget=20)
+        self.assertEqual((len(self.checked), {node.key for node in self.checked}), (180, {node.key for node in nodes}))
 
     def test_an_open_network_is_ready_after_the_look(self):
         self.passes = lambda node: True

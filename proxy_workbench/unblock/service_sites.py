@@ -12,7 +12,6 @@ import asyncio
 import base64
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
-import itertools
 import re
 import secrets
 import threading
@@ -30,7 +29,7 @@ MAX_SITES = 8
 FRESH, PERIOD = 600.0, 300.0
 WANT, FEW = 5, 3                    # nodes that are enough to start with, and too few to go on with
 MANY = 30                           # longer lists are first reduced to the nodes that answer at all
-_ORDINARY = 60
+_ENOUGH = 24                        # of them that answered are enough for a try with the sites
 #: Seconds on top of a budget when servers answer and none of them has opened every site yet.
 GRACE = 20.0
 #: What a site says when the network has cut or swallowed the connection. Every other refusal is of the site itself.
@@ -563,13 +562,11 @@ class Sites:
         def tested(row):
             self.done += 1
             self._answers = self._answers or row.ok
-        places = (0, *range(passing.FIRST, len(nodes), passing.NEXT), len(nodes))
         chosen = [node for node in nodes[:1] if node.key[:16] == self._service.private.get('selected')]
-        parts = (nodes[start:end] for start, end in itertools.pairwise(places)) if in_order else memory.rounds(nodes, chosen)
-        for part in parts:
-            if scan.stopped():
-                break
-            rows = controller.check(self._service.data, part, want=_ORDINARY, dns=dns, cancelled=scan.stopped,
+        left, part = list(nodes), nodes[:passing.FIRST] if in_order else memory.first(nodes, chosen)
+        while part and not scan.stopped():
+            # Those that answer first are the quick ones. With enough of them nobody waits for the silent rest.
+            rows = controller.check(self._service.data, part, want=_ENOUGH, dns=dns, cancelled=scan.stopped,
                                     on_result=tested, cores=cores, **url)
             self._service.remember(rows)
             memory.learn(rows)
@@ -578,6 +575,9 @@ class Sites:
             self._open(alive, scan)
             seen = [scan.results[node.key] for node in alive if node.key in scan.results]
             memory.learn([row for row in seen if isinstance(row, Seen) and _CUT.issuperset(row.sites.values())])
+            over = {row.node.key for row in rows if row.code != 'not_checked'}
+            left = [node for node in left if node.key not in over] if over else []
+            part = (left if in_order else memory.order(left))[:passing.NEXT]
 
     # While connected
 
