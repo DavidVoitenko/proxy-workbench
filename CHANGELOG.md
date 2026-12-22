@@ -4,11 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **Поиск прокси находит живые и не отключает интернет.** Программа подбирает темп новых соединений под вашу сеть. Раньше быстрая проверка забивала роутер: живые прокси считались мёртвыми, а сайты на компьютере переставали открываться. На одном и том же списке прежняя версия нашла 8 прокси из 20 за 181 секунду, новая — 20 за 42 секунды.
-- **`run --want N` сразу проверяет первые списки** и не ждёт загрузки всех. Найденный прокси спрашивается ещё раз через десять секунд. В каждой партии адресов SOCKS4 идёт последним.
+- **Поиск прокси подбирает темп под вашу сеть.** Раньше долгая проверка могла забить роутер: живые прокси считались мёртвыми, а сайты на компьютере открывались через раз. Теперь она не гонит соединения, а при перегрузке останавливается, ждёт и заново пробует потерянное.
+- **`run --want N` сразу проверяет первые списки** и не ждёт загрузки всех. Длинные списки больше не останавливают проверку, пока записываются.
+- **Найденный прокси спрашивается ещё раз через десять секунд**, а SOCKS4 в каждой партии адресов идёт последним, потому что Clash его не поддерживает. Короткий поиск от этого может длиться дольше.
+- **Шлюз реже отвечает ошибкой, когда бесплатные прокси умирают:** на один запрос он пробует до 8 прокси, а ошибившийся минуту ждёт за остальными.
 
-- **The proxy search finds live proxies and leaves your internet alone.** It fits the pace of new connections to your network. A fast check used to jam the router: live proxies counted as dead, and sites stopped opening on the computer. On the same list the previous version found 8 of 20 proxies in 181 seconds, the new one 20 in 42 seconds.
-- **`run --want N` checks the first lists at once** and does not wait for all of them. A found proxy is asked again ten seconds later. SOCKS4 comes last in every batch of addresses.
+- **The proxy search fits its pace to your network.** A long check could jam the router: live proxies counted as dead, and sites opened only now and then. Now it does not rush connections, and in a jam it stops, waits and tries again what was lost.
+- **`run --want N` checks the first lists at once** and does not wait for all of them. Long lists no longer stop the checks while they are being written.
+- **A found proxy is asked again ten seconds later**, and SOCKS4 comes last in every batch of addresses, because Clash does not support it. A short search can take longer for it.
+- **The gateway fails less often while free proxies die:** it tries up to 8 proxies for one request, and one that has just failed waits a minute behind the others.
 
 ## [4.0.0] — 2026-12-22
 
