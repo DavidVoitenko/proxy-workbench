@@ -76,7 +76,7 @@ open:
     heading: "How it goes"
     notes:
       - "Free servers belong to strangers, and the owner sees which sites you open. Sites and video are fine. Passwords and the bank are better without them."
-      - "Nothing opens after a crash or a power cut? Start the app again and press **Restore the settings**."
+      - "Nothing opens after a crash or a power cut? Start the app again, press **Details**, then **Restore the settings**."
     more: "The same with every click, and what to do if it fails"
   ways:
     heading: "For your case"
@@ -149,11 +149,11 @@ open:
     price: "Price"
     items:
       - way: "Free servers and proxies"
-        sees: "A stranger. Do not enter passwords or open your bank."
+        sees: "A stranger. With a free proxy, your provider too. Do not enter passwords or open your bank."
         hides: "No, they see the server’s"
         price: "Free"
       - way: "A VPN or proxy you pay for"
-        sees: "The seller"
+        sees: "The seller. With a plain proxy, your provider too"
         hides: "No, they see the server’s"
         price: "What the seller asks"
       - way: "Your own server"
@@ -331,7 +331,7 @@ download:
   update: "Installing for the first time? Skip this. Updating? Save a copy of your data first:"
   update_more: "how to do it"
   update_path: storage
-  update_anchor: copy-a-workspace-in-desktop
+  update_anchor: move-to-another-computer
   other: "Other files"
   all: "All files of {version}"
   source: "Source code"

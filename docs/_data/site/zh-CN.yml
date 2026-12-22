@@ -326,7 +326,7 @@ download:
   update: "第一次安装？请跳过这一步。要更新？请先保存一份您的数据："
   update_more: "怎样保存"
   update_path: storage
-  update_anchor: copy-a-workspace-in-desktop
+  update_anchor: move-to-another-computer
   other: "其他文件"
   all: "{version} 的全部文件"
   source: "源代码"

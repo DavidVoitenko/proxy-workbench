@@ -326,7 +326,7 @@ download:
   update: "È la prima installazione? Salta questa parte. Stai aggiornando? Prima salva una copia dei tuoi dati:"
   update_more: "come si fa"
   update_path: storage
-  update_anchor: copy-a-workspace-in-desktop
+  update_anchor: move-to-another-computer
   other: "Altri file"
   all: "Tutti i file della {version}"
   source: "Codice sorgente"

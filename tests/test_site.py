@@ -139,6 +139,11 @@ class SiteSources(unittest.TestCase):
                 if field == 'shot':
                     self.assertTrue((DOCS / f'assets/screenshots/{text}-dark.png').is_file(), text)
 
+    def test_the_copy_before_an_update_is_the_complete_one(self):
+        download = self.languages['en']['download']
+        self.assertEqual(f"docs/{download['update_path']}.md#{download['update_anchor']}",
+                         load(ROOT / 'packaging' / 'readme' / 'common.yml')['links']['backup']['default'])
+
     def test_version_and_sources_come_from_the_product(self):
         release = self.config['release']
         self.assertEqual(release['version'], PRODUCT_VERSION)

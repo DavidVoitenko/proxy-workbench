@@ -327,7 +327,7 @@ download:
   update: "Sie installieren die App zum ersten Mal? Dann überspringen Sie das. Sie möchten sie aktualisieren? Speichern Sie zuerst eine Kopie Ihrer Daten:"
   update_more: "so geht das"
   update_path: storage
-  update_anchor: copy-a-workspace-in-desktop
+  update_anchor: move-to-another-computer
   other: "Weitere Dateien"
   all: "Alle Dateien von {version}"
   source: "Quellcode"

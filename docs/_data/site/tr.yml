@@ -326,7 +326,7 @@ download:
   update: "İlk kez mi kuruyorsunuz? Bu satırı atlayın. Güncelliyor musunuz? Önce verilerinizin bir kopyasını kaydedin:"
   update_more: "nasıl yapılır"
   update_path: storage
-  update_anchor: copy-a-workspace-in-desktop
+  update_anchor: move-to-another-computer
   other: "Diğer dosyalar"
   all: "{version} sürümünün tüm dosyaları"
   source: "Kaynak kodu"

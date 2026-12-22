@@ -326,7 +326,7 @@ download:
   update: "Встановлюєте вперше? Пропустіть це. Оновлюєте? Спершу збережіть копію своїх даних:"
   update_more: "як це зробити"
   update_path: storage
-  update_anchor: copy-a-workspace-in-desktop
+  update_anchor: move-to-another-computer
   other: "Інші файли"
   all: "Усі файли {version}"
   source: "Вихідний код"

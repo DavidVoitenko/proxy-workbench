@@ -326,7 +326,7 @@ download:
   update: "初めてインストールする方は、ここを読み飛ばしてください。更新する方は、先にデータのコピーを保存してください："
   update_more: "保存のしかた"
   update_path: storage
-  update_anchor: copy-a-workspace-in-desktop
+  update_anchor: move-to-another-computer
   other: "その他のファイル"
   all: "{version} のすべてのファイル"
   source: "ソースコード"
