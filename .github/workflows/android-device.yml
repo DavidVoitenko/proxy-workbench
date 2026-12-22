@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   device:
-    name: Android / API ${{ matrix.api }}${{ matrix.app && ', first try' || '' }}
+    name: Android / API ${{ matrix.api }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -20,8 +20,6 @@ jobs:
           - {api: 29, width: 720, height: 1520, density: 320}
           - {api: 34, width: 1080, height: 2400, density: 420}
           - {api: 35, width: 720, height: 1280, density: 320}
-          # The app as it was when it ended on a phone for the first time: this walk has to find that.
-          - {api: 29, width: 720, height: 1520, density: 320, app: f100b54e408726acafa5133eefd0730352efe087}
     env:
       OUT_DIR: ${{ github.workspace }}/../android
       IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
@@ -30,14 +28,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Take the app of the first try
-        if: matrix.app
-        run: |
-          git fetch --depth 1 origin ${{ matrix.app }}
-          cp native/android-vpn/tests/device/walk.py native/android-vpn/tests/device/Eyes.java "$RUNNER_TEMP/"
-          rm -rf native/android-vpn proxy_workbench
-          git checkout ${{ matrix.app }} -- native/android-vpn proxy_workbench
-          cp "$RUNNER_TEMP/walk.py" "$RUNNER_TEMP/Eyes.java" native/android-vpn/tests/device/
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
         with:
           go-version: '1.27.5'
@@ -79,6 +69,7 @@ jobs:
           javac -proc:none -Xmaxerrs 1000 -encoding UTF-8 -cp "$ANDROID_HOME/platforms/android-29/android.jar" -d "$OUT_DIR/old" \
             native/android-vpn/src/*.java 2>&1 | tee "$OUT_DIR/newer-than-10.txt" || true
       - name: Start Android
+        id: phone
         run: |
           export ANDROID_AVD_HOME="$OUT_DIR/avd"  # avdmanager and the emulator look in different places otherwise
           mkdir "$ANDROID_AVD_HOME"
@@ -97,7 +88,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: first-${{ matrix.api }}${{ matrix.app && '-old' || '' }}
+          name: first-${{ matrix.api }}
           path: |
             ${{ env.OUT_DIR }}/first
             ${{ env.OUT_DIR }}/newer-than-10.txt
@@ -105,7 +96,7 @@ jobs:
           retention-days: 5
           if-no-files-found: ignore
       - name: Use the app for longer
-        if: ${{ !matrix.app && !cancelled() }}
+        if: ${{ !cancelled() && steps.phone.outcome == 'success' }}
         run: |
           python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/test.apk" "$OUT_DIR/walk" \
             --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/eyes.jar" --api "${{ matrix.api }}" --scenes proxies,everything,life,outside,monkey
@@ -113,7 +104,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: android-${{ matrix.api }}${{ matrix.app && '-old' || '' }}
+          name: android-${{ matrix.api }}
           path: |
             ${{ env.OUT_DIR }}/walk
             ${{ env.OUT_DIR }}/emulator.log

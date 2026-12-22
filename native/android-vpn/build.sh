@@ -9,7 +9,8 @@ case "$#:$*" in
   2:--release\ v*) mode=release; tag=$2 ;;
   *) echo 'Usage: ./build.sh [--test-only | --prepare-release vX.Y.Z | --release vX.Y.Z]' >&2; exit 2 ;;
 esac
-# Only for an emulator without an ARM processor. No build that can be released takes it.
+# Only for an emulator without an ARM processor. No build that can be released takes it, and the tests of the
+# source, which every other build runs, are left out here: the device shows the app also in the middle of a change.
 engine=${PWB_TEST_ENGINE:-}
 case "$engine:$mode" in
   :*|amd64:test) ;;
@@ -60,7 +61,7 @@ done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
 for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest PhoneTest QrTest TraceTest ServicesTest; do
-  PWB_SEEDS="$seeds" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
+  [ "$engine" ] || PWB_SEEDS="$seeds" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
 # Get only the public API stubs and two open-source Android build tools.
