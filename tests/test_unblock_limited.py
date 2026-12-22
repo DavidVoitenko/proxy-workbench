@@ -22,7 +22,7 @@ from unittest import mock
 
 from proxy_workbench import system_proxy
 from proxy_workbench.unblock import (desync, diagnose, entry_wizard, runtime, server, service, service_auto,
-                                     service_programs, service_reserve, service_sites, service_steps, whitelist,
+                                     service_programs, service_reserve, service_sites, service_ways, whitelist,
                                      whitelist_relay)
 from proxy_workbench.unblock.diagnose_net import DNS
 from proxy_workbench.unblock.model import Node, UnblockError

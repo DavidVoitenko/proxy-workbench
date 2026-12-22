@@ -348,7 +348,7 @@ class FarWays:
         if mine and self._settings['use_tor']:
             await self._tor_ready()
         if mine and not service.tor_available():
-            raise _Skip('tor_missing')
+            raise _Skip('tor_missing' if self._settings['use_tor'] else 'tor_not_allowed')
         # Under limits hardly any bridge can be reached. Those that the person has chosen get their whole time.
         limit = 2 * LIMITED if self.network == 'limited' and not service.private.get('bridges') else BUDGET['tor']
         try:

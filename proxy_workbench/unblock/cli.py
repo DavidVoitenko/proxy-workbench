@@ -77,6 +77,12 @@ def _parser():
     add('--change-every', type=float, metavar='MINUTES', help=tr('менять сервер по кругу каждые столько минут',
                                                                  'take the next server in turn every so many minutes'))
     add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
+    add('--tor', action='store_true', default=None, help=tr(
+        'с --auto: если всё быстрое закрыто, скачать Tor и подключиться через него',
+        'with --auto: when everything faster is closed, download Tor and connect through it'))
+    add('--accept-warp-terms', action='store_true', default=None, help=tr(
+        'с --auto: пробовать и Cloudflare WARP. Вы принимаете условия https://www.cloudflare.com/application/terms/',
+        'with --auto: also try Cloudflare WARP. You accept the terms at https://www.cloudflare.com/application/terms/'))
     add('--must-open', action='append', metavar='SITE', help=tr(
         'подключаться только через то, что открывает этот сайт. Можно до 8 раз', 'connect only through what opens this site. Up to 8 times'))
     add('--for', dest='services', action='append', metavar='NAME', choices=(ai_services.ALL, *(
@@ -214,6 +220,8 @@ def _parser():
     item = command('tor', 'запустить установленный Tor до Ctrl+C', 'run the installed Tor until Ctrl+C')
     item.add_argument('--country', help=tr('страна выхода, например DE', 'exit country, for example DE'))
     item.add_argument('--approve', action='store_true', help=tr('принять обновлённый Tor', 'accept a Tor that was updated'))
+    item.add_argument('--install', action='store_true', help=tr('скачать Tor, если его нет', 'download Tor if it is missing'))
+    item.add_argument('--auto', action='store_true', help=tr('подобрать мосты для этой сети', 'choose the bridges for this network'))
     item.add_argument('--bridges', metavar='FILE', help=tr('файл с мостами, - для стандартного ввода', 'a file with bridges, - for standard input'))
     item = command('warp', 'получить ключ Cloudflare WARP', 'get a Cloudflare WARP key')
     item.add_argument('--accept-terms', action='store_true', help=tr('принимаю условия Cloudflare', 'I accept the terms of Cloudflare'))
@@ -381,14 +389,16 @@ def _up(args):
         if args.node:
             client.act('select', id=args.node)
         before = frozenset(json.dumps(row) for row in client.act('state')['events'])
-        seen, shown, whole, climbed, noted, due = set(before), None, False, [], False, None
+        seen, shown, whole, climbed, noted, due, far = set(before), None, False, [], False, None, None
         if args.auto:
             if not args.agree and not client.json and sys.stdin.isatty():
                 with suppress(Failed):          # A no leaves the ways without strangers.
                     service_commands.stranger(client, args)
                     args.agree = True
             wanted = ('system_proxy', 'must_open', 'device', 'kill_switch', 'hide_address', 'remember')
-            client.act('auto.start', allow_public=args.agree, **{name: options[name] for name in wanted})
+            more = dict(use_tor=args.tor, use_warp=args.accept_warp_terms)
+            client.act('auto.start', allow_public=args.agree, **{name: options[name] for name in wanted},
+                       **{name: value for name, value in more.items() if value is not None})
         else:
             client.act('start', **options)
 
@@ -411,7 +421,7 @@ def _up(args):
                 row['action'] == 'auto.start' and row['state'] == 'running' for row in state['jobs'])
 
         def tick(state):
-            nonlocal shown, climbed, due, noted
+            nonlocal shown, climbed, due, noted, far
             session = state['session']
             if args.change_every and session['phase'] == 'connected':
                 due = due or time.monotonic() + args.change_every * 60
@@ -425,6 +435,10 @@ def _up(args):
                 if (way, status, code) not in climbed and status != 'waiting' and not client.json:
                     print('  ' + service_commands.step(way, status, code), flush=True)
             climbed = steps
+            if (line := service_commands.progress(state['auto']['steps'])) != far and not client.json:
+                far = line                      # Tor takes a minute or two. A line now and then says that it goes on.
+                if line:
+                    print('    ' + line, flush=True)
             now = session['phase'], (session['current'] or {}).get('id'), bool(session['system_proxy']), session['code']
             for row in state['events']:
                 if json.dumps(row) not in seen:
@@ -840,7 +854,9 @@ def _public(args):
 def _tor(args):
     bridges = private_input(args.bridges, tr('Вставьте мосты и нажмите Ctrl+D.', 'Paste the bridges and press Ctrl+D.')) if args.bridges else None
     with Client(args, control=True) as client:
-        client.act('tor.start', country=args.country, bridges=bridges, approve=args.approve)
+        if args.install and not client.act('state')['tools']['tor']['available']:
+            client.job('tor.install')
+        client.act('tor.start', country=args.country, bridges=bridges or ('auto' if args.auto else None), approve=args.approve)
         shown = None
 
         def tick(state):

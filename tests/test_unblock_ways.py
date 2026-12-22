@@ -522,7 +522,7 @@ class TorStep(Case):
     def test_nothing_is_downloaded_without_a_yes(self):
         self.opens.add('Tor')
         self.assertEqual(self.start(allow_public=True)['code'], 'nothing_worked')
-        self.assertEqual(self.steps()['tor'], ('skipped', 'tor_missing'))
+        self.assertEqual(self.steps()['tor'], ('skipped', 'tor_not_allowed'))
         self.assertEqual((self.downloads, self.clients), ([], []))
         self.assertFalse([item for item in self.asked if type(item) is tuple and item[0] == 'bridges'])
 

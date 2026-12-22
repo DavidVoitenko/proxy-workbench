@@ -125,6 +125,7 @@ class Auto(Steps, FarWays):
             elif (stage := self.about(row['way'])) is not None:
                 row.update(stage)
         return dict(asked=bool(self._service.private.get('auto_asked')), running=self.running, steps=steps,
+                    more=not self._service.private.get('more_asked'),      # Nobody has asked about Tor and WARP yet.
                     code=self.code, network=self.network, installing=self.running and self._downloading,
                     address_open=self.exposed and self.way == 'without_server')
 
@@ -959,7 +960,8 @@ async def auto_start(service, job, remember, **changes):
         changes['country'] = clean(changes['country'])
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
-        service.private.set(auto_asked=True)
+        service.private.set(auto_asked=True, more_asked=service.private.get('more_asked') or (
+            True if changes.keys() & {'use_tor', 'use_warp'} else None))
     return await service.auto.work(job, {**service.options(), **changes})
 
 

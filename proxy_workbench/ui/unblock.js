@@ -3553,10 +3553,13 @@
     const first = !trying || (trying.way === 'without_server' && !servers) || (trying.way === 'own' && !auto().network && !trying.total);
     const network = first && !chosen ? 'active' : 'done', serving = network === 'done' && !chosen ? 'active' : chosen ? 'done' : 'waiting';
     const counted = serving === 'active' && trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
+    const far = serving === 'active' && {tor: trying?.stage === 'download' ? 'step.torLoad' : 'step.tor', warp: 'step.warp'}[trying?.way];
+    const count = !counted ? '' : trying.stage === 'download' ? label('progress', {done: size(counted.done), total: size(counted.total)}) :
+      trying.stage === 'connect' ? label('step.percent', {percent: counted.done}) : label('progress', counted);
     // One number at a time: nothing can be tried before the missing part of the application is here.
     const loading = auto().installing || (auto().running && !view.core?.installed);
     const items = [{id: 'network', status: network, label: label('step.network')},
-      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label('step.servers'), statusText: counted && !loading ? label('progress', counted) : '', progress: counted && !loading ? counted.done / counted.total : null},
+      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
     if (loading) {
       const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
@@ -3640,6 +3643,7 @@
     el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
+    el('help-more').hidden = limitedHere || !untried().length;
     el('help-fastest').hidden = limitedHere || !wantedCountry();
     el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
@@ -4236,8 +4240,9 @@
   /** Only a newer service can look for a way. A key of the person, or a list of sites from before, needs no search.
       Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
   const findsWay = () => Boolean(view && 'auto' in view) && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
-  const autoWays = {own: 'own', without_server: 'bare', public: 'public', proxies: 'proxies', reserve: 'reserve', tor: 'tor'};
-  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
+  const autoWays = {own: 'own', without_server: 'bare', public: 'public', warp: 'warp', proxies: 'proxies', reserve: 'reserve', tor: 'tor'};
+  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none', tor_not_allowed: 'needsYes', warp_not_allowed: 'needsYes', quic_blocked: 'closed',
+    warp_no_endpoint: 'silent', warp_unreachable: 'silent', warp_unavailable: 'silent', warp_rejected: 'refused', download_failed: 'silent',
     no_free_proxies: 'none', consent_required: 'consent', auth: 'refused', timeout: 'silent', no_working_node: 'silent', tor_failed: 'silent',
     tor_bootstrap_timeout: 'silent', public_sources_unavailable: 'silent', no_sources: 'silent', check_failed: 'silent', offline: 'silent'};
   // Kept while the question is open: the same question comes before both buttons.
@@ -4249,12 +4254,16 @@
     return askStrangers();
   }
   /** The last search has failed without the servers of strangers, because the person did not want them. */
+  /** Ways of the last search that wait for a yes of the person: Tor and WARP. */
+  const untried = () => list(auto().steps).filter(row => ['tor_not_allowed', 'warp_not_allowed'].includes(row.code)).map(row => row.way);
+  /** Whoever has agreed to free servers in an older version was never asked about these two. */
+  const moreWays = () => Boolean(auto().code) && auto().more === true && untried().length > 0;
   const strangersOff = () => Boolean(auto().code) && !options().allow_public && list(auto().steps).some(row => row.code === 'consent_required');
   /** Nothing is asked twice while the answer still helps. A country or a service (`needed`) takes a server, and so does
       a search that has failed without one: then the question comes again, or the same search would fail for ever. */
   function openAuto(needed = false) {
     hiding = false;
-    return auto().asked && (options().allow_public || !needed && !strangersOff()) ? findWay(options().allow_public) : askStrangers();
+    return auto().asked && (options().allow_public || !needed && !strangersOff()) && !moreWays() ? findWay(options().allow_public) : askStrangers(moreWays() && options().allow_public);
   }
   /** One search or start of this page. `ended` lets a new choice wait for the old one. */
   function begin() {
@@ -4279,16 +4288,22 @@
     await refresh();
     return run();
   }
-  function askStrangers() {
+  let onlyMore = false;
+  /** One question about everything that belongs to others. `more`: free servers are allowed already, only the rest is asked. */
+  function askStrangers(more = false) {
     if (panel.open) goTo('', false, true);
-    el('find-private').hidden = hiding && !enabledKeys().some(item => item.source !== 'public');
+    onlyMore = more === true;
+    el('find-private').hidden = onlyMore || hiding && !enabledKeys().some(item => item.source !== 'public');
+    el('find-risk').hidden = onlyMore;
+    el('find-warp').checked = options().use_warp === true;
     show('gift', 'gift', true);
     consent.hidden = false;
     consent.showModal();
     render();
     el('find-hint').focus({preventScroll: true});
   }
-  async function findWay(strangers) {
+  /** `answer` holds what the question about Tor and WARP has brought. Without it the saved answers count. */
+  async function findWay(strangers, answer = {}) {
     if (flow || mustDirty && !await saveMust()) return;
     consent.hidden = true;
     consent.close();
@@ -4297,7 +4312,7 @@
     render();
     showState();
     try {
-      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true})});
+      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true}), ...answer});
       if (mine.stopped) await act('stop');
     } catch (error) {
       if (error.code !== 'cancelled' && !view?.core?.installed) el('core-file').hidden = false;
@@ -4308,12 +4323,20 @@
   function renderInvite() {
     write(el('invite-hint'), label('invite.hint', {ways: label('home.ways'), experts: label('ways.g.more'), share: label('ways.w.help')}));
   }
+  /** What a step does that tests no servers: Tor is downloaded and then connects, WARP looks for an address. */
+  const stageText = ({stage, done, total}) => stage === 'download' ? label('auto.t.download', {done: size(done || 0), total: size(total)}) :
+    stage === 'connect' ? label('auto.t.connect', {percent: Math.min(100, done || 0)}) : label(stage === 'search' ? 'auto.t.search' : 'auto.t.prepare');
   function renderAuto() {
     const {steps, running: looking} = auto(), rows = list(steps), first = findsWay() && !running() && !flow && !looking;
     // The question also stays while a connection without another address is on.
     if (!first && !(hiding && session().phase === 'connected' && !flow && !looking)) el('find').hidden = true;
     if (consent.hidden && consent.open) consent.close();
-    write(el('find-hint'), label(hiding ? 'auto.hide' : 'free.ask'));
+    write(el('find-hint'), label(onlyMore ? 'more.ask' : hiding ? 'auto.hide' : 'free.ask'));
+    write(el('find-yes'), label(onlyMore ? 'more.yes' : 'free.yes'));
+    const torSize = tools().tor?.download_bytes;
+    write(el('find-tor'), torSize ? label('more.tor', {size: size(torSize)}) : label('more.torHere'));
+    // WARP shows the sites another address, but Cloudflare knows the real one. It is no way to hide.
+    el('find-warp').closest('label').hidden = el('find-more').querySelector('a').hidden = hiding;
     write(el('hide-address'), label(addressOpen() ? 'home.findServer' : 'auto.hide'));
     el('hide-address').hidden = !(session().phase === 'connected' && addressHidden() === false && !flow && !looking && el('find').hidden);
     // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
@@ -4326,14 +4349,14 @@
     const signature = lang + JSON.stringify(rows);
     if (!show || el('find-steps').dataset.signature === signature) return;
     el('find-steps').dataset.signature = signature;
-    const items = rows.map(({way, state, code, done, total}) => {
+    const items = rows.map(({way, state, code, stage, done, total}) => {
       const reason = ['failed', 'skipped'].includes(state) && autoReasons[code];
       const status = {chosen: 'done', trying: 'active', failed: 'failed', skipped: 'skipped'}[state] || 'waiting';
       const progress = state === 'trying' && total > 0 ? Math.min(done || 0, total) : null;
       return {
         id: way, status, label: label('auto.w.' + (autoWays[way] || 'other')),
-        prefix: progress !== null ? label('auto.s.trying') + ' ' : '',
-        statusText: progress !== null ? label('progress', {done: progress, total}) :
+        prefix: progress !== null && !stage ? label('auto.s.trying') + ' ' : '',
+        statusText: state === 'trying' && stage ? stageText({stage, done, total}) : progress !== null ? label('progress', {done: progress, total}) :
           label(reason ? 'auto.r.' + reason : 'auto.s.' + (status === 'waiting' ? 'waiting' : state)),
         progress: progress !== null ? progress / total : null
       };
@@ -4511,7 +4534,7 @@
   // ---- Jobs in progress. Drawn from the state, so a reload keeps them ----------
 
   const jobKeys = {'core.install': 'install', 'auto.start': 'install', subscribe: 'subscribe', refresh: 'subscribe', test: 'test', diagnose: 'why',
-    'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'cdn.scan': 'scan',
+    'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'cdn.scan': 'scan', 'tor.install': 'tor',
     'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
     'proxies.find': 'wait', 'proxies.use': 'test', 'proxies.detect': 'test', 'proxies.check': 'test', 'share.find': 'test', 'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
   const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
@@ -4528,7 +4551,7 @@
       box.hidden = !job;
       if (!job) continue;
       const total = Number(job.total) || 0, done = Math.max(0, Number(job.done) || 0);
-      const amount = ['core.install', 'auto.start'].includes(job.action) ? size : String;
+      const amount = ['core.install', 'auto.start', 'tor.install'].includes(job.action) ? size : String;
       write(text, label('job.' + (jobKeys[job.action] || 'wait')) +
         (total ? ' ' + label('progress', {done: amount(done), total: amount(total)}) : ''));
       if (total) { bar.max = total; bar.value = Math.min(done, total); } else bar.removeAttribute('value');
@@ -4710,6 +4733,8 @@
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     el('kill').checked = saved.kill_switch;
     el('strangers').checked = saved.allow_public;
+    el('use-tor').checked = saved.use_tor === true;
+    el('use-warp').checked = saved.use_warp === true;
     el('hide').checked = saved.hide_address === true;
     el('use-desync').checked = saved.use_desync;
     el('strategy').value = saved.strategy;
@@ -4736,7 +4761,7 @@
     const pair = [el('chain-first').value, el('chain-second').value];
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
-      await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('kill').checked, allow_public: el('strangers').checked,
+      await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('kill').checked, allow_public: el('strangers').checked, ...('use_tor' in options() && {use_tor: el('use-tor').checked, use_warp: el('use-warp').checked}),
         ...('hide_address' in options() && {hide_address: el('hide').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] && pair[1] && pair[0] !== pair[1] ? pair : []});
@@ -6610,8 +6635,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('no-key', () => openSection('free'));
   for (const id of ['have-file', 'invite-file']) click(id, () => openSection('receive', 'receive-file'));
   click('connect', mainButton);
-  click('find-agree', () => findWay(true));
-  click('find-private', () => findWay(false));
+  click('find-agree', () => findWay(true, {use_tor: true, use_warp: el('find-warp').checked}));
+  click('find-private', () => findWay(false, {use_tor: false, use_warp: el('find-warp').checked}));
+  click('help-more', () => askStrangers(options().allow_public));
   click('find-cancel', closeConsent);
   click('help-fastest', () => chooseCountry('', false));
   click('again', () => view?.recovery || view?.dns_recovery ? recover() : findsWay() ? openAuto() : connect({}, true));
@@ -6755,6 +6781,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     await act('tor.start', {...(country && {country}), ...(bridges && {bridges})});
     el('tor-bridges').value = '';
   }));
+  click('tor-get', () => work('tor', () => task('tor.install')));
   click('tor-stop', () => work('tor', () => act('tor.stop')));
   el('warp-agree').addEventListener('change', () => { el('warp-run').disabled = !el('warp-agree').checked; });
   click('warp-run', () => work('warp', async () => {
