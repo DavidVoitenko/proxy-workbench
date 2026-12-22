@@ -77,7 +77,7 @@ class ArtifactTests(unittest.TestCase):
     def test_snapshot_txt_says_what_it_is_and_cannot_expire_itself(self):
         text = self.read('snapshot.txt')
         header = text.split('\n', 1)[0]
-        self.assertTrue(header.startswith('# Proxy Workbench snapshot.'))
+        self.assertTrue(header.startswith('# Proxy snapshot.'))
         for line in text.splitlines():
             if line.startswith('#'):
                 continue

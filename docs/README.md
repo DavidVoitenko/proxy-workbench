@@ -32,6 +32,7 @@ Native clients, optional dependencies and system services have separate installa
 | Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Антидетект-браузеры](antidetect.ru.md) · [Antidetect browsers](antidetect.md) · [Templates](export-templates.md) |
 | Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |
 | Восстановление · Recovery | [База данных](storage.md) · [Backups](workspace-transfer.md) |
+| Строка с адресом проекта · The line with the address | [Где она бывает и как выключить](project-sign.ru.md) · [Where it appears and how to turn it off](project-sign.md) |
 
 <details markdown="1">
 <summary>Все технические инструкции · Full technical reference</summary>

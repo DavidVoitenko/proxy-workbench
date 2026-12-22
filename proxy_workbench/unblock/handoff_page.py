@@ -600,6 +600,16 @@ function button(text, action, kind) {
   return item;
 }
 
+// Where the application comes from. The other side sends this only while its owner leaves the sign on.
+function sign(project) {
+  const item = element('footer', ''), place = element('a', project.url.replace('https://', ''));
+  place.href = project.url;
+  place.target = '_blank';
+  place.rel = 'noopener noreferrer';
+  item.append(element('p', project.text[lang] || project.text.en), place);
+  return item;
+}
+
 const size = bytes => bytes < 1024 ? bytes + ' B' : bytes < 1048576 ? Math.ceil(bytes / 1024) + ' KB'
   : (bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0) + ' MB';
 
@@ -686,6 +696,7 @@ function show(data) {
       status(say.closed);
     }));
   }
+  if (data.sign) box.append(sign(data.sign));
   box.hidden = false;
   status(say.ready);
 }

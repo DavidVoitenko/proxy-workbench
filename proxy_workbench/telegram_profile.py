@@ -22,7 +22,7 @@ import sys
 import time
 from urllib.parse import quote, unquote, urlencode
 
-from . import core, exportsvc, personal, route_policy, telegram_probe, vpn_sensitive
+from . import core, exportsvc, personal, project_sign, route_policy, telegram_probe, vpn_sensitive
 from .backup_guard import contains_credential
 from .corporate_bundle import local_path, publish_private_file
 from .secrets import Endpoint
@@ -233,7 +233,7 @@ def _document(protocol, sections, count, credentials, untested):
 {warning}<p>Keep this file private. Scan one code or open its link on your device.</p>
 <p>Workbench did not test {untested}. Links have no automatic expiry.
 Recheck the address before using an old link.</p>
-{sections}</main><script>{script}</script></body></html>
+{sections}{project_sign.footer('en', link=False)}</main><script>{script}</script></body></html>
 """.encode('utf-8')
 
 

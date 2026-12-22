@@ -32,6 +32,7 @@ import time
 from urllib.parse import quote
 
 from . import share
+from .. import project_sign
 from .model import UnblockError
 from .share_words import WORDS
 
@@ -439,7 +440,8 @@ class SharePage:
             entry = dict(name=file.name, url=f'/f/{self._token}/{index}/{quote(file.name, safe="")}')
             files.append(entry)
         result = dict(title=self._title, token=self._token, files=files, links=[], deeplink=None, client=None,
-                      install=[], strangers=self._strangers, updates=self._feed is not None)
+                      install=[], strangers=self._strangers, updates=self._feed is not None,
+                      sign=project_sign.card())
         if export is not None:
             item = export.client
             result.update(client=item.name, links=list(export.links), install=[list(row) for row in item.install])
@@ -577,6 +579,9 @@ button, .button { font: inherit; display: block; width: 100%; box-sizing: border
 #status:not(:empty) { position: sticky; bottom: .5rem; padding: .7rem 1rem; border-radius: .8rem; background: #0f1622;
   border: 1px solid #8886; }
 textarea { font: 12px/1.4 ui-monospace, monospace; width: 100%; box-sizing: border-box; height: 4.5rem; }
+footer { margin-top: 2.5rem; font-size: .8rem; color: #acbebd; overflow-wrap: anywhere; }
+footer p { margin: 0; }
+footer a { color: inherit; display: inline-block; padding: .4rem 0; }
 [hidden] { display: none; }
 """
 
@@ -633,6 +638,16 @@ async function copy(area) {
     if (area.setSelectionRange) area.setSelectionRange(0, area.value.length);
     try { return document.execCommand('copy'); } catch (failure) { return false; }
   }
+}
+
+// Where the application comes from. The other side sends this only while its owner leaves the sign on.
+function sign(project) {
+  const item = element('footer', ''), place = element('a', project.url.replace('https://', ''));
+  place.href = project.url;
+  place.target = '_blank';
+  place.rel = 'noopener noreferrer';
+  item.append(element('p', project.text[lang] || project.text.en), place);
+  return item;
 }
 """.replace('WORDS', json.dumps(WORDS, ensure_ascii=False))
 
@@ -715,6 +730,7 @@ function show(data) {
     });
     box.append(done);
   }
+  if (data.sign) box.append(sign(data.sign));
   box.hidden = false;
   status('');
 }

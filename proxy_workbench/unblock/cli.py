@@ -19,7 +19,7 @@ import signal
 import sys
 import time
 
-from .. import ai_services
+from .. import ai_services, project_sign
 from ..i18n import tr, utf8_output
 from .model import UnblockError
 from . import service_commands
@@ -28,9 +28,11 @@ from .service_texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
 
 
 def _parser():
-    parser = Parser(prog='proxy-workbench unblock', description=tr(
+    # Raw: the usual formatter breaks the address at its hyphen.
+    parser = Parser(prog='proxy-workbench unblock', formatter_class=argparse.RawDescriptionHelpFormatter, description=tr(
         'Доступ к открытому интернету: свои ключи, обход без сервера, свой сервер.',
-        'Access to the open internet: your own keys, ways without a server, a server of your own.'))
+        'Access to the open internet: your own keys, ways without a server, a server of your own.'),
+        epilog=project_sign.help_line())
     parser.add_argument('--data', type=Path, help=tr('папка данных', 'data folder'))
     shared = argparse.ArgumentParser(add_help=False)
     shared.add_argument('--data', type=Path, default=argparse.SUPPRESS, help=tr('папка данных', 'data folder'))
@@ -352,6 +354,7 @@ def _turn(state, args):
 def _up(args):
     if args.change_every is not None and not (.05 <= args.change_every <= 1440 and not args.node and not args.chain):
         raise Failed('invalid_minutes')
+    project_sign.banner()
     options = dict(mode=args.mode, strategy='manual' if args.node else args.strategy, domains=args.site,
                    direct_domains=args.direct, chain=[item.strip() for item in args.chain.split(',')] if args.chain else None,
                    system_proxy=args.system_proxy, kill_switch=args.kill_switch, allow_public=args.allow_public,
@@ -461,6 +464,8 @@ def _up(args):
                     lines += [tr(*ai_services.NOTES[name]) for name in ('address', 'terms')]
             client.show(dict(session=session), *lines)
             computer(session)
+            if session['phase'] == 'connected' and not client.json:
+                project_sign.thank(client.data)
 
         try:
             state = hold(client, alive, lambda: _off(client), tick)

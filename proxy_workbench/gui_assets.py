@@ -123,7 +123,7 @@ UI_ASSETS = {
                     'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'node-port', 'ssh-port', 'purchase-claim',
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock',
                     'exit-rotation', 'antidetect', 'ipv6-prefix', 'appsec-tools',
-                    'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
+                    'tray-settings', 'project-sign', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'vpn-trust', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'provider-replacement', 'region-report', 'redirect-review', 'owner-archive')},
     # Pictures of the Open internet tab. The page asks for one only when its state is shown.

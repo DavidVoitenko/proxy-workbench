@@ -1,12 +1,13 @@
 """Static HTTPS page for a single recipient. No templates, external assets or storage."""
 
+from .project_sign import sign
 from .vpn_invite_page import stylesheet
 
 __all__ = ('page', 'script', 'stylesheet')
 
 
 def page() -> bytes:
-    return _PAGE.encode('utf-8')
+    return sign(_PAGE).encode('utf-8')
 
 
 def script() -> bytes:

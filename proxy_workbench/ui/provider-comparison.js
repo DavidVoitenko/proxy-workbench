@@ -97,7 +97,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${node('title', '', title).outerHTML}</head><body>
-${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.outerHTML}</body></html>`;
+${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.outerHTML}${globalThis.projectSign?.() || ''}</body></html>`;
     return saveAsFallback(new Blob([html], {type:'text/html;charset=utf-8'}), filename);
   }
 

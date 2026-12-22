@@ -151,6 +151,8 @@
 .ob-group > .ob-section { margin-bottom: 0 !important; border-top: 1px solid var(--line); }
 .ob-group > .ob-section[open] { padding-bottom: 6px; }
 .ob-section > :not(summary) { margin: 0 0 14px !important; }
+.ob-group > .ob-sign { padding-top: 14px; border-top: 1px solid var(--line); }
+.ob-sign .hint { margin-top: 4px; }
 :is(.ob-group, .ob-section) > :is(div, p, ul):empty { display: none; }
 :is(.ob-group, .ob-section) > div:has(> *):not(:has(> :not([hidden]))) { display: none; }
 #page-unblock .ob-section form:not([hidden], .ob-inline) { display: flex; flex-direction: column; gap: 14px; }

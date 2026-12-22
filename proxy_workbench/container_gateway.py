@@ -3,7 +3,7 @@ import asyncio
 import os
 import signal
 
-from . import gateway, paths
+from . import gateway, paths, project_sign
 from .container_health import GATEWAY_TOKEN, gateway_options
 
 
@@ -16,6 +16,7 @@ def _listener(pool, token, bind):
 async def serve():
     os.umask(0o077)
     options = gateway_options(os.environ)
+    project_sign.banner()
     bind = gateway.Bind(host='0.0.0.0', lan=True)
     pool = gateway.Pool(paths.default_data(), **options)
     listener = _listener(pool, os.environ[GATEWAY_TOKEN], bind)

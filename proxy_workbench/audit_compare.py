@@ -7,7 +7,7 @@ import json
 import re
 import sys
 
-from . import personal_history as history, provider_audit as audit, provider_report as report
+from . import personal_history as history, project_sign, provider_audit as audit, provider_report as report
 from .redirect_compare import write_new_file
 
 
@@ -606,7 +606,7 @@ def html(result):
     parts.append('<p>Сравнение использует только две проверенные сводки и ничего не замеряет заново. «Неизвестно» '
                  'означает отсутствие данных, а не ноль. Разница не доказывает переплату, неисправность или право '
                  'на возврат. Ошибка сайта не доказывает неисправность прокси.</p></body></html>')
-    return '\n'.join(parts) + '\n'
+    return project_sign.sign('\n'.join(parts) + '\n', 'ru', link=False)
 
 
 # --------------------------------------------------------------------------- CLI
