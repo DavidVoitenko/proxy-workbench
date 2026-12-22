@@ -3767,6 +3767,7 @@
     'workspace.unblock.ways.w.tunnel': "Kısıtlı ağlar için tüneller",
     'workspace.unblock.home.strangersOff': "Ücretsiz sunuculara izin vermediniz. Bu yüzden siteler burada açılmadı.",
     'workspace.unblock.home.allowFree': "Ücretsiz sunuculara izin verin",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).tr = dict;
 })();

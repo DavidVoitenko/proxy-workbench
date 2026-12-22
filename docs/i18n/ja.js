@@ -3767,6 +3767,7 @@
     'workspace.unblock.ways.w.tunnel': "強い制限のあるネットワーク向けトンネル",
     'workspace.unblock.home.strangersOff': "無料サーバーを許可していないため、ここではサイトを開けませんでした。",
     'workspace.unblock.home.allowFree': "無料サーバーを許可する",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).ja = dict;
 })();

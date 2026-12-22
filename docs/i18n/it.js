@@ -3767,6 +3767,7 @@
     'workspace.unblock.ways.w.tunnel': "Tunnel per reti con blocchi rigidi",
     'workspace.unblock.home.strangersOff': "Non hai consentito i server gratuiti: senza di loro, qui i siti non si aprivano.",
     'workspace.unblock.home.allowFree': "Consenti i server gratuiti",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).it = dict;
 })();

@@ -3767,6 +3767,7 @@
     'workspace.unblock.ways.w.tunnel': "Túneis para redes muito restritas",
     'workspace.unblock.home.strangersOff': "Você não permitiu servidores grátis e, sem eles, os sites não abriram aqui.",
     'workspace.unblock.home.allowFree': "Permitir servidores grátis",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pt = dict;
 })();

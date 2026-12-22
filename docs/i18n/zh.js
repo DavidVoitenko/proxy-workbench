@@ -3767,6 +3767,7 @@
     'workspace.unblock.ways.w.tunnel': "适用于严格封锁网络的隧道",
     'workspace.unblock.home.strangersOff': "您尚未允许使用免费服务器，因此这里无法打开这些网站。",
     'workspace.unblock.home.allowFree': "允许使用免费服务器",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).zh = dict;
 })();
