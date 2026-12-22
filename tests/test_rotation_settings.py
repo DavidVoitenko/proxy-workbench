@@ -172,6 +172,26 @@ class Page(Case):
         self.assertEqual([self.get(gateway.port) for _ in range(4)], [200] * 4)
         self.assertEqual((len(stranger.logins), len(first.logins), len(second.logins)), (1, 2, 2))
 
+    def test_a_bad_hour_of_own_proxies_does_not_hand_the_gateway_to_strangers(self):
+        stranger, mine, listing = self.exit(), self.exit(), own_exits.listing
+        write_export(self.home, [stranger.url])
+        page, now = self.open(), time.time()
+        self.own(page, mine)
+        for status, last_ok, wanted in (('unavailable', now - 60, (0, 1)), ('expired', now - 60, (0, 0)),
+                                        ('auth_failed', now - 60, (0, 0)), ('unavailable', None, (1, 0)),
+                                        ('expired', now - 90 * 86400, (1, 0))):
+            def found(desk, ids=None):
+                return [dict(item, status=status, history=dict(last_ok=last_ok)) for item in listing(desk, ids)]
+            with self.subTest(status=status, last_ok=last_ok), mock.patch.object(own_exits, 'listing', found):
+                page.app.start_gateway()
+                self.post(page, action='status')
+                stranger.logins.clear()
+                mine.logins.clear()
+                code = self.get(page.app.gateway.port)
+                self.assertEqual((len(stranger.logins), len(mine.logins)), wanted)
+                self.assertEqual(code == 200, any(wanted))
+                page.app.stop_gateway()
+
     def test_a_named_session_keeps_its_address_when_the_list_changes(self):
         logins = [f'http://me{number}:pw@192.0.2.1:8000' for number in range(3)]
 

@@ -23,7 +23,7 @@ Open **Rotating Gateway → Change the exit automatically**.
 
 ### Your own and paid proxies
 
-Own proxies come from **My proxies** and from the servers you added on the **Internet** page, with their logins. You do not have to paste them twice. A proxy from the Internet page that failed its last check waits until it works again. If all of them failed, the gateway tries them all.
+Own proxies come from **My proxies** and from the servers you added on the **Internet** page, with their logins. You do not have to paste them twice. A proxy from the Internet page that failed its last check waits until it works again. If all of them failed, the gateway tries them all. The same goes for **My proxies** that worked in the last 30 days: when they fall silent or their term ends, the gateway does not change over to free ones by itself.
 
 When you choose only your own proxies and none can be used now, the gateway refuses the connection. It never takes a free proxy instead.
 

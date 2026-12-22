@@ -11,6 +11,7 @@ from contextlib import suppress
 from functools import partial
 import re
 import threading
+import time
 
 from . import own_exits, proxytool
 from .rotation import TIERS, FixedPool, Policy, Rotation
@@ -95,6 +96,11 @@ class _Closed(FixedPool):
         self.source_rows, self.rows = [], []
 
 
+def _lately(item, days=30):
+    """Whether this own proxy has passed a check in the last month."""
+    return ((item.get('history') or {}).get('last_ok') or 0) > time.time() - days * 86400
+
+
 def _carry(before, after):
     """A program with the login `session-NAME` keeps its address when the list of own proxies changes around it."""
     for name, pool in after.pools.items():
@@ -136,8 +142,13 @@ class Desk:
         return self._path.exists()
 
     def _mine(self):
+        """Whether the person has own proxies: usable ones, or ones that worked lately. A bad hour or the end of a term
+        must not hand his traffic to strangers at the next start of the gateway.
+        """
         try:
-            return bool(self._pasted() or self._split(DEFAULTS)[0]['personal'])
+            return bool(self._pasted()) or any(
+                _lately(item) if item['status'] in own_exits.UNUSABLE else not (item.get('limit_mb') or item.get('over_limit'))
+                for item in own_exits.listing(self.app.personal))
         except UnblockError as error:
             return error.code == 'own_busy'     # Somebody works with them at this moment, so there are some.
         except Exception:                       # This is asked while the listener opens, and it has to open.
@@ -178,14 +189,19 @@ class Desk:
     def _split(self, settings):
         """Own proxies for the two private tiers. A proxy with its own traffic limit is not counted here, so not used."""
         paid = {name.casefold() for name in settings['paid_providers']}
-        tiers = dict(personal=[], paid=[])
+        tiers, silent = dict(personal=[], paid=[]), []
         skipped = 0
         for item in own_exits.listing(self.app.personal):
             tier = 'paid' if (item['provider'] or '').strip().casefold() in paid else 'personal'
             if item['status'] in own_exits.UNUSABLE or item.get('limit_mb') or item.get('over_limit'):
                 skipped += tier in settings['tiers']
+                if tier == 'personal' and item['status'] == 'unavailable' and _lately(item) and not (
+                        item.get('limit_mb') or item.get('over_limit')):
+                    silent.append(dict(item, status='unchecked'))
             else:
                 tiers[tier].append(item)
+        if silent and not tiers['personal']:    # All of them were silent at the last check. This port may ask again.
+            tiers['personal'], skipped = silent, skipped - len(silent) * ('personal' in settings['tiers'])
         return tiers, skipped
 
     def _fingerprint(self, settings, tiers):
