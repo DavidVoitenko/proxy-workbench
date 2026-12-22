@@ -623,6 +623,11 @@ class Desktop(unittest.TestCase):
         self.page.locator('#start-tab').select_option('scan')
         self.page.locator('.nav[data-tab=scan]').click()
         expect(self.page.locator('#page-scan')).to_be_visible()
+        # The simple view has one question and one button there. The guide waits in the search for tools.
+        expect(self.page.locator('#start-guide')).to_be_hidden()
+        self.page.keyboard.press('Control+k')
+        self.page.locator('#tool-finder-query').fill('import a list')
+        self.page.locator('#tool-finder-query').press('Enter')
         expect(self.page.locator('#start-guide')).to_be_visible()
         self.page.goto(self.url)
         expect(self.page.locator('#page-scan')).to_be_visible()

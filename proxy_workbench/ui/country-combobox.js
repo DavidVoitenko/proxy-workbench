@@ -368,7 +368,7 @@ class SmartCountryCombobox {
     const hasItems = this.selected.size > 0;
     if (this.clearBtn) this.clearBtn.classList.toggle('hidden', !hasItems);
     if (this.typeaheadInput) {
-      this.typeaheadInput.placeholder = hasItems ? t('geo.typeMore') : t('geo.inputPlaceholder');
+      this.typeaheadInput.placeholder = hasItems ? t('geo.typeMore') : t(this.typeaheadInput.dataset.i18nPlaceholder || 'geo.inputPlaceholder');
     }
   }
 

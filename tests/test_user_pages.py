@@ -67,9 +67,11 @@ class Browser(unittest.TestCase):
         self.page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
         self.tab('gateway')
         page, access, token = self.page, self.page.locator('#gateway-access'), self.server.app.gateway.token
-        expect(access).to_contain_text('HTTP 407')
-        expect(access).to_contain_text('changes at every start')
-        expect(access).to_contain_text('--gateway-token')
+        ws.unfold(page, 'gateway')
+        hint = page.locator('[data-i18n="gateway.accessHint"]')
+        expect(hint).to_be_visible()
+        for words in ('HTTP 407', 'changes at every start', '--gateway-token'):
+            expect(hint).to_contain_text(words)
         expect(page.locator('#gateway-login')).to_have_text('workbench')
         expect(page.locator('#connect-access')).to_be_visible()
         expect(page.locator('#gw-pool-size')).to_have_text('1')
@@ -90,13 +92,14 @@ class Browser(unittest.TestCase):
         expect(page.locator('#gateway-password')).not_to_contain_text(token)
         self.assertIn('workbench:PASSWORD@', page.locator('#gw-curl-code').text_content())
         self.assertIn(f'workbench:{token}@{address}', page.locator('#gw-copy-curl').get_attribute('data-copy-text'))
-        page.locator('#connect-disconnect').click()
+        page.locator('#shell-gateway-switch-row button').click()
         expect(page.locator('.gateway-status-badge')).to_have_text('Offline')
         expect(page.locator('#gw-pool-size')).to_have_text('0')
         expect(access).to_be_hidden()
 
     def test_catalog_heading_stays_inside_its_card(self):
         page = self.page
+        ws.unfold(page, 'sources')
         page.wait_for_selector('#catalog-list .catalog-row')
         for width in (1280, 1100, 1440):
             page.set_viewport_size(dict(width=width, height=900))

@@ -7,7 +7,7 @@
           <p data-i18n="gateway.lead">Single local endpoint 127.0.0.1:8899 that rotates every new connection through your pool of verified proxies.</p>
         </div>
         <button class="button light" id="copy-gateway" disabled>
-          <span class="btn-icon">📋</span>
+          <span class="btn-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg></span>
           <span class="btn-text" data-i18n="gateway.copy">Copy address</span>
         </button>
       </div>
@@ -23,7 +23,7 @@
             <div class="gw-endpoint-box">
               <code id="gateway-address">—</code>
               <button type="button" class="button light chip copy-action-btn" id="copy-gateway-hero" title="Copy endpoint" disabled aria-label="Copy gateway address" data-i18n-aria-label="gateway.copy" data-i18n-title="gateway.copy">
-                <span class="btn-icon">📋</span>
+                <span class="btn-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg></span>
                 <span class="btn-text" data-i18n="api.copy">Copy</span>
               </button>
             </div>
@@ -216,7 +216,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <span class="api-title-text" data-i18n="api.label">API for your programs:</span>
           <code id="api-example">http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt</code>
           <button class="button chip copy-action-btn" id="copy-api">
-            <span class="btn-icon">📋</span>
+            <span class="btn-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg></span>
             <span class="btn-text" data-i18n="api.copy">Copy</span>
           </button>
         </div>
