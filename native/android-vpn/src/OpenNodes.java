@@ -608,6 +608,7 @@ final class OpenNodes {
         final int real;                                      // ms of a request that went the whole way, or 0
         final boolean cut;                                   // connections stop after the first kilobytes
         final String why;                                    // offline, allowed_only, keys, blocked, unclear or empty
+        final Exit exit;                                     // what sites see through the node in use, or null so far
         final boolean silentDns;                             // the encrypted resolvers do not answer in this network
         final Map<Integer, Integer> delays;
         final Map<Integer, Integer> sites;                   // test sites of a session without a server
@@ -620,11 +621,19 @@ final class OpenNodes {
             real = document.get("real") == null ? 0 : (int) Json.number(document, "real");
             cut = Json.flag(document, "cut");
             silentDns = Json.flag(document, "silent");
+            exit = document.get("exit") == null ? null : exit(Json.object(document.get("exit")));
             why = document.get("why") == null ? "" : Json.string(document, "why");
             delays = pairs(document, "rows");
             sites = pairs(document, "sites");
             forms = pairs(document, "forms");
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
+        }
+
+        private static Exit exit(Map<String, Object> seen) {
+            String country = seen.get("country") == null ? "" : Json.string(seen, "country"), address = Json.string(seen, "ip");
+            require(literal(address), "invalid_json");
+            Boolean own = (Boolean) seen.get("own");
+            return new Exit(Flag.country(country) ? country : null, address, own == null ? null : !own);
         }
 
         private static Map<Integer, Integer> pairs(Map<String, Object> document, String name) {

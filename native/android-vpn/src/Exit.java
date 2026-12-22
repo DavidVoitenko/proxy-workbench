@@ -8,7 +8,7 @@ package org.proxyworkbench.vpn;
 final class Exit {
     final String country;       // two capital letters of the address that sites see, or null when nobody could tell
     final String address;       // that address
-    final Boolean hidden;       // it differs from the address of this phone. Null when nobody could compare
+    final Boolean hidden;       // it is not the address of this phone. Null until that is known, some seconds later
 
     Exit(String country, String address, Boolean hidden) {
         this.country = country;
