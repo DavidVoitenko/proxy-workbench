@@ -356,6 +356,17 @@ async def handoff_create(service, job, ids, files, components, days):
     return dict(path=str(path), size=size, nodes=len(nodes))
 
 
+async def _receive(service, nodes):
+    """Add the keys somebody gave. The same file or codes may come twice, and then nothing is new."""
+    if not nodes:
+        return dict(added=0, duplicates=0)
+    known = {node.key for node in await blocking(lambda: service.store.nodes(enabled=None))}
+    ids = await blocking(service.save_nodes, nodes)
+    service.connection.renew()
+    added = len({node.key for node in nodes} - known)
+    return dict(added=added, duplicates=len(ids) - added)
+
+
 @job('handoff.open', wait=True, key='handoff', path=(str, None), upload=(str, None), password=(str, None),
      keep=(bool, False), allow_unverified=(bool, False))
 async def handoff_open(service, job, path, upload, password, keep, allow_unverified):
@@ -373,12 +384,9 @@ async def handoff_open(service, job, path, upload, password, keep, allow_unverif
         folder = _folder(service, 'received')
         saved = [str(await blocking(handoff.save, item, folder, allow_unverified=allow_unverified))
                  for item in found.files]
-        if found.nodes:
-            await blocking(service.save_nodes, found.nodes)
-            service.connection.renew()
+        result.update(saved=saved, **await _receive(service, found.nodes))
         if upload:
             service.uploads.drop()
-        result.update(saved=saved, added=len(found.nodes))
     return result
 
 
@@ -396,9 +404,7 @@ async def handoff_codes(service, job, ids, password):
 async def handoff_join(service, job, texts, password):
     from . import handoff
     found = await blocking(lambda: handoff.unpack_nodes(handoff.join_chunks(texts), password))
-    ids = await blocking(service.save_nodes, found.nodes)
-    service.connection.renew()
-    return dict(added=len(ids), skipped=found.skipped)
+    return dict(await _receive(service, found.nodes), skipped=found.skipped)
 
 
 @job('handoff.page', wait=True, key='handoff', ids=(list, []), client=(str, None), files=(list, []),

@@ -374,6 +374,43 @@ func TestSessionWithoutWorkingNodes(t *testing.T) {
 	s.until("a new selection", func(event any) bool { return event == byte('!') })
 }
 
+// Every server closes while the session works.
+func TestSessionLosesEverything(t *testing.T) {
+	origin(t)
+	swap(t, &nodeTimeout, time.Second)
+	list, roads := lines(t, 2)
+	for _, everything := range []bool{true, false} {
+		for _, road := range roads {
+			road.mode.Store(passing)
+		}
+		s := start(t, openRequest{Nodes: list, Pick: -1, Everything: everything})
+		s.until("the result", func(event any) bool { return event == byte('+') })
+		s.next()
+		for _, road := range roads {
+			road.mode.Store(closed)
+		}
+		nudge <- struct{}{}
+		lost := s.until("the reason", func(event any) bool { r, ok := event.(report); return ok && r.Why != "" }).(report)
+		if lost.Now != -1 || lost.Real != 0 {
+			t.Fatal(lost)
+		}
+		if everything {
+			if event := s.next(); event != byte('!') {
+				t.Fatal("the session went on without a node", event)
+			}
+		} else {
+			select {
+			case event := <-s.events:
+				t.Fatal("ordinary sites were closed", event)
+			case <-time.After(150 * time.Millisecond):
+			}
+			roads[0].mode.Store(passing)
+			s.until("a new selection", func(event any) bool { return event == byte('!') })
+		}
+		s.stop()
+	}
+}
+
 func TestSessionWithoutServer(t *testing.T) {
 	secure, settings := secureServer(t)
 	swap(t, &testRoots, settings.RootCAs)

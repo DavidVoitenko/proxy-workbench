@@ -30,6 +30,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from ..socket_address import socket_address
 from .. import dns_lab
 from ..http_outcomes import verification_form
 from .model import UnblockError, host as validate_host, port as validate_port
@@ -748,7 +749,7 @@ class Network:
         try:
             with socket.socket(socket.AF_INET6 if ':' in ip else socket.AF_INET, socket.SOCK_DGRAM) as sock:
                 sock.setblocking(False)
-                await loop.sock_connect(sock, (ip, port))
+                await loop.sock_connect(sock, socket_address(ip, port))
                 for _ in range(3):      # one lost datagram must not look like a filter
                     await loop.sock_sendall(sock, packet)
                     with suppress(TimeoutError):

@@ -513,8 +513,8 @@ public final class OpenNodesTest {
         same(both.strangers, Collections.singleton(c)); // the person already trusts b
         expect(body(both.request(false, Collections.emptyList())).contains("\"Spare\":[2]"));
         expect(!body(both.choose(OpenNodes.Mode.PICKED, c).request(false, Collections.emptyList())).contains("Spare"));
-        expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key)).contains("\"Prefer\":2"));
-        expect(!body(both.request(false, Collections.emptyList(), "gone")).contains("Prefer"));
+        expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key, "IR")).contains("\"Prefer\":2"));
+        expect(!body(both.request(false, Collections.emptyList(), "gone", "IR")).contains("Prefer"));
         expect(both.add(OpenNodes.parse("trojan://x@c.example:1#c")).strangers.isEmpty()); // now it is their own
         OpenNodes less = both.choose(OpenNodes.Mode.PICKED, c).remove(c);
         expect(less.nodes.size() == 2 && less.strangers.isEmpty() && less.mode == OpenNodes.Mode.AUTO);

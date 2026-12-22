@@ -544,7 +544,8 @@ class Server:
         for address in targets:
             sock = outgoing(address, source if address.version == 6 else None)
             try:
-                await asyncio.wait_for(loop.sock_connect(sock, (str(address), port)), share)
+                await asyncio.wait_for(loop.sock_connect(
+                    sock, (str(address), port, 0, 0) if address.version == 6 else (str(address), port)), share)
                 return sock
             except (OSError, asyncio.TimeoutError) as error:
                 sock.close()

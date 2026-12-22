@@ -538,10 +538,13 @@ final class OpenNodes {
     // ---- Messages of the engine ----
 
     /** The framed request of engine/policy.go. A check always covers the whole list. */
-    byte[] request(boolean check, List<String> resolvers) { return request(check, resolvers, null); }
+    byte[] request(boolean check, List<String> resolvers) { return request(check, resolvers, null, ""); }
 
-    /** prefer is the key of the node that worked last. It keeps the address that sites have already seen. */
-    byte[] request(boolean check, List<String> resolvers, String prefer) {
+    /**
+     * `prefer` is the key of the node that worked last. It keeps the address that sites have already seen.
+     * `country` has two letters or is empty. Approved sites of another country are then not contacted.
+     */
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
         if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
@@ -556,6 +559,7 @@ final class OpenNodes {
         request.put("BlockQUIC", !quic);
         request.put("Domains", sites);
         request.put("Resolvers", resolvers);
+        request.put("Country", country);
         request.put("CellularOnly", false);
         byte[] body = Json.text(request).getBytes(StandardCharsets.US_ASCII);
         return ByteBuffer.allocate(4 + body.length).putInt(body.length).put(body).array();

@@ -147,7 +147,7 @@ def _check_upstream(target, node):
     if not isinstance(node, Node) or node.kind != {'socks': 'socks5', 'ssh': 'ssh'}.get(target, node.kind):
         raise UnblockError('invalid_upstream')
     leg = _section(_section(node.outbound(), 'xhttp-opts'), 'download-settings') if node.transport == 'xhttp' else {}
-    if (node.kind in ('hysteria2', 'tuic', 'wireguard') or node.transport in ('kcp', 'mkcp')
+    if (node.over_udp or node.transport in ('kcp', 'mkcp')
             or node.options.get('plugin') == 'kcptun'
             or node.transport == 'xhttp' and ['h3'] in (node.options.get('alpn'), leg.get('alpn'))):
         raise UnblockError('tcp_node_required')

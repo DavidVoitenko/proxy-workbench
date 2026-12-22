@@ -12,6 +12,7 @@ import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.telephony.TelephonyManager;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -21,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.LongConsumer;
 
@@ -72,12 +74,15 @@ final class Look {
         Look look = new Look(context, "site");
         look.request.put("Host", host);
         look.request.put("Port", 443L);
+        look.request.put("Country", country(context));
         look.request.put("HasNode", hasKeys);
         return look.start(90_000, SiteCheck::new, answer);
     }
 
     static Look allowed(Context context, Answer<SiteCheck.Allowed> answer) {
-        return new Look(context, "allowed").start(60_000, SiteCheck.Allowed::new, answer);
+        Look look = new Look(context, "allowed");
+        look.request.put("Country", country(context));
+        return look.start(60_000, SiteCheck.Allowed::new, answer);
     }
 
     /** The answer is a link for the desktop. Its author asked about the network, so every VPN must be off. */
@@ -90,6 +95,13 @@ final class Look {
         }
         String link = link(context);
         return look.start(4 * 60_000, seen -> task.answer(seen, link), answer);
+    }
+
+    /** Two letters of the mobile network, or an empty text. No permission is needed, and the core only picks a list by it. */
+    static String country(Context context) {
+        TelephonyManager phone = context.getSystemService(TelephonyManager.class);
+        String code = phone == null ? "" : phone.getNetworkCountryIso();
+        return code != null && code.matches("[a-zA-Z]{2}") ? code.toUpperCase(Locale.ROOT) : "";
     }
 
     /** What the phone uses now: mobile, wifi or other. Null without a network, "vpn" when a VPN of another app is on. */

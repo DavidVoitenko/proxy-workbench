@@ -704,7 +704,7 @@ async def _resolve(name, port, code):
 
 def endpoint(node):
     """The UDP address of the VPN server as the TURN server must see it."""
-    if node.kind not in KINDS:
+    if node.kind not in KINDS or node.options.get('realm-opts'):    # a realm sends traffic past `server`
         raise UnblockError('turn_needs_udp_node')
     host = node.options.get('ip') if node.kind == 'tuic' else None      # Mihomo dials `ip` when it is set
     return host or node.server, node.port
@@ -712,7 +712,7 @@ def endpoint(node):
 
 def wrap(node, local_port):
     """A copy of the node that dials the relay on 127.0.0.1 and still names its own server in TLS."""
-    if node.kind not in KINDS:
+    if node.kind not in KINDS or node.options.get('realm-opts'):
         raise UnblockError('turn_needs_udp_node')
     changes = dict(server='127.0.0.1', port=valid_port(local_port), ip_version=None)
     if node.kind == 'wireguard':

@@ -28,6 +28,7 @@ import time
 from types import SimpleNamespace
 from urllib.parse import quote
 
+from ..socket_address import socket_address
 from . import links, portmap, server
 from .model import UnblockError, host as _host, port as _port
 from .portmap import allowed
@@ -429,7 +430,7 @@ class _Datagrams:
         side = self.sides.get(6 if ':' in target[0] else 4)
         if side is not None and self._pass(len(body), self.account.pace[0]):
             self.contacts.add(target[0])
-            side.sendto(body, target)
+            side.sendto(body, socket_address(*target[:2]))
 
     def _incoming(self, data, source):
         address = source[0].partition('%')[0]

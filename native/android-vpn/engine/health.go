@@ -135,7 +135,7 @@ func (r openRequest) why(names *ordered, usual string) string {
 		}
 		return result
 	}}
-	return reason(newInquiry(network).allowedOnly(""), usual)
+	return reason(newInquiry(network).allowedOnly(r.Country), usual)
 }
 
 func reason(report allowedReport, usual string) string {

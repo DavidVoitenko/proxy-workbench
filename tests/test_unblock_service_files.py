@@ -45,6 +45,7 @@ class UploadTests(Case):
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
         self.assertEqual(self.act('handoff.open', upload=ident)['code'], 'password_required')
         self.assertEqual(len(self.ok('handoff.open', upload=ident, password=made['password'])['nodes']), 1)
+        self.ok('remove', ids=[self.ident('One')])
         self.assertEqual(self.ok('handoff.open', upload=ident, password=made['password'], keep=True)['added'], 1)
         self.assertEqual(self.parts(), [])
         self.assertEqual(self.act('handoff.open', upload=ident)['code'], 'upload_missing')

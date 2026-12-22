@@ -1022,9 +1022,13 @@ class ToolTests(Case):
         self.assertNotIn('key=secret', json.dumps(self.ok('state')))
         made = self.ok('handoff.create', ids=[self.ident('One')])
         self.assertEqual(self.act('handoff.open', path=made['path'], password='wrong')['ok'], False)
-        self.assertEqual(self.ok('handoff.open', path=made['path'], password=made['password'], keep=True)['added'], 1)
         codes = self.ok('handoff.codes', ids=[self.ident('One')])
-        self.assertEqual(self.ok('handoff.join', texts=codes['texts'][::-1])['added'], 1)
+        takes = (lambda: self.ok('handoff.open', path=made['path'], password=made['password'], keep=True),
+                 lambda: self.ok('handoff.join', texts=codes['texts'][::-1]))
+        for take in takes:
+            self.ok('remove', ids=[self.ident('One')])
+            # The same key given again is not a new one, and the person has to know that.
+            self.assertEqual([(reply['added'], reply['duplicates']) for reply in (take(), take())], [(1, 0), (0, 1)])
         self.assertNotIn(PASSWORD, json.dumps(self.ok('state')))
 
 
