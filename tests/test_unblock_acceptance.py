@@ -4,7 +4,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
 import threading
 from types import SimpleNamespace
@@ -16,7 +15,7 @@ from proxy_workbench.unblock import cloud_ip, cloud_providers, diagnose, runtime
 from proxy_workbench.unblock.diagnose_net import DNS
 from proxy_workbench.unblock.friend import Limits
 from proxy_workbench.unblock.links import parse_link
-from proxy_workbench.unblock.model import Node, UnblockError
+from proxy_workbench.unblock.model import Node
 from proxy_workbench.unblock.service_tools import Tool
 from tests import test_unblock_cloud_ip as clouds, test_unblock_diagnose as networks, test_unblock_service as base
 from tests.test_unblock_service import link, until

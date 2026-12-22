@@ -191,6 +191,14 @@ class HandoffTests(Case):
                          'wrong_password')
         shown = self.json('handoff', 'open', made['path'], '--password-stdin', '--keep', stdin=made['password'] + '\n')
         self.assertEqual((shown['added'], shown['duplicates']), (0, 1))
+        found = service.Service(self.data)
+        codes = found.act(dict(action='handoff.codes', ids=[self.json('list')['nodes'][0]['id']], password=True))
+        found.close()
+        (self.data / 'password').write_text(codes['password'])
+        self.run_cli('remove', self.json('list')['nodes'][0]['id'])
+        lines = '\n'.join(codes['texts'][::-1])
+        self.assertEqual(self.json('handoff', 'join', stdin=lines, code=1)['code'], 'password_required')
+        self.assertEqual(self.json('handoff', 'join', '--password-file', str(self.data / 'password'), stdin=lines)['added'], 1)
         self.assertNotIn(base.PASSWORD, json.dumps(shown))
 
 

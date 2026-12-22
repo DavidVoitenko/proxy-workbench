@@ -1,0 +1,371 @@
+"""Do the sites that a person needs open through a node? Asked before the traffic goes there, and again later.
+
+A node may answer a ping and still be useless: the site refuses its address, shows a captcha, or the
+network cuts a download after 16-20 KB. So each site is really visited through the node with the real
+core: TLS with a valid certificate, an ordinary page and enough bytes. The same code reads a page here
+and in the diagnosis.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+from contextlib import suppress
+from dataclasses import dataclass, field
+import re
+import secrets
+import threading
+import time
+
+from . import controller, diagnose_net
+from .model import Node, UnblockError, host
+from .service_jobs import Reported, blocking, job
+
+
+MAX_SITES = 8
+#: How long a result describes a node, and the time between two looks at a running connection.
+FRESH, PERIOD = 600.0, 300.0
+WANT, FEW = 5, 3                    # nodes that are enough to start with, and too few to go on with
+MANY = 30                           # longer lists are first reduced to the nodes that answer at all
+_ORDINARY = 60
+_TLS = frozenset({'untrusted', 'mismatch', 'expired', 'not_tls'})
+
+
+def clean(sites):
+    """Site names from what a person typed: an address of a page is fine, a repeated site counts once."""
+    found = {}
+    for text in sites:
+        text = text.strip()
+        name = re.split('[/?#]', text.partition('://')[2] if '://' in text else text)[0].rpartition('@')[2]
+        name = host(re.sub(r':\d{1,5}$', '', name)).rstrip('.').lower()
+        if '.' not in name or name.rpartition('.')[2].isdigit() or ':' in name:
+            raise UnblockError('invalid_domain')
+        found[name] = None
+    if len(found) > MAX_SITES:
+        raise UnblockError('too_many_sites')
+    return list(found)
+
+
+@dataclass(frozen=True)
+class Seen:
+    """The sites through one node: name -> None when it opened, else a code."""
+
+    node: Node
+    sites: dict = field(default_factory=dict)
+
+    @property
+    def ok(self):
+        return bool(self.sites) and not any(self.sites.values())
+
+
+class Through(diagnose_net.Network):
+    """The visits of the diagnosis through a local port of the core. The server resolves the names."""
+
+    def __init__(self, port, login=None):
+        self._port, self._login = port, login
+
+    async def _open(self, ip, port, timeout):
+        target, extra = f'{ip}:{port}', ''
+        if self._login:
+            extra = f'Proxy-Authorization: Basic {base64.b64encode(":".join(self._login).encode()).decode()}\r\n'
+        try:
+            async with asyncio.timeout(timeout):
+                reader, writer = await asyncio.open_connection(controller.LOOPBACK, self._port)
+                try:
+                    writer.write(f'CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n{extra}\r\n'.encode())
+                    await writer.drain()
+                    head = await reader.readuntil(b'\r\n\r\n')
+                    if head.split(None, 2)[1:2] != [b'200']:
+                        raise ConnectionResetError
+                except BaseException:
+                    writer.close()
+                    raise
+                return 'ok', diagnose_net._Stream(reader, writer)
+        except (OSError, EOFError, asyncio.LimitOverrunError) as exc:
+            return diagnose_net._socket_outcome(exc) if isinstance(exc, OSError) else 'reset', None
+
+
+def judge(visit):
+    """None when the site opened, else what a person gets instead."""
+    page = visit.http
+    if visit.tcp != 'ok' or visit.tls != 'ok':
+        return 'tls_intercepted' if visit.tls in _TLS else 'site_unreachable'
+    if page is None or not page.status:
+        return 'site_unreachable'
+    if page.block_page:
+        return 'block_page'
+    if page.captcha:
+        return 'site_captcha'
+    if page.status == 429:
+        return 'site_rate_limited'
+    if page.status in (401, 403, 407, 451):
+        return 'site_refused'
+    if page.status >= 500:
+        return 'site_error'
+    # `sample`: more came than was asked for. Everything else stopped in the middle.
+    return None if page.outcome in ('complete', 'sample') else 'throttled'
+
+
+async def look(network, site, timeout):
+    """Open one site like a browser: a redirect to another host is followed."""
+    name, code = site, 'site_unreachable'
+    for _ in range(3):
+        visit = await network.visit(name, 443, name, timeout=timeout)
+        code = judge(visit)
+        target = visit.http.target if code is None else None
+        if target is None or target[0] == name or target[1] != 443:
+            break
+        name = target[0]
+    return code
+
+
+async def visits(network, sites, timeout, found=None):
+    """All sites at once. What stopped in the middle is asked again: one lost packet is not a verdict."""
+    async def one(site):
+        code = await look(network, site, timeout)
+        if code in ('throttled', 'site_error'):
+            code = await look(network, site, timeout)
+        if found is not None:
+            found(site, code)
+        return site, code
+    return dict(await asyncio.gather(*map(one, sites)))
+
+
+class _Scan(controller._Scan):
+    """The temporary cores of the ordinary test, with a visit of each site in the place of a ping."""
+
+    def __init__(self, cores, sites, *, timeout, want, dns, cancelled, on_result, on_site, network):
+        super().__init__(cores, url=controller.TEST_URL, timeout=timeout, want=want, parallel=12, dns=dns,
+                         cancelled=cancelled, on_result=on_result)
+        self.sites, self.on_site, self.network = sites, on_site, network
+
+    def _run(self, core, nodes):
+        password = secrets.token_urlsafe(24)
+        named = self._load(core, nodes, password)
+        port = controller._free_port()
+        core.listen(port)
+
+        def work(user):
+            node = named[user]
+            return Seen(node, asyncio.run(visits(self.network(port, (user, password)), self.sites, self.timeout,
+                                                 lambda site, code: self.on_site(node, site, code))))
+        controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found)
+
+
+class Sites:
+    """What is known about the sites and nodes of one service. Kept in memory: it is true here and now only."""
+
+    network = Through               # A test brings its own certificates.
+    clean = staticmethod(clean)
+
+    def __init__(self, service):
+        self._service, self._lock = service, threading.Lock()
+        self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
+        self._rows, self.busy = {}, False       # What the page shows: {site: [ok, code]}
+        self._due, self._task = 0.0, None
+
+    # Rows for the page
+
+    def rows(self):
+        with self._lock:
+            return [dict(site=site, ok=ok, code=code) for site, (ok, code) in self._rows.items()]
+
+    def about(self, node):
+        """The same rows for one node of the list, or None when nobody has looked."""
+        known = self._recent(node)
+        return known and [dict(site=site, ok=code is None, code=code) for site, code in known.items()]
+
+    def reset(self, sites=()):
+        with self._lock:
+            self._rows = {site: (None, None) for site in sites}
+
+    def forget(self, sites):
+        """Drop the refusals and start with empty rows: a site or a node may work again."""
+        self._known = {key: row for key, row in list(self._known.items()) if not any(row[1].values())}
+        self.reset(sites)
+
+    def _show(self, found):
+        """Show the best candidate so far: the one that opened most of the sites."""
+        with self._lock:
+            if set(found) == set(self._rows) and sum(code is None for code in found.values()) >= sum(
+                    ok is True for ok, _ in self._rows.values()):
+                self._rows = {site: (found[site] is None, found[site]) for site in self._rows}
+
+    # Results
+
+    def _recent(self, node):
+        at, found = self._known.get((self._service.network(), node.key), (0.0, None))
+        return found if found and time.monotonic() - at < FRESH and tuple(found) == self._sites else None
+
+    def keep(self, node, found):
+        found = {site: found.get(site, 'site_unreachable') for site in self._sites}
+        self._known[self._service.network(), node.key] = time.monotonic(), found
+        while len(self._known) > 2000:
+            del self._known[next(iter(self._known))]
+
+    def wanted(self, settings):
+        return () if settings.get('without_server') else tuple(settings.get('must_open') or ())
+
+    def refused(self, node):
+        found = self._recent(node)
+        return found is not None and any(found.values())
+
+    # Before a start
+
+    def choose(self, nodes, settings, options, stopped, *, first=True):
+        """The nodes through which every site opens. Blocks. Raises `sites_not_open` when there is none."""
+        self._sites = sites = self.wanted(settings)
+        chosen = self._service.private.get('selected')
+        nodes = self._service.ranked(nodes, settings)
+        nodes.sort(key=lambda node: node.key[:16] != chosen)
+        good = [node for node in nodes if (found := self._recent(node)) is not None and not any(found.values())]
+        rest = [node for node in nodes if self._recent(node) is None]
+        if chosen and rest and rest[0].key[:16] == chosen:
+            need = max(1, WANT - len(good))
+        else:
+            need = WANT - len(good)
+        if first or not good:
+            self.reset(sites)
+        for node in good[:1]:
+            self._show(self._recent(node))
+        # Temporary cores inside a whole-computer VPN would measure that VPN and not the node.
+        if need > 0 and rest and not (self._service.connection.captured() and not first):
+            self.busy = True
+            try:
+                good += self._look(rest, sites, options, stopped, need)
+            finally:
+                self.busy = False
+        if stopped():
+            raise UnblockError('cancelled')
+        if settings['strategy'] == 'manual' and chosen:
+            good = [node for node in good if node.key[:16] == chosen]
+        if not good:
+            # In a network with an approved list only an address on that list helps: the wizard explains it.
+            raise Reported('sites_not_open', 'whitelist_only' if self._service.limits() else None)
+        order = {node.key: index for index, node in enumerate(nodes)}
+        return tuple(sorted(good, key=lambda node: order[node.key]))
+
+    def _look(self, nodes, sites, options, stopped, want):
+        from . import profile, runtime
+        partial = {}
+
+        def site(node, name, code):
+            found = partial.setdefault(node.key, {})
+            found[name] = code
+            if len(found) == len(sites):
+                self._show(found)
+
+        def done(row):
+            if isinstance(row, Seen):
+                self.keep(row.node, row.sites)
+            else:                               # The core itself did not take the key.
+                self.keep(row.node, dict.fromkeys(sites, row.code or 'invalid'))
+
+        dns, good = None, []
+        with suppress(UnblockError):            # The servers are found the way the connection will find them.
+            dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
+        with controller.Cores(self._service.data) as cores:
+            if len(nodes) > MANY:
+                url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
+                rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
+                                        cores=cores, **url)
+                self._service.remember(rows)
+                nodes = [row.node for row in rows if row.ok]
+            scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
+                         on_site=site, network=self.network)
+            for start in range(0, len(nodes), 48):
+                if scan.stopped():
+                    break
+                scan.run(nodes[start:start + 48])
+            good = [row.node for row in scan.results.values() if row.ok]
+        return good
+
+    # While connected
+
+    async def live(self, sites, port):
+        """The sites through the running connection, exactly as a browser of this computer gets them."""
+        self.reset(sites)
+
+        def found(site, code):
+            with self._lock:
+                if site in self._rows:
+                    self._rows[site] = code is None, code
+        return await visits(self.network(port), list(sites), 8.0, found)
+
+    def tick(self):
+        """Called once a second. Starts a look when its time has come."""
+        connection = self._service.connection
+        if not connection.steady() or not self.wanted(connection.settings):
+            self._due = 0.0
+            return
+        if not self._due:
+            self._due = time.monotonic() + PERIOD       # The start has just looked.
+        elif time.monotonic() >= self._due and (self._task is None or self._task.done()):
+            self._due = time.monotonic() + PERIOD
+            self._task = asyncio.ensure_future(self._round())
+
+    async def _round(self):
+        with suppress(UnblockError):
+            await self.recheck()
+
+    async def recheck(self):
+        """Look at the sites through the running connection, and move to another node when one stopped opening."""
+        connection = self._service.connection
+        with suppress(TimeoutError):
+            async with asyncio.timeout(20):
+                while connection.session is not None and not connection.steady():
+                    await asyncio.sleep(.1)     # A click during a change waits for its end.
+        settings, view = dict(connection.settings), connection.view()
+        sites, current = self.wanted(settings), view['current']
+        if not connection.steady():
+            raise UnblockError('not_running')
+        if not sites:
+            await blocking(connection.session.test)
+            return []
+        self._sites = sites
+        found = await self.live(sites, view['port'])
+        if any(found.values()):
+            await asyncio.sleep(1)
+            found = await self.live(sites, view['port'])
+        now = connection.view()
+        if current is None or not now['current'] or now['current']['id'] != current['id']:
+            return self.rows()                  # Another node has taken over during the look.
+        with suppress(UnblockError):
+            node = self._service.find(current['id'])
+            if not any(found.values()):
+                self.keep(node, found)
+                if len(connection.health()) < FEW and not settings['chain'] and not connection.captured():
+                    await self._more(connection, settings)
+                return self.rows()
+            if set(found.values()) == {'site_unreachable'} and await self._silent(view['port']):
+                return self.rows()              # The node or the network is down: the session looks after that.
+            self.keep(node, found)
+            site, code = next((site, code) for site, code in found.items() if code)
+            self._service.event('site_stopped_opening', node.name, reason=code, site=site)
+            if not settings['chain']:
+                await connection.replace()
+        return self.rows()
+
+    async def _silent(self, port):
+        from urllib.parse import urlsplit
+        url = urlsplit(self._service.extra.get('test_url') or controller.TEST_URL)
+        if url.scheme != 'https':
+            return False
+        visit = await self.network(port).visit(url.hostname, url.port or 443, url.hostname, timeout=8.0)
+        return visit.tls != 'ok'
+
+    async def _more(self, connection, settings):
+        """Few nodes are left. Look for others while everything still works."""
+        nodes, options = await blocking(connection.prepare, settings, connection.bypass_port())
+        rows, generation = self._rows, connection.generation
+        chosen = await blocking(self.choose, nodes, settings, options, lambda: generation != connection.generation,
+                                first=False)
+        with self._lock:
+            self._rows = rows
+        if generation == connection.generation and {node.key[:16] for node in chosen} - connection.health().keys():
+            await connection.replace()
+
+
+@job('recheck')
+async def recheck(service, job):
+    """"A site stopped opening": look at the listed sites now, and move on when the node is to blame."""
+    return dict(checks=await service.sites.recheck())

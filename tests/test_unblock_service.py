@@ -288,6 +288,8 @@ class JobTests(unittest.TestCase):
                     if isinstance(node, ast.ImportFrom) and node.level:
                         base = importlib.import_module('.' * node.level + (node.module or ''), 'proxy_workbench.unblock')
                         for item in node.names:
+                            if item.name == 'elevated' and not (ROOT / 'elevated.py').exists():
+                                continue            # An optional part: `capabilities` says that it is not there.
                             if not hasattr(base, item.name):
                                 importlib.import_module(f'{base.__name__}.{item.name}')
                             names[item.asname or item.name] = getattr(base, item.name)
@@ -346,7 +348,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server', 'capabilities'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -672,6 +674,7 @@ class SystemProxyTests(Case):
         session = self.sessions[0]
         session.phase = 'no_node'
         until(lambda: not self.adapter.fields)
+        until(lambda: not self.view()['system_proxy'])      # The settings are back before the switch has ended.
         session.phase = 'on'
         self.service.connection._retry = 0
         until(lambda: self.view()['system_proxy'])

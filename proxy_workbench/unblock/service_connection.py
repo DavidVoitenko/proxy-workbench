@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+import sys
 import time
 
 from .model import UnblockError
@@ -16,11 +17,12 @@ from .service_jobs import Reported, blocking, code_of
 # The page connects the whole computer unless the person has chosen otherwise: "connected" with a browser
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
-               kill_switch=False, allow_public=False, use_desync=False)
+               kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
-WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False,
+WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
                       without_server=True)
+_PLATFORMS = {'darwin': 'macos', 'win32': 'windows'}
 _LIVE = 200                         # the longest list that a session keeps whole, see `runtime.LIVE_MAX`
 _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline='reconnecting')
 # Why our switch cannot return the settings when somebody else has changed them, or another network is in use.
@@ -44,9 +46,15 @@ class Connection:
 
     def options(self, settings, port=None):
         from .profile import Options
+        device = dict(tun=True, platform=_PLATFORMS.get(sys.platform, 'linux')) if settings['device'] else {}
         return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
                        direct_domains=settings['direct_domains'], chain=settings['chain'],
-                       allow_public=settings['allow_public'], desync_port=port, **self._service.extra)
+                       allow_public=settings['allow_public'], desync_port=port, **{**device, **self._service.extra})
+
+    def candidates(self, settings):
+        """Every node that these settings allow, whether it opens the sites or not."""
+        return self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
+                                    only=settings.get('only'))
 
     def prepare(self, settings, port=None):
         """Nodes and options of a start. Raises the reason a person can fix."""
@@ -59,7 +67,10 @@ class Connection:
                 raise UnblockError('invalid_domain')
             profile.build([], options, mixed_port=1, control_port=2, secret='-')
             return [], options
-        nodes = self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback')
+        nodes = self.candidates(settings)
+        if not nodes and settings.get('only') == 'found':
+            raise UnblockError('public_nodes_need_consent' if self.candidates({**settings, 'allow_public': True})
+                               else 'no_free_proxies')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
         if not nodes and not (settings['use_desync'] and settings['mode'] == 'blocked'):
@@ -86,6 +97,7 @@ class Connection:
         if before['strategy'] == 'manual' != settings['strategy'] and not settings.get('without_server'):
             self._service.private.set(selected=None)
         self._service.save_options(changes or {})
+        self._service.sites.forget(self._service.sites.wanted(settings))    # A click asks for a fresh look.
         self.code = self.reason = None
         self._refused = False
         if self.session is None:
@@ -127,6 +139,24 @@ class Connection:
         self._service.loop.submit(self._start(self.generation, settings))
         return True
 
+    async def replace(self):
+        """Choose the nodes again, because one of them no longer opens what the person needs."""
+        self.generation += 1
+        await self._start(self.generation, dict(self.settings))
+
+    def steady(self):
+        """Whether a connection works and nothing is being changed in it."""
+        return (self.session is not None and not (self.starting or self.stopping or self._turn.locked())
+                and self.session.state()['state'] == 'on')
+
+    def captured(self, settings=None):
+        """Whether a virtual network card takes the traffic of the whole computer."""
+        settings = settings or self.settings
+        return self.session is not None and bool(settings['device'] or self._service.extra.get('tun'))
+
+    def bypass_port(self):
+        return self._helper and self._helper[1]
+
     def _keys(self, settings):
         """Saved nodes that a normal connection may use now."""
         return frozenset(entry.node.key for entry, _ in self._service.entries()
@@ -145,6 +175,10 @@ class Connection:
                 nodes, options = await blocking(self.prepare, settings, port)
                 self.settings, self._why = settings, None
                 self._used = frozenset(node.key for node in nodes) or self._keys(settings)
+                sites, watch = self._service.sites.wanted(settings), self._service.sites
+                if sites and nodes and not settings['chain']:
+                    nodes = await blocking(watch.choose, nodes, settings, options, lambda: self.stopping
+                                           or generation != self.generation, first=first)
                 state = await (self._open(nodes, options) if first else self._reload(nodes, options))
                 if generation != self.generation:
                     if fallback:
@@ -157,11 +191,13 @@ class Connection:
                     raise reason
                 if first and state['state'] != 'on':
                     raise await self._reason(state)
+                if first and sites and settings['chain'] and any((await watch.live(sites, self.session.port)).values()):
+                    raise UnblockError('sites_not_open')    # Two servers can only be tried together.
                 await self._pin(settings, first)
                 if generation != self.generation:
                     return
                 # A new list of nodes must not ask again what the system or the person has refused.
-                self.wants_system = settings['system_proxy'] and not self._refused
+                self.wants_system = settings['system_proxy'] and not settings['device'] and not self._refused
                 await self._switch()
                 await self._service.connected(self.session.port)
                 self.code = self.reason = None
@@ -223,6 +259,8 @@ class Connection:
                 await blocking(session.select, None)
             return
         row = next((row for row in state['nodes'] if row['id'] == chosen), None)
+        if row is None and self._service.sites.wanted(settings):
+            return self._service.private.set(selected=None)     # It does not open the sites the person needs.
         if row is None:
             node = next((node for node in self._service.usable(settings['allow_public'])
                          if node.key[:16] == chosen), None)
@@ -309,7 +347,7 @@ class Connection:
             return
         if entries is not self._seen:
             self._seen = entries
-            nodes = self._service.usable(self.settings['allow_public'])
+            nodes = self.candidates(self.settings)
             if self.settings.get('without_server'):
                 if self.renew():
                     return
@@ -373,7 +411,7 @@ class Connection:
         session = self.session
         row = session.state() if session is not None else None
         if row is None or row['state'] == 'off' and not self.stopping:
-            phase = 'starting' if self.starting else 'stopped'
+            phase = ('checking' if self._service.sites.busy else 'starting') if self.starting else 'stopped'
         elif row['state'] == 'starting' or self.starting and row['state'] in ('no_node', 'offline'):
             phase = 'checking' if row['nodes'] else 'starting'
         else:
@@ -395,12 +433,12 @@ class Connection:
         way = 'without_server' if settings.get('without_server') else 'chain' if settings['chain'] else current and (
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
-        captured = ours or running and bool(self._service.extra.get('tun'))
+        captured = ours or running and self.captured(settings)
         sites = 'direct' if not captured else 'connection' if on else 'closed'
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
             code=self.code or ('auth' if running and not on and self._why == 'auth' else None), reason=self.reason,
-            way=way if on else None, sites=sites,
+            way=way if on else None, sites=sites, checks=self._service.sites.rows(), device=on and settings['device'],
             domains=list(settings['domains']), direct_domains=list(settings['direct_domains']),
             current=dict(id=current['id'], name=current['name'], latency_ms=current['delay'], tool=tool,
                          source=current['source']) if current else None,

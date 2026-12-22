@@ -48,6 +48,8 @@ def _parser():
 
     item = command('add', 'сохранить ключи из стандартного ввода или файла', 'save keys from standard input or a file')
     item.add_argument('--file', help=source)
+    item.add_argument('--kind', choices=('socks5', 'http', 'https'), help=tr(
+        'какие это прокси, если в строке только адрес и порт', 'the kind of proxies written as an address and a port'))
     item = command('subscribe', 'сохранить адрес подписки и загрузить её', 'save a subscription address and load it')
     item.add_argument('--file', help=source)
     command('list', 'показать ключи и подписки', 'show the keys and subscriptions')
@@ -65,6 +67,11 @@ def _parser():
     add('--direct', action='append', metavar='HOST', help=tr('сайт напрямую для режима except', 'a direct site for the except mode'))
     add('--chain', metavar='ID,ID', help=tr('два или больше серверов подряд', 'two or more servers in a row'))
     add('--system-proxy', action=argparse.BooleanOptionalAction, help=tr('включить для всего компьютера', 'use for the whole computer'))
+    add('--found', action='store_true', help=tr('через найденные прокси и только через них', 'through the found proxies and only them'))
+    add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
+    add('--must-open', action='append', metavar='SITE', help=tr(
+        'подключаться только через то, что открывает этот сайт. Можно до 8 раз', 'connect only through what opens this site. Up to 8 times'))
+    add('--device', action='store_true', default=None, help=tr('VPN для всего компьютера', 'a VPN for the whole computer'))
     add('--kill-switch', action=argparse.BooleanOptionalAction,
         help=tr('не выходить в сеть, если сервер пропал', 'stay offline when the server is gone'))
     add('--allow-public', action=argparse.BooleanOptionalAction, help=tr('разрешить публичные серверы', 'allow public servers'))
@@ -138,6 +145,10 @@ def _parser():
     item.add_argument('--component', action='append', default=[], metavar='PLATFORM',
                       help=tr('добавить компонент Mihomo, например windows-amd64', 'add the Mihomo component, for example windows-amd64'))
     item.add_argument('--days', type=int, help=tr('срок действия ключей', 'how long the keys are valid'))
+    item = command('join', 'собрать ключи из текстов серии QR-кодов, по одному в строке',
+                   'put keys together from the texts of a series of QR codes, one per line', sub)
+    item.add_argument('--file', help=tr('файл с текстами вместо ввода', 'a file with the texts instead of standard input'))
+    item.add_argument('--password-file', metavar='FILE', help=tr('файл с паролем', 'a file with the password'))
     item = command('open', 'проверить полученный файл. Пароль спрашивается отдельно', 'check a received file. The password is asked for', sub)
     item.add_argument('file')
     item.add_argument('--password-stdin', action='store_true', help=tr('прочитать пароль из стандартного ввода', 'read the password from standard input'))
@@ -197,7 +208,11 @@ def _parser():
 def _add(args):
     text = private_input(args.file, tr('Вставьте ключи и нажмите Ctrl+D.', 'Paste the keys and press Ctrl+D.'))
     with Client(args) as client:
-        reply, failed = client.act('add', text=text), []
+        reply, failed = client.act('add', text=text, kind=args.kind), []
+        if reply['detecting']:
+            found = client.wait_here(reply['detecting'])
+            reply['added'] += found['added']
+            reply['skipped'] += found['unknown']
         for ident in reply['subscriptions']:
             try:
                 reply['added'] += client.job('refresh', id=ident)['added']
@@ -276,11 +291,18 @@ def _up(args):
     options = dict(mode=args.mode, strategy='manual' if args.node else args.strategy, domains=args.site,
                    direct_domains=args.direct, chain=args.chain.split(',') if args.chain else None,
                    system_proxy=args.system_proxy, kill_switch=args.kill_switch, allow_public=args.allow_public,
-                   use_desync=args.desync, remember=False)
+                   use_desync=args.desync, must_open=args.must_open, device=args.device, remember=False)
+    if args.found:
+        options.update(only='found', allow_public=True)
     with Client(args, control=True) as client:
-        if not client.act('state')['nodes'] and not args.desync:
+        nodes = client.act('state')['nodes']
+        if not nodes and not args.desync and not args.found:
             raise Failed('no_nodes')
         _component(client, args)
+        if args.found:
+            service_commands.stranger(client, args)
+            if not any(row['group'] == 'found' for row in nodes):
+                client.job('proxies.use', consent=True)
         if args.node:
             client.act('select', id=args.node)
         before = frozenset(json.dumps(row) for row in client.act('state')['events'])
@@ -313,6 +335,12 @@ def _up(args):
                     elif row['code'] in ('entry_blocked', 'entry_down', 'exit_down', 'name_rejected', 'whitelist_off') \
                             and not client.json:
                         print(say(STEPS, row['code']) + ' relay status', flush=True)
+                    elif row['code'] == 'site_stopped_opening' and not client.json:
+                        print(tr(f'{row["site"]} перестал открываться, пробую другой сервер.',
+                                 f'{row["site"]} stopped opening, trying another server.'), flush=True)
+                    elif row['code'] == 'proxies_running_low' and not client.json:
+                        print(tr('Рабочих прокси почти не осталось. Найти новые: unblock proxies find',
+                                 'Few working proxies are left. Find new ones: unblock proxies find'), flush=True)
             if now == shown:
                 return
             shown = now
@@ -331,6 +359,8 @@ def _up(args):
         if state is not None:
             if code := state['session']['code']:
                 events = [row for row in state['events'] if row['code'] == code]
+                if (rows := state['session']['checks']) and not client.json:
+                    print('\n'.join(service_commands.checks(rows)), file=sys.stderr, flush=True)
                 raise Failed(code, events[-1].get('reason') if events else None)
         session = client.act('state')['session']
         computer(session)
@@ -376,6 +406,12 @@ def _handoff(args):
                 lines.append(tr(f'Пароль: {reply["password"]}. Передайте его отдельно от файла.',
                                 f'Password: {reply["password"]}. Pass it on separately from the file.'))
             return client.show({key: value for key, value in reply.items() if key != 'ok'}, *lines)
+        if args.what == 'join':
+            texts = private_input(args.file, tr('Вставьте тексты кодов и нажмите Ctrl+D.', 'Paste the texts of the codes and press Ctrl+D.')).split()
+            password = secret(args.password_file, '') if args.password_file else None
+            reply = client.act('handoff.join', texts=texts, password=password)
+            return client.show({key: value for key, value in reply.items() if key != 'ok'}, tr(
+                f'Добавлено ключей: {reply["added"]}. Уже были: {reply["duplicates"]}.', f'Keys added: {reply["added"]}. Already saved: {reply["duplicates"]}.'))
         password = None
         if args.password_stdin or sys.stdin.isatty() and not client.json:
             password = secret(None, tr('Пароль (Enter, если его нет):', 'Password (Enter if there is none):'))
@@ -637,6 +673,14 @@ def _warp(args):
         client.show(result, tr('Ключ добавлен. Подключиться: proxy-workbench unblock up', 'The key is added. Connect: proxy-workbench unblock up'))
 
 
+def _dns_state(state, removing):
+    if state != 'waiting_for_user':
+        return state
+    return tr('Удалите профиль в Системных настройках, тогда шифрованный DNS выключится.',
+              'Remove the profile in System Settings, then encrypted DNS turns off.') if removing else tr(
+        'Установите профиль в Системных настройках.', 'Install the profile in System Settings.')
+
+
 def _dns(args):
     with Client(args, control=args.what == 'on') as client:
         if args.what == 'check':
@@ -645,16 +689,17 @@ def _dns(args):
                                          for row in result['results']))
         if args.what == 'status':
             reply = client.act('dns.status')
-            return client.show(dict(state=reply['state'], method=reply['method'], choice=reply['choice']), reply['state'])
+            shown = {key: value for key, value in reply.items() if key != 'ok'}
+            return client.show(shown, _dns_state(reply['state'], reply.get('removing')))
         if args.what == 'off':
             result = client.job('dns.restore')
-            return client.show(result, result['state'])
+            return client.show(result, _dns_state(result['state'], True))
         plan = client.act('dns.preview', region=args.region, resolver=args.resolver, method=args.method)
         if not client.json:
             print('\n'.join([f'{plan["choice"]["name"]}, {plan["method"]}', *plan['commands']]), flush=True)
         agree(args, tr('Выполнить эти изменения?', 'Make these changes?'))
         result = client.job('dns.apply', confirm=plan['confirm'])
-        client.show(result, result['state'])
+        client.show(result, _dns_state(result['state'], False))
         if plan['method'] == 'local':
             if not client.json:
                 print(tr('Вернуть прежние настройки: Ctrl+C.', 'Put the previous settings back: Ctrl+C.'), flush=True)

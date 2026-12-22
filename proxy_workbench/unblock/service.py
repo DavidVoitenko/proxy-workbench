@@ -98,6 +98,8 @@ class Service:
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
         self._cloud_environment = None
+        self.application = None         # the proxy part of the desktop application, see `service_proxies`
+        self._sites = self._found = self._approved = None
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -303,6 +305,22 @@ class Service:
                 self._uploads = Uploads(self.folder)
             return self._uploads
 
+    @property
+    def sites(self):
+        with self._life:
+            if self._sites is None:
+                from .service_sites import Sites
+                self._sites = Sites(self)
+            return self._sites
+
+    @property
+    def proxies(self):
+        with self._life:
+            if self._found is None:
+                from .service_proxies import Found
+                self._found = Found(self)
+            return self._found
+
     def friend(self):
         with self._life:
             if self._friend is None:
@@ -341,12 +359,26 @@ class Service:
             self._list = key, tuple((entry, entry.node.public()) for entry in rows)
         return self._list[1]
 
-    def usable(self, public, *, ordered=True):
-        """Enabled nodes for a session. `ordered` keeps the person's order, otherwise the best come first."""
-        entries = [entry for entry, _ in self.entries() if entry.enabled]
+    def ranked(self, nodes, settings):
+        """In a network with an approved list the nodes at approved addresses come first."""
+        nodes = list(nodes)
+        if not self.limits() or settings['strategy'] in ('fallback', 'manual'):
+            return nodes
+        from . import whitelist
+        if self._approved is None:
+            self._approved = whitelist.Lists()
+        return [row.node for row in whitelist.rank(nodes, self._approved)]
+
+    def usable(self, public, *, ordered=True, only=None):
+        """Enabled nodes for a session. `ordered` keeps the person's order, otherwise the best come first.
+
+        `only` is a group of the store: `found` or `own`.
+        """
+        entries = [entry for entry, _ in self.entries() if entry.enabled and (only is None or only in entry.groups)]
         if not ordered:
             entries.sort(key=lambda entry: 1 if entry.check is None else 0 if entry.check['ok'] else 2)
-        nodes = [entry.node for entry in entries] + [tool.node for tool in list(self.tools.values()) if tool.node]
+        nodes = [entry.node for entry in entries] + [
+            tool.node for tool in list(self.tools.values()) if tool.node and only is None]
         if not public:
             nodes = [node for node in nodes if node.source == 'personal']
         if not ordered and (found := self.recent()) is not None:
@@ -503,6 +535,8 @@ class Service:
                         await blocking(tool.refresh)
             try:
                 await self.connection.tick()
+                self.sites.tick()
+                await self.proxies.tick()
                 if time.monotonic() >= due:
                     due = time.monotonic() + 600
                     await self._renew_subscriptions()
@@ -522,8 +556,10 @@ class Service:
 
     # What the interface shows
 
-    def event(self, code, name=None, *, reason=None):
-        self._events.append(dict(at=int(time.time()), code=code, name=name, **({'reason': reason} if reason else {})))
+    def event(self, code, name=None, **more):
+        """`more` is a `reason` or the `site` the person asked for."""
+        self._events.append(dict(at=int(time.time()), code=code, name=name,
+                                 **{key: value for key, value in more.items() if value}))
 
     def options(self):
         saved = self.private.get('options', {})
@@ -532,6 +568,8 @@ class Service:
 
     def save_options(self, changes):
         """Remember what the person chose, and only that: a default must stay a default."""
+        if 'must_open' in changes:
+            changes = dict(changes, must_open=self.sites.clean(changes['must_open']))
         self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
@@ -568,25 +606,37 @@ class Service:
         return self._tor[1]
 
     def rows(self):
-        health, result = self.connection.health(), []
+        health, result, countries = self.connection.health(), [], self.private.get('countries', {})
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
             last = check and dict(ok=check['ok'], latency_ms=check['delay'], code=check['code'], at=check['at'])
             if row is not None:
                 last = dict(ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time()))
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
-                               last=last))
+                               last=last, group=next(iter(entry.groups), None), country=countries.get(public['id']),
+                               checks=self.sites.about(entry.node)))
         for tool in list(self.tools.values()):
             if tool.node is not None:
                 row = health.get(tool.node.key[:16])
                 result.append(dict(tool.node.public(), subscription=None, enabled=True, last=row and dict(
-                    ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time()))))
+                    ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time())),
+                    group=None, country=None, checks=self.sites.about(tool.node)))
         return result
+
+    @staticmethod
+    def capabilities():
+        """What this computer can do besides the system proxy."""
+        try:
+            from . import elevated
+        except ImportError:
+            return dict(device=False)
+        return dict(device=bool(elevated.available()))
 
     def state(self):
         """Everything the page shows. No keys, passwords, links or subscription addresses."""
         tools = {name: dict(values) for name, values in _TOOLS.items()}
         tools['tor']['available'] = self.tor_available()
+        tools['proxies'] = self.proxies.view()
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
                            **({'id': tool.node.key[:16]} if tool.node is not None else {})}
@@ -596,7 +646,8 @@ class Service:
             expires=row['expires'], enabled=row['enabled']) for row in self.store.subscriptions()]
         return dict(core=self.core(), session=self.connection.view(), nodes=self.rows(), subscriptions=subscriptions,
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
-                    options=self.options(), without_server=self.private.get('without_server'),
+                    options=self.options(), capabilities=self.capabilities(),
+                    without_server=self.private.get('without_server'),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {}))),
                     recovery=bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
@@ -649,6 +700,8 @@ class Panel:
         self.host, self.closed = host, False
         data = getattr(host.app, 'data', None)
         self.service = Service(data, control=True) if data is not None else None
+        if self.service is not None:
+            self.service.application = host.app
         if self.service is not None and self.service.waiting():
             threading.Thread(target=self._recover, name='unblock-recover', daemon=True).start()
 

@@ -7,12 +7,30 @@ from __future__ import annotations
 
 from ..i18n import tr
 from .service_terminal import Client, agree, foreground, hold, latency, say, secret
+from .service_texts import TEXT
 
 
 def add_parsers(command, group):
     yes = tr('не спрашивать подтверждение', 'do not ask for a confirmation')
     where = tr('файл с секретом вместо ввода', 'a file with the secret instead of typing it')
     node = tr('id ключа из list', 'id of a key from list')
+
+    sub = group('proxies', 'найти прокси и подключиться через них', 'find proxies and connect through them')
+    risk = tr('согласиться, что владелец чужого прокси видит, какие сайты вы открываете, и может читать и менять страницы без HTTPS',
+              'agree that the owner of a stranger\'s proxy sees which sites you open and can read and change pages without HTTPS')
+    item = command('find', 'найти и проверить бесплатные прокси', 'find and check free proxies', sub)
+    item.add_argument('--site', help=tr('сайт, который должен открываться. Иначе все из --must-open', 'the site that has to open. Else all of --must-open'))
+    item.add_argument('--country', metavar='CODE')
+    item.add_argument('--want', type=int, default=20, help=tr('сколько искать', 'how many to look for'))
+    item.add_argument('--agree', action='store_true', help=risk)
+    item = command('use', 'взять найденные прокси в список', 'take the found proxies into the list', sub)
+    item.add_argument('--own', nargs='+', metavar='ID', help=tr('взять свои прокси по id, вместе с сохранённым логином',
+                                                                'take your own proxies by id, with their saved login'))
+    item.add_argument('--agree', action='store_true', help=risk)
+    command('own', 'показать «Мои прокси»', 'show "My proxies"', sub)
+    command('clear', 'убрать найденные прокси из списка', 'take the found proxies out of the list', sub).add_argument(
+        '--own', action='store_true', help=tr('убрать свои', 'take out your own'))
+    command('recheck', 'проверить нужные сайты через текущее соединение', 'check the needed sites through the current connection')
 
     sub = group('address', 'сменить адрес мобильного прокси ссылкой провайдера', 'change the address of a mobile proxy by the provider\'s link')
     item = command('save', 'сохранить ссылку смены адреса. Она секретна', 'save the change link. It is a secret', sub)
@@ -121,6 +139,60 @@ def add_parsers(command, group):
     item.add_argument('--on-metered', action='store_true')
     item.add_argument('--yes', action='store_true', help=yes)
     command('stop', 'отозвать согласие', 'withdraw the consent', sub)
+
+
+_RISK = ('Владелец чужого прокси видит, какие сайты вы открываете, и может читать и менять страницы без HTTPS. Пароли на таких '
+         'страницах не вводите.',
+         'The owner of a stranger\'s proxy sees which sites you open and can read and change pages without HTTPS. Never type '
+         'passwords on such pages.')
+
+
+def stranger(client, args):
+    """Say what a stranger's proxy can do, and ask."""
+    if args.agree:
+        return
+    if not client.json:
+        print(tr(*_RISK), flush=True)
+    agree(args, tr('Продолжить?', 'Continue?'))
+
+
+def _proxies(args):
+    with Client(args) as client:
+        if args.what == 'own':
+            rows = client.act('proxies.own')['rows']
+            return client.show(dict(rows=rows), *(f'{row["id"]}  {row["proxy"]}  {row["status"]}' for row in rows))
+        if args.what == 'clear':
+            client.act('proxies.clear', source='own' if args.own else None)
+            return client.show({}, tr('Убрано.', 'Done.'))
+        if args.what == 'find':
+            stranger(client, args)
+            result = client.job('proxies.find', consent=True, site=args.site, country=args.country, want=args.want)
+            return client.show(result, tr(f'Найдено рабочих: {result["found"]}. Дальше: unblock proxies use',
+                                          f'Working proxies found: {result["found"]}. Next: unblock proxies use'))
+        if args.own:
+            if not args.agree:
+                agree(args, tr('Взять эти прокси вместе с сохранёнными логинами?', 'Take these proxies with their saved logins?'))
+            result = client.job('proxies.use', consent=True, source='own', ids=args.own)
+        else:
+            stranger(client, args)
+            result = client.job('proxies.use', consent=True)
+        client.show(result, tr(f'Проверено: {result["tested"]}, работает: {result["working"]}. Подключиться: unblock up --found',
+                               f'Checked: {result["tested"]}, working: {result["working"]}. Connect: unblock up --found'))
+        return 0 if result['working'] else 1
+
+
+def checks(rows):
+    """Lines about the sites the person needs."""
+    return [f'  {row["site"]}: ' + (tr('открывается', 'opens') if row['ok'] else tr('проверяется', 'being checked')
+                                    if row['ok'] is None else say(TEXT, row['code'])) for row in rows]
+
+
+def _recheck(args):
+    with Client(args) as client:
+        rows = client.job('recheck')['checks']
+        client.show(dict(checks=rows), *checks(rows) or [tr('Список нужных сайтов пуст: up --must-open САЙТ',
+                                                            'The list of needed sites is empty: up --must-open SITE')])
+        return 1 if any(row['ok'] is False for row in rows) else 0
 
 
 def _changed(client, result):
@@ -328,5 +400,5 @@ def _volunteer(args):
         hold(client, lambda state: 'volunteer' in state['tools'], lambda: None)     # Closing stops the bridge.
 
 
-COMMANDS = dict(address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
+COMMANDS = dict(proxies=_proxies, recheck=_recheck, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
                 volunteer=_volunteer)

@@ -257,9 +257,15 @@ async def race(attempts, delay, discard=lambda result: None):
                 discard(result)
 
 
+#: Set while a virtual network card takes the traffic of the whole computer. It leads a socket past that card.
+outside = None
+
+
 async def _dial(address, port):
     sock = socket.socket(socket.AF_INET6 if ':' in address else socket.AF_INET, socket.SOCK_STREAM)
     try:
+        if outside is not None and ipaddress.ip_address(address).is_global:
+            outside(sock)
         sock.setblocking(False)
         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
