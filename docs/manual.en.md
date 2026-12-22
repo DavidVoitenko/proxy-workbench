@@ -1342,6 +1342,10 @@ Under **Results → Local check failures**, select the latest job and choose [Di
 
 A file was damaged, so the application put it aside and started a new one. Every key that could still be read is back in the list. The old files stay in the data folder: `gui-settings.damaged-…json`, `proxies.damaged-…sqlite3` and `unblock/nodes.damaged-….json`. They can contain keys and passwords, so do not send them to anyone. Delete them when nothing is missing.
 
+### The first download was interrupted
+
+The first connection downloads a missing part of the application, about 20 MB. If you cancel it, lose the internet or close the application, press the button again: the download goes on from the same place. When everything has arrived, the application compares the checksum. If it is wrong, the download begins once more by itself.
+
 ### A proxy I bought does not connect
 
 Paste the lines of the seller as they are, then run `proxy-workbench unblock proxies check`. It asks each proxy itself and names the reason: no answer, a wrong login, your address is not on the seller's list, the term or the traffic is over, or the proxy opens only pages without HTTPS. A failed connection names the same reason. The list shows the country that sites really see and says when the seller promised another one.
