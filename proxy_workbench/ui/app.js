@@ -24574,7 +24574,8 @@ async function toolPlace(entry) {
   const save = target.matches('[type="radio"], [type="checkbox"]') && target.form?.querySelector('[type="submit"]');
   if (save) return {find, hint: t('alltools.choose', {choice: (target.labels[0].querySelector('b') || target.labels[0]).firstChild.textContent.trim(), button: save.textContent.trim()})};
   return {find, hint: own ? t(`alltools.${entry.name}.then`, own)
-    : target.matches('button') && words && words.length < 40 ? t('alltools.press', {button: words}) : entry.line || ''};
+    // The button of a tab is pressed for the person, so nobody has to be told.
+    : target.matches('button:not([data-gw-tab])') && words && words.length < 40 ? t('alltools.press', {button: words}) : entry.line || ''};
 }
 
 async function openTool(entry) {

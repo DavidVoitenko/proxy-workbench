@@ -184,6 +184,11 @@ class Tools(unittest.TestCase):
                                  lan=False, binding={}, username=None, password=None)
         expect(self.page.locator('#gateway-lan-toggle')).to_be_focused()
         expect(self.page.locator('#tool-return-hint')).to_contain_text('Press')
+        # The tab with the browsers is open already.
+        self.page.locator('#tool-return-back').click()
+        self.tile('browser').click()
+        expect(self.page.locator('[data-gw-tab=browser]')).to_be_focused()
+        expect(self.page.locator('#tool-return-hint')).to_have_text('What to enter in its proxy settings')
 
     def test_a_panel_can_take_a_tile_over(self):
         from playwright.sync_api import expect
