@@ -2,7 +2,9 @@
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[English](README.md) · **Русский** · [Скачать](#скачать-333) · [Руководство](docs/manual.ru.md) · [Карта возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](docs/vpn-preview.ru.md) · [Планы](docs/next.md#ru)
+[English](README.md) · **Русский** · [Українська](README.uk.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [日本語](README.ja.md) <!-- 简体中文: README.zh-CN.md -->
+
+[Скачать](#скачать-333) · [Руководство](docs/manual.ru.md) · [Карта возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](docs/vpn-preview.ru.md) · [Планы](docs/next.md#ru)
 
 **Найдите бесплатные прокси, которые работают с нужными вам сервисами.**
 
@@ -18,7 +20,7 @@
 
 Для Windows и Mac Python уже включён в сборку. Перед обновлением сохраните копию данных.
 
-> **Сборки 3.3.3 для Mac и Windows выпущены без подписи издателя.** Перед первым запуском сверьте SHA-256 файла со значением из доверенного источника для той же версии и файла, все 64 символа. **Не открывайте файл**, если суммы нет, она отличается или предупреждение осталось. Совпадение суммы не подтверждает издателя. [Что делать, если система предупредила о загрузке](docs/download-warnings.md)
+> **Сборки 3.3.3 для Mac и Windows выпущены без подписи издателя.** Прежде чем открыть скачанный файл, сверьте все 64 символа его SHA-256 со значением из доверенного источника для той же версии и того же имени файла. **Не открывайте файл**, если суммы нет, она отличается или предупреждение осталось. Совпадение суммы не подтверждает издателя. [Что делать, если система предупредила о загрузке](docs/download-warnings.md)
 
 <details>
 <summary>Как сверить SHA-256</summary>
@@ -40,7 +42,7 @@ macOS · `shasum -a 256 'FILE'`
 
 ## Первая проверка
 
-1. Начните с открытых источников, уже выбранных в разделе **Источники**, или добавьте свои адреса HTTP, HTTPS, SOCKS4 либо SOCKS5. Записи с паролями храните в **Моих прокси**.
+1. Начните с открытых источников, уже выбранных в разделе **Источники**, или добавьте свои адреса HTTP, HTTPS, SOCKS4 либо SOCKS5. Записи с паролями храните в разделе **Мои прокси**.
 2. Укажите сайт и ожидаемый ответ, затем запустите проверку. В разделе **Результаты → Свежие** откройте строку, чтобы увидеть результат каждой попытки.
 3. Выгрузите список или запустите [локальный шлюз](docs/manual.ru.md#gateway). В настройках приложения укажите адрес шлюза.
 
@@ -50,15 +52,22 @@ macOS · `shasum -a 256 'FILE'`
 - **Проверяет под вашу задачу.** Выберите один или несколько сервисов, которые вам разрешено проверять, и задайте ожидаемый статус или содержимое ответа. Сравнивайте задержки и причины сбоев, обновляйте результаты повторной проверкой. Успех относится к выбранному сервису и моменту проверки.
 - **Передаёт рабочие адреса дальше.** Фильтруйте и выгружайте результаты, подключайте программы к локальному HTTP/SOCKS5-шлюзу или запускайте проверку на NAS через Docker. Для интеграций есть локальный API, MCP и n8n. Workbench VPN для Android — отдельное приложение для ваших серверов; серверы не входят в комплект.
 
+## ИИ-агенты, n8n и скрипты
+
+- **MCP-сервер для ИИ-агентов.** 18 инструментов: состояние пула и шлюза, ход задач, а с вашего явного разрешения и частная проверка или один одобренный запуск. По умолчанию доступ только для чтения, число запросов каждого агента ограничено. Сервер обращается только к Proxy Workbench, запущенному на `127.0.0.1`.
+  Настройка клиента, инструменты и ограничения: [руководство по MCP](docs/mcp-status.md) (на английском)
+- **Узлы сообщества для n8n.** Установите `n8n-nodes-proxy-workbench` в n8n на своём сервере (Settings → Community nodes): монитор шлюза, триггер, проверки и состояние запусков. [Руководство по n8n](docs/n8n.md) (на английском)
+- **Любая программа или скрипт.** Укажите адрес ротирующего шлюза `127.0.0.1:8899` (HTTP и SOCKS5 на одном порту) или используйте [локальный API](docs/api.md) и [образ Docker](docs/docker.md) (на английском).
+
 ## Что нового в 3.3.3
 
 - **VPN для Android.** Выберите свои серверы Trojan/TLS в Desktop и перенесите их на телефон одним файлом. По умолчанию список зашифрован. [Как подключиться](docs/vpn-preview.ru.md#личный-пул-для-android)
 - **Тот же порт после смены сети.** В Windows локальный шлюз сохраняет порт при переключении сети. Перенастраивать приложения не нужно.
-- **Управление через Alt+Tab.** Если Проводник Windows 11 ARM64 не показывает значок, переключитесь на окно Proxy Workbench. Из него можно открыть интерфейс, включить или остановить шлюз и выйти.
+- **Управление через Alt+Tab.** Если Проводник Windows 11 ARM64 не показывает значок, переключитесь на окно Proxy Workbench. Из него можно открыть интерфейс, запустить или приостановить шлюз либо выйти.
 
 ## Карта возможностей
 
-В открытом списке 196 пунктов. Из них **129 проверены**, ещё **24 реализованы и ждут проверки**. Нажмите на число в таблице, чтобы открыть соответствующие функции и узнать, что осталось сделать.
+В открытом списке 196 пунктов. Из них **129 проверены**, ещё **24 реализованы и ждут проверки**. Нажмите на число в таблице, чтобы увидеть соответствующие функции, проверенные окружения и то, что осталось сделать.
 
 | Раздел | [Проверено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [Ждёт проверки](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [Начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [Не начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [Отложено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [Вне планов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -67,7 +76,7 @@ macOS · `shasum -a 256 'FILE'`
 | [VPN и дополнения](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn) | [53](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=verified) | [13](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=review) | [8](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=partial) | 0 | [5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=deferred) | [19](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=limited) |
 | **[Все 196 пунктов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** | **[129](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified)** | **[24](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review)** | **[14](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)** | **[1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open)** | **[5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred)** | **[23](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited)** |
 
-**VPN и устройства.** Workbench VPN для Android 10+ ARM64 использует ваши серверы. Встроенных серверов нет. Для системного туннеля на компьютере нужны отдельные службы. [Как открыть настройки](docs/vpn-preview.ru.md#как-открыть-панель) · [Статус 31 функции VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+**VPN и устройства.** Workbench VPN для Android 10+ ARM64 использует ваши серверы. Встроенных серверов нет. Для системного туннеля на компьютере нужны отдельные службы. [Как открыть настройки](docs/vpn-preview.ru.md#как-открыть-панель) · [Личные подключения](docs/vpn-personal.md) · [Профили устройств](docs/vpn-devices.md) · [Статус 31 функции VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## Как помочь проекту
 
