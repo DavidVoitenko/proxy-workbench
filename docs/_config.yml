@@ -1,0 +1,21 @@
+# Configuration for the documentation site.
+title: Proxy Workbench
+plugins:
+  - jekyll-sitemap
+
+# Internal checklists stay on the site but out of the sitemap.
+defaults:
+  - scope: {path: "acceptance-22.ru.md"}
+    values: {sitemap: false}
+  - scope: {path: "acceptance-31.ru.md"}
+    values: {sitemap: false}
+  - scope: {path: "acceptance-100.ru.md"}
+    values: {sitemap: false}
+  - scope: {path: "implementation.ru.md"}
+    values: {sitemap: false}
+  - scope: {path: "code-layout.ru.md"}
+    values: {sitemap: false}
+  - scope: {path: "confirmed-3.2.0.ru.md"}
+    values: {sitemap: false}
+  - scope: {path: "ci-checks.md"}
+    values: {sitemap: false}
