@@ -3,15 +3,17 @@ package org.proxyworkbench.vpn;
 
 import android.net.Uri;
 
-/** Downloads a subscription. The core goes around a block of its address, and then tries the keys that are here. */
+/** Downloads the list behind a link. The core goes around a block of its address, and then tries the servers that are here. */
 final class LoadScreen extends Screen {
     private final String address;
+    private final boolean given;
     private boolean start, loading;
 
     /** `start`: the person has asked for exactly this download, so there is nothing more to ask. */
     LoadScreen(String address, boolean start) {
         this.address = address;
         this.start = start;
+        given = AddScreen.given;
     }
 
     @Override String saved() { return null; }
@@ -19,23 +21,27 @@ final class LoadScreen extends Screen {
     @Override String title() { return t("subscription_title"); }
 
     @Override void build() {
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
         if (start) {
             start = false;
             load();
         }
         String host = String.valueOf(Uri.parse(address).getHost());
         if (loading) {
-            ui.progress(page, t("subscription_loading", host), () -> {
+            p.busy(page, t("subscription_loading", host), () -> {
                 leave();
                 app.onBackPressed();
             });
         } else {
-            ui.label(page, t("subscription_ask", host), 16);
-            ui.button(page, t("subscription_load"), Ui.PRIMARY, () -> {
+            p.art(page, "server", 172);
+            p.lead(page, t("subscription_ask", host), true);
+            p.main(page, t("subscription_load"), () -> {
                 start = true;
                 redraw();
             });
         }
+        p.calm();
     }
 
     @Override void leave() {
@@ -51,7 +57,9 @@ final class LoadScreen extends Screen {
             @Override public void done(OpenNodes.Import list) {
                 loading = false;
                 if (!known) {
+                    AddScreen.given = given;
                     app.replace(new ReviewScreen(list, address));
+                    AddScreen.given = false;
                     return;
                 }
                 redraw(); // first, because save() may have something to say on this page
@@ -60,7 +68,7 @@ final class LoadScreen extends Screen {
             @Override public void failed(String code) {
                 loading = false;
                 redraw();
-                // Whatever came from there, it was an address and not a key that the person gave us.
+                // Whatever came from there, it was an address and not a server that the person gave us.
                 app.say(Problem.name(code).equals("error_key") ? t("take_page") : code.equals("failed") || code.equals("subscription_unreachable")
                     ? unreachable(Problem.text("subscription_unreachable")) : Problem.text(code), Ui.BAD);
             }
