@@ -1466,10 +1466,14 @@ final class Parts {
         }
     }
 
-    /** A picture that rises and sinks by a hair, slowly, only while somebody can see it. */
+    /**
+     * A picture that rises and sinks by a hair, slowly, only while somebody can see it. Only the drawing moves: a View that changes
+     * its place tells TalkBack so with every frame, and then the page never comes to rest for it.
+     */
     private static final class Floating extends ImageView {
         private final int height;
-        private ObjectAnimator move;
+        private float offset;
+        private ValueAnimator move;
 
         Floating(Context context, int height) {
             super(context);
@@ -1479,18 +1483,30 @@ final class Parts {
         private void run(boolean on) {
             if (move != null) move.cancel();
             move = null;
+            offset = 0;
             if (!on || !Ui.motion()) return;
-            move = ObjectAnimator.ofFloat(this, View.TRANSLATION_Y, height, -height);
+            move = ValueAnimator.ofFloat(height, -height);
             move.setDuration(2600);
             move.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
             move.setRepeatMode(ValueAnimator.REVERSE);
             move.setRepeatCount(ValueAnimator.INFINITE);
+            move.addUpdateListener(a -> {
+                offset = (Float) a.getAnimatedValue();
+                invalidate();
+            });
             move.start();
         }
 
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); run(getWindowVisibility() == VISIBLE); }
         @Override protected void onDetachedFromWindow() { run(false); super.onDetachedFromWindow(); }
         @Override protected void onWindowVisibilityChanged(int visibility) { super.onWindowVisibilityChanged(visibility); run(visibility == VISIBLE); }
+
+        @Override protected void onDraw(Canvas canvas) {
+            canvas.save();
+            canvas.translate(0, offset);
+            super.onDraw(canvas);
+            canvas.restore();
+        }
     }
 
     /** Children beside each other, and a new line when there is no more room. */
