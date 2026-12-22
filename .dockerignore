@@ -20,6 +20,7 @@ proxy_workbench/data/**
 proxy_workbench/unblock/**
 !proxy_workbench/unblock/*.py
 !proxy_workbench/unblock/public_sources.json
+!proxy_workbench/unblock/seed_servers.json
 !proxy_workbench/unblock/whitelist_data.json
 !examples/
 examples/**

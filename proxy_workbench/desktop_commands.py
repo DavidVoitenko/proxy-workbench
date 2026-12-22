@@ -93,7 +93,8 @@ def main(argv=None):
         with host.gui_handle():
             from . import gui
             result = gui.main(['--data', str(layout.data), *passed])
-        if result in (None, 0) and host.quit_reason in ('menu', 'command', 'update'):
+        if (result in (None, 0) and host.quit_reason in ('menu', 'command', 'update')
+                and getattr(host, '_finish_update', None) is None):     # The signed way installs by itself.
             updater.hold()
     finally:
         host.release()

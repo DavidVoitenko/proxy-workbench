@@ -19,6 +19,8 @@ ADOPT = '--adopt-portable-profile'
 INSTALL_STAGE_PREFIX = '.pw-install-'
 UPGRADE_STAGE_PREFIX = '.pwb-upgrade-'
 INCOMPLETE_PROFILE = INSTALL_STAGE_PREFIX + 'profile'
+#: The folders of the login session, None where unset. For a program that starts outside of the profile.
+login = {}
 
 
 def _plain(info):
@@ -185,9 +187,11 @@ def prepare(base, argv, *, linux=False):
         rollback.pop_all()
     _clear_inherited_settings()
     if linux:
-        os.environ.update(HOME=str(home), TMPDIR=str(tmp), XDG_CONFIG_HOME=str(home / '.config'),
-                          XDG_CACHE_HOME=str(cache), XDG_DATA_HOME=str(home / '.local/share'),
-                          XDG_STATE_HOME=str(home / '.local/state'))
+        own = dict(HOME=str(home), TMPDIR=str(tmp), XDG_CONFIG_HOME=str(home / '.config'),
+                   XDG_CACHE_HOME=str(cache), XDG_DATA_HOME=str(home / '.local/share'),
+                   XDG_STATE_HOME=str(home / '.local/state'))
+        login.update((name, os.environ.get(name)) for name in own)
+        os.environ.update(own)
         tempfile.tempdir = str(tmp)
     desktop.activate_portable(desktop.Layout(data, cache, logs, 'portable', base, tr(
         'Переносимая копия', 'Portable distribution')))
@@ -198,7 +202,8 @@ def _clear_inherited_settings():
     # Discard another copy's settings, credentials and migration source before
     # the CLI parser, GUI child environment or keyring can cache them.
     for key in tuple(os.environ):
-        if key.startswith('PROXY_WORKBENCH_') and key != 'PROXY_WORKBENCH_LANG':
+        # The switch of an administrator is no setting of another copy.
+        if key.startswith('PROXY_WORKBENCH_') and key not in ('PROXY_WORKBENCH_LANG', 'PROXY_WORKBENCH_UPDATES'):
             del os.environ[key]
     os.environ['PYTHON_KEYRING_BACKEND'] = 'keyring.backends.null.Keyring'
 

@@ -72,7 +72,7 @@ class Reserve:
 
     def __init__(self, service):
         self._service, self.path, self._cache = service, service.folder / 'reserve.json', (None, ({}, ()))
-        self._due = 0.0
+        self._due, self._packed = 0.0, None
 
     def _read(self):
         """The saved document and its rows as (node, approved)."""
@@ -91,9 +91,19 @@ class Reserve:
             self._cache = stamp, (body if type(body) is dict else {}, tuple(rows))
         return self._cache[1]
 
-    def nodes(self):
-        """In the order to try them."""
-        return [node for node, _ in self._read()[1]]
+    def nodes(self, *, packed=False):
+        """In the order to try them. `packed` adds the public servers that came with the application, until the first
+        collection. Nobody has tested those, so they are for a search here and never for somebody else.
+        """
+        body, rows = self._read()
+        nodes = [node for node, _ in rows]
+        if packed and not body.get('checked_at'):
+            if self._packed is None:
+                from . import seed
+                self._packed = _likely(seed.nodes(limited=True))[0]
+            known = {node.key for node in nodes}
+            nodes += [node for node in self._packed if node.key not in known]
+        return nodes
 
     def _worked(self):
         found = self._read()[0].get('worked')
@@ -117,10 +127,11 @@ class Reserve:
 
     def mark(self, ident):
         """This server has carried a connection. It goes before the unknown ones from now on. Blocks."""
-        body, rows = self._read()
-        worked = self._worked()
-        if ident not in worked and any(node.key[:16] == ident for node, _ in rows):
-            self.save([node for node, _ in rows], body.get('checked_at') or 0, [*worked, ident])
+        nodes, worked = self.nodes(), self._worked()
+        found = next((node for node in self.nodes(packed=True) if node.key[:16] == ident), None)
+        if ident not in worked and found is not None:
+            nodes += [found] if all(node.key != found.key for node in nodes) else []
+            self.save(nodes, self._read()[0].get('checked_at') or 0, [*worked, ident])
 
     def merge(self, nodes, at):
         """Take servers from a hand-off file. What is here already stays. Returns the number of new ones."""
@@ -138,7 +149,7 @@ class Reserve:
         service = self._service
         if service.limits():
             raise UnblockError('whitelist_only')        # Nothing can be downloaded or judged in this network.
-        found = await public_nodes.collect(service.fetch(), consent=True, sources=RESERVE_SOURCES)
+        found = await public_nodes.collect(service.fetch(partial=True), consent=True, sources=RESERVE_SOURCES)
         if not found.nodes:
             raise UnblockError('public_sources_unavailable')
         nodes = await _pinned(found.nodes)

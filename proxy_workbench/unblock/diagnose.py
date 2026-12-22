@@ -16,10 +16,13 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field, replace
 import ipaddress
+import os
 import re
+import secrets
+import sys
 
 from . import model
-from .diagnose_net import ANSWERED, DNS, RESOLVERS, SAMPLE, Network, Visit
+from .diagnose_net import ANSWERED, DNS, RESOLVERS, SAMPLE, Ask, Network, Visit
 
 
 MAX_CONNECTIONS = 12
@@ -31,15 +34,26 @@ UDP = ('open', 'filtered', 'closed', 'unknown')
 ACTIONS = ('encrypted_dns', 'desync', 'use_node', 'use_tcp_node', 'use_reality', 'cdn_front', 'chain',
            'dns_tunnel', 'turn_relay', 'change_exit_ip', 'wait_retry_after')
 
-#: Services that stay open in the "allowed sites only" mode of a country. Nothing is claimed about such a mode
-#: in a country without a list of its own: silence of the whole internet looks the same as a dead network there.
-ALLOWED_IN = {'RU': ('ya.ru', 'vk.com', 'max.ru')}
+#: Services that stay open in the "allowed sites only" mode of a country. They are asked and never recommended. A name
+#: that is closed there after all costs nothing: the answer is then the same as without a list.
+#: RU: opened under limits through many phones, see whitelist_data.json. IR: a volunteer's list of June 2026
+#: (github.com/AsmrCodeZ-YT/WhiteList). MM: press reports about the list of 2021, which named the banks.
+ALLOWED_IN = {'RU': ('ya.ru', 'vk.com', 'max.ru'), 'IR': ('aparat.com', 'bale.ai', 'digikala.com'),
+              'MM': ('kbzbank.com', 'ayabank.com', 'www.kbzpay.com')}
 ALLOWED = ALLOWED_IN['RU']
+#: Clocks of countries with a list of their own: the names of the system for them, on Windows and elsewhere.
+_CLOCKS = {'Asia/Tehran': 'IR', 'Iran': 'IR', 'Iran Standard Time': 'IR',
+           'Asia/Yangon': 'MM', 'Asia/Rangoon': 'MM', 'Myanmar Standard Time': 'MM'}
 NEUTRAL = 'example.com'
 #: Independent foreign services, by name and by address. The first one has nothing to
 #: censor: the others are blocked one by one in some countries that have no allowed list.
 CONTROL = (NEUTRAL, 'github.com', 'www.wikipedia.org', '1.1.1.1', '8.8.8.8')
+#: Large services that networks with an approved list have left open themselves (GitHub and Google, early 2026).
+#: When nothing else abroad answers they prove no open network, and `OTHERS` are asked: nobody approves those.
+COMMON = frozenset({'github.com', '8.8.8.8', '2001:4860:4860::8888'})
+OTHERS = ('www.iana.org', 'www.debian.org', 'www.openstreetmap.org', '9.9.9.9')
 
+_NEUTRAL_PAGE = re.compile('Example Domain')
 BUSY = 1.5                  # seconds until a router that refuses everything has room for new connections
 _MAX_NAMES = 5              # per list: 5 + 5 + two follow-up probes = MAX_CONNECTIONS
 _FREEZE = 12 * 1024         # a stall before this many raw bytes is not the 16-20 KiB pattern
@@ -81,6 +95,8 @@ class WhitelistReport:
     address_passes: bool | None = None
     blocked: tuple[str, ...] = ()       # control sites that gave no answer
     evidence: tuple[Evidence, ...] = ()
+    opened: tuple[str, ...] = ()        # control sites that opened: under limits too some lists can be downloaded
+    udp: str = 'unknown'                # a word of `UDP`. It only decides which servers are tried first
 
     def public(self):
         return dict(active=self.active, confidence=self.confidence, names=list(self.names),
@@ -277,11 +293,27 @@ async def _nothing():
 
 # Allowed-sites mode ---------------------------------------------------------
 
+def here():
+    """The country of a list in `ALLOWED_IN` that the clock of this computer points to, else None. Asks nobody."""
+    try:
+        if sys.platform == 'win32':
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                                r'SYSTEM\CurrentControlSet\Control\TimeZoneInformation') as key:
+                name = str(winreg.QueryValueEx(key, 'TimeZoneKeyName')[0]).partition('\0')[0]
+        else:
+            name = os.path.realpath('/etc/localtime').rpartition('zoneinfo/')[2]
+    except OSError:
+        return None
+    return _CLOCKS.get(name)
+
+
 def approved(country=None):
-    """The approved sites of a country, empty when nobody has described them. An unknown country has the Russian
-    list, because the sites themselves then prove it: they open while everything foreign is silent."""
+    """The approved sites of a country, empty when nobody has described them. Without a country the clock chooses
+    the list, and the first one stays the default, because the sites themselves then prove it: they open while
+    everything foreign is silent."""
     if country is None:
-        return ALLOWED
+        return ALLOWED_IN[here() or 'RU']
     if type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country):
         raise model.UnblockError('invalid_country')
     return ALLOWED_IN.get(country.upper(), ())
@@ -317,8 +349,8 @@ async def _judge(run, allowed, control):
     # A foreign certificate at a control address may be a portal or an interception: not a silent block.
     silent = [item for item in control if item[2] in _SILENT]
     blocked = tuple(name for name, _, _ in silent)
-    if any(outcome == 'ok' for _, _, outcome in control):
-        return WhitelistReport(False, 'high', names, addresses, blocked=blocked)
+    if opened := tuple(name for name, _, outcome in control if outcome == 'ok'):
+        return WhitelistReport(False, 'high', names, addresses, blocked=blocked, opened=opened)
     if not passed or len(silent) != len(control):
         return WhitelistReport(None, 'low', names, addresses, blocked=blocked)
     by_address = [item for item in silent if _literal(item[0])]
@@ -343,11 +375,63 @@ async def _judge(run, allowed, control):
 async def whitelist(network=Network(), allowed=None, control=CONTROL, *, timeout=5.0, country=None) -> WhitelistReport:
     """Tell whether only allowed sites work here. The first five entries of each list are used.
 
-    `country` is a two-letter code. Without a list for it the answer is False or None, never True.
+    `country` is a two-letter code. Without a list for it the answer is True only when a service opens that such
+    networks approve themselves, while seven others from different networks are silent.
     """
     allowed, control = approved(country) if allowed is None else _entries(allowed), _entries(control)
     twins = dict(zip((ip for ip, _ in RESOLVERS), (ip for ip, _ in _resolvers(network))))
     control = tuple(twins.get(name, name) for name in control)      # A network may have only IPv6.
+    udp = asyncio.ensure_future(_datagrams(network, min(timeout, 1.5)))      # A search waits for it, only for an order.
+    try:
+        report = await _ask_whitelist(network, allowed, control, timeout)
+        if report.opened and set(report.opened) <= COMMON and not set(control) <= COMMON:
+            report = await _ask_others(network, report, timeout)
+        return replace(report, udp=await udp)
+    finally:
+        udp.cancel()
+
+
+async def _datagrams(network, timeout):
+    """What becomes of UDP here, by the better one of two services: a word of `UDP`."""
+    if not hasattr(network, 'quic'):            # A network that is only a script.
+        return 'unknown'
+    found = await _together(*(_udp(_Run(network, timeout), resolver) for resolver in _resolvers(network)))
+    return min(found, key=UDP.index)
+
+
+async def _ask_others(network, report, timeout):
+    """Only services have opened that an approved list may contain. Others from different networks decide."""
+    run = _Run(network, timeout)
+    found = await _together(*(_reach(run, 'other', name) for name in OTHERS))
+    report = replace(report, evidence=(*report.evidence, *run.evidence))
+    if any(outcome == 'ok' for _, _, outcome in found):
+        return report
+    if any(outcome not in _SILENT for _, _, outcome in found):
+        return replace(report, active=None, confidence='low')
+    return replace(report, active=True, confidence='medium' if report.names else 'low',
+                   blocked=(*report.blocked, *(name for name, _, _ in found)))
+
+
+async def portal(network=Network(), *, timeout=4.0):
+    """Whether the network answers for a plain page with one of its own: it wants a sign-in or a payment first."""
+    visit = await network.visit(NEUTRAL, 80, NEUTRAL, secure=False, timeout=timeout, ask=Ask(find=_NEUTRAL_PAGE))
+    page = visit.http
+    if page is None or not page.status or page.block_page:
+        return False
+    away = page.target is not None and page.target[0] != NEUTRAL
+    return page.status == 511 or away or page.status == 200 and page.found is None
+
+
+async def names_answer(network=Network(), *, timeout=4.0):
+    """Whether the resolver of the network still reaches the world. Without a network it does not.
+
+    The name is new each time, so no answer comes from a memory on the way. github.io answers for every name.
+    """
+    found = await network.system_dns(f'{secrets.token_hex(6)}.github.io', timeout=timeout)
+    return any(_public(ip) for ip in found.addresses)
+
+
+async def _ask_whitelist(network, allowed, control, timeout):
     for pause in (BUSY, None):
         run = _Run(network, timeout)
         results = await _together(*(_reach(run, 'allowed', name) for name in allowed),
@@ -886,7 +970,7 @@ def rank_nodes(nodes, report) -> list[model.Node]:
     nodes = list(nodes)
     rules = report if isinstance(report, WhitelistReport) else report.whitelist
     codes = () if isinstance(report, WhitelistReport) else report.codes
-    udp = 'unknown' if isinstance(report, WhitelistReport) else report.udp
+    udp = report.udp
     active = rules is not None and rules.active
 
     def key(node):

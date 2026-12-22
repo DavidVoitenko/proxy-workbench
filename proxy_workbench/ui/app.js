@@ -673,7 +673,7 @@ const messages = {
     'col.membersShown': 'Showing {shown} of {total} addresses.',
     'col.loadFailed': 'The collections could not be read',
     'col.noDatabase': 'The local database does not exist yet: run a collection first.',
-    'tb.collection': 'Collection:',
+    'tb.collection': "List",
     'cat.col.source': 'Source',
     'cat.col.format': 'Format',
     'cat.col.access': 'Access',
@@ -1611,13 +1611,13 @@ const messages = {
     'mobile.guideTitle': 'How to setup on Mobile',
     'mobile.guideIos': '1. Install a supported client. 2. Import the fail-closed config or authenticated LAN QR. 3. Enable TUN mode after reviewing its rules.',
     'mobile.guideAndroid': '1. Install a supported client. 2. Add the config or authenticated LAN QR. 3. Connect; UDP applications need a different tunnel.',
-    'tb.order': 'Order:',
-    'tb.proto': 'Proto:',
-    'tb.anon': 'Anon:',
-    'tb.min': 'Success:',
-    'tb.latency': 'Max latency:',
-    'tb.top': 'Top:',
-    'tb.hosting': 'Hosting:',
+    'tb.order': "Order",
+    'tb.proto': "Protocol",
+    'tb.anon': "Hides your address",
+    'tb.min': "Successful checks",
+    'tb.latency': "Slowest reply, ms (0: any)",
+    'tb.top': "How many to show (0: all)",
+    'tb.hosting': "Hosting companies",
     'tb.copyPage': 'Copy page',
     'gateway.poolSize': 'Proxies in pool',
     'gateway.activeConns': 'Active sessions',
@@ -5095,7 +5095,7 @@ const messages = {
     'workspace.selfUpdate.open': "Open the file",
     'workspace.selfUpdate.command': "To update, run this command:",
     'workspace.selfUpdate.notes': "What is new",
-    'workspace.selfUpdate.restarting': "Updating to version {version}. This page reopens by itself and your connection comes back.",
+    'workspace.selfUpdate.restarting': "Updating to version {version}. This page reopens by itself. If the connection does not come back, press Connect.",
     'workspace.selfUpdate.slow': "The update takes longer than usual. Open the app again.",
     'workspace.selfUpdate.done': "The app is updated to version {version}.",
     'workspace.selfUpdate.offline': "Could not reach GitHub. The app will try again later.",
@@ -9528,9 +9528,45 @@ const messages = {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'cat.reason.catalog_not_enabled': "The catalogue does not allow collecting from this source.",
+    'cat.reason.own_infrastructure': "Your own infrastructure.",
+    'cat.reason.free_with_api_key': "It needs an API key, and the app keeps no keys.",
+    'cat.reason.temporary_trial': "A trial for a limited time, not a lasting free plan.",
+    'cat.reason.paid': "Paid access.",
+    'cat.reason.account_required': "It needs an account of its own, which the app does not have.",
+    'cat.reason.unknown_payload': "It is not known what this address delivers.",
+    'cat.reason.no_adapter': "The app cannot read this format.",
+    'cat.reason.snapshot_unavailable': "There was nothing to read when the catalogue was checked.",
+    'cat.reason.documentation': "Documentation, not a file with a list.",
+    'cat.reason.commercial_page': "A page of a paid service, not a file with a list.",
+    'cat.reason.self_hosted': "Your own server, not a public list.",
+    'cat.reason.subscription_config': "A configuration or subscription for a client, not a list of proxy addresses.",
+    'error.clashUnsupported': "Clash understands only HTTP and SOCKS5, and none of the found proxies is of these kinds. Choose the protocol HTTP or SOCKS5 and search again.",
+    'cat.state.unreadable': "Other services the app does not read",
+    'cat.setName.custom': "Added by you",
+    'cat.setName.experimental': "Read last",
+    'cat.setName.extended': "Extended",
+    'cat.setName.all-supported': "All supported lists",
+    'cat.setName.quick': "Quick start",
     'shell.resetFilters': "Show all again",
     'shell.gatewayEmptyHint': "There are no working proxies now, so sites will not open",
     'shell.noMatchTitle': "Nothing matches",
+    'tools.help.how': "How it works",
+    'tools.help.app': "The application",
+    'tools.help.data': "Your data",
+    'tools.src.more': "Databases and further tools",
+    'tools.src.catalog': "Catalogue of public lists",
+    'tools.src.own': "Your proxies and providers",
+    'tools.src.lists': "Lists of addresses",
+    'tools.gw.expert': "For administrators and developers",
+    'tools.gw.traffic': "What goes through the gateway",
+    'tools.gw.exit': "Change of address and ports",
+    'tools.gw.connect': "Connect an app",
+    'tools.reports': "Reports and comparisons",
+    'tools.save': "Save or use the list",
+    'tools.filters': "Filters",
+    'tools.quick': "Show only",
+    'tools.find': "Find in the list",
     'shell.lineSpeed': "Speed",
     'shell.lineHides': "Hides your address",
     'shell.hidesYes': "yes",
@@ -9699,6 +9735,8 @@ const messages = {
     'workspace.unblock.home.moment': "One moment, please",
     'workspace.unblock.home.momentHint': "This usually takes less than a minute. Nothing has to be done.",
     'workspace.unblock.home.troubleWhy': "There is internet, but this network has closed every server that was found.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "A free server",
     'workspace.unblock.home.fastNow': "Fast connection",
     'workspace.unblock.home.normalNow': "Good connection",
@@ -9785,6 +9823,7 @@ const messages = {
     'workspace.unblock.ways.w.tunnel': "Tunnels for strictly closed networks",
     'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
     'workspace.unblock.home.allowFree': "Allow free servers",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
     'tray.unreadable': "background: the state could not be read",
     'tray.stopping': "stopping…",
     'tray.scanning': "checking proxies",
@@ -10485,7 +10524,7 @@ const messages = {
     'col.membersShown': 'Показано {shown} из {total} адресов.',
     'col.loadFailed': 'Коллекции не прочитаны',
     'col.noDatabase': 'Локальной базы ещё нет: сначала выполните сбор адресов.',
-    'tb.collection': 'Коллекция:',
+    'tb.collection': "Список",
     'cat.col.source': 'Источник',
     'cat.col.format': 'Формат',
     'cat.col.access': 'Условия',
@@ -11423,13 +11462,13 @@ const messages = {
     'mobile.guideTitle': 'Инструкция по настройке',
     'mobile.guideIos': '1. Установите поддерживаемый клиент. 2. Импортируйте безопасный конфиг или QR защищённого LAN. 3. Проверьте правила и включите TUN.',
     'mobile.guideAndroid': '1. Установите поддерживаемый клиент. 2. Добавьте конфиг или QR защищённого LAN. 3. Подключитесь; для UDP нужен другой туннель.',
-    'tb.order': 'Порядок:',
-    'tb.proto': 'Протокол:',
-    'tb.anon': 'Анонимность:',
-    'tb.min': 'Успех:',
-    'tb.latency': 'Макс. пинг:',
-    'tb.top': 'Топ:',
-    'tb.hosting': 'Хостинг:',
+    'tb.order': "Порядок",
+    'tb.proto': "Протокол",
+    'tb.anon': "Скрывает ваш адрес",
+    'tb.min': "Удачных проверок",
+    'tb.latency': "Самый медленный ответ, мс (0: любой)",
+    'tb.top': "Сколько показать (0: все)",
+    'tb.hosting': "Хостинги",
     'tb.copyPage': 'Скопировать страницу',
     'gateway.poolSize': 'Прокси в пуле',
     'gateway.activeConns': 'Активных сессий',
@@ -14907,7 +14946,7 @@ const messages = {
     'workspace.selfUpdate.open': "Открыть файл",
     'workspace.selfUpdate.command': "Чтобы обновить, выполните команду:",
     'workspace.selfUpdate.notes': "Что нового",
-    'workspace.selfUpdate.restarting': "Обновляем до версии {version}. Страница откроется сама, подключение вернётся.",
+    'workspace.selfUpdate.restarting': "Обновляем до версии {version}. Страница откроется сама. Если подключение не вернётся, нажмите «Подключить».",
     'workspace.selfUpdate.slow': "Обновление длится дольше обычного. Откройте программу ещё раз.",
     'workspace.selfUpdate.done': "Программа обновлена до версии {version}.",
     'workspace.selfUpdate.offline': "Не удалось связаться с GitHub. Программа попробует позже.",
@@ -19340,9 +19379,45 @@ const messages = {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'cat.reason.catalog_not_enabled': "Каталог не разрешает сбор из этого источника.",
+    'cat.reason.own_infrastructure': "Собственная инфраструктура.",
+    'cat.reason.free_with_api_key': "Нужен API-ключ, а приложение не хранит ключи.",
+    'cat.reason.temporary_trial': "Пробный доступ на время, а не постоянный бесплатный тариф.",
+    'cat.reason.paid': "Платный доступ.",
+    'cat.reason.account_required': "Нужна отдельная учётная запись, которой у приложения нет.",
+    'cat.reason.unknown_payload': "Неизвестно, что отдаёт этот адрес.",
+    'cat.reason.no_adapter': "Приложение не умеет читать этот формат.",
+    'cat.reason.snapshot_unavailable': "При проверке каталога прочитать было нечего.",
+    'cat.reason.documentation': "Документация, а не файл со списком.",
+    'cat.reason.commercial_page': "Страница платного сервиса, а не файл со списком.",
+    'cat.reason.self_hosted': "Собственный сервер, а не публичный список.",
+    'cat.reason.subscription_config': "Конфигурация или подписка для клиента, а не список адресов прокси.",
+    'error.clashUnsupported': "Clash понимает только HTTP и SOCKS5, а среди найденных таких прокси нет. Выберите протокол HTTP или SOCKS5 и повторите поиск.",
+    'cat.state.unreadable': "Другие сервисы, которые программа не читает",
+    'cat.setName.custom': "Добавленные вами",
+    'cat.setName.experimental': "Читаются последними",
+    'cat.setName.extended': "Расширенный",
+    'cat.setName.all-supported': "Все поддерживаемые",
+    'cat.setName.quick': "Быстрый старт",
     'shell.resetFilters': "Показать все",
     'shell.gatewayEmptyHint': "Сейчас нет рабочих прокси, поэтому сайты не откроются",
     'shell.noMatchTitle': "Ничего не подходит",
+    'tools.help.how': "Как это работает",
+    'tools.help.app': "Приложение",
+    'tools.help.data': "Ваши данные",
+    'tools.src.more': "Базы и другие инструменты",
+    'tools.src.catalog': "Каталог публичных списков",
+    'tools.src.own': "Ваши прокси и провайдеры",
+    'tools.src.lists': "Списки адресов",
+    'tools.gw.expert': "Для администраторов и разработчиков",
+    'tools.gw.traffic': "Что идёт через шлюз",
+    'tools.gw.exit': "Смена адреса и порты",
+    'tools.gw.connect': "Подключить программу",
+    'tools.reports': "Отчёты и сравнения",
+    'tools.save': "Сохранить или использовать список",
+    'tools.filters': "Фильтры",
+    'tools.quick': "Показать только",
+    'tools.find': "Найти в списке",
     'shell.lineSpeed': "Скорость",
     'shell.lineHides': "Скрывает ваш адрес",
     'shell.hidesYes': "да",
@@ -19511,6 +19586,8 @@ const messages = {
     'workspace.unblock.home.moment': "Подождите немного",
     'workspace.unblock.home.momentHint': "Обычно это меньше минуты. Делать ничего не нужно.",
     'workspace.unblock.home.troubleWhy': "Интернет есть, но сеть закрыла все найденные серверы.",
+    'workspace.unblock.home.signIn': "Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: поиск продолжится сам.",
+    'workspace.unblock.home.namesOnly': "Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. Подключитесь к другой сети, и поиск начнётся сам.",
     'workspace.unblock.home.freeServer': "Бесплатный сервер",
     'workspace.unblock.home.fastNow': "Быстрое соединение",
     'workspace.unblock.home.normalNow': "Хорошее соединение",
@@ -19597,6 +19674,7 @@ const messages = {
     'workspace.unblock.ways.w.tunnel': "Туннели для сильно закрытых сетей",
     'workspace.unblock.home.strangersOff': "Бесплатные серверы вы не разрешили, а без них сайты здесь не открылись.",
     'workspace.unblock.home.allowFree': "Разрешить бесплатные серверы",
+    'workspace.unblock.err.siteRefusesAll': "Этот сайт отказывает всем серверам: {sites}. Сеть в порядке, дело в самом сайте.",
     'tray.unreadable': "фон: ошибка чтения состояния",
     'tray.stopping': "останавливается…",
     'tray.scanning': "проверка прокси",
@@ -19853,6 +19931,7 @@ const serverMessagesEn = {
 // Only known codes and typed counters may contribute text to an error.
 // The original code stays available to dialogs that handle their own recovery.
 const serverErrorKeys = {
+  clash_unsupported: 'error.clashUnsupported',
   session_required: 'error.session', invalid_request: 'error.input', invalid_plan: 'plan.incomplete',
   invalid_source: 'error.sourceRead', invalid_address: 'workspace.personal.invalidAddress',
   invalid_target: 'workspace.personal.enterAnHttpOrHttpsAddress', invalid_selection: 'error.input',
@@ -31057,6 +31136,18 @@ let catalogLimit = CATALOG_PAGE;
 let catalogDetailId = null;
 let catalogTimer = null;
 
+// The sets of the application have a name in every language. A set of the person keeps its own.
+function catalogSetName(set) {
+  const key = 'cat.setName.' + set?.id;
+  return t(key) === key ? set?.name || set?.id || '' : t(key);
+}
+
+// The service names the reason with a code. Its own sentence stands in only for a code this page does not know.
+function catalogReason(code, text) {
+  const key = 'cat.reason.' + code;
+  return code && t(key) !== key ? t(key) : text || '';
+}
+
 function catalogRowHtml(row) {
   const runtime = row.runtime || {};
   const stateLabel = t(`cat.state.${row.state}`);
@@ -31064,7 +31155,9 @@ function catalogRowHtml(row) {
     : ['stale'].includes(row.state) ? 'warn'
     : ['last_good', 'has_data'].includes(row.state) ? 'pass' : 'subtle';
   const choiceClass = row.selection_state === 'selected' ? 'pass' : row.selection_state === 'disabled' ? 'warn' : 'subtle';
-  const accessNote = row.access_blocked_reason || row.not_proxy_source_reason || row.access_note;
+  const closed = catalogReason(row.access_blocked_code, row.access_blocked_reason);
+  const unreadable = catalogReason(row.not_proxy_source, row.not_proxy_source_reason);
+  const accessNote = closed || unreadable || row.access_note;
   const age = runtime.last_good_age_seconds;
   return `<div class="catalog-row" data-source-id="${esc(row.id)}">
     <div class="catalog-cell catalog-cell-source">
@@ -31073,7 +31166,7 @@ function catalogRowHtml(row) {
       <div class="catalog-publisher">${esc(row.publisher.name || row.publisher.id || '—')} · ${esc(row.category)}</div>
       ${row.custom ? `<span class="badge subtle">${esc(t('cat.state.custom'))}</span>` : ''}
       ${row.retired ? `<div class="text-muted-warn">${esc(t('cat.retiredNote'))}</div>` : ''}
-      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(id => `<span class="badge subtle">${esc(catalogData?.sets?.find(set => set.id === id)?.name || id)}</span>`).join('')}</div>` : ''}
+      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(id => `<span class="badge subtle">${esc(catalogSetName(catalogData?.sets?.find(set => set.id === id) || {id}))}</span>`).join('')}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-format">
       <span class="badge subtle">${esc(row.adapter)}</span>
@@ -31091,7 +31184,7 @@ function catalogRowHtml(row) {
       <span class="badge status-badge ${stateClass}" title="${esc(accessNote || '')}">${esc(stateLabel)}</span>
       <div>${supportBadge(row)}</div>
       <div class="text-muted">${esc(t('cat.age'))}: ${esc(age === null || age === undefined ? t('cat.ageNone') : relativeAge(age))}</div>
-      ${!row.collectable ? `<div class="text-muted-warn">${esc(row.not_proxy_source_reason || row.access_blocked_reason || '')}</div>` : ''}
+      ${!row.collectable ? `<div class="text-muted-warn">${esc(unreadable || closed)}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-data">${runtimeCell(runtime)}<div class="text-muted">${transportCell(runtime)}</div></div>
     <div class="catalog-cell catalog-cell-choice">
@@ -33821,6 +33914,87 @@ if (initToast) {
 
 setupStartChoice();
 
+// The advanced mode and "More settings" hold many tools. They stand in groups with a plain name, the most
+// used first. Scripts that add a tool later put it beside its neighbour, so it lands in the right group.
+const TOOL_GROUPS = {
+  results: [
+    ['', ['result-notes', 'results-card', 'selection-action-bar', 'matrix-panel', 'country-distribution-card']],
+    ['tools.reports', ['country-rules', 'personal-filters', 'publication-expiry', 'quality-dashboard', 'share-report', 'region-report-panel',
+      'report-comparison', 'owner-archive-panel', 'owner-fields-panel', 'owner-exchange-panel', 'owner-recheck-panel', 'redirect-review-panel', 'history-card']],
+  ],
+  gateway: [
+    ['tools.gw.connect', ['gateway-main', 'connect-card', 'gateway-clients', 'system-proxy']],
+    ['tools.gw.exit', ['exit-rotation', 'group-ports']],
+    ['tools.gw.traffic', ['gateway-traffic', 'gateway-connections', 'connection-review', 'exit-screen']],
+    ['tools.gw.expert', ['api-line', 'developer-export', 'developer-export-user', 'allowlist-from-usage', 'appsec-tools', 'dns-gateway', 'corporate-pac']],
+  ],
+  sources: [
+    ['tools.src.lists', ['source-lists', 'import-card', 'collections']],
+    ['tools.src.own', ['renewal-alerts', 'personal-proxies', 'personal-providers', 'renewal-panel', 'provider-comparison', 'provider-trial',
+      'purchase-claim', 'scrapoxy-import', 'ipv6-prefix']],
+    ['tools.src.catalog', ['catalog', 'source-report', 'source-compare-card']],
+    ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
+  ],
+  help: [
+    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report']],
+    ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
+    ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
+  ],
+};
+
+function groupTools() {
+  for (const [name, groups] of Object.entries(TOOL_GROUPS)) {
+    const page = $('page-' + name);
+    if (!page) continue;
+    groups.forEach(([title, ids], index) => {
+      const nodes = ids.map(id => $(id)).filter(node => node && page.contains(node));
+      const id = `tools-${name}-${index}`;
+      let group = $(id);
+      if (!group) {
+        if (!nodes.length) return;
+        group = document.createElement('section');
+        group.id = id;
+        group.className = 'tool-group';
+        if (title) {
+          const heading = document.createElement('h2');
+          heading.className = 'tool-group-title';
+          heading.dataset.i18n = title;
+          heading.dataset.toolExclude = '';
+          heading.textContent = t(title);
+          group.append(heading);
+        }
+        const before = $(`tools-${name}-${index - 1}`);
+        if (before) before.after(group);
+        else (page.querySelector(':scope > .results-compact-toolbar, :scope > .page-heading, :scope > .help-hero-banner') || page.firstElementChild).after(group);
+      }
+      for (const node of nodes) if (!group.contains(node)) group.append(node);
+    });
+  }
+}
+
+// The question mark of a filter stands in the corner of its field and takes no place of its own.
+function placeQuestionMarks() {
+  for (const mark of document.querySelectorAll('.results-tb-row-2 > [data-glossary], .clean-field-grid > [data-glossary]')) {
+    const field = mark.previousElementSibling;
+    if (!field?.matches('label')) continue;
+    const box = document.createElement('div');
+    box.className = 'field-with-mark';
+    field.before(box);
+    box.append(field, mark);
+  }
+}
+
+groupTools();
+document.addEventListener('DOMContentLoaded', () => { groupTools(); placeQuestionMarks(); });
+
+// The page draws its own field for a file, so it also says which one was chosen.
+document.addEventListener('change', event => {
+  const field = event.target;
+  if (field.type !== 'file') return;
+  const hint = field.closest('.file-drop')?.querySelector('.file-drop-hint');
+  if (hint && field.files.length) hint.textContent = Array.from(field.files, file => file.name).join(', ');
+});
+
 // The same controls serve narrow screens, wide Simple mode, and wide Advanced mode.
 // Moving them preserves form state, validation, event handlers, and the user's setup.
 if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
@@ -34028,7 +34202,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     setLabel($('quick-results'), useShell ? 'shell.results' : 'nav.results');
     $('page-label').textContent = t((useShell && primary.includes(currentTab) ? 'shell.' : 'nav.') + currentTab);
     for (const [id, key, legacy] of [['result-search', 'recovery.search', 'filter.searchPlaceholder'],
-        ['result-country-typeahead', 'geo.countries', 'geo.inputPlaceholder']]) {
+        ['result-country-typeahead', 'geo.countries', 'geo.countries']]) {
       const field = $(id);
       field.dataset.i18nPlaceholder = useShell ? key : legacy;
       field.placeholder = t(field.dataset.i18nPlaceholder);
@@ -34091,7 +34265,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       move($(id).closest('label'), compactFilters.matches ? $('shell-common') : common);
     }
     for (const label of document.querySelectorAll('.results-tb-row-2 .tb-mini-field')) {
-      move(label, $('shell-secondary'));
+      move(label.closest('.field-with-mark') || label, $('shell-secondary'));
     }
     move($('network-type-notice'), $('shell-secondary'));
     move($('result-stability-notice'), $('shell-secondary'));
