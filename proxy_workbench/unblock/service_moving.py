@@ -1,0 +1,250 @@
+"""Actions of "Move to another computer": what goes along, the sealed file, and taking it on the new computer."""
+from __future__ import annotations
+
+from contextlib import suppress
+import json
+import os
+import secrets
+import time
+
+from . import moving
+from .model import MAX_NAME, UnblockError
+from .portmap import save_private
+from .service_jobs import blocking, job, report
+
+
+_SIDE = ('gui-views.json', 'gui-annotations.json', 'denylist.txt')     # of the proxy part, taken only by an empty one
+_MAX_SIDE = 4 << 20
+
+
+# "My proxies" -----------------------------------------------------------------
+
+def _has_accounts(service):
+    from .. import paths
+    return any((service.data / name).exists() for name in (paths.PRIVATE_DB, paths.PRIVATE_VAULT))
+
+
+def _accounts(service, secret):
+    """`(number, lines)` of "My proxies". The password store of the system is opened only with `secret`."""
+    from .service_proxies import _desk
+    if not _has_accounts(service):              # Looking must not create an empty database.
+        return 0, []
+    with _desk(service) as desk:
+        ids = [row['id'] for row in desk.listing()['items'] if row['status'] not in ('expired', 'delete_pending')]
+        if not ids or not secret:
+            return len(ids), []
+        reply = desk.handle('export', dict(ids=ids[:moving.MAX_ACCOUNTS], format='txt', include_credentials=True,
+                                           confirm=True))
+        return len(ids), reply['content'].splitlines()
+
+
+def _take_accounts(service, lines):
+    """Put the rows into "My proxies". Without a password store of the system they join the list of servers."""
+    from . import links
+    from .service_proxies import _desk
+    if not lines:
+        return dict(proxies=0, proxies_in_list=0)
+    with suppress(UnblockError), _desk(service) as desk:
+        if desk.listing()['system_available']:
+            shown = desk.handle('preview', dict(text='\n'.join(lines)))
+            if shown.get('ticket'):
+                done = desk.handle('add', dict(ticket=shown['ticket'], storage='system'))
+                return dict(proxies=done.get('added', 0), proxies_in_list=0)
+    nodes = []
+    for line in lines:
+        with suppress(UnblockError):
+            nodes.append(links.parse_link(line))
+    return dict(proxies=0, proxies_in_list=len(service.save_nodes(nodes)) if nodes else 0)
+
+
+# Making the file --------------------------------------------------------------
+
+def _text(path, limit):
+    try:
+        with open(path, 'rb') as stream:
+            raw = stream.read(limit + 1)
+        return raw.decode('utf-8') if len(raw) <= limit else None
+    except (OSError, UnicodeError):
+        return None
+
+
+def _left(service):
+    """What this computer really has and the file does not take, so that nobody misses it later."""
+    found = ['results']
+    if service.cloud_keys():
+        found.append('access_keys')
+    if (service.folder / 'friend.json').exists():
+        found.append('guests')
+    if service.private.get('programs', {}) or service.private.get('tor'):
+        found.append('programs')
+    if service.private.get('server'):
+        found.append('ssh_key')
+    return found
+
+
+def _part(service, accounts):
+    private = {name: value for name in moving.CHOICES if (value := service.private.get(name)) is not None}
+    files = {name: text for name in moving.FILES if (text := _text(service.folder / name, moving.FILE_LIMIT))}
+    side = {name: text for name in ('gui-settings.json', *_SIDE) if (text := _text(service.data / name, _MAX_SIDE))}
+    return dict(store=moving.give_store(service.store), private=private, files=files, accounts=accounts, side=side)
+
+
+@job('moving.look', wait=True)
+async def moving_look(service, job):
+    """What would go into the file and what would not. Opens no password store."""
+    def look():
+        count, code = 0, None
+        try:
+            count, _ = _accounts(service, False)
+        except UnblockError as exc:
+            code = exc.code
+        part = moving.summary(_part(service, []))
+        return dict(part, proxies=count, proxies_locked=code is not None, left=_left(service))
+    return await blocking(look)
+
+
+@job('moving.create', wait=True, key='handoff')
+async def moving_create(service, job):
+    """One sealed file with everything that another computer of the same person can use. The password is only here."""
+    from . import handoff, share
+    password = handoff.new_password()
+
+    def make():
+        locked, lines, count = False, [], 0
+        try:
+            count, lines = _accounts(service, True)
+        except UnblockError:
+            locked = True                       # A locked vault: the rest goes along, and the page says so.
+        part = _part(service, lines)
+        nodes = moving.own_nodes(service.store)
+        nodes = [node for node in nodes if not _local(node)][:handoff.MAX_NODES]
+        extra = share.File(handoff.SETTINGS, handoff.MIME, moving.pack(part, password))
+        data = handoff.bundle(nodes, [extra], password=password)
+        folder = service.folder / 'handoff'
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path = folder / f'workbench-{time.strftime("%Y-%m-%d")}-{secrets.token_hex(2)}{handoff.SUFFIX}'
+        return dict(moving.summary(part), path=str(handoff.save_bundle(data, path)), size=len(data),
+                    proxies=len(lines), proxies_locked=locked or count > len(lines), left=_left(service))
+    result = await blocking(make)
+    job.answer = dict(password=password)
+    return result
+
+
+def _local(node):
+    from .profile import is_local
+    return is_local(node.server)
+
+
+# Taking it --------------------------------------------------------------------
+
+def _name(value):
+    return type(value) is str and 0 < len(value) <= MAX_NAME and value.isprintable()
+
+
+def _country(value):
+    return type(value) is str and len(value) == 2 and value.isalpha() and value.isascii()
+
+
+def _take_private(service, private):
+    """Every value is checked as if somebody had just typed it. One that does not fit is left out."""
+    from .desync import Strategy
+    from .service_connection import OPTIONS
+    from .service_network import _rotator
+    options = private.get('options')
+    options = {name: options[name] for name, value in OPTIONS.items()
+               if type(options) is dict and type(options.get(name)) is type(value)}
+    try:
+        service.save_options(options)
+    except Exception:                           # One setting of another system must not take the others along.
+        for name, value in options.items():
+            with suppress(Exception):
+                service.save_options({name: value})
+    for name, check in (('names', _name), ('promised', _country)):
+        value = private.get(name)
+        if type(value) is dict:
+            service.private.set(**{name: {**moving.given_ids(value, check), **service.private.get(name, {})} or None})
+    known = {node.key[:16] for node in service.store.nodes(enabled=None)}
+    if private.get('selected') in known:
+        service.private.set(selected=private['selected'])
+    with suppress(Exception):
+        service.private.set(desync=Strategy.from_dict(private['desync']).to_dict())
+    if type(private.get('mobile')) is dict and service.private.get('mobile') is None:
+        with suppress(Exception):
+            _rotator(service, private['mobile'])
+            service.private.set(mobile=private['mobile'])
+    bridges = private.get('bridges')
+    if type(bridges) is list and all(type(line) is str and len(line) < 4096 for line in bridges[:50]):
+        service.private.set(bridges=bridges[:50])
+    alone = private.get('without_server')
+    if type(alone) is dict and type(alone.get('domains')) is list and all(type(item) is str for item in alone['domains']):
+        service.private.set(without_server=dict(domains=alone['domains'][:5000]))
+    if private.get('phone_public') is True:
+        service.private.set(phone_public=True)
+
+
+def _take_rented(service, part):
+    """The keys of a rented server and of an entry. A server that this computer already manages is never replaced."""
+    from . import server
+    from .service_servers import _access
+    kept, saved = [], part['private'].get('server')
+    for name, text in part['files'].items():
+        path = service.folder / name
+        if name not in moving.FILES or type(text) is not str:
+            continue
+        if path.exists():
+            kept.append(name)
+            continue
+        with suppress(Exception):
+            document = json.loads(text)
+            if type(document) is not dict:
+                continue
+            save_private(path, document)
+            if name == 'server.json':
+                try:
+                    server.load_plan(path)
+                    _access(saved)
+                    service.private.set(server=saved)
+                except Exception:
+                    path.unlink(missing_ok=True)
+                    raise
+    return kept
+
+
+def _take_side(service, side):
+    """Settings of the proxy part: only where this computer has none yet, and through their own check."""
+    if type(side) is not dict:
+        return False
+    taken = False
+    from .. import gui
+    from ..gui_settings import save_settings
+    path = service.data / 'gui-settings.json'
+    if type(side.get('gui-settings.json')) is str and not path.exists():
+        with suppress(Exception):
+            save_settings(service.data, json.loads(side['gui-settings.json']))
+            taken = True
+    for name in _SIDE:
+        text, path = side.get(name), service.data / name
+        if type(text) is str and len(text) <= _MAX_SIDE and not path.exists():
+            with suppress(Exception):
+                if name.endswith('.json') and type(json.loads(text)) not in (dict, list):
+                    continue
+                gui.core.atomic(path, text)
+                if os.name == 'posix':
+                    path.chmod(0o600)
+                taken = True
+    return taken
+
+
+def take(service, part):
+    """Everything of the old computer into this one. Called only after the person said that it is his own."""
+    servers, subscriptions = moving.take_store(service.store, part['store'])
+    result = dict(servers=servers, subscriptions=subscriptions)
+    result['kept'] = _take_rented(service, part)
+    try:
+        _take_private(service, part['private'])
+    except UnblockError as exc:
+        report(exc, 'moving.take')
+    result.update(_take_accounts(service, part['accounts']))
+    result['proxy_settings'] = _take_side(service, part.get('side'))
+    service.connection.renew()
+    return result

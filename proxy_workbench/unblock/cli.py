@@ -22,7 +22,7 @@ import time
 from .. import ai_services
 from ..i18n import tr, utf8_output
 from .model import UnblockError
-from . import service_commands
+from . import service_commands, service_leave
 from .service_terminal import Client, Failed, Parser, agree, foreground, hold, latency, pause, private_input, say, secret
 from .service_texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
 
@@ -193,6 +193,8 @@ def _parser():
     item.add_argument('--password-stdin', action='store_true', help=tr('прочитать пароль из стандартного ввода', 'read the password from standard input'))
     item.add_argument('--keep', action='store_true', help=tr('сохранить ключи и файлы', 'save the keys and files'))
     item.add_argument('--allow-unverified', action='store_true', help=tr('сохранить и неподтверждённые файлы', 'save unverified files too'))
+    item.add_argument('--mine', action='store_true', help=tr('файл с моего старого компьютера: взять и настройки с подписками',
+                                                             'the file is from my old computer: take its choices and subscriptions too'))
 
     sub = group('sharing', 'поделиться своим интернетом с близким', 'share your internet with someone close')
     item = command('start', 'показать условия и делиться до Ctrl+C', 'show the terms and share until Ctrl+C', sub)
@@ -239,6 +241,7 @@ def _parser():
     item.add_argument('--suggest', action='store_true', help=tr('что чаще работает у этого оператора', 'what works more often with this operator'))
     item.add_argument('--output', metavar='FOLDER', help=tr('сохранить отчёт в файл', 'save the report to a file'))
     service_commands.add_parsers(command, group)
+    service_leave.add_parsers(command, group)
     return parser
 
 
@@ -534,9 +537,10 @@ def _handoff(args):
         if args.password_stdin or sys.stdin.isatty() and not client.json:
             password = secret(None, tr('Пароль (Enter, если его нет):', 'Password (Enter if there is none):'))
         reply = client.act('handoff.open', path=args.file, password=password or None, keep=args.keep,
-                           allow_unverified=args.allow_unverified)
+                           allow_unverified=args.allow_unverified, mine=args.mine or None)
         lines = [f'{row["name"]}  {row["status"]}' for row in reply['files']]
         lines.append(tr(f'Ключей: {len(reply["nodes"])}', f'Keys: {len(reply["nodes"])}'))
+        lines += service_leave.about_moving(reply, args)
         lines += reply.get('saved', ())
         client.show({key: value for key, value in reply.items() if key != 'ok'}, *lines)
 
@@ -930,7 +934,7 @@ def _report(args):
 _COMMANDS = dict(install=_install, recover=_recover, handoff=_handoff, add=_add, subscribe=_subscribe, list=_list, test=_test, remove=_remove, up=_up, down=_down, status=_status,
                  diagnose=_diagnose, desync=_desync, telegram=_telegram, server=_server, relay=_relay, share=_share,
                  sharing=_sharing, public=_public, tor=_tor, warp=_warp, dns=_dns, report=_report,
-                 **service_commands.COMMANDS)
+                 **service_commands.COMMANDS, **service_leave.COMMANDS)
 
 
 def _interrupt(number, frame):

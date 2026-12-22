@@ -1,0 +1,541 @@
+"""Moving to another computer and leaving this one: `moving`, `service_moving`, `service_undo` and `removal`.
+
+Everything happens in temporary folders with an imitated password store, DNS switch, login item and system proxy.
+HOME is a temporary folder too, so no test can reach a setting or a file of this computer.
+"""
+from __future__ import annotations
+
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import threading
+import time
+from types import SimpleNamespace
+import unittest
+from unittest import mock
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+from proxy_workbench import desktop_commands, desktop_profile, removal
+from proxy_workbench.unblock import handoff, moving, service_leave, service_moving, service_undo
+from proxy_workbench.unblock.model import UnblockError
+from tests import test_unblock_service as base
+
+
+class Case(base.Case):
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        self.home = Path(home.name).resolve()
+        patch = mock.patch.dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
+                                LOCALAPPDATA=str(self.home / 'Local'), APPDATA=str(self.home / 'Roaming'))
+        patch.start()
+        self.addCleanup(patch.stop)
+        super().setUp()
+        self.assertEqual(Path.home().resolve(), self.home)
+
+
+# One file for another computer ------------------------------------------------
+
+class MovingTests(Case):
+    def other(self):
+        """A second computer with an empty data folder."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        first, self.data = self.data, Path(folder.name).resolve()
+        second = self.make()
+        self.addCleanup(second.close)
+        self.data = first
+        return second
+
+    def fill(self):
+        self.ok('add', text='\n'.join((base.link('One'), base.link('Two', 444), base.link('Three', 445))))
+        self.ok('rename', id=self.ident('One'), name='Home server')
+        self.ok('enable', ids=[self.ident('Two')], enabled=False)
+        ids = [self.ident('Two'), self.ident('Three')]
+        store = self.service.store
+        subscription = store.add_subscription('https://seller.example/private-token', name='Seller', interval=7200)
+        with store._edit() as state:
+            state.nodes[next(key for key in state.nodes if key.startswith(ids[1]))].owners[:] = [subscription]
+        self.ok('save_options', must_open=['example.org'], direct_domains=['bank.example'], mode='blocked',
+                domains=['example.org'], chain=ids)
+        return ids
+
+    def test_everything_of_one_person_arrives(self):
+        ids = self.fill()
+        made = self.ok('moving.create')
+        self.assertEqual((made['servers'], made['subscriptions'], made['left']), (3, 1, ['results']))
+        raw = Path(made['path']).read_bytes()
+        for secret in (base.PASSWORD, 'private-token', 'Home server', 'bank.example'):
+            self.assertNotIn(secret.encode(), raw)
+        second = self.other()
+        shown = second.act(dict(action='handoff.open', path=made['path'], password=made['password']))
+        self.assertEqual(shown['moving'], dict(servers=3, subscriptions=1, proxies=0, rented=False))
+        self.assertEqual((shown['files'], len(shown['nodes'])), ([], 3))
+        self.assertEqual(second.store.nodes(enabled=None), ())
+        taken = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True))
+        self.assertEqual((taken['ok'], taken['moved']['subscriptions'], taken['moved']['proxies']), (True, 1, 0))
+        first, state = self.ok('state'), second.act(dict(action='state'))
+        rows = lambda view: sorted((row['id'], row['name'], row['enabled']) for row in view['nodes'])
+        self.assertEqual(rows(state), rows(first))
+        self.assertEqual({name: state['options'][name] for name in ('must_open', 'direct_domains', 'mode', 'chain')},
+                         {name: first['options'][name] for name in ('must_open', 'direct_domains', 'mode', 'chain')})
+        self.assertEqual(state['options']['chain'], ids)
+        self.assertEqual(second.private.get('names'), self.service.private.get('names'))
+        item, = second.store.subscriptions()
+        self.assertEqual((item['name'], item['interval'], second.store.secret_url(item['id'])),
+                         ('Seller', 7200, 'https://seller.example/private-token'))
+        # The same file twice brings nothing new and breaks nothing.
+        again = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True))
+        self.assertEqual((again['moved']['servers'], again['moved']['subscriptions']), (0, 0))
+
+    def test_somebody_elses_computer_gets_only_servers(self):
+        self.fill()
+        made, second = self.ok('moving.create'), self.other()
+        reply = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True))
+        self.assertEqual((reply['added'], 'moved' in reply, reply['saved']), (3, False, []))
+        self.assertEqual((second.store.subscriptions(), second.private.get('options', {})), ((), {}))
+
+    def test_an_empty_application_still_moves_its_choices(self):
+        self.ok('save_options', must_open=['example.org'])
+        made, second = self.ok('moving.create'), self.other()
+        reply = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True))
+        self.assertTrue(reply['ok'], reply)
+        self.assertEqual(second.options()['must_open'], ['example.org'])
+
+    def test_an_older_version_and_the_phone_read_the_servers(self):
+        self.fill()
+        made = self.ok('moving.create')
+        with mock.patch.object(handoff, 'SETTINGS', 'unknown'):
+            found = handoff.open_bundle(made['path'], made['password'])
+        self.assertEqual((len(found.nodes), found.moving), (3, None))
+        self.assertEqual([(item.name, item.verdict.code) for item in found.files], [('workbench-settings.pwb', 'unverified')])
+        with self.assertRaisesRegex(UnblockError, 'wrong_password'):
+            handoff.open_bundle(made['path'], handoff.new_password())
+
+    def test_a_newer_part_stays_an_unknown_file_and_a_damaged_one_is_refused(self):
+        password = handoff.new_password()
+        good = dict(store=dict(nodes=[], subscriptions=[]), private={}, files={}, accounts=[])
+        self.assertEqual(moving.unpack(moving.pack(good, password), password)['private'], {})
+        with mock.patch.object(moving, 'VERSION', 2):
+            newer = moving.pack(good, password)
+        self.assertIsNone(moving.unpack(newer, password))
+        for part in (dict(good, accounts=[1]), dict(good, private=[]), dict(good, store=[])):
+            with self.assertRaisesRegex(UnblockError, 'keys_damaged'):
+                moving.unpack(moving.pack(part, password), password)
+
+    def test_values_of_the_file_are_checked_like_typed_ones(self):
+        part = dict(store=dict(subscriptions=[dict(url='http://plain.example/x', name='', interval=None), dict(url=5), 'x'],
+                               nodes=[dict(name='ok', options=dict(type='socks5', server='192.0.2.7', port=1080),
+                                           enabled=True, groups=['public', 'own'], subscriptions=[0, 9, 'x']),
+                                      dict(name='bad', options=dict(type='nonsense')), 7]),
+                    private=dict(options=dict(mode='nonsense', must_open='x', kill_switch=True, unknown=1),
+                                 names={'../x': 'a', '0' * 16: 'Good', '1' * 16: 'a\nb'}, promised={'0' * 16: 'DE', '1' * 16: 7},
+                                 desync=dict(evil=1), mobile=dict(url='file:///etc/passwd'), bridges=[1],
+                                 selected='nobody', server=dict(host='x')),
+                    files={'server.json': '{}', '../evil': '{}', 'entry.json': '[]'}, accounts=[], side={'../evil': 'x'})
+        done = service_moving.take(self.service, part)
+        self.assertEqual((done['servers'], done['subscriptions'], done['kept']), (1, 0, []))
+        private = self.service.private
+        self.assertEqual((private.get('names'), private.get('promised')), ({'0' * 16: 'Good'}, {'0' * 16: 'DE'}))
+        self.assertEqual([private.get(name) for name in ('desync', 'mobile', 'bridges', 'server', 'selected')], [None] * 5)
+        self.assertEqual((self.service.options()['mode'], self.service.options()['kill_switch']), ('all', True))
+        self.assertEqual([name for name in ('server.json', 'entry.json') if (self.service.folder / name).exists()], [])
+        self.assertFalse((self.data / 'evil').exists() or (self.data.parent / 'evil').exists())
+
+    def test_a_rented_server_can_be_managed_from_the_new_computer(self):
+        from proxy_workbench.unblock import server, server_install
+        key = base.base64.b64encode(server_install.ssh_port._PREFIX + bytes(32)).decode()
+        plan = server.create_plan('192.0.2.9', cover='www.example.org', hysteria=True)
+        saved = dict(host='192.0.2.9', user='root', port=22, identity=str(self.data / 'key'),
+                     host_key='ssh-ed25519 ' + key, domain=None)
+        server.save_plan(self.service.folder / 'server.json', plan)
+        self.service.private.set(server=saved)
+        made, second = self.ok('moving.create'), self.other()
+        self.assertIn('ssh_key', made['left'])
+        reply = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True))
+        self.assertEqual((reply['moving']['rented'], reply['moved']['kept']), (True, []))
+        self.assertEqual(server.load_plan(second.folder / 'server.json').to_dict(), plan.to_dict())
+        self.assertEqual(second.private.get('server')['host'], '192.0.2.9')
+        again = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True))
+        self.assertEqual(again['moved']['kept'], ['server.json'])
+
+    def test_my_proxies_go_along_with_their_logins(self):
+        lines, desks = ['http://user:pass%40word@192.0.2.5:8080', 'socks5://192.0.2.6:1080'], {}
+
+        class Desk:
+            def __init__(self, items, system=True):
+                self.items, self.system, self.text = items, system, None
+
+            def listing(self):
+                return dict(items=self.items, system_available=self.system)
+
+            def handle(self, action, body):
+                if action == 'export':
+                    return dict(content='\n'.join(lines) + '\n')
+                if action == 'preview':
+                    self.text = body['text']
+                    return dict(ticket='t')
+                return dict(added=len(self.text.splitlines()), storage=body['storage'])
+        old = Desk([dict(id='a', status='passed'), dict(id='b', status='unchecked'), dict(id='c', status='expired')])
+        self.service.application = SimpleNamespace(personal=old)
+        (self.data / 'personal.sqlite3').write_bytes(b'')
+        self.assertEqual(self.ok('moving.look')['proxies'], 2)
+        made = self.ok('moving.create')
+        self.assertEqual((made['proxies'], made['proxies_locked']), (2, False))
+        for system, wanted in ((True, (2, 0)), (False, (0, 2))):
+            second = self.other()
+            desks[system] = Desk([], system)
+            second.application = SimpleNamespace(personal=desks[system])
+            reply = second.act(dict(action='handoff.open', path=made['path'], password=made['password'], keep=True, mine=True))
+            self.assertEqual((reply['moved']['proxies'], reply['moved']['proxies_in_list']), wanted)
+        self.assertEqual(desks[True].text, '\n'.join(lines))
+        nodes = {node.server: node.options.get('password') for node in second.store.nodes(enabled=None)}
+        self.assertEqual(nodes, {'192.0.2.5': 'pass@word', '192.0.2.6': None})
+
+    def test_a_locked_list_is_named_and_does_not_stop_the_rest(self):
+        self.fill()
+        (self.data / 'personal.sqlite3').write_bytes(b'')
+        with mock.patch.object(service_moving, '_accounts', side_effect=UnblockError('vault_locked')):
+            self.assertTrue(self.ok('moving.look')['proxies_locked'])
+            made = self.ok('moving.create')
+        self.assertEqual((made['proxies_locked'], made['servers']), (True, 3))
+
+    def test_settings_of_the_proxy_part_only_fill_an_empty_place(self):
+        (self.data / 'denylist.txt').write_text('192.0.2.1\n')
+        made, second, third = self.ok('moving.create'), self.other(), self.other()
+        third.data.joinpath('denylist.txt').write_text('mine\n')
+        for found in (second, third):
+            self.assertTrue(found.act(dict(action='handoff.open', path=made['path'], password=made['password'],
+                                           keep=True, mine=True))['ok'])
+        self.assertEqual((second.data / 'denylist.txt').read_text(), '192.0.2.1\n')
+        self.assertEqual((third.data / 'denylist.txt').read_text(), 'mine\n')
+
+
+# Four steps back --------------------------------------------------------------
+
+class Dns:
+    """The switch of the DNS settings: `profile` waits for the person as macOS does."""
+
+    def __init__(self, state='on', profile=False):
+        self.found, self.profile, self.log = state, profile, []
+
+    def status(self):
+        return dict(state=self.found, removing=self.found == 'waiting_for_user')
+
+    def restore(self, *, confirmed=False):
+        self.log.append(confirmed)
+        self.found = 'waiting_for_user' if self.profile else 'off'
+        return dict(state=self.found, kept=[])
+
+
+class Keychain:
+    def __init__(self, entries, stubborn=()):
+        self.entries, self.stubborn = dict(entries), stubborn
+
+    def get_password(self, service, account):
+        return self.entries.get((service, account))
+
+    def delete_password(self, service, account):
+        if (service, account) in self.stubborn:
+            raise OSError
+        del self.entries[service, account]
+
+
+class UndoCase(Case):
+    def setUp(self):
+        super().setUp()
+        self.dns = Dns('off')
+        self.service.dns_switch = lambda: self.dns
+        self.login = SimpleNamespace(enabled=False, supported=True, path=None)
+
+        def off(layout):
+            self.login.enabled = False
+        for name, value in (('_login', lambda layout: self.login), ('_login_off', off), ('_keychain', lambda: None)):
+            patch = mock.patch.object(service_undo, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def steps(self):
+        return {step: (row['state'], row['code']) for step in service_undo.STEPS for row in [self.ok('undo.step', step=step)]}
+
+
+class StepTests(UndoCase):
+    def test_all_steps_are_confirmed_after_a_real_connection(self):
+        self.connect(system_proxy=True, allow_public=True)
+        base.until(lambda: self.adapter.fields)
+        self.dns.found, self.login.enabled = 'on', True
+        look = {row['step']: row['state'] for row in self.ok('undo.look')['steps']}
+        self.assertEqual(look, dict(connection='on', sharing='off', dns='on', login='on'))
+        self.assertEqual(self.steps(), dict.fromkeys(service_undo.STEPS, ('done', None)))
+        self.assertFalse(self.adapter.fields.get('enabled'))
+        self.assertEqual((self.view()['phase'], self.service.private.get('resume')), ('stopped', None))
+        self.assertEqual({row['state'] for row in self.ok('undo.look')['steps']}, {'off'})
+
+    def test_no_tick_without_a_second_look(self):
+        self.login.enabled = True
+        with mock.patch.object(service_undo, '_login_off', lambda layout: None):       # It says yes and does nothing.
+            self.assertEqual(self.steps()['login'], ('failed', 'restore_failed'))
+        with mock.patch.object(service_undo, '_login_off', side_effect=PermissionError), \
+                self.assertLogs('proxy_workbench.unblock', 'WARNING'):
+            self.assertEqual(self.steps()['login'], ('failed', 'unavailable'))
+        self.assertEqual(self.steps()['login'], ('done', None))
+
+    def test_a_dns_profile_waits_for_the_person(self):
+        self.dns = Dns('on', profile=True)
+        self.assertEqual(self.steps()['dns'], ('waiting', 'profile'))
+        self.dns.found = 'off'                  # Removed in the settings of the system.
+        self.assertEqual(self.steps()['dns'], ('done', None))
+        self.dns = SimpleNamespace(status=lambda: dict(state='on'), restore=mock.Mock(side_effect=UnblockError('denied')))
+        self.assertEqual(self.steps()['dns'], ('failed', 'denied'))
+
+    def test_a_port_that_the_router_keeps_is_not_a_tick(self):
+        self.service.marks.set(sharing=True)
+        friend = SimpleNamespace(ports=SimpleNamespace(recover=mock.Mock(side_effect=UnblockError('no_router'))))
+        self.service._friend = friend
+        self.assertEqual(self.steps()['sharing'], ('failed', 'port_map_failed'))
+        friend.ports.recover = lambda: 1
+        self.assertEqual(self.steps()['sharing'], ('done', None))
+
+    def test_a_volunteer_bridge_does_not_come_back(self):
+        saved = dict(enabled=True)
+        bridge = SimpleNamespace(state=lambda: dict(saved), disable=lambda: saved.update(enabled=False))
+        self.service.folder.mkdir(exist_ok=True)
+        (self.service.folder / 'volunteer.json').write_text('{}')
+        with mock.patch.object(type(self.service), 'volunteer', lambda found: bridge):
+            self.assertEqual(self.steps()['sharing'], ('done', None))
+        self.assertFalse(saved['enabled'])
+
+    def test_the_login_item_of_another_copy_is_named(self):
+        path = self.home / 'proxy-workbench.desktop'
+        path.write_text('x')
+        self.login = SimpleNamespace(enabled=False, supported=False, path=path)
+        self.assertEqual(self.steps()['login'], ('failed', 'login_other'))
+
+    def test_the_real_login_item_of_a_mac_goes(self):
+        """The real functions on a file in the temporary home folder."""
+        from proxy_workbench import desktop_autostart
+        layout = removal.layout_of(self.data)
+        layout.logs.mkdir(parents=True, exist_ok=True)
+        with mock.patch('proxy_workbench.desktop.sys', SimpleNamespace(**{**vars(base.sys), 'platform': 'darwin'})):
+            found = desktop_autostart.enable_autostart(layout)
+            self.assertTrue(found.enabled and self.home in found.path.parents)
+            desktop_autostart.disable_autostart(layout)
+            self.assertFalse(desktop_autostart.autostart_status(layout).enabled)
+        self.assertFalse(found.path.exists())
+
+    def test_unknown_steps_are_refused(self):
+        self.assertEqual(self.act('undo.step', step='format')['code'], 'invalid_request')
+
+
+# The data ---------------------------------------------------------------------
+
+def layout(root, mode='per-user', name='proxy-workbench'):
+    data = root / name
+    return desktop_profile.Layout(data, data / 'cache', data / 'logs', mode, data, '')
+
+
+class PlaceTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name).resolve()
+
+    def fill(self, folder, *names):
+        for name in names:
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('x')
+
+    def test_folders_of_every_system_go_and_nothing_else(self):
+        for platform, environ in (('darwin', {}), ('linux', {}),
+                                  ('win32', dict(LOCALAPPDATA=str(self.home / 'Local'), APPDATA=str(self.home / 'Roaming')))):
+            data, cache, logs = desktop_profile._per_user_bases(environ, self.home, platform)
+            found = desktop_profile.Layout(data, cache, logs, 'per-user', data, '')
+            self.fill(data, 'unblock/nodes.json', 'anything of ours.txt')
+            self.fill(cache, 'x')
+            self.fill(logs, 'app.log')
+            self.fill(self.home, '.proxy-workbench/system-dns/a', '.proxy-workbench/system-proxy/b', 'Documents/letter.txt')
+            self.fill(data.parent, 'other-program/file')
+            places = removal.places(found, home=self.home, environ=environ, platform=platform)
+            self.assertEqual(removal.wipe(places), [])
+            for path in (data, cache, logs, self.home / '.proxy-workbench'):
+                self.assertFalse(path.exists(), path)
+            self.assertTrue((self.home / 'Documents/letter.txt').exists() and (data.parent / 'other-program/file').exists())
+
+    def test_a_folder_of_the_persons_choice_keeps_his_files(self):
+        found = layout(self.home, 'environment', 'Documents')
+        ours = ('unblock/nodes.json', 'proxies.sqlite3-wal', 'gui-settings.json', 'desktop-preferences.json', 'personal.pwv',
+                'vpn-core/mihomo', 'logs/x', 'cache/y')
+        self.fill(found.data, *ours, 'thesis.docx', 'photos/1.jpg', 'personality.txt', 'guide.pdf')
+        places = removal.places(found, home=self.home, environ={}, platform='linux')
+        shown = removal.plan(places)
+        self.assertEqual(sorted(Path(path).name for path in shown['strange']), ['guide.pdf', 'personality.txt', 'photos', 'thesis.docx'])
+        self.assertEqual(removal.wipe(places), [])
+        self.assertEqual(sorted(path.name for path in found.data.iterdir()), ['guide.pdf', 'personality.txt', 'photos', 'thesis.docx'])
+
+    def test_a_disk_a_home_folder_and_a_link_are_never_deleted(self):
+        for path in (Path('/'), self.home, self.home.parent):
+            whole = desktop_profile.Layout(path, path, path, 'portable', path, '')
+            places = removal.places(whole, home=self.home, environ={}, platform='linux')
+            self.assertFalse({place.path for place in places} & {path}, path)
+        if os.name == 'posix':
+            self.fill(self.home / 'real', 'keep')
+            (self.home / 'link').symlink_to(self.home / 'real')
+            self.assertEqual(removal.Place(self.home / 'link', True).items(), [])
+            self.fill(self.home / 'own', 'x')
+            (self.home / 'own' / 'inside').symlink_to(self.home / 'real')
+            self.assertEqual(removal.wipe([removal.Place(self.home / 'own', True)]), [])
+            self.assertTrue((self.home / 'real/keep').exists())
+
+    def test_a_record_that_is_still_needed_stays(self):
+        self.fill(self.home, '.proxy-workbench/system-dns/a', '.proxy-workbench/system-proxy/b')
+        removal.wipe(removal.places(layout(self.home), home=self.home, environ={}, platform='linux', waiting=('dns',)))
+        self.assertTrue((self.home / '.proxy-workbench/system-dns/a').exists())
+        self.assertFalse((self.home / '.proxy-workbench/system-proxy').exists())
+
+    def test_what_cannot_be_deleted_is_told(self):
+        self.fill(self.home / 'proxy-workbench', 'a')
+        with mock.patch.object(removal.shutil, 'rmtree'), mock.patch.object(removal.time, 'sleep'):
+            left = removal.wipe([removal.Place(self.home / 'proxy-workbench', True)])
+        self.assertEqual(left, [str(self.home / 'proxy-workbench')])
+
+    def test_a_folder_in_use_stays_whole(self):
+        found = layout(self.home)
+        self.fill(found.data, 'unblock/service.lock', 'unblock/nodes.json')
+        from proxy_workbench.maintenance import exclusive_lock
+        with exclusive_lock(found.data / 'unblock/service.lock'), mock.patch.object(
+                removal.time, 'monotonic', side_effect=iter(range(0, 1000, 15))), mock.patch.object(removal.time, 'sleep'):
+            done = removal.Farewell(found).erase(home=self.home)
+        self.assertEqual((done['done'], done['code']), (False, 'session_busy'))
+        self.assertTrue((found.data / 'unblock/nodes.json').exists())
+
+    def test_the_page_gets_one_answer_after_the_end(self):
+        found = layout(self.home)
+        self.fill(found.data, 'unblock/nodes.json')
+        with closing(base.socket.socket()) as probe:
+            probe.bind(('127.0.0.1', 0))
+            address = probe.getsockname()
+        farewell = removal.Farewell(found, address=address)
+        environ = mock.patch.dict(os.environ, HOME=str(self.home))
+        environ.start()
+        self.addCleanup(environ.stop)
+        work = threading.Thread(target=farewell.finish, kwargs=dict(home=self.home, wait=20))
+        work.start()
+        url = f'http://127.0.0.1:{address[1]}/removed/'
+
+        def ask(nonce):
+            try:
+                with urlopen(url + nonce, timeout=5) as reply:
+                    return json.loads(reply.read())
+            except HTTPError as exc:
+                exc.close()
+                return exc.code
+            except OSError:
+                return None
+        self.assertEqual(base.until(lambda: ask('wrong')), 404)
+        done = ask(farewell.nonce)
+        self.assertEqual((done['done'], done['left']), (True, []))
+        work.join(10)
+        self.assertFalse(work.is_alive() or found.data.exists())
+        self.assertIsNone(ask(farewell.nonce))
+
+
+class EraseTests(UndoCase):
+    def host(self):
+        quits = []
+        found = SimpleNamespace(layout=desktop_profile.Layout(self.data, self.data / 'cache', self.data / 'logs', 'environment', self.data, ''),
+                                server=SimpleNamespace(server_address=('127.0.0.1', 5)), farewell=None,
+                                quit=lambda reason: quits.append(reason))
+        self.service.application = SimpleNamespace(_desktop_host=found)
+        return found, quits
+
+    def test_passwords_go_first_and_the_folders_after_the_end(self):
+        with closing(sqlite3.connect(self.data / 'personal.sqlite3')) as conn, conn:
+            conn.execute('CREATE TABLE accesses(secret_ref TEXT)')
+            conn.executemany('INSERT INTO accesses VALUES(?)', [('sec_a',), ('sec_b',), (None,)])
+        self.ok('state')
+        self.service.private.set(cloud_keys={'vultr': True})
+        mine = {('proxy-workbench.personal', 'access:sec_a'): 'x', ('proxy-workbench.personal', 'access:sec_b'): 'x',
+                ('proxy-workbench.cloud', 'vultr'): 'x'}
+        keychain = Keychain({**mine, ('other program', 'me'): 'x'}, stubborn=[('proxy-workbench.personal', 'access:sec_b')])
+        host, quits = self.host()
+        self.assertEqual(self.act('undo.erase')['code'], 'confirm_required')
+        self.assertEqual(self.ok('undo.look')['passwords'], 3)
+        with mock.patch.object(service_undo, '_keychain', lambda: keychain), mock.patch.object(service_undo, '_QUIT_AFTER', 0):
+            reply = self.ok('undo.erase', agree=True)
+            base.until(lambda: quits)
+        self.assertEqual((reply['passwords'], reply['passwords_left'], reply['undone'], quits), (2, 1, [], ['erase']))
+        self.assertEqual(set(keychain.entries), {('proxy-workbench.personal', 'access:sec_b'), ('other program', 'me')})
+        self.assertEqual(reply['receipt'], f'/removed/{host.farewell.nonce}')
+        self.assertTrue((self.data / 'unblock').exists())
+        self.service.close()
+        (self.data / 'mine.txt').write_text('x')
+        host.farewell.address = None
+        done = host.farewell.finish(home=self.home)
+        self.assertEqual((done['done'], [Path(path).name for path in done['strange']]), (True, ['mine.txt']))
+        self.assertEqual([path.name for path in self.data.iterdir()], ['mine.txt'])
+
+    def test_nothing_is_deleted_while_the_system_still_points_at_us(self):
+        host, quits = self.host()
+        self.ok('add', text=base.link('One'))
+        self.service.marks.set(system_proxy=41234)
+        with mock.patch.object(self.service, 'give_back', mock.AsyncMock(side_effect=UnblockError('system_proxy_failed'))):
+            self.assertEqual(self.act('undo.erase', agree=True)['code'], 'recovery_pending')
+        self.assertEqual((host.farewell, quits), (None, []))
+
+    def test_a_terminal_is_not_the_desktop(self):
+        self.assertEqual(self.act('undo.erase', agree=True)['code'], 'not_allowed')
+
+    def test_the_desktop_deletes_only_after_a_normal_end(self):
+        """`main` asks the host for the wish after it has let go of everything."""
+        source = Path(desktop_commands.__file__).read_text('utf-8')
+        self.assertLess(source.index('host.release()\n    # Only'), source.index('host.farewell.finish()'))
+
+
+class CommandTests(UndoCase):
+    def run_undo(self, *argv):
+        import io
+        from contextlib import redirect_stdout
+        from proxy_workbench.unblock import cli
+        out, make = io.StringIO(), self.make
+        self.service.close()
+
+        def client(data, control=False):
+            found = make()
+            found.dns_switch = lambda: self.dns
+            self.addCleanup(found.close)
+            return found
+        with mock.patch('proxy_workbench.unblock.service_terminal.Service', client), redirect_stdout(out), \
+                mock.patch.object(service_leave, '_quit') as quit_app:
+            code = cli.main(['undo', '--data', str(self.data), '--json', *argv])
+        return code, json.loads(out.getvalue()), quit_app
+
+    def test_the_uninstaller_leaves_the_data_without_a_wish(self):
+        self.ok('add', text=base.link('One'))
+        self.login.enabled = True
+        code, reply, quit_app = self.run_undo('--yes')
+        self.assertEqual((code, [row['state'] for row in reply['steps']], reply['data']), (0, ['done'] * 4, None))
+        self.assertTrue((self.data / 'unblock' / 'nodes.json').exists())
+        self.assertFalse(self.login.enabled or quit_app.called)
+
+    def test_everything_goes_with_the_wish(self):
+        self.ok('add', text=base.link('One'))
+        (self.data / 'mine.txt').write_text('x')
+        code, reply, quit_app = self.run_undo('--everything', '--yes')
+        self.assertEqual((code, reply['data']['done'], quit_app.called), (0, True, True))
+        self.assertEqual([path.name for path in self.data.iterdir() if path.name != 'system-proxy'], ['mine.txt'])
+
+    def test_without_a_data_folder_none_appears(self):
+        self.service.close()
+        empty = self.data / 'none'
+        self.data = empty
+        code, reply, _ = self.run_undo('--everything', '--yes')
+        self.assertEqual((code, [row['step'] for row in reply['steps']], empty.exists()), (0, ['dns', 'login'], False))
+
+
+if __name__ == '__main__':
+    unittest.main()

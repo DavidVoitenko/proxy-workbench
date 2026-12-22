@@ -100,6 +100,8 @@ def main(argv=None):
         host.release()
     # Only the normal return path reaches this point, after both listeners,
     # worker shutdown and release of the instance locks.
+    if host.farewell is not None:
+        return 0 if host.farewell.finish()['done'] else 1
     finish = getattr(host, '_finish_update', None)
     if finish is not None and result in (None, 0):
         return finish()

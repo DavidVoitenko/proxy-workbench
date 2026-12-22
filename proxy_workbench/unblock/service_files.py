@@ -750,11 +750,12 @@ async def _receive(service, nodes):
 
 
 @job('handoff.open', wait=True, key='handoff', path=(str, None), upload=(str, None), password=(str, None),
-     keep=(bool, False), allow_unverified=(bool, False))
-async def handoff_open(service, job, path, upload, password, keep, allow_unverified):
+     keep=(bool, False), allow_unverified=(bool, False), mine=(bool, False))
+async def handoff_open(service, job, path, upload, password, keep, allow_unverified, mine):
     """Check a received file, given by its path or as an upload. Nothing is ever started.
 
-    `keep` adds its keys and saves its installers. The same upload serves both looks.
+    `keep` adds its keys and saves its installers. The same upload serves both looks. With `mine` the person has
+    said that the file is from his own old computer: then its settings and subscriptions are taken too.
     """
     from . import handoff
     if (path is None) == (upload is None):
@@ -766,7 +767,12 @@ async def handoff_open(service, job, path, upload, password, keep, allow_unverif
         folder = _folder(service, 'received')
         saved = [str(await blocking(handoff.save, item, folder, allow_unverified=allow_unverified))
                  for item in found.files]
-        result.update(saved=saved, **await _receive(service, found.nodes))
+        if mine and found.moving:           # It holds the same servers, and also which subscription each is from.
+            from .service_moving import take
+            moved = await blocking(take, service, found.moving)
+            result.update(saved=saved, moved=moved, added=moved['servers'], duplicates=0, reserve=0)
+        else:
+            result.update(saved=saved, **await _receive(service, found.nodes))
         if upload:
             service.uploads.drop()
     return result
