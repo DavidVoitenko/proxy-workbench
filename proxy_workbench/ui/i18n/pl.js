@@ -9568,7 +9568,7 @@
     'workspace.unblock.phone.page': "Otwórz stronę pobierania tutaj",
     'workspace.unblock.phone.installed': "Aplikacja jest zainstalowana",
     'workspace.unblock.phone.a2': "Przekaż serwery",
-    'workspace.unblock.phone.a2Hint': "W aplikacji otwórz {more}, wybierz skanowanie kodu QR i skieruj aparat na ten kod.",
+    'workspace.unblock.phone.a2Hint': "W aplikacji otwórz {more}, potem {own}, naciśnij przycisk z ikoną skanera i skieruj aparat na ten kod.",
     'workspace.unblock.phone.a2None': "Nic nie trzeba przekazywać: aplikacja w telefonie sama znajdzie serwer.",
     'workspace.unblock.phone.scanned': "Gotowe, dalej",
     'workspace.unblock.phone.goOn': "Dalej",

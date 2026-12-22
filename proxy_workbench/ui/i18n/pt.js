@@ -9568,7 +9568,7 @@
     'workspace.unblock.phone.page': "Abrir a página de download aqui",
     'workspace.unblock.phone.installed': "O aplicativo está instalado",
     'workspace.unblock.phone.a2': "Passe os servidores",
-    'workspace.unblock.phone.a2Hint': "No app, abra {more}, escolha ler um QR code e aponte a câmera para este código.",
+    'workspace.unblock.phone.a2Hint': "No app, abra {more}, depois {own}, toque no botão com o ícone de leitura e aponte a câmera para este código.",
     'workspace.unblock.phone.a2None': "Não é preciso passar nada: o aplicativo do celular encontra sozinho um servidor.",
     'workspace.unblock.phone.scanned': "Pronto, continuar",
     'workspace.unblock.phone.goOn': "Continuar",

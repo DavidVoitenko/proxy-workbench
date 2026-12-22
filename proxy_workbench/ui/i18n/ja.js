@@ -9568,7 +9568,7 @@
     'workspace.unblock.phone.page': "ダウンロードページをここで開く",
     'workspace.unblock.phone.installed': "インストールしました",
     'workspace.unblock.phone.a2': "サーバーを渡す",
-    'workspace.unblock.phone.a2Hint': "アプリで{more}を開き、QRコードの読み取りを選んで、このコードにカメラを向けてください。",
+    'workspace.unblock.phone.a2Hint': "アプリで {more} を開き、次に {own} を開きます。スキャンマークのボタンを押し、カメラをこのコードに向けてください。",
     'workspace.unblock.phone.a2None': "渡すものはありません。スマートフォンのアプリがサーバーを自動で見つけます。",
     'workspace.unblock.phone.scanned': "読み取りました、次へ",
     'workspace.unblock.phone.goOn': "次へ",
