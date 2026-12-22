@@ -5,7 +5,8 @@ Packages a read-only Home Assistant local app that displays fresh Proxy Workbenc
 ## Files
 
 - `package.py` — Builds the `proxy_workbench-0.5.2.zip` local app bundle from the repository.
-- `automation.yaml` — Example Home Assistant automation.
+- `automation.yaml` — Example Home Assistant automation in English.
+- `automation.ru.yaml`: Same example in Russian.
 - `config-events.yaml.example` — Example event configuration.
 - `watch.example.json` — Example watch configuration.
 - `proxy_workbench/` — Local app source (`config.yaml`, `Dockerfile`, `panel.py`, `DOCS.md`, `README.md`, `translations/`).

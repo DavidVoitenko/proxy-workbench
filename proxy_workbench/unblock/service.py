@@ -87,6 +87,12 @@ class Private:
             self.set(**{name: {key: value for key, value in values.items() if value is not None} or None})
 
 
+def _place(promised, seen):
+    """The country of a server: what a check has seen, and until then what the seller promises."""
+    return dict(country=seen or promised, country_checked=seen is not None, promised=promised,
+                other_country=bool(seen and promised and seen != promised))
+
+
 def _kept(values):
     """One line for the interface about each program of the person. The rest of the record is private."""
     return {name: dict(path=values[name]['path']) if name in values else None
@@ -468,6 +474,8 @@ class Service:
             only is None or only in entry.groups or only == 'keys' and entry.node.source == 'personal')]
         if not ordered:
             entries.sort(key=lambda entry: 1 if entry.check is None else 0 if entry.check['ok'] else 2)
+        else:                               # Strangers are the reserve, whenever somebody added a key of his own.
+            entries.sort(key=lambda entry: entry.node.source != 'personal')
         nodes = [entry.node for entry in entries] + [
             tool.node for name, tool in list(self.tools.items())
             if tool.node and (only is None or only == 'keys' and name != 'tor')]
@@ -744,23 +752,26 @@ class Service:
 
     def rows(self):
         from . import service_countries
+        from .store import exact
         health, result = self.connection.health(), []
+        promised, seen = self.private.get('promised', {}), {**self.private.get('countries', {}), **self.private.get('seen', {})}
         place = self.network()
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
             last = check and dict(ok=check['ok'], latency_ms=check['delay'], code=check['code'], at=check['at'])
             if row is not None:
-                last = dict(ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time()))
+                last = dict(ok=row['code'] is None, latency_ms=row['delay'], code=exact(row['code'], check and check['code']),
+                            at=int(time.time()))
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
-                               country=service_countries.of(self, entry.node),
+                               **{**_place(promised.get(public['id']), seen.get(public['id'])), 'country': service_countries.of(self, entry.node)},
                                checks=self.sites.about(entry.node, place)))
         for tool in list(self.tools.values()):
             if tool.node is not None:
                 row = health.get(tool.node.key[:16])
                 result.append(dict(tool.node.public(), subscription=None, enabled=True, last=row and dict(
                     ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time())),
-                    group=None, country=None, checks=self.sites.about(tool.node, place)))
+                    group=None, **_place(None, None), checks=self.sites.about(tool.node, place)))
         return result
 
     @staticmethod

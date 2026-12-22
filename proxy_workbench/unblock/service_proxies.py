@@ -8,19 +8,21 @@ and nothing is searched again without a click.
 from __future__ import annotations
 
 import asyncio
-from contextlib import ExitStack, contextmanager, suppress
+import base64
+from contextlib import contextmanager, suppress
+from dataclasses import replace
 from datetime import datetime
 import json
 import re
-import selectors
-import socket
 import threading
 import time
 
 from .. import ai_services
 from ..servicecatalog import build_targets
 from .model import MAX_NAME, Node, UnblockError
+from .proxy_lines import Unreadable
 from .service_jobs import action, blocking, job
+from .service_texts import PROXIES as TEXT               # noqa: F401  (a code -> what to do about it)
 from .service_tools import agreed, given
 
 
@@ -212,6 +214,12 @@ def _application(service):
         found.close()
 
 
+def _useful(sources):
+    """The lists without those of SOCKS4: the core cannot use it, and twenty of them would end the search."""
+    return [spec for spec in sources if not re.match(r'socks4a?\s', spec)
+            and not re.search(r'(?:protocol=|/)socks4a?(?:[&./_]|$)', spec)] or sources
+
+
 def _targets(site):
     """What a found proxy has to pass for this site. An AI service has its own questions in the service catalog."""
     preset = ai_services.service(site)
@@ -220,7 +228,7 @@ def _targets(site):
     return [dict(name=site, url=f'https://{site}/', statuses=OPENED, method='GET', headers={})]
 
 
-def _begin(app, sites, country, want, seconds=180):
+def _begin(app, sites, country, want, seconds=180, kind='all'):
     from ..maintenance import exclusive_lock
     from . import controller
     if app.running():
@@ -233,7 +241,8 @@ def _begin(app, sites, country, want, seconds=180):
     settings = app.settings()
     targets = [target for site in sites for target in _targets(site)] or [
         dict(name='HTTPS', url=controller.TEST_URL, statuses=[204], method='GET', headers={})]
-    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=0,
+    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=0, protocol=kind,
+                    sources=_useful(settings['sources']),
                     source_timeout=min(15, settings['source_timeout']))
     try:
         # The core speaks no SOCKS4. Such a proxy would only use up the goal, also with a result from before.
@@ -250,9 +259,9 @@ async def search(service, sites, country, want, stopped, progress=lambda done, t
     """
     from ..gui_documents import read_json
 
-    def work():
+    def work(kind='all'):
         with _application(service) as app:
-            ident, asked = _begin(app, sites, country, want, seconds), False
+            ident, asked = _begin(app, sites, country, want, seconds, kind), False
             progress(0, 0)
             going = True
             while going:
@@ -269,12 +278,16 @@ async def search(service, sites, country, want, stopped, progress=lambda done, t
             return done.get('exit_code')
     service.proxies.finding = True
     try:
-        code = await blocking(work)
+        code, usable = await blocking(work), []
+        if not code:
+            rows, usable, _ = await blocking(service.proxies.rows)
+            if len(usable) < min(want, FEW) and len(rows) > len(usable) and not stopped():
+                code = await blocking(work, 'http')     # Mixed lists gave SOCKS4 instead of what was needed.
+                _, usable, _ = await blocking(service.proxies.rows)
     finally:
         service.proxies.finding = False
     if code:
         raise UnblockError('check_failed')
-    _, usable, _ = await blocking(service.proxies.rows)
     if not usable:
         raise UnblockError('no_free_proxies')
     return len(usable)
@@ -301,7 +314,7 @@ async def proxies_use(service, job, consent, source, ids, limit):
     if source == 'found':
         return await take(service, job, limit)
     nodes = await blocking(_own_nodes, service, ids)
-    results = await _test(service, nodes, job)
+    results = await explain(service, await _test(service, nodes, job), job.stopped)
     if job.stopped():
         raise UnblockError('cancelled')
     results.sort(key=lambda row: not row.ok)
@@ -365,60 +378,152 @@ def _own_nodes(service, ids):
 # Plain addresses --------------------------------------------------------------
 
 def plain_node(row, kind):
-    """A pasted `host:port` with its login as a node. `kind` is `socks5`, `http` or `https`."""
+    """A pasted proxy as a node. `kind` is `socks5`, `http` or `https`."""
     options = given(dict(username=row.username, password=row.password, tls=True if kind == 'https' else None))
-    label = f'[{row.host}]' if ':' in row.host else row.host
+    if kind != 'socks5' and row.username and not row.password:
+        # The core leaves a login without a password out, but sellers with one long key use exactly that.
+        token = base64.b64encode(f'{row.username}:'.encode()).decode()
+        options['headers'] = {'Proxy-Authorization': f'Basic {token}'}
+    label = f'[{row.host}]' if ':' in row.host else row.host    # Without the country, which is only a promise.
     return Node.build(dict(type='http' if kind == 'https' else kind, server=row.host, port=row.port, **options),
                       f'{label}:{row.port}'[:MAX_NAME], 'personal')
 
 
-def kind_of(row, timeout=5.0):
-    """Ask the proxy itself: a SOCKS5 greeting and an HTTP one at once. No login is sent. Returns None if unclear.
+def _found_out(row):
+    """The node of one pasted proxy, asked from the proxy itself. Blocks. Raises the reason a person can fix."""
+    from .proxy_check import kind_of
+    if row.kind not in (None, 'https'):
+        return plain_node(row, row.kind)
+    try:
+        kind = kind_of(row, likely=row.kind)
+    except UnblockError:
+        if row.other is None:
+            if row.kind:                        # The line says what it is, so it is saved for a better day.
+                return plain_node(row, row.kind)
+            raise
+        kind = None
+    if kind == 'socks4':
+        raise Unreadable('socks4_unsupported')
+    if kind:
+        return plain_node(row, kind)
+    if row.other is not None:                   # "john.doe:8080" was the address and not the login.
+        return _found_out(row.other)
+    raise UnblockError('proxy_kind_needed')
 
-    Most HTTP proxies wait for the rest of a greeting they do not know, so asking in turn costs all of `timeout`.
-    """
-    connect = b'CONNECT www.gstatic.com:443 HTTP/1.1\r\nHost: www.gstatic.com:443\r\n\r\n'
-    with selectors.DefaultSelector() as waiting, ExitStack() as opened:
-        for kind, greeting, answer in (('socks5', b'\5\2\0\2', b'\5'), ('http', connect, b'HTTP/')):
-            try:
-                sock = opened.enter_context(socket.create_connection((row.host, row.port), timeout))
-            except OSError:
-                if not waiting.get_map():
-                    raise UnblockError('proxy_silent') from None    # Nobody is there.
-                continue                        # Only one connection at a time is allowed.
-            sock.settimeout(timeout)
-            with suppress(OSError):             # Hung up at once: reading tells it again below.
-                sock.sendall(greeting)
-            waiting.register(sock, selectors.EVENT_READ, (kind, answer))
-        end = time.monotonic() + timeout
-        while waiting.get_map() and (left := end - time.monotonic()) > 0:
-            for key, _ in waiting.select(left):
-                kind, answer = key.data
-                waiting.unregister(key.fileobj)
-                with suppress(OSError):
-                    if key.fileobj.recv(5).startswith(answer):
-                        return kind
-    return None
+
+def promised(service, rows):
+    """Remember the country that the seller named, to compare it with the real one."""
+    found = {node.key[:16]: row.country for row, node in rows if row.country}
+    if found:
+        service.private.merge('promised', **found)
+
+
+class _Gate:
+    """Many proxies side by side, and only a few at one address, so a seller with a limit is not flooded."""
+
+    def __init__(self, host):
+        self._all, self._hosts, self._host = asyncio.Semaphore(32), {}, host
+
+    async def each(self, rows, work, stopped):
+        async def one(row):
+            async with self._hosts.setdefault(self._host(row), asyncio.Semaphore(8)), self._all:
+                if not stopped():
+                    await work(row)
+        await asyncio.gather(*map(one, rows))
 
 
 async def detect(service, job, rows):
     """Find the kind of pasted proxies and save them. What stays unclear is for the person to say."""
-    gate, nodes, unknown = asyncio.Semaphore(16), [], []
+    nodes, unknown = [], []
     job.progress(0, len(rows))
 
     async def one(row):
-        async with gate:
-            try:
-                kind = await blocking(kind_of, row)
-                if kind is None:
-                    unknown.append(dict(line=row.line, code='proxy_kind_needed', **given(dict(last=row.last))))
-                else:
-                    nodes.append((row.line, plain_node(row, kind)))
-            except UnblockError as exc:
-                unknown.append(dict(line=row.line, code=exc.code))
-            job.progress(job.done + 1)
-    await asyncio.gather(*map(one, rows))
-    nodes = [node for _, node in sorted(nodes, key=lambda item: item[0])]
-    ids = await blocking(service.save_nodes, nodes) if nodes else []
+        try:
+            nodes.append((row, await blocking(_found_out, row)))
+        except UnblockError as exc:
+            unknown.append(dict(line=row.line, code=exc.code, **given(dict(last=row.last))))
+        job.progress(job.done + 1)
+    await _Gate(lambda row: row.host).each(rows, one, job.stopped)
+    if job.stopped():
+        raise UnblockError('cancelled')
+    nodes.sort(key=lambda item: item[0].line)
+    ids = await blocking(service.save_nodes, [node for _, node in nodes]) if nodes else []
+    await blocking(promised, service, nodes)
     service.connection.renew()
-    return dict(added=len(ids), unknown=sorted(unknown, key=lambda item: item['line']))
+    return dict(added=len(set(ids)), ids=list(dict.fromkeys(ids)), unknown=sorted(unknown, key=lambda item: item['line']))
+
+
+# Why a proxy does not work ----------------------------------------------------
+
+async def _examine(service, nodes, progress=lambda: None, stopped=lambda: False):
+    """`proxy_check.examine` for many nodes."""
+    from . import proxy_check
+    found = {}
+
+    async def one(node):
+        found[node.key] = await blocking(proxy_check.examine, node)
+        progress()
+    await _Gate(lambda node: node.server).each(nodes, one, stopped)
+    return found
+
+
+async def explain(service, results, stopped=lambda: False, most=30):
+    """Results of the core with the exact reason for the first own proxies that failed. Others stay as they are.
+
+    The reasons say what to ask the seller for. Nobody sells a stranger's proxy, so it is simply not used.
+    """
+    tools = {tool.node.key for tool in list(service.tools.values()) if tool.node}
+    failed = [row.node for row in results if row.code not in (None, 'not_checked', 'invalid') and row.node.source == 'personal'
+              and row.node.kind in ('http', 'socks5') and row.node.key not in tools][:most]
+    found = await _examine(service, failed, stopped=stopped)
+    return [replace(row, code=found[row.node.key].code) if row.node.key in found and found[row.node.key].code else row
+            for row in results]
+
+
+@job('proxies.check', ids=(list, None))
+async def proxies_check(service, job, ids):
+    """Ask own proxies one by one: do they work, why not, and which country do sites see? Without ids, all of them.
+
+    `mine` is the address of this computer, only when a proxy refuses it: the seller has to know that address.
+    """
+    nodes = [service.find(ident) for ident in ids] if ids else [
+        entry.node for entry, _ in service.entries() if entry.enabled and entry.node.source == 'personal']
+    nodes = [node for node in nodes if node.kind in ('http', 'socks5')]
+    if not nodes:
+        raise UnblockError('no_nodes')
+    job.progress(0, len(nodes))
+    found = await _examine(service, nodes, lambda: job.progress(job.done + 1), job.stopped)
+    if job.stopped():
+        raise UnblockError('cancelled')
+    wanted, rows, mine = service.private.get('promised', {}), [], None
+    for node in nodes:
+        report, ident = found[node.key], node.key[:16]
+        rows.append(dict(id=ident, name=node.name, port=node.port, ok=report.code is None, code=report.code, latency_ms=report.ms,
+                         kind=report.kind, address=report.address, country=report.country, promised=wanted.get(ident),
+                         other_country=bool(report.country and wanted.get(ident) and report.country != wanted[ident])))
+    if any(row['code'] in ('proxy_address_refused', 'proxy_closed') for row in rows):
+        from .service_auto import exit_address
+        mine = await exit_address()
+    await blocking(service.remember, [dict(id=row['id'], delay=row['latency_ms'], code=row['code']) for row in rows])
+    if places := {row['id']: row['country'] for row in rows if row['country']}:
+        await blocking(service.private.merge, 'seen', **places)     # The list shows this one and not the promise.
+    return dict(rows=rows, working=sum(row['ok'] for row in rows), mine=mine)
+
+
+@action('proxies.addresses', source=(str, 'found'), with_logins=(bool, False))
+def proxies_addresses(service, source, with_logins):
+    """Addresses to paste into another program, the working ones first and without the ones that have failed.
+
+    A proxy with a login is left out unless the person asks for the logins: without them it would not work there.
+    """
+    from .proxy_check import address
+    if source not in ('found', 'own') or with_logins and source != 'own':
+        raise UnblockError('invalid_request')
+    wanted = 'personal' if source == 'own' else 'public'
+    rows = [entry for entry, _ in service.entries() if entry.enabled and entry.node.source == wanted
+            and entry.node.kind in ('http', 'socks5') and not (entry.check and not entry.check['ok'])]
+    rows.sort(key=lambda entry: entry.check is None)
+    secret = [entry for entry in rows if entry.node.options.get('username')]
+    shown = rows if with_logins else [entry for entry in rows if entry not in secret]
+    return dict(addresses=[address(entry.node).replace('socks5h:', 'socks5:', 1) for entry in shown],
+                with_login=0 if with_logins else len(secret))

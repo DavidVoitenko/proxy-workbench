@@ -51,6 +51,8 @@ def _parser():
     item.add_argument('--file', help=source)
     item.add_argument('--kind', choices=('socks5', 'http', 'https'), help=tr(
         'какие это прокси, если в строке только адрес и порт', 'the kind of proxies written as an address and a port'))
+    item.add_argument('--check', action='store_true', help=tr(
+        'сразу проверить свои прокси и назвать причину, если не работают', 'check your proxies at once and say why one does not work'))
     item = command('subscribe', 'сохранить адрес подписки и загрузить её', 'save a subscription address and load it')
     item.add_argument('--file', help=source)
     command('list', 'показать ключи и подписки', 'show the keys and subscriptions')
@@ -70,6 +72,10 @@ def _parser():
     add('--system-proxy', action=argparse.BooleanOptionalAction, help=tr('включить для всего компьютера', 'use for the whole computer'))
     add('--auto', action='store_true', help=tr('найти способ самому, даже без ключа', 'find a way by itself, even without a key'))
     add('--found', action='store_true', help=tr('через найденные прокси и только через них', 'through the found proxies and only them'))
+    add('--own', action='store_true', help=tr('только через своё; вместе с --found найденные прокси будут запасными',
+                                              'only through what is yours; with --found the found proxies are the reserve'))
+    add('--change-every', type=float, metavar='MINUTES', help=tr('менять сервер по кругу каждые столько минут',
+                                                                 'take the next server in turn every so many minutes'))
     add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
     add('--must-open', action='append', metavar='SITE', help=tr(
         'подключаться только через то, что открывает этот сайт. Можно до 8 раз', 'connect only through what opens this site. Up to 8 times'))
@@ -256,7 +262,16 @@ def _add(args):
         lines += [tr(f'Строка {row["line"] or "?"}: {say(TEXT, row["code"])}',
                      f'Line {row["line"] or "?"}: {say(TEXT, row["code"])}') for row in reply['skipped'][:20]]
         lines += [f'{row["id"]}: {say(TEXT, row["code"])}' for row in failed]
-        client.show(dict(added=reply['added'], duplicates=reply['duplicates'], skipped=reply['skipped'], failed=failed), *lines)
+        checked = None
+        if args.check:
+            try:
+                checked = client.job('proxies.check')
+                lines += service_commands.proxy_rows(checked)
+            except Failed as exc:
+                if exc.code != 'no_nodes':
+                    raise
+        client.show(dict(added=reply['added'], duplicates=reply['duplicates'], skipped=reply['skipped'], failed=failed,
+                         **({'checked': checked} if checked else {})), *lines)
 
 
 def _subscribe(args):
@@ -274,7 +289,11 @@ def _rows(state):
         mark = '*' if row['id'] == current else '-' if not row['enabled'] else ' '
         health = tr('не проверен', 'not checked') if last is None else latency(last['latency_ms']) if last['ok'] else last['code']
         source = tr(', публичный', ', public') if row['source'] == 'public' else ''
-        yield f'{mark} {row["id"]}  {health or "ok":>12}  {row["kind"]}/{row["transport"]}/{row["security"]}{source}  {row["name"]}'
+        place = f'  {row["country"]}' if row['country'] and row['country'] not in row['name'] else ''
+        if row['other_country']:
+            place += tr(f' (обещали {row["promised"]})', f' (promised {row["promised"]})')
+        yield (f'{mark} {row["id"]}  {health or "ok":>12}  {row["kind"]}/{row["transport"]}/{row["security"]}{source}  '
+               f'{row["name"]}{place}')
 
 
 def _list(args):
@@ -320,15 +339,31 @@ def _component(client, args):
     client.job('core.install', confirm=True, archive=archive)
 
 
+def _turn(state, args):
+    """The id of the next server for `--change-every`: the one after the current one that has not failed."""
+    wanted = None if args.found == args.own else 'public' if args.found else 'personal'
+    rows = [row for row in state['nodes'] if row['enabled'] and wanted in (None, row['source'])]
+    ids, current = [row['id'] for row in rows], (state['session']['current'] or {}).get('id')
+    if current in ids:
+        rows = rows[ids.index(current) + 1:] + rows[:ids.index(current)]
+    return next((row['id'] for row in rows if row['last'] and row['last']['ok']), None)
+
+
 def _up(args):
+    if args.change_every is not None and not (.05 <= args.change_every <= 1440 and not args.node and not args.chain):
+        raise Failed('invalid_minutes')
     options = dict(mode=args.mode, strategy='manual' if args.node else args.strategy, domains=args.site,
-                   direct_domains=args.direct, chain=args.chain.split(',') if args.chain else None,
+                   direct_domains=args.direct, chain=[item.strip() for item in args.chain.split(',')] if args.chain else None,
                    system_proxy=args.system_proxy, kill_switch=args.kill_switch, allow_public=args.allow_public,
                    use_desync=args.desync, must_open=[*(args.must_open or ()), *(args.services or ())] or None,
                    device=args.device,
                    hide_address=args.hide_address, remember=False)
-    if args.found:
+    if args.found and args.own:             # One's own first, in the order of the list. Strangers only when all are gone.
+        options.update(strategy='fallback', allow_public=True)
+    elif args.found:
         options.update(only='found', allow_public=True)
+    elif args.own:
+        options.update(allow_public=False)
     with Client(args, control=True) as client:
         nodes = client.act('state')['nodes']
         if not nodes and not args.desync and not args.found and not args.auto:
@@ -338,10 +373,15 @@ def _up(args):
             service_commands.stranger(client, args)
             if not any(row['group'] == 'found' for row in nodes):
                 client.job('proxies.use', consent=True)
+        named = [row for row in nodes if row['id'] in (args.node, *(options['chain'] or ()))]
+        if any(row['source'] == 'public' for row in named) and not (
+                args.allow_public or client.act('state')['options']['allow_public'] and args.allow_public is None):
+            service_commands.stranger(client, args)     # Without the consent another server would be taken in silence.
+            options.update(allow_public=True)
         if args.node:
             client.act('select', id=args.node)
         before = frozenset(json.dumps(row) for row in client.act('state')['events'])
-        seen, shown, whole, climbed, noted = set(before), None, False, [], False
+        seen, shown, whole, climbed, noted, due = set(before), None, False, [], False, None
         if args.auto:
             if not args.agree and not client.json and sys.stdin.isatty():
                 with suppress(Failed):          # A no leaves the ways without strangers.
@@ -371,8 +411,15 @@ def _up(args):
                 row['action'] == 'auto.start' and row['state'] == 'running' for row in state['jobs'])
 
         def tick(state):
-            nonlocal shown, climbed, noted
+            nonlocal shown, climbed, due, noted
             session = state['session']
+            if args.change_every and session['phase'] == 'connected':
+                due = due or time.monotonic() + args.change_every * 60
+                if time.monotonic() >= due:
+                    due = None
+                    if ident := _turn(state, args):
+                        with suppress(Failed):      # The list has just changed. The next turn takes the new one.
+                            client.act('select', id=ident)
             steps = [(row['way'], row['state'], row['code']) for row in state['auto']['steps']]
             for way, status, code in steps:
                 if (way, status, code) not in climbed and status != 'waiting' and not client.json:
@@ -407,20 +454,28 @@ def _up(args):
                                 'Sites see your real address. For another one: up --auto --hide-address'))
             if session['phase'] == 'connected':
                 address = f'127.0.0.1:{session["port"]}'
-                lines.append(tr(f'Прокси для программ: {address}. Отключиться: Ctrl+C.',
-                                f'Proxy for programs: {address}. Disconnect: Ctrl+C.'))
+                lines.append(tr(f'Прокси для программ на этом компьютере: {address}, HTTP или SOCKS5. Отключиться: Ctrl+C.',
+                                f'Proxy for programs on this computer: {address}, HTTP or SOCKS5. Disconnect: Ctrl+C.'))
                 if not noted and any(row.get('service') for row in session['checks']):
                     noted = True
                     lines += [tr(*ai_services.NOTES[name]) for name in ('address', 'terms')]
             client.show(dict(session=session), *lines)
             computer(session)
 
-        state = hold(client, alive, lambda: _off(client), tick)
+        try:
+            state = hold(client, alive, lambda: _off(client), tick)
+        finally:
+            if args.change_every:           # The next connection chooses by itself again.
+                with suppress(Failed):
+                    client.act('select', id='auto')
         if state is not None:
             if code := state['session']['code']:
                 events = [row for row in state['events'] if row['code'] == code]
                 if (rows := state['session']['checks']) and not client.json:
                     print('\n'.join(service_commands.checks(rows)), file=sys.stderr, flush=True)
+                own = [row['id'] for row in named if row['source'] == 'personal']
+                if code in ('no_working_node', 'auth', 'node_unavailable') and not args.found and (own or not named):
+                    service_commands.why(client, own)
                 raise Failed(code, events[-1].get('reason') if events else None)
         session = client.act('state')['session']
         computer(session)
