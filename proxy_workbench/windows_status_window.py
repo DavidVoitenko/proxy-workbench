@@ -34,6 +34,7 @@ COLOR_BTNFACE, DEFAULT_GUI_FONT, IDC_ARROW, IDI_APPLICATION, ERROR_CLASS_ALREADY
 _CLIENT_W, _PAD, _BTN_H, _BTN_GAP = 320, 16, 32, 10
 _CLIENT_H = _PAD * 2 + _BTN_H * 4 + _BTN_GAP * 3
 _PTR_MASK = (1 << (ct.sizeof(ct.c_void_p) * 8)) - 1
+_DARK, WM_CTLCOLORBTN, DWMWA_USE_IMMERSIVE_DARK_MODE = 0x00120C08, 0x0135, 20     # #080c12 as a COLORREF
 _WIN32, _CLASS_REFS, _CLASS_LOCK, _WINDOWS = None, 0, threading.Lock(), {}
 
 
@@ -135,6 +136,7 @@ def _load_win32():
         for fn, args, res in (
             (k32.GetModuleHandleW, [wcs], ptr),
             (g32.GetStockObject, [i], ptr),
+            (g32.CreateSolidBrush, [d], ptr),
             (u32.RegisterClassExW, [ct.POINTER(WNDCLASSEXW)], atom),
             (u32.UnregisterClassW, [wcs, ptr], i),
             (u32.LoadCursorW, [ptr, ptr], ptr),
@@ -173,7 +175,8 @@ def _load_win32():
         _WIN32 = type(
             '_W32',
             (),
-            dict(u32=u32, k32=k32, g32=g32, RECT=RECT, MSG=MSG, WNDCLASSEXW=WNDCLASSEXW, wndproc=wndproc),
+            dict(u32=u32, k32=k32, g32=g32, RECT=RECT, MSG=MSG, WNDCLASSEXW=WNDCLASSEXW, wndproc=wndproc,
+                 brush=int(g32.CreateSolidBrush(_DARK) or 0)),
         )()
         return _WIN32
 
@@ -190,7 +193,7 @@ def _acquire_class(w32):
                 hInstance=hinst,
                 hIcon=icon,
                 hCursor=w32.u32.LoadCursorW(None, ct.c_void_p(IDC_ARROW)),
-                hbrBackground=ct.c_void_p(COLOR_BTNFACE + 1),
+                hbrBackground=ct.c_void_p(w32.brush or COLOR_BTNFACE + 1),
                 lpszClassName=WINDOW_CLASS,
                 hIconSm=icon,
             )
@@ -210,6 +213,19 @@ def _release_class(w32, hinst):
             _CLASS_REFS -= 1
             if _CLASS_REFS == 0:
                 w32.u32.UnregisterClassW(WINDOW_CLASS, hinst)
+
+
+def _darken(hwnd, buttons=()):
+    """The frame and the buttons in the dark look of the system. An older Windows keeps its own."""
+    try:
+        yes = ct.c_int(1)
+        ct.WinDLL('dwmapi.dll', winmode=0x800).DwmSetWindowAttribute(
+            ct.c_void_p(hwnd), DWMWA_USE_IMMERSIVE_DARK_MODE, ct.byref(yes), ct.sizeof(yes))
+        theme = ct.WinDLL('uxtheme.dll', winmode=0x800).SetWindowTheme
+        for button in buttons:
+            theme(ct.c_void_p(button), ct.c_wchar_p('DarkMode_Explorer'), None)
+    except (OSError, AttributeError):
+        pass
 
 
 class StatusWindow:
@@ -318,6 +334,7 @@ class StatusWindow:
                 if font:
                     w32.u32.SendMessageW(btn, WM_SETFONT, font, 1)
                 buttons[cid] = btn
+            _darken(hwnd, buttons.values())
             _WINDOWS[hwnd] = self
             with self._lock:
                 self._w32, self._buttons, self._hwnd, closed = w32, buttons, hwnd, self._closed
@@ -399,6 +416,8 @@ class StatusWindow:
             return 0
         if msg == WM_COMMAND:
             return self._on_command(hwnd, wparam, lparam)
+        if msg == WM_CTLCOLORBTN and w32 is not None and w32.brush:
+            return w32.brush            # The corners around a button.
         if msg == WM_SETFOCUS:
             self._focus_first_enabled()
             return 0
