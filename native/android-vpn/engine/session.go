@@ -290,6 +290,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}
 		return view
 	}
+	if fd == checkOnly && len(r.Services) > 0 {
+		r.meet(conn, proxies, speed, view)
+		return
+	}
 	var rows []tested
 	if alone := order(nodes); len(alone) == 1 && fd != checkOnly {
 		// There is nothing to choose. The request through the running core tells whether this one works.

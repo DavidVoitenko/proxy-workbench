@@ -424,9 +424,11 @@ the physical network, so the answer never describes the tunnel.
   or a subscription would stop at the block that the VPN goes around.
 
 * **`lists`** loads several lists in one child, three at a time. The addresses of a list race: the next one begins after
-  two seconds of silence, and after five the nodes help. A host that has failed goes last for the next list, and
+  two seconds in which hardly anything comes, and after five the nodes help. A list that keeps coming has the line for
+  itself, and it comes packed, which is an eighth of its size. A host that has failed goes last for the next list, and
   the form of the first bytes that opened one host is the first for the others. A list that the network cuts is worth its
-  whole lines. While a session is on (`Only`), the nodes are the only way.
+  whole lines, and of a long one the app reads 400, spread over all of it. While a session is on (`Only`), the nodes are the
+  only way.
 
 The encrypted resolvers judge names with the root certificates inside the core.
 A root that somebody installed on the phone is therefore noticed.
@@ -716,7 +718,7 @@ runs it, and keeps up to 240 of many kinds and places. This makes hundreds of sh
 Without a network the file is empty and the build goes on.
 
 Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
-(six verified payload entries, v2/v3 signatures only, no
+(only the verified entries of `PAYLOAD` in `release/release.py`, v2/v3 signatures only, no
 `android:testOnly` or `android:debuggable`). For CI (real tag push by the
 repository owner only), `apksigner` verification against
 `release/certificate.sha256`, attestation and `keytool` validity checks,

@@ -21,8 +21,11 @@ final class AutoWay {
         boolean limited();
         /** The person never wants to show the address of this phone, so there is no way without a server. */
         boolean hide();
-        /** Only servers of one country are wanted. No other way may take their place. */
-        boolean country();
+        /**
+         * Only some servers are wanted: those of one country, or those with which chosen services work. No other way may take
+         * their place. The reason for the case that none is found, `country_silent` or SERVICES, or null without a wish.
+         */
+        String wish();
         /**
          * Sites see a server now, or did until it was lost. By itself the search replaces such a way only with one that
          * hides the address as well, because hardly anybody looks at the page at that moment. The way without a server
@@ -46,6 +49,7 @@ final class AutoWay {
 
     private enum Download { NONE, BUSY, READY, EMPTY }
 
+    static final String SERVICES = "services_silent";
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
     private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
@@ -241,7 +245,7 @@ final class AutoWay {
 
     /** This way is not open to this person, whatever the network is like. */
     private boolean closed(Way way) {
-        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.country() || moving && phone.hides())
+        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.wish() != null || moving && phone.hides())
             || strange(way) && !phone.strangersAllowed() || way == Way.RESERVE && !phone.reserve();
     }
 
@@ -267,6 +271,8 @@ final class AutoWay {
             }
             marks.put(current, Mark.TRYING);
             limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000 : 40_000;
+            // Every server that answers has to be asked by the services as well.
+            if (SERVICES.equals(phone.wish())) limit = Math.max(limit, 90_000);
             end = phone.now() + limit;
             slow = false;
             if (current == Way.PUBLIC) {
@@ -277,7 +283,7 @@ final class AutoWay {
             return;
         }
         boolean silent = reason.isEmpty() || reason.equals("no_key") || reason.equals("unclear") || reason.equals("subscription_unreachable");
-        finish(limited ? "allowed_only" : silent && phone.country() ? "country_silent" : reason.isEmpty() ? "unclear" : reason);
+        finish(limited ? "allowed_only" : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
     }
 
     /** Answers need seconds on this line, so the servers get more time. Once for every way. */

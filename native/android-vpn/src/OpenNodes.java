@@ -230,8 +230,8 @@ final class OpenNodes {
             Json.write(body, options, true, false);
             try {
                 byte[] hash = MessageDigest.getInstance("SHA-256").digest(body.toString().getBytes(StandardCharsets.UTF_8));
-                StringBuilder text = new StringBuilder();
-                for (byte b : hash) text.append(String.format(Locale.ROOT, "%02x", b));
+                StringBuilder text = new StringBuilder(); // String.format() takes longer than all the rest of a server
+                for (byte b : hash) text.append(Character.forDigit(b >> 4 & 15, 16)).append(Character.forDigit(b & 15, 16));
                 return text.toString();
             } catch (GeneralSecurityException impossible) {
                 throw new AssertionError(impossible);
@@ -781,6 +781,12 @@ final class OpenNodes {
 
     /** `whole`: a server that answers in a check also has to carry more than the first kilobytes. That costs some traffic. */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow) {
+        return request(check, resolvers, prefer, country, silentDns, whole, slow, Collections.emptyMap());
+    }
+
+    /** `services`: of Services.question(), for a check that looks for servers with which they work. */
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow,
+                   Map<String, Object> services) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
         if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
@@ -800,6 +806,7 @@ final class OpenNodes {
         request.put("CellularOnly", false);
         if (whole) request.put("Whole", true);
         if (slow) request.put("Slow", true); // a check in this network a moment ago needed more time for every answer
+        request.putAll(services);
         byte[] body = Json.text(request).getBytes(StandardCharsets.US_ASCII);
         return ByteBuffer.allocate(4 + body.length).putInt(body.length).put(body).array();
     }
@@ -818,6 +825,7 @@ final class OpenNodes {
         final Set<Integer> denied = new HashSet<>();         // the server answered and refused
         final Set<Integer> cuts = new HashSet<>();           // of a check: it answers and stops after the first kilobytes
         final boolean slow;                                  // of a check: this line needs more time
+        final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
         final Proof proof;                                   // a look at the certificates, or null. Told once
         final int stopped, raised;                           // pages without encryption: ended here, or sent to the encrypted one
 
@@ -839,6 +847,7 @@ final class OpenNodes {
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
             for (Object position : Json.list(document, "cuts")) cuts.add(((Long) position).intValue());
             slow = Json.flag(document, "slow");
+            for (Object position : Json.list(document, "passed")) passed.add(((Long) position).intValue());
         }
 
         private static Exit exit(Map<String, Object> seen) {

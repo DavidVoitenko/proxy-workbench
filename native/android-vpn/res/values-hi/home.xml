@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">होम</string>
+    <string name="face_countries">देश</string>
+    <string name="face_welcome">ब्लॉक साइट खोलें</string>
+    <string name="face_free">मुफ़्त। साइन अप या सेटअप नहीं।</string>
+    <string name="face_tap">एक टैप</string>
+    <string name="face_auto">सर्वर अपने आप ढूँढें</string>
+    <string name="face_switch">सर्वर बंद हो जाए तो ऐप अपने आप दूसरा चुनता है</string>
+    <string name="face_start">शुरू करें</string>
+    <string name="face_off">VPN बंद है</string>
+    <string name="face_fastest">सबसे तेज़</string>
+    <string name="face_country">देश</string>
+    <string name="face_home_connecting">सर्वर ढूँढ रहे हैं</string>
+    <string name="face_progress">%1$s में से %2$s</string>
+    <string name="face_way_title">मुफ़्त सर्वर</string>
+    <string name="face_way_fast">ठीक है, कनेक्ट करें</string>
+    <string name="face_download">डाउनलोड</string>
+    <string name="face_upload">अपलोड</string>
+    <string name="face_exit">साइटों को आपका पता नहीं, %1$s दिखता है</string>
+    <string name="face_home_weak">कनेक्शन कमज़ोर है, फिर से कनेक्ट हो रहे हैं</string>
+    <string name="face_home_stopped">अभी कनेक्ट नहीं हो पाया</string>
+    <string name="face_home_own">मेरे सर्वर</string>
+    <string name="face_cut">यह नेटवर्क लंबे डाउनलोड बीच में रोक देता है।</string>
+    <string name="face_find">देश ढूँढें</string>
+    <string name="face_empty">अभी कोई सर्वर नहीं</string>
+    <string name="face_discover">सर्वर ढूँढें</string>
+    <string name="face_nothing">इस देश का कोई नतीजा नहीं</string>
+    <string name="face_route_all">सभी साइटें सर्वर से खुलेंगी।</string>
+    <string name="face_route_blocked">सिर्फ़ ब्लॉक साइटें सर्वर से खुलेंगी।</string>
+    <string name="face_unknown">बाहर का पता सत्यापित नहीं हुआ</string>
+</resources>

@@ -72,6 +72,8 @@ public final class MainActivity extends Activity {
         root = new FrameLayout(this);
         light = new Parts.Backdrop(ui);
         root.setBackground(light);
+        // The language may be chosen here alone, and then the window still has the direction of the phone.
+        root.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
         root.setClipToPadding(false);
         root.setClipChildren(false);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -220,7 +222,7 @@ public final class MainActivity extends Activity {
             scroll = sheet.scroll;
             TextView heading = ui.heading(page, screen.title(), ui.compact() ? 27 : 30);
             heading.setGravity(Gravity.CENTER);
-            heading.setLetterSpacing(-.025f);
+            heading.setLetterSpacing(Lang.spacing(-.025f));
             heading.setLineSpacing(0,1);
             heading.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(12));
         } else {
@@ -498,12 +500,12 @@ public final class MainActivity extends Activity {
 
     void vpnSettings() { launch(new Intent(Settings.ACTION_VPN_SETTINGS), -1, "error_generic"); }
 
-    /** Wi-Fi and mobile data in one small window, or the whole page of the settings where a phone has no such window. */
     /** Any page over plain http leads to the one that the network wants to show. This one is empty and asks for nothing. */
     void signIn() {
         launch(new Intent(Intent.ACTION_VIEW, Uri.parse("http://connectivitycheck.gstatic.com/generate_204")), -1, "error_generic");
     }
 
+    /** Wi-Fi and mobile data in one small window, or the whole page of the settings where a phone has no such window. */
     void networks() {
         try { startActivityForResult(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), -1); }
         catch (RuntimeException missing) { launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic"); }
