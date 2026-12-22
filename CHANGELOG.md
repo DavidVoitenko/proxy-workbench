@@ -14,7 +14,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Свой сервер** одной командой и пошаговый помощник для сетей, где открываются только разрешённые сайты. [Поднять сервер](docs/start/own-server.ru.md).
 - **Поделиться:** подключить телефон, дать интернет близкому, передать приложение и ключи без интернета.
 - **Ротирующий шлюз:** автоматическая смена выхода, когда сайт отказывает, выгрузка в антидетект-браузеры, прокси с множеством адресов IPv6 своего сервера.
-- **Быстрее:** список результатов на 100 000 адресов листается сразу, приложение в покое почти не занимает процессор, проверка 200 ключей заняла 7 секунд вместо 11. Поиск бесплатных прокси больше не заканчивается теми, через которые нельзя подключиться.
+- **Быстрее:** следующие страницы рабочих прокси в списке на 100 000 адресов открываются почти сразу, приложение в покое почти не занимает процессор, проверка 200 ключей заняла 7 секунд вместо 11. Поиск бесплатных прокси больше не заканчивается теми, через которые нельзя подключиться.
 - **Исправлено:** защита банков и почты в шлюзе Docker, системный прокси на macOS и Windows, несколько ошибок Windows.
 
 Новая часть проверена на настоящем ядре, настоящей Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками и на физическом телефоне её ещё никто не пробовал.
@@ -27,7 +27,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Your own server** with one command, and a step-by-step helper for networks where only allowed sites open. [Set up a server](docs/start/own-server.md).
 - **Share it:** connect a phone, share your internet with a relative, hand over the app and keys without internet.
 - **Rotating gateway:** change the exit automatically when a site refuses, export to antidetect browsers, a proxy with many IPv6 addresses of your server.
-- **Faster:** pages of a list with 100,000 results open at once, an idle app hardly uses the processor, and checking 200 keys took 7 seconds instead of 11. The search for free proxies no longer ends with ones that cannot be used to connect.
+- **Faster:** the next pages of working proxies in a list of 100,000 results open almost at once, an idle app hardly uses the processor, and checking 200 keys took 7 seconds instead of 11. The search for free proxies no longer ends with ones that cannot be used to connect.
 - **Fixed:** protection of banking and mail sites in the Docker gateway, the system proxy on macOS and Windows, several Windows failures.
 
 The new part was tested with a real core, a real Ubuntu and the real Tor network. Nobody has yet tried it in a network with real blocking or on a physical phone.
