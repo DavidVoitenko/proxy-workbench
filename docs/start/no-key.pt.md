@@ -25,10 +25,10 @@ O próprio aplicativo tenta abrir o site, sem chave e sem o servidor de ninguém
 2. Clique em **Não tenho chave**. Aparece uma lista de opções.
 3. Clique em **Abrir um site sem servidor** e digite o endereço do site.
 4. Clique em **Procurar uma forma**. O aplicativo testa várias formas, uma depois da outra. Se uma funcionar, aparece uma mensagem que começa com **Ativado.** Ela tem números: você não precisa deles.
-5. Embaixo da mensagem, clique em **Para todo o computador**. Na primeira vez, o aplicativo baixa uma parte dele que está faltando, cerca de 20 MB.
+5. Embaixo da mensagem, clique em **Usar no navegador e na maioria dos programas**. Na primeira vez, o aplicativo baixa uma parte dele que está faltando, cerca de 20 MB.
 6. Espere aparecer **Conectado. Você já pode abrir sites** e então abra o site.
 
-<!-- screenshot: ../assets/screenshots/open/no-key-found.pt.png | alt: Foi encontrada uma forma de abrir o site, com o botão Para todo o computador -->
+<!-- screenshot: ../assets/screenshots/open/no-key-found.pt.png | alt: Foi encontrada uma forma de abrir o site, com o botão Usar no navegador e na maioria dos programas -->
 
 Precisa de mais um site? Repita os passos 3 a 5 para ele. Todos os outros sites abrem direto, como antes. Quando terminar, clique em **Desconectar**.
 

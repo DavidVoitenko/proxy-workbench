@@ -25,10 +25,10 @@ La aplicación intenta abrir el sitio por sí misma, sin clave y sin el servidor
 2. Pulse **No tengo clave**. Se abre una lista de opciones.
 3. Pulse **Abrir un sitio sin servidor** y escriba la dirección del sitio.
 4. Pulse **Buscar una forma**. La aplicación prueba varias, una tras otra. Si alguna funciona, verá un mensaje que empieza por **Activado.** Contiene números: no los necesita.
-5. Debajo del mensaje, pulse **Para todo el ordenador**. La primera vez, la aplicación descarga una parte que le falta, de unos 20 MB.
+5. Debajo del mensaje, pulse **Usar para el navegador y la mayoría de los programas**. La primera vez, la aplicación descarga una parte que le falta, de unos 20 MB.
 6. Espere a que aparezca **Conectado. Ya puedes abrir sitios** y abra el sitio.
 
-<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: Se ha encontrado una forma de abrir el sitio; se ve el botón Para todo el ordenador -->
+<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: Se ha encontrado una forma de abrir el sitio; se ve el botón Usar para el navegador y la mayoría de los programas -->
 
 ¿Necesita otro sitio más? Repita con él los pasos 3 a 5. Todos los demás sitios se abren directamente, como antes. Cuando termine, pulse **Desconectar**.
 

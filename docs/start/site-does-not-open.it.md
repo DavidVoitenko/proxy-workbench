@@ -33,7 +33,7 @@ Scrivi l’indirizzo. L’app scopre cosa impedisce di aprirlo e ti propone un p
 
 ## Quali pulsanti puoi vedere
 
-- **Apri un sito senza server.** L’app cerca un modo gratuito per aggirare il blocco. Quando dice che il modo è attivo, premi **Per tutto il computer**.
+- **Apri un sito senza server.** L’app cerca un modo gratuito per aggirare il blocco. Quando dice che il modo è attivo, premi **Usa per il browser e la maggior parte dei programmi**.
 - **Aggiungi una chiave.** Questo sito si apre solo passando da un server in un altro paese. [Ho una chiave](i-have-a-key.it.md) · [Non ho una chiave](no-key.it.md)
 - **Apri tramite la connessione.** Hai già una chiave e l’app la userà.
 - **Cambia indirizzo IP.** La rete non c’entra: è il sito stesso che non ti lascia entrare.

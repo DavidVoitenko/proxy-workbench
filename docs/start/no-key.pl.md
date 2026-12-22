@@ -25,10 +25,10 @@ Aplikacja próbuje sama otworzyć stronę, bez klucza i bez cudzego serwera. To 
 2. Kliknij **Nie mam klucza**. Otworzy się lista sposobów.
 3. Kliknij **Otwórz stronę bez serwera** i wpisz adres strony.
 4. Kliknij **Znajdź sposób**. Aplikacja wypróbuje po kolei kilka sposobów. Jeśli któryś zadziała, zobaczysz komunikat, który zaczyna się od słowa **Włączone.** Są w nim liczby: nie będą Ci potrzebne.
-5. Pod komunikatem kliknij **Dla całego komputera**. Za pierwszym razem aplikacja pobierze swój brakujący składnik, około 20 MB.
+5. Pod komunikatem kliknij **Włącz dla przeglądarki i większości programów**. Za pierwszym razem aplikacja pobierze swój brakujący składnik, około 20 MB.
 6. Poczekaj na napis **Połączono. Możesz otwierać strony**, a potem otwórz stronę.
 
-<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: Sposób na otwarcie strony znaleziony, widać przycisk „Dla całego komputera” -->
+<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: Sposób na otwarcie strony znaleziony, widać przycisk „Włącz dla przeglądarki i większości programów” -->
 
 Potrzebujesz jeszcze jednej strony? Powtórz dla niej kroki od 3 do 5. Wszystkie inne strony otwierają się bezpośrednio, jak wcześniej. Na koniec kliknij **Rozłącz**.
 

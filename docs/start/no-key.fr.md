@@ -25,10 +25,10 @@ L’application essaie d’ouvrir le site toute seule, sans clé et sans passer 
 2. Cliquez sur **Je n’ai pas de clé**. Une liste de solutions s’ouvre.
 3. Cliquez sur **Ouvrir un site sans serveur** et tapez l’adresse du site.
 4. Cliquez sur **Trouver une solution**. L’application en essaie plusieurs, l’une après l’autre. Si l’une fonctionne, vous voyez un message qui commence par **Activé.** Il contient des chiffres : vous n’en avez pas besoin.
-5. Sous le message, cliquez sur **Pour tout l’ordinateur**. La première fois, l’application télécharge un composant qui lui manque encore, environ 20 Mo.
+5. Sous le message, cliquez sur **Utiliser pour le navigateur et la plupart des programmes**. La première fois, l’application télécharge un composant qui lui manque encore, environ 20 Mo.
 6. Attendez le message **Connecté. Vous pouvez ouvrir des sites**, puis ouvrez le site.
 
-<!-- screenshot: ../assets/screenshots/open/no-key-found.fr.png | alt: Une solution pour le site est trouvée, avec le bouton Pour tout l’ordinateur -->
+<!-- screenshot: ../assets/screenshots/open/no-key-found.fr.png | alt: Une solution pour le site est trouvée, avec le bouton Utiliser pour le navigateur et la plupart des programmes -->
 
 Il vous faut un autre site ? Refaites les étapes 3 à 5 pour celui-là. Tous les autres sites s’ouvrent directement, comme avant. Quand vous avez fini, cliquez sur **Se déconnecter**.
 

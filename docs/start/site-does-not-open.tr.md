@@ -33,7 +33,7 @@ Adresi yazın. Uygulama neyin engel olduğunu bulur ve işe yarayabilecek tek bi
 
 ## Hangi düğmeyi görebilirsiniz
 
-- **Siteyi sunucusuz aç.** Uygulama, engeli aşmak için ücretsiz bir yol arar. Yolun açık olduğu yazınca **Tüm bilgisayar için** düğmesine tıklayın.
+- **Siteyi sunucusuz aç.** Uygulama, engeli aşmak için ücretsiz bir yol arar. Yolun açık olduğu yazınca **Tarayıcı ve programların çoğu için kullan** düğmesine tıklayın.
 - **Anahtar ekle.** Bu site yalnızca başka bir ülkedeki bir sunucu üzerinden açılır. [Anahtarım var](i-have-a-key.tr.md) · [Anahtarım yok](no-key.tr.md)
 - **Bağlantı üzerinden aç.** Zaten bir anahtarınız var, uygulama onu kullanacak.
 - **IP adresini değiştir.** Ağda sorun yok. Sizi kabul etmeyen, sitenin kendisi.

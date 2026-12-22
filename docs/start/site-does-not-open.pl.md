@@ -33,7 +33,7 @@ Wpisz adres. Aplikacja sprawdzi, co przeszkadza, i pokaże jeden przycisk, któr
 
 ## Jaki przycisk możesz zobaczyć
 
-- **Otwórz stronę bez serwera.** Aplikacja szuka bezpłatnego sposobu na ominięcie blokady. Gdy napisze, że sposób jest włączony, kliknij **Dla całego komputera**.
+- **Otwórz stronę bez serwera.** Aplikacja szuka bezpłatnego sposobu na ominięcie blokady. Gdy napisze, że sposób jest włączony, kliknij **Włącz dla przeglądarki i większości programów**.
 - **Dodaj klucz.** Ta strona otwiera się tylko przez serwer w innym kraju. [Mam klucz](i-have-a-key.pl.md) · [Nie mam klucza](no-key.pl.md)
 - **Otwórz przez połączenie.** Masz już klucz i aplikacja go użyje.
 - **Zmień adres IP.** Z siecią wszystko w porządku. To sama strona Cię nie wpuszcza.

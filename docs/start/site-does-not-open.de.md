@@ -33,7 +33,7 @@ Geben Sie die Adresse ein. Die App findet heraus, woran es liegt, und bietet Ihn
 
 ## Welchen Knopf Sie vielleicht sehen
 
-- **Website ohne Server öffnen.** Die App sucht einen kostenlosen Weg um die Sperre herum. Wenn sie meldet, dass der Weg eingeschaltet ist, klicken Sie auf **Für den ganzen Computer**.
+- **Website ohne Server öffnen.** Die App sucht einen kostenlosen Weg um die Sperre herum. Wenn sie meldet, dass der Weg eingeschaltet ist, klicken Sie auf **Für Browser und die meisten Programme nutzen**.
 - **Schlüssel hinzufügen.** Diese Website öffnet sich nur über einen Server in einem anderen Land. [Ich habe einen Schlüssel](i-have-a-key.de.md) · [Ich habe keinen Schlüssel](no-key.de.md)
 - **Über die Verbindung öffnen.** Sie haben schon einen Schlüssel, und die App wird ihn benutzen.
 - **IP-Adresse wechseln.** Mit dem Netz ist alles in Ordnung. Die Website selbst weist Sie ab.

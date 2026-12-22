@@ -25,10 +25,10 @@ Die App versucht, die Website direkt zu öffnen, ohne Schlüssel und ohne einen 
 2. Klicken Sie auf **Ich habe keinen Schlüssel**. Eine Liste mit Wegen öffnet sich.
 3. Klicken Sie auf **Website ohne Server öffnen** und geben Sie die Adresse der Website ein.
 4. Klicken Sie auf **Weg suchen**. Die App probiert mehrere Wege nacheinander aus. Wenn einer klappt, sehen Sie eine Meldung, die mit **Eingeschaltet.** beginnt. Darin stehen Zahlen, die Sie nicht brauchen.
-5. Klicken Sie unter der Meldung auf **Für den ganzen Computer**. Beim ersten Mal lädt die App einen Teil nach, der ihr noch fehlt, etwa 20 MB.
+5. Klicken Sie unter der Meldung auf **Für Browser und die meisten Programme nutzen**. Beim ersten Mal lädt die App einen Teil nach, der ihr noch fehlt, etwa 20 MB.
 6. Warten Sie, bis dort **Verbunden. Webseiten lassen sich öffnen** steht, und öffnen Sie dann die Website.
 
-<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: Ein Weg für die Website ist gefunden, zu sehen ist der Knopf „Für den ganzen Computer“ -->
+<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: Ein Weg für die Website ist gefunden, zu sehen ist der Knopf „Für Browser und die meisten Programme nutzen“ -->
 
 Sie brauchen noch eine Website? Wiederholen Sie dafür die Schritte 3 bis 5. Alle anderen Webseiten öffnen sich direkt, wie bisher. Wenn Sie fertig sind, klicken Sie auf **Trennen**.
 

@@ -33,7 +33,7 @@ Escriba la dirección. La aplicación averigua por qué no se abre y le ofrece u
 
 ## Qué botón puede aparecer
 
-- **Abrir un sitio sin servidor.** La aplicación busca una forma gratis de esquivar el bloqueo. Cuando diga que está activada, pulse **Para todo el ordenador**.
+- **Abrir un sitio sin servidor.** La aplicación busca una forma gratis de esquivar el bloqueo. Cuando diga que está activada, pulse **Usar para el navegador y la mayoría de los programas**.
 - **Añadir una clave.** Este sitio solo se abre a través de un servidor de otro país. [Tengo una clave](i-have-a-key.es.md) · [No tengo clave](no-key.es.md)
 - **Abrir a través de la conexión.** Ya tiene una clave, y la aplicación la usará.
 - **Cambiar la dirección IP.** La red funciona bien. Es el propio sitio el que no le deja entrar.

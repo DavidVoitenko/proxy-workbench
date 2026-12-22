@@ -25,10 +25,10 @@ The app tries to open the site by itself, without a key and without anybody's se
 2. Click **I have no key**. A list of ways opens.
 3. Click **Open a site without a server** and type the address of the site.
 4. Click **Find a way**. The app tries several ways one after another. If one works, you see a message that starts with **On.** It contains numbers: you do not need them.
-5. Under the message, click **Use for the whole computer**. The first time, the app fetches a missing part of its own, about 20 MB.
+5. Under the message, click **Use for the browser and most programs**. The first time, the app fetches a missing part of its own, about 20 MB.
 6. Wait for the words **Connected. You can open sites**, then open the site.
 
-<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: A way for the site is found, with the button Use for the whole computer -->
+<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: A way for the site is found, with the button Use for the browser and most programs -->
 
 Need one more site? Repeat steps 3 to 5 for it. All other sites open directly, as before. When you finish, click **Disconnect**.
 

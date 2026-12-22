@@ -25,10 +25,10 @@ Uygulama siteyi kendi başına açmayı dener: anahtar olmadan ve kimsenin sunuc
 2. **Anahtarım yok** düğmesine tıklayın. Yolların listesi açılır.
 3. **Siteyi sunucusuz aç** başlığına tıklayın ve sitenin adresini yazın.
 4. **Yol bul** düğmesine tıklayın. Uygulama birkaç yolu sırayla dener. Biri işe yararsa **Açık.** sözcüğüyle başlayan bir mesaj görürsünüz. İçindeki sayılar size gerekmez.
-5. Mesajın altındaki **Tüm bilgisayar için** düğmesine tıklayın. İlk seferinde uygulama kendi eksik parçasını indirir, yaklaşık 20 MB.
+5. Mesajın altındaki **Tarayıcı ve programların çoğu için kullan** düğmesine tıklayın. İlk seferinde uygulama kendi eksik parçasını indirir, yaklaşık 20 MB.
 6. **Bağlandı. Siteleri açabilirsiniz** yazısını bekleyin, sonra siteyi açın.
 
-<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: Site için bir yol bulundu, Tüm bilgisayar için düğmesi görünüyor -->
+<!-- screenshot: ../assets/screenshots/open/no-key-found.png | alt: Site için bir yol bulundu, Tarayıcı ve programların çoğu için kullan düğmesi görünüyor -->
 
 Bir site daha mı gerekiyor? Onun için 3–5. adımları tekrarlayın. Diğer bütün siteler eskisi gibi doğrudan açılır. İşiniz bitince **Bağlantıyı kes** düğmesine tıklayın.
 

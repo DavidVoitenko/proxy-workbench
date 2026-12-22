@@ -25,10 +25,10 @@ L’app prova ad aprire il sito da sola, senza chiave e senza server di altri. �
 2. Premi **Non ho una chiave**. Si apre un elenco di modi.
 3. Premi **Apri un sito senza server** e scrivi l’indirizzo del sito.
 4. Premi **Cerca un modo**. L’app prova diversi modi, uno dopo l’altro. Se uno funziona, vedi un messaggio che comincia con **Attivo.** Contiene dei numeri: non ti servono.
-5. Sotto il messaggio premi **Per tutto il computer**. La prima volta l’app scarica una sua parte che manca, circa 20 MB.
+5. Sotto il messaggio premi **Usa per il browser e la maggior parte dei programmi**. La prima volta l’app scarica una sua parte che manca, circa 20 MB.
 6. Aspetta la scritta **Connesso. Puoi aprire i siti**, poi apri il sito.
 
-<!-- screenshot: ../assets/screenshots/open/no-key-found.it.png | alt: L’app ha trovato un modo per aprire il sito e mostra il pulsante Per tutto il computer -->
+<!-- screenshot: ../assets/screenshots/open/no-key-found.it.png | alt: L’app ha trovato un modo per aprire il sito e mostra il pulsante Usa per il browser e la maggior parte dei programmi -->
 
 Ti serve anche un altro sito? Ripeti per quello i passaggi da 3 a 5. Tutti gli altri siti si aprono direttamente, come prima. Quando hai finito, premi **Disconnetti**.
 

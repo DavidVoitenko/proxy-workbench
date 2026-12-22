@@ -33,7 +33,7 @@ Type the address. The app finds out what gets in the way and offers one button t
 
 ## Which button you may see
 
-- **Open a site without a server.** The app looks for a free way around the block. When it says that the way is on, click **Use for the whole computer**.
+- **Open a site without a server.** The app looks for a free way around the block. When it says that the way is on, click **Use for the browser and most programs**.
 - **Add a key.** This site opens only through a server in another country. [I have a key](i-have-a-key.md) · [I have no key](no-key.md)
 - **Open through the connection.** You already have a key, and the app will use it.
 - **Change IP address.** The network is fine. The site itself refuses you.

@@ -33,7 +33,7 @@ Tapez l’adresse. L’application cherche d’où vient le problème et propose
 
 ## Les boutons que vous pouvez voir
 
-- **Ouvrir un site sans serveur.** L’application cherche un moyen gratuit de contourner le blocage. Quand elle indique que c’est activé, cliquez sur **Pour tout l’ordinateur**.
+- **Ouvrir un site sans serveur.** L’application cherche un moyen gratuit de contourner le blocage. Quand elle indique que c’est activé, cliquez sur **Utiliser pour le navigateur et la plupart des programmes**.
 - **Ajouter une clé.** Ce site ne s’ouvre qu’en passant par un serveur dans un autre pays. [J’ai une clé](i-have-a-key.fr.md) · [Je n’ai pas de clé](no-key.fr.md)
 - **Ouvrir via la connexion.** Vous avez déjà une clé, et l’application va l’utiliser.
 - **Changer d’adresse IP.** Le réseau n’y est pour rien. C’est le site lui-même qui vous refuse l’accès.

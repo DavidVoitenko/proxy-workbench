@@ -312,7 +312,7 @@ class SavedTests(Case):
 
     def test_a_tunnel_keeps_its_settings_private(self):
         from proxy_workbench.unblock import dns_tunnel
-        program = self.data / 'dnstt-client'
+        program = self.data / ('dnstt-client.exe' if os.name == 'nt' else 'dnstt-client')
         program.write_bytes(b'one')
         program.chmod(0o700)
         digest, key = hashlib.sha256(b'one').hexdigest(), 'ab' * 32
