@@ -650,10 +650,10 @@ Saved results do not carry the rule hash, by design. The report reminds you to m
 `--results` also reads the checker's length evidence: `reference_length_checks` (`longer`, `shorter`) next to `reference_checks` in `test --json` rows and targets, or `samples[].reference_length` in raw rows. One source is used per row, the same one as for the digest counters, so an attempt is never counted twice. These attempts stay in `reference_checks.unverified` and are never added to `mismatch`.
 
 ```json
-"results": {"reference_checks": {"matched": 1, "mismatch": 0, "unverified": 2},
+{"results": {"reference_checks": {"matched": 1, "mismatch": 0, "unverified": 2},
   "reference_length_checks": {"longer": 1, "shorter": 1},
   "rows_by_length": {"longer_only": 1, "shorter_only": 1, "both": 0},
-  "unverified_without_length": 0, "length_inconsistent_rows": 0}
+  "unverified_without_length": 0, "length_inconsistent_rows": 0}}
 ```
 
 - `results_length_differs` (*difference*, exit code 1) gives the `longer`/`shorter` counts and the number of addresses. A confirmed length differs from the reference even though SHA-256 could not be checked.

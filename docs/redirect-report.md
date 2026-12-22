@@ -369,7 +369,7 @@ A chain start is the first request of a redirect chain (see above). Starts are m
              "host": "same", "scheme": "same"}], "final_host": {"id": "h1", "relation": "start_host"},
              "final_resource": "t1", "break": null},
       "fr": {"status": "observed", "occurrences": 1, "steps": 1, "signature": "301>no_response",
-             "outcome": "no_response", "final_status": null, "issues": [], "hops": [...],
+             "outcome": "no_response", "final_status": null, "issues": [], "hops": [],
              "final_host": null, "final_resource": null, "break": "no_response"}},
     "differences": {"fr": {"fields": ["hop_status", "hop_route", "outcome", "final_status", "final_host",
                                       "final_resource"], "first_different_step": 1}},

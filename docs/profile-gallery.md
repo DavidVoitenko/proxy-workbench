@@ -367,7 +367,7 @@ on_conflict=...)`. Тесты: `python -m unittest tests.test_gallery_install`.
   "kind": "proxy-workbench/profile-gallery", "version": 1,
   "id": "service-basic", "class": "service",
   "title": "...", "summary": "...", "maintainer": "...",
-  "profile": {"name": "...", "digest": "<sha256 config>", "config": { ProfileSpec.as_dict() }},
+  "profile": {"name": "...", "digest": "<sha256 config>", "config": {}},
   "presets": {"google-204": 1, "cloudflare-trace": 1}
 }
 ```
