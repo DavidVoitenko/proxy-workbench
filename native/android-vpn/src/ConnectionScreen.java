@@ -132,6 +132,7 @@ final class ConnectionScreen extends Screen {
 
     private void start() {
         Checkup.start(app);
+        if (Checkup.stage() == null) return; // the page has said why
         redraw();
         app.place(0);
     }
