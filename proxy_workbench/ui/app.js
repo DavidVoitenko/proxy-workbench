@@ -9805,7 +9805,10 @@ const messages = {
     'workspace.unblock.guard.ask.title': "Your server does not answer",
     'workspace.unblock.guard.ask.named': "Your server does not answer: {name}",
     'workspace.unblock.guard.ask.waiting': "Waiting for your server",
-    'workspace.unblock.guard.ask.closed': "Until then no site opens.",
+    'workspace.unblock.guard.ask.sites': "A site you need does not open through your server",
+    'workspace.unblock.guard.ask.address': "Your server was left: sites could see your address through it",
+    'workspace.unblock.guard.ask.stay': "Stay on mine",
+    'workspace.unblock.guard.ask.closed': "No site opens for now.",
     'workspace.unblock.guard.ask.risk': "A free server of strangers can take over. Its owner sees which sites you open. Do not enter passwords or open your bank.",
     'workspace.unblock.guard.ask.always': "Do not ask again",
     'workspace.unblock.guard.ask.connect': "Connect a free one",
@@ -9819,6 +9822,7 @@ const messages = {
     'workspace.unblock.ev.serverForged': "A server forged sites. We left it",
     'workspace.unblock.ev.ownForges': "Your own server or its network forges sites. Enter no passwords",
     'workspace.unblock.ev.ownSilent': "Your server stopped answering",
+    'workspace.unblock.err.addressVisible': "Sites would see your address through this server, so nothing goes through it.",
     'workspace.unblock.err.addressUnknown': "Could not check which address sites see, so nothing was connected. Try again or allow it in “Which sites go through the connection”.",
     'workspace.unblock.err.ownSilent': "Your server does not answer.",
     'workspace.unblock.auto.r.unknown': "address not checked",
@@ -19673,6 +19677,9 @@ const messages = {
     'workspace.unblock.guard.ask.title': "Ваш сервер не отвечает",
     'workspace.unblock.guard.ask.named': "Ваш сервер не отвечает: {name}",
     'workspace.unblock.guard.ask.waiting': "Ждём ваш сервер",
+    'workspace.unblock.guard.ask.sites': "Через ваш сервер не открывается нужный сайт",
+    'workspace.unblock.guard.ask.address': "Ваш сервер отключён: через него сайты могли бы увидеть ваш адрес",
+    'workspace.unblock.guard.ask.stay': "Остаться на своём",
     'workspace.unblock.guard.ask.closed': "Пока сайты не открываются.",
     'workspace.unblock.guard.ask.risk': "Можно подключить бесплатный сервер незнакомых людей. Владелец видит, какие сайты вы открываете. Не вводите пароли и не открывайте банк.",
     'workspace.unblock.guard.ask.always': "Больше не спрашивать",
@@ -19687,6 +19694,7 @@ const messages = {
     'workspace.unblock.ev.serverForged': "Сервер подменял сайты. Мы ушли с него",
     'workspace.unblock.ev.ownForges': "Ваш сервер или его сеть подменяет сайты. Не вводите пароли",
     'workspace.unblock.ev.ownSilent': "Ваш сервер перестал отвечать",
+    'workspace.unblock.err.addressVisible': "Через этот сервер сайты увидели бы ваш адрес, поэтому мы его отключили.",
     'workspace.unblock.err.addressUnknown': "Не удалось проверить, какой адрес видят сайты, поэтому мы не подключились. Попробуйте ещё раз или разрешите это в разделе «Какие сайты идут через подключение».",
     'workspace.unblock.err.ownSilent': "Ваш сервер не отвечает.",
     'workspace.unblock.auto.r.unknown': "адрес не проверен",
@@ -34031,11 +34039,16 @@ function setupDiagnosticsListeners() {
 
   // ---- The question and the news on the main page -----------------------------------
 
+  // An own server that only does not open one site works on after the answer "stay", and nothing is left to ask.
+  const asks = () => {
+    const {why, waiting} = state?.guard?.silent || {why: 'sites', waiting: true};
+    return !(why === 'sites' && waiting) && (!why || ['sites', 'address'].includes(why));
+  };
   function question() {
     const guard = state?.guard, card = make('div', 'pw-guard-ask ob-glass');
-    if (guard?.silent) {
-      const {name, waiting} = guard.silent, closed = state.session?.sites === 'closed';
-      card.append(make('b', '', label(waiting ? 'ask.waiting' : name ? 'ask.named' : 'ask.title', {name: quoted(name || '')})));
+    if (asks()) {
+      const {name, waiting, why} = guard.silent, closed = state.session?.sites === 'closed';
+      card.append(make('b', '', label(why ? 'ask.' + why : waiting ? 'ask.waiting' : name ? 'ask.named' : 'ask.title', {name: quoted(name || '')})));
       card.append(make('p', '', [closed && label('ask.closed'), label('ask.risk')].filter(Boolean).join(' ')));
       const agree = make('label', 'pw-guard-always'), box = make('input');
       box.type = 'checkbox';
@@ -34044,10 +34057,17 @@ function setupDiagnosticsListeners() {
       agree.append(box, make('span', '', label('ask.always')));
       const line = make('div', 'pw-guard-line');
       line.append(press('ask.connect', 'ob-go', () => send('guard.answer', {connect: true, always})));
-      line.append(waiting ? press('ask.stop', 'ob-quiet', () => send('stop')) :
-        press('ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
+      line.append(waiting || why === 'address' ? press('ask.stop', 'ob-quiet', () => send('stop')) :
+        press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
       if (failed) card.append(small('failed'));
       card.append(line, agree);
+      return card;
+    }
+    if (state?.session?.phase === 'blocked' && state.session.sites === 'closed') {
+      // The picture stands where the round button was, and without this one there would be no way back to the internet.
+      const line = make('div', 'pw-guard-line');
+      line.append(make('span', '', label('ask.closed')), press('ask.stop', 'ob-quiet', () => send('stop')));
+      card.append(line);
       return card;
     }
     const last = on() && guard?.stopped?.pages?.[0];
@@ -34097,7 +34117,7 @@ function setupDiagnosticsListeners() {
     }
     const card = question();
     place.hidden = !card;
-    $('ob-hero').toggleAttribute('data-guard-asks', Boolean(guard?.silent));
+    $('ob-hero').toggleAttribute('data-guard-asks', asks());
     fill(place, card ? [card] : []);
   }
 

@@ -53,8 +53,8 @@ LEARN = (0, 5, 20)
 _NETWORKS = 20
 
 
-#: Addresses of one company that tell who asks.
-_TRACES = ('1.1.1.1', '1.0.0.1')
+#: Two doors of one company that tell who asks.
+_TRACES = ('1.1.1.1', 'www.cloudflare.com')
 
 
 class Address(str):
@@ -71,7 +71,7 @@ async def exit_address(proxy=None):
     """
     import httpx
     from .. import tls
-    for host in _TRACES:                        # Some networks close the first one.
+    for host in _TRACES:                        # Many networks close the first one.
         with suppress(httpx.HTTPError, OSError, ValueError):
             async with httpx.AsyncClient(proxy=proxy, verify=tls.default_context(), trust_env=False, timeout=5) as client:
                 reply = await client.get(f'https://{host}/cdn-cgi/trace')
@@ -110,6 +110,7 @@ class Auto(Steps):
         self._plain = self._country = None      # Settings without anything where nothing is closed. The exit's country.
         self._doubting, self._learn = False, []
         self._loyal = False                     # A server of the person carried the traffic: strangers only after a yes.
+        self._faithful = False                  # So this search looks at the servers of the person only.
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
 
     # What the page shows
@@ -326,6 +327,9 @@ class Auto(Steps):
         if connection.session is not None:      # An old way is still held. It may come back, or another may appear.
             self._again = time.monotonic() + PAUSE[min(self._failures, len(PAUSE) - 1)]
             self._failures += 1
+            if self._faithful and self.network != 'offline':
+                # After the time of the next try is set: the answer brings that one forward.
+                self._service.guard.helps(None if code == 'own_silent' else 'sites' if code == 'sites_not_open' else 'address')
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
@@ -345,8 +349,8 @@ class Auto(Steps):
         if first in left:
             left.remove(first)
             left.insert(0, first)
-        faithful = self._loyal and self._consent and not self._service.guard.may()
-        if faithful:                            # The own server has died. It is tried again, and nobody replaces it.
+        self._faithful = self._loyal and self._consent and not self._service.guard.may()
+        if self._faithful:                      # The own server is of no use. It is tried again, and nobody replaces it.
             left = ['own']
         self._prepare(left)
         while left:
@@ -377,9 +381,10 @@ class Auto(Steps):
             else:
                 return await self._chosen(way, left)
         self.network = self.network or await look
-        if faithful and self.network != 'offline':
-            self._service.guard.helps()
-            return 'own_silent', None
+        if self._faithful and self.network != 'offline':
+            failed = {row['code'] for row in self.steps if row['state'] == 'failed'}
+            return next((code for code in _ONE[:2] if code in failed), None) or (
+                'sites_not_open' if self._service.guard.answers() else 'own_silent'), None
         if self._plain is not None:             # No server works, and the sites open as they are. That is not a failure.
             with suppress(UnblockError):
                 await self._connect('without_server', self._plain)
@@ -401,6 +406,8 @@ class Auto(Steps):
             self._mark(item, 'skipped')
         self.way, self._place = way, service.network()
         self.exposed, self._hid, self._loyal = way == 'without_server' and self._hid, False, way == 'own'
+        if self._loyal:
+            service.guard.settled()
         if self.exposed:
             service.event('address_open')       # The sites see who asks from now on, and nobody has pressed anything.
         if self.network is None and look is not None and look.done():
@@ -602,6 +609,8 @@ class Auto(Steps):
         place, connection = self._service.network(), self._service.connection
         if (self._direct is None or self._direct[0] != place) and not connection.captured():
             found = await exit_address()
+            if connection.captured():           # Began meanwhile, so this may be the address of the server.
+                return
             self._direct = (place, found) if found else None
 
     async def _measure(self):
@@ -618,7 +627,9 @@ class Auto(Steps):
         known = self._direct is not None and self._direct[0] == self._service.network()
         found = await exit_address(f'http://127.0.0.1:{view["port"]}')
         if self._exit[0] == ident:
-            hides = None if found is None or not known else found != self._direct[1]
+            # An address of the other kind can belong to the same line.
+            known = known and found is not None and (':' in found) == (':' in self._direct[1])
+            hides = found != self._direct[1] if known else None
             if hides is None and found is not None and view['current']['source'] == 'public':
                 with suppress(UnblockError):    # Sites see the address of the stranger's server itself.
                     hides = self._service.find(ident).server == found or None
@@ -845,7 +856,7 @@ class Auto(Steps):
             if connection.settings is not before and connection.settings != before:
                 self.lost()                     # It opened in the test and not in use. The ladder goes on.
             return False
-        connection.code, self.way = None, way
+        connection.code, self.way, self._loyal = None, way, way == 'own'
         self.steps = [dict(way=item, state='chosen' if item == way else 'skipped', code=None) for item in self._order()]
         self._remember(way)
         return True
@@ -885,7 +896,7 @@ async def auto_start(service, job, remember, **changes):
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
         service.private.set(auto_asked=True)
-    return await service.auto.work(job, {**service.options(), **changes})
+    return await service.auto.work(job, service.options(changes))
 
 
 @job('reserve.refresh', key='reserve')

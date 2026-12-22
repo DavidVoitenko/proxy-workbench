@@ -189,13 +189,15 @@ class Stub:
         return dict(ok=True, received=len(self.files[ident]))
 
     def do_start(self, body):
+        kill = body.get('kill_switch', self.state['options'].get('kill_switch', False))     # Left out: as it was.
         if body.get('remember') is not False:
-            self.state['options'] = {key: value for key, value in body.items() if key not in ('action', 'remember')}
+            self.do_save_options({key: value for key, value in body.items() if key != 'remember'})
         self.state['session'].update(running=True, phase='starting', mode=body['mode'], strategy=body['strategy'],
-                                     system_proxy=body['system_proxy'], kill_switch=body['kill_switch'])
+                                     system_proxy=body['system_proxy'], kill_switch=kill)
 
     def do_save_options(self, body):
-        self.state['options'] = {key: value for key, value in body.items() if key != 'action'}
+        kept = {key: value for key, value in self.state['options'].items() if key == 'kill_switch'}
+        self.state['options'] = kept | {key: value for key, value in body.items() if key != 'action'}
 
     def do_stop(self, body):
         self.state['session'].update(running=False, phase='stopped', current=None, port=None)
@@ -1766,6 +1768,31 @@ class Desktop(unittest.TestCase):
         rows.get_by_role('button', name='Open until I disconnect').click()
         expect(rows.get_by_role('button', name='Open until I disconnect')).to_be_enabled()
         self.assertEqual(self.last('guard.open')['site'], 'old.test')
+
+    def test_a_closed_connection_can_be_ended_and_the_page_chooses_nothing_for_the_person(self):
+        from playwright.sync_api import expect
+        state = self.stub.state
+        state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        state['nodes'], state['capabilities'] = [node(1, last=passed(80))], dict(device=True)
+        state['options'] = dict(state['options'], device=False, hide_address=True, kill_switch=False)
+        before = state['session']
+        state['session'] = dict(before, running=True, phase='blocked', sites='closed', current=None, code='address_unknown')
+        self.page.goto(self.url + '#unblock')
+        expect(self.page.locator('#ob-note')).to_contain_text('Could not check which address sites see')
+        self.page.locator('#ob-guard-ask').get_by_role('button', name='Disconnect').click()
+        self.until("!document.querySelector('#ob-guard-ask button')?.disabled")
+        self.assertIn('stop', self.stub.actions())
+        # The switch for the whole computer brings "stay offline" with it, unless somebody has decided about that.
+        state['session'] = dict(before, running=True, phase='connected', sites='connection', way='key', device=False,
+                                current=dict(id=state['nodes'][0]['id'], name='x', latency_ms=80, tool=None, source='personal'))
+        self.page.reload()
+        self.page.locator('#ob-device-switch').click()
+        deadline = time.monotonic() + 8
+        while 'start' not in self.stub.actions():
+            self.assertLess(time.monotonic(), deadline)
+            self.page.wait_for_timeout(50)
+        self.assertIs(self.last('start')['device'], True)
+        self.assertNotIn('kill_switch', self.last('start'))
 
     def test_a_person_learns_that_the_address_is_the_old_one(self):
         from playwright.sync_api import expect

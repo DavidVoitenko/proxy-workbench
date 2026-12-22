@@ -330,9 +330,25 @@ def _encrypted(node):
         return True
     if node.kind in ('vmess', 'ss', 'ssr') and options.get('cipher') not in ('none', 'plain', 'dummy', 'zero'):
         return True
+    return _certified(node)
+
+
+def _certified(node):
+    """Whether the core checks the certificate of this server."""
+    options = node.options
     # For TUIC the core stops checking the certificate as soon as the name is hidden.
     unchecked = options.get('skip-cert-verify') or options.get('disable-sni')
     return node.security == 'tls' and (not unchecked or bool(options.get('fingerprint')))
+
+
+def proven(node):
+    """Whether nobody on the way can pretend to be this server.
+
+    A shared password proves nothing when it stands in a public list: everybody has it, and could answer with it.
+    """
+    if node.source == 'public' and node.kind in ('ss', 'ssr', 'vmess', 'snell', 'mieru'):
+        return node.security == 'reality' or _certified(node)
+    return _encrypted(node)
 
 
 def is_local(address):

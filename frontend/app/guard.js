@@ -138,11 +138,16 @@
 
   // ---- The question and the news on the main page -----------------------------------
 
+  // An own server that only does not open one site works on after the answer "stay", and nothing is left to ask.
+  const asks = () => {
+    const {why, waiting} = state?.guard?.silent || {why: 'sites', waiting: true};
+    return !(why === 'sites' && waiting) && (!why || ['sites', 'address'].includes(why));
+  };
   function question() {
     const guard = state?.guard, card = make('div', 'pw-guard-ask ob-glass');
-    if (guard?.silent) {
-      const {name, waiting} = guard.silent, closed = state.session?.sites === 'closed';
-      card.append(make('b', '', label(waiting ? 'ask.waiting' : name ? 'ask.named' : 'ask.title', {name: quoted(name || '')})));
+    if (asks()) {
+      const {name, waiting, why} = guard.silent, closed = state.session?.sites === 'closed';
+      card.append(make('b', '', label(why ? 'ask.' + why : waiting ? 'ask.waiting' : name ? 'ask.named' : 'ask.title', {name: quoted(name || '')})));
       card.append(make('p', '', [closed && label('ask.closed'), label('ask.risk')].filter(Boolean).join(' ')));
       const agree = make('label', 'pw-guard-always'), box = make('input');
       box.type = 'checkbox';
@@ -151,10 +156,17 @@
       agree.append(box, make('span', '', label('ask.always')));
       const line = make('div', 'pw-guard-line');
       line.append(press('ask.connect', 'ob-go', () => send('guard.answer', {connect: true, always})));
-      line.append(waiting ? press('ask.stop', 'ob-quiet', () => send('stop')) :
-        press('ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
+      line.append(waiting || why === 'address' ? press('ask.stop', 'ob-quiet', () => send('stop')) :
+        press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
       if (failed) card.append(small('failed'));
       card.append(line, agree);
+      return card;
+    }
+    if (state?.session?.phase === 'blocked' && state.session.sites === 'closed') {
+      // The picture stands where the round button was, and without this one there would be no way back to the internet.
+      const line = make('div', 'pw-guard-line');
+      line.append(make('span', '', label('ask.closed')), press('ask.stop', 'ob-quiet', () => send('stop')));
+      card.append(line);
       return card;
     }
     const last = on() && guard?.stopped?.pages?.[0];
@@ -204,7 +216,7 @@
     }
     const card = question();
     place.hidden = !card;
-    $('ob-hero').toggleAttribute('data-guard-asks', Boolean(guard?.silent));
+    $('ob-hero').toggleAttribute('data-guard-asks', asks());
     fill(place, card ? [card] : []);
   }
 

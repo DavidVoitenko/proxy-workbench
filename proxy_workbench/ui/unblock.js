@@ -202,7 +202,7 @@
       'address_lost_after_switch old_address_gone address_attached plan_outdated',
     hours: 'both_hours', limits: 'invalid_settings',
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
-    addressUnknown: 'address_unknown', ownSilent: 'own_silent',
+    addressUnknown: 'address_unknown', addressVisible: 'address_visible', ownSilent: 'own_silent',
     lost: 'job_lost job_missing', cancelled: 'cancelled'
   };
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
@@ -3951,6 +3951,8 @@
     if (typeof saved.device === 'boolean') result.device = saved.device;
     if (typeof saved.hide_address === 'boolean') result.hide_address = saved.hide_address;
     if (typeof saved.country === 'string') result.country = saved.country;
+    // Sent only when the person sets it: until then the service turns it on together with the whole computer.
+    delete result.kill_switch;
     if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
     return result;
   }
@@ -4431,7 +4433,7 @@
     const notes = {
       loading: [], error: [label('note.unknown')], starting: [label(usable ? 'note.wait' : 'note.waitBare')], checking: [label(usable ? 'note.wait' : 'note.waitBare')],
       reconnecting: offline ? [label('note.offline')] : [silent, nowText],
-      blocked: [direct ? label('note.lost') : label('note.blocked'), direct && nowText],
+      blocked: [label(['address_unknown', 'address_visible'].includes(live.code) ? errorKeys.get(live.code) : direct ? 'note.lost' : 'note.blocked'), direct && nowText],
       stopped: findsWay() ? [!auto().code && label('note.auto')] : usable ? [label('note.ready', {count: usable}), some && label('note.limitedReady', {sites})] :
         withoutServer() ? [label('note.bareReady', {sites})] : [label('note.noKeys')],
       // A key was added and does not work, so the sites go on without a server.
@@ -4712,7 +4714,7 @@
     el('domains').value = saved.domains.join('\n');
     el('direct').value = saved.direct_domains.join('\n');
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
-    el('kill').checked = saved.kill_switch;
+    el('kill').checked = view.options?.kill_switch === true;
     el('strangers').checked = saved.allow_public;
     el('hide').checked = saved.hide_address === true;
     el('use-desync').checked = saved.use_desync;

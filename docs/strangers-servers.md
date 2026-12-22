@@ -30,17 +30,21 @@ If your own server forges sites, the app warns you and stays on it. You decide.
 
 A stranger’s server does not replace yours without asking, even if you allowed strangers’ servers before. Sites do not open, and the app asks: connect a free server or wait for yours. When yours answers again, the connection returns by itself. **Do not ask again** always allows the replacement. You can turn that off on the same page.
 
+The app also asks when your server works but a site you need no longer opens through it. You then stay connected to your server until you answer.
+
 The question appears when your server disappears during a connection. When you press **Connect**, the app tries your servers first and strangers’ servers after them, and shows each step.
 
 ## Address
 
-“Your address is hidden” appears only after a check. If **Always hide my address** is on and the address cannot be found out, the app takes another server or does not connect.
+“Your address is hidden” appears only after a check. If **Always hide my address** is on and the address cannot be found out, the app takes another server or does not connect. If the server dies, no site opens in the browser until another one works or you press **Disconnect**.
 
 Without **Entire computer**, the connection carries the browser and the programs that follow the system settings. Calls in the browser and some programs go past it and can show your address. **Entire computer** also turns on **Stay offline if the connection drops**, unless you have chosen otherwise before: a strange Wi-Fi then cannot lead your traffic around the connection.
 
 ## Which server is taken
 
-A server that somebody on the way could pretend to be is taken only if the others did not open the sites you need.
+A server whose link switches off encryption or the check of its certificate is taken only if the others did not open the sites you need.
+
+The page shows whether somebody on the way could pretend to be the present server. For many free servers the answer is yes: their password stands in a public list, so anybody can answer with it. Pages with a lock in the address bar stay encrypted even then.
 
 ## What this does not protect from
 

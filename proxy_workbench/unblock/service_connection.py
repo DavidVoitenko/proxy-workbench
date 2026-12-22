@@ -63,6 +63,7 @@ class Connection:
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
+        self._own = False                           # A server of the person carried the traffic last.
 
     # What a person asked for, checked before anything starts
 
@@ -273,6 +274,21 @@ class Connection:
             await self._reload(nodes, self.options(self.settings, port, nodes))
             self.code = self.reason = None
 
+    def _owned(self):
+        """Whether a server of the person carries the traffic, or did when it broke off."""
+        if self.session is not None and (current := self.session.state()['current']):
+            self._own = current['source'] == 'personal'
+        return self._own
+
+    def alone(self, may):
+        """A server of the person is back after strangers have helped out. They leave, or its next death would bring
+        them back in silence. True when there is work to do.
+        """
+        if may or not self._spare or not self.steady() or self.settings.get('ladder'):
+            return False
+        self._own, self._spare = True, False
+        return self.renew()
+
     async def replace(self):
         """Choose the nodes again, because one of them no longer opens what the person needs."""
         self.generation += 1
@@ -305,8 +321,11 @@ class Connection:
                 await self._end()               # It has ended by itself, and `tick` has not seen that yet.
             first, before = self.session is None, self.settings
             fallback = not first and before.get('without_server') and not settings.get('without_server')
+            asks = False
             try:
-                await self._service.guard.ready()
+                await self._service.guard.ready(settings, lambda: self.stopping or generation != self.generation)
+                if generation != self.generation:
+                    return
                 port = await self._bypass(settings['use_desync'], settings.get('plain'))
                 nodes, options = await blocking(self.prepare, settings, port)
                 self._left, self.settings, self._why = before, settings, None
@@ -314,7 +333,7 @@ class Connection:
                 self._tell_left_out(settings)
                 sites, watch, self._opening = self._service.sites.wanted(settings), self._service.sites, first
                 state, steps = None, self._order(nodes, settings) if nodes else [(nodes, settings)]
-                if not first and not self._spare and not self._service.guard.may():
+                if (asks := len(steps) > 1 and not first and self._owned() and not self._service.guard.may()):
                     steps = steps[:1]           # Strangers do not replace an own server in silence.
                 for nodes, now in steps:
                     last = now is steps[-1][1]
@@ -351,6 +370,8 @@ class Connection:
                 await self._switch()
                 await self._service.connected(self.session.port)
                 self.code = self.reason = None
+                if self._owned() and not settings.get('ladder'):
+                    self._service.guard.settled()
             except Exception as exc:
                 code, reason = code_of(exc, 'start')
                 if first or code in ('no_nodes', 'public_nodes_need_consent', 'node_unavailable'):
@@ -362,6 +383,8 @@ class Connection:
                 if generation == self.generation:   # Otherwise the person has already asked for something else.
                     self.code, self.reason = code, reason
                     self._service.event(code, reason=reason)
+                    if asks and code in _NEXT and not settings.get('ladder'):
+                        self._service.guard.helps('sites' if self._service.guard.answers() else None)
             finally:
                 if generation == self.generation:
                     self.starting = self._opening = False
@@ -396,6 +419,7 @@ class Connection:
 
     async def _open(self, nodes, options):
         self.session = self._service.session(self.settings)
+        self.session.held = self.settings['hide_address']
         return await blocking(self.session.start, nodes, options)
 
     async def _reload(self, nodes, options):
@@ -584,6 +608,7 @@ class Connection:
         """Once a second: changes made by another process, and the system proxy after an outage."""
         if self.session is None or self._turn.locked() or self.stopping:
             return
+        self._owned()
         state, entries = self.session.state(), await blocking(self._service.entries)
         if self.session is None or self._turn.locked():
             return
@@ -602,7 +627,7 @@ class Connection:
         elif (state['state'] == 'no_node' and not self._spare and not self.starting and not self.settings.get('without_server')
               and not self.settings.get('ladder')
               and len(self._order(self.candidates(self.settings), self.settings)) > 1):
-            if not self._service.guard.helps():
+            if not self._service.guard.helps('address' if self.code in ('address_visible', 'address_unknown') else None):
                 return                          # The person is asked first, and nothing goes out meanwhile.
             self._spare = True                  # The last own node has died. Strangers help until one is back.
             self.renew()
@@ -666,7 +691,7 @@ class Connection:
             if self._service.options()['strategy'] != 'manual':
                 self._service.private.forget('selected')
         self.session = self._helper = self._system = self._pinned = None
-        self._left_out, self._spare, self._opening = frozenset(), False, False
+        self._left_out, self._spare, self._opening, self._own = frozenset(), False, False, False
         if helper is not None:
             await helper[0].close()
         await self._service.connected(None)

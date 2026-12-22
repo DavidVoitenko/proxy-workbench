@@ -727,10 +727,12 @@ class Service:
         self._events.append(dict(at=int(time.time()), code=code, name=name,
                                  **{key: value for key, value in more.items() if value}))
 
-    def options(self):
-        saved = self.private.get('options', {})
-        return {name: saved.get(name, value) if type(saved.get(name, value)) is type(value) else value
-                for name, value in OPTIONS.items()}
+    def options(self, changes=None):
+        """The saved choices of the person, with `changes` for one connection."""
+        saved = {**self.private.get('options', {}), **(changes or {})}
+        saved.update(self.guard.completed(saved))
+        return {**(changes or {}), **{name: saved.get(name, value) if type(saved.get(name, value)) is type(value) else value
+                                      for name, value in OPTIONS.items()}}
 
     def save_options(self, changes):
         """Remember what the person chose, and only that: a default must stay a default."""
@@ -739,8 +741,7 @@ class Service:
         if 'country' in changes:
             from .service_countries import clean
             changes = dict(changes, country=clean(changes['country']))
-        changes = self.guard.completed(self, changes)
-        self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
+        self.connection.options(self.options(changes))      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
     def core(self):

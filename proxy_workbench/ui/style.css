@@ -29163,6 +29163,11 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 #ob-guard-ask[hidden] { display: none; }
 /* The question says it all: a second button and other advice would only stand in its way. */
 #ob-hero[data-guard-asks] :is(#ob-note, #ob-again, #ob-helps, #ob-main-message, #ob-next) { display: none !important; }
+@media (max-width: 767px) {
+  .ob-hero-text > #ob-guard-ask { width: 100%; justify-self: stretch; }
+  /* While connected the round button takes the first screen, so the question goes before it. */
+  #ob-hero[data-lens="connected"][data-guard-asks] #ob-guard-ask { order: -1; margin: 12px 0 28px; }
+}
 .pw-guard-ask { display: grid; gap: 12px; padding: 18px 20px; text-align: start; }
 #page-unblock .pw-guard-ask b { font-size: 19px; font-weight: 640; line-height: 1.3; overflow-wrap: anywhere; }
 #page-unblock .pw-guard-ask p, #page-unblock .pw-guard-ask small { margin: 0; font-size: 16px; line-height: 1.45; color: var(--ob-soft); }

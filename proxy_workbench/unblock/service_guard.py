@@ -26,7 +26,7 @@ import time
 
 from .model import UnblockError
 from .plain_gate import Gate
-from .profile import _encrypted
+from .profile import proven
 from .service_jobs import action, blocking
 
 
@@ -63,32 +63,42 @@ class Guard:
 
     def _reset(self, session):
         """Another connection: what was allowed until the end of the last one is over."""
-        self._session, self._ident, self._due, self._task = session, None, 0.0, None
+        self._session, self._ident, self._wish, self._due, self._task = session, None, None, 0.0, None
         self.seen, self.sites, self._strangers = {}, (), (None, False)
         self.allowed = self.waiting = False     # Strangers may replace the own server; the person waits for his own.
-        self.silent = None                      # The own server that does not answer: (name, time)
+        # The own server that is of no use now: (name, time, why). None: it does not answer. 'sites': it does, and a
+        # needed site stays closed. 'address': the wish to hide the address is not kept.
+        self.silent = None
         self.left = None                        # When a server was left because it forged certificates.
         self.gate.forget()
 
     # For `profile.Options`
 
-    async def ready(self):
-        """Before a start. Without this port the traffic is refused all the same, only without a word."""
+    async def ready(self, settings, stopped=lambda: False):
+        """Before a start. Without this port the traffic is refused all the same, only without a word.
+
+        The address of this computer can only be asked before a connection takes the whole computer.
+        """
         with suppress(OSError):
             await self.gate.start()
+        connection = self._service.connection
+        if connection._whole(settings) and not connection.captured():
+            asked = asyncio.ensure_future(self._service.auto._ask_direct())
+            asked.add_done_callback(lambda task: task.cancelled() or task.exception())
+            end = time.monotonic() + (12.0 if settings['hide_address'] else 1.5)
+            while not asked.done() and time.monotonic() < end and not stopped():
+                await asyncio.wait({asked}, timeout=.1)
 
     def options(self):
         return dict(plain_port=self.gate.port, plain_sites=self.sites)
 
     @staticmethod
-    def completed(service, changes):
+    def completed(chosen):
         """The whole computer without "stay offline" can be led around the connection by a strange Wi-Fi.
 
-        So the two are switched on together, unless the person has already chosen.
+        So the one brings the other, unless the person has chosen. Nothing is saved: with the whole computer it ends.
         """
-        if changes.get('device') and 'kill_switch' not in {**service.private.get('options', {}), **changes}:
-            return {**changes, 'kill_switch': True}
-        return changes
+        return dict(kill_switch=True) if chosen.get('device') is True and 'kill_switch' not in chosen else {}
 
     # Servers that have forged certificates
 
@@ -133,14 +143,21 @@ class Guard:
         current = state['current'] if state['state'] == 'on' else None
         if current is not None:
             own = current['source'] == 'personal'
-            session.held = own and self._asks(connection)
-            if own and self.silent:
+            # "Always hide" would be no such thing if the browser went on by itself when the server dies.
+            session.held = connection.settings['hide_address'] or own and self._asks(connection)
+            if own and self.silent and self.silent[2] != 'sites':
                 self._back()
+            if own and connection.alone(self.may()):
+                return
+        elif self.silent and self.silent[2] == 'sites' and state['state'] == 'no_node':
+            self.silent = *self.silent[:2], None
         if not connection.steady() or current is None:
             return
-        if current['id'] != self._ident:
+        wish = tuple(connection.settings[name] for name in ('mode', 'hide_address', 'device'))
+        if (current['id'], wish) != (self._ident, self._wish):      # The same server can be asked for more than before.
             self._stop()
-            self._ident, self._due = current['id'], now + FIRST
+            self._ident, self._wish = current['id'], wish
+            self._due = now + (0 if connection.settings['hide_address'] else FIRST)
             self.seen = {name: row for name, row in self.seen.items() if row['id'] == self._ident}
         if now >= self._due and (self._task is None or self._task.done()):
             self._due = now + PERIOD
@@ -159,7 +176,7 @@ class Guard:
         connection = self._service.connection
         with suppress(UnblockError, OSError):
             node = self._service.find(ident)
-            self.note('server', _encrypted(node), ident)
+            self.note('server', proven(node), ident)
             if self._guards():
                 self.note('plain', await self._stops(connection.session), ident)
             await self._address(ident)
@@ -200,6 +217,8 @@ class Guard:
             nodes = [] if settings['chain'] else auto._running_nodes()
             self._service.event(code)
             await connection.without(ident, {**settings, 'chain': []}, nodes)
+            if not any(node.key[:16] != ident for node in nodes):
+                connection.code = code          # Nothing is left, and the page has to say why.
 
     @staticmethod
     async def proved(measure):
@@ -284,22 +303,33 @@ class Guard:
         """Whether the person has already said that strangers may take over."""
         return self.allowed or bool(self._service.private.get('helpers'))
 
-    def helps(self):
+    def helps(self, why=None):
         """Whether strangers may take over now. If not, the question is on the page and the connection stays closed."""
         connection = self._service.connection
         if self.may():
             return True
         if self.silent is None:
             name = next((node.name for node in self._service.auto._running_nodes() if node.source == 'personal'), None)
-            self.silent = name, int(time.time())
-            self._service.event('own_silent', name)
+            self.silent = name, int(time.time()), why
+            if why is None:                     # The other reasons have been told already.
+                self._service.event('own_silent', name)
         if connection.session is not None:
             connection.session.held = True
         return False
 
+    def answers(self):
+        """Whether the own server carries the traffic now, although it is not good enough for a needed site."""
+        session = self._service.connection.session
+        state = session.state() if session is not None else {}
+        return state.get('state') == 'on' and (state['current'] or {}).get('source') == 'personal'
+
+    def settled(self):
+        """An own server opens everything again."""
+        self.silent, self.waiting = None, False
+
     def _back(self):
         """The own server answers again."""
-        self.silent, self.waiting = None, False
+        self.settled()
         self._service.auto.hurry()
 
     def closed(self, session):
@@ -317,7 +347,7 @@ class Guard:
             stopped=dict(total=gate.total, pages=[dict(site=site, at=at) for site, at in reversed(gate.pages.items())][:3],
                          kinds={kind: count for kind, (count, _) in gate.kinds.items()}) if session else None,
             opened=list(self.sites), silent=None if self.silent is None or session is None else dict(
-                name=self.silent[0], at=self.silent[1], waiting=self.waiting),
+                name=self.silent[0], at=self.silent[1], why=self.silent[2], waiting=self.waiting),
             helpers=bool(self._service.private.get('helpers')), forged=len(self._service.private.get('forged', {})),
             left=self.left)
 
@@ -362,6 +392,8 @@ def guard_answer(service, connect, always):
     if connect:
         guard.allowed, guard.silent = True, None
         service.auto.hurry()
+        if service.connection.code == 'sites_not_open' and not service.connection.settings.get('ladder'):
+            service.loop.submit(service.connection.replace())
 
 
 @action('guard.save', helpers=bool)

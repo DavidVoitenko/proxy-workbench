@@ -206,13 +206,12 @@ def start(service, remember, without_server, only, **changes):
         changes['must_open'] = service.sites.clean(changes['must_open'])
     if 'country' in changes:
         changes['country'] = service_countries.clean(changes['country'])
-    changes = service.guard.completed(service, changes)
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     service.loop.run(service.auto.leave())
-    asked = {**service.options(), **changes, 'once': not remember}
+    asked = {**service.options(changes), 'once': not remember}
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)
@@ -222,10 +221,10 @@ def start(service, remember, without_server, only, **changes):
         without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
-        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains,
+        service.connection.start({**service.options(changes), **WITHOUT_SERVER, 'domains': domains,
                                   'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
-    settings = {**service.options(), **changes}
+    settings = service.options(changes)
     service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember},
                              changes if remember else None)
 

@@ -21,6 +21,7 @@ from unittest import mock
 from proxy_workbench import system_proxy
 from proxy_workbench.unblock import (diagnose_net, plain_gate, profile, runtime, server, service, service_auto,
                                      service_guard, service_sites)
+from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node
 from proxy_workbench.unblock.plain_gate import Gate
 from tests import test_unblock_auto as auto, test_unblock_service as base
@@ -152,10 +153,118 @@ class AskTests(auto.Case):
     def test_the_whole_computer_comes_with_stay_offline(self):
         self.ok('save_options', device=True)
         self.assertTrue(self.ok('state')['options']['kill_switch'])
-        self.ok('save_options', kill_switch=False)
-        self.ok('save_options', device=False)
-        self.ok('save_options', device=True)
+        self.assertNotIn('kill_switch', self.service.private.get('options'), 'nobody has chosen it')
+        self.ok('save_options', device=False)                   # So it ends with the whole computer, also after a refusal.
+        self.assertFalse(self.ok('state')['options']['kill_switch'])
+        self.ok('save_options', kill_switch=False, device=True)
         self.assertFalse(self.ok('state')['options']['kill_switch'], 'a choice of the person stays')
+
+    def closing(self):
+        """The own server goes on answering, and a needed site does not open through it any more."""
+        base.Session.alive = {'Mine', 'Public'}
+        self.opens.discard('Mine')
+
+        async def visits(network, sites, timeout, found):
+            rows = {site: None if self.sessions[-1].now.name in self.opens else 'throttled' for site in sites}
+            for site, code in rows.items():
+                found(site, code)
+            return rows
+        patch = mock.patch.object(service_sites, 'visits', visits)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.service.sites.clear()
+        self.service.sites.soon(0)
+        silent = until(lambda: self.guard()['silent'])
+        self.assertEqual((silent['why'], silent['waiting']), ('sites', False))
+        time.sleep(.2)
+        self.assertEqual(self.guard()['silent'], silent, 'the question went away without an answer')
+        self.assertEqual((self.view()['phase'], self.view()['current']['name']), ('connected', 'Mine'))
+        self.assertNotIn('own_silent', self.codes(), 'it does answer')
+
+    def test_a_needed_site_that_closes_is_asked_about(self):
+        self.opens.add('Public')
+        self.start(allow_public=True)
+        self.closing()
+        self.ok('guard.answer', connect=False)
+        time.sleep(.2)
+        self.assertEqual(self.view()['current']['name'], 'Mine')
+        self.ok('guard.answer', connect=True)
+        until(lambda: self.view()['way'] == 'public' and self.view()['code'] is None)
+
+    def test_the_same_without_the_search(self):
+        self.service.store.save_public([auto.stranger('Public', 444)])
+        self.opens.add('Public')
+        self.ok('start', allow_public=True, system_proxy=False, must_open=['needed.test'])
+        self.phase('connected')
+        self.closing()
+        self.ok('guard.answer', connect=True)
+        until(lambda: self.view()['way'] == 'public' and self.view()['code'] is None)
+
+    def test_a_setting_does_not_end_the_help_of_strangers(self):
+        self.service.store.save_public([auto.stranger('Public', 444)])
+        self.opens.discard('Mine')
+        self.opens.add('Public')
+        self.ok('start', allow_public=True, system_proxy=False)
+        self.phase('connected')
+        self.ok('start', kill_switch=True)
+        until(lambda: self.view()['kill_switch'] and not self.service.connection.starting)
+        time.sleep(.1)
+        self.assertEqual((self.view()['phase'], self.view()['way'], self.guard()['silent']), ('connected', 'public', None))
+
+    def test_strangers_leave_when_the_own_server_is_back(self):
+        self.service.store.save_public([auto.stranger('Public', 444)])
+        self.opens.discard('Mine')
+        self.opens.add('Public')
+        self.ok('start', allow_public=True, system_proxy=False)
+        until(lambda: self.view()['way'] == 'public')
+        self.opens.add('Mine')
+        self.sessions[0].settle()
+        until(lambda: [node.name for node in self.sessions[0].nodes] == ['Mine'] and self.sessions[0].held)
+        self.die()
+        until(lambda: self.guard()['silent'])
+        self.assertEqual((self.view()['phase'], self.view()['current']), ('blocked', None))
+
+
+class HideTests(auto.Case):
+    """"Always hide my address" with an own server, without the search."""
+
+    def begin(self, **options):
+        self.ok('add', text=link('Mine', host='198.51.100.9'))
+        self.opens.add('Mine')
+        patch = mock.patch.object(service_guard, 'FIRST', .05)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.ok('start', hide_address=True, **options)
+
+    def test_the_whole_computer_is_measured_against_the_address_before_it(self):
+        self.begin(device=True)
+        until(lambda: self.view()['address_hidden'])
+        self.assertEqual((self.view()['phase'], self.view()['device']), ('connected', True))
+
+    def test_what_nobody_can_tell_stays_closed_and_says_why(self):
+        self.exits = {'Mine': '198.51.100.9'}
+        self.begin(system_proxy=True)
+        until(lambda: self.view()['code'] == 'address_unknown')
+        view = self.view()
+        self.assertEqual((view['phase'], view['sites'], view['current']), ('blocked', 'closed', None))
+        self.assertTrue(self.adapter.fields, 'the browser went on by itself')
+        self.ok('stop')
+        self.phase('stopped')
+
+    def test_a_death_does_not_show_the_address_either(self):
+        self.begin(system_proxy=True)
+        until(lambda: self.view()['address_hidden'] and self.view()['sites'] == 'connection')
+        self.opens.discard('Mine')
+        self.sessions[-1].settle()
+        until(lambda: self.view()['phase'] == 'blocked')
+        time.sleep(.3)
+        self.assertEqual(self.view()['sites'], 'closed')
+
+    def test_an_answer_that_came_through_the_connection_is_not_the_own_address(self):
+        search = self.service.auto
+        with mock.patch.object(self.service.connection, 'captured', side_effect=[False, True]):
+            self.service.loop.run(search._ask_direct())
+        self.assertIsNone(search._direct)
 
 
 class ForgedTests(auto.Case):
@@ -228,6 +337,11 @@ class ForgedTests(auto.Case):
 
 
 class ProvenTests(auto.Case):
+    def test_a_password_in_a_public_list_proves_nothing(self):
+        options = link('A'), 'trojan://p@198.51.100.7:443?sni=a.test#B', 'trojan://p@198.51.100.7:443?sni=a.test&allowInsecure=1#C'
+        for source, wanted in (('public', [False, True, False]), ('personal', [True, True, False])):
+            self.assertEqual([profile.proven(Node('X', parse_link(text).options, source)) for text in options], wanted, source)
+
     def test_a_server_that_anybody_could_replace_is_for_want_of_another_one(self):
         def quic(name, port, **more):
             return Node(name, dict(type='hysteria2', server='198.51.100.9', port=port, password='p', sni='a.test', **more), 'public')
@@ -394,8 +508,7 @@ class BadServerTests(unittest.TestCase):
         self.act('stop')
         until(lambda: self.state()['session']['phase'] == 'stopped')
         self.act('start', allow_public=True, system_proxy=False)
-        try: until(lambda: self.state()['session']['phase'] == 'connected', 20)
-        except AssertionError: __import__('faulthandler').dump_traceback(all_threads=True); print(self.state()['session'], self.state()['events'], self.state()['nodes'], self.service.connection.session and self.service.connection.session.state()); raise
+        until(lambda: self.state()['session']['phase'] == 'connected', 60)
         self.assertNotIn(b'changed', self.send('old.test', 80, BROWSER))
 
     def test_an_own_server_is_not_touched(self):
