@@ -59,10 +59,12 @@ jobs:
 
       - name: Walk
         if: runner.os != 'Linux'
+        timeout-minutes: 30
         run: python packaging/newcomer/walk.py --out "${{ runner.temp }}/newcomer"
 
       - name: Walk in the GNOME session
         if: runner.os == 'Linux'
+        timeout-minutes: 30
         run: |
           export XDG_RUNTIME_DIR="/run/user/$(id -u)" XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=x11
           export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"

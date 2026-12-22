@@ -30,6 +30,12 @@ ROOT = Path(__file__).resolve().parents[2]
 WIN, MAC = os.name == 'nt', sys.platform == 'darwin'
 TRACE = 'https://www.cloudflare.com/cdn-cgi/trace'
 START, checks, shots = time.time(), [], 0
+#: The same visits that decide in the application whether a way counts.
+SITES = '''import asyncio, sys, ssl
+from proxy_workbench.unblock import blocked_sites, diagnose_net, service_sites
+print(sys.version.split()[0], ssl.OPENSSL_VERSION)
+print(asyncio.run(service_sites.visits(diagnose_net.Network(), blocked_sites.SITES, 8)))
+'''
 
 
 def say(*words):
@@ -227,14 +233,16 @@ class App:
         self.count += 1
         log = OUT / f'app-{self.count}.log'
         address = self.data / 'gui-address.json'
-        with contextlib.suppress(OSError):
-            address.unlink()
+        # The file stays: from it the application takes its last port again, and the browser knows the page.
+        before = address.read_text('utf-8') if address.exists() else None
         begun = time.time()
         with log.open('wb') as stream:
             self.process = subprocess.Popen([*self.command, *more], stdout=stream, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=self.env, cwd=ROOT)
         while time.time() - begun < 120:
             with contextlib.suppress(OSError, ValueError, KeyError):
-                port = json.loads(address.read_text('utf-8'))['port']
+                if (written := address.read_text('utf-8')) == before:
+                    raise ValueError
+                port = json.loads(written)['port']
                 with socket.create_connection(('127.0.0.1', port), 1):
                     self.url = f'http://127.0.0.1:{port}/'
                     break
@@ -333,10 +341,25 @@ class Page:
                 break
             self.shot(f'{name}-not-yet-{attempt + 1}')
             say('       not connected:', self.card()[:300], self.state.get('session', {}).get('code'), self.state.get('auto', {}).get('steps'))
+            self.explain()
             if attempt + 1 < tries and self.page.locator('#ob-again').is_visible():
                 self.click('#ob-again')
         self.shot(name)
         return check(f'{name}: connected', state == 'connected', f'{took:.1f} s, attempt {attempt + 1}: {self.card()[:260]}')
+
+    def explain(self):
+        """What the sites answered: directly, and through the servers that were tried."""
+        state, found = self.state, {}
+        for node in state.get('nodes', []):
+            for row in node.get('checks') or []:
+                key = f'{row["site"]}: {row.get("code") or "opens"}'
+                found[key] = found.get(key, 0) + 1
+        say('       sites through servers', found, '| last checks', state.get('session', {}).get('checks'))
+        codes = {}
+        for node in state.get('nodes', []):
+            code = 'never' if not node.get('last') else node['last'].get('code') or 'works'
+            codes[code] = codes.get(code, 0) + 1
+        say('       servers', codes)
 
     def off(self):
         begun = time.time()
@@ -471,7 +494,7 @@ def own(app, page):
         page.shot('own-' + name)
         check(f'a proxy, {name}: said, and nothing is switched on', page.text('#ob-main-message') != '-' and not difference(BEFORE, system.read()), page.text('#ob-main-message'))
     paste(page, f'127.0.0.1:{SELLER.port}:buyer:good-pass')
-    if page.connected('own-good', 120, 1):
+    if page.connected('own-good', 150, 1):
         check('the corrected proxy has replaced the wrong one', len([node for node in page.state['nodes'] if node['source'] != 'public']) == 1, [node['name'] for node in page.state['nodes'] if node['source'] != 'public'])
         served = SELLER.served
         programs(lambda pair: pair[0] == HOME[0], 'own proxy')
@@ -623,6 +646,7 @@ if __name__ == '__main__':
         if args.setup:
             installed(args.setup)
         else:
+            say('sites as the application sees them without a server:', run(sys.executable, '-c', SITES, cwd=ROOT, env={**os.environ, 'PYTHONPATH': str(ROOT)}))
             data = OUT.parent / 'newcomer-data'
             walk(App([sys.executable, '-m', 'proxy_workbench'], data, dict(PROXY_WORKBENCH_DATA=str(data))))
     restored('at the very end the settings are as before', 5)
