@@ -542,8 +542,9 @@ class Auto:
         needed, service, busy = self._settings['needed'], self._service, self._downloading
         saved = service.strategy()
         order = [saved, *(item for item in DEFAULTS if item != saved)]
-        # Only listed names take the bypass. Who has named no sites expects every usual one to open.
-        names = domains(needed if self._settings['must_open'] else [*needed, *BLOCKED])
+        # Only listed names take the bypass. The sites that must open are the test: nobody who has named
+        # Instagram expects YouTube to stay closed because of that.
+        names = domains([*needed, *BLOCKED])
         settings, chosen, found, opened = {**WITHOUT_SERVER, 'domains': names}, None, {}, False
         plain = asyncio.ensure_future(self.probe(None, needed))
         self._ready['plain'] = plain            # Cancelled together with everything else.

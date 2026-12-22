@@ -125,10 +125,11 @@ class LadderTests(Case):
         self.assertEqual(self.steps()['own'], ('skipped', 'no_nodes'))
         self.assertEqual(self.ok('state')['options']['mode'], 'all')
 
-    def test_chosen_sites_are_the_only_ones_in_the_bypass(self):
+    def test_a_chosen_site_joins_the_bypass_and_closes_no_other(self):
         self.bypass.add(desync.DEFAULTS[0].name)
-        self.start(must_open=['www.instagram.com'])
-        self.assertEqual(self.view()['domains'], ['instagram.com', 'cdninstagram.com', 'fbcdn.net'])
+        self.start(must_open=['news.example.org'])
+        self.assertEqual(self.view()['domains'][0], 'news.example.org')
+        self.assertLessEqual({'youtube.com', 'instagram.com', 'fbcdn.net'}, set(self.view()['domains']))
 
     def test_the_blocked_sites_are_those_of_the_phone(self):
         source = (ROOT / 'native/android-vpn/engine/policy.go').read_text('utf-8')
