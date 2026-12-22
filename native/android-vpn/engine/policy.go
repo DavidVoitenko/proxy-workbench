@@ -194,6 +194,7 @@ type openRequest struct {
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
+	Whole        bool // of a check: a server that answers also has to carry more than the first kilobytes
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -201,6 +202,8 @@ type report struct {
 	Now    int      `json:"now"`              // -1 without a node
 	Rows   [][2]int `json:"rows"`             // position, milliseconds; 0 did not answer, -1 was refused
 	Denied []int    `json:"denied,omitempty"` // positions whose server answered and refused
+	Cuts   []int    `json:"cuts,omitempty"`   // of a check: positions that answer and then stop after the first kilobytes
+	Slow   bool     `json:"slow,omitempty"`   // of a check: this line needs more time, and the search has to give it
 	Forms  [][2]int `json:"forms,omitempty"`  // of an opened test site: 0 needs no bypass, else 1 to 3
 	// Of a session. A started service proves nothing, so Real comes from a request that went
 	// the whole way through the rules, the names and the outbound of this core.
@@ -228,6 +231,7 @@ var (
 	testURL   = "https://www.gstatic.com/generate_204"
 	traceURL  = "https://1.1.1.1/cdn-cgi/trace" // the same service as on the desktop. secureDNS asks this host anyway
 	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
+	twinDNS   = []string{"https://1.0.0.1/dns-query", "https://8.8.4.4/dns-query", "https://149.112.112.112/dns-query"}
 	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
 	// The kernel joins writes that follow each other too closely.
 	segmentTime = 5 * time.Millisecond

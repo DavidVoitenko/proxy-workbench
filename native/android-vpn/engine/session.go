@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -40,6 +41,19 @@ const untested = -1 // the delay of a node that has not been asked yet
 // Most nodes of a public list are dead, and each would keep its place for the whole limit. After
 // some silence the next test begins beside it, up to twice as many, or a slow network would choke.
 func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, urls func(int) string, want int, progress func([]tested), first ...int) []tested {
+	return surveyed(ctx, pace{parallel, 2 * parallel, limit}, proxies, urls, want, progress, first...)
+}
+
+// pace is how many tests begin together, how many may run, and how long each of them may take.
+type pace struct {
+	lanes, most int
+	limit       time.Duration
+}
+
+// patient suits a line on which one greeting takes seconds. Many at once would choke it.
+func patient() pace { return pace{4, 4, 12 * nodeTimeout / 5} }
+
+func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls func(int) string, want int, progress func([]tested), first ...int) []tested {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	queue := make([]int, 0, len(proxies))
@@ -52,15 +66,15 @@ func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, u
 			queue = slices.Insert(slices.Delete(queue, place, place+1), 0, at)
 		}
 	}
-	jobs, results, places := make(chan int), make(chan tested, len(queue)), make(chan struct{}, 2*parallel)
-	for range min(parallel, len(queue)) {
+	jobs, results, places := make(chan int), make(chan tested, len(queue)), make(chan struct{}, speed.most)
+	for range min(speed.lanes, len(queue)) {
 		go func() {
 			for at := range jobs {
 				places <- struct{}{}
 				done := make(chan struct{})
 				go func() {
 					defer func() { <-places; close(done) }()
-					delay, err := measure(ctx, limit, proxies[at], urls(at))
+					delay, err := measure(ctx, speed.limit, proxies[at], urls(at))
 					results <- tested{at, delay, denied(err)}
 				}()
 				select {
@@ -144,6 +158,22 @@ func wake(ctx context.Context, node C.Proxy) {
 	if err == nil {
 		conn.Close()
 	}
+}
+
+// whole is a server that also has to carry more than the first kilobytes. Filters let foreign servers answer and then
+// stop every connection, and such a server opens no page.
+type whole struct {
+	C.Proxy
+	cut *atomic.Bool
+}
+
+func (w whole) URLTest(ctx context.Context, address string, expected utils.IntRanges[uint16]) (uint16, error) {
+	delay, err := w.Proxy.URLTest(ctx, address, expected)
+	if err != nil || delay == 0 {
+		return delay, err
+	}
+	w.cut.Store(trip(via(w.Proxy), address, nodeTimeout, true) == halfway)
+	return delay, nil
 }
 
 // measure returns zero without an answer. A panic of the core costs one node, not the session.
@@ -230,8 +260,15 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}()
 	}
 	nodes, proxies, refused := r.prepare(only)
+	cuts, crawling := map[int]*atomic.Bool{}, false
+	if fd == checkOnly && r.Whole {
+		for at, proxy := range proxies {
+			cuts[at] = new(atomic.Bool)
+			proxies[at] = whole{proxy, cuts[at]}
+		}
+	}
 	view := func(now int, rows []tested) report {
-		view := report{Now: now, Rows: slices.Clone(refused)}
+		view := report{Now: now, Rows: slices.Clone(refused), Slow: crawling}
 		for _, row := range rows {
 			if row.delay == untested {
 				continue
@@ -239,6 +276,9 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			view.Rows = append(view.Rows, [2]int{row.at, row.delay})
 			if row.denied {
 				view.Denied = append(view.Denied, row.at)
+			}
+			if cut := cuts[row.at]; cut != nil && row.delay > 0 && cut.Load() {
+				view.Cuts = append(view.Cuts, row.at)
 			}
 		}
 		return view
@@ -264,8 +304,32 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	for _, list := range []map[int]C.Proxy{proxies, spare} {
 		if !slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
 			earlier := rows
-			rows = append(rows, survey(context.Background(), nodeTimeout, list, func(int) string { return testURL }, want,
-				func(rows []tested) { view(-1, append(slices.Clone(earlier), rows...)).send(conn) }, r.Prefer-1)...)
+			show := func(rows []tested) { view(-1, append(slices.Clone(earlier), rows...)).send(conn) }
+			usual := func(int) string { return testURL }
+			ctx, calm := context.WithCancel(context.Background())
+			var answered, late atomic.Bool
+			if fd == checkOnly && len(list) > 0 && slowNow != nil {
+				go func() {
+					// Only while nothing has answered: a server that works is quick enough.
+					if slowNow() && !answered.Load() {
+						late.Store(true)
+						calm()
+					}
+				}()
+			}
+			found := survey(ctx, nodeTimeout, list, usual, want, func(rows []tested) {
+				if slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
+					answered.Store(true)
+				}
+				show(rows)
+			}, r.Prefer-1)
+			calm()
+			if late.Load() && !slices.ContainsFunc(found, func(row tested) bool { return row.delay > 0 }) {
+				crawling = true
+				show(nil) // the search gives this line more time
+				found = surveyed(context.Background(), patient(), list, usual, want, show, r.Prefer-1)
+			}
+			rows = append(rows, found...)
 		}
 		for _, proxy := range list {
 			proxy.Close()
