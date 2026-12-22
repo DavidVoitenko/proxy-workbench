@@ -453,7 +453,7 @@ def local_os_error(exc):
 
 
 async def reachable(proxy, timeout):
-    """Whether anything accepts a TCP connection at the proxy's address, in the pace of this network.
+    """Whether anything accepts a TCP connection at the proxy's address, in the pace of this network. None if refused.
 
     A stage that is over ends the wait for a turn. A router without room is no verdict.
     """

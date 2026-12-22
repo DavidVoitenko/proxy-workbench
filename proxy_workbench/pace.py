@@ -589,7 +589,10 @@ class RouterFull(OSError):
 
 
 async def reach(host, port, timeout, *, check=None, pace=None):
-    """Whether anything accepts a connection there. Waits for its turn, closes at once, and repeats what was lost."""
+    """Whether anything accepts a connection there, None after a refusal by the address itself.
+
+    Waits for its turn, closes at once, and repeats what the router has lost.
+    """
     pace = pace or CURRENT
     away = outside(host)
     for _ in range(REPEATS + 1):
@@ -614,7 +617,7 @@ async def reach(host, port, timeout, *, check=None, pace=None):
                 pace.closed()
             return True
         if not away or not await pace.lost(began, near):
-            return False
+            return None if how == 'refused' else False
     raise RouterFull
 
 

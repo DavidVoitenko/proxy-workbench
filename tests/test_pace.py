@@ -262,7 +262,7 @@ class ReachTests(Case):
         found, began, item = self.ask(['open'])
         self.assertEqual((found, len(began), item.state()['rows']), (True, 1, 1))
         self.sock.setsockopt.assert_called_once_with(*pace.LINGER)
-        self.assertEqual(self.ask(['refused'])[:2], (False, ['8.8.8.8']))
+        self.assertEqual(self.ask(['refused'])[:2], (None, ['8.8.8.8']))
         self.assertEqual(self.ask(['silent'])[:2], (False, ['8.8.8.8']))
 
     def test_a_refusal_by_the_router_is_repeated(self):
