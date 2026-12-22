@@ -89,6 +89,12 @@ _FILE = re.compile(r'^[ \t]*(?:["\']?(?:proxies|Proxy|outbounds|port|mixed-port)
                    r'-[ \t]+(?:\{[ \t]*)?["\']?(?:name|type|server)["\']?[ \t]*:)', re.M)
 _COMMAND = re.compile(r'(?:(?:^|\s)(?:-x|--proxy|--socks5(?:-hostname)?)[ =]|\b[a-z_]*proxy\s*[=:])\s*["\']?'
                       r'((?:https?|socks(?:4a?|5h?)?)://[^\s"\']+)', re.I)
+#: `curl -x address:port -U login:password`, the example in the account of many sellers.
+_CURL = re.compile(r'\bcurl\b(?=.*\s(?:-x|--proxy)[ =]\s*["\']?(?P<place>[^\s"\']+))(?=.*\s(?:-U|--proxy-user)[ =]\s*["\']?(?P<login>[^\s"\']+))')
+#: The link of a mobile proxy that changes its address: behind the proxy, alone or in brackets.
+_CHANGE = re.compile(r'(?<=.)\s*[\[(<]?\s*https?://[^\s/?]+[/?][^\s]+$')
+_FLAG = re.compile('[\U0001f1e6-\U0001f1ff]{2}')
+_CIPHER = re.compile(r'^\W*(?:method|cipher|encryption|метод|шифрование)\b[^:=\n]*[:=]', re.I | re.M)
 _LABELS = {'host': 'ip|host|hostname|address|server|proxy|proxy ip|proxy address|proxy host|ip address|ip адрес|ip-адрес|адрес|хост|'
                    'сервер|айпи|прокси',
            'port': 'port|proxy port|порт', 'http': 'http port|port http|https port|port https|порт http|порт https|http порт|'
@@ -246,15 +252,24 @@ def _linked(line, number):
 def plain(line, number=1):
     """One line as `Plain`, or None when it is something else. Raises a code when only its form is wrong."""
     line = line.replace('\u00a0', ' ').replace('\u200b', '').strip().rstrip(',;')
-    if not line or len(line) > 1024 or not line.replace('\t', ' ').isprintable():
+    if not line or len(line) > 1024:
+        return None
+    line = _FLAG.sub(lambda match: ' ' + ''.join(chr(ord(sign) - 0x1f1e6 + 65) for sign in match[0]) + ' ', line)
+    line = re.sub(r'^[^\w\x00-\x7f]+', '', line).strip()     # A tick or another picture in front.
+    given = line
+    if match := _CURL.search(line):
+        scheme, _, place = match['place'].rpartition('://')
+        line = f'{scheme}://{match["login"]}@{place}' if scheme else f'{match["login"]}@{place}'
+    line = _CHANGE.sub('', line)
+    if not line or not line.replace('\t', ' ').isprintable():
         return None
     try:
         if (found := _telegram(line, number)) or (found := _COMMAND.search(line)) is None and (found := _linked(line, number)):
             return _known(found)
         if found is not None:                               # `curl -x http://...`, `https_proxy=...`
             return _known(_linked(found[1], number) or _made(links.parse_link(found[1]), number))
-        if '://' in line:
-            return None
+        if '://' in line:                                   # An ordinary link is read by `links`, but only when it is alone.
+            return _known(_made(links.parse_link(line), number)) if line != given and _LINK.match(line) else None
         if (found := _joined(line, number)) is not None:
             return _known(found)
         line = re.sub(r'''^["'`(<]+|["'`)>]+$''', '', _BULLET.sub('', line, count=1)) if line[0] in '"\'`(<-*•–—0123456789' else line
@@ -418,7 +433,7 @@ def split_plain(text):
     text = re.sub(r'\r\n?', '\n', text.lstrip('\ufeff'))
     if (found := _objects(text)) is not None:
         return found[0][:MAX_NODES], found[1], ''
-    if text.lstrip()[:1] == '{' or _FILE.search(text):
+    if text.lstrip()[:1] == '{' or _FILE.search(text) or _CIPHER.search(text) and not _LINK.search(text):
         return [], [], text
     lines = text.split('\n')
     if (found := _table(lines)) is not None and found[0]:

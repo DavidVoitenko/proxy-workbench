@@ -78,6 +78,17 @@ class SpellingTests(unittest.TestCase):
             row, = read(f'1.2.3.4:80 {text}')[0]
             self.assertIsNone(row[2], text)
 
+    def test_lines_of_mobile_proxies_of_chats_and_of_accounts(self):
+        change = 'https://change.example/reboot?key=abc'
+        for text in (f'1.2.3.4:80:bob:pw {change}', f'1.2.3.4:80:bob:pw[{change}]', f'http://bob:pw@1.2.3.4:80[{change}]',
+                     f'http://1.2.3.4:80:bob:pw [{change}]', '\u2705 1.2.3.4:80:bob:pw', '\U0001f1e9\U0001f1ea 1.2.3.4:80:bob:pw',
+                     'curl -x 1.2.3.4:80 -U bob:pw https://site.example/a', 'curl -i --proxy-user "bob:pw" --proxy "http://1.2.3.4:80" -k x'):
+            rows, skipped, rest = read(text)
+            self.assertEqual(([row[:4] for row in rows], skipped, rest), ([('1.2.3.4', 80, 'bob', 'pw')], [], ''), text)
+        self.assertEqual(read('\U0001f1e9\U0001f1ea 1.2.3.4:80')[0][0][5], 'DE')
+        for text in ('Server: 1.2.3.4\nPort: 8388\nPassword: pw\nMethod: aes-256-gcm', 'My keys https://sub.example/a?b=c'):
+            self.assertEqual(read(text), ([], [], text))            # A key of Shadowsocks is no proxy.
+
     def test_a_line_that_is_no_proxy_is_not_swallowed(self):
         for text in ('Proxy: gate:closed', 'Server: see:mail'):
             self.assertEqual(read(text), ([], [], text))
@@ -373,6 +384,10 @@ class ReasonTests(base.Case, Trusting):
         rows = self.job('proxies.check')['result']['rows']
         self.assertEqual([(row['promised'], row['country'], row['other_country']) for row in rows if row['ok']],
                          [('DE', 'NL', True), (None, 'NL', False), ('NL', 'NL', False)])
+
+    def test_a_given_kind_is_only_for_lines_without_one(self):
+        self.add('socks5 8.8.4.4:1080\n8.8.4.5:80', kind='http')
+        self.assertEqual([node['kind'] for node in self.ok('state')['nodes']], ['socks5', 'http'])
 
     def test_the_second_reading_is_tried_when_the_first_one_is_silent(self):
         with mock.patch.object(proxy_check, 'kind_of', lambda row, likely=None: 'http' if row.host == 'john.doe' else None):

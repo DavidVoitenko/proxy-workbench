@@ -57,7 +57,7 @@ def add(service, text, kind):
     clear = lambda row: bool(kind) or row.kind not in (None, 'https')       # noqa: E731
     sure, rows = [row for row in rows if clear(row)], [row for row in rows if not clear(row)]
     if sure:
-        pairs = [(row, service_proxies.plain_node(row, kind or row.kind)) for row in sure]
+        pairs = [(row, service_proxies.plain_node(row, kind if row.kind in (None, 'https') else row.kind)) for row in sure]
         nodes = [node for _, node in pairs]
         known = {node.key for node in service.store.nodes(enabled=None)}
         reply['added'] += len({node.key for node in nodes} - known)
