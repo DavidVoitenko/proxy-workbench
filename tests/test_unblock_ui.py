@@ -2128,6 +2128,22 @@ class Desktop(unittest.TestCase):
         self.stub.state['recovery'] = False
         expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites', timeout=6000)
 
+    def test_a_pasted_proxy_comes_before_a_country_chosen_earlier(self):
+        from playwright.sync_api import expect
+        self.home()
+        self.stub.state['options']['country'] = 'DE'
+        good = dict(id='n1', name='203.0.113.5:8080', ok=True, code=None, latency_ms=80, port=8080, kind='http', address=None, country='PL', promised=None, other_country=False)
+        self.stub.replies['add'] = lambda body: self.stub.state['nodes'].append(node(1, name='203.0.113.5:8080', kind='http')) or dict(ok=True, added=0, duplicates=0, skipped=[], subscriptions=[], detecting=self.stub.job('proxies.detect', lambda: None, dict(added=1, ids=['n1'], unknown=[]))['job'])
+        self.stub.replies['proxies.check'] = lambda body: self.stub.job('proxies.check', lambda: None, dict(rows=[good], working=1, mine=None))
+        self.page.reload()
+        expect(self.page.locator('#ob-country-now')).to_have_text('Germany')
+        self.page.locator('#ob-home-own').click()
+        self.page.locator('#ob-text').fill('203.0.113.5:8080:login:pass')
+        self.page.locator('#ob-add-run').click()
+        expect(self.page.locator('#ob-headline')).to_have_text('You are connected', timeout=15000)
+        # On a real computer a free server in Germany was used, and nobody asked the proxy that was paid for.
+        self.assertEqual(self.last('start')['country'], '')
+
     def test_a_blocked_site_is_opened_through_a_server(self):
         from playwright.sync_api import expect
         self.stub.replies['diagnose'] = dict(ok=True, code='sni_blocked', confidence='high', evidence=[], advice=[dict(action='desync')])
@@ -2205,6 +2221,22 @@ class Desktop(unittest.TestCase):
         self.page.locator('#ob-close').click()
         self.until("!document.querySelector('#ob-panel').open")
         self.assertEqual(area.locator('.ob-qr-stage img[src]').count(), 0)
+
+    def test_the_moment_before_the_system_is_switched_is_no_refusal(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL')]
+        self.stub.connected()
+        session, headline = self.stub.state['session'], self.page.locator('#ob-headline')
+        for value in (None, False):             # On a real Windows both were seen, for two seconds.
+            session.update(way='key', mode='all', sites='direct', system_proxy=value, system_proxy_wanted=True, port=1234)
+            self.home()
+            expect(headline).to_have_text('One moment, please')
+            self.assertNotIn('set up yourself', self.page.locator('#ob-hero').inner_text())
+        session.update(system_proxy=True, sites='connection')
+        expect(headline).to_have_text('You are connected')
+        # Once the system has refused, nobody wants it any more, and the page says so.
+        session.update(system_proxy=False, sites='direct', system_proxy_wanted=False)
+        expect(headline).to_contain_text('only for programs you set up yourself')
 
     def test_connected_says_country_speed_and_traffic(self):
         from playwright.sync_api import expect
