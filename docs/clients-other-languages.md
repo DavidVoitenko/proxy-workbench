@@ -121,6 +121,33 @@ func main() {
 
 Expected output: `200 OK`.
 
+## PowerShell
+
+Works in Windows PowerShell 5.1 and PowerShell 7+. Syntax checked in **Windows PowerShell 5.1**; on Windows PowerShell 5.1, `-UseBasicParsing` avoids requiring the Internet Explorer HTML parser (in PowerShell 7+, `-UseBasicParsing` is obsolete and not needed).
+
+```powershell
+$port = if ($env:PROXY_WORKBENCH_GATEWAY_PORT) { $env:PROXY_WORKBENCH_GATEWAY_PORT } else { "8899" }
+$params = @{
+    Uri        = "https://example.org/"
+    Proxy      = "http://127.0.0.1:$port"
+    TimeoutSec = 15
+}
+
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+    $params.UseBasicParsing = $true
+}
+
+if ($env:PROXY_WORKBENCH_GATEWAY_TOKEN) {
+    $secure = ConvertTo-SecureString $env:PROXY_WORKBENCH_GATEWAY_TOKEN -AsPlainText -Force
+    $params.ProxyCredential = New-Object System.Management.Automation.PSCredential("workbench", $secure)
+}
+
+$response = Invoke-WebRequest @params
+"$($response.StatusCode) $($response.StatusDescription)"
+```
+
+Expected output: `200 OK`.
+
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
