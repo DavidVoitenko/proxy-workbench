@@ -156,7 +156,10 @@ VPN is on.
 ### A site does not open?
 
 Open **More → Help → A site does not open?**, choose a site or type its address and tap **Check**. The
-check takes up to a minute and a half and looks at the network below the VPN. The answer is one
+check takes up to a minute and a half. While you are connected through a server, the app opens the site
+through it. When it does not open there, **Find a server that opens this site** looks for another one, and
+the present connection goes on meanwhile. Without a connection the app looks at your network itself; the site
+sees your address then, so with **Always hide my address** the app asks you first. The answer is one
 sentence and one button that helps: **Open through Workbench** connects and sends this site through the
 connection, **Open the site** shows that nothing blocks it.
 

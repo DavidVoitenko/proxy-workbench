@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">サイトにあなたの本当のアドレスが見えます。それでも確認しますか？</string>
+    <string name="site_server_opens">このサーバー経由で開けます</string>
+    <string name="site_server_refuses">サイトがこのサーバーのアドレスを受け付けません</string>
+    <string name="site_find">このサイトを開けるサーバーを探す</string>
+    <string name="site_direct">サーバーなしで確認</string>
+    <string name="site_direct_opens">サーバーなしでも開けます</string>
+    <string name="trouble_site_silent">試したどのサーバーでも、このサイトは開けませんでした。家庭用アドレスの自分のプロキシが役立つことがよくあります。</string>
+</resources>

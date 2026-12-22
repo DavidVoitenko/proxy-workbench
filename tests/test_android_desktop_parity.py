@@ -95,6 +95,12 @@ class SharedConstants(unittest.TestCase):
         block = look[look.index('entryControl = '):look.index('func (t *entryTask) valid')]
         self.assertEqual(tuple(re.findall(r'\{"([^"]+)", "([^"]+)"\}', block)), entry_wizard.CONTROL)
 
+    def test_sites_that_prove_a_server(self):
+        from proxy_workbench.unblock import blocked_sites
+        engine = (golden.ENGINE.parent / 'services.go').read_text(encoding='utf-8')
+        listed = re.findall(r'"([^"]+)"', re.search(r'var proofSites = \[\]string\{([^}]*)\}', engine)[1])
+        self.assertEqual(listed, [site for site in blocked_sites.SITES if site != 'www.gstatic.com'])
+
     def test_block_pages(self):
         net, probes = golden.net, self.source('probes.go')
         def words(name):

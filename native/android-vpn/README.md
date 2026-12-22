@@ -187,6 +187,17 @@ goes into the APK unchanged, `Services` takes the rules out of it, and `engine/s
 * A tick alone starts nothing. After a search in vain a lost connection does not wait for the ticks.
 * The answers stay in memory and belong to one server. Through another one they are not shown.
 
+### What a server has to open
+
+A free server that answers may still open nothing that matters. A check opens the four often blocked sites of the desktop through
+it, `proofSites` in `engine/services.go`, and two of them have to show their page. Not all four: one that refuses every question
+would make every server fail. Own servers are used as they are.
+
+`WhyScreen` asks a site through the server in use when that server carries it, and only then says anything about the server.
+"Find a server that opens this site" is a wish for one search, like the AI services. Below the VPN a site sees the address of the
+phone, so with "always hide my address" every such question needs a yes first. `test_no_page_asks_a_site_past_the_server_without_a_question`
+fails when a page forgets that.
+
 ### A crash
 
 `Crash` writes an uncaught error of any thread to a private file and lets Android end the app as before. On Android 11 and

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Les sites verront votre vraie adresse. Vérifier quand même ?</string>
+    <string name="site_server_opens">Il s’ouvre par ce serveur</string>
+    <string name="site_server_refuses">Le site n’accepte pas l’adresse de ce serveur</string>
+    <string name="site_find">Trouver un serveur qui ouvre ce site</string>
+    <string name="site_direct">Vérifier sans serveur</string>
+    <string name="site_direct_opens">Il s’ouvre aussi sans serveur</string>
+    <string name="trouble_site_silent">Ce site ne s’est ouvert par aucun serveur essayé. Un proxy à vous avec une adresse domestique aide souvent.</string>
+</resources>

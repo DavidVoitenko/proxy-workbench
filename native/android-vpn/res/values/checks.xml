@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Sites will see your real address. Check anyway?</string>
+    <string name="site_server_opens">It opens through this server</string>
+    <string name="site_server_refuses">It does not accept the address of this server</string>
+    <string name="site_find">Find a server that opens this site</string>
+    <string name="site_direct">Check without a server</string>
+    <string name="site_direct_opens">It opens without a server too</string>
+    <string name="trouble_site_silent">This site did not open through any server we tried. A proxy of your own with a home address often helps.</string>
+</resources>

@@ -286,7 +286,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}
 		return view
 	}
-	if fd == checkOnly && len(r.Services) > 0 {
+	if fd == checkOnly && (r.Proof || len(r.Services) > 0) {
 		r.meet(conn, proxies, speed, view)
 		return
 	}
