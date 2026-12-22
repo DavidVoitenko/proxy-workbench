@@ -78,6 +78,7 @@ public final class TextsTest {
             while (file.getName().matches("(?:\\w*Screen|MainActivity|Recovery|TunnelService)\\.java") && words.find()) {
                 String word = words.group(1);
                 expect(!word.matches("[a-z]+(?:_[a-z0-9]+)+") || english.containsKey(word) || SiteCheck.CODES.contains(word)
+                    || new File("res/drawable/" + word + ".xml").isFile()
                     || SiteCheck.ACTIONS.contains(word) || !Problem.name(word).equals("error_generic"), "No text " + word + " for " + file);
             }
             while (helpers.find()) {
@@ -109,7 +110,7 @@ public final class TextsTest {
             String name = "health_" + state.name().toLowerCase(java.util.Locale.ROOT);
             expect(english.containsKey(name), "No text " + name);
         }
-        for (Offer offer : Offer.values()) shown(offer.label, BUTTON);
+        for (String name : new String[]{"home_retry", "home_key", "give_hotspot", "menu_always"}) shown(name, BUTTON);
         for (String code : SiteCheck.CODES) expect(english.containsKey("why_" + code), "No text for " + code);
         for (String action : SiteCheck.ACTIONS) expect(english.containsKey("advice_" + action), "No text for " + action);
         for (String region : FieldReport.REGIONS.keySet()) expect(english.containsKey("region_" + region.replace('-', '_')), "No text for " + region);

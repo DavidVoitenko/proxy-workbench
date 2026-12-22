@@ -90,7 +90,53 @@ class Manifest(unittest.TestCase):
         self.assertGreater(source.index('VpnService.prepare(this)'), source.index('void start(VpnRequest request)'))
 
 
+    def test_a_file_of_another_app_is_not_contacted_without_a_tap(self):
+        # take(text, true) downloads a subscription at once. Only what the person has pasted or typed here may do that.
+        source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
+        opening = source[source.index('void openFile(Uri uri)'):source.index('private Object read(Uri uri)')]
+        self.assertIn('take(', opening)
+        self.assertNotIn(', true)', opening)
+
+    def test_the_clipboard_never_blocks_the_window(self):
+        # coerceToText() reads a copied file on the calling thread, and its owner may never answer.
+        for path in (PHONE / 'src').glob('*.java'):
+            self.assertNotIn('coerceToText', path.read_text(encoding='utf-8'), path.name)
+
+    def test_an_interrupted_check_is_not_an_answer_about_sites(self):
+        source = (PHONE / 'src/TestScreen.java').read_text(encoding='utf-8')
+        self.assertRegex(source, r'result == Pool\.Check\.ERROR \|\| !same')
+        self.assertLess(source.index('Pool.Check.ERROR'), source.index('sites = latest[0]'))
+
+    def test_a_session_that_ended_is_no_success(self):
+        source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
+        self.assertRegex(source, r'if \(!TunnelService\.update\(store\.state\)\) \{[^}]*return false;')
+
+    def test_the_first_question_has_only_answers(self):
+        source = (PHONE / 'src/FirstScreen.java').read_text(encoding='utf-8')
+        self.assertNotRegex(source, r'RadioButton|setChecked|\.check\(')
+        self.assertEqual(source.count('ui.button('), 1)      # inside card(), so there is no third one
+        self.assertLess(source.index('t("vpn_permission")'), source.index('card("people"'))
+
+    def test_notifications_have_the_sign_of_the_app(self):
+        source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        self.assertNotIn('android.R.drawable', source)
+        self.assertEqual(source.count('setSmallIcon(icon('), 2)
+        picture = (PHONE / 'res/drawable/ic_layers.xml').read_text(encoding='utf-8')
+        self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
+
+
 class Texts(unittest.TestCase):
+    #: Words that belong to one country: its state services, operators, shops and the names of the country itself.
+    ONE_COUNTRY = re.compile(
+        r'госуслуг|держпослуг|\bросси|\bрф\b|\bсбер|яндекс|мтс\b|мегафон|билайн|теле2|rustore|вконтакте|russia|russland|rusia|russie|rosj|rusya|\bросі|ロシア|俄罗斯'
+        r'|\biran|іран|иран|china\b|китай|türkiye|turkey', re.I)
+
+    def test_no_text_is_about_one_country(self):
+        for language in self.languages():
+            for name, text in texts(language).items():
+                if not name.startswith('region_'):      # answers of a report, shown only after the person has chosen the country
+                    self.assertNotRegex(text, self.ONE_COUNTRY, f'{language} {name}')
+
     def languages(self):
         return ['en', 'ru'] + sorted(path.stem for path in (UI / 'i18n').glob('*.js'))
 

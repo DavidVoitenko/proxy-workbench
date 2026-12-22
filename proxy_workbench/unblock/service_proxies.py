@@ -8,14 +8,17 @@ and nothing is searched again without a click.
 from __future__ import annotations
 
 import asyncio
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from datetime import datetime
 import json
 import re
+import selectors
 import socket
 import threading
 import time
 
+from .. import ai_services
+from ..servicecatalog import build_targets
 from .model import MAX_NAME, Node, UnblockError
 from .service_jobs import action, blocking, job
 from .service_tools import agreed, given
@@ -209,6 +212,14 @@ def _application(service):
         found.close()
 
 
+def _targets(site):
+    """What a found proxy has to pass for this site. An AI service has its own questions in the service catalog."""
+    preset = ai_services.service(site)
+    if preset is not None:
+        return build_targets([preset])
+    return [dict(name=site, url=f'https://{site}/', statuses=OPENED, method='GET', headers={})]
+
+
 def _begin(app, sites, country, want, seconds=180):
     from ..maintenance import exclusive_lock
     from . import controller
@@ -220,13 +231,14 @@ def _begin(app, sites, country, want, seconds=180):
     except RuntimeError:
         raise UnblockError('busy') from None
     settings = app.settings()
-    targets = [dict(name=site, url=f'https://{site}/', statuses=OPENED) for site in sites] or [
-        dict(name='HTTPS', url=controller.TEST_URL, statuses=[204])]
-    targets = [dict(target, method='GET', headers={}) for target in targets]
-    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=want,
+    targets = [target for site in sites for target in _targets(site)] or [
+        dict(name='HTTPS', url=controller.TEST_URL, statuses=[204], method='GET', headers={})]
+    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=0,
                     source_timeout=min(15, settings['source_timeout']))
     try:
-        return app.start(dict(action='run', settings=settings, quick_start=True, quick_deadline=seconds))['id']
+        # The core speaks no SOCKS4. Such a proxy would only use up the goal, also with a result from before.
+        return app.start(dict(action='run', settings=settings, quick_start=True, quick_deadline=seconds,
+                              quick_no_socks4=True))['id']
     except ValueError:
         raise UnblockError('busy' if app.running() else 'no_sources') from None
 
@@ -361,21 +373,32 @@ def plain_node(row, kind):
 
 
 def kind_of(row, timeout=5.0):
-    """Ask the proxy itself: a SOCKS5 greeting first, then an HTTP one. No login is sent. Returns None if unclear."""
-    def ask(greeting, size):
-        try:
-            sock = socket.create_connection((row.host, row.port), timeout)
-        except OSError:
-            raise UnblockError('proxy_silent') from None    # Nobody is there, so another greeting is useless.
-        with sock, suppress(OSError):           # An HTTP proxy waits for the rest of the other greeting or hangs up.
-            sock.settimeout(timeout)
-            sock.sendall(greeting)
-            return sock.recv(size)
-        return b''
-    if ask(b'\5\2\0\2', 2)[:1] == b'\5':
-        return 'socks5'
+    """Ask the proxy itself: a SOCKS5 greeting and an HTTP one at once. No login is sent. Returns None if unclear.
+
+    Most HTTP proxies wait for the rest of a greeting they do not know, so asking in turn costs all of `timeout`.
+    """
     connect = b'CONNECT www.gstatic.com:443 HTTP/1.1\r\nHost: www.gstatic.com:443\r\n\r\n'
-    return 'http' if ask(connect, 5) == b'HTTP/' else None
+    with selectors.DefaultSelector() as waiting, ExitStack() as opened:
+        for kind, greeting, answer in (('socks5', b'\5\2\0\2', b'\5'), ('http', connect, b'HTTP/')):
+            try:
+                sock = opened.enter_context(socket.create_connection((row.host, row.port), timeout))
+            except OSError:
+                if not waiting.get_map():
+                    raise UnblockError('proxy_silent') from None    # Nobody is there.
+                continue                        # Only one connection at a time is allowed.
+            sock.settimeout(timeout)
+            with suppress(OSError):             # Hung up at once: reading tells it again below.
+                sock.sendall(greeting)
+            waiting.register(sock, selectors.EVENT_READ, (kind, answer))
+        end = time.monotonic() + timeout
+        while waiting.get_map() and (left := end - time.monotonic()) > 0:
+            for key, _ in waiting.select(left):
+                kind, answer = key.data
+                waiting.unregister(key.fileobj)
+                with suppress(OSError):
+                    if key.fileobj.recv(5).startswith(answer):
+                        return kind
+    return None
 
 
 async def detect(service, job, rows):
@@ -388,7 +411,7 @@ async def detect(service, job, rows):
             try:
                 kind = await blocking(kind_of, row)
                 if kind is None:
-                    unknown.append(dict(line=row.line, code='proxy_kind_needed'))
+                    unknown.append(dict(line=row.line, code='proxy_kind_needed', **given(dict(last=row.last))))
                 else:
                     nodes.append((row.line, plain_node(row, kind)))
             except UnblockError as exc:

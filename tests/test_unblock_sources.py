@@ -594,6 +594,36 @@ class Nodes(Saved):
                         action()
                 self.assertEqual(self.path.read_bytes(), raw)
 
+    def test_a_damaged_file_is_put_aside_and_its_readable_rows_stay(self):
+        reference = self.store.add_subscription('https://a.example/secret')
+        self.store.add_text('node a.example 443 secret\nnode b.example 443 secret\nnode c.example 443 secret')
+        good = self.path.read_bytes()
+        broken = json.loads(good)
+        broken['subscriptions'][0]['failures'] = None
+        broken['nodes'][0]['owners'] = [reference]
+        for name, raw, left, subscriptions in (
+                ('cut', good[:good.index(b'c.example')], ['a.example', 'b.example'], 1), ('empty', b'', [], 0),
+                ('zeros', bytes(len(good)), [], 0), ('list', b'[]', [], 0),
+                ('one bad row', json.dumps(broken).encode(), ['a.example', 'b.example', 'c.example'], 0)):
+            with self.subTest(name):
+                for old in self.path.parent.glob('nodes.damaged-*'):
+                    old.unlink()
+                self.path.write_bytes(raw)
+                self.assertTrue(self.open().repair())
+                self.assertEqual(servers(self.open().nodes()), left)
+                self.assertEqual(len(self.open().subscriptions()), subscriptions)
+                self.assertEqual([item.read_bytes() for item in self.path.parent.glob('nodes.damaged-*')], [raw])
+                self.assertFalse(self.open().repair())
+                self.open().add_text('node d.example 443 secret')
+
+    def test_a_newer_file_is_not_repaired(self):
+        self.store.add_text('node a.example 443 secret')
+        raw = self.path.read_bytes().replace(b'"schema":1', b'"schema":2')
+        self.path.write_bytes(raw)
+        with self.fails('store_newer'):
+            self.open().repair()
+        self.assertEqual(self.path.read_bytes(), raw)
+
     def test_a_row_of_another_version_is_kept(self):
         self.store.add_text('node a.example 443 secret')
         document = json.loads(self.path.read_text(encoding='utf-8'))

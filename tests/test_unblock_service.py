@@ -76,7 +76,7 @@ class Session:
     def __init__(self, kill_switch, on_event):
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
         self.nodes, self.phase, self.chosen, self.now, self.system, self.log = (), 'off', None, None, None, []
-        self._op, self.open_port, self.failure = threading.RLock(), True, 'timeout'
+        self._op, self.open_port, self.failure, self.code = threading.RLock(), True, 'timeout', None
 
     def start(self, nodes, options):
         self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
@@ -108,6 +108,13 @@ class Session:
         self.settle()
         return self.state()
 
+    def decline(self):
+        """Another wish while the system still asks about the first one."""
+        if self.phase == 'starting' and self.gate is not None:
+            self.phase = 'off'
+            self.log.append('decline')
+            self.gate.set()
+
     def test(self):
         self.failure = self.answer
         return [SimpleNamespace(key=node.key, delay=None, code=self.answer) for node in self.nodes]
@@ -123,7 +130,7 @@ class Session:
     def state(self):
         rows = [dict(node.public(), delay=20 if node.name in self.alive else None,
                      code=None if node.name in self.alive else self.failure) for node in self.nodes]
-        return dict(state=self.phase, nodes=rows, selected=self.chosen or 'auto', started_at=1.0,
+        return dict(state=self.phase, code=self.code, nodes=rows, selected=self.chosen or 'auto', started_at=1.0,
                     current=next((row for row in rows if self.now and row['id'] == self.now.key[:16]), None),
                     traffic=dict(up_total=3, down_total=4))
 
@@ -375,6 +382,12 @@ class RequestTests(Case):
         self.assertEqual(self.service.private.get('names'), {})
         self.assertEqual(self.act('remove', ids=['0' * 16]), dict(ok=False, code='unknown_node', reason='unknown_id'))
 
+    def test_a_long_list_does_not_ask_the_system_for_each_node(self):
+        self.ok('add', text='\n'.join(f'trojan://pw@n{number}.example:443#{number}' for number in range(300)))
+        with mock.patch('proxy_workbench.local_network.route_addresses', return_value=('192.0.2.7',)) as asked:
+            self.assertEqual(len(self.ok('state')['nodes']), 300)
+        self.assertLess(asked.call_count, 10)
+
     def test_private_replies_do_not_stay_in_the_list_of_jobs(self):
         @service_jobs.job('probe.private', wait=True)
         async def probe(found, job):
@@ -387,6 +400,55 @@ class RequestTests(Case):
         until(lambda: self.ok('state')['jobs'][-1]['state'] == 'done')
         self.assertEqual(self.ok('answer', job=ident)['password'], PASSWORD)
         self.assertEqual(self.ok('answer', job=ident), dict(ok=True, count=1))
+
+    def test_a_subscription_without_encryption_is_tried_with_it(self):
+        async def fetch(url):
+            if url != 'https://sub.example.org/token':
+                raise UnblockError('source_unreachable')
+            return link('One').encode()
+        with mock.patch.object(self.service, 'fetch', return_value=fetch):
+            self.assertEqual(self.job('subscribe', url='http://sub.example.org/token')['result']['added'], 1)
+            self.assertEqual(self.job('subscribe', url='http://old.example.org/token')['code'], 'https_required')
+        self.assertEqual([row['host'] for row in self.ok('state')['subscriptions']], ['sub.example.org'])
+
+    def test_a_list_on_a_blocked_host_comes_through_the_bypass(self):
+        from proxy_workbench.unblock import public_nodes
+        asked = []
+
+        def fetcher(proxy=None):
+            async def fetch(url):
+                asked.append(bool(proxy))
+                if not proxy or 'gone' in url:
+                    raise UnblockError('source_not_found' if 'missing' in url else 'source_unreachable')
+                return b'the list'
+            return fetch
+
+        def get(url):
+            asked.clear()
+            return asyncio.run(self.service.fetch()(url))
+        with mock.patch.object(public_nodes, 'fetcher', fetcher):
+            self.assertEqual((get('https://lists.example.org/a'), asked), (b'the list', [False, True]))
+            for url, code, count in (('https://lists.example.org/gone', 'source_unreachable', 2),
+                                     ('https://lists.example.org/missing', 'source_not_found', 1),
+                                     ('https://192.168.1.1/a', 'source_unreachable', 1)):
+                with self.assertRaisesRegex(UnblockError, code):
+                    get(url)
+                self.assertEqual(len(asked), count, url)
+
+    def test_a_page_that_is_no_subscription_leaves_no_dead_row(self):
+        async def page(url):
+            return b'<html>Sign in</html>'
+
+        async def silent(url):
+            raise UnblockError('source_timeout')
+        with mock.patch.object(self.service, 'fetch', return_value=page):
+            self.assertEqual(self.job('subscribe', url='https://shop.example.org/cabinet')['state'], 'failed')
+        self.assertEqual(self.ok('state')['subscriptions'], [])
+        with mock.patch.object(self.service, 'fetch', return_value=silent):      # It may answer in another network.
+            self.assertEqual(self.job('subscribe', url='https://sub.example.org/token')['state'], 'failed')
+        with mock.patch.object(self.service, 'fetch', return_value=page):        # And this one worked before.
+            self.job('subscribe', url='https://sub.example.org/token')
+        self.assertEqual([row['host'] for row in self.ok('state')['subscriptions']], ['sub.example.org'])
 
     def test_a_subscription_is_loaded_and_its_failure_keeps_the_nodes(self):
         bodies = [link('One').encode(), UnblockError('source_timeout')]
@@ -443,12 +505,24 @@ class RequestTests(Case):
             self.assertEqual(self.job('core.install', confirm=True)['result'], dict(version='v1'))
             guard = install.call_args.kwargs['guard']
             guard(None)
-            begun = threading.Event()
-            install.side_effect = lambda data, guard, download: (begun.set(), time.sleep(.2), guard(None))
+            begun, ended = threading.Event(), threading.Event()
+
+            def slow(data, guard, download, progress, detours):
+                try:
+                    for done in range(1, 500):
+                        progress(done, 500)
+                        begun.set()
+                        time.sleep(.02)
+                finally:
+                    ended.set()
+            install.side_effect = slow
             ident = self.ok('core.install', confirm=True)['job']
             self.assertTrue(begun.wait(10))         # Later the real installer would be back in its place.
+            row = self.ok('state')['jobs'][-1]
+            self.assertEqual((row['total'], row['done'] > 0), (500, True))
             self.ok('cancel', job=ident)
             self.assertEqual(self.ok('state')['jobs'][-1]['state'], 'cancelled')
+            self.assertTrue(ended.wait(2))          # The download itself has stopped, not only the job.
 
     def test_consents(self):
         self.assertEqual(self.job('public.collect')['code'], 'consent_required')
@@ -571,6 +645,98 @@ class ConnectionTests(Case):
         begin = time.monotonic()
         self.assertEqual(self.ok('stop'), dict(ok=True, stopping=True))
         self.assertLess(time.monotonic() - begin, 1.5)
+
+
+class DeviceTests(Case):
+    """The VPN card for the whole computer, as far as the service sees it."""
+
+    def tool(self, name, **more):
+        from proxy_workbench.unblock.model import Node
+        from proxy_workbench.unblock.service_tools import Tool
+        node = Node.build(dict(type='socks5', server='127.0.0.1', port=9000 + len(self.service.tools)), name)
+
+        async def close():
+            pass
+        self.service.loop.run(self.service.hold(name.lower(), Tool(dict, close, node=node, **more)))
+        return node
+
+    def test_a_lost_administrator_ends_the_connection_and_nothing_asks_again(self):
+        self.connect(device=True)
+        with mock.patch.object(type(self.service.auto), 'leave', autospec=True, side_effect=type(self.service.auto).leave) as leave:
+            self.sessions[0].phase, self.sessions[0].code = 'off', 'device_lost'
+            until(lambda: self.service.connection.session is None)
+            leave.assert_called()                       # A search for another way would open the window by itself.
+        view = self.phase('stopped')
+        self.assertEqual((view['code'], view['running'], len(self.sessions)), ('device_lost', False, 1))
+        self.ok('start', device=True)                   # The person connects again: a new session.
+        self.assertIsNone(self.phase('connected')['code'])
+        self.assertEqual((len(self.sessions), self.sessions[1].log), (2, ['start']))
+
+    def test_a_click_before_the_service_has_noticed_the_loss(self):
+        self.connect(device=True)
+        self.service.connection._ended = mock.AsyncMock()       # `tick` is late.
+        self.sessions[0].phase = 'off'
+        self.ok('start', device=True)
+        until(lambda: len(self.sessions) == 2 and self.sessions[1].phase == 'on')
+        self.assertNotIn('reload', self.sessions[0].log)
+
+    def test_nothing_waits_for_the_window_of_the_system(self):
+        Session.gate = threading.Event()
+        self.ok('add', text=link('One'))
+        begin = time.monotonic()
+        self.ok('start', device=True)
+        until(lambda: self.sessions and self.sessions[0].phase == 'starting')
+        for action, fields in (('state', {}), ('add', dict(text=link('Two', 444))), ('save_options', dict(kill_switch=True)),
+                               ('select', dict(id=self.ident('One')))):
+            self.ok(action, **fields)
+        # Another wish takes the old question back instead of waiting for its answer.
+        self.ok('start', device=False)
+        until(lambda: len(self.sessions) == 2)
+        self.assertEqual(self.phase('connected')['device'], False)
+        self.assertIn('decline', self.sessions[0].log)
+        self.assertLess(time.monotonic() - begin, 5)
+
+    def test_helpers_of_this_computer(self):
+        from proxy_workbench.unblock import elevated
+        known, plain = self.tool('Known', apart=lambda: dict(local_apps=['/opt/known'])), self.tool('Plain')
+        relay = self.tool('Relay', apart=lambda: dict(bypass_addresses=['192.0.2.7']))
+        Session.alive = {'One', 'Known', 'Plain', 'Relay'}
+        with mock.patch.object(elevated, 'sees_programs', lambda: True):
+            self.connect(device=True)
+            session = self.sessions[0]
+            self.assertEqual({node.name for node in session.nodes}, {'One', 'Known', 'Relay'})
+            self.assertEqual((session.options.local_apps, session.options.bypass_addresses), (('/opt/known',), ('192.0.2.7',)))
+            time.sleep(.1)
+            self.assertEqual(self.codes().count('local_helper_needs_bypass'), 1)        # Told once, and no reload for it.
+            self.assertEqual(session.log, ['start'])
+        # A system that does not tell programs apart.
+        with mock.patch.object(elevated, 'sees_programs', lambda: False):
+            self.ok('start', device=True)
+            until(lambda: {node.name for node in session.nodes} == {'One', 'Relay'})
+            self.assertEqual(session.options.local_apps, ())
+            self.assertEqual(self.act('start', device=True, chain=[known.key[:16], self.ident('One')])['code'],
+                             'local_helper_needs_bypass')
+            self.ok('stop')
+            self.phase('stopped')
+            for name in ('known', 'relay'):
+                self.service.loop.run(self.service.drop(name))
+            self.ok('remove', ids=[self.ident('One')])
+            self.assertEqual(self.act('start', device=True)['code'], 'local_helper_needs_bypass')
+        self.ok('start', device=False)                  # For the programs that use the port it is a server like any other.
+        self.assertEqual(self.phase('connected')['current']['name'], 'Plain')
+        self.assertEqual({plain.key, relay.key, known.key} & {node.key for node in self.sessions[-1].nodes}, {plain.key})
+
+    def test_what_tells_a_helper_from_other_programs(self):
+        from proxy_workbench.unblock import tor
+        from proxy_workbench.unblock.service_tools import programs
+        folder = Path(os.path.realpath(self.data))
+        for name, body in (('tor', b'\x7fELF'), ('wrapper', b'#!/bin/sh'), ('a,b', b'\x7fELF'), ('pt0', b'\x7fELF')):
+            (folder / name).write_bytes(body)
+        self.assertEqual(programs(folder / 'tor'), dict(local_apps=[str(folder / 'tor')]))
+        self.assertEqual((programs(folder / 'tor', folder / 'wrapper'), programs(folder / 'a,b')), ({}, {}))
+        client = tor.Tor.__new__(tor.Tor)
+        client.installation, client._run = SimpleNamespace(path='/x/tor'), folder
+        self.assertEqual(client.programs, ('/x/tor', str(folder / 'pt0')))
 
 
 class SystemProxyTests(Case):
@@ -786,6 +952,230 @@ class OwnerTests(Case):
                 self.assertNotEqual(probe.connect_ex(('127.0.0.1', number)), 0)
         self.assertEqual(self.sessions[0].phase, 'off')
         self.assertEqual(self.act('state')['code'], 'disabled')
+
+
+class ReturnTests(Case):
+    """The application was closed, or the computer restarted, while connected."""
+
+    def setUp(self):
+        super().setUp()
+        self.service.application = SimpleNamespace()
+
+    def again(self):
+        """Another start of the desktop application over the same folder."""
+        self.service.close()
+        self.sessions.clear()
+        self.service = self.make()
+        self.service.returns, self.service.application = (0, 0, 0), SimpleNamespace()
+        self.service.network = lambda: 'home'
+        self.addCleanup(self.service.close)
+        waiting = self.service.waiting()
+        if waiting:
+            self.service.open()                 # What `Panel` does at the start of the application.
+        return waiting
+
+    def connected(self):
+        return self.ok('state')['session']['phase'] == 'connected'
+
+    def connect(self, **fields):
+        self.ok('add', text=link('One'))
+        self.ok('start', system_proxy=True, **fields)
+        until(self.connected)
+
+    def test_it_connects_again_with_the_settings_of_the_computer(self):
+        self.connect()
+        until(lambda: self.adapter.fields)
+        self.assertTrue(self.again())
+        until(self.connected)
+        self.assertTrue(until(lambda: self.adapter.fields))
+
+    def test_not_after_a_stop_and_not_what_was_for_one_time(self):
+        self.connect()
+        self.ok('stop')
+        until(lambda: self.ok('state')['session']['phase'] == 'stopped' and not self.service.private.get('resume'))
+        self.assertFalse(self.again())
+        self.ok('start', remember=False)
+        until(self.connected)
+        self.assertFalse(self.again())
+
+    def test_a_terminal_and_a_card_that_asks_for_a_password_do_not(self):
+        self.connect()
+        self.again()
+        self.service.application = None
+        self.assertFalse(self.service.waiting())
+        self.service.application = SimpleNamespace()
+        self.assertTrue(self.service.waiting())
+        self.service.private.set(options=dict(device=True))
+        self.assertFalse(self.service.waiting())
+
+    def test_not_when_it_was_no_longer_connected(self):
+        self.connect()
+        self.ok('remove', ids=[self.ident('One')])      # Nothing is left to connect to, so the connection ends.
+        until(lambda: self.view()['phase'] == 'stopped' and self.view()['code'] == 'no_nodes')
+        self.assertFalse(self.again())
+
+    def test_a_terminal_leaves_nothing_for_the_application(self):
+        self.service.application = None
+        self.connect()
+        self.assertFalse(self.again())
+
+    def test_a_search_for_one_time_is_not_repeated(self):
+        self.ok('save_options', auto=True)
+        with mock.patch.object(self.service.auto, 'work', new_callable=mock.AsyncMock) as work:
+            self.ok('start', remember=False)
+            until(lambda: work.called)
+        self.service._keep_way(dict(work.call_args.args[1], ladder=True))
+        self.assertFalse(self.again())
+
+    def test_a_cancelled_search_is_not_repeated_but_an_interrupted_one_is(self):
+        async def work(job, settings):
+            await asyncio.sleep(60)
+
+        def search():
+            self.service.private.set(resume=dict(action='auto.start'))
+            self.assertTrue(self.again())
+            with mock.patch.object(self.service.auto, 'work', work):
+                return until(lambda: next((row['id'] for row in self.ok('state')['jobs']), None))
+        self.ok('cancel', job=search())
+        until(lambda: self.service.returning is None)
+        self.assertFalse(self.again())
+        search()
+        self.assertTrue(self.again())
+
+    def test_one_time_stays_one_time_with_a_new_key(self):
+        self.ok('start', remember=False, without_server=True, domains=['example.org'], system_proxy=False)
+        until(self.connected)
+        self.ok('add', text=link('One'))
+        until(lambda: self.view()['way'] == 'key')
+        until(self.service.connection.steady)
+        self.assertFalse(self.again())
+
+    def test_a_connection_made_while_the_network_was_missing_stays(self):
+        self.connect()
+        self.service.close()
+        self.service, place = self.make(), ['']
+        self.service.returns, self.service.application = (0,), SimpleNamespace()
+        self.service.network = lambda: place[0]
+        self.addCleanup(self.service.close)
+        self.service.open()
+        time.sleep(.1)
+        self.ok('start', system_proxy=False)
+        until(self.connected)
+        generation, place[0] = self.service.connection.generation, 'home'
+        time.sleep(1.3)
+        self.assertEqual(self.service.connection.generation, generation)
+
+    def test_a_network_that_appears_later(self):
+        self.connect()
+        Session.alive, Session.answer = set(), 'timeout'
+        self.assertTrue(self.again())
+        until(lambda: self.sessions)
+        Session.alive = {'One'}
+        until(self.connected)
+
+    def test_a_stop_ends_the_attempts(self):
+        self.connect()
+        Session.alive, Session.answer = set(), 'timeout'
+        self.service.close()
+        self.service = self.make()
+        self.service.returns, self.service.application = (0, .3), SimpleNamespace()
+        self.addCleanup(self.service.close)
+        self.service.open()
+        until(lambda: self.ok('state')['session']['code'] == 'no_working_node')
+        self.ok('stop')
+        count = len(self.sessions)
+        time.sleep(.6)
+        self.assertEqual(len(self.sessions), count)
+class LongListTests(Case):
+    def test_the_state_of_a_long_list_asks_for_the_network_only_a_few_times(self):
+        self.ok('add', text='\n'.join(link(f'Key {index}', 1000 + index) for index in range(300)))
+        self.ok('state')
+        with mock.patch.object(self.service, 'network', wraps=self.service.network) as asked:
+            self.assertEqual(len(self.ok('state')['nodes']), 300)
+        self.assertLess(asked.call_count, 10)
+
+
+class DamageTests(Case):
+    """Files that a power loss, another program or another version has spoiled."""
+
+    def test_damaged_files_do_not_lock_the_person_out(self):
+        self.connect('One', 'Two')
+        self.service.close()
+        folder = self.data / 'unblock'
+        keys, settings = (folder / 'nodes.json').read_bytes(), json.loads((folder / 'service.json').read_text())
+        (folder / 'nodes.json').write_bytes(keys[:-40])
+        (folder / 'service.json').write_text(json.dumps({name: ['x'] for name in {*settings, 'names', 'programs'}}))
+        self.service = self.make()
+        self.addCleanup(self.service.close)
+        self.assertEqual([row['name'] for row in self.ok('state')['nodes']], ['One'])
+        self.assertIn('keys_recovered', self.codes())
+        self.ok('add', text=link('Two', 444))
+        self.ok('rename', id=self.ident('One'), name='New')
+        self.ok('start', system_proxy=False)
+        self.phase('connected')
+        self.assertEqual(len(list(folder.glob('nodes.damaged-*.json'))), 1)
+
+    def test_a_component_that_disappears_while_the_application_runs_is_offered_again(self):
+        from proxy_workbench import vpn_distribution
+        folder = self.data / 'vpn-core'
+        folder.mkdir()
+        (folder / 'active.json').write_text('{}')
+        (folder / 'mihomo').write_bytes(b'program')
+        found = service.Service(self.data)
+        self.addCleanup(found.close)
+
+        def status(data):
+            return dict(ok=(folder / 'mihomo').exists(), version='v1', platform='other')
+        with mock.patch.object(vpn_distribution, 'status', side_effect=status) as asked:
+            self.assertEqual([found.core()['installed'] for _ in range(3)], [True] * 3)
+            self.assertEqual(asked.call_count, 1)       # The whole file is read for it.
+            (folder / 'mihomo').unlink()                # An antivirus did this.
+            self.assertFalse(found.core()['installed'])
+
+    def test_a_full_disk_does_not_stop_the_recovery_after_a_crash(self):
+        self.connect('One', system_proxy=True)
+        until(lambda: self.adapter.fields)
+        port = self.view()['port']
+        # The process dies: nothing is given back and its marks stay.
+        crashed, self.service._lock = self.service._lock, None
+        crashed.__exit__(None, None, None)
+        manager = self.sessions[-1].system._manager
+        with mock.patch.object(manager.switch, '_restore', side_effect=system_proxy.ProxyError('write_failed')):
+            manager.stop()
+            manager.join(5)
+        self.assertEqual(self.adapter.fields['HTTPSPort'], port)
+        self.assertTrue(json.loads((self.data / 'unblock' / 'running.json').read_text())['system_proxy'])
+        found = self.make(control=True)
+        self.addCleanup(found.close)
+        with mock.patch.object(service, 'save_private', side_effect=UnblockError('storage_failed')):
+            self.assertTrue(found.act({'action': 'state'})['ok'])
+            until(lambda: self.adapter.fields == {})
+
+    def test_a_full_disk_does_not_break_the_end_of_a_connection(self):
+        self.connect('One', 'Two', system_proxy=True)
+        until(lambda: self.adapter.fields)
+        self.ok('select', id=self.ident('Two'))
+        with mock.patch.object(service, 'save_private', side_effect=UnblockError('storage_failed')):
+            self.ok('stop')
+            self.phase('stopped')
+            until(lambda: self.service.connection.session is None)
+            self.assertEqual(self.adapter.fields, {})
+            self.assertFalse(self.ok('state')['recovery'])
+            self.ok('start', system_proxy=False, remember=False)
+            self.phase('connected')
+        # What could not be written then is written with the next change.
+        self.ok('select', id='auto')
+        self.ok('save_options', mode='all')
+        self.assertNotIn('selected', json.loads((self.data / 'unblock' / 'service.json').read_text()))
+
+    @unittest.skipIf(os.name == 'nt' or hasattr(os, 'geteuid') and os.geteuid() == 0, 'POSIX permissions')
+    def test_a_folder_without_write_access_has_a_reason(self):
+        self.data.chmod(0o500)
+        self.addCleanup(self.data.chmod, 0o700)
+        for action in ('state', 'start', 'stop'):
+            with self.subTest(action):
+                reply = self.act(action)
+                self.assertEqual((reply['code'], reply['reason']), ('storage_failed', 'store_unwritable'))
 
 
 class ToolTests(Case):
@@ -1075,12 +1465,17 @@ class ToolTests(Case):
         """It is a working key in the list, but its address means this computer."""
         self.ok('add', text=link('One') + '\nsocks5://127.0.0.1:9050#Tor')
         both, tor = [self.ident('One'), self.ident('Tor')], [self.ident('Tor')]
-        self.assertEqual(self.ok('handoff.create', ids=both)['nodes'], 1)
+        left = [dict(id=tor[0], code='local_only')]
+        made = self.ok('handoff.create', ids=both)
+        self.assertEqual((made['nodes'], made['skipped']), (1, left))
+        self.assertEqual(self.ok('handoff.create', ids=both[:1])['skipped'], [])
         codes = self.ok('handoff.codes', ids=both)
+        self.assertEqual(codes['skipped'], left)
         self.assertEqual(self.ok('handoff.join', texts=codes['texts'])['duplicates'], 1)
         shared = self.ok('share', ids=both, client='workbench-vpn')
-        self.assertEqual((shared['count'], shared['skipped']), (1, [dict(id=tor[0], code='local_only')]))
-        self.assertEqual(self.act('handoff.create', ids=tor)['code'], 'local_only')
+        self.assertEqual((shared['count'], shared['skipped']), (1, left))
+        for action in ('handoff.create', 'handoff.codes', 'handoff.page'):
+            self.assertEqual(self.act(action, ids=tor)['code'], 'local_only', action)
 
 
 @unittest.skipUnless(LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')

@@ -395,9 +395,11 @@ public final class PhoneTest {
     private static final class Web implements Updates.Source, Updates.Inspector {
         final Map<String, String> pages = new java.util.HashMap<>();
         final List<String> asked = new ArrayList<>();
+        String reason; // of the phone itself, for every address
 
         private String page(String address) throws IOException {
             asked.add(address);
+            if (reason != null) throw new OpenNodes.Failure(reason);
             if (!pages.containsKey(address)) throw new IOException();
             return pages.get(address);
         }
@@ -434,6 +436,17 @@ public final class PhoneTest {
         web.pages.put(own.catalog(), "{\"version\":\"3.4.0\",\"entries\":{}}");
         Updates.Found found = Updates.check(installed.code, all, web);
         same(found.version, "3.4.0"); // one mirror may hide a new version
+        // Without a network, or under a foreign VPN, every mirror looks blocked. The person has to know the reason.
+        for (String reason : new String[]{"no_network", "vpn_is_on"}) {
+            web.reason = reason;
+            web.asked.clear();
+            refuse(reason, () -> Updates.check(installed.code, all, web));
+            refuse(reason, () -> Updates.download(found, installed, work.resolve("none.apk").toFile(), web, web));
+            expect(web.asked.size() == 2 && !work.resolve("none.apk").toFile().exists());
+        }
+        web.reason = "too_large"; // of one page
+        expect(Updates.check(installed.code, all, web).answered == 0);
+        web.reason = null;
         expect(found.answered == 3 && found.mirrors.equals(Arrays.asList(gitlab, own)));
         expect(Updates.check(Updates.code("3.4.0"), all, web).version == null);
 
@@ -476,6 +489,12 @@ public final class PhoneTest {
         expect(web.asked.isEmpty());
         refuse("subscription_unreachable", () -> PublicLists.fetch(first, true, web));
         expect(web.asked.size() > 1);
+        for (String reason : new String[]{"no_network", "vpn_is_on"}) {
+            Web closed = new Web();
+            closed.reason = reason;
+            refuse(reason, () -> PublicLists.fetch(first, true, closed));
+            expect(closed.asked.size() == 1);
+        }
         web.pages.put(web.asked.get(0), "<html>blocked</html>");
         web.pages.put(web.asked.get(1), "trojan://x@a.example:1#a");
         OpenNodes.Import nodes = PublicLists.fetch(first, true, web);

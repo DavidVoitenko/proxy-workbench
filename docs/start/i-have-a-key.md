@@ -23,14 +23,14 @@ A key is a line of text that lets your computer use a server in another country.
 
 1. Open Proxy Workbench and choose **Open internet** on the left. The first time, click **Open blocked sites**. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Copy the whole key, from the first letter to the last. It starts with `vless://`, `ss://`, `trojan://` or something similar.
-3. Paste it into the large box and click **Add a key**. A large green button appears.
+3. Paste it into the large box and click **Add a key**. A large green button appears. A proxy works too, in the very words of the seller: `address:port:login:password`, a table or lines such as “Login: …”.
 4. Click that button. It says **Connect**. The first time it says **Download and connect**: the app fetches a missing part of its own, about 20 MB. That is normal.
 5. Wait for the words **Connected. You can open sites**.
 6. Open the site that did not open before.
 
 <!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: The app says: Connected. You can open sites -->
 
-**Finished? Always click Disconnect.** While you are connected, the app changes the network settings of the computer. If the internet is gone after a crash or a power cut, start the app: it puts the settings back. If you see **Restore the settings**, click it. Take a photo of this paragraph: without the internet you cannot open it.
+**Finished? Always click Disconnect.** While you are connected, the app changes the network settings of the computer. If the internet is gone after a crash or a power cut, start the app: it puts the settings back. If you see **Restore the settings**, click it. Take a photo of this paragraph: without the internet you cannot open it. Did you close the app without disconnecting? It connects again by itself at the next start.
 
 > The owner of the server can see which sites you open. Use keys only from people and services you trust.
 >

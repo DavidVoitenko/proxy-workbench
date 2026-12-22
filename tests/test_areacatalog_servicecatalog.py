@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault('PROXY_WORKBENCH_LANG', 'ru')
 from proxy_workbench import servicecatalog as sc
 
-SET_IDS = ('basic', 'search', 'messengers', 'social', 'video', 'development', 'api')
+SET_IDS = ('basic', 'search', 'messengers', 'social', 'video', 'development', 'api', 'ai')
 
 #: Девять presets, которые предыдущее приложение держало в ui/app.js.
 LEGACY_PRESET_IDS = ('google-204', 'youtube-204', 'telegram-home', 'discord-gateway',
@@ -76,7 +76,7 @@ class CatalogShapeTests(unittest.TestCase):
         cls.catalog = sc.load_catalog()
         cls.manifest = sc.load_manifest()
 
-    def test_the_seven_required_categories_and_sets_exist(self):
+    def test_the_required_categories_and_sets_exist(self):
         self.assertEqual({item.category_id for item in self.catalog.categories}, set(SET_IDS))
         self.assertEqual({item.set_id for item in self.catalog.service_sets}, set(SET_IDS))
 

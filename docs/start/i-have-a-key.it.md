@@ -23,14 +23,14 @@ Una chiave è una riga di testo che permette al tuo computer di usare un server 
 
 1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. La prima volta premi **Aprire siti bloccati**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download) (in inglese).
 2. Copia tutta la chiave, dalla prima lettera all’ultima. Comincia con `vless://`, `ss://`, `trojan://` o qualcosa di simile.
-3. Incollala nel riquadro grande e premi **Aggiungi una chiave**. Compare un grande pulsante verde.
+3. Incollala nel riquadro grande e premi **Aggiungi una chiave**. Compare un grande pulsante verde. Va bene anche un proxy, così come l’ha scritto il venditore: `indirizzo:porta:login:password`, una tabella o righe come «Login: …».
 4. Premi quel pulsante. C’è scritto **Connetti**. La prima volta c’è scritto **Scarica e connetti**: l’app scarica una sua parte che manca, circa 20 MB. È normale.
 5. Aspetta la scritta **Connesso. Puoi aprire i siti**.
 6. Apri il sito che prima non si apriva.
 
 <!-- screenshot: ../assets/screenshots/open/key-connected.it.png | alt: L’app dice: Connesso. Puoi aprire i siti -->
 
-**Hai finito? Premi sempre Disconnetti.** Mentre la connessione è attiva, l’app cambia le impostazioni di rete del computer. Se internet non funziona più dopo un arresto improvviso o un’interruzione di corrente, avvia l’app: rimette a posto le impostazioni. Se vedi **Ripristina le impostazioni**, premi quel pulsante. Fotografa questo paragrafo: senza internet non puoi aprirlo.
+**Hai finito? Premi sempre Disconnetti.** Mentre la connessione è attiva, l’app cambia le impostazioni di rete del computer. Se internet non funziona più dopo un arresto improvviso o un’interruzione di corrente, avvia l’app: rimette a posto le impostazioni. Se vedi **Ripristina le impostazioni**, premi quel pulsante. Fotografa questo paragrafo: senza internet non puoi aprirlo. Hai chiuso l’app senza disconnetterti? Al prossimo avvio si ricollega da sola.
 
 > Il proprietario del server può vedere quali siti apri. Usa solo chiavi di persone e servizi di cui ti fidi.
 >

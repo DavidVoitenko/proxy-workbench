@@ -66,8 +66,8 @@ def main(argv=None):
     except ValueError as exc:
         print(str(exc), file=sys.stderr, flush=True)
         return 2
-    if not host.claim():
-        return host.forward()
+    if not host.claim() and (forwarded := host.forward()) >= 0:
+        return forwarded
     try:
         deferred = host.defer_to_interface()
         if deferred >= 0:

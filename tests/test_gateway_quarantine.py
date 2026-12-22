@@ -126,6 +126,7 @@ class GatewayQuarantine(unittest.TestCase):
         self.save(A)
         pools = [gateway.Pool(self.home) for _ in range(6)]
         self.pool.refresh()
+        self.save(B, (5,), PASS)
         self.advance()
         reads, entered, release = [], threading.Event(), threading.Event()
         original = public_quarantine.deferred_until
@@ -156,6 +157,7 @@ class GatewayQuarantine(unittest.TestCase):
         self.save(A)
         self.assertEqual(self.pool.refresh(), [])
         checked = self.pool.snapshot()['quarantine_checked_at']
+        self.save(B, (5,), PASS)
         self.advance()
         with patch.object(public_quarantine, 'deferred_until', side_effect=sqlite3.OperationalError('private-fault')):
             self.assertEqual(self.pool.refresh(), [])
@@ -165,6 +167,47 @@ class GatewayQuarantine(unittest.TestCase):
         self.now = checked - 10 + public_quarantine.INITIAL_DELAY
         self.assertEqual(self.pool.refresh(), [A])
         self.assertEqual(self.pool.snapshot()['quarantined'], 0)
+
+    def test_an_unchanged_history_is_not_read_again_for_a_minute(self):
+        self.database()
+        self.publish(A, B)
+        self.save(A)
+        with patch.object(public_quarantine, 'deferred_until', wraps=public_quarantine.deferred_until) as read:
+            for _ in range(10):
+                self.assertEqual(self.pool.refresh(), [B])
+                self.assertEqual((self.pool.snapshot()['quarantine_state'],
+                                  self.pool.snapshot()['quarantine_checked_at']), ('checked', self.now))
+                self.advance()
+            self.assertEqual(read.call_count, 1)
+            self.save(B)
+            self.assertEqual(self.pool.refresh(), [])
+            self.assertEqual(read.call_count, 2)
+            self.tick += gateway_quarantine.FULL_SECONDS
+            self.pool.refresh()
+            self.assertEqual(read.call_count, 3)
+
+    def test_a_pause_returns_after_a_failed_read_of_another_publication(self):
+        self.database()
+        self.publish(A, B)
+        self.save(A)
+        self.assertEqual(self.pool.refresh(), [B])
+        cache = gateway_quarantine.for_folder(self.home)
+        self.assertEqual(cache.snapshot(dict(self.pool.status, profile_revision=2))[:2],
+                         (frozenset(), 'unavailable'))
+        self.assertEqual(cache.snapshot(self.pool.status)[:2], ({A}, 'checked'))
+
+    def test_a_pause_returns_when_the_clock_is_set_back(self):
+        self.database()
+        self.publish(A, B)
+        self.save(A)
+        self.assertEqual(self.pool.refresh(), [B])
+        cache, before = gateway_quarantine.for_folder(self.home), self.now
+        self.advance()
+        self.now += public_quarantine.MAX_DELAY
+        self.assertEqual(cache.snapshot(self.pool.status)[0], frozenset())
+        self.advance()
+        self.now = before
+        self.assertEqual(cache.snapshot(self.pool.status)[0], {A})
 
     def test_generation_scope_separates_profiles_revisions_networks_and_collections(self):
         self.database()

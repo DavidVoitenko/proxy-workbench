@@ -15,6 +15,12 @@ Differences from the Mihomo profile that come from sing-box itself:
   be downloaded, and `apps` are Android package names here.
 
 A TUN inbound is always present: on a phone it is the only way in.
+
+sing-box sends every datagram of one local socket the way of the first, like
+Mihomo. A direct way for a near address would take the later ones past the VPN,
+and a web page can arrange that order. So the phone itself keeps its own network
+outside the TUN, which casting needs, and UDP that still comes in for a private
+address is refused.
 """
 from __future__ import annotations
 
@@ -30,6 +36,10 @@ from .model import UnblockError
 
 MIN_VERSION = '1.12.0'
 DIRECT = 'DIRECT'
+#: Addresses of the TUN and of the answers for names. None of them is in a network that stays outside.
+_TUN, _FAKE, _FAKE6 = ['198.19.0.1/30', 'fcfe:dcba:9876::1/126'], '198.18.0.0/16', 'fc00::/18'
+#: The private networks of `profile`, but only the half of fc00::/7 that anybody uses.
+_OUTSIDE = [item if item != 'fc00::/7' else 'fd00::/8' for item in profile.PRIVATE_NETWORKS]
 #: uTLS names of sing-box. Mihomo has more, with a version at the end.
 _BROWSERS = ('chrome', 'firefox', 'edge', 'safari', '360', 'qq', 'ios', 'android', 'randomized', 'random')
 _SS_CIPHERS = frozenset(
@@ -491,9 +501,13 @@ def _rules(route, options, open_tag):
     def direct(conditions):
         rules.extend(dict(match, outbound=DIRECT) for match in conditions)
 
-    direct(_match(('localhost',), profile.LOOPBACK_NETWORKS))
+    near = [_match(('localhost',), profile.LOOPBACK_NETWORKS)]
     if options.direct_private:
-        direct(_match(profile.LOCAL_NAMES, profile.PRIVATE_NETWORKS))
+        near.append(_match(profile.LOCAL_NAMES, profile.PRIVATE_NETWORKS))
+    for conditions in near:
+        if options.mode != 'blocked':           # There everything that is not listed goes out directly anyway.
+            rules.extend(dict(match, network='udp', action='reject') for match in conditions)
+        direct(conditions)
     if not options.ipv6:
         rules.append({'ip_version': 6, 'action': 'reject'})
     if not options.udp:
@@ -539,9 +553,9 @@ def _dns(options, open_tag, hidden):
     literal = [item for item in (*chosen, *encrypted) if item.literal or item.scheme == 'system']
     nodes = (literal or [profile.resolver(profile.DEFAULT_DNS[0])])[0]
     through = {'detour': open_tag} if options.dns_upstream_via_proxy and open_tag != DIRECT else {}
-    fake = {'type': 'fakeip', 'tag': 'dns-fake', 'inet4_range': '198.18.0.0/15'}
+    fake = {'type': 'fakeip', 'tag': 'dns-fake', 'inet4_range': _FAKE}
     if options.ipv6:
-        fake['inet6_range'] = 'fdfe:dcba:9877::/64'
+        fake['inet6_range'] = _FAKE6
     system = profile.resolver('system', plain=True)
     rules = []
     if hidden:
@@ -608,8 +622,9 @@ def build(nodes, options) -> Rendered:
     config = {
         'log': {'level': 'warn'},
         'dns': _dns(options, open_tag, hidden),
-        'inbounds': [{'type': 'tun', 'tag': 'tun-in', 'address': ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'],
-                      'auto_route': True, 'strict_route': True}],
+        'inbounds': [dict({'type': 'tun', 'tag': 'tun-in', 'address': list(_TUN), 'auto_route': True,
+                           'strict_route': True},
+                          **({'route_exclude_address': list(_OUTSIDE)} if options.direct_private else {}))],
         'outbounds': [*groups, *outbounds, {'type': 'direct', 'tag': DIRECT, 'domain_resolver': 'dns-direct'}],
         'route': {'rules': rules, 'final': final, 'auto_detect_interface': True,
                   'default_domain_resolver': 'dns-nodes'},

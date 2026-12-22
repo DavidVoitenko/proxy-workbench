@@ -200,6 +200,8 @@ class WorkerMixin:
                        '--progress-file', str(self.progress_path), '--stop-file', str(self.stop_path))
             if action == 'run' and payload.get('quick_start') is True:
                 command.extend(['--check-as-collected', '--cancel-on-goal', '--deadline', str(deadline)])
+                if payload.get('quick_no_socks4') is True:
+                    command.append('--no-socks4')
             elif overlap:
                 # The full form retains its selected sources, goal, pacing,
                 # watch interval and protocol. Only overlap the two stages.

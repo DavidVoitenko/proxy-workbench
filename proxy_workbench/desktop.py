@@ -167,6 +167,8 @@ from .paths import PACKAGE
 
 #: Flags this host consumes; everything else is passed on to the interface.
 HOST_FLAGS = ('--background', '--no-tray')
+#: How long a second launch waits for the first one to answer.
+START_WAIT_S = 15.0
 # Only a packaged launcher's in-process choice can pin the active profile.
 # A worker starts at the same launcher and recomputes it from its own location.
 _portable_session = None
@@ -447,17 +449,30 @@ class DesktopHost:
         When the control channel is not answering, the page address the first
         instance published is still the honest answer - better than starting a
         rival that would fight over the same database.
+
+        Returns -1 when the first one has closed meanwhile and this launch took
+        its place: a person quits and opens the application again at once.
         """
-        running = self.running_instance()
-        if running is not None:
-            url = desktop_control.activate_instance(running, self.argv, background=self.background,
-                                                    send=control_request)
-            if url is not None:
-                print(tr(f'Приложение уже запущено: {url}',
-                         f'The application is already running: {url}'), flush=True)
-                journal(self.layout, 'instance.forwarded', pid=running.pid, url=url)
-                return 0
-        url = published_url(self.layout)
+        deadline, closing = time.monotonic() + START_WAIT_S, False
+        while True:
+            running = self.running_instance()
+            if running is not None:
+                url = desktop_control.activate_instance(running, self.argv, background=self.background,
+                                                        send=control_request)
+                if isinstance(url, str):
+                    address = f': {url}' if url else '.'
+                    print(tr(f'Приложение уже запущено{address}',
+                             f'The application is already running{address}'), flush=True)
+                    journal(self.layout, 'instance.forwarded', pid=running.pid, url=url)
+                    return 0
+                closing = closing or url is False
+            # The page of a closing copy still answers for a moment. Nobody should be sent there.
+            url = '' if closing else published_url(self.layout)
+            if url or time.monotonic() >= deadline:
+                break
+            time.sleep(.2)                  # A second click came while the first copy is starting or closing.
+            if self.claim():
+                return -1
         if not url:
             print(unverified_gui(), file=sys.stderr, flush=True)
             return 2
@@ -757,6 +772,10 @@ class DesktopHost:
                     result['available_version'] = local['version']
                 elif release.get('available'):
                     result['available_version'] = release['version']
+        opened = getattr(self.app, '_unblock', None)
+        if opened is not None:
+            with contextlib.suppress(Exception):
+                result['open_internet'] = opened.brief()
         result['menu'] = tray_menu(result)
         return result
 
@@ -774,6 +793,8 @@ class DesktopHost:
         if action in ('status', 'hello'):
             return self.status()
         if action == 'activate':
+            if self._quitting or getattr(getattr(self.app, '_unblock', None), 'closed', False):
+                return dict(ok=False, error='closing')      # The new launch takes over, see `forward`.
             if request.get('open_browser', True):
                 self.open_interface()
             return dict(self.status(), bye=False)
@@ -803,6 +824,8 @@ class DesktopHost:
                              'Could not turn off the system proxy. Open the interface.'), enabled=False))
                 return reply
             return self.status()
+        if action in ('open-internet-start', 'open-internet-stop'):
+            return self.open_internet_action(action)
         if action == 'autostart':
             with self.tray_lock:
                 if 'enabled' not in request:
@@ -819,6 +842,15 @@ class DesktopHost:
         if action == 'state':
             return self.status()
         return dict(ok=False, error=f'unknown action: {action}')
+
+    def open_internet_action(self, action):
+        """Connect or stop from the menu. The page opens when a click is not enough and it knows the reason."""
+        opened, on = getattr(self.app, '_unblock', None), action == 'open-internet-start'
+        state = opened.brief() if opened is not None and not self._quitting else None
+        if state is not None and on == (state['phase'] == 'stopped'):       # Otherwise the menu was out of date.
+            if not opened.switch(on)['ok'] and self.url:
+                self.open_interface(self.url + '#unblock')
+        return self.status()
 
     def gateway_action(self, action):
         """A stale click can never switch direction or restore a LAN listener."""
