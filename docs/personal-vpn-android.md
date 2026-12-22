@@ -205,6 +205,28 @@ looking, and a notification says **No server answers, the internet is closed**: 
 sites open with your own address, **Disconnect** ends the VPN. Messages may not arrive during that time. With
 **Always hide my address** or a chosen country it never does that.
 
+### Find free proxies
+
+For a browser, a messenger or another program that takes a proxy. **More → Free proxies → Find proxies** reads 13 open
+lists and shows HTTP and SOCKS5 proxies as they are found, with the country, the address and the time of an answer. The
+first ones usually come within ten seconds.
+
+* A proxy is shown only after a protected page with a genuine certificate has opened through it twice. The country is the
+  one that a site saw through the proxy. When no site told it, the page says **Country unknown**.
+* The search ends at 30 proxies or after four minutes. It stops when you leave the page, and nothing goes on in the
+  background. **Find more** goes on behind the addresses that were asked already.
+* The first row chooses a country and the buttons below it **HTTP** or **SOCKS5**. Countries with a number have working
+  proxies now. For another one the app has to search, and it may find none.
+* Tap a proxy to copy its address or a link, to share it, to check it again or to **connect through it**. That opens the same
+  check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. In the list of your
+  servers its name says **Somebody else’s server**. **Copy all** takes the whole list, one link on a line.
+
+Strangers run these proxies. They see which sites you open and can read unprotected pages, so never enter passwords
+through them. The app asks once before the first search. While you are connected through a server, the search goes through
+it. Without one the lists and the proxies see your address, and the app says so before. On a network that may have a data
+limit it also says once that a search takes up to 10 MB. With **Always hide my address** the search goes only through your
+server, so connect first. Free proxies often stop within hours. Then search again.
+
 ### Your own network
 
 **TV, printer and router.** Devices of your own network stay reachable directly while the
@@ -307,6 +329,17 @@ phone, and every control has a name for TalkBack.
 **Ещё → Свой прокси**, вставьте строку от продавца как есть и нажмите **Проверить и подключить**. Прокси, который
 отвечает, сохранится и сразу подключится. Прокси не шифрует: провайдер по-прежнему видит, какие сайты вы открываете.
 Туда же вставляются ссылки `vless://…`, `ss://…` и целые списки, а кнопка сканера читает код или файл.
+
+Нужен прокси для браузера или другой программы? **Ещё → Бесплатные прокси → Найти прокси**. Приложение прочитает 13
+открытых списков и покажет HTTP и SOCKS5, через которые дважды открылась защищённая страница: страна, адрес, время ответа.
+Нажмите на прокси, чтобы скопировать, отправить, проверить ещё раз или подключиться через него. Среди ваших серверов он
+называется **Сервер другого человека**. **Скопировать все** берёт весь список. Поиск останавливается на 30 найденных, через
+четыре минуты или когда вы уходите со страницы, **Найти ещё** продолжает его.
+Страну и тип можно выбрать сверху. Эти прокси держат незнакомые люди, поэтому не вводите через них пароли. Если вы
+подключены через сервер, поиск идёт через него. Без сервера списки и сами прокси увидят ваш адрес, и приложение скажет об
+этом до первого поиска. Если включено
+**Всегда скрывать мой адрес**, сначала подключитесь: поиск пойдёт только через ваш сервер. Бесплатные прокси часто
+перестают работать через несколько часов, тогда поищите снова.
 
 Если связь пропала, кнопка становится янтарной, и приложение переподключается само. Если не
 вышло, экран одной фразой говорит почему и предлагает **Попробовать ещё раз**. Окно с

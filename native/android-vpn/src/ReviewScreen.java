@@ -14,7 +14,7 @@ final class ReviewScreen extends Screen {
     private static final int SHOWN = 4;
     private final OpenNodes.Import list;
     private final String address;
-    private final boolean given, direct;
+    private final boolean given, direct, alone;
     private final Set<String> tested = new HashSet<>(), alive = new HashSet<>(); // keys
     private int fastest;            // of all answers, in ms
     private CoreSession session;
@@ -27,6 +27,7 @@ final class ReviewScreen extends Screen {
         this.address = address != null ? address : list.subscription;
         given = AddScreen.given;
         direct = AddScreen.direct;
+        alone = AddScreen.alone && list.nodes.size() == 1;
     }
 
     @Override String saved() { return null; }
@@ -43,9 +44,9 @@ final class ReviewScreen extends Screen {
         }
         if (list.nodes.size() == 1) one(p, list.nodes.get(0));
         else many(p);
-        if (!list.strangers.isEmpty()) p.hint(page, "people", t("public_short"), Parts.AMBER);
+        if (!list.strangers.isEmpty() || alone) p.hint(page, "people", t("public_short"), Parts.AMBER);
         if (list.nodes.stream().anyMatch(OpenNodes.Node::open)) p.hint(page, "globe", t("proxy_open"), Parts.AMBER);
-        boolean nothing = known == list.nodes.size() && address == null;
+        boolean nothing = known == list.nodes.size() && address == null && !alone; // a proxy that was used before may be wanted again
         if (nothing) p.hint(page, "check", t("review_known"), Parts.GREEN);
         if (list.over() > 0) p.hint(page, "help", t("review_over", OpenNodes.MAX_NODES, list.over()), Parts.AMBER);
         // Somebody with hundreds of proxies wants those that work. The others would only slow the search down.
@@ -190,12 +191,15 @@ final class ReviewScreen extends Screen {
         // Whoever adds a server wants to use it, also after trying to go without one and after a search that has pinned another.
         if (next.mode == OpenNodes.Mode.PICKED && next.strangers.contains(next.picked) && !AutoRun.strangers(app)) next = next.remove(next.picked);
         if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next)) next = next.choose(OpenNodes.Mode.AUTO, null);
+        // Neither the person's other servers nor a country chosen for the search take the place of a proxy that was just tapped.
+        boolean only = alone && (next.nodes.size() - next.strangers.size() > 1 || AutoRun.country(app) != null);
+        if (only) next = next.choose(OpenNodes.Mode.PICKED, this.list.nodes.get(0).key);
         if (!app.save(next)) return;
         int count = 0, picked = app.state().index();
         for (OpenNodes.Node node : app.state().nodes) for (OpenNodes.Node added : list.nodes) if (added.key.equals(node.key)) count++;
         String done = t("review_added", count);
         if (count < list.nodes.size()) done = Lang.join(done, t("review_over", OpenNodes.MAX_NODES, list.nodes.size() - count));
-        if (picked >= 0) { // the choice of one server stays, so the new ones wait
+        if (picked >= 0 && !only) { // the choice of one server stays, so the new ones wait
             app.home(Lang.join(done, t("keys_only", Lang.quoted(app.state().nodes.get(picked).name))), Ui.WAIT);
             return;
         }

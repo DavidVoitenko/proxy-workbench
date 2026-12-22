@@ -12,7 +12,8 @@ SPEC.loader.exec_module(release)
 ENTRIES = {'AndroidManifest.xml': b'manifest-payload-data', 'classes.dex': b'classes-dex-payload-data',
            'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
            'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}', 'assets/service_sets.json': b'{"presets":[]}',
-           'assets/whitelist_data.json': b'{"sources":[1]}', 'assets/seed_servers.json': b'{"schema":1,"open":[{"type":"ss"}]}'}
+           'assets/whitelist_data.json': b'{"sources":[1]}', 'assets/seed_servers.json': b'{"schema":1,"open":[{"type":"ss"}]}',
+           'assets/proxy_lists.json': b'{"schema":1}'}
 PICTURE = b'\x03\x00\x08\x00compiled-picture-payload'
 SOURCE = ROOT / 'native/android-vpn/res'
 ENTRIES.update({name: PICTURE if path.suffix == '.xml' else path.read_bytes() for name, path in release.PICTURES.items()})

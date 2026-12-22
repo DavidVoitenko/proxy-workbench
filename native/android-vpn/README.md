@@ -171,6 +171,25 @@ a `curl` command. `tests/desktop/proxies.json` holds the answers of the desktop,
 * UDP is refused for these servers, so apps take TCP at once.
 * A proxy in a public list is never taken: its owner and the network could read along.
 
+### Free proxies of strangers
+
+`ProxiesScreen` shows them, `ProxyFinder` keeps them in memory, `engine/proxies.go` finds them. `release/proxy_lists.py` writes
+the set `quick` of `proxy_workbench/source-catalog.json` into the APK, so the phone and the computer read the same lists first.
+Lists on GitHub also have their addresses on the delivery network.
+
+* Up to 38 connections live at the same time, 34 of them for the checks. The page may check one proxy again beside them.
+* Addresses that several lists name come first, then one port of every address. After three silent ports of
+  an address its others are left out. With a chosen country, addresses that a list places there come before all.
+  This only sets the order: the country that is shown comes from `www.cloudflare.com/cdn-cgi/trace` through the proxy.
+* A proxy opens `www.gstatic.com`, and five seconds later a second page. Both certificates are checked. When an open port
+  does not speak the kind that the list names, the other kind is tried. SOCKS4 is left out.
+* Two proxies behind one exit address count once.
+* The process ends with the page. News go to the app in frames of the kind `P`, with the silent addresses too, so that
+  **Find more** does not ask them again for a quarter of an hour.
+
+`PWB_PROXY_LISTS=<file> go test -run TestProxiesOfToday -v` makes a real search and prints its numbers. The file comes from
+`python3 -I -B release/proxy_lists.py <file>`. The ordinary tests use loopback only.
+
 ### AI services
 
 ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral let only some addresses and countries in,
@@ -473,11 +492,11 @@ The engine: `main.go` has the handoff and the private pool, `policy.go` the requ
 the accepted fields and the rules, `hello.go` the divided first bytes, `names.go`
 the resolvers, `session.go` the choice of nodes, `health.go` the proof of a
 connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
-`reasons.go` and `advice.go` the conclusions, and `look.go` the questions.
+`reasons.go` and `advice.go` the conclusions, `proxies.go` the search for free proxies, and `look.go` the questions.
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Spellings` (what people type for a country), `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Spellings` (what people type for a country), `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyFinder` (free proxies), `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.
