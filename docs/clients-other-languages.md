@@ -1,0 +1,79 @@
+# Connect other languages to the local gateway
+
+Copy-paste examples for the Proxy Workbench local gateway (`127.0.0.1:8899`) from other languages and libraries. See [Python clients](clients.md) for the ready-made Python helpers and [Rotating proxy gateway](guide.md#-rotating-proxy-gateway) for gateway setup.
+
+If the gateway asks for a password, set `PROXY_WORKBENCH_GATEWAY_TOKEN` in the same shell. Never put the token in source files or logs. Use the user name `workbench`: the shared gateway accepts any name, a personal port accepts only this one.
+
+## Python: aiohttp
+
+```sh
+pip install aiohttp
+```
+
+One `ClientSession` serves all requests, with an explicit timeout:
+
+```python
+import asyncio
+import os
+from urllib.parse import quote
+
+import aiohttp
+
+PORT = os.environ.get("PROXY_WORKBENCH_GATEWAY_PORT", "8899")
+TOKEN = os.environ.get("PROXY_WORKBENCH_GATEWAY_TOKEN")
+LOGIN = f"workbench:{quote(TOKEN, safe='')}@" if TOKEN else ""
+PROXY = f"http://{LOGIN}127.0.0.1:{PORT}"
+
+
+async def main() -> None:
+    timeout = aiohttp.ClientTimeout(total=30)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        for number in range(5):
+            async with session.get("https://example.org/", proxy=PROXY) as response:
+                await response.read()
+                print(number, response.status)
+
+
+asyncio.run(main())
+```
+
+Expected output: five lines, `0 200` through `4 200`.
+
+## Node.js
+
+Requires **Node.js 18.17 or later** and version 6 of [`undici`](https://undici.nodejs.org/). Newer major versions of `undici` need a newer Node.js.
+
+```sh
+npm install undici@6
+```
+
+Save the example as `gateway.mjs`. The `.mjs` extension turns on `import` and top-level `await`.
+
+```js
+import { fetch, ProxyAgent } from "undici";
+
+const port = process.env.PROXY_WORKBENCH_GATEWAY_PORT || "8899";
+const token = process.env.PROXY_WORKBENCH_GATEWAY_TOKEN;
+const login = token ? `workbench:${encodeURIComponent(token)}@` : "";
+
+const dispatcher = new ProxyAgent(`http://${login}127.0.0.1:${port}`);
+
+try {
+  const response = await fetch("https://example.org/", {
+    dispatcher,
+    signal: AbortSignal.timeout(15_000),
+  });
+  await response.arrayBuffer();
+  console.log(response.status, response.statusText);
+} finally {
+  await dispatcher.close();
+}
+```
+
+Expected output: `200 OK`.
+
+## If it fails
+
+- **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
+- **407 Proxy Authentication Required:** check that `PROXY_WORKBENCH_GATEWAY_TOKEN` matches the current gateway password. The desktop app creates a new password on each run unless you set this variable before launch.
+- **Timeout:** open `http://127.0.0.1:8899/status` and check that the pool is not empty and that one of its proxies can reach the site.

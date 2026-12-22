@@ -8,6 +8,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Merged "Keep private access current" links into a single row on docs/README.md.
 - Merged "Verify local data" links into a single row on docs/README.md.
 - A contributing section with Discussions and contributors in both READMEs, and a default pull request template. Раздел для участников в обоих README и шаблон pull request.
+- A short Simplified Chinese README (`README.zh-CN.md`), linked from the language lines of the English and Russian READMEs.
 - Issue forms for bugs, feature requests and questions, a Russian contributing guide and first-pull-request steps. Формы для ошибок, предложений и вопросов, руководство для участников на русском.
 
 ## [3.3.3] — 2026-12-20

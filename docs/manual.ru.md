@@ -93,7 +93,7 @@ proxy-workbench
 
 На Linux [проверьте трей при входе](platform-tray.md#x11-sign-in-check). Меню теперь обновляется сразу после появления адреса локального интерфейса.
 
-[Установите службу в LXC или восстановите её](proxmox.md#развернуть-одной-командой-с-автозапуском). Для просмотра последнего снимка очереди [включите административную панель](home-assistant.md#снимок-из-lxc) в Home Assistant Supervisor.
+[Установите службу в LXC или восстановите её](proxmox.md#развернуть-одной-командой-с-автозапуском). Для просмотра последнего снимка очереди [включите административную панель](home-assistant.ru.md#снимок-из-lxc) в Home Assistant Supervisor.
 
 Для выпуска Windows через [SignPath](signing.md#signpath-foundation-for-windows) нужны принятый проект и отдельные подтверждения подписи. Старые загрузки остаются без изменений.
 
@@ -967,7 +967,7 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 [Запросите счётчики нескольких заданий](api.md#poll-several-jobs-in-one-snapshot) одним обращением. В ProxyBroker для личной коллекции используйте `--strict`, чтобы [потребовать подтверждение всех выбранных протоколов](proxybroker.md#require-verified-protocols).
 
-[Передайте работающий личный порт старому скрипту](proxybroker.md#serve-an-existing-personal-port) или [повторно используйте сеанс Crawlee](crawlee.md#reuse-one-desktop-session). Перед сборкой проверьте [манифест OCI](oci-cache.md#check-one-approved-manifest-from-the-runner). В [Home Assistant](home-assistant.md#проверка-установки) ошибки настройки показаны отдельно от сбоев API.
+[Передайте работающий личный порт старому скрипту](proxybroker.md#serve-an-existing-personal-port) или [повторно используйте сеанс Crawlee](crawlee.md#reuse-one-desktop-session). Перед сборкой проверьте [манифест OCI](oci-cache.md#check-one-approved-manifest-from-the-runner). В [Home Assistant](home-assistant.ru.md#проверка-установки) ошибки настройки показаны отдельно от сбоев API.
 
 [Ограничьте результаты ProxyBroker](proxybroker.md#filter-by-an-existing-address-list) своим списком, [сравните два согласованных GET](owner-fetch.md#record-and-compare-with-the-local-client) или [сверьте страницу с последней удачной проверкой](change-monitor.md#compare-with-the-last-successful-check). MCP учитывает [локальные правила robots.txt](mcp-status.md#require-the-owners-local-robotstxt-rules) при продолжении. На Mac [curl_get](app-routes.md#запуск-системного-curl-на-mac) связывает один запрос с проверенным клиентом.
 
@@ -1295,7 +1295,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Если изменение Webshare прервалось, [сверьте сохранённое добавление](provider-allowlist.md#recover-an-interrupted-home-addition) перед повторной отправкой. [Предложения замены](provider-replacement.md#rank-webshare-proposals-in-desktop) не расходуют квоту. Прерванную загрузку можно [продолжить с тем же подписанным манифестом](update-mirrors.md#resume-an-interrupted-fetch).
 
-Для управляемых установок доступны [Kerberos для корпоративного прокси Windows](corporate-pac.md#windows-kerberos), [команда администратора на Mac](vpn-macos-service.md#control-an-installed-job), [комплекты Home Assistant](home-assistant.md#комплект-локального-приложения) и [автономная проверка выпуска](signing.md#repeat-the-check-offline).
+Для управляемых установок доступны [Kerberos для корпоративного прокси Windows](corporate-pac.md#windows-kerberos), [команда администратора на Mac](vpn-macos-service.md#control-an-installed-job), [комплекты Home Assistant](home-assistant.ru.md#комплект-локального-приложения) и [автономная проверка выпуска](signing.md#repeat-the-check-offline).
 
 После обрыва [загрузки подписанного набора](asset-catalog.md#resume-an-interrupted-pair-download) повторите команду с тем же подтверждением. В [Proxmox](proxmox.md#если-обновление-прервалось) проверьте незавершённое обновление перед восстановлением или откатом.
 

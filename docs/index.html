@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b121b">
-  <meta name="description" content="Local HTTP, HTTPS, SOCKS4 and SOCKS5 proxy checker for your own or authorized sites. Proxy Workbench 3.3.3 checks lists as they load, compares response times, shows why requests fail and exports working addresses.">
-  <title>Proxy Workbench 3.3.3 — HTTP and SOCKS proxy checker</title>
+  <meta name="description" content="Discover free proxy candidates. Proxy Workbench checks HTTP and SOCKS proxies against your own or authorized URLs, and explains failures.">
+  <title>Free proxy finder and checker for your own site · Proxy Workbench</title>
   <link rel="canonical" href="https://davidvoitenko.github.io/proxy-workbench/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Proxy Workbench">
   <meta property="og:url" content="https://davidvoitenko.github.io/proxy-workbench/">
-  <meta property="og:title" content="Proxy Workbench 3.3.3 — HTTP and SOCKS proxy checker">
-  <meta property="og:description" content="Check HTTP, HTTPS, SOCKS4 and SOCKS5 proxies locally against your own or authorized sites. Inspect each attempt, compare response times and export working addresses.">
+  <meta property="og:title" content="Free proxy finder and checker for your own site · Proxy Workbench">
+  <meta property="og:description" content="Discover free proxy candidates. Proxy Workbench checks HTTP and SOCKS proxies against your own or authorized URLs, and explains failures.">
   <meta property="og:image" content="https://davidvoitenko.github.io/proxy-workbench/assets/social-preview.png?v=3.3.3">
   <meta property="og:image:alt" content="Proxy Workbench desktop interface and public proxy workflow">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Proxy Workbench 3.3.3 — HTTP and SOCKS proxy checker">
-  <meta name="twitter:description" content="Check HTTP, HTTPS, SOCKS4 and SOCKS5 proxies locally against your own or authorized sites, inspect failures and follow results via the local API.">
+  <meta name="twitter:title" content="Free proxy finder and checker for your own site · Proxy Workbench">
+  <meta name="twitter:description" content="Discover free proxy candidates. Proxy Workbench checks HTTP and SOCKS proxies against your own or authorized URLs, and explains failures.">
   <meta name="twitter:image" content="https://davidvoitenko.github.io/proxy-workbench/assets/social-preview.png?v=3.3.3">
   <meta name="twitter:image:alt" content="Proxy Workbench desktop interface and public proxy workflow">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c181e'/%3E%3Cpath d='M15 23 32 14l17 9-17 9-17-9Zm0 9 17 9 17-9M15 41l17 9 17-9' fill='none' stroke='%2339d9ae' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -209,7 +209,8 @@
           <li><a href="#install">Install</a></li>
           <li><a href="#vpn">VPN</a></li>
           <li><a href="#api">API</a></li>
-          <li><a href="manual.en.html">Guide</a></li>
+          <li><a href="guides.html">Guides</a></li>
+          <li><a href="manual.en.html">Manual</a></li>
           <li><a lang="ru" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md">Русский</a></li>
           <li><a class="nav-github" href="https://github.com/DavidVoitenko/proxy-workbench">GitHub ↗</a></li>
         </ul>
@@ -222,7 +223,7 @@
       <section class="hero" aria-labelledby="hero-title">
         <p class="eyebrow">Release 3.3.3 · Open source · Runs locally</p>
         <h1 id="hero-title">Which proxies work<br><span>with your site?</span></h1>
-        <p class="hero-lead" lang="en">Test a list against your own URLs. Compare response times, inspect failures and export only the addresses that pass every check.</p>
+        <p class="hero-lead" lang="en">Find free proxies in 106 public lists or bring your own. Test them against your own URLs. Compare response times, inspect failures and export only the addresses that pass every check.</p>
         <div class="actions">
           <a class="button primary" href="#install">Download 3.3.3 <span aria-hidden="true">↓</span></a>
           <a class="button" href="demo.html">Try the offline demo <span aria-hidden="true">→</span></a>
@@ -368,7 +369,7 @@
             <h3>Docker</h3>
             <p>Use the bundled Compose setup for the checker, API, and rotating gateway.</p>
             <div class="install-links">
-              <a class="install-btn primary" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/docker.md">Docker Compose guide ↗</a>
+              <a class="install-btn primary" href="docker.html">Docker Compose guide</a>
             </div>
           </article>
           <article class="card install-card" id="vpn">
@@ -400,7 +401,7 @@
           <div>
             <h3>Submit a job from your terminal</h3>
             <p>With the desktop app running, use <code>127.0.0.1:8765</code>. Set PROXY_WORKBENCH_KEY to your scoped API key and REQUEST_ID to a unique value for this job. Replace “work” and “office” with your saved collection and profile IDs.</p>
-            <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md">Read the API guide →</a>
+            <a href="api.html">Read the API guide →</a>
           </div>
           <pre><code>curl http://127.0.0.1:8765/v1/checks/run \
   -H "Authorization: Bearer $PROXY_WORKBENCH_KEY" \
@@ -420,10 +421,14 @@
           <p><a href="https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.3/docs/next.md#en">Planned updates</a> · <a lang="ru" href="https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.3/docs/next.md#ru">Будущие обновления</a>. Native VPN clients require separate builds.</p>
         </div>
         <ul>
-          <li><a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/guide.md">English user guide</a> · <a lang="ru" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/guide.ru.md">Руководство на русском</a></li>
-          <li><a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md">Private proxies and Webshare</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/clients.md">Python clients</a></li>
-          <li><a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md">Control API</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/docker.md">Docker deployment</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/gateway-stats.md">Gateway metrics</a></li>
-          <li><a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/privacy.md">Privacy and responsible use</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs">All guides</a></li>
+          <li><a href="check-proxies-against-website.html">Check a proxy against your own website</a></li>
+          <li><a href="free-proxies-not-working.html">Read a failed proxy check</a></li>
+          <li>Client integration checks: <a href="python-requests-rotating-proxy.html">Python requests</a> · <a href="scrapy-rotating-proxies.html">Scrapy</a> · <a href="playwright-rotating-proxy.html">Playwright</a> · <a href="n8n-rotating-proxy.html">n8n</a></li>
+          <li><a href="free-proxies-android-clash.html">Inspect a Clash profile before testing on Android</a></li>
+          <li><a href="guide.html">English user guide</a> · <a lang="ru" href="guide.ru.html">Руководство на русском</a></li>
+          <li><a href="personal.html">Private proxies and Webshare</a> · <a href="clients.html">Python clients</a></li>
+          <li><a href="api.html">Control API</a> · <a href="docker.html">Docker deployment</a> · <a href="gateway-stats.html">Gateway metrics</a></li>
+          <li><a href="privacy.html">Privacy and responsible use</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs">All guides</a></li>
         </ul>
       </section>
 

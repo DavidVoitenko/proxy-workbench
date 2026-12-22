@@ -21,13 +21,14 @@ Native clients, optional dependencies and system services have separate installa
 
 | Задача · Task | Руководства · Guides |
 | --- | --- |
+| Free proxy how-tos | [Python](python-requests-rotating-proxy.md) · [Scrapy](scrapy-rotating-proxies.md) · [Playwright](playwright-rotating-proxy.md) · [n8n](n8n-rotating-proxy.md) · [Android](free-proxies-android-clash.md) · [All](guides.md) |
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Group ports](group-ports.md) |
 | VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |
 | Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
 | Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Templates](export-templates.md) |
-| Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) |
+| Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |
 | Восстановление · Recovery | [База данных](storage.md) · [Backups](workspace-transfer.md) |
 
 <details markdown="1">
@@ -310,7 +311,7 @@ Native clients, optional dependencies and system services have separate installa
 | Confirm a client and its scope | [Windows Kerberos in Desktop](corporate-pac.md#windows-kerberos-в-desktop) · [Upgrade a local client for an active subscription](vpn-subscription.md#verify-a-core-upgrade-on-the-same-https-link) |
 | Use your own encrypted nodes | [Desktop and CLI](personal-nodes.md) · [Approved HTTPS subscription](personal-nodes.md#fetch-a-pinned-private-subscription) · [Split TUN](personal-nodes.md#export-a-split-tunnel) · [Review trust evidence](vpn-policy.md#screen-a-batch-of-saved-measurements) |
 | Save client settings | [My SSH servers](ssh-port.md#my-ssh-servers-in-my-proxies) · [ZeroOmega backup](omega-profile.md#add-a-gateway-to-your-existing-settings) · [Portable transfer](portable.md#transfer-settings-between-windows-and-linux) |
-| Configure a local service | [Windows Kerberos](corporate-pac.md#windows-kerberos) · [Mac administrator handoff](vpn-macos-service.md#control-an-installed-job) · [Home Assistant ZIP](home-assistant.md#комплект-локального-приложения) |
+| Configure a local service | [Windows Kerberos](corporate-pac.md#windows-kerberos) · [Mac administrator handoff](vpn-macos-service.md#control-an-installed-job) · [Home Assistant ZIP](home-assistant.md#local-app-package) |
 | Capture evidence | [Direct control during a long check](target-health.md#capture-a-control-during-a-long-check) · [Test response in HAR](owner-fetch.md#record-a-verified-test-response) · [Verify release evidence offline](signing.md#repeat-the-check-offline) |
 | Diagnose a connection failure | [Compare earlier jobs](target-health.md#check-whether-connectivity-returned) · [Compare exit and destination IP families](personal-history.md#compare-exit-and-target-families-in-one-run) · [Replacement proposals](provider-replacement.md#prepare-a-batch-of-proposals) |
 | Use a dedicated Linux gateway | [Control home sharing](vpn-linux-tun.md#control-home-sharing-in-desktop) · [Check a separate router client](vpn-linux-tun.md#home-gateway-with-a-separate-router-client) |
@@ -369,7 +370,7 @@ Native clients, optional dependencies and system services have separate installa
 | Migrate local tools | [proxy_pool HTTP API](proxy-pool.md) · [Redis snapshots](pool-redis.md) · [ProxyBroker queue](proxybroker.md) |
 | Monitor an owned service | [changedetection.io](change-monitor.md) · [Crawlee for Python and JavaScript](crawlee.md) · [n8n nodes](n8n.md) |
 | Prepare a device | [OpenWrt package](openwrt.md) · [Offline Android kit](mobile-kit.md) |
-| Connect an application | [Python clients](clients.md) · [Web Bot Auth for your own service](web-bot-auth.md) · [Gateway traffic and metrics](gateway-stats.md) |
+| Connect an application | [Python clients](clients.md) · [Other languages](clients-other-languages.md) · [Web Bot Auth for your own service](web-bot-auth.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [Guest keys](team-access.md) · [OpenAPI](../proxy_workbench/openapi.json) |
 | Host the service | [Docker and Compose](docker.md) · [Workload configuration](workload-proxy.md) · [Inspect unused data](orphans.md) |
 | Install or release the wheel | [Python packaging](python-package.md) |
@@ -388,7 +389,7 @@ Native clients, optional dependencies and system services have separate installa
 [Локальные проверки 22 направлений](acceptance-22.ru.md) · [Перенос зашифрованного рабочего пространства](workspace-transfer.md#scope) · [Private Find в n8n](n8n.md#find-approved-endpoints-by-country).
 
 - [Monitor approved pages with the full Firecrawl or Crawl4AI server](change-monitor.md#run-the-self-hosted-http-servers-with-compose) · [Check a saved subscription in Hiddify](vpn-subscription.md#check-an-import-in-hiddify).
-- [Install and recover an LXC service with pct](proxmox.md#проверка-штатного-pct) · [Install and update the sidebar app through Home Assistant Supervisor](home-assistant.md#проверка-через-supervisor).
+- [Install and recover an LXC service with pct](proxmox.md#проверка-штатного-pct) · [Install and update the sidebar app through Home Assistant Supervisor](home-assistant.md#verification-with-supervisor).
 - [Inspect the native IKEv2 app for Mac](personal-vpn-macos.md) · [Личный IKEv2 на Mac](vpn-preview.ru.md#личный-ikev2-на-mac).
 - [Пакетная проверка 31 направления](acceptance-31.ru.md) с результатами по каждому пункту и границами испытаний.
 - [Assign different personal accounts on one port](migration-from-scrapoxy.md#assign-clients-to-different-accounts-on-one-protected-port), [export local ports to CSV](group-csv.md) and [test a domain over IPv6](personal-history.md#check-one-ipv6-destination-by-domain).
@@ -421,7 +422,7 @@ Native clients, optional dependencies and system services have separate installa
 
 - [Export one UDP application port](vpn-devices.md#limit-a-udp-profile-to-one-application-port), [recheck a device bundle](device-bundle.md#recheck-a-saved-bundle), [try the Windows port check](vpn-port-windows.md) or [verify a helper profile](vpn-helper.md#use-a-reviewed-local-profile).
 - [Match a replacement](provider-replacement.md#match-a-completed-replacement-in-the-cli), [use a live ProxyBroker port](proxybroker.md#serve-an-existing-personal-port), [reuse one Crawlee session](crawlee.md#reuse-one-desktop-session) or [diagnose a reported transfer](owner-fetch.md#check-the-reported-route).
-- [Check an OCI runner](oci-cache.md#check-one-approved-manifest-from-the-runner), [save private port snapshots](export-events.md#periodic-private-snapshots-of-running-ports) or [check the Home Assistant installation](home-assistant.md#проверка-установки).
+- [Check an OCI runner](oci-cache.md#check-one-approved-manifest-from-the-runner), [save private port snapshots](export-events.md#periodic-private-snapshots-of-running-ports) or [check the Home Assistant installation](home-assistant.md#setup-check).
 
 - [Resume Webshare](provider-adapters.md#resume-an-interrupted-webshare-list), [verify an interrupted IP change](provider-allowlist.md#verify-an-interrupted-home-move) or [check only newly imported accounts](migration-from-scrapoxy.md#check-the-newly-added-accounts).
 - [Review a whole job](target-health.md#compare-the-whole-saved-job), [filter ProxyBroker inputs](proxybroker.md#filter-by-an-existing-address-list), [record one approved HAR](owner-fetch.md#record-and-compare-with-the-local-client) or [compare the last page snapshot](change-monitor.md#compare-with-the-last-successful-check).
