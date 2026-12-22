@@ -106,15 +106,21 @@
   [data-shell-layout="simple"] main { overflow-x: clip; }
   /* The night scene of the Internet page begins at the upper edge of the window, under the header.
      In the light theme dark words need a light header, so there the scene begins below it. */
-  [data-theme="dark"][data-shell-layout="simple"] #page-unblock { --ob-top: -96px !important; }
-  [data-theme="dark"][data-shell-layout="narrow"] #page-unblock { --ob-top: calc(-1 * var(--top-height) - 16px) !important; }
+  [data-theme="dark"][data-shell-layout="simple"] #page-unblock .ob-scene { --ob-top: -96px !important; }
+  [data-theme="dark"][data-shell-layout="narrow"] #page-unblock .ob-scene { --ob-top: calc(-1 * var(--top-height) - 16px) !important; }
   [data-shell-layout="narrow"] #page-unblock { --ob-bleed: var(--gutter) !important; }
-  /* In the light theme the scene stays dark down to the last words that stand on it. */
-  @media (width >= 768px) {
-    [data-theme="light"] #page-unblock .ob-scene { -webkit-mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; }
-    [data-theme="light"] #page-unblock .ob-scene::after {
-      -webkit-mask-image: none !important; mask-image: none !important;
-      background: linear-gradient(90deg, rgb(3 30 28 / 6%), rgb(3 30 28 / 56%) 58%, rgb(3 30 28 / 60%)), linear-gradient(transparent 52%, rgb(4 42 38 / 78%) 84%) !important;
+  /* It stays dark down to the last words that stand on it. */
+  #page-unblock .ob-scene::after {
+    -webkit-mask-image: none !important; mask-image: none !important;
+    background: linear-gradient(90deg, rgb(3 16 17 / 4%), rgb(3 16 17 / 54%) 60%, rgb(3 16 17 / 58%)), linear-gradient(rgb(3 16 17 / 34%), transparent 30%, transparent 52%, rgb(3 20 19 / 76%) 82%) !important;
+  }
+  [data-theme="light"] #page-unblock .ob-scene::after {
+    background: linear-gradient(90deg, rgb(3 30 28 / 6%), rgb(3 30 28 / 56%) 58%, rgb(3 30 28 / 60%)), linear-gradient(transparent 52%, rgb(4 42 38 / 78%) 84%) !important;
+  }
+  [data-theme="light"] #page-unblock .ob-scene { -webkit-mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; }
+  @media (width < 768px) {
+    #page-unblock .ob-scene::after, [data-theme="light"] #page-unblock .ob-scene::after {
+      background: linear-gradient(rgb(3 16 17 / 30%), rgb(3 16 17 / 10%) 36%, rgb(3 24 23 / 66%) 66%, rgb(3 24 23 / 82%) 84%) !important;
     }
   }
   [data-theme="light"]:is([data-shell-layout="simple"], [data-shell-layout="narrow"]) main:has(#page-unblock.active.ob-ready) > header::before {
