@@ -17089,7 +17089,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 25 of 438 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 12 of 400 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-101"
@@ -17217,7 +17217,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 21 of 506 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 14 of 400 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-102"
@@ -17343,7 +17343,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 37 of 884 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 18 of 399 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-103"
@@ -17471,7 +17471,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 31 of 849 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 14 of 397 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-104"
@@ -17610,7 +17610,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 20 of 610 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 4 of 379 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-107"
@@ -17724,7 +17724,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 17 of 454 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 1 of 400 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-108"
@@ -17833,7 +17833,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 4 of 302 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 4 of 305 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-109"
@@ -18054,7 +18054,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 8 of 199 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 1 of 100 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-111"
@@ -18163,7 +18163,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 8 of 199 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 7 of 99 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-112"
@@ -18288,7 +18288,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 21 of 1615 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 3 of 398 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-114"
@@ -18408,7 +18408,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "In a check of a fair sample on 2026-12-22, 22 of 1137 addresses opened two HTTPS sites.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 5 of 400 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-105"

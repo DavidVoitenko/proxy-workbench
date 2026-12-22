@@ -88,6 +88,28 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
                 self.assertEqual(read, new if upgraded else selected)
         self.assertEqual((len(former), gone & set(new)), (106, set()))
 
+    def test_the_page_upgrades_the_file_of_an_earlier_version_too(self):
+        # The terminal read the new lists while the page went on with the 106 old ones.
+        former = [source['id'] for source in self.catalog['sources'] if source['id'] in FORMER_DEFAULT]
+        stored = gui.defaults()
+        stored['source_selection'] = dict(
+            schema_version=1, selected_ids=former, download_disabled_ids=[], custom_sources=[],
+            sets=[dict(id='all-supported', members=former)], catalog_revision=2026092701)
+        stored['sources'] = [spec for source in self.catalog['sources'] if source['id'] in FORMER_DEFAULT
+                             for spec in source['legacy_specs'][:1]]
+        path = self.data / 'gui-settings.json'
+        path.write_text(json.dumps(stored), encoding='utf-8')
+        app = gui.App(self.data)
+        self.addCleanup(app.close)
+        new = gui.defaults()
+        for settings in (app.settings(), json.loads(path.read_text(encoding='utf-8'))):
+            self.assertEqual(settings['source_selection']['selected_ids'], new['source_selection']['selected_ids'])
+            self.assertEqual(settings['sources'], new['sources'])
+
+    def test_the_default_selection_does_not_announce_the_lists_that_are_off_as_new(self):
+        view = source_management.build_view(self.catalog, gui.defaults(), {}, {'limit': 1})
+        self.assertEqual([item['id'] for item in view['sets'] if item['applied'] or item['new_members']], [])
+
     def test_unchanged_legacy_default_upgrades_once_and_keeps_pauses(self):
         settings = gui.defaults()
         settings['sources'] = json.loads(BUNDLED.read_text(encoding='utf-8'))

@@ -86,13 +86,13 @@
     },
     {
       "id": "kneta",
-      "url": "https://raw.githubusercontent.com/koffecito/KnetaProxy/main/sub/working.txt",
+      "url": "https://raw.githubusercontent.com/koffecito/Kneta_v0.1/main/sub/working.txt",
       "format": "links",
-      "homepage": "https://github.com/koffecito/KnetaProxy",
+      "homepage": "https://github.com/koffecito/Kneta_v0.1",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/koffecito/KnetaProxy/main/sub/working.txt",
-        "https://cdn.jsdelivr.net/gh/koffecito/KnetaProxy@main/sub/working.txt"
+        "https://raw.githack.com/koffecito/Kneta_v0.1/main/sub/working.txt",
+        "https://cdn.jsdelivr.net/gh/koffecito/Kneta_v0.1@main/sub/working.txt"
       ],
       "region": "ru",
       "purpose": "blocked",

@@ -53,7 +53,7 @@ def validate(settings):
     # doing it.  ``migrate_settings`` is idempotent, so a document that is
     # already v3 is returned untouched.
     if settings.get('settings_version') in (1, 2) or 'source_selection' not in settings \
-            or source_catalog.is_legacy_default_selection(settings):
+            or source_catalog.is_unchanged_default(settings):
         settings = source_catalog.migrate_settings(settings)
     clean = defaults()
     clean.update({k: settings[k] for k in clean if k in settings})
@@ -302,7 +302,7 @@ class SettingsMixin:
             except (OSError, UnicodeError):
                 raise ValueError('Не удалось прочитать data/denylist.txt. Исправьте файл перед сохранением.') from None
         legacy = isinstance(stored, dict) and (stored.get('settings_version') in (1, 2)
-                  or source_catalog.is_legacy_default_selection(stored))
+                  or source_catalog.is_unchanged_default(stored))
         return validate(stored), legacy
 
     def settings(self):

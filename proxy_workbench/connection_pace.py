@@ -3,7 +3,8 @@
 Home routers and providers allow only so many new connections. Above that they answer for the other side with a
 refusal within a few hops. On a real line one address in thirteen refused at 20 new connections a second and two of
 three at 200, so a fast search threw away most of the proxies that work. A refusal therefore counts only while the
-share of refusals is an ordinary one.
+share of refusals is an ordinary one, or when going slowly has not changed it: then the servers themselves refuse,
+or a firewall does, and waiting would only cost minutes.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ SETTLE = .4                 # seconds a refusal waits to learn whether others we
 PAUSE = .5
 SLOWEST, FASTEST = 25.0, 2000.0
 TRIES = 3
+VAIN = 3                    # so many times in a row slowing down to the slowest did not help
 
 
 class ConnectionPace:
@@ -31,6 +33,7 @@ class ConnectionPace:
         self._recent, self._starts = deque(maxlen=WINDOW), deque(maxlen=200)
         self._next = self._until = 0.0
         self.crowded_at, self.pauses, self.rate = None, 0, None
+        self._vain, self.off = 0, False
 
     async def _turn(self, check):
         """Wait for a turn and return when it came. `check` raises when the run has ended meanwhile."""
@@ -43,10 +46,10 @@ class ConnectionPace:
                 self.rate += .05                        # a twentieth faster each second
                 if self.rate > FASTEST:
                     self.rate = None
-            while (now := self._clock()) < due:
+            while (now := self._clock()) < due and not self.off:
                 await self._sleep(min(1, due - now))
                 check()
-            if now >= self._until:                      # Otherwise a new pause began in the meantime.
+            if now >= self._until or self.off:          # Otherwise a new pause began in the meantime.
                 self._starts.append(now)
                 return now
 
@@ -57,10 +60,17 @@ class ConnectionPace:
         return count / max(.5, now - first)
 
     def _note(self, refused, began):
-        if self.crowded_at is not None and began <= self.crowded_at:
+        if self.off or self.crowded_at is not None and began <= self.crowded_at:
             return                                  # It began before the pause and says nothing new.
         self._recent.append(refused)
-        if len(self._recent) < WINDOW or sum(self._recent) < CROWDED * WINDOW:
+        if len(self._recent) < WINDOW:
+            return
+        if sum(self._recent) < CROWDED * WINDOW:
+            self._vain = 0
+            return
+        self._vain = self._vain + 1 if self.rate is not None and self.rate < SLOWEST + 5 else 0
+        if self._vain == VAIN:
+            self.off, self.rate, self.crowded_at = True, None, None
             return
         now = self._clock()
         # What got through is what the line carries. Going faster brings only refusals.

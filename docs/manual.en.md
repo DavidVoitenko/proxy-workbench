@@ -1235,7 +1235,7 @@ Yes. The [Docker guide](docker.md) covers the source checkout. Set different pri
 
 ### How do I suggest a source?
 
-A new installation reads 80 lists that brought working proxies in a check. The **Experimental** set in **Sources** holds 32 more that brought nothing of their own. [How the search orders addresses](guide.md#-faq).
+A new installation reads 80 lists. The **Experimental** set in **Sources** holds 32 more: in a check they had no working proxy that the 80 lack, or they take up to a minute to read. [How the search orders addresses](guide.md#-faq).
 
 Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
 

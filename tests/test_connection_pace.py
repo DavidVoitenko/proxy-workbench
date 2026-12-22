@@ -2,9 +2,14 @@
 import asyncio
 import errno
 import unittest
+from pathlib import Path
+import tempfile
+import time
 from unittest.mock import AsyncMock, patch
 
-from proxy_workbench import connection_pace, probe_transport, proxytool as p
+from proxy_workbench import connection_pace, probe_transport, proxytool as p, scan_run
+from tests.offline_guard import offline_network
+from tests.workbench_support import add_candidate
 
 
 class Clock:
@@ -92,6 +97,29 @@ class PaceTest(unittest.TestCase):
             return await clock.drive(asyncio.ensure_future(pace.connect(refuse))), asked
         self.assertEqual(asyncio.run(main()), (False, [1]))
 
+    def test_servers_that_all_refuse_cost_seconds_not_minutes(self):
+        # A firewall, or a list of closed ports: going slowly changes nothing.
+        async def main():
+            clock, asked, gate = Clock(), [], asyncio.Semaphore(256)
+            pace = connection_pace.ConnectionPace(clock, clock.sleep)
+
+            async def refuse():
+                asked.append(1)
+                await clock.sleep(.03)
+
+            async def one():
+                async with gate:
+                    return await pace.connect(refuse)
+
+            async def everything():
+                return await asyncio.gather(*(one() for _ in range(600)))
+            answers = await clock.drive(asyncio.ensure_future(everything()))
+            return set(answers), len(asked), clock.now
+        answers, asked, seconds = asyncio.run(main())
+        self.assertEqual(answers, {False})
+        self.assertLess(asked, 1000)
+        self.assertLess(seconds, 15)                        # It was half a minute, and three for 3,000 addresses.
+
     def test_waiting_ends_with_the_run(self):
         async def main():
             clock = Clock()
@@ -111,6 +139,31 @@ class PaceTest(unittest.TestCase):
             with self.subTest(error=error), patch('asyncio.open_connection', AsyncMock(side_effect=error)):
                 self.assertIs(asyncio.run(probe_transport.reachable('http://192.0.2.1:80', 1)), answer)
         self.assertIs(p.reachable, probe_transport.reachable)
+
+
+class ScanTest(unittest.TestCase):
+    def test_a_search_asks_the_pace_before_it_calls_a_proxy_dead(self):
+        self.enterContext(offline_network())
+        db = p.open_db(Path(self.enterContext(tempfile.TemporaryDirectory())) / 'proxies.sqlite3')
+        self.addCleanup(db.close)
+        for n in range(1, 4):
+            add_candidate(db, f'http://192.0.2.{n}:80')
+        db.commit()
+        refusals, probed = [], []
+
+        class SecondTry(connection_pace.ConnectionPace):
+            async def connect(self, attempt, check=lambda: None):
+                refusals.append(await attempt())
+                return await attempt()
+
+        async def probe(proxy, config, limiter):
+            probed.append(proxy)
+            return dict(proxy=proxy, min_target_reliability=1, successes=1, requests=1, checked_at=time.time())
+        config = dict(targets=[dict(url='https://service.invalid/')], attempts=1, timeout=1, connect_timeout=1)
+        with patch.object(scan_run, 'ConnectionPace', SecondTry), \
+                patch.object(p, 'reachable', AsyncMock(side_effect=[None, True] * 3)):
+            asyncio.run(p.scan(db, config, workers=1, probe=probe, progress=False, prefilter=1, rate=0))
+        self.assertEqual((refusals, len(probed)), ([None] * 3, 3))
 
 
 if __name__ == '__main__':
