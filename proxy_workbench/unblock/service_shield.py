@@ -297,7 +297,7 @@ class Search:
                 rest = later
                 if not part:
                     break
-                look = _Look(cores, via={key: row.node for key, row in via.items()}, sites=self.settings['needed'],
+                look = _Look(cores, via={key: row.node for key, row in via.items()}, sites=self.service.sites.ours(self.settings),
                              judge=lambda row: self._second(via[row.node.key], row), timeout=8.0,
                              want=want - len(found), parallel=24, cancelled=late(end), on_result=self.shield.step, **options)
                 look.run(part)
@@ -473,7 +473,10 @@ class Double:
             raise UnblockError('public_nodes_need_consent')
         if self._consent:
             self._prepare(['public'])
-            if len(service.usable(True, only='public', country='')) < PART:
+            lists = self._ready.get('public')
+            if self._few() and lists is not None and not await self._first(lists):
+                await self._packed()            # The lists are out of reach. What came with the application is left.
+            if self._few():
                 await self._wait('public', 30)
         await self._component()
         if (task := self._ready.get('direct')) is not None:
@@ -498,6 +501,9 @@ class Double:
             shield.keep(pairs)
             return self._through(pairs)
         raise errors[-1] if errors else UnblockError('no_pair')
+
+    def _few(self):
+        return len(self._service.usable(True, only='public', country='')) < PART
 
     @staticmethod
     def _see():
@@ -572,7 +578,7 @@ class Double:
     async def _proved(self):
         """Raises unless the running connection is what a pair promises. Asked in use, not in a test."""
         connection, shield = self._service.connection, self._service.shield
-        if any((await self._service.sites.live(self._settings['needed'], connection.session.port)).values()):
+        if any((await self._service.sites.live(self._service.sites.ours(self._settings), connection.session.port)).values()):
             raise UnblockError('sites_not_open')
         hidden, pair = await self._measure(), shield.current()
         ident = self._exit[0]

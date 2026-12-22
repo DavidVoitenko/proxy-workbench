@@ -132,9 +132,9 @@ class LevelTests(auto_base.Case):
 
     def setUp(self):
         super().setUp()
-        self.first, self.second = stranger('First', 1, '198.51.100.7'), closed('Second', '203.0.113.7')
+        self.entry, self.exit = stranger('First', 1, '198.51.100.7'), closed('Second', '203.0.113.7')
         self.third, self.fourth = stranger('Third', 3, '192.0.2.7'), closed('Fourth', '198.18.5.7')
-        self.pairs = [Pair(seen(self.first, '198.51.100.7', 'PL'), seen(self.second, '203.0.113.7', 'JP')),
+        self.pairs = [Pair(seen(self.entry, '198.51.100.7', 'PL'), seen(self.exit, '203.0.113.7', 'JP')),
                       Pair(seen(self.third, '192.0.2.7', 'NL'), seen(self.fourth, '198.18.5.7', 'CA'))]
         self.opens |= {'Public', 'Second', 'Fourth'}
         self.searches, self.apart = [], True
