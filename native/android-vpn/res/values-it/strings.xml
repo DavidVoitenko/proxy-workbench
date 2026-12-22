@@ -240,6 +240,7 @@
     <string name="step_sites">Apertura dei siti</string>
     <string name="note_visible">I siti vedono di nuovo il tuo indirizzo</string>
     <string name="note_visible_more">Nessun server risponde ora, quindi i siti si aprono senza.</string>
+    <string name="note_visible_home">Il server che funziona ora ha lo stesso indirizzo di questo telefono.</string>
     <string name="error_socks4">È SOCKS4 e qui non funziona. Chiedi al venditore SOCKS5 o HTTP.</string>
     <string name="error_telegram">Questo proxy funziona solo dentro Telegram. Apri il link lì.</string>
     <string name="error_brackets">Metti l’indirizzo IPv6 tra parentesi quadre: [2001:db8::1]:1080.</string>
@@ -505,7 +506,11 @@
     <string name="update_check">Cerca una nuova versione</string>
     <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">Ricerca di una nuova versione…</string>
+<<<<<<< HEAD
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
+=======
+    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
+>>>>>>> design/phone
     <string name="update_download">Scarica</string>
     <string name="update_found">C’è una nuova versione: %1$s.</string>
     <string name="update_gone">Il file non c’è più. Scaricalo di nuovo.</string>
@@ -520,10 +525,15 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android non ha aperto l’installazione. Riprova o installa l’app dal file.</string>
     <string name="update_none">Non c’è nulla di più recente della tua versione.</string>
+<<<<<<< HEAD
     <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">È installata la versione %1$s.</string>
     <string name="update_wait">Wait until the connection is ready, then install.</string>
+=======
+    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
+    <string name="update_now">È installata la versione %1$s.</string>
+>>>>>>> design/phone
     <string name="usb_address">IPv4 pubblico del server</string>
     <string name="usb_allow">Consento il traffico TLS mobile in entrambe le direzioni.</string>
     <string name="usb_bad_limits">Inserisci numeri interi da 1 a 8192 KiB e da 1 a 300 secondi</string>
@@ -591,6 +601,7 @@
     <string name="why_whitelist_only">In questa rete ora si aprono solo i siti autorizzati. I server normali potrebbero non funzionare.</string>
     <string name="home_change">Cambia server</string>
     <string name="home_alone">Prova senza server</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Verifica dei server di altre persone</string>
     <string name="home_progress">Verifica dei server, %1$s di %2$s</string>
     <string name="address_hidden">Il tuo indirizzo è nascosto</string>
@@ -609,6 +620,7 @@
     <string name="home_weak_more">Riconnessione in corso</string>
     <string name="home_reserve">Verifica dei server di riserva</string>
     <string name="home_reserve_progress">Verifica dei server di riserva, %1$s di %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">veloce</string>
     <string name="speed_normal">normale</string>
     <string name="speed_slow">lento</string>

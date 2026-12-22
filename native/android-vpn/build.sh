@@ -115,6 +115,11 @@ javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$out/android.jar" -d "$ou
 jar cf "$out/classes.jar" -C "$out/classes" .
 java -cp "$OUT_DIR/r8.jar" com.android.tools.r8.D8 --min-api 29 --lib "$out/android.jar" \
   --output "$out" "$out/classes.jar"
+# A method that Android 10 does not have ends the app at its first use, and the stubs above are those of Android 15.
+mkdir "$out/levels"
+javac -cp "$OUT_DIR/r8.jar" -d "$out/levels" tests/levels/Levels.java
+java -cp "$OUT_DIR/r8.jar:$out/levels" Levels "$out/android.jar" "$out/classes.jar" "$out/levels"
+python3 -I -B tests/levels/check.py "$out/classes" "$out/levels/classes.dex"
 apk="$out/workbench-vpn-arm64-unsigned.apk"
 manifest=AndroidManifest.xml
 if [ "$mode" = test ]; then

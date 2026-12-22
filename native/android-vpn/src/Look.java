@@ -125,6 +125,10 @@ final class Look {
         private volatile Look running;
         private volatile boolean cancelled;
         private OpenNodes.Node carrier;
+<<<<<<< HEAD
+=======
+        private boolean only;
+>>>>>>> design/phone
 
         /** `progress` receives the bytes so far on the main thread, or is null. */
         Download(Context context, OpenNodes keys, long limitMs, LongConsumer progress) {
@@ -134,9 +138,19 @@ final class Look {
             this.progress = progress;
         }
 
+<<<<<<< HEAD
         /** The server that carries the session now. It is asked first, so the other side sees its address and not the one of this phone. */
         Download through(OpenNodes.Node server) {
             carrier = server;
+=======
+        /**
+         * The server that carries the session now. It is asked first, so the other side sees its address and not the one of
+         * this phone. `alone`: when it fails, nothing else is tried, for a person whose address must stay hidden.
+         */
+        Download through(OpenNodes.Node server, boolean alone) {
+            carrier = server;
+            only = alone;
+>>>>>>> design/phone
             return this;
         }
 
@@ -156,6 +170,10 @@ final class Look {
             List<Object> nodes = new ArrayList<>();
             if (carrier != null) {
                 task.put("Through", true);
+<<<<<<< HEAD
+=======
+                if (only) task.put("Only", true);
+>>>>>>> design/phone
                 nodes.add(carrier.outbound());
             } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node.outbound());
             look.request.put("Nodes", nodes);

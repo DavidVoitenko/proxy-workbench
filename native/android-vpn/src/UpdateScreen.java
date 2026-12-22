@@ -38,7 +38,11 @@ final class UpdateScreen extends Screen {
         if (ready != null) {
             p.art(page, "open", 170);
             p.headline(page, t("update_new_ready"), 24);
+<<<<<<< HEAD
             p.lead(page, t("update_install_hint"), true);
+=======
+            if (TunnelService.active >= 0 && TunnelService.openSession()) p.lead(page, t("update_install_hint"), true);
+>>>>>>> design/phone
             p.main(page, t("update_install", ready), this::install);
         } else {
             p.emblem(page, "update", known != null ? Parts.GREEN : Parts.AMBER);
@@ -93,7 +97,11 @@ final class UpdateScreen extends Screen {
 
     private void check() {
         MainActivity owner = app;
+<<<<<<< HEAD
         Look.Download network = AutoUpdate.network(owner, 60_000, null);
+=======
+        Look.Download network = AutoUpdate.network(owner, 60_000, true, null);
+>>>>>>> design/phone
         run(() -> AutoUpdate.check(owner, network), network::cancel, new Look.Answer<Updates.Found>() {
             @Override public void done(Updates.Found result) {
                 busy = null;
@@ -114,7 +122,11 @@ final class UpdateScreen extends Screen {
 
     private void download() {
         MainActivity owner = app;
+<<<<<<< HEAD
         Look.Download network = AutoUpdate.network(owner, 15 * 60_000L,
+=======
+        Look.Download network = AutoUpdate.network(owner, 15 * 60_000L, true,
+>>>>>>> design/phone
             bytes -> { if (words != null && busy != null) Ui.put(words, t("update_loading", Lang.size(bytes))); });
         run(() -> {
             Updates.Found found = AutoUpdate.check(owner, network); // the newest one, which may be newer than the page
@@ -135,7 +147,15 @@ final class UpdateScreen extends Screen {
     private void install() {
         if (app == null || app.top() != this || busy != null) return;
         if (app.starting() || AutoRun.view().running()) { // it would end the app in the middle of it
+<<<<<<< HEAD
             app.say(t("update_wait"), Ui.WAIT);
+=======
+            app.say(t("error_busy"), Ui.WAIT);
+            return;
+        }
+        if (TunnelService.active >= 0 && !TunnelService.openSession()) { // the private pool would not come back by itself
+            app.say(t("disconnect_first"), Ui.WAIT);
+>>>>>>> design/phone
             return;
         }
         MainActivity owner = app;

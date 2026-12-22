@@ -240,6 +240,7 @@
     <string name="step_sites">打开网站</string>
     <string name="note_visible">网站又能看到你的地址了</string>
     <string name="note_visible_more">目前没有服务器响应，因此网站在没有服务器的情况下打开。</string>
+    <string name="note_visible_home">当前可用的服务器与此手机的地址相同。</string>
     <string name="error_socks4">这是 SOCKS4，在此无法使用。请向卖家索取 SOCKS5 或 HTTP。</string>
     <string name="error_telegram">此代理仅在 Telegram 内有效。请在那里打开该链接。</string>
     <string name="error_brackets">请将 IPv6 地址放在方括号中：[2001:db8::1]:1080。</string>
@@ -505,7 +506,11 @@
     <string name="update_check">检查新版本</string>
     <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">正在查询新版本…</string>
+<<<<<<< HEAD
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
+=======
+    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
+>>>>>>> design/phone
     <string name="update_download">下载</string>
     <string name="update_found">有新版本：%1$s。</string>
     <string name="update_gone">文件已不存在。请重新获取。</string>
@@ -520,10 +525,15 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android 没有打开安装程序。请重试，或从文件安装应用。</string>
     <string name="update_none">没有比您的版本更新的版本。</string>
+<<<<<<< HEAD
     <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">已安装版本 %1$s。</string>
     <string name="update_wait">Wait until the connection is ready, then install.</string>
+=======
+    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
+    <string name="update_now">已安装版本 %1$s。</string>
+>>>>>>> design/phone
     <string name="usb_address">服务器的公共 IPv4</string>
     <string name="usb_allow">我允许双向移动 TLS 流量。</string>
     <string name="usb_bad_limits">请输入 1 至 8192 KiB 和 1 至 300 秒之间的整数</string>
@@ -591,6 +601,7 @@
     <string name="why_whitelist_only">此网络目前只能打开获准的网站。普通服务器可能无法使用。</string>
     <string name="home_change">更换服务器</string>
     <string name="home_alone">正在尝试不使用服务器连接</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">正在检查他人的服务器</string>
     <string name="home_progress">正在检查服务器，已检查 %1$s 个，共 %2$s 个</string>
     <string name="address_hidden">你的地址已隐藏</string>
@@ -609,6 +620,7 @@
     <string name="home_weak_more">正在重新连接</string>
     <string name="home_reserve">正在检查备用服务器</string>
     <string name="home_reserve_progress">正在检查备用服务器，已检查 %1$s 个，共 %2$s 个</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">快</string>
     <string name="speed_normal">正常</string>
     <string name="speed_slow">慢</string>

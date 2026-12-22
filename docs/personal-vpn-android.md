@@ -12,7 +12,8 @@ has only the private pool and the USB mode, and its labels are in Russian.
 
 The app speaks the language of the phone: English, Russian, German, Spanish,
 French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
-**More → Language** changes it for this app alone.
+**More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
+**Light** and **As on the phone**.
 
 ## Open blocked sites
 
@@ -80,7 +81,7 @@ big button and can change it under **More → For experienced people**.
 | Connected | A page came through. Below it you see the server or **No server**, its speed, and whether sites see your address |
 | Finding a way | The app tries one way after another and names the present one |
 | Weak connection | A connection that worked is being brought back. There is nothing to do |
-| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. Without a network the second button opens the network settings, otherwise **I have a key** adds one |
+| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. If the VPN is still on, **Turn off the VPN** ends it. Until then it may keep the internet closed, so that sites do not see your address, and the page says so. Below are the other ways, such as another network or **My own proxy** |
 
 If Android did not show its permission window at all, another VPN is probably set as always-on:
 tap **Open the settings** and turn that off.
@@ -96,8 +97,8 @@ and cannot come back, a separate notification says so. No app can close this gap
 completely. If it matters to you, allow the app to work in the background in the battery
 settings of the phone, and look for the notification of the VPN before you open a site.
 
-**After a restart of the phone or an update of the app** the VPN is off. If it was on
-before, a notification says so. Tap **Connect** in it.
+**After a restart of the phone** the VPN is off. If it was on before, a notification says so. Tap **Connect** in it.
+After an update of the app the VPN comes back by itself if it was on.
 
 **Let Android start the VPN.** **More → Turn on automatically** opens the VPN settings of Android. Tap
 the gear next to Workbench VPN and turn on **Always-on VPN**. The VPN then starts after the phone is unlocked
@@ -121,7 +122,9 @@ minutes, and the connection stays on until then. Without either it stays with th
 that runs at the moment of the change can break off.
 
 While you are connected through a server, the app goes on without one only when no server works any
-more. Then a notification says **Sites see your address again**, with a button to disconnect. With
+more. Then a notification says **Sites see your address again**, with a button to disconnect. If you have
+turned the notifications of this app off, it never does that behind your back: sites stay closed until a
+server answers or you open the app. With
 **Always hide my address** or a chosen country it never does that.
 
 ### Your own network
@@ -174,10 +177,19 @@ the developers of this app signed it.
 
 * **More → Help → Share what works here** makes a short text without addresses,
   names or keys. You see every letter of it first, and nothing is sent by itself.
-* **More → Update** asks for a new version only when you tap the button. The file
-  must have the same signature as the installed app, whichever place it came
-  from. If the project site is blocked, enter another address under **More details**: a GitLab project
-  or an https folder with `updates.json` and the APK.
+* The app updates by itself. Once a day, and when you open it, it asks `github.com` for a newer version: through
+  your server while you are connected, otherwise directly. On Wi-Fi without a data limit it downloads the file at once,
+  on mobile data only when you tap **Download** in **More → Update**.
+* On Android 12 and newer the app may install it without a question, and does that while nobody uses the phone. Android 10
+  and 11 always ask: a notification says that the new version is ready, and one tap leads to the question of Android.
+  A phone with Android 12 or newer may ask as well.
+* An installation ends the VPN for a few seconds, and then it comes back with the same choice. It never starts while a
+  connection is being made. With **Always hide my address** the app asks you first, and without a working server
+  it does not look for a new version by itself. The private pool does not come back by itself, so the app asks there too.
+* The file must match the list `SHA256SUMS` of the release and have the same signature as the installed app, whichever place
+  it came from. If the project site is blocked, enter another address under **More details**: a GitLab project
+  or an https folder with `updates.json` and the APK. Such an address needs no list, but the signature always counts.
+* **Update automatically** on the same page turns all of this off. Then only the button looks for a new version.
 
 ### What the app can see and keep
 
@@ -187,7 +199,8 @@ the developers of this app signed it.
 | Camera | Only on the page that scans codes. No pictures are saved. A picture with a code works without it |
 | Notifications | The state, the button **Disconnect** and a word when the VPN is off without you |
 | Start after a restart | Only to tell that the VPN is off. Android gives it without a question |
-| Installing apps | Only for an update that you have asked for. Android asks every time |
+| Installing apps | Only for updates of this app. Android 10 and 11 ask every time |
+| Updating without a question | Since Android 12, for this app alone. Android gives it without a question |
 
 Keys are encrypted with a key of Android Keystore that never leaves the phone.
 They are not part of a backup. Screenshots, recordings and the list of recent
@@ -199,7 +212,7 @@ If the app closes because of an error, its next start says so. **Show what happe
 opens a short text without sites, servers or addresses, and **Copy** takes it. The
 same text stays on the page **Help** for 14 days. The app never sends it.
 
-The app fits a small screen, the largest font, the dark theme and a turned
+The app fits a small screen, the largest font, both themes and a turned
 phone, and every control has a name for TalkBack.
 
 ## Коротко по-русски
@@ -242,8 +255,9 @@ phone, and every control has a name for TalkBack.
 * **Мне передали файл** — откройте `.pwopen` или `.pwb`.
 * **Рассказать, что здесь работает** — текст без адресов и имён, сначала
   прочитайте его сами.
-* **Обновление** — только по кнопке. Подпись файла должна совпасть с подписью
-  установленного приложения.
+* **Обновление** — приложение обновляется само: раз в день и при запуске спрашивает о новой версии, по Wi-Fi скачивает её сразу.
+  На Android 10 и 11 установку всегда подтверждаете вы. Подпись файла должна совпасть с подписью установленного
+  приложения. Выключается на той же странице.
 * **Для опытных** — прежний пул своих серверов Trojan и мобильный прокси по USB.
 
 ## Private pool: scope and checks

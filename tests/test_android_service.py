@@ -91,9 +91,23 @@ class Service(unittest.TestCase):
         # The notification is gone after a restart of the phone, and the state is not.
         self.assertIn('if (state.mode == OpenNodes.Mode.ALONE && prefs(owner).getBoolean("shown", false)) TunnelService.visible(owner);', run)
         self.assertIn('if (way == Way.WITHOUT_SERVER && hid) trial(', run)
-        note = self.method('static void visible(Context context)')
-        for part in ('IMPORTANCE_HIGH', 'setAction(STOP)', 'Lang.t("note_visible")', 'Lang.t("note_visible_more")', 'Lang.t("disconnect")'):
+        self.assertIn('visible(context, "note_visible_more")', self.method('static void visible(Context context)'))
+        note = self.method('private static void visible(Context context, String why)')
+        for part in ('IMPORTANCE_HIGH', 'setAction(STOP)', 'Lang.t("note_visible")', 'Lang.t(why)', 'Lang.t("disconnect")'):
             self.assertIn(part, note)
+        # Whoever has refused notifications would never learn of it, so nothing opens then, not even after a trial.
+        tells = self.method('static boolean tells(Context context)')
+        self.assertIn('areNotificationsEnabled()', tells)
+        self.assertIn('getNotificationChannel(SEEN)', tells)
+        self.assertIn('return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
+        self.assertIn('if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails");', run)
+
+    def test_every_connection_through_a_server_is_watched(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        follow = run[run.index('private void follow(MainActivity app)'):run.index('/** Called with every message of the service.')]
+        self.assertIn('search.watch(AutoWay.of(saved.state));', follow)
+        self.assertNotIn('strangers(', follow)      # the consent stays a question
+        self.assertIn('AutoRun.changed(this);', (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8'))
 
     def test_a_download_names_a_missing_network_and_a_foreign_vpn(self):
         look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')

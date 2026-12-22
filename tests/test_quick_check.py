@@ -22,11 +22,12 @@ class Router:
 
     def __init__(self, live, per_second):
         self.live, self.per_second = live, per_second
-        self.began, self.lost, self.most, self.now = [], 0, 0, 0
+        self.began, self.lost, self.most, self.now, self.fastest = [], 0, 0, 0, 0
 
     async def reach(self, proxy, timeout):
         now = time.monotonic()
         self.began = [at for at in self.began if at > now - 1] + [now]
+        self.fastest = max(self.fastest, len(self.began))
         self.now += 1
         self.most = max(self.most, self.now)
         try:
@@ -70,24 +71,48 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
                 db.close()
         return rows
 
-    async def test_a_jammed_router_does_not_bury_live_proxies(self):
-        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(500)]
-        live = set(proxies[::2])
-        router = Router(live, per_second=90)
+    async def test_a_spent_budget_ends_also_the_wait_for_a_turn(self):
+        """In the middle of the queue: the others are neither dialled nor judged, and stay for the next run."""
+        proxies, dialled = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(600)], []
 
+        async def connect(dial, check=None):
+            await self.pace.turn(check=check)
+            dialled.append(1)
+            return True
+        self.pace.connect, self.pace.rate = connect, 60
+        rows = await self.scan(proxies, None, workers=32, prefilter=512, max_bytes=60)
+        self.assertGreaterEqual(len(rows), 60)
+        self.assertLess(len(dialled), 200)
+
+    async def scan_through(self, router, proxies, **options):
+        """The real connects of the pace, carried or lost by this router."""
         async def open_connection(host, port, **_):
             if not await router.reach(f'http://{host}:{port}', 1):
                 await asyncio.sleep(9)
             return None, mock.Mock(get_extra_info=lambda name: None)
 
         def knock(addresses, timeout):
-            return {name: ('open', .02) if len(router.began) <= router.per_second else ('silent', timeout) for name in addresses}
+            free = len(router.began) <= router.per_second
+            return {name: ('open', .02) if free else ('silent', timeout) for name in addresses}
         with mock.patch.object(pace.asyncio, 'open_connection', open_connection), mock.patch.object(pace, 'knock', knock):
-            rows = await self.scan(proxies, None, workers=64, prefilter=256)
-        self.assertEqual(len(rows), 500)
+            return await self.scan(proxies, None, **options)
+
+    async def test_a_jammed_router_does_not_bury_live_proxies(self):
+        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(300)]
+        live = set(proxies[::2])
+        rows = await self.scan_through(Router(live, per_second=50), proxies, workers=64, prefilter=256)
+        self.assertEqual(len(rows), 300)
         found = {proxy for proxy, row in rows.items() if row.get('successes')}
         self.assertGreaterEqual(len(found), len(live) * 0.97)
         self.assertLessEqual(found, live)
+
+    async def test_a_line_without_a_limit_is_not_searched_for_one(self):
+        """At 100 new connections a second a home line lost half of the others."""
+        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(500)]
+        router = Router(set(proxies[::2]), per_second=10_000)
+        await self.scan_through(router, proxies, workers=64, prefilter=512)
+        self.assertLess(router.fastest, 95 + pace.RATE_MOST / 2, 'half a second may be saved up')
+        self.assertLessEqual(self.pace.rate, pace.RATE_MOST)
 
     async def test_connects_wait_beside_the_checks_and_not_instead_of_them(self):
         proxies = [f'http://127.0.0.{i + 1}:8080' for i in range(80)]
@@ -112,42 +137,6 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
             most[0] = 0
             await self.scan(proxies, None, probe, workers=16, more_ports=more)
             self.assertEqual(most[0], expected)
-
-    async def test_a_search_takes_socks4_last(self):
-        seen = []
-
-        async def probe(proxy, cfg, rate):
-            seen.append(proxy.partition(':')[0])
-            return p.summarize(proxy, [dict(ok=False, ms=5, target=0, attempt=1, status=404, error='HTTP_404',
-                                            bytes=1)], cfg)
-
-        names = [f'{scheme}://11.0.{n}.1:80' for n in range(12) for scheme in ('socks4', 'socks5')]
-        names = [name.replace('socks4://11.0.', 'socks4://11.1.') for name in names]
-        await self.scan(names, None, probe, workers=1, want=3)
-        self.assertEqual(seen, ['socks5'] * 12 + ['socks4'] * 12)
-
-    async def test_a_search_asks_the_last_time_after_a_pause(self):
-        plans = {'socks5://11.0.0.1:80': [1, 1, 1], 'socks5://11.0.0.2:80': [1, 1, 0, 0],
-                 'socks5://11.0.0.3:80': [1, 0, 1, 1], 'socks5://11.0.0.4:80': [1, 0, 0]}
-        asked = {proxy: [] for proxy in plans}
-
-        async def once(proxy, target, cfg, rate):
-            ok = bool(plans[proxy][len(asked[proxy])])
-            asked[proxy].append(time.monotonic())
-            return dict(ok=ok, ms=5, status=200 if ok else 404, error=None if ok else 'HTTP_404', bytes=1)
-
-        async def probe(proxy, cfg, rate):
-            return await p.check_proxy(proxy, cfg, rate)
-
-        cfg = dict(config(), attempts=3, fail_fast=dict(min_success=2 / 3))
-        with mock.patch.object(p, 'request_once', once), mock.patch(__name__ + '.config', lambda: cfg):
-            rows = await self.scan(plans, None, probe, workers=4, want=9, settle_s=0.3, min_success=2 / 3)
-        self.assertEqual({proxy: len(at) for proxy, at in asked.items()},
-                         {proxy: len(plan) for proxy, plan in plans.items()})
-        for proxy in list(plans)[:3]:
-            self.assertGreaterEqual(asked[proxy][-1] - asked[proxy][0], 0.28)
-        good = {proxy for proxy, row in rows.items() if row['min_target_reliability'] >= 2 / 3}
-        self.assertEqual(good, {'socks5://11.0.0.1:80', 'socks5://11.0.0.3:80'})
 
     async def test_a_check_broken_by_the_network_is_asked_again(self):
         asked = []

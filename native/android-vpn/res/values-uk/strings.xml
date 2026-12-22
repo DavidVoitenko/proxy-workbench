@@ -240,6 +240,7 @@
     <string name="step_sites">Відкриваємо сайти</string>
     <string name="note_visible">Сайти знову бачать вашу адресу</string>
     <string name="note_visible_more">Сервери зараз не відповідають, тому сайти відкриваються без них.</string>
+    <string name="note_visible_home">Сервер, який працює зараз, має ту саму адресу, що й телефон.</string>
     <string name="error_socks4">Це SOCKS4, він тут не працює. Попросіть у продавця SOCKS5 або HTTP.</string>
     <string name="error_telegram">Цей проксі працює лише в самому Telegram. Відкрийте посилання там.</string>
     <string name="error_brackets">Адресу IPv6 візьміть у дужки: [2001:db8::1]:1080.</string>
@@ -505,7 +506,11 @@
     <string name="update_check">Перевірити оновлення</string>
     <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">Запитуємо про нову версію…</string>
+<<<<<<< HEAD
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
+=======
+    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
+>>>>>>> design/phone
     <string name="update_download">Завантажити</string>
     <string name="update_found">Є нова версія: %1$s.</string>
     <string name="update_gone">Файл уже видалено. Отримайте його ще раз.</string>
@@ -520,10 +525,15 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android не відкрив установник. Спробуйте ще раз або встановіть застосунок із файлу.</string>
     <string name="update_none">Новішої за вашу версії немає.</string>
+<<<<<<< HEAD
     <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">Установлено версію %1$s.</string>
     <string name="update_wait">Wait until the connection is ready, then install.</string>
+=======
+    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
+    <string name="update_now">Установлено версію %1$s.</string>
+>>>>>>> design/phone
     <string name="usb_address">Публічний IPv4 сервера</string>
     <string name="usb_allow">Дозволяю мобільний TLS-трафік в обидва боки.</string>
     <string name="usb_bad_limits">Введіть цілі числа від 1 до 8192 КіБ і від 1 до 300 секунд</string>
@@ -591,6 +601,7 @@
     <string name="why_whitelist_only">У цій мережі зараз відкриваються лише дозволені сайти. Звичайні сервери можуть не працювати.</string>
     <string name="home_change">Змінити сервер</string>
     <string name="home_alone">Пробуємо без сервера</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Перевіряємо сервери інших людей</string>
     <string name="home_progress">Перевіряємо сервери, %1$s із %2$s</string>
     <string name="address_hidden">Вашу адресу приховано</string>
@@ -609,6 +620,7 @@
     <string name="home_weak_more">Підключаємося знову</string>
     <string name="home_reserve">Перевіряємо запасні сервери</string>
     <string name="home_reserve_progress">Перевіряємо запасні сервери, %1$s із %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">швидко</string>
     <string name="speed_normal">нормально</string>
     <string name="speed_slow">повільно</string>

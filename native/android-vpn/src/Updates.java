@@ -178,8 +178,13 @@ final class Updates {
     }
 
     /**
+<<<<<<< HEAD
      * Whether a file may come from this mirror, and with which checksum: null without a list. The project adds the list some
      * minutes after a release, so without it the release is not complete yet. Another address may have no list at all.
+=======
+     * Whether a file may come from this mirror, and with which checksum: null without a list. A release of the project always has
+     * one, so without it the release is not complete. Another address may have no list at all.
+>>>>>>> design/phone
      */
     private static String expected(Mirror mirror, String version, Source source) throws IOException {
         java.io.ByteArrayOutputStream text = new java.io.ByteArrayOutputStream();

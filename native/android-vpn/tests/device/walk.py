@@ -4,8 +4,10 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
+import select
 import shutil
 import subprocess
 import tempfile
@@ -63,8 +65,9 @@ class Node:
 
 
 class Walk:
-    def __init__(self, apk, out, adb, api):
-        self.apk, self.out, self.tool, self.api = apk, out, adb, api
+    def __init__(self, apk, out, adb, api, eyes):
+        self.apk, self.out, self.tool, self.api, self.jar = apk, out, adb, api, eyes
+        self.eyes = None
         self.steps = []
         self.crashes = []
         self.began = time.time()
@@ -76,6 +79,7 @@ class Walk:
         self.adb('root')
         time.sleep(3)
         self.adb('wait-for-device')
+        self.adb('push', eyes, '/data/local/tmp/eyes.jar')
         self.adb('logcat', '-c')
         self.stream = subprocess.Popen([adb, 'logcat', '-b', 'main,system,crash,events', '-v', 'threadtime'],
                                        stdout=self.log.open('wb'), stderr=subprocess.DEVNULL)
@@ -93,18 +97,59 @@ class Walk:
     def sh(self, command, timeout=60):
         return self.adb('shell', command, timeout=timeout)
 
+    def ask(self, line, seconds=12):
+        """One line to Eyes.java and its answer. It is started again when it has ended."""
+        if self.eyes is None or self.eyes.poll() is not None:
+            self.eyes = subprocess.Popen([self.tool, 'shell', 'CLASSPATH=/data/local/tmp/eyes.jar exec app_process /system/bin Eyes'],
+                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            if 'ready' not in self.hear(25):
+                self.shut()
+                return ''
+        try:
+            self.eyes.stdin.write(line.encode() + b'\n')
+            self.eyes.stdin.flush()
+        except OSError:
+            self.shut()
+            return ''
+        answer = self.hear(seconds)
+        if not answer:
+            self.shut()
+        return answer
+
+    def hear(self, seconds):
+        data, end = b'', time.time() + seconds
+        while not data.endswith(b'\n') and time.time() < end:
+            if select.select([self.eyes.stdout], [], [], .5)[0]:
+                part = os.read(self.eyes.stdout.fileno(), 1 << 20)
+                if not part:
+                    print('    eyes:', data.decode('utf-8', 'replace')[-600:], flush=True)
+                    return ''
+                data += part
+        return data.decode('utf-8', 'replace')
+
+    def shut(self):
+        if self.eyes:
+            self.eyes.kill()
+            self.eyes.wait()
+        self.eyes = None
+
     def dump(self):
-        """The window as a tree, or None: a page that changes all the time cannot be read."""
-        for _ in range(2):
-            raw = self.sh('rm -f /data/local/tmp/w.xml; uiautomator dump /data/local/tmp/w.xml >/dev/null 2>&1; '
-                          'cat /data/local/tmp/w.xml', timeout=40)
-            start = raw.find('<hierarchy')
+        """The window as a list of nodes, or None when there is none to read."""
+        for _ in range(4):
+            raw = self.ask('look')
+            start = raw.find('<hierarchy>')
             if start >= 0:
                 try:
                     root = ET.fromstring(raw[start:raw.rindex('>') + 1])
-                except (ET.ParseError, ValueError):
+                except (ET.ParseError, ValueError) as broken:
+                    print('    not readable:', broken, flush=True)
                     continue
-                return [node for item in root.findall('node') for node in Node(item, None).all()]
+                nodes = [node for item in root.findall('node') for node in Node(item, None).all()]
+                if nodes:
+                    return nodes
+            elif raw:
+                print('    eyes:', raw[:300].strip(), flush=True)
+            time.sleep(.4)
         return None
 
     def picture(self, name):
@@ -176,7 +221,8 @@ class Walk:
     # ---- The hands ----
 
     def tap(self, x, y):
-        self.sh(f'input tap {x} {y}')
+        if 'done' not in self.ask(f'tap {x} {y}'):
+            self.sh(f'input tap {x} {y}')
 
     def back(self):
         self.sh('input keyevent 4')
@@ -391,7 +437,8 @@ class Walk:
         rows = [n for n in nodes or [] if n.click and n.package == APP and n.box[1] > 500]
         for node in rows[1:5]:
             x, y = node.middle
-            self.sh(f'input tap {x} {y}; input tap {x} {y}')
+            self.tap(x, y)
+            self.tap(x, y)
             self.tab(1)
         self.step('countries chosen quickly', wait=2)
         self.tab(1)
@@ -496,6 +543,7 @@ class Walk:
     def monkey(self, seeds, events):
         for seed in seeds:
             self.fresh()
+            self.shut()  # the app then runs without a reader of the screen, as for most people
             out = self.sh(f'monkey -p {APP} -s {seed} --throttle 40 --pct-syskeys 0 --pct-appswitch 2 --pct-anyevent 0 '
                           f'--ignore-crashes --ignore-timeouts --ignore-security-exceptions {events}', timeout=300)
             (self.out / f'monkey-{seed}.txt').write_text(out, encoding='utf-8')
@@ -512,8 +560,7 @@ class Walk:
             self.steps.append({'step': len(self.steps) + 1, 'name': name, 'walk': repr(broken)})
 
     def finish(self):
-        if not self.crashes:
-            print('no crash')
+        self.shut()
         self.stream.terminate()
         self.save()
         for name, command in (('exit-info', f'dumpsys activity exit-info {APP}'), ('meminfo', f'dumpsys meminfo {APP}'),
@@ -534,12 +581,13 @@ def main():
     parser.add_argument('apk', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--adb', default='adb')
+    parser.add_argument('--eyes', required=True, help='Eyes.java as a jar with classes.dex')
     parser.add_argument('--api', default='')
     parser.add_argument('--crawl', type=int, default=600, help='seconds for pressing everything')
     parser.add_argument('--events', type=int, default=2500, help='random events for every seed')
     parser.add_argument('--scenes', default='', help='only these, with commas between them')
     args = parser.parse_args()
-    walk = Walk(args.apk, args.out.resolve(), args.adb, args.api)
+    walk = Walk(args.apk, args.out.resolve(), args.adb, args.api, args.eyes)
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
               'outside': (walk.outside,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}

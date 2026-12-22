@@ -26,6 +26,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -450,13 +451,20 @@ func TestDownloadLeavesSilentAddress(t *testing.T) {
 // A session that carries the download first may have a server that takes a connection and says nothing. That must not
 // hold the other ways, and a download that has begun is never cut by the same limit.
 func TestDownloadThroughSession(t *testing.T) {
-	origin := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var asked atomic.Int32 // connections, also those that end before a request
+	origin := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for range 6 {
 			w.Write(bytes.Repeat([]byte("x"), 1000))
 			w.(http.Flusher).Flush()
 			time.Sleep(100 * time.Millisecond)
 		}
 	}))
+	origin.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			asked.Add(1)
+		}
+	}
+	origin.StartTLS()
 	defer origin.Close()
 	roots := x509.NewCertPool()
 	roots.AddCert(origin.Certificate())
@@ -496,6 +504,20 @@ func TestDownloadThroughSession(t *testing.T) {
 		file.Through = tc.through
 		if result = file.run(openRequest{Nodes: tc.nodes, Pick: -1}, io.Discard); result.Way != tc.way || result.Size != 6000 || result.Code != "" {
 			t.Error(tc.through, len(tc.nodes), "should go", tc.way, "went", result)
+		}
+	}
+
+	// Whoever never wants to show the address gets no other way, whatever the server does. The site must not hear of it.
+	for _, through := range []bool{true, false} {
+		file.Through, file.Only = through, true
+		if result = file.run(openRequest{Nodes: session, Pick: -1}, io.Discard); result.Way != "node" || result.Size != 6000 {
+			t.Error("the only way does not work", result)
+		}
+		asked.Store(0)
+		for _, list := range [][]map[string]any{{dead}, nil} {
+			if result = file.run(openRequest{Nodes: list, Pick: -1}, io.Discard); result.Code != "unreachable" || result.Way != "" || asked.Load() != 0 {
+				t.Error("the address was shown", result, asked.Load())
+			}
 		}
 	}
 }

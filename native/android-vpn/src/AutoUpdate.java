@@ -165,15 +165,31 @@ final class AutoUpdate {
 
     static String mirror(Context context) { return context.getSharedPreferences("screen", Context.MODE_PRIVATE).getString("mirror", ""); }
 
+<<<<<<< HEAD
     /** Through the server that works now. Without a session the core looks for a way as for every other download. */
     static Look.Download network(Context context, long limitMs, LongConsumer progress) {
+=======
+    /**
+     * Through the server that works now. Without a session the core looks for a way as for every other download, and GitHub sees
+     * the address of the phone. Nobody has asked for the daily look, so for a person who always hides the address
+     * it is null then, and later it uses that server only. On the page the person taps a button.
+     */
+    static Look.Download network(Context context, long limitMs, boolean asked, LongConsumer progress) {
+>>>>>>> design/phone
         OpenNodes saved = OpenNodes.EMPTY;
         try { saved = OpenStore.load(context).state; }
         catch (Exception unreadable) { /* the direct way needs no server */ }
         Look.Download network = new Look.Download(context, saved, limitMs, progress);
+<<<<<<< HEAD
         if (TunnelService.health.state == Health.State.CONNECTED)
             for (OpenNodes.Node node : saved.nodes) if (node.key.equals(TunnelService.lastKey())) network.through(node);
         return network;
+=======
+        boolean only = saved.hide && !asked;
+        if (TunnelService.health.state == Health.State.CONNECTED)
+            for (OpenNodes.Node node : saved.nodes) if (node.key.equals(TunnelService.lastKey())) return network.through(node, only);
+        return only ? null : network;
+>>>>>>> design/phone
     }
 
     static Updates.Found check(Context context, Look.Download network) {
@@ -220,12 +236,27 @@ final class AutoUpdate {
     }
 
     private static void step(Context context) throws IOException {
+<<<<<<< HEAD
         Updates.Found found = check(context, running = network(context, 60_000, null));
         boolean refused = found.version != null && found.version.equals(memory(context).getString("refused", null));
         if (found.version == null || refused) return;
         if (next(context, found.version) == Updates.Step.TAKE) take(context, found, running = network(context, 15 * 60_000L, null));
         switch (next(context, found.version)) {
             case TELL: note(context, Lang.t("update_found", found.version), Lang.t("update_note_data"), "data " + found.version); break;
+=======
+        Look.Download ask = network(context, 60_000, false, null);
+        if (ask == null) return;
+        Updates.Found found = check(context, running = ask);
+        boolean refused = found.version != null && found.version.equals(memory(context).getString("refused", null));
+        if (found.version == null || refused) return;
+        if (next(context, found.version) == Updates.Step.TAKE) {
+            Look.Download file = network(context, 15 * 60_000L, false, null);
+            if (file == null) return;
+            take(context, found, running = file);
+        }
+        switch (next(context, found.version)) {
+            case TELL: note(context, Lang.t("update_found", found.version), Lang.t("update_data"), "data " + found.version); break;
+>>>>>>> design/phone
             case NIGHT: tonight(context); break;
             case ASK: ask(context); break;
             default:
@@ -277,6 +308,13 @@ final class AutoUpdate {
             clean(context);
             throw new OpenNodes.Failure("unverified");
         }
+<<<<<<< HEAD
+=======
+        give(context, file);
+    }
+
+    private static void give(Context context, File file) throws IOException {
+>>>>>>> design/phone
         PackageInstaller installer = context.getPackageManager().getPackageInstaller();
         for (PackageInstaller.SessionInfo old : installer.getMySessions()) installer.abandonSession(old.getSessionId());
         PackageInstaller.SessionParams wish = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);

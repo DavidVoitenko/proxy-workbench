@@ -26,6 +26,7 @@ from . import (
     backup_guard,
     db,
     gallery_bundle,
+    gateway_password,
     group_plan,
     group_ports,
     gui,
@@ -496,8 +497,8 @@ def _inspect_source_state(
             else:
                 blocked_files = True
             continue
-        if '/' not in rel and rel in _LOCK_SET:
-            continue
+        if '/' not in rel and rel in _LOCK_SET or rel == gateway_password.FILENAME:
+            continue        # The new folder gets its own locks and its own password.
         if rel in _MANAGED_FILES:
             limit = _MAX_DB_BYTES if rel == db.DB_FILENAME else _MAX_JSON_BYTES
             file_hashes[rel] = _hash_file_checked(source_dir / rel, stamps[rel], limit)
