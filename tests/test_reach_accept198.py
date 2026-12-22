@@ -120,7 +120,7 @@ class RecipientLink(unittest.TestCase):
         posts, finish = [], []
         phone.on('request', lambda r: posts.append(r.url) if r.method == 'POST' and (
             r.url.startswith(self.tls.origin + '/') or r.url in self.urls) else None)
-        phone.route(self.tls.origin + '/check/finish', finish.append)
+        phone.route(self.tls.origin + '/check/finish', lambda item: finish.append(item))
         phone.goto(message)
         with phone.expect_response(self.tls.origin + '/check') as landing:
             phone.get_by_role('link').tap()

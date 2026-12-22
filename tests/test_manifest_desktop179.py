@@ -78,7 +78,7 @@ class BrowserManifest(unittest.TestCase):
         page = self.page
         requests, downloads = [], []
         page.on('request', lambda r: requests.append(r) if r.url.endswith((URL, '/api/fetch')) else None)
-        page.on('download', downloads.append)
+        page.on('download', lambda item: downloads.append(item))
         page.locator('button.nav[data-tab=results]').click()
         panel = page.locator('#owner-exchange-panel')
         panel.locator('summary').click()
@@ -167,7 +167,7 @@ class BrowserManifest(unittest.TestCase):
         self.assertEqual(requests[-1].post_data_json, replay(requests[0].post_data_json['series']))
         self.assertTrue(all('PRIVATE' not in r.post_data and r.url.endswith(URL) for r in requests))
         pending = []
-        page.route('**' + URL, pending.append, times=1)
+        page.route('**' + URL, lambda item: pending.append(item), times=1)
         with page.expect_request('**' + URL):
             save.click()
         button('Clear').click()
@@ -177,7 +177,7 @@ class BrowserManifest(unittest.TestCase):
         expect(run).to_have_count(0)
         self.assertEqual(len(downloads), 1)
         expected.fill(approved)
-        page.route('**' + URL, pending.append, times=1)
+        page.route('**' + URL, lambda item: pending.append(item), times=1)
         with page.expect_request('**' + URL):
             picker.set_input_files(shuffled)
         expected.fill('0' * 64)

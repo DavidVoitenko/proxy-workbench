@@ -76,9 +76,9 @@ class PortRecoveryBrowserTests(unittest.TestCase):
         self.page.on('pageerror', lambda error: errors.append(type(error).__name__))
         self.addCleanup(self.assertEqual, errors, [])
         self.page.goto(base + '#gateway')
-        self.switch = self.page.locator('#connect-disconnect')
-        self.alert = self.page.locator('#connect-card [role=alert]')
-        expect(self.switch).to_have_text('Start rotating proxy')
+        self.switch = self.page.get_by_role('switch', name='Local gateway')
+        self.alert = self.page.locator('#page-gateway [role=alert]')
+        expect(self.switch).not_to_be_checked()
         self.action(self.switch, 'start', 400)
         self.assert_occupied()
 
