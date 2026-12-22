@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title | escape }} · Proxy Workbench</title>
   <meta name="description" content="{{ page.description | escape }}">
-  <link rel="alternate" hreflang="en" href="manual.en.html">
-  <link rel="alternate" hreflang="ru" href="manual.ru.html">
+  {% for item in site.data.languages %}<link rel="alternate" hreflang="{{ item.code }}" href="manual.{{ item.code }}.html">
+  {% endfor %}
   <style>
     :root{color-scheme:dark;--bg:#0b121b;--panel:#111c28;--text:#edf6f7;--muted:#a8bdc8;--line:#263747;--accent:#48e3b7}
     *{box-sizing:border-box}
@@ -33,13 +33,13 @@
 <body id="top">
   <header>
     <a href="./">Proxy Workbench</a>
-    {% if page.lang == "ru" %}<a id="language" lang="en" href="manual.en.html">English</a>
-    {% else %}<a id="language" lang="ru" href="manual.ru.html">Русский</a>{% endif %}
+    {% if page.lang == "en" %}<a id="language" lang="ru" href="manual.ru.html">Русский</a>
+    {% else %}<a id="language" lang="en" href="manual.en.html">English</a>{% endif %}
   </header>
   <main>{{ content }}</main>
   <footer>
-    <a href="#top">{% if page.lang == "ru" %}Наверх{% else %}Back to top{% endif %}</a>
-    <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs">{% if page.lang == "ru" %}Все инструкции{% else %}All guides{% endif %}</a>
+    <a href="#top">{% if page.lang == "ru" %}Наверх{% else %}{{ page.back_to_top | default: "Back to top" }}{% endif %}</a>
+    <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs">{% if page.lang == "ru" %}Все инструкции{% else %}{{ page.all_guides | default: "All guides" }}{% endif %}</a>
   </footer>
   <script>
     const language = document.getElementById('language');

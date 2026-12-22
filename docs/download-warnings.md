@@ -1,6 +1,6 @@
 # Если система предупредила о загрузке
 
-[English](#if-your-system-warns-about-a-download)
+[English](#if-your-system-warns-about-a-download) · [Українська](download-warnings.uk.md) · [Polski](download-warnings.pl.md) · [Deutsch](download-warnings.de.md) · [Français](download-warnings.fr.md) · [Español](download-warnings.es.md) · [Português](download-warnings.pt.md) · [Italiano](download-warnings.it.md) · [Türkçe](download-warnings.tr.md) · [日本語](download-warnings.ja.md) · [简体中文](download-warnings.zh-CN.md)
 
 **Остановитесь и не запускайте файл.** Оставьте защиту включённой. Если система уже изолировала или удалила файл, оставьте решение в силе. Сохраните название предупреждения, имя файла, версию и ссылку на выпуск. Предупреждение само по себе не доказывает ошибку антивируса.
 
@@ -55,6 +55,8 @@ python packaging/check_download.py proxy-workbench-VERSION-macos-arm64.dmg SHA25
 ---
 
 # If your system warns about a download
+
+[Русский](#если-система-предупредила-о-загрузке) · [Українська](download-warnings.uk.md) · [Polski](download-warnings.pl.md) · [Deutsch](download-warnings.de.md) · [Français](download-warnings.fr.md) · [Español](download-warnings.es.md) · [Português](download-warnings.pt.md) · [Italiano](download-warnings.it.md) · [Türkçe](download-warnings.tr.md) · [日本語](download-warnings.ja.md) · [简体中文](download-warnings.zh-CN.md)
 
 **Stop and leave the file unopened.** Keep security protections enabled. If the system quarantined or removed the file, leave that decision in place. Record the alert name, filename, version and release link. A warning alone does not establish a false positive.
 

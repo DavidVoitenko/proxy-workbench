@@ -1,0 +1,13 @@
+# Languages of the site, in menu order.
+- {code: en, name: English, home: ./}
+- {code: ru, name: Русский, home: index.ru.html}
+- {code: uk, name: Українська, home: index.uk.html}
+- {code: pl, name: Polski, home: index.pl.html}
+- {code: de, name: Deutsch, home: index.de.html}
+- {code: fr, name: Français, home: index.fr.html}
+- {code: es, name: Español, home: index.es.html}
+- {code: pt, name: Português, home: index.pt.html}
+- {code: it, name: Italiano, home: index.it.html}
+- {code: tr, name: Türkçe, home: index.tr.html}
+- {code: ja, name: 日本語, home: index.ja.html}
+- {code: zh-CN, name: 简体中文, home: index.zh-CN.html}

@@ -1,0 +1,54 @@
+# Sélection manuelle des sorties personnelles
+
+*Français · [Original en anglais](vpn-personal.md). En cas de divergence, la version anglaise fait foi.*
+
+`vpn_personal.PersonalPool` relie un [espace personnel](personal.md) ouvert au [modèle de sorties privées](vpn-foundation.md). Il fonctionne uniquement avec les vérifications personnelles enregistrées. Il n’importe pas de résultats publics, ne sonde aucun point de terminaison, ne démarre aucun processus et ne modifie aucun réglage du système.
+
+## De l’import à une configuration privée
+
+1. Ouvrez **Sources → Ajouter mes proxys**. Collez des lignes à quatre champs `ip:port:user:pass`, des URL de proxy, un message de fournisseur avec libellés ou un document JSON pris en charge. Consultez l’[importateur personnel](personal-import.md) pour les en-têtes de tableau et les formats Proxy-Cheap et Proxy-Seller. Une ligne à quatre champs est traitée par défaut comme HTTP. Dans une URL, encodez un `@` littéral du mot de passe en `%40`. Dans un champ JSON ou un message avec libellés, `%40` reste une suite de trois caractères.
+2. Examinez les totaux et les lignes rejetées. Choisissez le stockage et confirmez l’import. Deux identifiants de connexion sur le même hôte et le même port sont des comptes distincts. Choisissez-les d’après l’ID d’accès et la révision. La liste **Mes proxys** affiche les adresses. Le sélecteur VPN et le rapport de format omettent les hôtes, les noms d’utilisateur et les mots de passe.
+3. Dans **Mes proxys**, vérifiez les comptes sélectionnés sur une cible que vous avez le droit d’utiliser. Cette étape effectue des requêtes réseau. L’import seul ne donne pas accès au pool VPN.
+4. Dans l’[aperçu VPN](vpn-preview.ru.md), sélectionnez des comptes admissibles et confirmez qu’ils vous appartiennent. Vérifiez la configuration avec le core épinglé ou consultez la [compatibilité de l’export vers les appareils](vpn-devices.md). La configuration et le fournisseur privé contiennent des identifiants. Les exports vers les appareils omettent les identifiants par défaut et exigent une confirmation distincte pour les inclure. Protégez les fichiers qui contiennent des mots de passe. L’export d’un profil laisse le tunnel de l’hôte désactivé.
+
+En JSON simple, fournissez un tableau d’enregistrements ou placez le tableau sous une unique clé de premier niveau `proxies`. Chaque enregistrement requiert `protocol`, `host` et `port`. Pour l’authentification, fournissez à la fois `username` et `password`, ou omettez les deux. Les protocoles pris en charge sont `http`, `https`, `socks5` et `socks5h`. Des champs supplémentaires, des identifiants incomplets ou des mots de passe contradictoires pour un même accès entraînent le rejet du document entier. Ces exemples fictifs illustrent la structure attendue.
+
+```json
+{
+  "proxies": [
+    {"protocol":"http","host":"edge.invalid","port":8080,"username":"demo-one","password":"example-1"},
+    {"protocol":"socks5h","host":"relay.invalid","port":1080,"username":"demo-two","password":"example-2"}
+  ]
+}
+```
+
+## Vérifier les sorties d’origine d’un abonnement
+
+**Version 3.2.0.** Ouvrez **Sources → Configurer le VPN** et choisissez **Actualiser**. Sous chaque abonnement actif, regardez l’heure d’expiration de sa plus ancienne vérification admissible ou le nombre de sorties indisponibles. L’appareil peut demander une liste plus courte, mais chaque entrée d’origine doit toujours remplir les conditions lorsque le serveur contrôle l’autorisation. Le [minuteur de mise à jour du client Android](vpn-subscription.md#refresh-a-remote-profile-in-sing-box-for-android) ne lance pas de vérifications dans Desktop. Prolonger la durée de l’abonnement ne prolonge pas la validité d’une mesure.
+
+1. Choisissez **Vérifier les sorties d’origine** à côté de l’ID de l’appareil. Workbench relit l’autorisation actuelle, contrôle les ID, le stockage et les révisions dans **Mes proxys**, puis présélectionne uniquement ces entrées. Il n’envoie aucune requête à un proxy ni à un service externe.
+2. Examinez la cible et sélectionnez **Vérifier la sélection**. La vérification manuelle ordinaire utilise la cible et le budget de trafic que vous avez choisis. Ne la lancez que sur un service que vous contrôlez. Une révision modifiée annule la demande.
+3. Actualisez **Configurer le VPN** après la vérification et lisez la nouvelle échéance. Si une entrée a été supprimée, verrouillée ou remplacée, ou si elle est en cours d’utilisation, corrigez ce problème avant de recommencer. L’application ne lui substitue pas une autre entrée. Une autorisation révoquée doit être émise de nouveau.
+
+La réponse `status` authentifiée de `POST /api/personal/vpn-preview` inclut `exit_checks` pour les autorisations servies. `unavailable` compte les révisions d’accès d’origine absentes de la liste admissible. Lorsque cette valeur est égale à zéro, `earliest_expiry` est l’échéance de vérification la plus proche, en secondes Unix. Sinon, l’échéance vaut null. L’ancienneté maximale actuelle est de 15 minutes. Il s’agit d’un instantané. Les contrôles d’expiration, de quota, d’identifiants, de politique et de connexion s’appliquent toujours à chaque livraison. Revérifier une entrée ne renouvelle jamais une autorisation et ne prouve jamais qu’un appareil a importé le fichier mis à jour.
+
+## Suivre les échéances des vérifications
+
+Ouvrez **Sources → Configurer le VPN → Suivre les échéances des vérifications** à côté d’un appareil actif. Desktop relit l’état local tant que cette section est ouverte et visible. La fermer, changer d’onglet ou fermer Desktop met fin à cette vue. L’ouvrir ou la fermer n’envoie aucune vérification de proxy et ne modifie aucun minuteur, aucune approbation ni la durée de validité de l’appareil. Rouvrez-la après un changement pour obtenir une vue à jour.
+
+La liste suit l’ordre de l’autorisation d’origine. Chaque ligne identifie une sortie par le suffixe de son ID et sa révision, indique l’expiration de sa vérification actuelle, puis énumère les minuteurs personnels correspondants avec leur ID, leur intervalle et leur prochaine tentative. Un minuteur déjà approuvé peut ne couvrir qu’une partie de cet appareil ou inclure d’autres entrées. Chaque sortie est comptée une fois si au moins un minuteur peut la tenter **avant** l’expiration de cette vérification et avant la fin de l’autorisation de l’appareil. Un minuteur en pause ou occupé, un réseau non approuvé, un profil modifié, un membre ignoré lors d’une nouvelle tentative partielle et une tentative déjà en cours ne sont pas pris en compte. Les délais du service, le délai de récupération du profil et l’attente en cours du planificateur s’appliquent. Une vérification absente ou non admissible n’a plus aucune marge restante.
+
+**Les minuteurs ordinaires commencent à 15 minutes. Une vérification réussie doit dater de moins de 15 minutes.** Un nouveau minuteur ordinaire ne peut pas éviter la première interruption. Par exemple, une vérification effectuée à 10:00 expire à 10:15. Un minuteur créé à 10:01 arrive à échéance pour la première fois à 10:16 ou plus tard. Une vérification manuelle réussie à 10:06 peut repousser l’échéance de cette sortie à 10:21. L’heure prévue n’est qu’une estimation du démarrage. D’autres tâches, l’économie d’énergie, les limites de trafic ou une vérification échouée peuvent encore interrompre les mises à jour. Vérifiez toutes les sorties d’origine avant un téléchargement prévu.
+
+### Configurer ou rétablir une planification correspondante
+
+1. Tant que toutes les vérifications d’origine sont admissibles, sélectionnez **Voir les planifications dans Mes proxys**. L’application ouvre **Planifications** pour cet appareil. Si des vérifications sont indisponibles, utilisez d’abord **Vérifier les sorties d’origine**. Les entrées du stockage système exigent toujours des vérifications manuelles.
+2. Examinez les minuteurs existants. Pour en ajouter un, utilisez un profil enregistré dans le même stockage, ou choisissez **Enregistrer le profil de vérification** pour saisir une cible que vous contrôlez et enregistrer ses règles. Définissez un intervalle au moins égal au délai de récupération du profil, puis choisissez **Créer la planification**. Contrôlez la cible, l’appareil, l’intervalle et les révisions d’origine avant de confirmer. Cette action utilise toujours le groupe d’origine complet de ce stockage. Modifier les cases cochées du tableau n’y change rien. Si les entrées sont réparties entre la session et un fichier, examinez chaque stockage séparément.
+3. Après avoir redémarré Desktop, déverrouillez le même fichier chiffré, vérifiez les entrées et émettez un nouveau lien d’appareil. L’ancien lien ne peut pas être récupéré. Depuis l’examen du nouvel appareil, choisissez **Reprendre** sur un plan enregistré correspondant. Seul un plan vérifié contenant exactement les membres du fichier peut être repris ici. Examinez l’attente, les entrées en attente et toute nouvelle approbation réseau nécessaire. Si vous annulez, le minuteur reste désactivé. Les minuteurs de session disparaissent à la fermeture.
+4. Utilisez **Supprimer** pour arrêter un minuteur précis. Gérez les plans plus larges et les sélections obsolètes dans la section ordinaire **Mes proxys → Planifications**. Il s’agit de [planifications personnelles](personal-schedule.md) indépendantes. La révocation ou l’expiration d’un lien d’appareil laisse les minuteurs ordinaires actifs. Arrêter un minuteur ne prolonge jamais l’accès de l’appareil et ne supprime jamais une attente du service.
+
+Vous pouvez garder **Suivre les échéances des vérifications** ouvert pendant que vous modifiez les planifications. Desktop attend brièvement la fin d’une lecture locale simultanée avant de contrôler votre demande. Il n’envoie une modification confirmée qu’une seule fois. Si Desktop reste occupé, rouvrez **Planifications** pour voir quelles modifications ont pris effet avant de confirmer une autre action. Si une entrée d’origine a changé, examinez de nouveau les entrées.
+
+Le point de terminaison réservé au propriétaire dans Desktop utilise `exit-schedules` pour l’observation locale, `exit-schedule-review` pour les plans correspondants et `exit-schedule-start` pour une seule création ou reprise confirmée. Il contrôle de nouveau l’autorisation active, la révision de livraison, les identités d’accès d’origine, le stockage et les règles du profil avant d’accepter un minuteur. Il n’utilise jamais une URL d’appareil pour autoriser une vérification.
+
+Sections disponibles uniquement en anglais : [nouvelle vérification pendant la durée de validité d’un lien](vpn-personal.md#recheck-only-during-this-links-lifetime) · [intégration Python](vpn-personal.md#integration) · [admissibilité et invalidation](vpn-personal.md#eligibility-and-invalidation) · [ce que les vérifications établissent](vpn-personal.md#what-the-checks-establish)

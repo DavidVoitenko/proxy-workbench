@@ -7,6 +7,8 @@ description: Install the app, check your first list, use the local gateway and A
 
 # Start using Proxy Workbench
 
+[Русский](manual.ru.md) · [Українська](manual.uk.md) · [Polski](manual.pl.md) · [Deutsch](manual.de.md) · [Français](manual.fr.md) · [Español](manual.es.md) · [Português](manual.pt.md) · [Italiano](manual.it.md) · [Türkçe](manual.tr.md) · [日本語](manual.ja.md) · [简体中文](manual.zh-CN.md)
+
 [Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
 [Version 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)

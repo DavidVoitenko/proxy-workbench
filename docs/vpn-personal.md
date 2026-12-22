@@ -1,5 +1,7 @@
 # Manual selection of personal exits
 
+[Русский](vpn-personal.ru.md) · [Українська](vpn-personal.uk.md) · [Polski](vpn-personal.pl.md) · [Deutsch](vpn-personal.de.md) · [Français](vpn-personal.fr.md) · [Español](vpn-personal.es.md) · [Português](vpn-personal.pt.md) · [Italiano](vpn-personal.it.md) · [Türkçe](vpn-personal.tr.md) · [日本語](vpn-personal.ja.md) · [简体中文](vpn-personal.zh-CN.md)
+
 `vpn_personal.PersonalPool` connects one open [personal desk](personal.md)
 to the [private exit model](vpn-foundation.md). It works only with saved
 personal checks. It does not import public results, probe an endpoint, start
