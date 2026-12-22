@@ -54,6 +54,9 @@
     <string name="connect">Підключити</string>
     <string name="copied">Скопійовано.</string>
     <string name="copy">Копіювати</string>
+    <string name="crash_title">Застосунок закрився через помилку</string>
+    <string name="crash_show">Показати, що сталося</string>
+    <string name="crash_more">Нижче немає сайтів, серверів і адрес. Застосунок нікому це не надсилає. Скопіюйте текст, якщо хочете повідомити про помилку.</string>
     <string name="delete">Видалити</string>
     <string name="details">Докладніше</string>
     <string name="details_hide">Сховати</string>

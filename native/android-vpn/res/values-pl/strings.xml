@@ -54,6 +54,9 @@
     <string name="connect">Połącz</string>
     <string name="copied">Skopiowano.</string>
     <string name="copy">Kopiuj</string>
+    <string name="crash_title">Aplikacja zamknęła się z powodu błędu</string>
+    <string name="crash_show">Pokaż, co się stało</string>
+    <string name="crash_more">Tekst nie zawiera stron, serwerów ani adresów. Aplikacja nikomu go nie wysyła. Skopiuj go, jeśli chcesz zgłosić błąd.</string>
     <string name="delete">Usuń</string>
     <string name="details">Więcej</string>
     <string name="details_hide">Ukryj</string>

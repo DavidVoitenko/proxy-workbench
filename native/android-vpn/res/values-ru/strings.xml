@@ -54,6 +54,9 @@
     <string name="connect">Подключить</string>
     <string name="copied">Скопировано.</string>
     <string name="copy">Копировать</string>
+    <string name="crash_title">Приложение закрылось с ошибкой</string>
+    <string name="crash_show">Показать, что случилось</string>
+    <string name="crash_more">Ниже нет сайтов, серверов и адресов. Приложение никому это не отправляет. Скопируйте текст, если хотите сообщить об ошибке.</string>
     <string name="delete">Удалить</string>
     <string name="details">Подробнее</string>
     <string name="details_hide">Скрыть</string>

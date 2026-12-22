@@ -122,6 +122,7 @@ public final class TunnelService extends VpnService {
 
     @Override public void onCreate() {
         super.onCreate();
+        Crash.watch(this);
         Locales.load(this);
     }
 

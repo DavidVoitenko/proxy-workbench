@@ -54,6 +54,9 @@
     <string name="connect">Bağlan</string>
     <string name="copied">Kopyalandı.</string>
     <string name="copy">Kopyala</string>
+    <string name="crash_title">Uygulama bir hata yüzünden kapandı</string>
+    <string name="crash_show">Ne olduğunu göster</string>
+    <string name="crash_more">Aşağıdaki metinde site, sunucu veya adres yoktur. Uygulama bunu kimseye göndermez. Hatayı bildirmek isterseniz kopyalayın.</string>
     <string name="delete">Sil</string>
     <string name="details">Ayrıntılar</string>
     <string name="details_hide">Gizle</string>
