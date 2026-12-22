@@ -393,6 +393,8 @@ async def whitelist(network=Network(), allowed=None, control=CONTROL, *, timeout
 
 async def _datagrams(network, timeout):
     """What becomes of UDP here, by the better one of two services: a word of `UDP`."""
+    if not hasattr(network, 'quic'):            # A network that is only a script.
+        return 'unknown'
     found = await _together(*(_udp(_Run(network, timeout), resolver) for resolver in _resolvers(network)))
     return min(found, key=UDP.index)
 
