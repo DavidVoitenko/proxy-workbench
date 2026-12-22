@@ -41,6 +41,7 @@ final class Known {
     private static volatile Seeds seeds; // from the package of the app
     private static volatile Atlas atlas; // numbers of every country in all lists. The servers stay in the file
     private static volatile Finds finds; // servers that have shown their country
+    private static Finds stored; // as the file has them. Only on the thread of FILES
     private static final Map<String, Long> taken = new ConcurrentHashMap<>(); // lists of this hour by their id
     private static final long HOUR_MS = 60 * 60_000L;
     private static final int WORKED = 40; // servers that have carried a connection
@@ -121,7 +122,11 @@ final class Known {
         });
         FILES.execute(() -> {
             Finds now = finds;
-            try { if (now != null) OpenStore.save(app, now); }
+            if (now == null || now == stored) return; // the last write had it already: a check finds dozens at once
+            try {
+                OpenStore.save(app, now);
+                stored = now;
+            }
             catch (Exception full) { /* it still serves this process */ }
         });
     }

@@ -118,6 +118,7 @@ public final class MomentTest {
         run.finish("no_key");
         now = now(f -> { f.search = run; f.others = true; f.nodes = MINE; });
         expect(now.state == State.FAILED && now.reason == Reason.SERVERS_SILENT && now.help.equals(Arrays.asList(Help.RETRY, Help.OTHER_NETWORK, Help.OWN_SERVER)), "Silent");
+        expect(now(f -> { f.search = run; f.ended = true; f.nodes = MINE; }).reason == Reason.SERVERS_SILENT, "An older session that Android has ended is no reason any more");
 
         // The country says more than the last server that was asked.
         phone.session = Way.PUBLIC;

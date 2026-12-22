@@ -424,7 +424,7 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Spellings` (what people type for a country), `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.

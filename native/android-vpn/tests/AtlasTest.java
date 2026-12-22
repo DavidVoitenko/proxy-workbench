@@ -169,6 +169,54 @@ public final class AtlasTest {
         expect(Countries.matches("DE", "герм") == false && Countries.matches("DE", "germany"), "Only the language of the app and English");
     }
 
+    /** People type what they say, and that is seldom the official name. */
+    private static void words() throws Exception {
+        String russian = "США US;сша US;Америка US;Соединённые Штаты US;Нью-Йорк US;Южная Корея KR;корея KR;Сеул KR;Англия GB;Великобритания GB;Лондон GB;Голландия NL;Эмираты AE;ОАЭ AE;Дубай AE;"
+            + "Белоруссия BY;Молдавия MD;Токио JP;Варшава PL;ЮАР ZA;Чехия CZ;Франкфурт DE", english = "USA US;America US;South Korea KR;England GB;Britain GB;UK GB;Holland NL;Emirates AE;"
+            + "Turkey TR;Czech Republic CZ;hongkong HK;Macau MO;Viet Nam VN;Ivory Coast CI;New York US;Tokyo JP";
+        for (String language : new String[]{"ru", "en"}) {
+            Texts.use(language);
+            for (String row : (language.equals("ru") ? russian + ";" + english : english).split(";")) {
+                int end = row.lastIndexOf(' ');
+                expect(Countries.matches(row.substring(end + 1), row.substring(0, end)), language + " " + row);
+            }
+            expect(!Countries.matches("DE", "usa") && !Countries.matches("US", "holland") && !Countries.matches("KP", "seoul"), "Another country");
+        }
+    }
+
+    /** What the page of one country says at the end of a search, and when it may say "connected". */
+    private static void one() {
+        Trouble.Reason silent = Trouble.Reason.COUNTRY_SILENT, offline = Trouble.Reason.NO_NETWORK;
+        same(Countries.stage(false, false, Moment.Step.SERVERS, false, silent), "VAIN");
+        same(Countries.stage(false, false, Moment.Step.SERVERS, false, offline), "REST"); // the country is not to blame
+        same(Countries.stage(false, false, Moment.Step.SERVERS, true, silent), "HERE");   // no other server, and this one goes on
+        same(Countries.stage(false, false, Moment.Step.SERVERS, false, null), "REST");
+        same(Countries.stage(true, true, Moment.Step.SERVERS, false, null) + " " + Countries.stage(true, false, Moment.Step.SITES, false, null) + " "
+            + Countries.stage(true, false, Moment.Step.SERVERS, false, null), "READING OPENING TESTING");
+        same(Countries.help(Trouble.help(offline, true, true, false)), "OTHER_NETWORK");
+        same(Countries.help(Trouble.help(Trouble.Reason.ENDED, true, true, false)), "null"); // the bright button is enough
+
+        OpenNodes stranger = OpenNodes.EMPTY.add(OpenNodes.parse(link(1, "🇯🇵 a")).ofStrangers()), own = OpenNodes.EMPTY.add(OpenNodes.parse(link(1, "🇯🇵 a")));
+        Finds.Found known = Finds.EMPTY.add(stranger.nodes.get(0), "JP", 90, 5).rows.get(0);
+        same(Countries.seen(connected(stranger, null), null), "null"); // only its title says Japan
+        same(Countries.seen(connected(stranger, null), known), "JP");  // a check has seen it a moment before
+        same(Countries.seen(connected(stranger, new Exit("US", "", true)), known), "US");
+        same(Countries.seen(connected(own, null), null), "JP");        // the person has written that title
+        same(Countries.seen(connected(null, null), known), "null");
+    }
+
+    private static Moment.Now connected(OpenNodes nodes, Exit exit) {
+        Moment.Facts facts = new Moment.Facts();
+        facts.search = new AutoWay(null);
+        facts.exit = exit;
+        if (nodes != null) {
+            facts.on = true;
+            facts.nodes = nodes;
+            facts.health = Health.of(nodes, Recovery.Phase.WORKS, new OpenNodes.Report("{\"now\":0,\"rows\":[[0,90]],\"real\":95}"), Health.OFF, 100);
+        }
+        return Moment.at(facts);
+    }
+
     public static void main(String[] args) throws Exception {
         Texts.use("ru");
         claims();
@@ -177,6 +225,8 @@ public final class AtlasTest {
         lists();
         lies();
         page();
+        words();
+        one();
         System.out.println("Atlas OK");
     }
 }

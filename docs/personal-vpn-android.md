@@ -79,7 +79,8 @@ big button and can change it under **More → For experienced people**.
 Open **Countries**. **Fastest** stands on top. Below it are the countries where a server has answered lately, with a word
 for the speed. Then come all other countries that the free lists name, under **Not checked yet**, with the number of
 servers there are to try. A country without any server is not shown. The search field takes the name of a country in the
-language of the app or in English, its two letters, and short names such as `UK` or `USA`.
+language of the app or in English, its two letters, everyday names such as `USA`, `England` or `Holland`, and large cities.
+If you allowed only your own servers, only their countries are here. **Use public servers** at the end of the page changes that.
 
 Tap a country. The app reads the lists when they are older than a day, asks up to 200 servers that say they stand there,
 and shows how far it is, for example **Checking servers: 12 of 200**. A list can be wrong, so a server counts only after
@@ -87,7 +88,9 @@ sites have seen that country through it. Your present connection stays on until 
 
 * **Another server** takes the next one in the same country. The page keeps up to six servers with their speed. Tap one to use it.
 * The **star** makes a server the first one to try there.
-* When nothing answers, **Keep looking** asks the next servers. Below it are countries that work now, the nearest one first.
+* When nothing answers, **Keep looking** asks the next servers. Below it are countries where a server
+  has answered in the last three days, the nearest one first.
+* When the search stops for another reason, for example because the phone has lost its network, the page says so.
 
 What was found is remembered, so the next connection there usually takes a few seconds. The lists together have about three
 megabytes. On mobile data they are read again after three days. Without a network the page shows the numbers of the last time.
@@ -273,14 +276,18 @@ phone, and every control has a name for TalkBack.
 
 **Нужна определённая страна?** Откройте **Страны**. Сверху стоит **Самая быстрая**, ниже страны, где сервер недавно отвечал,
 а под словами **Ещё не проверены** все остальные, для которых в бесплатных списках есть серверы. Страну можно найти по
-названию на языке приложения или на английском и по двум буквам кода. Нажмите на неё:
+названию на языке приложения или на английском, по двум буквам кода, по обычному имени (**США**, **Англия**,
+**Южная Корея**) и по большому городу. Если вы разрешили только свои серверы, здесь будут лишь их страны: остальные
+открывает кнопка **Использовать общие серверы** внизу страницы. Нажмите на нужную страну:
 
 * Приложение читает списки, если им больше суток, и проверяет до 200 серверов. Видно, сколько уже проверено: **Проверяем серверы: 12 из 200**.
 * Список может ошибаться, поэтому сервер подходит, только если сайты увидели через него именно эту страну. Прежнее
   подключение работает, пока не найдётся новое. Поиск обычно занимает не больше двух минут.
 * **Другой сервер** берёт следующий в той же стране, звёздочка ставит сервер первым в очереди. Найденное запоминается,
   и в следующий раз подключение обычно занимает несколько секунд.
-* Никто не ответил — **Искать ещё** проверит следующие серверы, а ниже видны страны, которые работают сейчас.
+* Никто не ответил — **Искать ещё** проверит следующие серверы, а ниже видны страны, где сервер отвечал
+  за последние три дня.
+* Поиск остановился по другой причине, например пропала сеть, — страница скажет об этом.
 
 Все списки вместе занимают около трёх мегабайт. По мобильной сети приложение перечитывает их раз в три дня.
 

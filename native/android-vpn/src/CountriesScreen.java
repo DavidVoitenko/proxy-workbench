@@ -24,10 +24,18 @@ final class CountriesScreen extends Screen {
     private EditText search;
     private String query = "", snapshot;
     private boolean opened, appeared;
+    private String told;        // what decides the rows besides the news of a check
+    private int kept;           // where the person was before a country was opened
 
     @Override String title() { return Face.word("countries"); }
     @Override String saved() { return null; }
     @Override void turned() { redraw(); }
+    @Override void resumed() { kept = 0; }
+
+    @Override void leave() {
+        super.leave();
+        kept = app.place();
+    }
 
     @Override void build() {
         int width = app.getResources().getConfiguration().screenWidthDp;
@@ -55,6 +63,8 @@ final class CountriesScreen extends Screen {
             @Override public void onTextChanged(CharSequence value,int a,int b,int c) { }
             @Override public void afterTextChanged(Editable text) { query = text.toString(); refresh(); }
         });
+        // News that waited while the person was reading further down.
+        ((View) page.getParent()).setOnScrollChangeListener((view,x,y,oldX,oldY) -> { if (y==0 && oldY!=0) refresh(); });
         if (!opened) {
             opened = true;
             Model.openCountries(app);
@@ -67,10 +77,15 @@ final class CountriesScreen extends Screen {
         String selected = Model.country(app);
         OpenNodes saved = app.state();
         int own = Model.ownServers(app);
-        StringBuilder version = new StringBuilder(query).append(':').append(own).append(':').append(saved.picked).append(':').append(selected).append(':').append(Model.loading());
+        String asked = query + ':' + own + ':' + saved.picked + ':' + selected + ':' + Model.loading() + Model.others(app);
+        StringBuilder version = new StringBuilder(asked);
         for (Countries.Country item : list) version.append(':').append(item.code).append(item.own).append(detail(item));
         if (version.toString().equals(snapshot)) return;
+        boolean reading = snapshot!=null && app.place()>0;
+        // A check tells something new every second. Nobody wants the rows to move under a finger.
+        if (reading && asked.equals(told)) return;
         snapshot = version.toString();
+        told = asked;
         rows.removeCallbacks(rest);
         rows.removeAllViews();
         boolean empty = list.isEmpty() && own==0;
@@ -92,6 +107,7 @@ final class CountriesScreen extends Screen {
                     refresh();
                 } else app.open(new AddScreen());
             });
+            if (Model.asked(app) && !Model.others(app)) ui.button(rows,Trouble.Help.ALLOW_OTHERS.text(),Ui.SECONDARY,this::allow);
             return;
         }
         option(null,Face.word("fastest"),null,"",selected==null);
@@ -122,7 +138,9 @@ final class CountriesScreen extends Screen {
             String known = Countries.known(query);
             ui.note(rows,known == null ? Face.word("nothing") : Face.word("none_there",Countries.name(known))).setGravity(Gravity.CENTER);
         }
-        add(found,0,AT_ONCE);
+        add(found,0,reading || kept>0 ? found.size() : AT_ONCE); // a short page would lose its place
+        if (kept>0) app.place(kept);
+        kept = 0;
         appeared = true;
     }
 
@@ -143,6 +161,16 @@ final class CountriesScreen extends Screen {
             option(item);
         }
         if (end<list.size()) rows.postOnAnimation(rest = () -> add(list,end,LATER));
+        else if (Model.asked(app) && !Model.others(app)) ui.button(rows,Trouble.Help.ALLOW_OTHERS.text(),Ui.SECONDARY,this::allow);
+    }
+
+    /** Only own servers are used, so most countries are missing here. */
+    private void allow() {
+        app.confirm(t("way_risk"),t("allow_public"),() -> {
+            AutoRun.strangers(app,true);
+            Model.openCountries(app);
+            refresh();
+        });
     }
 
     private void option(Countries.Country item) {

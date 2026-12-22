@@ -66,6 +66,7 @@ final class AutoWay {
     private boolean slow;   // the line needs more time, and the present way has got it
     private long limit = 1, end, badSince = -1, again;
     private String reason = "", lostReason = "";
+    private String given = ""; // why the last move has ended, while the connection before it goes on
 
     AutoWay(Phone phone) { this(phone, null); }
 
@@ -98,6 +99,7 @@ final class AutoWay {
     Way chosen() { return chosen; }
     Mark mark(Way way) { return marks.getOrDefault(way, Mark.WAITING); }
     String reason() { return reason; }
+    String given() { return given; }
 
     void start() { start(false); }
 
@@ -126,6 +128,7 @@ final class AutoWay {
         held = false;
         failures = hops = 0;
         moving = from;
+        given = "";
         detour &= from;
         begin(null);
     }
@@ -322,6 +325,7 @@ final class AutoWay {
 
     /** `consent_required` and `stopped` end the session. After any other end a session that has worked before stays. */
     void finish(String code) {
+        given = code;
         if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
         moving = quiet = false;
         Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;

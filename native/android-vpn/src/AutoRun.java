@@ -44,6 +44,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private OpenNodes origin;       // the choice before a search that has found nothing yet
     private final Set<String> tried = new HashSet<>(); // strangers' servers of this search, so that a dead one is not taken again
     private final Set<String> silent = new HashSet<>(); // and those that have not answered in a test of this round
+    private final Set<String> dead = new HashSet<>();   // strangers' servers that have not answered in this search at all
     private String previous, previousPick, missed; // the country and the pin before a move, and the country of a move in vain
     private final Progress progress = new Progress();
     private static final long EXIT_MS = 6_000, PROOF_MS = 8_000; // so long a chosen country and a hidden address wait for the proof
@@ -76,7 +77,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private int stage;              // of that hunt
     private boolean reading;        // the lists are on their way, and nothing can be tested before
     private String wish, avoid;     // keys: the server that the person has tapped, and the one that has to be replaced
-    private String vain;            // the country of a hunt in vain, after which the connection before goes on
+    private String vain, ended;     // the country of a hunt in vain, after which the connection before goes on, and why it was
     private String shown;           // the last server whose country was remembered
     private static final long ASKED_MS = 30 * 60_000L, READ_MS = 20_000, MORE_MS = 1_500;
     private static final java.util.Map<String, Set<String>> ASKED = new java.util.HashMap<>(); // by country: silent or elsewhere, so the next search goes on behind them
@@ -144,9 +145,23 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** The country whose lists are being read for a search, or null. */
     static String reading() { return RUN.reading && RUN.search.running() ? RUN.hunted : null; }
 
-    /** A search in this country has found nothing, whether another connection goes on or not. */
-    static boolean vain(Context context, String code) {
-        return !RUN.search.running() && (code.equals(RUN.vain) || RUN.search.failed() && RUN.search.reason().equals("country_silent") && code.equals(country(context)));
+    /** Why the last search in this country has ended without a server, whether another connection goes on or not. Null when it has not. */
+    static String vain(Context context, String code) {
+        if (RUN.search.running()) return null;
+        if (code.equals(RUN.vain)) return RUN.ended;
+        return code.equals(country(context)) && !RUN.search.reason().isEmpty() ? RUN.search.reason() : null;
+    }
+
+    /** The connection leads there already: the country becomes the choice, and nothing moves. */
+    static void stay(MainActivity app, String code) {
+        OpenNodes state = app.state();
+        if (state.mode != OpenNodes.Mode.PICKED) { // the core may go on to an own server in another country
+            hunt(app, code, null, false);
+            return;
+        }
+        prefs(app).edit().putString("country", code).putString("auto_pick", brief(state.picked)).apply();
+        RUN.missed = RUN.vain = null;
+        RUN.refresh();
     }
 
     /** The country that a search looks for now, or null. */
@@ -181,7 +196,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private OpenNodes there(OpenNodes list) {
         String wanted = wanted(context, saved.state);
         return wanted == null && bare.isEmpty() ? list
-            : list.only(node -> !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node))));
+            : list.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node))));
     }
 
     static void start(MainActivity app, boolean strangers) {
@@ -200,6 +215,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         hunted = vain = null;
         tried.clear();
         silent.clear();
+        dead.clear();
         bare.clear();
         denied = false;
         hider = null;
@@ -292,7 +308,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         RUN.window = new WeakReference<>(app);
         if (RUN.active()) RUN.adopt(app);
         if (!RUN.search.giveUp()) RUN.search.cancel();
-        RUN.missed = RUN.vain = null;
+        RUN.missed = RUN.vain = RUN.wish = RUN.avoid = null;
         RUN.refresh();
     }
 
@@ -351,9 +367,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
 
     @Override public boolean ownKeys() {
+        if (wish != null) return false; // the person has tapped a server
         String wanted = wanted(context, saved.state);
         for (OpenNodes.Node node : saved.state.nodes)
-            if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
+            if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
         return false;
     }
     @Override public boolean country() { return wanted(context, saved.state) != null; }
@@ -521,12 +538,16 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (AutoWay.strange(search.chosen()) && saved != null && saved.state.picked != null) {
                 Known.worked(context, saved.state.picked);
                 ReserveKeeper.worked(context, saved.state.picked);
+                // Another one has answered in this network, so these are not quick any more, whatever a test has said before.
+                if (search.given().isEmpty()) Known.silent(context, new HashSet<>(dead));
             }
+            dead.clear();
             if (search.chosen() == Way.OWN && saved != null) settle(app);
             SharedPreferences.Editor edit = prefs(context).edit().putString("last_way", search.chosen().name()).putString("auto", "watch");
             if (search.mark(Way.OWN) == AutoWay.Mark.FAILED) edit.putInt("tired_keys", ownKeysHash());
             edit.apply();
             origin = null;
+            wish = avoid = null; // later any of them may serve again
             cancelDownload(); // the candidates stay for the day when this server stops
             done = total = 0;
             watchLimits(quiet ? NO_RETURN_MS : PEEK_MS);
@@ -728,6 +749,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         prefs(context).edit().putString("country", previous).putString("auto_pick", previousPick).apply();
         missed = Objects.equals(wished, previous) ? null : wished;
         vain = hunted;
+        ended = search.given();
         applied = originWay == null ? AutoWay.of(origin) : originWay;
         origin = null;
         remember("watch");
@@ -1128,7 +1150,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             for (Map.Entry<Integer, Integer> row : report.delays.entrySet()) {
                 if (row.getKey() >= list.nodes.size()) continue;
                 Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
-                if (strange && row.getValue() <= 0) silent.add(list.nodes.get(row.getKey()).key);
+                if (strange && row.getValue() <= 0) {
+                    silent.add(list.nodes.get(row.getKey()).key);
+                    dead.add(list.nodes.get(row.getKey()).key);
+                }
                 if (wanted != null && !report.stands(row.getKey(), wanted)) {
                     silent.add(list.nodes.get(row.getKey()).key);
                     if (hunted != null) asked().add(list.nodes.get(row.getKey()).key);

@@ -24,9 +24,15 @@ final class CountryScreen extends Screen {
             Model.hunt(app, code, null, false);
             return;
         }
+        if (app.top() instanceof CountryScreen) return; // two fingers on two rows
         app.open(new CountryScreen(code));
+        begin(app, code);
+    }
+
+    private static void begin(MainActivity app, String code) {
         Countries.Stage stage = Model.place(app, code).stage;
         if (stage == Countries.Stage.REST || stage == Countries.Stage.VAIN) Model.hunt(app, code, null, false);
+        else if (stage == Countries.Stage.HERE && !code.equals(Model.country(app))) Model.stay(app, code);
     }
 
     @Override String title() { return Countries.name(code); }
@@ -58,7 +64,7 @@ final class CountryScreen extends Screen {
         if (state == null) return;
         Countries.Place now = Model.place(app, code);
         boolean works = now.stage == Countries.Stage.READING || now.stage == Countries.Stage.TESTING || now.stage == Countries.Stage.OPENING;
-        String next = (works ? "works" : now.stage.name() + now.asked) + now.keeps + now.hidden + now.vain;
+        String next = (works ? "works" : now.stage.name() + now.asked) + now.keeps + now.hidden + now.vain + now.trouble + now.help;
         if (!next.equals(shape)) {
             shape = next;
             state.removeAllViews();
@@ -67,7 +73,7 @@ final class CountryScreen extends Screen {
             else switch (now.stage) {
                 case HERE: here(now); break;
                 case VAIN: vain(now); break;
-                default: p.main(state, Face.word("seek"), () -> Model.hunt(app, code, null, false));
+                default: rest(now);
             }
         }
         if (busy != null) Ui.put(busy, now.stage == Countries.Stage.READING ? Face.word("reading")
@@ -90,13 +96,28 @@ final class CountryScreen extends Screen {
         p.second(state, Face.word("other"), () -> Model.hunt(app, code, null, true));
     }
 
+    private void rest(Countries.Place now) {
+        if (now.trouble != null) {
+            p.lead(state, now.trouble.text(), true).setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            if (now.keeps) p.lead(state, Face.word("kept"), true);
+        }
+        p.main(state, Face.word("seek"), () -> Model.hunt(app, code, null, false));
+        if (now.help != null) p.second(state, now.help.text(), () -> take(now.help));
+    }
+
+    /** The fastest server of all is looked for on the main page. */
+    private void take(Trouble.Help help) {
+        if (help == Trouble.Help.FASTEST) app.home("", Ui.IDLE);
+        Model.take(app, help);
+    }
+
     private void vain(Countries.Place now) {
         TextView why = p.lead(state, now.asked > 0 ? Face.word("silent", now.asked) : t("trouble_country_silent"), true);
         why.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if (now.keeps) p.lead(state, Face.word("kept"), true);
         p.main(state, Face.word("seek_more"), () -> Model.hunt(app, code, null, false));
         if (now.near.isEmpty()) {
-            if (!now.keeps) p.second(state, t("help_fastest"), () -> Model.take(app, Trouble.Help.FASTEST));
+            if (!now.keeps) p.second(state, t("help_fastest"), () -> take(Trouble.Help.FASTEST));
             return;
         }
         p.section(state, Face.word("near"));
@@ -104,7 +125,7 @@ final class CountryScreen extends Screen {
         for (Countries.Country item : now.near) {
             LinearLayout row = p.bare(near, () -> {
                 app.replace(new CountryScreen(item.code));
-                Model.hunt(app, item.code, null, false);
+                begin(app, item.code);
             });
             p.flag(row, item.code, p.narrow() ? 38 : 44);
             p.text(row, item.name(), CountriesScreen.detail(item));
@@ -141,6 +162,6 @@ final class CountryScreen extends Screen {
     }
 
     private static String pace(Finds.Found row) {
-        return row.fresh(System.currentTimeMillis()) ? Countries.Speed.of(row.ms).word() : Face.word("unchecked");
+        return row.fresh(System.currentTimeMillis()) ? Countries.Speed.of(row.ms).word() : Face.word("untested");
     }
 }

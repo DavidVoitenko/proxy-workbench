@@ -113,11 +113,13 @@ final class Model extends Moment {
     /** The page of one country at this moment. */
     static Countries.Place place(MainActivity app, String code) {
         Now now = now(app);
-        boolean here = code.equals(country(app)), looks = AutoRun.view().running() && AutoRun.present() == null;
-        boolean there = now.state == State.CONNECTED && code.equals(now.country) && !(looks && here), vain = AutoRun.vain(app, code);
-        Countries.Stage stage = looks && here ? code.equals(AutoRun.reading()) ? Countries.Stage.READING
-                : AutoRun.progress().step() == Step.SITES ? Countries.Stage.OPENING : Countries.Stage.TESTING
-            : there ? Countries.Stage.HERE : vain ? Countries.Stage.VAIN : Countries.Stage.REST;
+        String picked = app.state().picked, why = AutoRun.vain(app, code);
+        boolean here = code.equals(country(app)), looks = here && AutoRun.view().running() && AutoRun.present() == null;
+        boolean there = !looks && code.equals(Countries.seen(now, picked == null ? null : Known.finds().of(picked)));
+        // The main page may know more, such as a permission that Android has not got.
+        Trouble.Reason ended = here && now.state == State.FAILED ? now.reason : why == null ? null : Trouble.of(why);
+        Countries.Stage stage = Countries.stage(looks, code.equals(AutoRun.reading()), AutoRun.progress().step(), there, ended);
+        boolean rest = stage == Countries.Stage.REST;
         long time = System.currentTimeMillis();
         List<Countries.Country> near = new java.util.ArrayList<>();
         if (stage == Countries.Stage.VAIN && others(app)) {
@@ -125,8 +127,12 @@ final class Model extends Moment {
             for (String other : Finds.near(code, working.keySet(), 3)) near.add(new Countries.Country(other, 1, 0, false, working.get(other), false));
         }
         return new Countries.Place(stage, AutoRun.progress().done(), AutoRun.progress().total(), AutoRun.asked(code), TunnelService.health.good() && !there,
-            now.hidden, vain, there ? app.state().picked : null, others(app) ? Known.finds().in(code, time) : java.util.Collections.emptyList(), near);
+            now.hidden, ended == Trouble.Reason.COUNTRY_SILENT, there ? picked : null, others(app) ? Known.finds().in(code, time) : java.util.Collections.emptyList(), near,
+            rest ? ended : null, rest && ended != null && now.state == State.FAILED ? Countries.help(now.help) : null);
     }
+
+    /** The connection leads to this country already, and from now on the person wants it. */
+    static void stay(MainActivity app, String code) { AutoRun.stay(app, code); }
 
     /**
      * Looks for a server of this country now. `server`: the key of one to try first, or null. `other`: not the present one.

@@ -521,6 +521,21 @@ public final class AutoWayTest {
             p.run.health(PUBLIC_OK);
             expect(p.run.due() == -1);
         }
+        // The reason stays known, or the page of the country would call it silent after a lost network.
+        for (String code : new String[]{"no_network", "country_silent", ""}) {
+            Phone p = new Phone(false, true, false, null);
+            p.run.collected(3);
+            p.run.health(PUBLIC_OK);
+            p.before = PUBLIC;
+            p.country = true;
+            p.run.move();
+            p.run.collected(1);
+            if (code.isEmpty()) expect(p.run.giveUp());
+            else if (code.equals("no_network")) p.run.health(NO_NETWORK);
+            else p.run.fail("no_key");
+            p.chosen(PUBLIC);
+            expect(p.run.given().equals(code));
+        }
         // Not even the first step is possible. The connection stays all the same.
         Phone p = new Phone(false, false);
         p.run.health(BYPASS);

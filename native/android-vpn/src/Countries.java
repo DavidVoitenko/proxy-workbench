@@ -63,7 +63,7 @@ final class Countries {
 
     /** What the page of one country shows. */
     enum Stage {
-        REST,       // nothing was looked for here, or the person has stopped it
+        REST,       // nothing was looked for here, the person has stopped it, or `trouble` has
         READING,    // the lists are on their way
         TESTING,    // servers are being asked, `done` of `total`
         OPENING,    // one has shown this country, and a page is being opened through it
@@ -81,8 +81,13 @@ final class Countries {
         final String using;                 // the key of the server in use, or null
         final List<Finds.Found> servers;    // that have shown this country, in the order to try them
         final List<Country> near;           // checked countries near by, for VAIN
+        final Trouble.Reason trouble;       // REST: the search has ended for a reason that says nothing about the country, or null
+        final Trouble.Help help;            // the button for that, or null
 
-        Place(Stage stage, int done, int total, int asked, boolean keeps, boolean hidden, boolean vain, String using, List<Finds.Found> servers, List<Country> near) {
+        Place(Stage stage, int done, int total, int asked, boolean keeps, boolean hidden, boolean vain, String using, List<Finds.Found> servers, List<Country> near,
+              Trouble.Reason trouble, Trouble.Help help) {
+            this.trouble = trouble;
+            this.help = help;
             this.stage = stage;
             this.done = done;
             this.total = total;
@@ -94,6 +99,25 @@ final class Countries {
             this.servers = servers;
             this.near = near;
         }
+    }
+
+    /** `looks`: a search for this very country is under way. `ended`: why the last one here has found nothing, or null. */
+    static Stage stage(boolean looks, boolean reading, Moment.Step step, boolean there, Trouble.Reason ended) {
+        if (looks) return reading ? Stage.READING : step == Moment.Step.SITES ? Stage.OPENING : Stage.TESTING;
+        return there ? Stage.HERE : ended == Trouble.Reason.COUNTRY_SILENT ? Stage.VAIN : Stage.REST;
+    }
+
+    /** The country that sites see now, or were seen to see through this server. The title of a stranger's server counts for nothing. */
+    static String seen(Moment.Now now, Finds.Found known) {
+        if (now.state != Moment.State.CONNECTED || now.serverless) return null;
+        if (now.exit != null && now.exit.country != null) return now.exit.country;
+        return known != null ? known.country : now.others ? null : now.country;
+    }
+
+    /** What a person can do about it besides another search, which has a button of its own. */
+    static Trouble.Help help(List<Trouble.Help> all) {
+        for (Trouble.Help help : all) if (help != Trouble.Help.RETRY && help != Trouble.Help.OWN_SERVER) return help;
+        return null;
     }
 
     private Countries() { }
@@ -140,10 +164,15 @@ final class Countries {
         return REST.matcher(bare.toLowerCase(Locale.ROOT)).replaceAll(" ").trim();
     }
 
-    /** The name in the language of the app and the English one, as simple() writes them. */
+    /** The name in the language of the app and the English one, as simple() writes them, and behind them the everyday ones. */
     private static String[] spelled(String code) {
-        return SPELLED.computeIfAbsent(Lang.t("language_code") + code, key ->
-            new String[]{simple(name(code)), simple(new Locale("", code).getDisplayCountry(Locale.ENGLISH))});
+        return SPELLED.computeIfAbsent(Lang.t("language_code") + code, key -> {
+            List<String> names = new ArrayList<>();
+            names.add(simple(name(code)));
+            names.add(simple(new Locale("", code).getDisplayCountry(Locale.ENGLISH)));
+            for (String name : Spellings.of(code).split(",")) if (!name.isEmpty()) names.add(simple(name));
+            return names.toArray(new String[0]);
+        });
     }
 
     /** By the name in the language of the app, by the English one, by the code, and by a city or a short name such as "UK". */
