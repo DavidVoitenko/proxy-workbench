@@ -14,6 +14,7 @@ import argparse
 from pathlib import Path
 import shutil
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -29,7 +30,8 @@ Complete source code of exactly this version: https://github.com/MetaCubeX/mihom
 
 def pack(target=None, folder=ROOT / 'proxy_workbench' / 'core'):
     pin = next(iter(vpn_distribution._pins(target or vpn_distribution._target()).values()))
-    raw = vpn_distribution._watched(pin, lambda done, total: None).getvalue()       # Verified by its SHA-256.
+    with tempfile.TemporaryDirectory() as root:
+        raw = vpn_distribution._watched(pin, lambda *_: None, (), Path(root)).getvalue()     # Verified by its SHA-256.
     shutil.rmtree(folder, ignore_errors=True)               # Never two platforms in one package.
     folder.mkdir(parents=True)
     (folder / pin.archive).write_bytes(raw)

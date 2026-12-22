@@ -789,6 +789,7 @@
   justify-content: center;
   flex-shrink: 0;
   background: var(--bg-input);
+  color: transparent;
 }
 
 .country-checkbox.checked {

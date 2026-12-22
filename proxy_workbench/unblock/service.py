@@ -721,6 +721,7 @@ class Service:
         """A working connection keeps its room in the home router. A dead one is what the search has to replace."""
         session = self.connection.session
         pace.CURRENT.quiet_here = not self.auto.running and session is not None and session.state()['state'] == 'on'
+        pace.CURRENT.tell()                     # A check runs in a process of its own.
 
     async def _renew_subscriptions(self):
         """While connected, download the subscriptions whose time has come."""

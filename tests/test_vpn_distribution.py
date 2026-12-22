@@ -213,7 +213,8 @@ class Distribution(unittest.TestCase):
                                  ('release-assets.githubusercontent.com', name, False)):
             first, second = Mock(), Mock()
             first.getresponse.return_value = Response(status=302, Location=f'https://{host}{path}?viasf=1')
-            second.getresponse.return_value = Response(self.archive.read_bytes())
+            body = self.archive.read_bytes()
+            second.getresponse.return_value = Response(body, **{'Content-Length': str(len(body))})
             self.http.side_effect = [first, second]
             pin = next(iter(dist._pins(UNIX).values()))
             with self.subTest(host=host, path=path):

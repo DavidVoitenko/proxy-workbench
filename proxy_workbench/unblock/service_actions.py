@@ -64,7 +64,7 @@ def add(service, text, kind):
         known = {node.key for node in service.store.nodes(enabled=None)}
         reply['added'] += len({node.key for node in nodes} - known)
         reply['duplicates'] += len({node.key for node in nodes} & known)
-        service.save_nodes(nodes)
+        service_proxies.save(service, nodes)
         service_proxies.promised(service, pairs)
     if rows:
         found = service.jobs.start('proxies.detect', lambda job: service_proxies.detect(service, job, rows))
@@ -90,7 +90,7 @@ async def subscribe(service, job, url):
     from .proxy_lines import telegram
     if row := telegram(url):
         known = len(service.entries())
-        await blocking(service.save_nodes, [service_proxies.plain_node(row, row.kind)])
+        await blocking(service_proxies.save, service, [service_proxies.plain_node(row, row.kind)])
         service.connection.renew()
         return dict(id=None, added=len(service.entries()) - known, total=1)
     before = {item['id'] for item in service.store.subscriptions()}

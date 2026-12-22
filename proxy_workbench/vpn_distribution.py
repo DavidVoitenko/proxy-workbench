@@ -333,25 +333,139 @@ def _response(host, path, deadline, *, offset=0, if_range=None, proxy=None, wait
             watchdog.cancel()
 
 
+class _Kept:
+    """The beginning of an archive in a private file, for the next press and the next start of the application.
+
+    Nothing here is trusted: only the checksum of the whole archive counts. The file is only appended to, so also a
+    process that was killed leaves a true beginning. Without room or rights the download goes on without it.
+    """
+
+    def __init__(self, root, pin):
+        self._root, self._place, self._limit = root, root.lstat(), pin.archive_size
+        self._path = root / f'.part-{pin.archive_sha256}-{pin.archive_size}'
+        self._file = self._lock = None
+        self._useless = False
+
+    def _reach(self, flags):
+        """A descriptor of our own ordinary file, never of what a link points to."""
+        fd = os.open(self._path, flags | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NONBLOCK', 0)
+                     | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+        try:
+            _safe(os.fstat(fd))
+            _safe(self._path.lstat())
+        except BaseException:
+            os.close(fd)
+            raise
+        return fd
+
+    def read(self):
+        try:
+            with os.fdopen(self._reach(os.O_RDONLY), 'rb') as stream:
+                return stream.read(self._limit)
+        except (OSError, VpnError):
+            return b''
+
+    def _open(self):
+        """False while an earlier download still holds the file, such as one that has just been cancelled."""
+        if not os.path.samestat(self._place, self._root.lstat()):
+            raise VpnError('changed_file')
+        lock = _writer(self._root, '.part.lock')
+        try:
+            lock.__enter__()
+        except RuntimeError:
+            return False
+        self._lock = lock
+        self._file = os.fdopen(self._reach(os.O_RDWR | os.O_CREAT), 'r+b')
+        self._file.seek(0, os.SEEK_END)
+        for old in self._root.glob('.part-*'):          # Of another version of the core.
+            if old.name != self._path.name:
+                old.unlink()
+        return True
+
+    def add(self, raw, block):
+        """`block` has just been added to `raw`, which holds everything from the first byte."""
+        if self._useless:
+            return
+        try:
+            if self._file is None and not self._open():
+                return
+            if self._file.tell() != raw.tell() - len(block):
+                self._file.seek(0)
+                self._file.truncate()
+                block = raw.getvalue()
+            self._file.write(block)
+            self._file.flush()
+        except (OSError, VpnError):
+            self._useless = True
+            self.close()
+            _discard_parts(self._root)          # Half a file on a full disk helps nobody.
+
+    def clear(self):
+        """These bytes were wrong. They must not come back with the next press."""
+        try:
+            if self._file is None:
+                self._path.unlink()
+            else:
+                self._file.seek(0)
+                self._file.truncate()
+        except OSError:
+            pass
+
+    def close(self):
+        file, lock, self._file, self._lock = self._file, self._lock, None, None
+        try:
+            if file is not None:
+                empty = not file.tell()
+                file.close()
+                if empty:
+                    self._path.unlink()
+        except OSError:
+            pass
+        finally:
+            if lock is not None:
+                lock.__exit__(None, None, None)
+
+
+def _discard_parts(root):
+    """Somebody who still writes one of them goes on without a name for it."""
+    for part in root.glob('.part-*'):
+        try:
+            part.unlink()
+        except OSError:
+            pass
+
+
 class _Part:
     """What has arrived so far. A connection that was cut goes on from here, and the whole is verified at the end."""
 
-    def __init__(self, pin, progress):
-        self.pin, self.raw, self._progress = pin, io.BytesIO(), progress
+    def __init__(self, pin, progress, kept):
+        self.pin, self.raw, self._progress, self._kept = pin, io.BytesIO(), progress, kept
+        self.raw.write(kept.read())
+        self.earlier = self.size                # Bytes of an earlier press, as good or bad as they are.
         self.route = {}                         # How to reach the servers: more arguments of `_response`.
-        progress(0, pin.archive_size)
+        progress(self.size, pin.archive_size)
 
     @property
     def size(self):
         return self.raw.tell()
 
-    def drop(self):
-        self.raw = io.BytesIO()
+    @property
+    def complete(self):
+        return self.size == self.pin.archive_size
+
+    def verified(self):
+        self.raw.seek(0)
+        return _archive_bytes(self.raw, self.pin)
+
+    def anew(self):
+        self.raw, self.earlier = io.BytesIO(), 0
+        self._kept.clear()
+        self._progress(0, self.pin.archive_size)
 
     def take(self, response):
         total = self.pin.archive_size
         if response.status == 200:
-            self.drop()                         # The server does not continue, it begins again.
+            self.raw, self.earlier = io.BytesIO(), 0            # The server does not continue, it begins again.
         elif response.getheader('Content-Range') != f'bytes {self.size}-{total - 1}/{total}':
             raise VpnError('archive_mismatch')
         while self.size < total:
@@ -359,9 +473,9 @@ class _Part:
             if not block:
                 raise VpnError('download_failed')
             self.raw.write(block)
+            self._kept.add(self.raw, block)
             self._progress(self.size, total)
-        self.raw.seek(0)
-        return _archive_bytes(self.raw, self.pin)
+        return self.verified()
 
 
 def _fetch(pin, source, deadline, part=None):
@@ -381,7 +495,7 @@ def _fetch(pin, source, deadline, part=None):
                 if response.status == 200 or response.status == 206 and offset:
                     size = response.getheader('Content-Length')
                     whole = pin.archive_size - (offset if response.status == 206 else 0)
-                    if (size is not None and size != str(whole)
+                    if (size != str(whole) and (size is not None or source == 'copy')
                             or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
                         raise VpnError('archive_mismatch')
                     try:
@@ -392,6 +506,8 @@ def _fetch(pin, source, deadline, part=None):
                         raise
                     _remaining(deadline)
                     return verified
+                if response.status == 416 and offset:
+                    part.anew()                 # It has no such place in the file.
                 if response.status not in (301, 302, 303, 307, 308):
                     raise VpnError('download_failed')
                 # A signed redirect belongs only to this attempt.
@@ -435,26 +551,39 @@ def _download(pin, mirrors=None):
                 raise
 
 
-def _watched(pin, progress, detours=()):
+def _watched(pin, progress, detours, root):
     """The archive for a person who waits: `progress(bytes, total)`, and an exception in it ends the wait.
 
     It comes from GitHub or from the copy at SourceForge. `detours` return the port of a local proxy. All ways are
     tried in turn, and each goes on where the last one has ended: whatever comes together, its SHA-256 decides.
+    What has arrived stays in `root`, and the next call goes on from there.
     """
-    part, deadline, misses = _Part(pin, progress), monotonic() + _PATIENT_SECONDS, 0
+    with closing(_Kept(root, pin)) as kept:
+        return _patient(pin, _Part(pin, progress, kept), progress, detours)
+
+
+def _patient(pin, part, progress, detours):
+    deadline, misses = monotonic() + _PATIENT_SECONDS, 0
     ways = [(source, way) for way in (None, *detours) for source in ('github', 'copy')]
     ways.sort(key=lambda item: item[1] is not None and item[0] == 'copy')       # GitHub knows its files best.
     while True:
         before, (source, way) = part.size, ways[0]
-        part.route = dict(proxy=way and way(), wait=8 if misses or not before else 20)
         try:
+            if part.complete:                   # Only its last step was missing.
+                return part.verified()
+            part.route = dict(proxy=way and way(), wait=20 if before > part.earlier and not misses else 8)
             return _fetch(pin, source, deadline, part)
         except VpnError as exc:
-            code, gained = exc.code, part.size - before
+            code = exc.code
+            if code == 'archive_mismatch' and (source == 'github' or part.complete):
+                earlier = part.earlier
+                part.anew()
+                if earlier:
+                    continue                    # Its beginning was from an earlier press. The server may be right after all.
             if source == 'copy' and code in ('archive_mismatch', 'download_refused'):
                 code = 'download_failed'        # Its page for people, or a file of another day.
-                part.drop()
             # A connection that is cut early every time looks like progress and never ends.
+            gained = part.size - before
             misses = misses + 1 if gained <= 0 else misses + .5 if gained < min(_WEAK, pin.archive_size // 100) else 0
             if code != 'download_failed' or misses >= max(_CUTS, len(ways)):
                 raise VpnError(code) from None
@@ -552,8 +681,8 @@ def _state(root, pins):
 
 
 @contextmanager
-def _writer(root):
-    path = root / '.lock'
+def _writer(root, name='.lock'):
+    path = root / name
     try:
         os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
     except FileExistsError:
@@ -878,7 +1007,7 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False,
         if download:
             verified = _packed(pin) or (
                 _download(pin, mirrors) if mirrors is not None else
-                _watched(pin, progress, detours) if progress is not None else _download(pin))
+                _watched(pin, progress, detours, root) if progress is not None else _download(pin))
         else:
             verified = _local_archive(archive, pin)
         # A download can take minutes. Recheck the directory before writing
@@ -911,6 +1040,7 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False,
                 if _destination(root / 'active.json') != before:
                     raise VpnError('changed_file')
             _select(root, pin, previous, selection=before)
+        _discard_parts(root)
         return status(data)
 
 

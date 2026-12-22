@@ -12,7 +12,7 @@ from unittest.mock import patch
 import httpx
 
 from proxy_workbench import collection_find, jobrunner, region_presets
-from tests import test_outage323 as check, test_quick_find_region169 as regional
+from tests import test_outage323 as check, test_quick_find_region169 as regional, web_support  # noqa: F401  (opens the further tools)
 
 
 class DesktopRegional(unittest.TestCase):

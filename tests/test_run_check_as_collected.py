@@ -154,6 +154,36 @@ class RunCheckAsCollected(unittest.TestCase):
         self.assertEqual((report['scope_candidates'], report['pending'], report['stop_reason']),
                          (3, 2, 'want_reached'))
 
+    def test_a_long_list_is_written_between_two_batches_and_not_after_the_goal(self):
+        # Half a million addresses hold the event loop for a quarter of a minute.
+        during = []
+
+        def client(proxy, config):
+            async def answer(request):
+                self.hits.append(proxy)
+                if proxy == A:
+                    self.first_probe.set()
+                    await asyncio.sleep(.3)
+                    during.append([row[0] for row in p.collection_candidates(self.conn, self.group)])
+                return httpx.Response(200, content=b'ok')
+
+            return httpx.AsyncClient(transport=httpx.MockTransport(answer), trust_env=False)
+
+        with patch.object(p, 'proxy_client', client), patch('proxy_workbench.collection_run.LONG_LIST', 1):
+            report = self.run_cli([B, C])
+            self.assertEqual(during, [[A]])
+            self.assertCountEqual(self.hits, [A, B, C])
+            self.assertEqual((report['check_batches'], report['stop_reason']), (2, 'complete'))
+            self.conn.execute('DELETE FROM membership WHERE collection_id=?', (self.group,))
+            self.conn.execute('DELETE FROM results')
+            self.conn.commit()
+            self.slow_started, self.first_probe = asyncio.Event(), asyncio.Event()
+            self.hits.clear()
+            self.calls.clear()
+            self.run_cli([B, C], '--want', '1')
+        self.assertEqual(self.hits, [A])
+        self.assertEqual([row[0] for row in p.collection_candidates(self.conn, self.group)], [A])
+
     def test_check_deadline_includes_wait_for_another_batch(self):
         report = self.run_cli(None, '--deadline', '0.4')
         self.assertEqual(self.cancelled_after, [A])

@@ -55,7 +55,7 @@ function renderCatalogFacets(view) {
                     group => t(`cat.group.${group}`));
   fillCatalogSelect('catalog-set-filter', (view && view.sets || []).map(item => item.id), item => {
     const set = (view && view.sets || []).find(entry => entry.id === item);
-    return set ? `${set.id} (${set.members})` : item;
+    return set ? `${set.name || set.id} (${set.members})` : item;
   });
   // The support counts come from the server (`App.support_facets`) so the
   // number next to a status is the number of records that really carry it.
@@ -88,8 +88,7 @@ function renderCatalogSets(view) {
   container.innerHTML = (view.sets || []).map(item => `
     <div class="catalog-set${item.applied ? ' applied' : ''}">
       <div class="catalog-set-main">
-        <strong>${esc(item.id)}</strong>
-        <span class="catalog-set-name">${esc(item.name)}</span>
+        <strong title="${esc(item.id)}">${esc(item.name || item.id)}</strong>
         <span class="badge subtle">${esc(t('cat.setMembers', {count: fmt(item.members)}))}</span>
         ${item.applied ? `<span class="badge success">${esc(t('cat.choice.selected'))}</span>` : ''}
       </div>

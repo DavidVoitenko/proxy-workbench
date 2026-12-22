@@ -42,7 +42,7 @@ class GuiPortConflictTests(unittest.TestCase):
         self.dialog.side_effect = ['retry','free']
         winner = SimpleNamespace(server_port=CHOSEN, serve_forever=Mock(), server_close=Mock(), app=Mock())
         failures = [OSError(errno.EADDRINUSE, 'private details'), OSError(10048, 'Windows'), winner]
-        host = SimpleNamespace(adopt=Mock())
+        host = SimpleNamespace(adopt=Mock(), speak=Mock())
         with patch.object(gui, 'make_server', side_effect=failures) as make, desktop.DesktopHost.gui_handle(host):
             self.launch()
         host.adopt.assert_called_once_with(winner)

@@ -195,7 +195,7 @@ function renderCountryDistribution(data) {
   const percent = new Intl.NumberFormat(lang, {style: 'percent', maximumFractionDigits: 1});
   const share = count => percent.format(count / total);
   const title = code => code ? getCountryName(code) : t('regions.unlocated');
-  const label = code => code ? getCountryFlag(code) + ' ' + code : t('regions.unlocated');
+  const label = code => (code ? getCountryFlag(code) + ' ' : '') + esc(code || t('regions.unlocated'));
   const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#64748b'];
   const segments = rows.slice(0, 10);
   if (rows.length > segments.length) {
@@ -211,7 +211,7 @@ function renderCountryDistribution(data) {
     segment.style.background = colors[index % colors.length];
   });
   $('country-bar-stats').innerHTML = rows.slice(0, 5).map(row =>
-    `<span class="country-stat-item" title="${esc(title(row.country))}"><b>${esc(label(row.country))}</b> <em>${share(row.total)}</em></span>`
+    `<span class="country-stat-item" title="${esc(title(row.country))}"><b>${label(row.country)}</b> <em>${share(row.total)}</em></span>`
   ).join(' ');
   $('region-scope').textContent = t('regions.scope', {total:fmt(total)});
   const picker = $('result-country');

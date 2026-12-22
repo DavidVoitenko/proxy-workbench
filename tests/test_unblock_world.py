@@ -492,7 +492,7 @@ class Whole(Case):
         import package_files
         self.assertFalse([name for name in package_files.frozen_files() if '/core/' in name], 'only on request')
         folder = self.data / 'checkout' / 'proxy_workbench' / 'core'
-        with mock.patch.object(vpn_distribution, '_watched', lambda pin, progress: io.BytesIO(pin.archive.encode())):
+        with mock.patch.object(vpn_distribution, '_watched', lambda pin, *_: io.BytesIO(pin.archive.encode())):
             pack_core.pack('linux-amd64', folder)
             path = pack_core.pack('windows-amd64', folder)
         self.assertEqual({item.name for item in folder.iterdir()}, {path.name, 'LICENSE.txt', 'SOURCE.txt'})

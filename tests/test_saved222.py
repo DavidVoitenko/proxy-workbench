@@ -130,7 +130,7 @@ class SavedSearch(unittest.TestCase):
         self.conn.execute("UPDATE membership SET origin='public' WHERE endpoint_id=?",
                           (db.endpoint_id(self.addresses[3]),))
         downloads = []
-        page.on('download', downloads.append)
+        page.on('download', lambda item: downloads.append(item))
         export = page.locator('#find-desk-saveJson')
         export.click()
         expect(output).not_to_have_value(re.compile(re.escape(self.addresses[3])))

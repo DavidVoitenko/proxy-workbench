@@ -513,7 +513,7 @@ class SignedUpdates(unittest.TestCase):
         context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
         page = context.new_page()
         downloads = []
-        page.on('download', downloads.append)
+        page.on('download', lambda item: downloads.append(item))
         page.goto(base + '#help')
         settings = page.locator('#version-settings')
         consent = settings.get_by_role('checkbox', name='Check the local catalog daily')

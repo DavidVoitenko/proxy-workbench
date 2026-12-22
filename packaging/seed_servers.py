@@ -36,7 +36,6 @@ LISTS = {
     'myappvpn-ru': 'Copyright (c) 2026 indelingDanil',
     'fastnodes-hysteria2': 'Copyright (c) 2026 rtwo2',
     'barabama': 'Copyright (c) 2026 Barabama',
-    'ariston': 'Copyright (c) 2026 Edsel Rahimi',
     'ss-collector': 'Copyright (c) 2026 Milad Lagzian',
 }
 SERVERS, LIMITED = 240, 60
