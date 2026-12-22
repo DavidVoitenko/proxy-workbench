@@ -293,8 +293,8 @@ final class OpenNodes {
 
         String kind() { return (String) options.get("type"); }
 
-        /** A proxy of a seller, and no server of a VPN. */
-        boolean proxy() { return kind().equals("socks5") || kind().equals("http"); }
+        /** A proxy of a seller, and no server of a VPN. Behind another server nobody on the way can read along. */
+        boolean proxy() { return !options.containsKey(Pairs.BEFORE) && (kind().equals("socks5") || kind().equals("http")); }
 
         /** Nothing hides from the network which sites are opened through it. */
         boolean open() { return proxy() && !Boolean.TRUE.equals(options.get("tls")); }
@@ -324,7 +324,8 @@ final class OpenNodes {
 
         /** True when anyone on the path could present another certificate. */
         boolean unverified() {
-            return Boolean.TRUE.equals(options.get("skip-cert-verify")) && options.get("fingerprint") == null;
+            return !options.containsKey(Pairs.BEFORE) && // there the core insists on the certificate
+                Boolean.TRUE.equals(options.get("skip-cert-verify")) && options.get("fingerprint") == null;
         }
 
         /** Safe for the screen: protocol, protection and address. */

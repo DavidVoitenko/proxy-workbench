@@ -497,8 +497,15 @@ func (s *search) try(first, second *half) (*couple, int) {
 	questions.Go(func() { whole = trip(via(proxy), testURL, pairTime, true) > 0 })
 	server, _ := second.item["server"].(string)
 	var addresses []netip.Addr
-	if len(second.places) == 0 {
-		questions.Go(func() { addresses = ask(via(first.proxy), server) })
+	unknown := len(second.places) == 0
+	if unknown {
+		questions.Go(func() {
+			for _, resolver := range secureDNS[:min(2, len(secureDNS))] {
+				if addresses = ask(via(first.proxy), resolver, server); len(addresses) > 0 {
+					return
+				}
+			}
+		})
 	}
 	for _, address := range siteURLs {
 		questions.Go(func() {
@@ -509,21 +516,21 @@ func (s *search) try(first, second *half) (*couple, int) {
 	}
 	questions.Wait()
 	last.places = append(last.places, addresses...)
-	if !known || !whole || !opened.Load() || !apart(first, &last) || s.Double.To != "" && s.Double.To != last.country {
+	if unknown && len(addresses) == 0 || !known || !whole || !opened.Load() || !apart(first, &last) || s.Double.To != "" && s.Double.To != last.country {
 		return nil, 0
 	}
 	return &couple{First: first.at, Second: second.at, MS: delay, From: first.country, To: last.country}, delay
 }
 
 // ask finds the address of a second server through the first one, so nobody hears from the phone about it.
-func ask(dial dialing, host string) (list []netip.Addr) {
+func ask(dial dialing, resolver, host string) (list []netip.Addr) {
 	q := new(dns.Msg).SetQuestion(dns.Fqdn(host), dns.TypeA)
 	q.Id = 0
 	packed, err := q.Pack()
-	if err != nil || len(secureDNS) == 0 {
+	if err != nil {
 		return
 	}
-	stream, m, target := reach(dial, secureDNS[0]+"?dns="+base64.RawURLEncoding.EncodeToString(packed), nodeTimeout)
+	stream, m, target := reach(dial, resolver+"?dns="+base64.RawURLEncoding.EncodeToString(packed), nodeTimeout)
 	if stream == nil {
 		return
 	}

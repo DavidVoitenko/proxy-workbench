@@ -327,8 +327,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     @Override public boolean country() { return wanted(context, saved.state) != null; }
     @Override public boolean strangersAllowed() { return strangers(context); }
     @Override public boolean limited() { return limited(context); }
-    /** Without a server sites see this phone. Where nobody would learn that such a way has begun, it stays closed as well. */
-    @Override public boolean hide() { return saved.state.hide || Guard.doubled(context) || hid && TunnelService.changed == null && !TunnelService.tells(context); }
+    /** Without a server sites see this phone, and whoever wants two of them has agreed to one at most. Where nobody would learn that such a way has begun, it stays closed as well. */
+    @Override public boolean hide() { return saved.state.hide || Guard.level(context) == Guard.Level.TWO || hid && TunnelService.changed == null && !TunnelService.tells(context); }
     @Override public boolean hides() { return hid; }
     @Override public boolean reserve() { return !ReserveKeeper.empty(context); }
     @Override public boolean freshKeys() { return prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }

@@ -128,6 +128,12 @@ public final class PairsTest {
         Pairs.Quest mine = Pairs.quest(Collections.singletonList(server), strangers, true, null, null, node -> null, node -> false);
         OpenNodes with = Pairs.choice(state, mine, Collections.singletonList(new Pairs.Found(0, ((Long) mine.seconds().get(0)).intValue(), 1, "PL", "JP")), true);
         expect(Json.list(Json.object(Json.read(text(Pairs.mark(with.request(false, Collections.emptyList()), null, with, true))).get("Double")), "Own").equals(Collections.singletonList((long) with.index())), "own second");
+        // A bought proxy behind TLS, with a stranger in front of it.
+        OpenNodes.Node secure = node("{\"type\":\"http\",\"server\":\"192.0.2.9\",\"port\":1,\"username\":\"a\",\"password\":\"b\",\"tls\":true,\"skip-cert-verify\":true}", "bought");
+        mine = Pairs.quest(Collections.singletonList(secure), strangers, true, null, null, node -> null, node -> false);
+        with = Pairs.choice(OpenNodes.of(Collections.singletonList(secure)), mine, Collections.singletonList(new Pairs.Found(0, ((Long) mine.seconds().get(0)).intValue(), 1, "PL", "JP")), true);
+        expect(with.nodes.size() == 2 && !with.nodes.get(with.index()).proxy() && !with.nodes.get(with.index()).unverified() && with.settled(with.picked) == with
+            && OpenNodes.restore(with.save()).strangers.contains(with.picked), "a proxy as the second one");
         try {
             node("{\"type\":\"trojan\",\"server\":\"a.b\",\"port\":1,\"password\":\"x\",\"via\":{\"type\":\"trojan\",\"server\":\"a.b\",\"port\":1,\"password\":\"x\",\"via\":{\"type\":\"trojan\",\"server\":\"a.b\",\"port\":1,\"password\":\"x\"}}}", "");
             throw new AssertionError("a chain without an end");

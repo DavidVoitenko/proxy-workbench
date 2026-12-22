@@ -40,6 +40,17 @@ func TestRealPairs(t *testing.T) {
 	swap(t, &secureDNS, []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"})
 	r := openRequest{Nodes: list.Nodes, Pick: -1}
 	r.install()
+	load := func(dial dialing) float64 {
+		client := &http.Client{Timeout: 4 * time.Second, Transport: &http.Transport{DialContext: throughDial(dial)}}
+		began := time.Now()
+		reply, err := client.Get("https://speed.cloudflare.com/__down?bytes=500000")
+		if err != nil {
+			return 0
+		}
+		defer reply.Body.Close()
+		n, _ := io.Copy(io.Discard, reply.Body)
+		return float64(n) * 8 / 1e6 / time.Since(began).Seconds()
+	}
 	var living []int
 	switch os.Getenv("PWB_PAIRS_STEP") {
 	case "search":
@@ -58,7 +69,13 @@ func TestRealPairs(t *testing.T) {
 		last, result := messages(t, &watch.Buffer)
 		t.Logf("%d first and %d second servers, %c after %s, the first pair after %s", len(q.Entries), len(q.Exits), result, time.Since(began), watch.first)
 		for _, pair := range last.Pairs {
-			t.Logf("%+v  %v -> %v", pair, list.Nodes[pair.First]["type"], list.Nodes[pair.Second]["type"])
+			first, err := outboundOf(must(clean(list.Nodes[pair.First], "v0")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			both, _ := behind(first, strict(must(clean(list.Nodes[pair.Second], "n0"))))
+			t.Logf("%+v  %v -> %v, %.1f Mbit/s, the first one alone %.1f", pair, list.Nodes[pair.First]["type"], list.Nodes[pair.Second]["type"],
+				load(via(both)), load(via(first)))
 		}
 		t.Log("answers here: ", len(slices.DeleteFunc(last.Rows, func(row [2]int) bool { return row[1] <= 0 })), "of", len(last.Rows))
 	case "pairs":
@@ -73,17 +90,6 @@ func TestRealPairs(t *testing.T) {
 			single[row.at] = row.delay
 		}
 		t.Logf("%d of %d servers answer", len(living), len(nodes))
-		load := func(dial dialing) float64 {
-			client := &http.Client{Timeout: 4 * time.Second, Transport: &http.Transport{DialContext: throughDial(dial)}}
-			began := time.Now()
-			reply, err := client.Get("https://speed.cloudflare.com/__down?bytes=500000")
-			if err != nil {
-				return 0
-			}
-			defer reply.Body.Close()
-			n, _ := io.Copy(io.Discard, reply.Body)
-			return float64(n) * 8 / 1e6 / time.Since(began).Seconds()
-		}
 		type trial struct {
 			first, second, delay int
 			pair                 C.Proxy
@@ -124,6 +130,13 @@ func TestRealPairs(t *testing.T) {
 		}
 		t.Logf("%d of %d pairs work", works, len(trials))
 	}
+}
+
+func must(item map[string]any, err error) map[string]any {
+	if err != nil {
+		panic(err)
+	}
+	return item
 }
 
 type stopwatch struct {
