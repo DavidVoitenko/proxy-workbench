@@ -22,13 +22,14 @@ import tempfile
 import time
 import zipfile
 
-from . import desktop, self_update_release as release
+from . import desktop, portable_profile, self_update_release as release
 from .branding import PRODUCT_NAME, PROJECT_URL
 from .self_update_release import Problem
 
 GUI, CLI, NOTE = 'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe', 'portable-README.txt'
 APP = PRODUCT_NAME + '.app'
 OLD = 'old'
+SEAL = 'portable-sha256.json'
 SMOKE_SECONDS, SETUP_SECONDS = 120, 900
 _HIDDEN = 0x08000000                    # CREATE_NO_WINDOW
 _MAC = {'PATH': '/usr/bin:/usr/sbin:/bin:/sbin', 'LC_ALL': 'C'}
@@ -62,6 +63,8 @@ def _python():
 def detect():
     """The installation of the running process. A copy with files we did not publish stays with its owner."""
     if not desktop.frozen():
+        if (Path(sys.executable).parent / SEAL).is_file() or (desktop.PACKAGE.parent / SEAL).is_file():
+            return Installation('other')        # A sealed folder refuses to start after any change.
         if os.path.exists('/.dockerenv') or os.path.exists('/run/.containerenv'):
             return Installation('docker')
         if desktop.desktop_profile._is_checkout(desktop.PACKAGE):
@@ -102,6 +105,10 @@ def clean_environment(base=None):
             env[name] = saved
         elif desktop.frozen():
             env.pop(name, None)
+    for name, value in portable_profile.login.items():      # The home of an AppImage is inside of its own profile.
+        env.pop(name, None)
+        if value is not None:
+            env[name] = value
     env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
     return env
 
