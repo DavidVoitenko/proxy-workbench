@@ -1,6 +1,6 @@
 # Contributing to Proxy Workbench
 
-**English** · [Русский](CONTRIBUTING.ru.md)
+**English** · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md)
 
 Thanks for helping. Bug reports, new public proxy sources, translations, documentation and code are all welcome.
 
