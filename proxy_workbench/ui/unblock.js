@@ -4765,7 +4765,7 @@
   // ---- What does not follow the connection: some programs, and ads ----------------
 
   const rules = () => view?.saved?.rules;
-  const waits = {system: 'programs.system', hide: 'programs.hide', chain: 'programs.chain'};
+  const waits = {system: 'programs.system', hide: 'programs.hide', chain: 'programs.chain', shield: 'programs.shield'};
   function renderRules() {
     const now = rules(), listed = list(now?.programs), why = waits[now?.waits];
     el('programs').hidden = el('ads').hidden = !now;

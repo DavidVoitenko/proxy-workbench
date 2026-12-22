@@ -8678,6 +8678,7 @@ export default {
     'workspace.unblock.programs.system': "На этом Mac программы не различить. Укажите сайты: выберите выше «Все, кроме».",
     'workspace.unblock.programs.hide': "Список пока не действует: включено «Всегда скрывать мой адрес».",
     'workspace.unblock.programs.chain': "Список пока не действует: включены два сервера подряд.",
+    'workspace.unblock.programs.shield': "Список пока не действует: включена усиленная защита.",
     'workspace.unblock.programs.wrong': "Эту программу добавить нельзя. Выберите другой файл.",
     'workspace.unblock.programs.tooMany': "Можно указать не больше 50 программ. Сначала уберите лишнюю.",
     'workspace.unblock.ads.title': "Блокировать рекламу и слежку",

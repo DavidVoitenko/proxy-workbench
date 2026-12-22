@@ -56,6 +56,8 @@ def waits(options):
     """Why the listed programs go through the connection all the same, or None."""
     if not told_apart():
         return 'system'
+    if options.get('shield', 'one') != 'one':   # Two servers or Tor on purpose: nothing may weaken that in silence.
+        return 'shield'
     return 'hide' if options['hide_address'] else 'chain' if options['chain'] else None
 
 

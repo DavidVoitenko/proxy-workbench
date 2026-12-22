@@ -62,6 +62,10 @@ class ProgramTests(Case):
         with patch.object(service_rules, 'told_apart', lambda: False):
             self.assertEqual((service_rules.given(self.service), self.rules()['waits']), ({}, 'system'))
 
+    def test_a_stronger_protection_comes_first(self):
+        options = dict(self.service.options(), direct_apps=[self.path])
+        self.assertEqual([service_rules.waits({**options, 'shield': level}) for level in ('one', 'two', 'tor')], [None, 'shield', 'shield'])
+
     def test_only_whole_paths_are_taken(self):
         for wrong in ('bank.exe', '', self.path + ',DIRECT', self.path + '\n'  + 'x', '../bank'):
             self.assertEqual(self.act('save_options', direct_apps=[wrong])['code'], 'invalid_app', wrong)

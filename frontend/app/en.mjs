@@ -8678,6 +8678,7 @@ export default {
     'workspace.unblock.programs.system': "This Mac does not tell programs apart. List sites instead: choose “Everything except” above.",
     'workspace.unblock.programs.hide': "The list waits: “Always hide my address” is on.",
     'workspace.unblock.programs.chain': "The list waits: two servers in a row are on.",
+    'workspace.unblock.programs.shield': "The list waits: stronger protection is on.",
     'workspace.unblock.programs.wrong': "This program cannot be added. Choose another file.",
     'workspace.unblock.programs.tooMany': "There is room for 50 programs. Remove one first.",
     'workspace.unblock.ads.title': "Block ads and trackers",
