@@ -166,7 +166,7 @@ Future<void> main() async {
 
   final client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 15)
-    ..findProxy = (_) => 'PROXY 127.0.0.1:8899'
+    ..findProxy = ((_) => 'PROXY 127.0.0.1:8899')
     ..addProxyCredentials(
       '127.0.0.1',
       8899,
