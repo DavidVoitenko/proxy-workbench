@@ -4,6 +4,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Нейросети.** Программа проверяет, действительно ли ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral пускают ваш адрес и страну, и находит способ, с которым пускают. Страница «недоступно в вашей стране» больше не считается открытой. В терминале: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [Как это сделать](docs/start/ai-services.ru.md).
+- **Исправлено:** `gemini.google.com` в списке нужных сайтов никогда не считался открытым из-за длинных заголовков ответа.
+
+- **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral really let your address and country in, and finds a way through which they do. A page “not available in your country” no longer counts as open. In a terminal: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [How to do it](docs/start/ai-services.md).
+- **Fixed:** `gemini.google.com` among the sites that must open never counted as open because of its long response headers.
+
 ## [4.0.0] — 2026-12-22
 
 - **Одна кнопка, ключ не нужен.** Нажмите **Подключиться**. Программа сама найдёт способ, который открывает нужные сайты: ваши ключи, обход без сервера, публичные серверы, проверенные бесплатные прокси или Tor. Если способ перестал работать, она перейдёт к следующему. Чужие серверы включаются только с вашего согласия.
@@ -15,7 +21,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Поделиться:** подключить телефон, дать интернет близкому, передать приложение и ключи без интернета.
 - **Ротирующий шлюз:** автоматическая смена выхода, когда сайт отказывает, выгрузка в антидетект-браузеры, прокси с множеством адресов IPv6 своего сервера.
 - **Подключается сама после перезапуска.** Если компьютер перезагрузился или программа закрылась, пока вы были подключены, при следующем запуске она вернёт подключение. Состояние и кнопка отключения есть и в меню у часов.
-- **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку «Логин: … Пароль: …» или ссылку Telegram.
+- **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку «Логин: … Пароль: …» или ссылку Telegram. Если прокси не работает, программа назовёт причину: неверный логин, закончился срок, ваш адрес не в списке продавца.
+- **Свои серверы и прокси всегда первые.** Чужие помогают, только пока не отвечает ни один ваш. Постоянный сервер проверяется до надписи «Подключено».
 - **Компонент скачивается и в плохой сети:** видно, сколько осталось, обрыв не начинает всё сначала, а блокировку GitHub программа пробует обойти.
 - **Быстрее:** следующие страницы рабочих прокси в списке на 100 000 адресов открываются почти сразу, приложение в покое почти не занимает процессор, проверка 200 ключей заняла 7 секунд вместо 11. Поиск бесплатных прокси больше не заканчивается теми, через которые нельзя подключиться.
 - **Исправлено:** защита банков и почты в шлюзе Docker, системный прокси на macOS и Windows, несколько ошибок Windows.
@@ -31,7 +38,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Share it:** connect a phone, share your internet with a relative, hand over the app and keys without internet.
 - **Rotating gateway:** change the exit automatically when a site refuses, export to antidetect browsers, a proxy with many IPv6 addresses of your server.
 - **Connects again after a restart.** If the computer restarted or the app was closed while you were connected, the next start brings the connection back. Its state and the button to disconnect are also in the menu next to the clock.
-- **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card with “Login: … Password: …” or a Telegram link.
+- **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card with “Login: … Password: …” or a Telegram link. If a proxy does not work, the app names the reason: a wrong login, an expired term, your address is not on the seller's list.
+- **Your own servers and proxies always go first.** Those of strangers help only while none of yours answers. A constant server is measured before the app says “Connected”.
 - **The component downloads in a bad network too:** you see how much is left, a break does not start it all over, and the app tries to get around a block of GitHub.
 - **Faster:** the next pages of working proxies in a list of 100,000 results open almost at once, an idle app hardly uses the processor, and checking 200 keys took 7 seconds instead of 11. The search for free proxies no longer ends with ones that cannot be used to connect.
 - **Fixed:** protection of banking and mail sites in the Docker gateway, the system proxy on macOS and Windows, several Windows failures.

@@ -230,6 +230,8 @@ For a local, credential-free list in the CLI, replace the filename and URL with 
 proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.org/health --data ./my-run
 ```
 
+In versions newer than 4.0.0, `--service` replaces `--url` with a ready check of an AI service: `run --service chatgpt --service claude`, or `--service ai` for all nine. A page “not available in your country” does not pass. To connect through such an exit, read [AI services](start/ai-services.md).
+
 <details markdown="1">
 <summary>Search, private lists and diagnostics</summary>
 
@@ -1328,6 +1330,12 @@ Under **Results → Local check failures**, select the latest job and choose [Di
 ### Keys, results or settings are missing after a power failure
 
 A file was damaged, so the application put it aside and started a new one. Every key that could still be read is back in the list. The old files stay in the data folder: `gui-settings.damaged-…json`, `proxies.damaged-…sqlite3` and `unblock/nodes.damaged-….json`. They can contain keys and passwords, so do not send them to anyone. Delete them when nothing is missing.
+
+### A proxy I bought does not connect
+
+Paste the lines of the seller as they are, then run `proxy-workbench unblock proxies check`. It asks each proxy itself and names the reason: no answer, a wrong login, your address is not on the seller's list, the term or the traffic is over, or the proxy opens only pages without HTTPS. A failed connection names the same reason. The list shows the country that sites really see and says when the seller promised another one.
+
+With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
 
 ### Progress stalls when I measure speed
 

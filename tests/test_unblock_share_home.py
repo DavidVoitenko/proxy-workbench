@@ -1,0 +1,553 @@
+"""What a phone in the same Wi-Fi gets while the computer is on: the connection itself, and a list that renews itself."""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import os
+import socket
+import subprocess
+import time
+from types import SimpleNamespace
+import unittest
+import urllib.error
+import urllib.request
+from unittest import mock
+
+from proxy_workbench.unblock import controller, handoff_page, ios_profile, service, share, share_home, share_page
+from proxy_workbench.unblock.links import parse_link
+from proxy_workbench.unblock.model import Node, UnblockError
+from proxy_workbench.unblock.share_words import WORDS
+from tests import test_unblock_service as base
+
+
+HERE = dict(host='127.0.0.1', network='127.0.0.0/24')
+KEY = ('vless://11111111-2222-4333-8444-555555555555@192.0.2.9:443?encryption=none&flow=xtls-rprx-vision&type=tcp'
+       '&security=reality&sni=www.example.com&fp=chrome&pbk=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&sid=ab12#')
+
+
+def stranger(name='A', port=443):
+    return Node.build(parse_link(KEY.replace(':443', f':{port}') + name).options, name, 'public')
+
+
+class Local:
+    """The local port of a connection: answers tunnels with an echo and pages with what was asked."""
+
+    async def start(self):
+        self.heads, self.rest = [], []
+        self.server = await asyncio.start_server(self.serve, '127.0.0.1', 0)
+        self.port = self.server.sockets[0].getsockname()[1]
+        return self
+
+    async def serve(self, reader, writer):
+        with contextlib.suppress(asyncio.IncompleteReadError, OSError):
+            head = (await reader.readuntil(b'\r\n\r\n')).decode()
+            self.heads.append(head)
+            if head.startswith('CONNECT refused'):
+                writer.write(b'HTTP/1.1 502 Bad Gateway\r\n\r\n')
+            elif head.startswith('CONNECT'):
+                writer.write(b'HTTP/1.1 200 OK\r\n\r\n')
+                while data := await reader.read(1000):
+                    writer.write(b'<' + data + b'>')
+            else:
+                size = next((int(row[15:]) for row in head.split('\r\n') if row.lower().startswith('content-length')), 0)
+                body = await reader.readexactly(size)
+                writer.write(b'HTTP/1.1 200 OK\r\nConnection: close\r\n\r\npage' + body)
+                await writer.drain()
+                writer.write_eof()
+                self.rest.append(await asyncio.wait_for(reader.read(), 5))
+        writer.close()
+
+
+class Case(unittest.IsolatedAsyncioTestCase):
+    async def say(self, port, data, *, more=b'', size=None):
+        reader, writer = await asyncio.open_connection('127.0.0.1', port)
+        try:
+            writer.write(data)
+            if size is not None:
+                found = await asyncio.wait_for(reader.readexactly(size), 5)
+                writer.write(more)
+                return found, await asyncio.wait_for(reader.read(100), 5)
+            return await asyncio.wait_for(reader.read(), 5)
+        finally:
+            writer.close()
+
+    async def get(self, port, path, host=None, method='GET'):
+        raw = await self.say(port, f'{method} {path} HTTP/1.1\r\nHost: {host or f"127.0.0.1:{port}"}\r\n\r\n'.encode())
+        head, _, body = raw.partition(b'\r\n\r\n')
+        return int(head.split()[1]), head.decode(), body
+
+
+class WifiTests(Case):
+    async def asyncSetUp(self):
+        self.local = await Local().start()
+        self.addCleanup(self.local.server.close)
+        self.now, self.up = 0.0, (self.local.port, True)
+        self.proxy = share_home.WifiProxy(lambda: self.up, minutes=5, clock=lambda: self.now, **HERE)
+        await self.proxy.start()
+        self.addAsyncCleanup(self.proxy.close)
+
+    async def open(self):
+        self.assertEqual(200, (await self.get(self.proxy.port, '/' + self.proxy.token))[0])
+
+    async def test_the_first_phone_that_opens_the_code_is_the_only_one(self):
+        port, tunnel = self.proxy.port, b'CONNECT example.org:443 HTTP/1.1\r\nHost: x\r\n\r\n'
+        self.assertIn(b' 403 ', await self.say(port, tunnel))
+        for path in ('/', '/x', '/' + self.proxy.token[:-1], '/' + self.proxy.token + '/x'):
+            self.assertEqual(404, (await self.get(port, path))[0])
+        self.assertEqual(404, (await self.get(port, '/' + self.proxy.token, host='evil.example'))[0])
+        self.assertEqual(403, (await self.get(port, '/' + self.proxy.token + '.pac'))[0])   # not before the page
+        self.assertEqual((None, 'waiting'), (self.proxy.device, self.proxy.view()['state']))
+        await self.open()
+        self.assertEqual('127.0.0.1', self.proxy.device)
+        head, echo = await self.say(port, tunnel, size=39, more=b'hello')
+        self.assertEqual((b'HTTP/1.1 200 Connection established\r\n\r\n', b'<hello>'), (head, echo))
+        self.assertEqual('working', self.proxy.view()['state'])
+        self.proxy.device = '127.0.0.9'
+        self.assertIn(b' 403 ', await self.say(port, tunnel))
+        for path in ('.pac', '.json'):
+            self.assertEqual((403, b''), (await self.get(port, '/' + self.proxy.token + path))[::2])
+        # The second phone sees the page, which says what happened, and nothing of the first one.
+        status, head, body = await self.get(port, '/' + self.proxy.token)
+        self.assertEqual((403, share_home._PAGE), (status, body))
+        self.assertNotIn(self.proxy._check, head)
+        self.assertEqual(b'\x05\xff', await self.say(port, b'\x05\x01\x00'))
+
+    async def test_nothing_of_this_computer_or_of_the_home_is_lent(self):
+        await self.open()
+        for place in ('127.0.0.1:80', 'localhost:80', '192.168.1.1:80', '[::1]:80', '[::ffff:127.0.0.1]:80', '127.1:80',
+                      '2130706433:80', '0x7f.1:80', 'printer:80', 'nas.local:80', 'a.home.arpa:80', '169.254.1.1:80',
+                      'localhost.:80', 'x.localhost:80', '100.64.0.1:80', '224.0.0.1:80', '[2606:4700::1%en0]:80'):
+            with self.subTest(place):
+                self.assertIn(b' 403 ', await self.say(self.proxy.port, f'CONNECT {place} HTTP/1.1\r\n\r\n'.encode()))
+                self.assertIn(b' 403 ', await self.say(self.proxy.port, f'GET http://{place}/ HTTP/1.1\r\n\r\n'.encode()))
+        self.assertEqual([], self.local.heads)
+        zone = b'2606:4700::1%x\r\nX-More: 1'         # over SOCKS a name may hold any byte
+        answer = await self.say(self.proxy.port, b'\x05\x01\x00\x05\x01\x00\x03' + bytes([len(zone)]) + zone + b'\x01\xbb')
+        self.assertEqual((2, []), (answer[3], self.local.heads))
+        # Some names go out directly in this mode, and a name can lead back here.
+        self.up = self.local.port, False
+        self.assertIn(b' 403 ', await self.say(self.proxy.port, b'CONNECT example.org:8080 HTTP/1.1\r\n\r\n'))
+        self.assertIn(b' 200 ', (await self.say(self.proxy.port, b'CONNECT example.org:443 HTTP/1.1\r\n\r\n', size=39,
+                                                more=b'x'))[0])
+
+    async def test_a_second_request_on_the_same_line_is_not_passed_on(self):
+        await self.open()
+        first = (b'POST http://example.org/a HTTP/1.1\r\nHost: example.org\r\nProxy-Connection: keep-alive\r\n'
+                 b'Proxy-Authorization: Basic eA==\r\nX: 1\r\nContent-Length: 3\r\n\r\nabc')
+        answer = await self.say(self.proxy.port, first + b'GET http://127.0.0.1:1/ HTTP/1.1\r\n\r\n')
+        self.assertTrue(answer.endswith(b'pageabc'), answer)
+        self.assertEqual(1, len(self.local.heads))
+        self.assertNotIn('Proxy-', self.local.heads[0])
+        self.assertIn('\r\nX: 1\r\n', self.local.heads[0])
+        self.assertIn('\r\nConnection: close\r\n', self.local.heads[0])
+        await asyncio.sleep(.05)
+        self.assertEqual([b''], self.local.rest)
+        for bad in (b'GET ftp://example.org/ HTTP/1.1\r\n\r\n', b'GET / x HTTP/1.1\r\n\r\n', b'\x16\x03\x01\r\n\r\n',
+                    b'GET http://example.org/ HTTP/1.1\r\nContent-Length: 1\r\nContent-Length: 2\r\n\r\n'):
+            self.assertIn(b' 400 ', await self.say(self.proxy.port, bad))
+        self.assertIn(b' 411 ', await self.say(
+            self.proxy.port, b'POST http://example.org/ HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n'))
+
+    async def test_telegram_comes_over_socks(self):
+        await self.open()
+        name = b'\x05\x01\x00\x03\x0bexample.org\x01\xbb'
+        found, echo = await self.say(self.proxy.port, b'\x05\x01\x00' + name, size=12, more=b'hi')
+        self.assertEqual((b'\x05\x00\x05\x00', b'<hi>'), (found[:4], echo))
+        self.assertTrue(self.local.heads[-1].startswith('CONNECT example.org:443 '))
+        for request, code in ((b'\x05\x01\x00\x01\x7f\x00\x00\x01\x00\x50', 2), (b'\x05\x03\x00\x01\x01\x01\x01\x01\x00\x50', 7),
+                              (b'\x05\x01\x00\x03\x0frefused.example\x01\xbb', 5)):
+            answer = await self.say(self.proxy.port, b'\x05\x01\x00' + request)
+            self.assertEqual((2 + 10, code), (len(answer), answer[3]))
+
+    async def test_the_phone_can_check_itself(self):
+        await self.open()
+        body = json.loads((await self.get(self.proxy.port, f'/{self.proxy.token}.json'))[2])
+        self.assertEqual(self.proxy.url + '.pac', body['pac'])
+        self.assertEqual(f'tg://socks?server=127.0.0.1&port={self.proxy.port}', body['telegram'])
+        self.assertTrue(body['check'].endswith('.invalid/'))
+        answer = await self.say(self.proxy.port, f'GET {body["check"]}0.5 HTTP/1.1\r\n\r\n'.encode())
+        self.assertIn(b' 204 ', answer)
+        self.assertIn(f'Access-Control-Allow-Origin: {self.proxy.address}'.encode(), answer)
+        self.assertEqual([], self.local.heads)
+        status, head, _ = await self.get(self.proxy.port, '/' + self.proxy.token)
+        self.assertIn("connect-src 'self' " + body['check'].rstrip('/'), head)
+
+    async def test_the_automatic_setting(self):
+        from tests.web_support import node_ok
+        await self.open()
+        status, head, body = await self.get(self.proxy.port, f'/{self.proxy.token}.pac')
+        self.assertIn('application/x-ns-proxy-autoconfig', head)
+        asked = ['example.org', '1.1.1.1', '192.168.1.7', '172.16.0.1', '172.32.0.1', '10.example.org', 'nas.local', 'router',
+                 'fe80::1', '127.0.0.1', 'captive.apple.com']
+        found = json.loads(node_ok(
+            "const isPlainHostName = host => !host.includes('.') && !host.includes(':');\n" + body.decode()
+            + f'process.stdout.write(JSON.stringify({json.dumps(asked)}.map(host => FindProxyForURL("", host))));'))
+        ours = f'PROXY 127.0.0.1:{self.proxy.port}; DIRECT'
+        self.assertEqual([ours, ours, 'DIRECT', 'DIRECT', ours, ours, 'DIRECT', 'DIRECT', 'DIRECT', 'DIRECT',
+                          'DIRECT'], found)
+
+    async def test_it_ends_by_itself(self):
+        self.now = 299
+        await asyncio.sleep(1.1)
+        self.assertTrue(self.proxy.open)
+        self.now = 301
+        await asyncio.sleep(1.2)
+        self.assertEqual((False, 'expired', 0), tuple(self.proxy.view()[key] for key in ('running', 'state', 'seconds')))
+        with self.assertRaises(OSError):
+            await self.get(self.proxy.port, '/')
+
+    async def test_it_ends_with_the_connection(self):
+        await self.open()
+        self.up = None
+        self.assertIn(b' 503 ', await self.say(self.proxy.port, b'CONNECT example.org:443 HTTP/1.1\r\n\r\n'))
+        self.now = share_home.GONE + 1
+        await asyncio.sleep(1.2)
+        self.assertEqual('lost', self.proxy.view()['state'])
+
+    async def test_a_silent_visitor_and_the_end(self):
+        reader, writer = await asyncio.open_connection('127.0.0.1', self.proxy.port)
+        await asyncio.sleep(.05)
+        await asyncio.wait_for(self.proxy.close(), 2)
+        self.assertEqual(b'', await asyncio.wait_for(reader.read(), 2))
+        writer.close()
+
+    def test_only_at_home(self):
+        for place in (dict(host='8.8.8.8', network='8.8.8.0/24'), dict(host='192.168.1.5', network='10.0.0.0/8')):
+            with self.assertRaisesRegex(UnblockError, 'not_a_home_address'):
+                share_home.WifiProxy(lambda: None, **place)
+        for minutes in (0, 721, True):
+            with self.assertRaisesRegex(UnblockError, 'invalid_lifetime'):
+                share_home.WifiProxy(lambda: None, minutes=minutes, **HERE)
+
+
+class FeedTests(Case):
+    async def test_the_list_renews_itself_and_an_empty_one_is_no_answer(self):
+        nodes = [stranger('A')]
+
+        def make(client, group):
+            self.assertEqual('strangers', group)
+            if not nodes:
+                raise UnblockError('no_working_node')
+            return share.export(nodes, client, allow_public=True)
+        feed = share_home.Feed(make, title='Список', **HERE)
+        await feed.start()
+        self.addAsyncCleanup(feed.close)
+        path = feed.url('karing').removeprefix(feed.address)
+        status, head, body = await self.get(feed.port, path)
+        self.assertEqual(200, status)
+        self.assertIn('Profile-Title: base64:', head)
+        self.assertIn('Profile-Update-Interval: 1', head)
+        self.assertIn('192.0.2.9', json.dumps(json.loads(body)))
+        nodes.append(stranger('B', 8443))
+        self.assertIn('8443', (await self.get(feed.port, path))[2].decode())
+        self.assertEqual((2, 2), (feed.view()['asked'], feed.view()['count']))
+        self.assertEqual(200, (await self.get(feed.port, feed.url('hiddify').removeprefix(feed.address)))[0])
+        nodes.clear()
+        self.assertEqual(503, (await self.get(feed.port, path))[0])         # the application keeps what it has
+        for wrong in ('/', '/x/karing', path + '/x', path.replace('karing', 'nope'),
+                      '/' + feed.token):
+            self.assertEqual(404, (await self.get(feed.port, wrong))[0])
+        self.assertEqual(404, (await self.get(feed.port, path, host='evil.example'))[0])
+        port, token = feed.port, feed.token
+        await feed.close()
+        again = await share_home.Feed(make, token=token, port=port, **HERE).start()
+        self.addAsyncCleanup(again.close)
+        self.assertEqual(feed.url('karing'), again.url('karing'))
+        other = await share_home.Feed(make, token=token, port=port, **HERE).start()     # taken: any other port
+        self.addAsyncCleanup(other.close)
+        self.assertNotEqual(port, other.port)
+
+
+class PageTests(unittest.TestCase):
+    def test_every_language_says_everything(self):
+        self.assertEqual({'en', 'ru', 'uk', 'de', 'es', 'fr', 'it', 'pt', 'pl', 'tr', 'ja', 'zh'}, WORDS.keys())
+        for language, words in WORDS.items():
+            for name, text in words.items():
+                with self.subTest(language=language, name=name):
+                    self.assertTrue(text.strip())
+                    self.assertEqual('{app}' in WORDS['en'][name], '{app}' in text)
+
+    def test_karing_is_told_to_ask_every_hour(self):
+        export = share.export([stranger()], 'karing', allow_public=True)
+        for client, tail in (('karing', '&update-interval=1'), ('clash-mi', '&name=Workbench')):
+            page = share_page.SharePage(share.export([stranger()], client, allow_public=True), feed='http://192.168.1.5:5/t/x',
+                                        **HERE)
+            self.assertTrue(page._payload()['deeplink']['url'].endswith(tail), client)
+        self.assertNotIn('update-interval', share_page.SharePage(export, **HERE)._payload()['deeplink']['url'])
+
+    def test_the_page_for_the_wifi_setting(self):
+        from tests.web_support import node_ok
+        answer = dict(pac='http://192.168.1.5:5000/abc.pac', check='http://check-1.invalid/', seconds=60,
+                      telegram='tg://socks?server=192.168.1.5&port=5000')
+        out = json.loads(node_ok(r"""
+const made = [], byId = {};
+class El { constructor(tag) { this.tag = tag; this.children = []; this.textContent = this.value = ''; made.push(this); }
+  append(...items) { this.children.push(...items); } replaceChildren(...items) { this.children = items; }
+  addEventListener(name, action) { this.click = action; } focus() {} select() {} setSelectionRange() {} }
+globalThis.document = {documentElement: {}, getElementById: id => byId[id] ||= new El(id),
+  createElement: tag => new El(tag), execCommand: () => true};
+Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {languages: ['kk-KZ', 'en'], language: 'kk-KZ'}});
+globalThis.location = {pathname: '/abc'};
+let through = false, code = 200;
+globalThis.fetch = async path => { if (path === '/abc.json') return {status: code, json: async () => (ANSWER)};
+  if (!through) throw new TypeError('no such name'); return {ok: true}; };
+""".replace('ANSWER', json.dumps(answer)) + share_home._ASSETS['/wifi.js'][1].decode() + r"""
+setTimeout(async () => {
+  const [copy, check] = made.filter(item => item.tag === 'button');
+  const said = [];
+  await copy.click(); said.push(byId.status.textContent);
+  await check.click(); said.push(byId.status.textContent);
+  through = true;
+  await check.click(); said.push(byId.status.textContent);
+  code = 403;                           // what another phone gets for the same code
+  await receive(); said.push(byId.status.textContent);
+  process.stdout.write(JSON.stringify({said, steps: byId.steps.children.length, lang: document.documentElement.lang,
+    texts: made.map(item => item.textContent), hrefs: made.map(item => item.href).filter(Boolean)}));
+}, 20);"""))
+        words = WORDS['ru']                 # a phone in Kazakh gets Russian before English
+        self.assertEqual([words['w_copied'], words['w_no'], words['w_ok'], words['already_used']], out['said'])
+        self.assertEqual((3, 'ru', [answer['telegram']]), (out['steps'], out['lang'], out['hrefs']))
+        self.assertIn(answer['pac'], out['texts'])
+
+
+class ServiceTests(base.Case):
+    """The actions of the interface. The home network is the loopback address here, so nothing is opened to anybody."""
+
+    def setUp(self):
+        super().setUp()
+        for target, value in ((share_page, [dict(host='127.0.0.1', name='lo', network='127.0.0.0/24')]),):
+            patch = mock.patch.object(target, 'addresses', return_value=value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def strangers(self, *names, ok=True):
+        nodes = [stranger(name, 443 + index) for index, name in enumerate(names)]
+        self.service.store.save_public(nodes)
+        self.service.remember([dict(id=node.key[:16], delay=100 - index if ok else None, code=None if ok else 'timeout')
+                               for index, node in enumerate(nodes)])
+        return nodes
+
+    def test_the_best_application_comes_first(self):
+        self.ok('add', text=KEY + 'Mine')
+        rows = self.ok('share.advise', ids=[self.ident('Mine')])['clients']
+        self.assertEqual(('hiddify', True, 1), tuple(rows[0][key] for key in ('id', 'one_tap', 'count')))
+        self.assertTrue(rows[0]['install_qr'].startswith('<svg'))
+        rows = self.ok('share.advise', ids=[self.ident('Mine')], country='RU')['clients']
+        self.assertEqual('karing', rows[0]['id'])
+        self.assertFalse({'happ', 'streisand', 'hiddify', 'amneziavpn'} & {row['id'] for row in rows})
+        self.assertEqual('invalid_request', self.act('share.advise', group='own', country='RUS')['code'])
+        self.assertEqual(1, len(self.ok('share', group='own', country='ru')['links']))
+
+    def test_strangers_need_the_consent_and_a_proof_of_life(self):
+        self.strangers('Dead', ok=False)
+        self.assertEqual('public_nodes_need_consent', self.act('share', group='strangers')['code'])
+        self.ok('save_options', allow_public=True)
+        self.assertEqual('no_working_node', self.act('share', group='strangers')['code'])
+        self.assertEqual('no_free_proxies', self.act('share', group='proxies')['code'])
+        self.assertEqual('reserve_empty', self.act('share', group='reserve')['code'])
+        self.strangers('A', 'B', 'C')
+        reply = self.ok('share', group='strangers')
+        # Several servers in one tap: only Karing takes them, and the fastest is the first.
+        self.assertEqual(('karing', 3, True), (reply['client'], reply['count'], reply['strangers']))
+        self.assertTrue(reply['deeplink'].startswith('karing://install-config?url='))
+        self.assertIn(':445', reply['links'][0])
+
+    def test_a_list_that_renews_itself(self):
+        self.ok('save_options', allow_public=True)
+        self.strangers('A', 'B')
+        self.assertEqual('invalid_request', self.act('share.page', group='own', updates=True)['code'])
+        self.assertEqual('no_subscription', self.act('share.page', group='servers', client='happ', updates=True)['code'])
+        page = self.ok('share.page', group='servers', updates=True)
+        self.assertEqual(('karing', True, True, 2), tuple(page[key] for key in ('client', 'updates', 'strangers', 'count')))
+        tools = self.ok('state')['tools']
+        self.assertTrue(tools['feed']['running'] and tools['page']['running'])
+        feed = self.service.tools['feed'].feed
+        address = feed.url('karing')
+        self.ok('share.page_stop')
+        self.assertTrue(feed.open)                      # the page has gone, the list stays
+        self.ok('share.page', group='servers', updates=True, client='clash-mi@ios')
+        self.assertIs(feed, self.service.tools['feed'].feed)
+        self.ok('share.updates_stop')
+        self.assertFalse(feed.open)
+        self.ok('share.page', group='servers', updates=True)
+        self.assertEqual(address, self.service.tools['feed'].feed.url('karing'))
+        self.assertNotIn(feed.token, json.dumps(self.ok('state')))
+
+    def test_the_servers_behind_the_address_are_tested_again(self):
+        from proxy_workbench.unblock import public_nodes
+        self.service.tick = .02
+        self.service.private.set(phone_public=True)
+        nodes, dead, tested = self.strangers('Old', 'New'), {'Old'}, []
+        found = SimpleNamespace(nodes=nodes, complete=True, removed=0, public=lambda: {})
+
+        def check(data, pool, *, on_result, **options):
+            tested.append(len(pool))
+            return [SimpleNamespace(node=node, key=node.key, ok=node.name not in dead, delay=9,
+                                    code='timeout' if node.name in dead else None) for node in pool]
+        with mock.patch.object(controller, 'check', side_effect=check), mock.patch.object(
+                public_nodes, 'collect', mock.AsyncMock(return_value=found)) as collect:
+            self.assertEqual(2, self.ok('share.page', group='strangers', updates=True)['count'])
+            tool = self.service.tools['feed']
+            time.sleep(.2)
+            self.assertEqual([], tested)            # tested a moment ago
+            tool.due = 0
+            base.until(lambda: self.ok('state')['jobs'] and self.ok('state')['jobs'][0]['state'] == 'done')
+            # The saved ones first. So few are left that the lists are downloaded again.
+            self.assertEqual(([0, 2, 2], 1), (tested, collect.await_count))
+            self.assertGreater(tool.due, time.monotonic() + 3000)
+        self.assertEqual(1, self.ok('share', group='strangers')['count'])
+
+    def test_the_address_gives_the_chosen_group_and_never_the_own_keys(self):
+        self.ok('save_options', allow_public=True)
+        self.ok('add', text=KEY.replace('192.0.2.9', '192.0.2.77') + 'Mine')
+        self.strangers('Server')
+        proxy = Node.build(dict(type='socks5', server='198.51.100.7', port=1080), 'Proxy', 'public')
+        self.service.store.save_group('found', [proxy])
+        self.service.remember([dict(id=proxy.key[:16], delay=5, code=None)])
+        reply = self.ok('share', group='proxies', client='karing')          # no link carries a proxy: a file
+        self.assertEqual((1, None, None, True), (reply['count'], reply['links'], reply['deeplink'], bool(reply['file'])))
+        self.assertTrue(self.ok('share.page', group='proxies', country='ru')['url'])
+        found = {}
+        for group in ('servers', 'proxies', 'strangers', 'own'):
+            if group != 'own':
+                self.ok('share.page', group=group, updates=True, client='sing-box')
+            address = self.service.tools['feed'].feed.url('sing-box', group)
+            try:
+                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(address, timeout=5) as answer:
+                    body = answer.read().decode()
+            except urllib.error.HTTPError as exc:
+                exc.close()
+                found[group] = exc.code
+                continue
+            found[group] = [name for name in ('192.0.2.9', '198.51.100.7', '192.0.2.77') if f'"{name}"' in body]
+        self.assertEqual(dict(servers=['192.0.2.9'], proxies=['198.51.100.7'], strangers=['192.0.2.9', '198.51.100.7'],
+                              own=503), found)
+
+    def test_a_server_that_answered_long_ago_comes_last(self):
+        self.service.private.set(phone_public=True)
+        with mock.patch.object(self.service.store, '_clock', return_value=time.time() - 7200):
+            self.strangers('A', 'B')                # B is the fastest
+        a, b = (node.key[:16] for node in (stranger('A', 443), stranger('B', 444)))
+        self.service.remember([dict(id=a, delay=900, code=None)])
+        self.assertEqual([':443', ':444'], [link[link.index('@') + 10:][:4] for link in self.ok(
+            'share', group='strangers')['links']])
+
+    def test_the_address_of_a_subscription_goes_to_the_phone(self):
+        address = 'https://provider.example/sub/secret-token'
+        saved = self.service.store.add_subscription(address)
+        self.assertEqual('no_subscription', self.act('share', subscription=saved.id if hasattr(saved, 'id') else saved,
+                                                     client='sing-box')['code'])
+        ident = self.ok('state')['subscriptions'][0]['id']
+        reply = self.ok('share', subscription=ident, client='shadowrocket')
+        self.assertEqual(([address], 'shadowrocket://add/' + address), (reply['links'], reply['deeplink']))
+        self.assertTrue(reply['qr_svg'].startswith('<svg'))
+        self.assertEqual('invalid_request', self.act('share', subscription=ident, group='own', client='happ')['code'])
+
+    def test_the_connection_is_lent_only_while_there_is_one(self):
+        self.assertEqual('not_running', self.act('share.wifi')['code'])
+        self.connect('One')
+        with mock.patch.object(handoff_page, 'network_state', return_value=dict(kind='public', reasons=['open_wifi'])):
+            reply = self.act('share.wifi')
+            self.assertEqual(('public_network', 'open_wifi'), (reply['code'], reply['reason']))
+        reply = self.ok('share.wifi', minutes=5)
+        self.assertTrue(reply['qr_svg'].startswith('<svg') and reply['url'].startswith('http://127.0.0.1:'))
+        found = self.ok('state')['tools']['wifi']
+        self.assertEqual((True, 'waiting', None), (found['running'], found['state'], found['device']))
+        self.assertNotIn(reply['url'].rpartition('/')[2], json.dumps(self.ok('state')))
+        port = int(reply['address'].rpartition(':')[2])
+        self.ok('share.wifi_stop')
+        with socket.socket() as probe:
+            self.assertNotEqual(0, probe.connect_ex(('127.0.0.1', port)))
+
+    def test_servers_are_found_for_a_person_without_a_key(self):
+        from proxy_workbench.unblock import public_nodes
+        nodes = [stranger(name, 443 + index) for index, name in enumerate('ABC')]
+        found = SimpleNamespace(nodes=nodes, complete=True, removed=0, public=lambda: {})
+        self.assertEqual('consent_required', self.job('share.find')['code'])
+        self.assertFalse(self.ok('state')['options']['allow_public'])
+
+        def check(data, pool, *, on_result, **options):
+            rows = [SimpleNamespace(node=node, key=node.key, ok=node.name != 'B', delay=9 if node.name != 'B' else None,
+                                    code=None if node.name != 'B' else 'timeout') for node in pool]
+            for row in rows:
+                on_result(row)
+            return rows
+        with mock.patch.object(public_nodes, 'collect', mock.AsyncMock(return_value=found)) as collect, \
+                mock.patch.object(controller, 'check', side_effect=check):
+            row = self.job('share.find', consent=True)
+            self.assertEqual(('done', dict(count=2), 3), (row['state'], row['result'], row['total']), row)
+            # The yes was about the phone: the computer does not begin to connect through strangers.
+            self.assertFalse(self.ok('state')['options']['allow_public'])
+            self.assertEqual([], self.service.connection.candidates(self.service.options()))
+            ident = nodes[0].key[:16]
+            self.assertEqual(1, self.ok('share', ids=[ident], client='karing')['count'])
+            self.assertEqual(2, self.ok('share', group='strangers')['count'])
+            self.assertEqual(2, self.job('share.find', consent=True, want=2)['result']['count'])
+            self.assertEqual(1, collect.await_count)            # tested a moment ago: nobody is asked again
+            with mock.patch.object(self.service, 'limits', return_value=True):
+                self.assertEqual('whitelist_only', self.job('share.find', consent=True)['code'])
+
+    def test_encrypted_dns_reaches_the_phone(self):
+        page = self.ok('share.dns_page', resolver='quad9')
+        self.assertTrue(page['url'].startswith('https://127.0.0.1:') and page['steps'])
+        self.assertEqual('unknown_resolver', self.act('share.dns_page', resolver='x')['code'])
+
+
+@unittest.skipUnless(base.LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA')
+class LiveTests(unittest.TestCase):
+    """The phone, the lent port, the pinned Mihomo and a server at the other end."""
+
+    setUpClass, setUp = classmethod(base.LiveTests.setUpClass.__func__), base.LiveTests.setUp
+    mihomo, request = base.LiveTests.mihomo, base.LiveTests.request
+
+    def test_a_phone_goes_through_the_connection(self):
+        _, key = self.mihomo('A')
+        # Never the real settings of this computer, as in the tests of the service.
+        found = service.Service(self.data, extra=self.extra, manager=base.runtime._Manager(
+            None, self.data / 'system-proxy', base.system_proxy.MacOS, base.Adapter()))
+        self.addCleanup(found.close)
+
+        def ok(action, **fields):
+            reply = found.act({'action': action, **fields})
+            self.assertTrue(reply['ok'], reply)
+            return reply
+        ok('add', text=key)
+        ok('start', system_proxy=False)
+        base.until(lambda: ok('state')['session']['phase'] == 'connected', 30)
+        with mock.patch.object(share_page, 'addresses', return_value=[
+                dict(host='127.0.0.1', name='lo', network='127.0.0.0/24')]):
+            reply = ok('share.wifi', minutes=1)
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(reply['url'], timeout=5) as page:
+            self.assertEqual(200, page.status)
+        port = int(reply['address'].rpartition(':')[2])
+        # target.test exists only at the other end.
+        self.assertEqual(b'the target', self.request(port))
+        proxied = urllib.request.build_opener(urllib.request.ProxyHandler({'http': f'http://{reply["address"]}'}))
+        with proxied.open(f'http://target.test:{self.ports[0]}/', timeout=10) as answer:
+            self.assertEqual(b'the target', answer.read())
+        if program := os.environ.get('PAC_CLIENT'):         # a program with the network code of Apple, see the report
+            print(subprocess.run([program, reply['url'] + '.pac', f'http://target.test:{self.ports[0]}/',
+                                  'http://' + found.tools['wifi'].view.__self__._check + '/'],
+                                 capture_output=True, text=True, timeout=40).stdout)
+        self.assertEqual('working', ok('state')['tools']['wifi']['state'])
+
+
+class GapTests(unittest.TestCase):
+    def test_a_wireguard_key_goes_to_an_application_that_scans_it(self):
+        node = Node.build({'type': 'wireguard', 'server': '192.0.2.5', 'port': 51820, 'ip': '10.0.0.2',
+                           'private-key': 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
+                           'public-key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA='}, 'Mine')
+        first = ios_profile.recommend([node], country='ru')[0]      # Karing would get a file to look for
+        self.assertEqual(('amneziawg', True), (first['id'], first['qr']))
+
+    def test_a_store_without_an_application(self):
+        own = [parse_link(KEY + 'Mine')]
+        self.assertEqual([], ios_profile.recommend(own, country='CN'))
+        everywhere = {row['id'] for row in ios_profile.recommend(own, country='tr')}
+        self.assertEqual({'happ', 'streisand', 'hiddify', 'amneziavpn'},
+                         everywhere - {row['id'] for row in ios_profile.recommend(own, country='ru')})
+
+
+if __name__ == '__main__':
+    unittest.main()

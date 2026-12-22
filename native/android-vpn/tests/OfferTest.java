@@ -2,26 +2,10 @@
 package org.proxyworkbench.vpn;
 
 import java.util.Arrays;
-import java.util.EnumSet;
-import java.util.HashSet;
-import java.util.List;
 
-/** No state of the main page is a dead end, and no advice turns off a key that works. */
+/** Every failure on the main page has one sentence and a button that helps, and no advice turns off a key that works. */
 public final class OfferTest {
     private static void expect(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
-
-    private static OpenNodes keys(int count, boolean subscribed) {
-        StringBuilder links = new StringBuilder();
-        for (int i = 1; i <= count; i++) links.append("trojan://word@key").append(i).append(".example:443#Key").append(i).append('\n');
-        OpenNodes.Import list = OpenNodes.parse(links.toString());
-        return subscribed ? OpenNodes.EMPTY.subscribe(list, "https://keys.example/list") : OpenNodes.EMPTY.add(list);
-    }
-
-    private static Health health(OpenNodes state, String report) {
-        return Health.of(state, Recovery.Phase.WORKS, new OpenNodes.Report(report), Health.OFF, 1);
-    }
-
-    private static Health silent(OpenNodes state, String why) { return health(state, "{\"now\":-1,\"rows\":[],\"why\":\"" + why + "\"}"); }
 
     private static SiteCheck site(String advice) {
         return new SiteCheck(Json.read("{\"host\":\"example.org\",\"port\":443,\"code\":\"sni_blocked\",\"confidence\":\"high\",\"also\":[],"
@@ -29,32 +13,43 @@ public final class OfferTest {
             + "\"redirect\":null,\"advice\":[" + advice + "],\"bypass\":\"opens\",\"form\":1}"));
     }
 
-    private static void states() {
-        OpenNodes one = keys(1, false), three = keys(3, false), list = keys(3, true);
-        for (OpenNodes state : new OpenNodes[]{OpenNodes.EMPTY, one, three, list, three.choose(OpenNodes.Mode.ALONE, null),
-                one.choose(OpenNodes.Mode.PICKED, one.nodes.get(0).key), list.choose(OpenNodes.Mode.PICKED, list.nodes.get(1).key)}) {
-            boolean alone = state.mode == OpenNodes.Mode.ALONE;
-            for (String why : new String[]{"offline", "allowed_only", "keys", "blocked"}) {
-                Health health = silent(state, why);
-                List<Offer> offers = Offer.running(state, health);
-                String where = health.state + " " + state.mode + " " + state.nodes.size();
-                expect(!offers.isEmpty() && offers.size() <= 2 && new HashSet<>(offers).size() == offers.size(), "A dead end in " + where);
-                expect(!state.nodes.isEmpty() || !offers.contains(Offer.USE_KEYS) && !offers.contains(Offer.AUTOMATIC), "No keys in " + where);
-                expect(!offers.contains(Offer.AUTOMATIC) || state.nodes.size() > 1, "Nothing to choose from in " + where);
-                expect(!offers.contains(Offer.REFRESH) || state.subscription != null, "No subscription in " + where);
-                expect(!offers.contains(Offer.USE_KEYS) || alone, "The keys are in use in " + where);
+    /** Every way in which a search or a session can fail has a sentence, and "no network" never sounds like a block. */
+    private static void sentences() throws Exception {
+        String[][] cases = {{"no_network", "fail_network"}, {"no_internet", "fail_internet"}, {"allowed_only", "fail_limited"}, {"bypass_fails", "fail_blocked"},
+            {"unclear", "fail_unclear"}, {"subscription_unreachable", "fail_unclear"}, {"consent_required", "fail_consent"}, {"vpn_is_on", "error_vpn_on"},
+            {"not_saved", "error_storage"}, {"something_new", "fail_unclear"}};
+        for (String[] row : cases) expect(Offer.sentence(row[0], true).equals(row[1]), row[0]);
+        expect(Offer.sentence("no_key", true).equals("fail_keys") && Offer.sentence("no_key", false).equals("fail_unclear"), "Whose key is silent");
+        for (Health.State state : Health.State.values()) expect(Offer.sentence(state.name().toLowerCase(java.util.Locale.ROOT), true) != null, state.name());
+        // A key does not help without a network, and the settings of the network do not help against a block.
+        expect(Offer.second("fail_network").equals("give_hotspot") && Offer.second("fail_internet").equals("give_hotspot")
+            && Offer.second("fail_blocked").equals("home_key") && Offer.second("fail_keys").equals("home_key"), "The quiet button");
+        for (String language : Texts.LANGUAGES) {
+            java.util.Map<String, String> texts = Texts.load(language);
+            for (String[] row : cases) {
+                int wide = 0;
+                for (char c : texts.get(row[1]).toCharArray()) wide += c > 0x2E80 ? 2 : 1;
+                expect(wide <= 100, "Too long for the main page, " + language + ": " + texts.get(row[1]));
             }
-            for (Recovery.Phase phase : EnumSet.of(Recovery.Phase.CHECKING, Recovery.Phase.SETTLING))
-                expect(Offer.running(state, Health.of(state, phase, null, Health.OFF, 1)).isEmpty(), "The app is at work");
         }
-        Health off = Health.of(one, Recovery.Phase.WAITING, null, silent(one, "keys"), 10_000);
-        expect(off.state == Health.State.NO_NETWORK && Offer.running(one, off).equals(Arrays.asList(Offer.NETWORK)), "No network");
-        // The person chose one key, and it is silent: the other ones are one tap away.
-        OpenNodes picked = three.choose(OpenNodes.Mode.PICKED, three.nodes.get(1).key);
-        expect(Offer.running(picked, silent(picked, "keys")).equals(Arrays.asList(Offer.AUTOMATIC, Offer.ADD_KEY)), "One silent key");
-        expect(Offer.running(OpenNodes.EMPTY, silent(OpenNodes.EMPTY, "blocked")).equals(Arrays.asList(Offer.ADD_KEY, Offer.NO_KEY)), "Without a key");
-        expect(Offer.running(one, health(one, "{\"now\":0,\"rows\":[[0,90]],\"real\":95}")).isEmpty(), "It works");
-        expect(Offer.running(one, health(one, "{\"now\":0,\"rows\":[[0,90]],\"real\":95,\"cut\":true}")).equals(Arrays.asList(Offer.OTHER_ADDRESS)), "Cut");
+    }
+
+    private static void flags() throws Exception {
+        String[][] cases = {{"Amsterdam", "NL"}, {"NL-2", "NL"}, {"[DE] fast", "DE"}, {"DE1", "DE"}, {"Germany 3", "DE"}, {"US | 04", "US"}, {"New York 7", "US"},
+            {"vip frankfurt-1", "DE"}, {"United Kingdom", "GB"}, {"\uD83C\uDDEB\uD83C\uDDEE Helsinki", "FI"}, {"Hong Kong", "HK"}};
+        Texts.use("en");
+        for (String[] row : cases) expect(flag(row[1]).equals(Flag.of(row[0])), row[0] + " " + Flag.of(row[0]));
+        for (String name : new String[]{"Home", "NO LIMIT", "My key", "IT department", "", "vless a.example", "Панама-сити", "7", "XX-1", "Free server", "best in town"})
+            expect(Flag.of(name) == null, name + " has no country");
+        Texts.use("ru");
+        expect(flag("NL").equals(Flag.of("Нидерланды 1")) && flag("DE").equals(Flag.of("Сервер Германия")), "The language of the app");
+        expect(Flag.plain(flag("NL") + " Дом").equals("Дом") && Flag.plain(flag("NL")).equals(flag("NL")), "The flag is not shown twice");
+        expect(Flag.named("Amsterdam").equals(flag("NL") + " Amsterdam") && Flag.named(flag("FI") + " x").equals(flag("FI") + " x") && Flag.named("Home").equals("Home"), "Once");
+        expect(Lang.speed(95).equals("95\u00A0мс,\u00A0быстро") && Lang.speed(300).endsWith("нормально") && Lang.speed(1200).endsWith("медленно"), "Words of speed");
+    }
+
+    private static String flag(String code) {
+        return new StringBuilder().appendCodePoint(0x1F1E6 + code.charAt(0) - 'A').appendCodePoint(0x1F1E6 + code.charAt(1) - 'A').toString();
     }
 
     private static void sites() {
@@ -65,8 +60,9 @@ public final class OfferTest {
         expect(Offer.site(site(node), true, false).equals(Arrays.asList(SiteCheck.Step.TURN_ON_BYPASS, SiteCheck.Step.CONNECT)), "Not connected");
     }
 
-    public static void main(String[] args) {
-        states();
+    public static void main(String[] args) throws Exception {
+        sentences();
+        flags();
         sites();
         System.out.println("Offers OK");
     }

@@ -486,6 +486,7 @@ func TestSessionWithoutServer(t *testing.T) {
 	strict := newCensor(t, secure, false, func([][]byte) bool { return true })
 	swap(t, &siteURLs, []string{fmt.Sprintf("https://%s:%d/", domain, network.port()), fmt.Sprintf("https://%s:%d/", domain, strict.port())})
 	names := &ordered{Resolver: fixed{domain: "127.0.0.1"}, gate: new(gate)}
+	var early time.Time
 	fly := func() report {
 		s := start(t, openRequest{})
 		if event := s.next(); event != byte('+') {
@@ -495,11 +496,19 @@ func TestSessionWithoutServer(t *testing.T) {
 			t.Fatal("a claim before the first request", r)
 		}
 		defer s.stop()
-		return s.next().(report)
+		r := s.next().(report)
+		if r.Real > 0 && len(r.Sites) == 1 { // told before the strict site has used up its time
+			early = time.Now()
+			r = s.next().(report)
+		}
+		return r
 	}
 	swap(t, &pinnedNames, names)
 	if r := fly(); r.Sites[0][1] < 1 || r.Sites[1][1] != 0 || r.Real != r.Sites[0][1] || r.Why != "" {
 		t.Fatal(r)
+	}
+	if early.IsZero() || time.Since(early) < answerTime {
+		t.Fatal("an open site waited for a silent one", early)
 	}
 	// The mode is on, but it does not help here.
 	network.blocked = func([][]byte) bool { return true }

@@ -13,7 +13,7 @@ import threading
 from ..i18n import tr
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, blocking, code_of, job
-from .service_tools import Tool, agreed, given, local_path, stopper, through
+from .service_tools import Tool, agreed, given, local_path, programs, stopper, through
 
 
 # Tor --------------------------------------------------------------------------
@@ -94,7 +94,8 @@ def tor_start(service, country, bridges, path, approve):
         await service.hold('tor', tool)
         task = asyncio.ensure_future(run())
 
-    task, tool = None, Tool(lambda: holder['view'], close, refresh=refresh)
+    task, tool = None, Tool(lambda: holder['view'], close, refresh=refresh,
+                            apart=lambda: programs(*holder['client'].programs))
     tool.holder = holder
     service.loop.run(begin())
 
@@ -321,7 +322,8 @@ async def turn_start(service, job, id, url, username, password, secret, streams,
     options = dict(secret=secret, streams=streams, fingerprint=fingerprint)
     relay = turn_relay.Relay(turn_relay.Settings.from_url(url, username, password, **options))
     node = (await relay.attach(service.find(id))).replace(name=f'{service.find(id).name} · TURN'[:MAX_NAME])
-    await service.hold('turn', Tool(relay.state, relay.close, node=node, way='turn'))
+    await service.hold('turn', Tool(relay.state, relay.close, node=node, way='turn',
+                                    apart=lambda: dict(bypass_addresses=relay.state()['bypass'])))
     return dict(id=node.key[:16])
 
 
@@ -359,7 +361,9 @@ async def tunnel_start(service, job, program, sha256, **wanted):
     tunnel = dns_tunnel.Tunnel(settings)
     port = await tunnel.start()
     node = dns_tunnel.to_node(port, settings, 'DNS tunnel')
-    await service.hold('tunnel', Tool(tunnel.state, tunnel.close, node=node, way='dns_tunnel'))
+    # A virtual network card answers plain questions for names itself, so such a tunnel ends there.
+    apart = partial(programs, path) if settings.transport != 'udp' else None
+    await service.hold('tunnel', Tool(tunnel.state, tunnel.close, node=node, way='dns_tunnel', apart=apart))
     service.private.set(tunnel=wanted)
     service.private.merge('programs', tunnel=dict(path=str(path), sha256=sha256))
     return dict(started=True, id=node.key[:16])
@@ -390,7 +394,7 @@ async def psiphon_start(service, job, program, config, sha256, region):
     client = psiphon.Client(path, sha256, config, service.folder / 'psiphon', region=region, upstream=through(service))
     await client.start()
     node = client.to_node()
-    await service.hold('psiphon', Tool(client.status, client.stop, node=node))
+    await service.hold('psiphon', Tool(client.status, client.stop, node=node, apart=partial(programs, path)))
     service.private.merge('programs', psiphon=dict(path=str(path), sha256=sha256, config=str(config)))
     return dict(started=True, id=node.key[:16])
 

@@ -106,6 +106,7 @@ class Session:
         self._op = threading.RLock()        # Starts, reloads, choices and the end. Never held during a test.
         self._lock = threading.RLock()      # Short state updates.
         self._stop, self._kick, self._first = threading.Event(), threading.Event(), threading.Event()
+        self._declined = threading.Event()  # Another wish of the person has made the open question useless.
         self._events = deque(maxlen=200)
         self._system = None
         self._reset()
@@ -208,6 +209,10 @@ class Session:
             self._kick.set()
         self._first.wait()
         return self.state()
+
+    def decline(self):
+        """Take back the question of the system, if one is open. Whatever waits for it fails with 'interrupted'."""
+        self._declined.set()
 
     def select(self, name=None):
         """Pin a node by its name or id. None or 'auto' returns to automatic choice."""
@@ -392,10 +397,11 @@ class Session:
         """The administrator's process for a TUN. The system asks the person, and nothing has changed until then."""
         if self._make_device is None or not getattr(options, 'tun', False):
             return None
+        self._declined.clear()
         self._asking = True
         self._event('device_asked')
         try:
-            device = self._make_device(self.data, self._stop.is_set)
+            device = self._make_device(self.data, lambda: self._stop.is_set() or self._declined.is_set())
             device.__enter__()
         finally:
             self._asking = False

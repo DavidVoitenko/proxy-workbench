@@ -509,7 +509,9 @@ func TestOpenCheckProcess(t *testing.T) {
 		conn.SetDeadline(time.Now().Add(15 * time.Second))
 		body, _ := json.Marshal(r)
 		if tunnel {
-			file, _ := os.Open(os.DevNull) // no TUN, so the child ends after the selection
+			// Not a TUN. macOS refuses it and the child ends after the selection. Linux takes any descriptor,
+			// so there the session really starts and reports until its first result.
+			file, _ := os.Open(os.DevNull)
 			defer file.Close()
 			conn.WriteMsgUnix([]byte{3}, syscall.UnixRights(int(file.Fd())), nil)
 		} else {
@@ -579,23 +581,42 @@ func TestOpenCheckProcess(t *testing.T) {
 		fmt.Sprint(last.Forms) != "[[0 0]]" {
 		t.Fatal("sites were not checked", f)
 	}
-	// The only node is not asked before the core runs: that request would double the time of every start.
-	// This one never opens a tunnel, so its server must stay without a visitor.
-	for _, r := range []openRequest{{Nodes: list[:1], Pick: -1}, {Nodes: list[:3], Pick: 0}, {Nodes: list[:1], Pick: -1, Spare: []int{0}}} {
-		road := newLine(t, fmt.Sprint("127.0.0.1:", list[0]["port"]))
-		raw, _ := json.Marshal(list[0])
-		only := parsed(t, string(raw))
-		only["port"] = float64(road.port())
-		r.Nodes = append([]map[string]any{only}, r.Nodes[1:]...)
-		f, _ = ask(r, true)
-		if last = f.reports[len(f.reports)-1]; road.count.Load() != 0 || last.Now != 0 || len(last.Rows) != 0 || last.Real != 0 {
-			t.Fatal("asked before the start", road.count.Load(), last)
-		}
-	}
 	// When everything must use the nodes, dead ones keep the traffic closed and the reason is known.
 	f, _ = ask(openRequest{Nodes: []map[string]any{list[working], list[working]}, Pick: -1, Everything: true}, true)
 	if f.result != '!' || f.reports[len(f.reports)-1].Why != "offline" {
 		t.Fatal("dead nodes opened the tunnel", f)
+	}
+}
+
+// gone is a parent that takes the first message and is not there any more.
+type gone struct{ bytes.Buffer }
+
+func (g *gone) Write(p []byte) (int, error) {
+	g.Buffer.Write(p)
+	return 0, io.ErrClosedPipe
+}
+
+// The only node is not asked before the core runs: that request would double the time of every start. The engine
+// ends with its first report here, just before it would open the tunnel, so no visitor can come from the session.
+func TestOnlyNodeIsNotAskedBeforeTheStart(t *testing.T) {
+	origin(t)
+	swap(t, &pinnedNames, &ordered{Resolver: fixed{}, gate: new(gate)})
+	list, roads := lines(t, 3)
+	for at, r := range []openRequest{{Nodes: list[:1], Pick: -1}, {Nodes: list, Pick: 0}, {Nodes: list[:1], Pick: -1, Spare: []int{0}}} {
+		parent := &gone{}
+		r.serve(parent, 3)
+		var first report
+		if err := json.Unmarshal(parent.Bytes()[3:], &first); err != nil {
+			t.Fatal(err)
+		}
+		if visits := roads[0].count.Load(); visits != 0 || first.Now != 0 || len(first.Rows) != 0 || first.Real != 0 {
+			t.Fatal("asked before the start", at, visits, first)
+		}
+	}
+	// With a choice to make they are asked, so the roads do count.
+	(openRequest{Nodes: list, Pick: -1}).serve(&gone{}, 3)
+	if roads[0].count.Load() == 0 {
+		t.Fatal("nobody was asked")
 	}
 }
 

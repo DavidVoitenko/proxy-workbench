@@ -13,7 +13,6 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
@@ -323,21 +322,26 @@ func (p *pilot) stalled() bool {
 	return p.quiet >= 2 || p.group.failed.Load() >= 2 && time.Since(p.checked) > 3*glance
 }
 
-// tour opens the test sites through the running core, with the divided first bytes.
+// tour opens the test sites through the running core, with the divided first bytes. A site that opens is
+// told at once: a silent one takes every form in turn, and that is a quarter of a minute.
 func (p *pilot) tour(names *ordered) {
 	p.checked = time.Now()
-	sites := make([][2]int, len(siteURLs))
-	var group sync.WaitGroup
+	found := make(chan [2]int)
 	for at, address := range siteURLs {
-		group.Go(func() {
-			sites[at] = [2]int{at, trip(throughCore(""), address, time.Duration(len(serverless)+1)*answerTime, true)}
-		})
+		go func() {
+			found <- [2]int{at, trip(throughCore(""), address, time.Duration(len(serverless)+1)*answerTime, true)}
+		}()
 	}
-	group.Wait()
-	p.now = report{Now: -1, Sites: sites}
-	for _, row := range sites {
+	p.now = report{Now: -1}
+	for left := len(siteURLs) - 1; left >= 0; left-- {
+		row := <-found
+		p.now.Sites = append(p.now.Sites, row)
+		slices.SortFunc(p.now.Sites, func(a, b [2]int) int { return a[0] - b[0] })
 		if row[1] > 0 && (p.now.Real == 0 || row[1] < p.now.Real) {
 			p.now.Real = row[1]
+		}
+		if row[1] > 0 && left > 0 {
+			p.send()
 		}
 	}
 	if p.now.Real == 0 {

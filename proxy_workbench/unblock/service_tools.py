@@ -6,6 +6,7 @@ so that one import makes the whole list complete.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
@@ -24,6 +25,21 @@ class Tool:
     node: Node | None = None
     refresh: object = None          # a blocking call that updates what `view` returns
     way: str | None = None          # the name of the node's way in a field report, when the node does not show it
+    #: A call: how its own connections are told from all others, as fields of `profile.Options`. A virtual network
+    #: card takes them too, and without that the core would lead them to this very helper again.
+    apart: object = None
+
+
+def programs(*paths):
+    """`apart` of a helper that consists of these programs. Empty when the system will not name one of them."""
+    found = []
+    for path in map(os.path.realpath, paths):
+        with open(path, 'rb') as stream:
+            script = stream.read(2) == b'#!'        # The system names its interpreter instead.
+        if script or ',' in path or not path.isprintable():
+            return {}
+        found.append(path)
+    return dict(local_apps=found)
 
 
 def stopper(tool, name=None):

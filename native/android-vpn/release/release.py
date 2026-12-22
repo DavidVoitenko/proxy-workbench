@@ -16,8 +16,12 @@ HERE = Path(__file__).resolve().parent
 NS = 'http://schemas.android.com/apk/res/android'
 PACKAGE = 'org.proxyworkbench.vpn'
 APKSIG = 'c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89'
+COMPILED = b'\x03\x00\x08\x00'         # the head of an XML file that aapt2 has compiled
+#: The pictures of the source tree under the names that aapt2 gives them. Texts and colours are in resources.arsc.
+PICTURES = {f'res/{path.parent.name}/{path.name}' for path in (HERE.parent / 'res').glob('*/*')
+            if not path.parent.name.startswith('values') and not path.name.startswith('.')}
 PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'resources.arsc', 'assets/LICENSE',
-           'assets/public_sources.json'}
+           'assets/public_sources.json', 'assets/whitelist_data.json'} | PICTURES
 
 
 def version(tag):
@@ -53,7 +57,8 @@ def inspect(apk, aapt, tag):
             'android:debuggable' in tree or 'android.permission.BIND_VPN_SERVICE' not in tree):
         raise ValueError('Unexpected Android manifest')
     with zipfile.ZipFile(apk) as z:
-        if set(z.namelist()) != PAYLOAD or len(z.namelist()) != len(PAYLOAD) or z.testzip():
+        if (set(z.namelist()) != PAYLOAD or len(z.namelist()) != len(PAYLOAD) or z.testzip() or
+                any(not z.read(name).startswith(COMPILED) for name in PICTURES if name.endswith('.xml'))):
             raise ValueError('Unexpected release APK contents')
         return {key: hashlib.sha256(z.read(key)).digest() for key in PAYLOAD}
 

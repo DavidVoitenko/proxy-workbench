@@ -25,6 +25,7 @@ Native clients, optional dependencies and system services have separate installa
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Смена выхода](exit-rotation.ru.md) · [Change the exit](exit-rotation.md) · [Group ports](group-ports.md) |
+| Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
 | VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |
 | Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
 | Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Антидетект-браузеры](antidetect.ru.md) · [Antidetect browsers](antidetect.md) · [Templates](export-templates.md) |

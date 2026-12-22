@@ -14,6 +14,7 @@ EPILOG_EN = """examples:
   run --want 50 --watch 30                          find 50 and re-check them every 30 minutes
   get --protocol socks5 --country DE --top 5        print 5 working German SOCKS5 proxies
   test --input my-list.txt --url https://example.org/   check your own proxies
+  run --service chatgpt --service claude            proxies through which these AI services let you in
   serve                                             API on http://127.0.0.1:8765
   gateway --protocol socks5 --country DE            rotating proxy on 127.0.0.1:8899 (HTTP and SOCKS5)
 
@@ -88,6 +89,7 @@ EPILOG_RU = """примеры:
   run --want 50 --watch 30                          найти 50 и перепроверять их каждые 30 минут
   get --protocol socks5 --country DE --top 5        вывести 5 рабочих SOCKS5 из Германии
   test --input my-list.txt --url https://example.org/   проверить свои прокси
+  run --service chatgpt --service claude            прокси, с которых пускают эти нейросети
   serve                                             API на http://127.0.0.1:8765
   gateway --protocol socks5 --country DE            ротирующий прокси на 127.0.0.1:8899 (HTTP и SOCKS5)
 
@@ -244,6 +246,10 @@ def parser(*, defaults=True):
                    default=DEFAULT_SOURCE_MAX_REDIRECTS, help=tr('максимум redirect hops одного запроса', 'maximum redirect hops per request'))
     target = p.add_mutually_exclusive_group()
     target.add_argument('--url', help=tr('свой URL проверки; по умолчанию https://example.com/', 'your URL to check against; default https://example.com/'))
+    # Absent like the others below: the durable resume identity must not change.
+    target.add_argument('--service', metavar='NAME', action='append', default=argparse.SUPPRESS,
+                        help=tr('готовая проверка: ai для всех нейросетей, chatgpt, claude или id из preset. Можно повторять',
+                                'a ready check: ai for all AI services, chatgpt, claude or an id from preset. Repeatable'))
     target.add_argument('--check-bundle', metavar='FILE|@signed', default=argparse.SUPPRESS,
                         help=tr('локальный пакет проверок версии 1', 'local version 1 check bundle'))
     target.add_argument('--config', type=Path, help=tr('JSON с targets, HTTP-кодами и проверкой содержимого', 'JSON with targets, status codes and content checks'))

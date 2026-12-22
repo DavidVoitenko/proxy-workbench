@@ -1,6 +1,8 @@
 """Names of sites: those that a check opens, and those that have to take a way around a block."""
 from __future__ import annotations
 
+from .. import ai_services
+
 #: Often blocked, and open to an address of a data centre. The last one is the check address of the core.
 SITES = ('www.wikipedia.org', 'www.youtube.com', 'telegram.org', 'www.bbc.com', 'www.gstatic.com')
 #: Without a server only listed names take the bypass, and these sites do not work without their other names.
@@ -32,6 +34,6 @@ def domains(sites):
     found = {}
     for site in sites:
         base = site.removeprefix('www.')
-        for name in (base, *COMPANIONS.get('.'.join(base.split('.')[-2:]), ())):
+        for name in (base, *COMPANIONS.get('.'.join(base.split('.')[-2:]), ()), *ai_services.hosts(site)):
             found[name] = None
     return list(found)
