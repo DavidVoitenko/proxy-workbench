@@ -34,7 +34,7 @@ class ProjectPages(unittest.TestCase):
         return json.loads((self.server.app.data / project_desk.STATE_NAME).read_text(encoding='utf-8'))
 
     def connected(self, connection=2, days=2, **auto):
-        self.remember(helped=dict(connection=connection, search=0, days=days, day='2026-01-01', last=''))
+        self.remember(helped=dict(connection=connection, search=0, days=days, day='2026-01-01'))
         self.stub.state['nodes'] = [ui.node(1, last=ui.passed(20))]
         self.stub.connected()
         self.home(**auto)
@@ -119,7 +119,7 @@ class ProjectPages(unittest.TestCase):
 
     def test_a_failed_search_offers_a_report_and_no_invitation(self):
         from playwright.sync_api import expect
-        self.remember(helped=dict(search=1, connection=0, days=2, day='2026-01-01', last=''))
+        self.remember(helped=dict(search=1, connection=0, days=2, day='2026-01-01'))
         self.searched('broken', job=dict(exit_code=1), progress=dict(phase='error', stop_reason='E_DATA_WRITE'))
         link = self.page.locator('.gh-found .gh-problem-link')
         expect(link).to_have_count(1)

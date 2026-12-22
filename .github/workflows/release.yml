@@ -89,6 +89,11 @@ jobs:
       # Only a warning: an old list helps less, and a release must not wait for it.
       - name: Look at the age of the packed public servers
         run: python packaging/seed_servers.py --age || echo "::warning::The packed servers are old. See .github/workflows/seed-servers.yml"
+      # Only a warning too: nobody waits for a name, but everybody who took part should find it in the app.
+      - name: Look whether somebody is missing among the contributors
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python packaging/contributors.py --check || echo "::warning::Somebody is missing in proxy_workbench/contributors.json. Run packaging/contributors.py before the next release"
       - name: Determine and validate Android release requirements
         id: android
         env:

@@ -50,6 +50,10 @@ class InvitationTests(Folder):
         for _ in range(5):
             self.ask('worked', kind='connection', mark='1790000000')
         self.assertEqual(self.file()['helped']['connection'], 1)
+        # A search in between does not make the old connection a new one.
+        self.ask('worked', kind='search', mark='a')
+        self.ask('worked', kind='connection', mark='1790000000')
+        self.assertEqual((self.file()['helped']['connection'], self.file()['helped']['search']), (1, 1))
 
     def test_who_only_looks_for_proxies_is_asked_after_the_second_find(self):
         self.assertEqual(self.ask('worked', kind='search', mark='a')['invite'], '')
@@ -80,7 +84,7 @@ class InvitationTests(Folder):
 
     def test_a_damaged_file_is_an_empty_one(self):
         path = self.data / project_desk.STATE_NAME
-        for text in ('', '[]', '{"helped": 7}', '{"helped": {"connection": -4, "search": true, "days": "9", "day": 3, "last": null}}', '\0'):
+        for text in ('', '[]', '{"helped": 7}', '{"helped": {"connection": -4, "search": true, "days": "9", "day": 3, "last_search": null}}', '\0'):
             with self.subTest(text=text):
                 path.write_text(text, encoding='utf-8')
                 self.assertEqual(self.ask('status')['invite'], '')

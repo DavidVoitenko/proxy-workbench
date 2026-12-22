@@ -59,7 +59,7 @@ def _helped(state):
     row = row if isinstance(row, dict) else {}
     return dict({name: row[name] if type(row.get(name)) is int and 0 <= row[name] < 1000 else 0
                  for name in ('connection', 'search', 'days')},
-                **{name: row[name] if isinstance(row.get(name), str) else '' for name in ('day', 'last')})
+                **{name: row[name] if isinstance(row.get(name), str) else '' for name in ('day', 'last_connection', 'last_search')})
 
 
 # --- An update ----------------------------------------------------------------------
@@ -111,9 +111,9 @@ def worked(data, kind, mark, *, today=None):
     """The program has helped once more. `mark` tells one connection or search from the next, so a reload counts nothing."""
     with _lock:
         state = _today(data, _read(data), today or date.today().isoformat())
-        helped, last = _helped(state), f'{kind} {mark}'
-        if not state.get('thanked') and helped['last'] != last:
-            state = dict(state, helped=dict(helped, last=last, **{kind: helped[kind] + 1}))
+        helped, last = _helped(state), f'last_{kind}'
+        if not state.get('thanked') and helped[last] != mark:
+            state = dict(state, helped=dict(helped, **{kind: helped[kind] + 1, last: mark}))
             _save(data, state)
     return dict(ok=True, invite=_invite(state))
 
