@@ -109,6 +109,14 @@
   [data-theme="dark"][data-shell-layout="simple"] #page-unblock { --ob-top: -96px !important; }
   [data-theme="dark"][data-shell-layout="narrow"] #page-unblock { --ob-top: calc(-1 * var(--top-height) - 16px) !important; }
   [data-shell-layout="narrow"] #page-unblock { --ob-bleed: var(--gutter) !important; }
+  /* In the light theme the scene stays dark down to the last words that stand on it. */
+  @media (width >= 768px) {
+    [data-theme="light"] #page-unblock .ob-scene { -webkit-mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; }
+    [data-theme="light"] #page-unblock .ob-scene::after {
+      -webkit-mask-image: none !important; mask-image: none !important;
+      background: linear-gradient(90deg, rgb(3 30 28 / 6%), rgb(3 30 28 / 56%) 58%, rgb(3 30 28 / 60%)), linear-gradient(transparent 52%, rgb(4 42 38 / 78%) 84%) !important;
+    }
+  }
   [data-theme="light"]:is([data-shell-layout="simple"], [data-shell-layout="narrow"]) main:has(#page-unblock.active.ob-ready) > header::before {
     inset-block: 0 !important; background: var(--bg-app) !important; opacity: 1 !important;
   }

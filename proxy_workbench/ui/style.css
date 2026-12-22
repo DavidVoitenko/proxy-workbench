@@ -25453,6 +25453,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 /* Proxy Workbench — Micro-Interaction Kit (micro.css)
  * Zero external dependencies, scoped .pw-* classes, dark & light themes.
  * Animates transform & opacity only (plus one-shot SVG stroke-dashoffset).
+ * The Open internet page draws some parts under the same names with rules of its own
+ * (unblock.css), so these rules stop at its border: `:where(:not(#page-unblock *))`.
  */
 
 :root,
@@ -25566,8 +25568,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     --pw-dur-slow: 0.01ms;
   }
   .pw-anim,
-  .pw-step-spinner,
-  .pw-step-bar-indet,
+  .pw-step-spinner:where(:not(#page-unblock *)),
+  .pw-step-bar-indet:where(:not(#page-unblock *)),
   .pw-skel-shimmer {
     animation: none !important;
   }
@@ -25580,8 +25582,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 }
 
 [data-reduced-motion="true"] .pw-anim,
-[data-reduced-motion="true"] .pw-step-spinner,
-[data-reduced-motion="true"] .pw-step-bar-indet,
+[data-reduced-motion="true"] .pw-step-spinner:where(:not(#page-unblock *)),
+[data-reduced-motion="true"] .pw-step-bar-indet:where(:not(#page-unblock *)),
 [data-reduced-motion="true"] .pw-skel-shimmer {
   animation: none !important;
 }
@@ -25692,9 +25694,9 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 .pw-icon-btn:focus-visible,
 .pw-tab:focus-visible,
 .pw-choice:focus-visible,
-.pw-tile:focus-visible,
+.pw-tile:where(:not(#page-unblock *)):focus-visible,
 .pw-seg-btn:focus-visible,
-.pw-switch:focus-visible,
+.pw-switch:where(:not(#page-unblock *)):focus-visible,
 .pw-check:focus-visible {
   outline: 2px solid var(--pw-ring);
   outline-offset: 2px;
@@ -25727,7 +25729,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 }
 
 /* ---------- 01. State Words (zero layout jump cross-fade + 8px slide) ---------- */
-.pw-state-text {
+.pw-state-text:where(:not(#page-unblock *)) {
   display: inline-grid;
   align-items: center;
   justify-items: start;
@@ -25736,25 +25738,25 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   min-width: 0;
 }
 
-.pw-state-text[data-align="center"] {
+.pw-state-text:where(:not(#page-unblock *))[data-align="center"] {
   justify-items: center;
   text-align: center;
 }
 
-.pw-state-text[data-align="end"] {
+.pw-state-text:where(:not(#page-unblock *))[data-align="end"] {
   justify-items: end;
   text-align: right;
 }
 
-.pw-state-layer {
+.pw-state-layer:where(:not(#page-unblock *)) {
   grid-area: 1 / 1;
   will-change: transform, opacity;
   line-height: inherit;
 }
 
 /* ---------- 02. Rolling Numbers & Timer (tabular numerals) ---------- */
-.pw-num,
-.pw-timer {
+.pw-num:where(:not(#page-unblock *)),
+.pw-timer:where(:not(#page-unblock *)) {
   display: inline-flex;
   align-items: baseline;
   font-variant-numeric: tabular-nums;
@@ -25763,7 +25765,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   white-space: nowrap;
 }
 
-.pw-num-slot {
+.pw-num-slot:where(:not(#page-unblock *)) {
   display: inline-grid;
   overflow: hidden;
   vertical-align: bottom;
@@ -25771,11 +25773,11 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   text-align: center;
 }
 
-.pw-num-slot[data-sep="true"] {
+.pw-num-slot:where(:not(#page-unblock *))[data-sep="true"] {
   min-width: 0.28em;
 }
 
-.pw-num-digit {
+.pw-num-digit:where(:not(#page-unblock *)) {
   grid-area: 1 / 1;
   will-change: transform, opacity;
   font-variant-numeric: tabular-nums;
@@ -25791,7 +25793,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   padding: 0;
 }
 
-.pw-step {
+.pw-step:where(:not(#page-unblock *)) {
   position: relative;
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto;
@@ -25811,28 +25813,28 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
               border-color var(--pw-dur-base) var(--pw-ease);
 }
 
-.pw-step[data-status="active"] {
+.pw-step:where(:not(#page-unblock *))[data-status="active"] {
   opacity: 1;
   background: var(--pw-surface-2);
   border-color: var(--pw-border-strong);
   transform: translate3d(0, -1px, 0);
 }
 
-.pw-step[data-status="done"] {
+.pw-step:where(:not(#page-unblock *))[data-status="done"] {
   opacity: 1;
 }
 
-.pw-step[data-status="failed"] {
+.pw-step:where(:not(#page-unblock *))[data-status="failed"] {
   opacity: 0.92;
   background: var(--pw-amber-soft);
   border-color: var(--pw-amber-border);
 }
 
-.pw-step[data-status="skipped"] {
+.pw-step:where(:not(#page-unblock *))[data-status="skipped"] {
   opacity: 0.56;
 }
 
-.pw-step-icon {
+.pw-step-icon:where(:not(#page-unblock *)) {
   grid-row: 1;
   grid-column: 1;
   position: relative;
@@ -25843,13 +25845,13 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   border-radius: var(--pw-r-pill);
 }
 
-.pw-step-icon svg {
+.pw-step-icon:where(:not(#page-unblock *)) svg {
   width: 22px;
   height: 22px;
   overflow: visible;
 }
 
-.pw-step-spinner {
+.pw-step-spinner:where(:not(#page-unblock *)) {
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -25858,13 +25860,13 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   animation: pw-spin 900ms linear infinite;
 }
 
-[data-reduced-motion="true"] .pw-step-spinner {
+[data-reduced-motion="true"] .pw-step-spinner:where(:not(#page-unblock *)) {
   border-color: var(--pw-accent);
   opacity: 0.85;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pw-step-spinner {
+  .pw-step-spinner:where(:not(#page-unblock *)) {
     border-color: var(--pw-accent);
     opacity: 0.85;
   }
@@ -25874,7 +25876,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   to { transform: rotate(360deg); }
 }
 
-.pw-step-label {
+.pw-step-label:where(:not(#page-unblock *)) {
   grid-row: 1;
   grid-column: 2;
   font-size: 15px;
@@ -25886,11 +25888,11 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   white-space: nowrap;
 }
 
-.pw-step[data-status="skipped"] .pw-step-label {
+.pw-step:where(:not(#page-unblock *))[data-status="skipped"] .pw-step-label:where(:not(#page-unblock *)) {
   color: var(--pw-muted);
 }
 
-.pw-step-status {
+.pw-step-status:where(:not(#page-unblock *)) {
   grid-row: 1;
   grid-column: 3;
   font-size: 13px;
@@ -25900,15 +25902,15 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   white-space: nowrap;
 }
 
-.pw-step[data-status="done"] .pw-step-status {
+.pw-step:where(:not(#page-unblock *))[data-status="done"] .pw-step-status:where(:not(#page-unblock *)) {
   color: var(--pw-accent-text);
 }
 
-.pw-step[data-status="failed"] .pw-step-status {
+.pw-step:where(:not(#page-unblock *))[data-status="failed"] .pw-step-status:where(:not(#page-unblock *)) {
   color: var(--pw-amber-text);
 }
 
-.pw-step-track {
+.pw-step-track:where(:not(#page-unblock *)) {
   grid-row: 2;
   grid-column: 2 / 4;
   position: relative;
@@ -25923,12 +25925,12 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
               transform var(--pw-dur-base) var(--pw-ease);
 }
 
-.pw-step[data-status="active"] .pw-step-track {
+.pw-step:where(:not(#page-unblock *))[data-status="active"] .pw-step-track:where(:not(#page-unblock *)) {
   opacity: 1;
   transform: scaleY(1);
 }
 
-.pw-step-bar {
+.pw-step-bar:where(:not(#page-unblock *)) {
   position: absolute;
   inset: 0;
   border-radius: 2px;
@@ -25938,7 +25940,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   will-change: transform;
 }
 
-.pw-step-bar-indet {
+.pw-step-bar-indet:where(:not(#page-unblock *)) {
   width: 42%;
   transform: translate3d(-100%, 0, 0);
   animation: pw-indet 1400ms var(--pw-ease) infinite;
@@ -25950,20 +25952,20 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pw-step-bar-indet {
+  .pw-step-bar-indet:where(:not(#page-unblock *)) {
     width: 100%;
     transform: none;
     opacity: 0.65;
   }
 }
 
-[data-reduced-motion="true"] .pw-step-bar-indet {
+[data-reduced-motion="true"] .pw-step-bar-indet:where(:not(#page-unblock *)) {
   width: 100%;
   transform: none;
   opacity: 0.65;
 }
 
-.pw-step-path {
+.pw-step-path:where(:not(#page-unblock *)) {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -26221,7 +26223,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   min-height: 48px;
 }
 
-.pw-switch {
+.pw-switch:where(:not(#page-unblock *)) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -26239,7 +26241,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   touch-action: pan-y;
 }
 
-.pw-switch-track {
+.pw-switch-track:where(:not(#page-unblock *)) {
   position: relative;
   width: 50px;
   height: 28px;
@@ -26249,12 +26251,12 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   transition: background-color var(--pw-dur-base) var(--pw-ease);
 }
 
-.pw-switch[aria-checked="true"] .pw-switch-track {
+.pw-switch:where(:not(#page-unblock *))[aria-checked="true"] .pw-switch-track:where(:not(#page-unblock *)) {
   background: linear-gradient(135deg, var(--pw-accent-strong), var(--pw-accent));
   box-shadow: 0 0 18px var(--pw-accent-glow);
 }
 
-.pw-switch-thumb {
+.pw-switch-thumb:where(:not(#page-unblock *)) {
   position: absolute;
   top: 3px;
   left: 3px;
@@ -26506,7 +26508,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   }
 }
 
-.pw-tile {
+.pw-tile:where(:not(#page-unblock *)) {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -26528,15 +26530,15 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
               border-color var(--pw-dur-base) var(--pw-ease);
 }
 
-.pw-tile:hover {
+.pw-tile:where(:not(#page-unblock *)):hover {
   border-color: var(--pw-border-strong);
 }
 
-.pw-tile:active {
+.pw-tile:where(:not(#page-unblock *)):active {
   transform: scale(0.975);
 }
 
-.pw-tile-spot {
+.pw-tile-spot:where(:not(#page-unblock *)) {
   position: absolute;
   top: 0;
   left: 0;
@@ -26551,14 +26553,14 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   transition: opacity var(--pw-dur-base) var(--pw-ease);
 }
 
-.pw-tile-icon {
+.pw-tile-icon:where(:not(#page-unblock *)) {
   position: relative;
   z-index: 1;
   color: var(--pw-accent-text);
   display: inline-flex;
 }
 
-.pw-tile-label {
+.pw-tile-label:where(:not(#page-unblock *)) {
   position: relative;
   z-index: 1;
   font-size: 13.5px;
@@ -26566,7 +26568,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   line-height: 1.25;
 }
 
-.pw-tile-panel {
+.pw-tile-panel:where(:not(#page-unblock *)) {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -26588,7 +26590,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   display: none;
 }
 
-.pw-tile-panel[data-open="true"] {
+.pw-tile-panel:where(:not(#page-unblock *))[data-open="true"] {
   display: block;
 }
 
@@ -28642,6 +28644,14 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   [data-theme="dark"][data-shell-layout="simple"] #page-unblock { --ob-top: -96px !important; }
   [data-theme="dark"][data-shell-layout="narrow"] #page-unblock { --ob-top: calc(-1 * var(--top-height) - 16px) !important; }
   [data-shell-layout="narrow"] #page-unblock { --ob-bleed: var(--gutter) !important; }
+  /* In the light theme the scene stays dark down to the last words that stand on it. */
+  @media (width >= 768px) {
+    [data-theme="light"] #page-unblock .ob-scene { -webkit-mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; }
+    [data-theme="light"] #page-unblock .ob-scene::after {
+      -webkit-mask-image: none !important; mask-image: none !important;
+      background: linear-gradient(90deg, rgb(3 30 28 / 6%), rgb(3 30 28 / 56%) 58%, rgb(3 30 28 / 60%)), linear-gradient(transparent 52%, rgb(4 42 38 / 78%) 84%) !important;
+    }
+  }
   [data-theme="light"]:is([data-shell-layout="simple"], [data-shell-layout="narrow"]) main:has(#page-unblock.active.ob-ready) > header::before {
     inset-block: 0 !important; background: var(--bg-app) !important; opacity: 1 !important;
   }
