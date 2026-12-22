@@ -99,8 +99,8 @@ class AccountTests(Case):
         for number in range(4000):
             self.dial(item, 'open' if number % 3 == 0 else 'silent', 0, ('8.8.8.8', number))
         self.assertGreater(item.room, 2 * pace.START)
-        self.assertLess(self.now - began, 30)
-        self.assertGreater(item.rate, 2 * pace.RATE)
+        self.assertLess(self.now - began, 70)
+        self.assertGreater(item.rate, pace.RATE)
         self.assertLessEqual(item.rate, pace.RATE_MOST)
         self.assertEqual(item.falls, 0)
 
@@ -188,7 +188,8 @@ class FullTests(Case):
         self.assertEqual((near, item.lost_blocking(began, near)), (False, False))
         began, _ = self.dial(item, 'silent', 2)
         self.assertFalse(item.lost_blocking(began))
-        self.assertEqual((item.falls, self.asked), (0, []))
+        self.assertEqual(item.falls, 0)
+        self.assertLessEqual(len(self.asked), 1, 'one glance at most')
 
     def test_what_failed_long_before_the_trouble_is_not_repeated(self):
         item = self.filled()
@@ -432,7 +433,7 @@ class LineTests(unittest.TestCase):
         """Measured on a real line: 60 a second pass, and of 200 two of three are refused."""
         item, line, found, seconds = self.run_line(self.MIXED, rate=60)
         self.assertGreater(self.kept(found), .97)       # Without a pace such a line keeps one of five.
-        self.assertGreater(item.falls, 0)
+        self.assertLess(item.rate, 66)
         self.assertIsNone(item.limit)                   # It was the speed and no table.
         self.assertLess(seconds, 2.2 * len(found) / 60)
         self.assertLess(line.lost, .35 * line.tries)
@@ -448,10 +449,18 @@ class LineTests(unittest.TestCase):
         self.assertLess(line.lost, 120)
         self.assertLess(item.limit, 720)
 
+    def test_a_light_loss_is_noticed_before_a_whole_check_goes_on_with_it(self):
+        """A line that carries 60 a second, under a ceiling of 75: one in five was lost, for everybody at home."""
+        item, line, found, seconds = self.run_line(self.MIXED * 3, rate=60)
+        self.assertGreater(self.kept(found), .99)
+        self.assertLess(line.lost, .04 * line.tries)
+        self.assertLess(item.rate, 66)
+
     def test_a_free_line_is_never_slowed_down(self):
         item, line, found, seconds = self.run_line(self.MIXED)
         self.assertEqual((item.falls, line.lost, self.kept(found)), (0, 0, 1.0))
-        self.assertLess(seconds, 14)
+        self.assertLess(seconds, 25)
+        self.assertLessEqual(item.rate, pace.RATE_MOST)
 
     def test_servers_that_all_refuse_cost_seconds_and_not_minutes(self):
         """A firewall, or a list of closed ports: nobody has ever answered, and going slowly changes nothing."""

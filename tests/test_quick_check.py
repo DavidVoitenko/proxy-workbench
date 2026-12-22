@@ -22,11 +22,12 @@ class Router:
 
     def __init__(self, live, per_second):
         self.live, self.per_second = live, per_second
-        self.began, self.lost, self.most, self.now = [], 0, 0, 0
+        self.began, self.lost, self.most, self.now, self.fastest = [], 0, 0, 0, 0
 
     async def reach(self, proxy, timeout):
         now = time.monotonic()
         self.began = [at for at in self.began if at > now - 1] + [now]
+        self.fastest = max(self.fastest, len(self.began))
         self.now += 1
         self.most = max(self.most, self.now)
         try:
@@ -83,24 +84,35 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
         self.assertGreaterEqual(len(rows), 60)
         self.assertLess(len(dialled), 200)
 
-    async def test_a_jammed_router_does_not_bury_live_proxies(self):
-        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(500)]
-        live = set(proxies[::2])
-        router = Router(live, per_second=90)
-
+    async def scan_through(self, router, proxies, **options):
+        """The real connects of the pace, carried or lost by this router."""
         async def open_connection(host, port, **_):
             if not await router.reach(f'http://{host}:{port}', 1):
                 await asyncio.sleep(9)
             return None, mock.Mock(get_extra_info=lambda name: None)
 
         def knock(addresses, timeout):
-            return {name: ('open', .02) if len(router.began) <= router.per_second else ('silent', timeout) for name in addresses}
+            free = len(router.began) <= router.per_second
+            return {name: ('open', .02) if free else ('silent', timeout) for name in addresses}
         with mock.patch.object(pace.asyncio, 'open_connection', open_connection), mock.patch.object(pace, 'knock', knock):
-            rows = await self.scan(proxies, None, workers=64, prefilter=256)
-        self.assertEqual(len(rows), 500)
+            return await self.scan(proxies, None, **options)
+
+    async def test_a_jammed_router_does_not_bury_live_proxies(self):
+        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(300)]
+        live = set(proxies[::2])
+        rows = await self.scan_through(Router(live, per_second=50), proxies, workers=64, prefilter=256)
+        self.assertEqual(len(rows), 300)
         found = {proxy for proxy, row in rows.items() if row.get('successes')}
         self.assertGreaterEqual(len(found), len(live) * 0.97)
         self.assertLessEqual(found, live)
+
+    async def test_a_line_without_a_limit_is_not_searched_for_one(self):
+        """At 100 new connections a second a home line lost half of the others."""
+        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(500)]
+        router = Router(set(proxies[::2]), per_second=10_000)
+        await self.scan_through(router, proxies, workers=64, prefilter=512)
+        self.assertLess(router.fastest, 95 + pace.RATE_MOST / 2, 'half a second may be saved up')
+        self.assertLessEqual(self.pace.rate, pace.RATE_MOST)
 
     async def test_connects_wait_beside_the_checks_and_not_instead_of_them(self):
         proxies = [f'http://127.0.0.{i + 1}:8080' for i in range(80)]

@@ -27,13 +27,13 @@ import os
 from pathlib import Path
 import random
 import secrets
-import selectors
 import socket
 import struct
-import sys
 import threading
 import time
 from weakref import WeakKeyDictionary
+
+from .pace_line import LINGER, answer_time, knock, surroundings
 
 
 #: Seconds that a row stays: after an attempt without an answer or an ordinary end, and after a reset (Linux).
@@ -43,7 +43,7 @@ START, LEAST = 600, 120
 #: No table is smaller. Below it a loss is never taken for a full one.
 SMALLEST = 300
 #: New connections per second. The half-open ones follow from it: a silent address is given up after 2 or 3 seconds.
-RATE, RATE_LEAST, RATE_MOST = 50.0, 15.0, 400.0
+RATE, RATE_LEAST, RATE_MOST = 45.0, 15.0, 75.0       # Above 75 a home line lost half of what others at home began.
 #: Quickly up to this part of the rate that got through at the last loss, slowly beyond it. Seconds between two steps.
 KNEE, FAST, SLOW, STEP, LONG = .8, 1.25, 1.06, 1.0, 3.0
 #: While the person's own connection is on, on battery, or in a network paid by volume.
@@ -55,6 +55,9 @@ REPEATS, KEPT_S = 3, 7 * 86400
 SOON, WINDOW, FEWER, REFUSED = .7, 40, .5, .45
 #: Ask so many witnesses, and believe them when this part is lost, or half of fewer. One alone has no say.
 ASKED, FEW, LOST = 8, 3, .3
+#: A smaller loss shows only in several looks: more than LIGHT of the last SURE questions. The pace then goes back to
+#: what gets through and stays there for HOLD seconds. While it is fast there is a look every GLANCE seconds.
+LIGHT, SURE, HOLD, GLANCE = .1, 40, 300.0, 2.0
 #: Seconds between two looks. A line that is well again at one of the first `BRIEFLY` looks was too fast and not full.
 ROUND, BRIEFLY = .5, 2
 #: Give up on witnesses that stay silent with no new connections at all.
@@ -65,8 +68,6 @@ DOUBT, SETTLE = 30.0, 1.0
 WATCHED = 20
 _SLOTS, _ROW = 64, struct.Struct('<IddddB')                 # pid, time, rows, half-open, speed, flags
 _QUIET, _FULL = 1, 2
-#: A closed socket sends a reset: the row of the router and our own port are free again at once.
-LINGER = (socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('HH' if sys.platform == 'win32' else 'ii', 1, 0))
 
 
 def outside(host):
@@ -111,6 +112,7 @@ class Pace:
         self._last, self._usual, self._starts = deque(maxlen=WINDOW), dict(all=0, refused=0, answered=0), OrderedDict()
         self._speeds, self._again, self._accepted, self._fell = deque(maxlen=900), 0.0, 0.0, None
         self._looks, self._fell_before = 0, None
+        self._few, self._held = deque(maxlen=SURE // ASKED), float('-inf')      # Those of the witnesses that were silent.
         self._guess = None                              # when `limit` was only concluded and not told by the router
         self._others = 0.0, 0, False                    # rows, half-open and "full" of the other processes
         self._beside = 0.0                              # their new connections a second
@@ -271,7 +273,11 @@ class Pace:
                 return .05
             if self._next > now:
                 return self._next - now
+            if self.rate >= DOUBT and self._asked < now - GLANCE and len(self._good) >= ASKED:
+                self._look()
             near = self.knee is not None and self.rate > KNEE * self.knee
+            if now < self._held and near:
+                self._faster = now
             if self._next > now - .5 and now - self._faster >= (LONG if near else STEP):
                 # The rate is what holds us. It rises when the witnesses have just answered, and not on hope.
                 if self._proof > now - 2 and not self.strange and not self._slow() and self.rate < RATE_MOST:
@@ -483,6 +489,8 @@ class Pace:
         lost = sum(answers[name][0] != 'open' for name in believed) / len(believed)
         fine = lost <= (LOST if len(believed) >= ASKED else .5)
         with self._lock:
+            if len(believed) >= ASKED:
+                self._few.append(lost)
             for name, (how, _) in answers.items():
                 if how == 'open':
                     self._answered(name)
@@ -513,6 +521,12 @@ class Pace:
             return
         if answer[0]:
             return self._fall(*answer)
+        if len(self._few) == self._few.maxlen and (light := sum(self._few) / len(self._few)) > LIGHT:
+            # Nobody stops for that. What failed meanwhile is asked again.
+            self.knee = max(RATE_LEAST, (1 - light) * self.speed)
+            self.rate, self._held = min(self.rate, max(RATE_LEAST, .9 * self.knee)), now + HOLD
+            self._troubles.append([now - GLANCE, now])
+            self._few.clear()
         if self.strange:
             if self._share('refused') > REFUSED:
                 self._accepted = max(self._accepted, self._share('refused'))    # These addresses refuse by themselves.
@@ -553,6 +567,7 @@ class Pace:
         self.proven = min(self.proven, int(self.room))
         self.full, self._troubles[-1][1] = False, now
         self._last.clear()
+        self._few.clear()
         self._starts.clear()
         self._asked = self._proof = self._raised = self._faster = now
         self._next, self._shared = max(self._next, now), float('-inf')
@@ -719,62 +734,6 @@ CURRENT = Pace()
 
 
 # What the router and the computer say -----------------------------------------------
-
-def knock(addresses, timeout):
-    """{address: (`open`, `refused` or `silent`, seconds)}. All at once, and every connection is closed at once."""
-    found, began = {address: ('silent', timeout) for address in addresses}, time.monotonic()
-    with selectors.DefaultSelector() as waiting:
-        try:
-            for address in found:
-                sock = socket.socket(socket.AF_INET6 if ':' in address[0] else socket.AF_INET, socket.SOCK_STREAM)
-                waiting.register(sock, selectors.EVENT_WRITE, address)
-                sock.setblocking(False)
-                sock.setsockopt(*LINGER)
-                code = sock.connect_ex(address)
-                if code and code not in _PENDING:
-                    found[address] = _outcome(code), time.monotonic() - began
-                    waiting.unregister(sock)
-                    sock.close()
-            while waiting.get_map() and (left := began + timeout - time.monotonic()) > 0:
-                for key, _ in waiting.select(left):
-                    code = key.fileobj.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
-                    found[key.data] = _outcome(code), time.monotonic() - began
-                    waiting.unregister(key.fileobj)
-                    key.fileobj.close()
-        except OSError:
-            pass
-        finally:
-            for key in list(waiting.get_map().values()):
-                key.fileobj.close()
-    return found
-
-
-_PENDING = {code for name in ('EINPROGRESS', 'EWOULDBLOCK', 'EAGAIN', 'WSAEWOULDBLOCK', 'WSAEINPROGRESS')
-            if (code := getattr(__import__('errno'), name, None)) is not None}
-
-
-def _outcome(code):
-    import errno
-    if not code:
-        return 'open'
-    return 'refused' if code in (errno.ECONNREFUSED, 10061) else 'silent'
-
-
-def answer_time(gateway, timeout=.7):
-    """Seconds until the router answers on its own address, also by a refusal. None when it says nothing."""
-    times = [took for how, took in knock([(gateway, port) for port in (53, 80, 443)], timeout).values() if how != 'silent']
-    return min(times, default=None)
-
-
-def surroundings():
-    """(address of the router, whether to be quiet for the battery or a network paid by volume)."""
-    from .unblock import portmap, volunteer
-    gateway = power = None
-    with suppress(Exception):
-        gateway = portmap.default_gateways().get(4)
-    with suppress(Exception):
-        power = bool(volunteer.on_battery() or volunteer.metered())
-    return gateway, bool(power)
 
 
 # Points of contact ------------------------------------------------------------------
