@@ -119,11 +119,16 @@ final class Parts {
         return head;
     }
 
+    /** Whole words only: where the longest one is too wide for a small phone or a large font, the headline gets smaller. */
     private TextView headline(String text, float size) {
         TextView view = plain(text, size / Math.max(1, scale / 1.35f), 700, ui.text());
+        float wide = app.getResources().getDisplayMetrics().widthPixels - dp(52), widest = 0;
+        for (String word : text.split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
+        if (widest > wide) view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, view.getTextSize() * wide / widest);
         view.setLetterSpacing(-.018f);
         view.setLineSpacing(0, 1.04f);
-        view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_FULL);
+        view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         view.setAccessibilityHeading(true);
         return view;
     }
@@ -135,6 +140,14 @@ final class Parts {
         view.setPadding(0, dp(6), 0, dp(4));
         parent.addView(view, Ui.wide(0));
         return view;
+    }
+
+    /** A short page: what is left of the height goes above and below, so nothing hangs at the top. Called at the end of build(). */
+    void calm() {
+        int at = 0;
+        while (at < page.getChildCount() && !(page.getChildAt(at) instanceof TextView)) at++;   // the headline
+        page.addView(new View(app), Math.min(page.getChildCount(), at + 2), new LinearLayout.LayoutParams(1, 0, 1));
+        page.addView(new View(app), new LinearLayout.LayoutParams(1, 0, 2));
     }
 
     /** A picture made of light. It has no edge, so it lies on any pane, and it floats a little while it is seen. */
@@ -164,7 +177,7 @@ final class Parts {
     }
 
     /** A code for a camera on lit glass, dark on white: many readers miss an inverted one. The words are inside the pane. */
-    LinearLayout code(LinearLayout parent, String text, String description, String words) {
+    LinearLayout code(LinearLayout parent, String text, String description, String words, boolean love) {
         android.widget.FrameLayout frame = new android.widget.FrameLayout(app);
         frame.setClipChildren(false);
         LinearLayout box = new LinearLayout(app);
@@ -183,8 +196,19 @@ final class Parts {
         line.setGravity(Gravity.CENTER_HORIZONTAL);
         line.setLineSpacing(0, 1.12f);
         line.setPadding(dp(4), dp(16), dp(4), 0);
+        line.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        if (words.indexOf(' ') < 0) { // an address that somebody types from the screen
+            line.setMaxLines(1);
+            line.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(44)));
+            line.setAutoSizeTextTypeUniformWithConfiguration(10, 18, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
         android.widget.FrameLayout.LayoutParams middle = new android.widget.FrameLayout.LayoutParams(side + dp(44), -2, Gravity.CENTER_HORIZONTAL);
         frame.addView(box, middle);
+        LinearLayout.LayoutParams wide = Ui.wide(dp(24));
+        wide.bottomMargin = dp(12);
+        parent.addView(frame, wide);
+        appear(frame);
+        if (!love) return box;
         ImageView heart = new Floating(app, dp(2));
         heart.setImageDrawable(app.getDrawable(id("art_heart")));
         heart.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -196,10 +220,6 @@ final class Parts {
         end.setMarginEnd(-dp(28));
         corner.addView(heart, end);
         frame.addView(corner, new android.widget.FrameLayout.LayoutParams(side + dp(44), dp(60), Gravity.CENTER_HORIZONTAL));
-        LinearLayout.LayoutParams wide = Ui.wide(dp(24));
-        wide.bottomMargin = dp(12);
-        parent.addView(frame, wide);
-        appear(frame);
         return box;
     }
 
@@ -207,7 +227,7 @@ final class Parts {
     TextView lead(LinearLayout parent, String text, boolean centred) {
         TextView view = words(parent, text, 18, 400, dark ? 0xFFC9D8D5 : 0xFF3B544D);
         view.setLineSpacing(0, 1.16f);
-        view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        view.setBreakStrategy(centred ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
         view.setGravity(centred ? Gravity.CENTER_HORIZONTAL : Gravity.START);
         view.setPadding(dp(centred ? 10 : 4), dp(2), dp(centred ? 10 : 4), dp(14));
         return view;
@@ -402,6 +422,12 @@ final class Parts {
         return row;
     }
 
+    /** More air for a row of its own with several lines. */
+    LinearLayout tall(LinearLayout row) {
+        row.setPadding(row.getPaddingLeft(), dp(14), row.getPaddingRight(), dp(14));
+        return row;
+    }
+
     LinearLayout row(LinearLayout parent, String icon, int tint, String title, Runnable action) { return row(parent, icon, tint, title, "", "", action); }
 
     void arrow(LinearLayout row) { row.addView(image("next", 22, ui.ink()), new LinearLayout.LayoutParams(dp(22), dp(22))); }
@@ -438,11 +464,20 @@ final class Parts {
     }
 
     /** One of a few big answers. TalkBack reads them as radio buttons. */
-    LinearLayout answer(LinearLayout parent, String icon, int tint, String title, String hint, boolean chosen, Runnable action) {
+    LinearLayout answer(LinearLayout parent, String icon, String picture, String title, String hint, boolean chosen, Runnable action) {
         LinearLayout row = bare(parent, action);
         if (chosen) row.setBackground(new Pane(this, Pane.CHOSEN, 24, null));
-        row.setPadding(dp(15), dp(18), dp(14), dp(18));
-        tile(row, icon, tint, narrow() || large() ? 48 : 62);
+        row.setPadding(dp(picture == null ? 15 : 12), dp(16), dp(14), dp(16));
+        boolean small = narrow() || large();
+        if (picture == null) {
+            tile(row, icon, GREEN, small ? 48 : 62);
+        } else {
+            ImageView view = new ImageView(app);
+            view.setImageDrawable(app.getDrawable(id("art_" + picture)));
+            view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(view, new LinearLayout.LayoutParams(dp(small ? 64 : 98), dp(small ? 64 : 98)));
+        }
         text(row, title, hint);
         Drawable mark = chosen ? new Mark(this) : null;
         View place = new View(app);
@@ -534,10 +569,17 @@ final class Parts {
         return button;
     }
 
-    /** Lets a button wait for an answer. */
-    void enable(Button button, boolean on) {
-        button.setEnabled(on);
-        button.setAlpha(on ? 1 : .45f);
+    /** For a page whose buttons change their weight with its state: one of the styles of Ui, and dim while it does not work. */
+    void style(Button button, int style) {
+        boolean on = button.isEnabled();
+        int now = style * 2 + (on ? 1 : 0);
+        if (Integer.valueOf(now).equals(button.getTag())) return;
+        button.setTag(now);
+        boolean bright = style == Ui.PRIMARY && on;
+        button.setAlpha(on ? 1 : .5f);
+        button.setTextColor(bright ? 0xFF03150F : style == Ui.DANGER || style == Ui.DANGER_OUTLINED ? ui.bad() : style == Ui.WARNING ? tints()[AMBER][2]
+            : style == Ui.TONAL ? ui.accent() : ui.text());
+        button.setBackground(style == Ui.WARNING ? new Pane(this, Pane.TINTED, 22, tints()[AMBER]) : new Pane(this, bright ? Pane.MAIN : Pane.CARD, 22, null));
     }
 
     ImageView square(LinearLayout row, String icon, String title, int size, Runnable action) {
@@ -1070,16 +1112,16 @@ final class Parts {
 
         private void eye(Canvas canvas, float x, float y, float m) {
             brush.setColor(0xFF062A20);
-            canvas.drawRoundRect(x, y, x + 7 * m, y + 7 * m, 2.1f * m, 2.1f * m, brush);
+            canvas.drawRoundRect(x, y, x + 7 * m, y + 7 * m, .5f * m, .5f * m, brush);
             brush.setColor(0xFFFFFFFF);
-            canvas.drawRoundRect(x + m, y + m, x + 6 * m, y + 6 * m, 1.35f * m, 1.35f * m, brush);
+            canvas.drawRoundRect(x + m, y + m, x + 6 * m, y + 6 * m, .25f * m, .25f * m, brush);
             brush.setColor(0xFF0A8D62);
-            canvas.drawRoundRect(x + 2 * m, y + 2 * m, x + 5 * m, y + 5 * m, .9f * m, .9f * m, brush);
+            canvas.drawRoundRect(x + 2 * m, y + 2 * m, x + 5 * m, y + 5 * m, .5f * m, .5f * m, brush);
         }
 
         @Override protected void onDraw(Canvas canvas) {
             int n = code.length;
-            float side = Math.min(getWidth(), getHeight()), m = side / (n + 6), from = 3 * m, middle = n / 2f, far = middle * 1.42f;
+            float side = Math.min(getWidth(), getHeight()), m = side / (n + 8), from = 4 * m, middle = n / 2f, far = middle * 1.42f;
             brush.setColor(0xFFFFFFFF);
             canvas.drawRoundRect(0, 0, side, side, 20 * unit, 20 * unit, brush);
             brush.setColor(0xFF062A20);
@@ -1087,7 +1129,7 @@ final class Parts {
                 if (!code[y][x] || finder(y, x)) continue;
                 float wait = (float) Math.hypot(y - middle, x - middle) / far * .52f, size = EASE.getInterpolation(Math.max(0, Math.min(1, (grown - wait) / .475f)));
                 if (size <= 0) continue;
-                float cx = from + (x + .5f) * m, cy = from + (y + .5f) * m, half = m / 2 * size, r = size < 1 ? half : m * .46f;
+                float cx = from + (x + .5f) * m, cy = from + (y + .5f) * m, half = m / 2 * size * (grown < 1 ? .92f : 1), r = size < 1 ? half : m * .34f;
                 // A point grows together with its neighbours, so a reader sees whole lines.
                 boolean left = dark(y, x - 1) && !finder(y, x - 1), right = dark(y, x + 1) && !finder(y, x + 1);
                 boolean up = dark(y - 1, x) && !finder(y - 1, x), down = dark(y + 1, x) && !finder(y + 1, x);
@@ -1097,7 +1139,7 @@ final class Parts {
                 }
                 float a = left || up ? 0 : r, b = right || up ? 0 : r, c = right || down ? 0 : r, d = left || down ? 0 : r;
                 ink.rewind();
-                ink.addRoundRect(cx - half - .3f, cy - half - .3f, cx + half + .3f, cy + half + .3f, new float[]{a, a, b, b, c, c, d, d}, Path.Direction.CW);
+                ink.addRoundRect(cx - half - (left ? .8f : 0), cy - half - (up ? .8f : 0), cx + half + (right ? .8f : 0), cy + half + (down ? .8f : 0), new float[]{a, a, b, b, c, c, d, d}, Path.Direction.CW);
                 canvas.drawPath(ink, brush);
             }
             eye(canvas, from, from, m);

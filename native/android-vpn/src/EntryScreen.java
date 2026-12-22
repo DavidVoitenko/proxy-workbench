@@ -36,6 +36,7 @@ final class EntryScreen extends Screen {
         });
         else if (task != null) review(p);
         else input(p);
+        p.calm();
     }
 
     private void input(Parts p) {
@@ -123,7 +124,7 @@ final class EntryScreen extends Screen {
     }
 
     private void result(Parts p) {
-        if (Qr.fits(answer)) p.code(page, answer, t("entry_code"), t("entry_show"));
+        if (Qr.fits(answer)) p.code(page, answer, t("entry_code"), t("entry_show"), false);
         else p.art(page, "open", 160);
         p.lead(page, t("entry_done"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
         p.main(page, t("share"), () -> app.shareText(answer));

@@ -14,12 +14,14 @@ final class AutoScreen extends Screen {
         Parts p = new Parts(this);
         p.head(title(), true, true);
         p.emblem(page, "power", Parts.GREEN);
-        LinearLayout row = p.bare(page, null);
+        LinearLayout row = p.tall(p.bare(page, null));
+        p.tile(row, "phone", Parts.GREEN, 46);
         p.text(row, t("auto_restart"), t("auto_restart_hint"));
         p.toggle(row, on(app), on -> {
             app.getSharedPreferences("screen", Context.MODE_PRIVATE).edit().putBoolean("restart", on).apply();
             return true;
         });
-        p.row(page, "shield", Parts.AZURE, t("auto_android"), t("auto_android_hint"), "", app::vpnSettings);
+        p.tall(p.row(page, "shield", Parts.AZURE, t("auto_android"), t("auto_android_hint"), "", app::vpnSettings));
+        p.calm();
     }
 }

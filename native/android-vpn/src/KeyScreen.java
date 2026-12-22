@@ -46,6 +46,7 @@ final class KeyScreen extends Screen {
         LinearLayout more = p.details(page, false);
         p.note(more, t("key_use_hint"));
         p.note(more, node.detail());
+        p.calm();
     }
 
     private void choose(OpenNodes.Mode mode) {

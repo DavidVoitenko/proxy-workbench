@@ -19,6 +19,7 @@ import java.io.InputStream;
 
 /** The private pool of one to eight Trojan servers with a strict DNS check: import, order, check, connection. */
 final class PoolScreen extends Screen {
+    private Parts p;
     private LinearLayout card, scope;
     private TextView status, error, selection, title, help;
     private Button connect, cancelSwitch, stop, replace, forget, check, promote, remove;
@@ -51,9 +52,12 @@ final class PoolScreen extends Screen {
         refreshing = true; // the fields are not ready for a refresh before the end of this method
         lastActive = checkedIndex = -1;
         checks = new CheckPanel(app);
+        p = new Parts(this);
+        p.head(title(), false, true);
         read();
-        card = ui.card(page);
-        status = ui.label(card, "", 16);
+        card = p.card(page);
+        status = p.words(card, "", 18, 600, ui.text());
+        status.setLineSpacing(0, 1.15f);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         error = ui.message(page, "", Ui.BAD);
         LinearLayout first = ui.column(page), second = ui.column(page);
@@ -75,31 +79,38 @@ final class PoolScreen extends Screen {
     }
 
     private void file(LinearLayout parent) {
-        LinearLayout box = ui.card(parent);
-        title = ui.heading(box, "", 18);
-        help = ui.label(box, t("pool_import_help"), 15);
-        replace = ui.button(box, "", () -> {
+        LinearLayout box = p.card(parent);
+        title = head(box, "");
+        help = p.note(box, t("pool_import_help"));
+        replace = p.second(box, "", () -> {
             if (!idle() || unreadable || app.preview != null) return;
             problem = "";
             app.pick("*/*");
         });
-        ui.note(box, t("pool_limits"));
-        promote = ui.button(box, t("pool_first"), () -> edit(Pool.Edit.MOVE_FIRST));
-        remove = ui.button(box, t("pool_remove"), () -> edit(Pool.Edit.REMOVE));
-        forget = ui.button(box, t("pool_delete"), this::askDelete);
+        p.note(box, t("pool_limits")).setPadding(p.dp(4), p.dp(12), p.dp(4), 0);
+        promote = p.second(box, t("pool_first"), () -> edit(Pool.Edit.MOVE_FIRST));
+        remove = p.second(box, t("pool_remove"), () -> edit(Pool.Edit.REMOVE));
+        forget = p.second(box, t("pool_delete"), this::askDelete);
+    }
+
+    private TextView head(LinearLayout box, String text) {
+        TextView view = p.words(box, text, 20, 700, ui.text());
+        view.setPadding(p.dp(4), 0, p.dp(4), p.dp(4));
+        view.setAccessibilityHeading(true);
+        return view;
     }
 
     private void connection(LinearLayout parent) {
-        LinearLayout box = ui.card(parent);
-        ui.heading(box, t("pool_connection"), 18);
-        selection = ui.label(box, "", 15);
-        stop = ui.button(box, t("disconnect"), app::disconnect);
-        cancelSwitch = ui.button(box, t("pool_cancel_switch"), () -> {
+        LinearLayout box = p.card(parent);
+        head(box, t("pool_connection"));
+        selection = p.note(box, "");
+        stop = p.second(box, t("disconnect"), app::disconnect);
+        cancelSwitch = p.second(box, t("pool_cancel_switch"), () -> {
             Recovery<?> controls = TunnelService.controls(vault);
             if (controls != null) controls.cancelManual();
         });
-        connect = ui.button(box, t("connect"), this::request);
-        check = ui.button(box, t("pool_check"), () -> {
+        connect = p.second(box, t("connect"), this::request);
+        check = p.second(box, t("pool_check"), () -> {
             if (vault == null || !idle() || app.preview != null) return;
             boolean mobileOnly = cellularOnly.isChecked();
             checks.open(vault, mobileOnly, index -> {
@@ -111,7 +122,7 @@ final class PoolScreen extends Screen {
             });
         });
         View line = ui.divider(box);
-        TextView servers = ui.heading(box, t("pool_servers"), 14);
+        TextView servers = head(box, t("pool_servers"));
         options = ui.choices(box);
         options.setOnCheckedChangeListener((group, id) -> { if (!refreshing) refresh(); });
         View end = ui.divider(box);
@@ -120,8 +131,8 @@ final class PoolScreen extends Screen {
         split = ui.check(box, t("pool_split"), false);
         scope = ui.column(box);
         packages = ui.field(scope, t("pool_packages"), "org.example.app", 1);
-        ui.note(box, t("pool_traffic"));
-        TextView dns = ui.note(box, t("pool_dns_note"));
+        p.note(box, t("pool_traffic"));
+        TextView dns = p.note(box, t("pool_dns_note"));
         split.setOnCheckedChangeListener((view, selected) -> {
             if (!selected) {
                 packages.setError(null);
@@ -171,7 +182,7 @@ final class PoolScreen extends Screen {
     private void button(Button button, boolean shown, boolean works, int style) {
         show(button, shown);
         button.setEnabled(works);
-        ui.style(button, style);
+        p.style(button, style);
     }
 
     private void option(CompoundButton box, boolean shown, boolean works) {
@@ -247,7 +258,9 @@ final class PoolScreen extends Screen {
         SpannableStringBuilder words = new SpannableStringBuilder(text);
         if (!open) ui.small(words, (saved ? "\nDNS  " + vault.dns : "") + TunnelService.appDetails());
         if (!words.toString().contentEquals(status.getText())) status.setText(words);
-        ui.paint(card, open ? Ui.IDLE : tone());
+        int tone = open ? Ui.IDLE : tone();
+        card.setBackground(tone == Ui.IDLE ? new Parts.Pane(p, Parts.Pane.CARD, 24, null)
+            : new Parts.Pane(p, Parts.Pane.TINTED, 24, p.tints()[tone == Ui.GOOD ? Parts.GREEN : tone == Ui.BAD ? Parts.RED : Parts.AMBER]));
     }
 
     private void selected(int choice, boolean up, boolean saved) {

@@ -35,6 +35,7 @@ final class ReceiveScreen extends Screen {
                 leave();
                 redraw();
             });
+            p.calm();
             return;
         }
         p.art(page, "share", bundle == null ? 220 : 130);
@@ -46,6 +47,7 @@ final class ReceiveScreen extends Screen {
         } else {
             contents(p);
         }
+        p.calm();
     }
 
     @Override void picked(Uri document) { app.openFile(document); }

@@ -24,6 +24,7 @@ final class PasswordScreen extends Screen {
         field.password();
         password = field.edit;
         p.main(page, t("password_open"), this::open);
+        p.calm();
     }
 
     /** The characters without a String that would stay in memory. The field is emptied. */

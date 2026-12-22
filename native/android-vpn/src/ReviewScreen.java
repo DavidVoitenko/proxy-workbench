@@ -56,6 +56,7 @@ final class ReviewScreen extends Screen {
             page.post(this::check);
         }
         tell();
+        p.calm();
     }
 
     private void one(Parts p, OpenNodes.Node node) {
@@ -82,6 +83,7 @@ final class ReviewScreen extends Screen {
         if (shown.nodes.size() > SHOWN) p.note(card, t("review_more", list.nodes.size() - SHOWN)).setPadding(p.dp(18), p.dp(8), p.dp(18), p.dp(12));
         LinearLayout foot = new LinearLayout(app);
         foot.setGravity(Gravity.CENTER);
+        foot.setPadding(0, p.dp(16), 0, 0);
         page.addView(foot, Ui.wide(0));
         state = badge(p, foot);
     }

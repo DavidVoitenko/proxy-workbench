@@ -37,6 +37,7 @@ final class LinkScreen extends Screen {
                 next[0].setText(t(typed.isEmpty() ? "tile_paste" : "next"));
             }
         });
+        p.calm();
     }
 
     @Override void leave() {

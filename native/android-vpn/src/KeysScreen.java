@@ -28,10 +28,11 @@ final class KeysScreen extends Screen {
             p.art(page, "server", 172);
             p.lead(page, t("own_lead"), true);
             p.main(page, t("own_add"), () -> app.replace(new AddScreen()));
+            p.calm();
             return;
         }
         if (state.mode == OpenNodes.Mode.ALONE) p.hint(page, "help", t("keys_not_used"), Parts.AMBER);
-        p.answer(page, "bolt", Parts.GREEN, t("best_auto"), t("best_auto_hint"), state.mode == OpenNodes.Mode.AUTO, () -> {
+        p.answer(page, "bolt", null, t("best_auto"), t("best_auto_hint"), state.mode == OpenNodes.Mode.AUTO, () -> {
             if (state.mode == OpenNodes.Mode.AUTO || app.save(app.state().choose(OpenNodes.Mode.AUTO, null))) app.onBackPressed();
         });
 

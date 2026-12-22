@@ -38,6 +38,7 @@ final class TestScreen extends Screen {
         }
         if (running) {
             words = p.busy(page, t(alone ? "testing_sites" : "testing_keys"), this::finish);
+            p.calm();
             return;
         }
         boolean answers = alone && sites != null;
@@ -49,6 +50,7 @@ final class TestScreen extends Screen {
         };
         if (answers) p.quiet(page, t("again"), again);
         else p.main(page, t("again"), again);
+        p.calm();
     }
 
     private void finish() {

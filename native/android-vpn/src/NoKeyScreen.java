@@ -14,6 +14,7 @@ final class NoKeyScreen extends Screen {
         p.step(steps, 2, t("friend_step_share"));
         p.step(steps, 3, t("friend_step_send"));
         p.pair(page, t("invite_paste"), () -> AddScreen.paste(app), "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
+        p.calm();
     }
 
     @Override void leave() {

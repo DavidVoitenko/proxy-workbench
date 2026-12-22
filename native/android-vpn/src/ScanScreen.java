@@ -76,6 +76,7 @@ final class ScanScreen extends Screen {
         LinearLayout other = p.group(page);
         p.row(other, "picture", Parts.PURPLE, t("scan_picture"), () -> pick("image/*"));
         p.row(other, "file", Parts.BLUE, t("add_file"), () -> pick("*/*"));
+        p.calm();
     }
 
     private boolean picture;

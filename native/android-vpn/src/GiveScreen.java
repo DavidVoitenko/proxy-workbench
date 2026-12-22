@@ -31,7 +31,7 @@ final class GiveScreen extends Screen {
     private List<String> codes;
     private Uri file;
     private int number;
-    private boolean sealing, choosing;
+    private boolean sealing, choosing, alone;    // alone: no other phone can reach this one now
     private LocalPage server;
     private TextView served;
 
@@ -48,14 +48,16 @@ final class GiveScreen extends Screen {
         else if (codes != null) codes(p);
         else if (file != null) ready(p);
         else if (choosing) choose(p);
+        else if (alone) alone(p);
         else menu(p);
+        if (!choosing && codes == null && server == null) p.calm();
     }
 
     private void menu(Parts p) {
-        p.code(page, Updates.PROJECT + "/releases/latest", t("share_code"), t("share_scan"));
+        p.code(page, Updates.PROJECT + "/releases/latest", t("share_code"), t("share_scan"), true);
         boolean servers = !chosen.isEmpty();
         p.row(page, "file", Parts.GREEN, t("share_file"), () -> { if (servers) seal(Way.FILE); else sendApp(); });
-        p.row(page, "wifi", Parts.GREEN, t("give_page"), t("share_wifi_hint"), "", () -> { if (servers) seal(Way.PAGE); else serve(); });
+        p.row(page, "wifi", Parts.GREEN, t("give_page"), t("share_wifi_hint"), "", this::page);
         if (servers) p.row(page, "code", Parts.GREEN, t("give_codes"), () -> seal(Way.CODES));
         LinearLayout what = new LinearLayout(app);
         what.setGravity(Gravity.CENTER_VERTICAL);
@@ -173,7 +175,7 @@ final class GiveScreen extends Screen {
 
     private void codes(Parts p) {
         String place = t("give_place", number + 1, codes.size());
-        p.code(page, codes.get(number), place, codes.size() > 1 ? place : t("give_codes_hint"));
+        p.code(page, codes.get(number), place, codes.size() > 1 ? place : t("give_codes_hint"), false);
         if (codes.size() > 1) {
             p.lead(page, t("give_codes_hint"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
             p.main(page, t("next_code"), () -> turn(1));
@@ -193,10 +195,11 @@ final class GiveScreen extends Screen {
         List<InetAddress> places = LocalPage.places();
         if (places.isEmpty()) {
             clear();
+            alone = true;
             redraw();
-            app.say(t("give_no_network"), Ui.WAIT);
             return;
         }
+        alone = false;
         try {
             File apk = new ApkFiles(app).file();
             List<LocalPage.Item> items = new ArrayList<>();
@@ -214,8 +217,20 @@ final class GiveScreen extends Screen {
         redraw();
     }
 
+    /** Neither Wi-Fi nor a hotspot is on. The page goes on by itself when the person comes back with one of them. */
+    private void alone(Parts p) {
+        p.emblem(page, "wifi", Parts.AMBER);
+        p.lead(page, t("give_no_network"), true);
+        p.main(page, t("give_hotspot"), app::networks);
+        p.quiet(page, t("help_retry"), this::page);
+    }
+
+    private void page() { if (chosen.isEmpty()) serve(); else seal(Way.PAGE); }
+
+    @Override void resumed() { if (alone && !LocalPage.places().isEmpty()) page(); }
+
     private void serving(Parts p) {
-        p.code(page, server.url(), t("give_page_code"), server.url().replaceFirst("^https?://", ""));
+        p.code(page, server.url(), t("give_page_code"), server.url().replaceFirst("^https?://", ""), false);
         LinearLayout steps = p.group(page);
         p.step(steps, 1, t("share_step_wifi"));
         p.step(steps, 2, t("share_step_scan"));
@@ -260,8 +275,8 @@ final class GiveScreen extends Screen {
 
     /** Back leads to the first form of this page, and the password is gone. */
     @Override boolean back() {
-        if (choosing) {
-            choosing = false;
+        if (choosing || alone) {
+            choosing = alone = false;
             redraw();
             return true;
         }

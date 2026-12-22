@@ -20,5 +20,6 @@ final class SupportScreen extends Screen {
         about.setTextSize(15);
         about.setGravity(Gravity.CENTER);
         about.setPadding(p.dp(12), p.dp(20), p.dp(12), 0);
+        p.calm();
     }
 }

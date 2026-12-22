@@ -19,7 +19,9 @@ final class AddScreen extends Screen {
         p.head(title(), true, true);
         if (app.store == null) {
             app.readable();
+            p.art(page, "server", 190);
             p.danger(page, t("keys_delete_all"), () -> app.confirm(t("keys_delete_all_ask"), t("delete"), () -> KeysScreen.clear(app)));
+            p.calm();
             return;
         }
         OpenNodes state = app.state();
@@ -39,6 +41,7 @@ final class AddScreen extends Screen {
         p.row(ways, "code", Parts.GREEN, t("own_friend"), t("own_friend_hint"), "", () -> app.open(new ScanScreen(null)));
         p.row(ways, "link", Parts.GREEN, t("own_proxy"), t("own_proxy_hint"), "", () -> app.open(new LinkScreen(true)));
         p.pair(page, t("own_paste"), () -> paste(app), "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
+        if (own.isEmpty()) p.calm();
     }
 
     /** Whatever was copied. The next page says what it is before anything is saved. */

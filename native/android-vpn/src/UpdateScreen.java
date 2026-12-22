@@ -18,7 +18,7 @@ final class UpdateScreen extends Screen {
     private String busy;            // the name of the text about the present work
     private TextView words;
 
-    @Override String title() { return t("update_title"); }
+    @Override String title() { return t("menu_update"); }
 
     @Override void build() {
         Parts p = new Parts(this);
@@ -28,6 +28,7 @@ final class UpdateScreen extends Screen {
                 leave();
                 redraw();
             });
+            p.calm();
             return;
         }
         if (file != null) {
@@ -35,6 +36,7 @@ final class UpdateScreen extends Screen {
             p.headline(page, t("update_ready"), 24);
             p.lead(page, t("update_install_hint"), true);
             p.main(page, t("update_install", version), () -> install(app, file));
+            p.calm();
             return;
         }
         boolean newer = found != null && found.version != null;
@@ -49,6 +51,7 @@ final class UpdateScreen extends Screen {
         mirror[0] = p.new Field(more, "link", t("update_mirror"), "https://…", false);
         mirror[0].edit.setText(saved(app));
         if (newer) p.second(more, t("update_check"), () -> check(mirror[0].text()));
+        p.calm();
     }
 
     private static String saved(MainActivity app) { return app.getSharedPreferences("screen", Context.MODE_PRIVATE).getString("mirror", ""); }

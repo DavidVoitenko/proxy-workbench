@@ -12,7 +12,7 @@ import java.util.Locale;
 final class ReportScreen extends Screen {
     private String country, operator, region, network, text;
 
-    @Override String title() { return t("report_title"); }
+    @Override String title() { return t("menu_report"); }
 
     private static List<FieldReport.Attempt> attempts() {
         List<FieldReport.Attempt> tries = new ArrayList<>();
@@ -29,12 +29,14 @@ final class ReportScreen extends Screen {
             p.lead(page, t("report_hint"), true);
             p.main(page, t("bypass_test"), () -> app.open(new TestScreen(true, true)));
             if (!app.state().nodes.isEmpty()) p.second(page, t("keys_test"), () -> app.open(new TestScreen(false, true)));
+            p.calm();
             return;
         }
         if (text != null) {
             exact(p);
             return;
         }
+        p.emblem(page, "report", Parts.PURPLE);
         p.lead(page, t("report_hint"), true);
         if (network == null) {
             String here = Look.country(app).toLowerCase(Locale.ROOT);
@@ -47,7 +49,10 @@ final class ReportScreen extends Screen {
             if (!value.equals(country)) operator = region = null;
             country = value;
         });
-        if (country == null) return;
+        if (country == null) {
+            p.calm();
+            return;
+        }
         choice(p, form, "phone", "report_operator", FieldReport.operators(country), operator, ReportScreen::operatorName, value -> operator = value);
         choice(p, form, "wifi", "report_network", FieldReport.NETWORKS, network, value -> t("report_" + value), value -> network = value);
         if (!FieldReport.regions(country).isEmpty()) {
@@ -56,6 +61,7 @@ final class ReportScreen extends Screen {
             choice(p, form, "list", "report_region", regions, region == null ? "" : region, ReportScreen::regionName, value -> region = value.isEmpty() ? null : value);
         }
         p.main(page, t("report_show"), this::compose);
+        p.calm();
     }
 
     private interface Namer { String name(String value); }

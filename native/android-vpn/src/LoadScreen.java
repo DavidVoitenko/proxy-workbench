@@ -41,6 +41,7 @@ final class LoadScreen extends Screen {
                 redraw();
             });
         }
+        p.calm();
     }
 
     @Override void leave() {

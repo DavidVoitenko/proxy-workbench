@@ -14,9 +14,9 @@ final class RoutesScreen extends Screen {
         OpenNodes state = app.state();
         // Without a server no choice here hides anybody.
         if (state.mode == OpenNodes.Mode.ALONE) p.hint(page, "help", t("routes_alone"), Parts.AMBER);
-        p.answer(page, "globe", Parts.GREEN, t("routes_all"), t("routes_all_hint"), state.everything, () -> choose(true));
-        p.answer(page, "lock", Parts.AMBER, t("routes_blocked"), t("routes_blocked_hint"), !state.everything, () -> choose(false));
-        LinearLayout hide = p.bare(page, null);
+        p.answer(page, "globe", "open", t("routes_all"), t("routes_all_hint"), state.everything, () -> choose(true));
+        p.answer(page, "lock", "blocked", t("routes_blocked"), t("routes_blocked_hint"), !state.everything, () -> choose(false));
+        LinearLayout hide = p.tall(p.bare(page, null));
         p.tile(hide, "shield", Parts.AZURE, 46);
         p.text(hide, t("routes_hide"), t("routes_hide_hint"));
         p.toggle(hide, Model.alwaysHide(app), on -> {

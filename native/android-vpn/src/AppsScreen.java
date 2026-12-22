@@ -24,7 +24,7 @@ import java.util.Set;
  * state services often refuse to work with one.
  */
 final class AppsScreen extends Screen {
-    private static final int LIMIT = 8, PORTION = 30; // the limit is that of VpnRequest
+    private static final int PORTION = 30;
 
     private static final class App {
         final String name;
@@ -48,15 +48,17 @@ final class AppsScreen extends Screen {
         Parts p = new Parts(this);
         p.head(title(), false, true);
         if (failed) {
-            p.art(page, "empty", 200);
-            p.main(page, t("again"), () -> {
+            p.art(page, "empty", 220);
+            p.main(page, t("help_retry"), () -> {
                 failed = false;
                 redraw();
             });
+            p.calm();
             return;
         }
         if (apps == null) {
             p.busy(page, t("apps_loading"), null);
+            p.calm();
             if (!working()) load();
             return;
         }
@@ -83,7 +85,8 @@ final class AppsScreen extends Screen {
         for (Map.Entry<String, App> row : apps.entrySet())
             if (row.getValue().name.toLowerCase(Locale.getDefault()).contains(wanted) || row.getKey().contains(wanted)) found.add(row.getKey());
         if (found.isEmpty()) {
-            p.note(list, t("apps_none"));
+            p.art(list, "empty", 190);
+            p.lead(list, t("apps_none"), true);
             return;
         }
         LinearLayout group = p.group(list);
@@ -111,8 +114,8 @@ final class AppsScreen extends Screen {
         row.addView(icon, new LinearLayout.LayoutParams(p.dp(44), p.dp(44)));
         LinearLayout text = p.text(row, Lang.quoted(found.name), outside.contains(name) ? t("apps_direct") : "");
         p.toggle(row, !outside.contains(name), on -> {
-            if (!on && outside.size() >= LIMIT) {
-                app.notice(t("apps_limit", LIMIT)); // here, and not at the top of a list of a hundred apps
+            if (!on && outside.size() >= VpnRequest.APART) {
+                app.notice(t("apps_limit", VpnRequest.APART)); // here, and not at the top of a list of a hundred apps
                 return false;
             }
             // Android routes whole user IDs. An app that shares one, or is switched off, cannot be left out.
