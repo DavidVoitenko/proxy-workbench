@@ -6674,7 +6674,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       if (checked && !await checkProxies(proxies, 'main')) return;
       if (!shouldConnect || !enabledKeys().length) return;
       if (homeReady && sheet === 'more-keys') goTo('', false, true);
-      await connect({}, true);
+      // The pasted line is the newer choice. With a country from before, a stranger's server there would take its place.
+      await connect({country: ''}, true);
     });
   });
   submit('core-file-form', installFromFile);
