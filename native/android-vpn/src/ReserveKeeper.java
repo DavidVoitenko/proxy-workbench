@@ -125,7 +125,7 @@ final class ReserveKeeper {
         boolean small = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
         long age = System.currentTimeMillis() / 1000 - memory.getLong("collected", 0);
         if (small && (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) || age >= 0 && age < 3 * Reserve.DAY)) return;
-        next = now + PAUSE_MS;
+        next = now + (small ? 6 : 1) * PAUSE_MS;
         collect(context.getApplicationContext(), network, small);
     }
 
@@ -151,7 +151,8 @@ final class ReserveKeeper {
                 java.util.Set<String> done = new java.util.HashSet<>();
                 List<OpenNodes.Node> nodes = new ArrayList<>();
                 // A look at the lists ends soon after the first one, so what is missing has another turn.
-                for (int turn = 0; turn < 3 && !lists.isEmpty(); turn++) {
+                for (int before = -1; before < done.size() && done.size() < 64 && !lists.isEmpty(); ) {
+                    before = done.size();
                     PublicLists.load(lists, true, task, (source, list) -> {
                         done.add(source.id);
                         nodes.addAll(list.nodes);
@@ -179,7 +180,10 @@ final class ReserveKeeper {
         test = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + TEST_MS, report -> last[0] = report, null, result -> {
             if (turn != mine) return;
             stop();
-            if (last[0] == null || result != Pool.Check.PASSED) return;
+            if (last[0] == null) return;
+            // Also when all of them are silent: another test within the day would only cost data and battery.
+            memory(context).edit().putLong("collected", System.currentTimeMillis() / 1000).apply();
+            if (result != Pool.Check.PASSED) return;
             List<Map.Entry<Integer, Integer>> rows = new ArrayList<>(last[0].delays.entrySet());
             rows.removeIf(row -> row.getValue() <= 0 || row.getKey() < 0 || row.getKey() >= list.nodes.size());
             rows.sort(Map.Entry.comparingByValue());
@@ -192,7 +196,6 @@ final class ReserveKeeper {
                 try {
                     Approved open = approved(context);
                     change(context, old -> old.fill(alive, open::covers, System.currentTimeMillis() / 1000));
-                    memory(context).edit().putLong("collected", System.currentTimeMillis() / 1000).apply();
                 } catch (IOException | RuntimeException broken) { /* the old one stays */ }
             });
         });

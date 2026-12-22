@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Seiten sehen dann Ihre echte Adresse. Trotzdem prüfen?</string>
+    <string name="site_server_opens">Über diesen Server öffnet sie sich</string>
+    <string name="site_server_refuses">Die Seite nimmt die Adresse dieses Servers nicht an</string>
+    <string name="site_find">Einen Server finden, der diese Seite öffnet</string>
+    <string name="site_direct">Ohne Server prüfen</string>
+    <string name="site_direct_opens">Ohne Server öffnet sie sich auch</string>
+    <string name="trouble_site_silent">Diese Seite hat sich über keinen geprüften Server geöffnet. Oft hilft ein eigener Proxy mit einer Heimadresse.</string>
+    <string name="note_closed">Kein Server antwortet, das Internet ist gesperrt</string>
+    <string name="note_closed_more">Die App sucht weiter. Ohne Server sehen Seiten Ihre Adresse.</string>
+    <string name="note_closed_search">Die App sucht weiter.</string>
+    <string name="note_open">Ohne Server öffnen</string>
+</resources>

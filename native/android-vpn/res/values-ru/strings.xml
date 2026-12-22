@@ -256,6 +256,9 @@
     <string name="license">Свободная программа, лицензия GPL-3.0. Ядро: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s мин</string>
     <string name="more">Ещё</string>
+    <string name="more_check">Проверить</string>
+    <string name="more_connection">Подключение</string>
+    <string name="more_phone">Телефон</string>
     <string name="ms">%1$s мс</string>
     <string name="next">Дальше</string>
     <string name="next_code">Следующий код</string>

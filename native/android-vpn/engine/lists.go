@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Several lists in one process. Their addresses race, so a closed host costs two seconds and not the whole search,
-// and the form of the first bytes that a filter lets through is learned once for all of them.
+// and the form of the first bytes that a filter lets through is learned once for all of them. A list that is on its way
+// has the line for itself.
 
 package main
 
@@ -30,6 +31,7 @@ const (
 	listsTogether = 3
 	maxLists      = 64
 	block         = 256 << 10
+	trickle       = 4 << 10 // of a list between two looks. With less the next address begins as well
 )
 
 // Variables only for the loopback tests.
@@ -63,6 +65,12 @@ type loaded struct {
 	mu    sync.Mutex
 	body  []byte
 	whole bool
+}
+
+func (l *loaded) size() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.body)
 }
 
 func (l *loaded) copy() ([]byte, bool) {
@@ -173,21 +181,36 @@ func (t *gatherTask) race(ctx context.Context, hosts *hosts, addresses []string,
 		}
 		return
 	}
+	// comes tells whether the copies have grown since the last question of the same timer.
+	comes := func(before *int) bool {
+		total := 0
+		for _, item := range copies {
+			total += item.size()
+		}
+		grown := total - *before
+		*before = total
+		return grown >= trickle
+	}
 	running, next, helped := 0, 0, !nodes
+	atTurn, atHelp := 0, 0
 	turn, help := time.NewTimer(0), time.NewTimer(nodeTurn)
 	defer turn.Stop()
 	defer help.Stop()
 	for {
 		select {
 		case <-turn.C:
-			if next < len(addresses) {
+			if comes(&atTurn) {
+				turn.Reset(nextMirror)
+			} else if next < len(addresses) {
 				address := addresses[next]
 				begin(address, direct, true)
 				running, next = running+1, next+1
 				turn.Reset(nextMirror)
 			}
 		case <-help.C:
-			if !helped {
+			if comes(&atHelp) {
+				help.Reset(nextMirror)
+			} else if !helped {
 				helped = true
 				begin(addresses[0], node, false)
 				running++
@@ -197,10 +220,13 @@ func (t *gatherTask) race(ctx context.Context, hosts *hosts, addresses []string,
 			if _, whole := item.copy(); whole {
 				return longest()
 			}
+			// What the failed one has brought is no reason to wait.
 			if next < len(addresses) {
+				comes(&atTurn)
 				turn.Reset(0)
 			} else if !helped {
-				help.Reset(0)
+				comes(&atHelp)
+				help.Reset(time.Duration(min(running, 1)) * nextMirror)
 			} else if running == 0 {
 				return longest()
 			}
@@ -219,7 +245,10 @@ func (t *gatherTask) load(ctx context.Context, dial dialing, address string, int
 		return
 	}
 	request.Header.Set("User-Agent", "WorkbenchVPN")
-	response, err := (&fetchTask{URL: address, Limit: t.Limit, Follow: true}).client(dial).Do(request)
+	client := (&fetchTask{URL: address, Limit: t.Limit, Follow: true}).client(dial)
+	// The hosts pack a list to an eighth. That saves mobile data, and more comes before a network stops the connection.
+	client.Transport.(*http.Transport).DisableCompression = false
+	response, err := client.Do(request)
 	if err != nil {
 		return
 	}

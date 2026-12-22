@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">사이트에 실제 주소가 보여요. 그래도 확인할까요?</string>
+    <string name="site_server_opens">이 서버로 열려요</string>
+    <string name="site_server_refuses">사이트가 이 서버의 주소를 받아 주지 않아요</string>
+    <string name="site_find">이 사이트가 열리는 서버 찾기</string>
+    <string name="site_direct">서버 없이 확인</string>
+    <string name="site_direct_opens">서버 없이도 열려요</string>
+    <string name="trouble_site_silent">시도한 어떤 서버로도 이 사이트가 열리지 않았어요. 가정용 주소의 내 프록시가 도움이 될 때가 많아요.</string>
+    <string name="note_closed">응답하는 서버가 없어 인터넷을 차단했어요</string>
+    <string name="note_closed_more">앱이 계속 찾고 있어요. 서버가 없으면 사이트에 내 주소가 보여요.</string>
+    <string name="note_closed_search">앱이 계속 찾고 있어요.</string>
+    <string name="note_open">서버 없이 열기</string>
+</resources>

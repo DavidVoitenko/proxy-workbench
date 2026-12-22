@@ -74,7 +74,9 @@ final class CountriesScreen extends Screen {
                 ui.note(rows,Face.word("home_connecting")).setGravity(Gravity.CENTER);
                 return;
             }
-            rows.addView(Parts.picture(ui,"empty"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 232 : 300)));
+            android.widget.ImageView picture = Parts.picture(ui,"empty");
+            rows.addView(picture,new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 232 : 300)));
+            Parts.fit(page,picture,ui.dp(96)); // the button below it must be in sight
             TextView info = ui.type(rows,Face.word("empty"),19,500);
             info.setTextColor(ui.ink());
             info.setGravity(Gravity.CENTER);

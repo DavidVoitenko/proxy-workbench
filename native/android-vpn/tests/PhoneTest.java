@@ -584,6 +584,14 @@ public final class PhoneTest {
         PublicLists.load(suited, true, web, (source, nodes) -> { read.add(source.id); return false; });
         expect(read.size() == 1);
 
+        // A phone needs seconds for thousands of links, so a long list is read here and there. A short one stays as it is.
+        StringBuilder many = new StringBuilder();
+        for (int i = 0; i < 4_000; i++) many.append("trojan://x@m").append(i).append(".example:443#m\n");
+        List<OpenNodes.Node> thin = OpenNodes.parse(PublicLists.some(many.toString())).nodes;
+        expect(thin.size() == PublicLists.LINES && thin.get(0).options.get("server").equals("m0.example") && thin.get(399).options.get("server").equals("m3990.example"));
+        String few = many.substring(0, many.indexOf("trojan://x@m400."));
+        expect(PublicLists.some(few).equals(few));
+
         // A list may end anywhere, also inside a letter or a group of base64.
         StringBuilder lines = new StringBuilder();
         for (int i = 0; i < 40; i++) lines.append("trojan://x@s").append(i).append(".example:443?sni=a.example#\uD83C\uDDE9\uD83C\uDDEA \u0421\u0435\u0440\u0432\u0435\u0440 ").append(i).append('\n');

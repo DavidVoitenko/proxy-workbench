@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">funziona</string>
+    <string name="service_human">chiede di dimostrare che sei una persona</string>
+    <string name="service_country">non disponibile nel paese di questo indirizzo</string>
+    <string name="service_refused">rifiuta questo indirizzo</string>
+    <string name="service_silent">non risponde</string>
+    <string name="trouble_services_silent">Nessun server trovato con cui funzionano i servizi scelti</string>
+    <string name="help_any_server">Va bene qualsiasi server</string>
+</resources>

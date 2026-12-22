@@ -11,7 +11,8 @@ without a computer. [Коротко по-русски](#коротко-по-ру
 has only the private pool and the USB mode, and its labels are in Russian.
 
 The app speaks the language of the phone: English, Russian, German, Spanish,
-French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
+French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian, Chinese,
+Arabic, Persian, Hindi, Indonesian, Korean or Vietnamese.
 **More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
 **Light** and **As on the phone**.
 
@@ -84,6 +85,12 @@ The last server cannot be deleted while you are connected: sites would then see 
 answers. In **More → Which sites use the VPN** you can choose **Only blocked ones**. The others then open
 directly and see your own address. **Always hide my address** goes further: without a working server no site opens
 at all. **More details** adds sites that always go through the server.
+
+**ChatGPT, Claude and other AI services** let in only some countries and addresses. **More → For AI services** asks nine of them
+what they say to the address that sites see now: yours, or the one of your server. Mark those you need and tap **Find a server and
+connect**. The app then takes a server with which all of them work, and keeps the present connection until it has found one.
+Choose only what you need, because free servers are often refused. **Works** means that the service lets the address
+in. The app does not sign in, and the service may still restrict an account.
 
 **More → Which apps use the VPN** shows your apps with a switch. Turn off up to 50 of them, for example
 banks and government apps that refuse to work with a VPN. The choice counts when you leave the page.
@@ -173,9 +180,10 @@ minutes, and the connection stays on until then. Without either it stays with th
 that runs at the moment of the change can break off.
 
 While you are connected through a server, the app goes on without one only when no server works any
-more. Then a notification says **Sites see your address again**, with a button to disconnect. If you have
-turned the notifications of this app off, it never does that behind your back: sites stay closed until a
-server answers or you open the app. With
+more and its page is open. Then a notification says **Sites see your address again**, with a button to
+disconnect. While nobody looks, for example at night, sites stay closed until a server answers. The app goes on
+looking, and a notification says **No server answers, the internet is closed**: **Open without a server** lets
+sites open with your own address, **Disconnect** ends the VPN. Messages may not arrive during that time. With
 **Always hide my address** or a chosen country it never does that.
 
 ### Your own network
@@ -186,7 +194,10 @@ VPN is on.
 ### A site does not open?
 
 Open **More → Help → A site does not open?**, choose a site or type its address and tap **Check**. The
-check takes up to a minute and a half and looks at the network below the VPN. The answer is one
+check takes up to a minute and a half. While you are connected through a server, the app opens the site
+through it. When it does not open there, **Find a server that opens this site** looks for another one, and
+the present connection goes on meanwhile. Without a connection the app looks at your network itself; the site
+sees your address then, so with **Always hide my address** the app asks you first. The answer is one
 sentence and one button that helps: **Open through Workbench** connects and sends this site through the
 connection, **Open the site** shows that nothing blocks it.
 

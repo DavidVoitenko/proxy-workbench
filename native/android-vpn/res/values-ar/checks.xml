@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">سترى المواقع عنوانك الحقيقي. هل تريد التحقق رغم ذلك؟</string>
+    <string name="site_server_opens">يفتح عبر هذا الخادم</string>
+    <string name="site_server_refuses">لا يقبل الموقع عنوان هذا الخادم</string>
+    <string name="site_find">البحث عن خادم يفتح هذا الموقع</string>
+    <string name="site_direct">التحقق دون خادم</string>
+    <string name="site_direct_opens">يفتح الموقع دون خادم أيضًا</string>
+    <string name="trouble_site_silent">لم يُفتح هذا الموقع عبر أي خادم جرّبناه. كثيرًا ما يفيد بروكسي خاص بك بعنوان منزلي.</string>
+    <string name="note_closed">لا يستجيب أي خادم، والإنترنت مغلق</string>
+    <string name="note_closed_more">يواصل التطبيق البحث. دون خادم سترى المواقع عنوانك.</string>
+    <string name="note_closed_search">يواصل التطبيق البحث.</string>
+    <string name="note_open">الفتح دون خادم</string>
+</resources>

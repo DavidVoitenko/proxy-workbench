@@ -3,6 +3,7 @@ package org.proxyworkbench.vpn;
 
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -18,7 +19,7 @@ final class WelcomeScreen extends Screen {
     }
 
     @Override void build() {
-        boolean small = ui.compact();
+        boolean small = ui.compact() || app.getResources().getConfiguration().screenHeightDp < 730;
         int width = app.getResources().getConfiguration().screenWidthDp;
         boolean wide = width >= 600 && !ui.large();
         int edge = ui.dp(wide ? 14 : Math.max(small ? 19 : 25,(width-480)/2));
@@ -28,7 +29,9 @@ final class WelcomeScreen extends Screen {
             page.setBaselineAligned(false);
             art = new LinearLayout.LayoutParams(ui.dp(width*43/100),ui.dp(322));
         }
-        page.addView(Parts.picture(ui,"welcome"),art);
+        ImageView picture = Parts.picture(ui,"welcome");
+        page.addView(picture,art);
+        if (!wide) Parts.fit(page,picture,ui.dp(96)); // the button must be in sight, whatever the language and the font
         LinearLayout col = ui.column(page);
         col.setPadding(edge,0,edge,ui.dp(22));
         col.setLayoutParams(new LinearLayout.LayoutParams(wide ? 0 : -1,-2,1));
@@ -53,7 +56,7 @@ final class WelcomeScreen extends Screen {
     }
 
     private void line(LinearLayout col,String icon,String key) {
-        LinearLayout row = ui.horizontal(col,ui.compact() ? 8 : 11);
+        LinearLayout row = ui.horizontal(col,ui.compact() || app.getResources().getConfiguration().screenHeightDp < 730 ? 8 : 11);
         ui.tile(row,icon,ui.compact() ? 42 : 49,false);
         ui.type(Face.words(ui,row),Face.word(key),19,550);
     }

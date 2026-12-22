@@ -30,14 +30,15 @@ final class AddScreen extends Screen {
         }
         OpenNodes state = app.state();
         List<OpenNodes.Node> own = KeysScreen.own(state);
-        p.art(page, "server", own.isEmpty() ? p.narrow() ? 176 : 214 : 130);
+        android.widget.ImageView picture = p.art(page, "server", own.isEmpty() ? p.narrow() ? 176 : 214 : 130);
+        if (own.isEmpty()) Parts.fit(page, picture, p.dp(90)); // the button at the end must be in sight
         if (own.isEmpty()) {
             p.lead(page, t("own_lead"), true);
         } else {
             LinearLayout mine = p.group(page);
             for (OpenNodes.Node node : own.subList(0, Math.min(SHOWN, own.size())))
                 KeysScreen.server(p, mine, state, node, () -> app.open(new KeyScreen(node.key)));
-            p.row(mine, "list", Parts.AZURE, t("own_all"), "", String.valueOf(own.size()), () -> app.open(new KeysScreen()));
+            p.row(mine, "list", Parts.AZURE, t("own_all"), "", Lang.number(own.size()), () -> app.open(new KeysScreen()));
         }
         p.section(page, t("own_line"));
         Parts.Field line = p.new Field(page, "link", t("own_line"), "203.0.113.7:8000:user:pass", true);

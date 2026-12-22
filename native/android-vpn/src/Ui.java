@@ -285,7 +285,7 @@ final class Ui {
         text.setLineSpacing(0,1.03f);
         text.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
         text.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
-        if (size >= 24) text.setLetterSpacing(-.025f);
+        if (size >= 24) text.setLetterSpacing(Lang.spacing(-.025f));
         return text;
     }
 
