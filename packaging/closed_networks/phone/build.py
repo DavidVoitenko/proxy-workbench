@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compile the phone app for Robolectric with the class of the laboratory in the place of CoreProcess.java.
 
-    build.py OUT        OUT gets classes/, libraries/, android.jar, aapt2, core and the resources
+    build.py OUT            OUT gets classes/, libraries/, android.jar, aapt2, core and the resources
+    build.py --fetch OUT    only libraries/. Maven Central refuses many jobs that ask for them at the same time
 """
 from __future__ import annotations
 
@@ -57,13 +58,19 @@ def compile(out, android, jars):
     subprocess.run([*compiler, '-cp', path, *sorted((HERE / 'lab').glob('*.java'))], check=True)
 
 
-def main():
-    out = Path(sys.argv[1]).resolve()
+def fetch_libraries(out):
     libraries = out / 'libraries'
     libraries.mkdir(parents=True, exist_ok=True)
     rows = [line.split() for line in (HERE / 'deps.lock').read_text().splitlines()]
     with ThreadPoolExecutor(2) as pool:
-        jars = list(pool.map(lambda row: fetch(MAVEN + row[1], row[0], libraries / Path(row[1]).name), rows))
+        return list(pool.map(lambda row: fetch(MAVEN + row[1], row[0], libraries / Path(row[1]).name), rows))
+
+
+def main():
+    if sys.argv[1] == '--fetch':
+        return fetch_libraries(Path(sys.argv[2]).resolve())
+    out = Path(sys.argv[1]).resolve()
+    jars = fetch_libraries(out)
     android = out / 'android.jar'
     android.write_bytes(base64.b64decode(fetch(*SDK, out / 'android.b64').read_bytes()))
     with zipfile.ZipFile(fetch(*AAPT, out / 'aapt2.jar')) as archive:

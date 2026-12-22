@@ -22,7 +22,25 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
+  libraries:
+    name: Test libraries of the phone
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch them once, each with its SHA-256
+        run: python3 packaging/closed_networks/phone/build.py --fetch "$RUNNER_TEMP/phone"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: libraries
+          path: ${{ runner.temp }}/phone/libraries
+          retention-days: 3
+          compression-level: 0
+
   press:
+    needs: libraries
     name: ${{ matrix.app }} / ${{ matrix.profile }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -46,6 +64,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - if: matrix.app == 'phone'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: libraries
+          path: ${{ runner.temp }}/tools/phone/libraries
       - name: Get and build the parts
         env:
           PART: ${{ matrix.app }}
