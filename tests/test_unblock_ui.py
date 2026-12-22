@@ -1773,6 +1773,52 @@ class Desktop(unittest.TestCase):
         rows.get_by_role('button', name='Open until I disconnect').click()
         expect(rows.get_by_role('button', name='Open until I disconnect')).to_be_enabled()
         self.assertEqual(self.last('guard.open')['site'], 'old.test')
+        expect(rows).to_contain_text('Choose the ports 465 and 993')
+        expect(rows).to_contain_text('such as site:8888, still pass')
+
+    def test_a_tick_speaks_only_of_what_was_measured_and_of_this_browser(self):
+        from playwright.sync_api import expect
+        now, state = int(time.time()), self.stub.state
+        state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        state['nodes'] = [node(1, last=passed(80))]
+        seen = dict(address=dict(ok=True, at=now, sites=[]), plain=dict(ok=True, at=now, sites=[]),
+                    sites=dict(ok=True, at=now, sites=['one.test', 'bank.test']))
+        state['guard'] = guard = dict(seen=seen, guards=True, stopped=dict(total=0, pages=[], kinds={}), opened=[],
+                                      helpers=False, forged=0, left=None, silent=None)
+        state['session'] = before = dict(
+            state['session'], running=True, phase='connected', sites='connection', way='public', address_hidden=True, port=4123,
+            current=dict(id=state['nodes'][0]['id'], name='x', latency_ms=80, tool=None, source='public'))
+        rows, calls = self.page.locator('#ob-guard-rows'), 'Your address is hidden on pages'
+
+        def show(**session):
+            state['session'] = dict(before, **session)
+            self.page.goto('about:blank')
+            self.page.goto(self.url + '?ob=guard#unblock')
+        show()
+        expect(rows.locator('[data-kind="yes"]')).to_have_count(3)
+        expect(rows).to_contain_text('\u2068one.test, bank.test\u2069 · checked at')
+        expect(rows).to_contain_text(calls)
+        seen['address'].update(ok=False)
+        show(address_hidden=False)
+        expect(rows).to_contain_text('Sites see your address')
+        expect(rows).not_to_contain_text(calls)
+        expect(rows).to_contain_text('Calls in the browser and some programs go past the connection')
+        # Another program has changed the settings of the system. Nothing that was measured is about this browser.
+        seen['address'].update(ok=True)
+        show(sites='direct', system_proxy=False)
+        expect(rows).to_contain_text('The browser goes past the connection now')
+        expect(rows.locator('[data-kind="yes"]')).to_have_count(0)
+        expect(rows).not_to_contain_text(calls)
+        self.page.goto(self.url + '#unblock')
+        expect(self.page.locator('#ob-address-state')).to_have_text('The browser goes past the connection now, and sites see your address')
+        # Nothing is left after a forging server: the reason, the advice and the way out.
+        guard.update(left=now)
+        state['session'] = dict(before, phase='blocked', sites='closed', current=None, code='server_forged', way=None)
+        self.page.reload()
+        card = self.page.locator('#ob-guard-ask')
+        expect(card).to_contain_text('We left a server that forged sites')
+        expect(card.get_by_role('button', name='Disconnect')).to_be_visible()
+        expect(self.page.locator('#ob-note')).to_contain_text('The server forged sites, so we closed the connection')
 
     def test_a_closed_connection_can_be_ended_and_the_page_chooses_nothing_for_the_person(self):
         from playwright.sync_api import expect

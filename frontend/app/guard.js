@@ -42,6 +42,8 @@
   // ---- What is protected now ----------------------------------------------------
 
   const on = () => state?.session?.phase === 'connected';
+  // Another program or the person can take the browser off the connection. What was measured is then not about him.
+  const past = () => on() && state.session.sites === 'direct';
   const answers = {
     address: {yes: 'address.yes', no: 'address.no', unknown: 'address.unknown'},
     sites: {yes: 'sites.yes', no: 'sites.no', unknown: 'sites.unknown'},
@@ -66,6 +68,14 @@
       return card;
     }
     const list = make('ul');
+    if (past()) {
+      const item = make('li');
+      item.dataset.kind = 'no';
+      item.append(mark('no'), make('b', '', label('direct')));
+      list.append(item);
+      card.append(list);
+      return card;
+    }
     for (const name of Object.keys(answers)) {
       const row = seen[name];
       if (name === 'plain' && !state.guard?.guards || name === 'server' && !row) continue;
@@ -75,7 +85,7 @@
       const item = make('li'), text = make('span');
       item.dataset.kind = kind;
       text.append(make('b', '', label(key)));
-      if (row) text.append(make('small', '', label('at', {time: time(row.at)})));
+      if (row) text.append(make('small', '', [row.sites?.length && quoted(row.sites.join(', ')), label('at', {time: time(row.at)})].filter(Boolean).join(' · ')));
       item.append(mark(kind), text);
       list.append(item);
     }
@@ -85,9 +95,9 @@
 
   // ---- One row for each protection ------------------------------------------------
 
-  function row(name, {values, more = [], toggle} = {}) {
+  function row(name, {values, more = [], toggle, says = name + '.text'} = {}) {
     const item = make('section', 'pw-guard-row'), text = make('div');
-    const title = make('b', '', label(name + '.title')), about = make('p', '', label(name + '.text', values));
+    const title = make('b', '', label(name + '.title')), about = make('p', '', label(says, values));
     text.append(title, about, ...more);
     item.append(text);
     if (toggle) {
@@ -117,7 +127,8 @@
     }
     if (opened.length) more.push(small('pages.opened', {sites: quoted(opened.join(', '))}));
     if (failed === 'guard.open') more.push(small('failed'));
-    more.push(small('pages.limit'));
+    if (found?.kinds?.mail) more.push(small('pages.mail'));
+    more.push(small('pages.ports'), small('pages.limit'));
     return row('pages', {more});
   }
   function rows() {
@@ -125,7 +136,9 @@
     if (on() && session.way !== 'without_server' && !session.device && session.sites !== 'closed') {
       const more = capabilities.device ? [press('calls.run', 'ob-quiet', () => send('start', {device: true}))] : [];
       if (failed === 'start') more.push(small('failed'));
-      found.push(row('calls', {more}));
+      // "Your address is hidden" is said only when that was measured, and only while the browser is on the connection.
+      const hidden = session.sites === 'connection' && guard.seen?.address?.ok === true;
+      found.push(row('calls', {more, says: hidden ? 'calls.text' : 'calls.part'}));
     }
     if (options.device && !options.kill_switch) {
       found.push(row('wifi', {toggle: {on: false, run: () => send(session.running ? 'start' : 'save_options', {kill_switch: true})}}));
@@ -165,6 +178,7 @@
     if (state?.session?.phase === 'blocked' && state.session.sites === 'closed') {
       // The picture stands where the round button was, and without this one there would be no way back to the internet.
       const line = make('div', 'pw-guard-line');
+      if (state.session.code === 'server_forged') card.append(make('b', '', label('left.title')), make('p', '', label('left.text')));
       line.append(make('span', '', label('ask.closed')), press('ask.stop', 'ob-quiet', () => send('stop')));
       card.append(line);
       return card;
@@ -197,7 +211,7 @@
     if (!state) return;
     const {session = {}, options = {}, guard, capabilities} = state;
     // Only a change is drawn. A poll must not take the focus or speak to a screen reader again.
-    const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.way, session.device,
+    const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
       session.sites, session.running, options.device, options.kill_switch, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;

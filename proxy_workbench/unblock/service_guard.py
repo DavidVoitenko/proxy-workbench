@@ -363,6 +363,8 @@ class Guard:
         settings, client = connection.settings, self._client(node)
         others = [] if settings['chain'] else others
         self._ident = None                      # Should it come back, it is asked again.
+        if not others:                          # We end it, so nothing goes on past it until the person decides.
+            connection.session.held = True
         await connection.without(ident, settings, others)
         if not others:
             connection.code = 'server_forged'   # Nothing is left, and the page has to say why.

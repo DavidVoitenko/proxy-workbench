@@ -202,7 +202,7 @@
       'address_lost_after_switch old_address_gone address_attached plan_outdated',
     hours: 'both_hours', limits: 'invalid_settings',
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
-    addressUnknown: 'address_unknown', addressVisible: 'address_visible', ownSilent: 'own_silent',
+    addressUnknown: 'address_unknown', addressVisible: 'address_visible', ownSilent: 'own_silent', serverForged: 'server_forged',
     lost: 'job_lost job_missing', cancelled: 'cancelled'
   };
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
@@ -3658,13 +3658,14 @@
       el('place').title = [speed(current.latency_ms), nameOf(current)].filter(Boolean).join(' · ');
     }
     renderFlow(on);
-    const seen = on ? addressHidden() : null;
+    // The browser can go past a connection that hides the address: another program has changed the settings of the system.
+    const past = on && session().sites === 'direct', seen = !on ? null : past ? false : addressHidden();
     // A tick needs a measurement, and with "always hide" also the whole computer: calls in a browser go past its settings.
     const unknown = seen === null, part = seen === true && options().hide_address && session().device !== true;
     el('shield').hidden = !on || unknown && bypassing();
     el('shield').classList.toggle('ob-open', seen !== true || part);
     el('shield-mark').setAttribute('d', unknown ? 'M8.5 12h7' : seen === false || part ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
-    write(el('address-state'), !on ? '' : unknown ? label('guard.address.unknown') : part ? label('guard.calls.text') : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
+    write(el('address-state'), !on ? '' : past ? label('guard.direct') : unknown ? label('guard.address.unknown') : part ? label('guard.calls.text') : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
     // While connected the card above already names the country, so its tile makes room for something else.
     const swap = on && Boolean(current) && sheets.has('ai');
@@ -4443,7 +4444,7 @@
     const notes = {
       loading: [], error: [label('note.unknown')], starting: [label(usable ? 'note.wait' : 'note.waitBare')], checking: [label(usable ? 'note.wait' : 'note.waitBare')],
       reconnecting: offline ? [label('note.offline')] : [silent, nowText],
-      blocked: [label(['address_unknown', 'address_visible'].includes(live.code) ? errorKeys.get(live.code) : direct ? 'note.lost' : 'note.blocked'), direct && nowText],
+      blocked: [label(['address_unknown', 'address_visible', 'server_forged'].includes(live.code) ? errorKeys.get(live.code) : direct ? 'note.lost' : 'note.blocked'), direct && nowText],
       stopped: findsWay() ? [!auto().code && label('note.auto')] : usable ? [label('note.ready', {count: usable}), some && label('note.limitedReady', {sites})] :
         withoutServer() ? [label('note.bareReady', {sites})] : [label('note.noKeys')],
       // A key was added and does not work, so the sites go on without a server.

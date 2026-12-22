@@ -8,21 +8,29 @@ Open **Internet → All ways and settings → Protection from strangers’ serve
 
 ## Pages without encryption
 
-The owner of a stranger’s server could read and change everything that is not encrypted. So ordinary `http://` pages and the ports 21, 23, 25, 80, 110, 143, 389, 587, 1883, 5900 and 8080 do not pass through it. These are FTP files, mail without a secure sign-in, remote screens and similar old programs.
+The owner of a stranger’s server could read and change everything that is not encrypted. So ordinary `http://` pages, mail and files without encryption do not pass through it. The app stops them by their port: 21, 23, 25, 80, 81, 110, 119, 143, 389, 587, 591, 1883, 2323, 5900, 8000, 8008, 8080 and 8081.
+
+A page on any other port still passes, because encrypted traffic uses those ports too. You recognize it by the number in the address, such as `http://site:8888`. Enter nothing personal there.
 
 Your browser shows an explanation instead of the page, with the button **Open with encryption**. If the site has no secure version, press **Open until I disconnect** in the app. That opens only this site with its subdomains, and only until the connection ends. The owner of the server can then read and change it.
 
 If mail stops working, choose port 465 for sending and 993 for receiving in your mail program: encryption is on there from the start. Everything passes through your own server as before.
 
+Tor and Psiphon run on your computer, but your traffic leaves them through the computer of somebody you do not know. So the app treats both like strangers’ servers: the same pages are stopped and the same checks run.
+
 ## Forged sites
 
-Every seven minutes the app opens two well-known sites through the server and checks their certificates. If both are forged, it:
+Every seven minutes the app opens two sites through the server and checks their certificates: well-known ones, and one that you need if you have chosen any. The page names the sites that arrived unforged. A site that arrived forged once is asked first from then on, and there is no tick until it arrives unforged. If two sites are forged, the app:
 
 - closes every connection of that server and moves to another one;
 - removes it from the list and never takes it again, even if a list brings it back;
 - advises you to change a password that you entered in the last few minutes.
 
 First it makes sure that your computer or network is not the cause. An expired certificate does not count as forged: a wrong clock on your computer looks the same. If there is nothing to compare with, the app leaves the server but does not remember it.
+
+If no other server is left, the connection stays closed until you choose one or press **Disconnect**. Two servers in a row are closed as a pair: neither of them carries your traffic alone. With Tor the app asks for another last computer and checks that one too.
+
+If only listed sites go through the connection, the app checks sites from your list. Other sites go past the server and say nothing about it.
 
 If your own server forges sites, the app warns you and stays on it. You decide.
 
@@ -32,11 +40,17 @@ A stranger’s server does not replace yours without asking, even if you allowed
 
 The app also asks when your server works but a site you need no longer opens through it. You then stay connected to your server until you answer.
 
-The question appears when your server disappears during a connection. When you press **Connect**, the app tries your servers first and strangers’ servers after them, and shows each step.
+The question appears when your server disappears during a connection. It also appears after a restart of the app or the computer, if your server carried the connection before and does not answer now. Until you answer, no site opens. When you press **Connect** yourself, the app tries your servers first and strangers’ servers after them, and shows each step.
 
 ## Address
 
-“Your address is hidden” appears only after a check. If **Always hide my address** is on and the address cannot be found out, the app takes another server or does not connect. If the server dies, no site opens in the browser until another one works or you press **Disconnect**.
+“Your address is hidden” appears only after a check. If **Always hide my address** is on and the address cannot be found out, the app takes another server or does not connect. If the server dies, no site opens in the browser until another one works or you press **Disconnect**. Every site goes through the server then, even if you had chosen only some sites.
+
+Lists of servers and subscriptions are downloaded through the connection. If the server refuses a download, the app normally tries without it. With **Always hide my address** or **Stay offline if the connection drops** it does not, and tries again later. While you are not connected, the lists come directly, because there is no other way to find a server.
+
+Cloudflare WARP cannot be used with **Always hide my address**: the check asks Cloudflare which address it sees, and behind WARP it knows your real one.
+
+If another program takes the browser off the connection, the page says so and shows no ticks.
 
 Without **Entire computer**, the connection carries the browser and the programs that follow the system settings. Calls in the browser and some programs go past it and can show your address. **Entire computer** also turns on **Stay offline if the connection drops**, unless you have chosen otherwise before: a strange Wi-Fi then cannot lead your traffic around the connection.
 
@@ -49,7 +63,8 @@ The page shows whether somebody on the way could pretend to be the present serve
 ## What this does not protect from
 
 - The owner of the server sees which sites you open.
-- The app may miss it when only one chosen site is forged. Your browser warns you about that: do not open such a page.
+- The owner of the server can leave the checked sites alone and forge others. Your browser warns you about that: do not open such a page.
+- A page without encryption on an unusual port passes, and the owner can read and change it.
 - Up to seven minutes pass between two checks.
 
 Do not enter passwords or open your bank through a stranger’s server.

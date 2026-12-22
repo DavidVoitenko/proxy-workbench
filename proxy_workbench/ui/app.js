@@ -9517,7 +9517,7 @@ const messages = {
     'workspace.unblock.auto.hide': "Connect through a server",
     'workspace.unblock.auto.hideHint': "For sites to see another address, the connection must go through a server. The app will look for one among public servers and free proxies and check them.",
     'workspace.unblock.auto.hideAlways': "Always hide my address",
-    'workspace.unblock.auto.hideAlwaysHint': "Slower, and a server is needed: the way without a server is not used.",
+    'workspace.unblock.auto.hideAlwaysHint': "Every site goes through the server, not only the listed ones. Slower. The way without a server is not used.",
     'workspace.unblock.reserve.both': "Saved: {count} servers, {approved} of them at approved addresses. Checked on {date}.",
     'workspace.unblock.reserve.note': "A reserve for the day when only approved sites open. Nothing can be downloaded then, so the app collects working public servers in advance and tries those at approved addresses first.",
     'shell.moreSettings': "More settings",
@@ -9808,6 +9808,7 @@ const messages = {
     'workspace.unblock.guard.hint': "What the owner of a server cannot do",
     'workspace.unblock.guard.now': "What is protected now",
     'workspace.unblock.guard.off': "Connect first. Then only what has been checked appears here.",
+    'workspace.unblock.guard.direct': "The browser goes past the connection now, and sites see your address",
     'workspace.unblock.guard.at': "checked at {time}",
     'workspace.unblock.guard.look': "Check again",
     'workspace.unblock.guard.looking': "Checking…",
@@ -9819,24 +9820,27 @@ const messages = {
     'workspace.unblock.guard.sites.yes': "The server did not forge the sites we checked",
     'workspace.unblock.guard.sites.no': "Sites are being forged. Enter no passwords",
     'workspace.unblock.guard.sites.unknown': "Not checked yet whether the server forges sites",
-    'workspace.unblock.guard.plain.yes': "Pages and mail without encryption are stopped",
+    'workspace.unblock.guard.plain.yes': "Ordinary pages and mail without encryption are stopped",
     'workspace.unblock.guard.plain.no': "Could not check that pages without encryption are stopped",
     'workspace.unblock.guard.plain.wait': "Not checked yet whether pages without encryption are stopped",
     'workspace.unblock.guard.server.yes': "Nobody on the way can pretend to be this server",
     'workspace.unblock.guard.server.no': "Somebody on the way could pretend to be this server",
     'workspace.unblock.guard.pages.title': "Pages without encryption",
-    'workspace.unblock.guard.pages.text': "They do not open through a stranger’s server: its owner could read and change them. The same goes for mail and files.",
+    'workspace.unblock.guard.pages.text': "Ordinary http pages, mail and files without encryption do not pass through a stranger’s server: its owner could read and change them.",
     'workspace.unblock.guard.pages.count': "Stopped since you connected: {count}",
     'workspace.unblock.guard.pages.opened': "Open until you disconnect: {sites}",
     'workspace.unblock.guard.pages.limit': "The owner still sees which sites you open.",
+    'workspace.unblock.guard.pages.mail': "Mail without encryption was stopped. Choose the ports 465 and 993 in your mail program.",
+    'workspace.unblock.guard.pages.ports': "Pages with an unusual number in the address, such as site:8888, still pass. Enter nothing personal there.",
     'workspace.unblock.guard.forged.title': "Forged sites",
-    'workspace.unblock.guard.forged.text': "Every few minutes we open two well-known sites. If the server forges them, we leave it and never take it again.",
+    'workspace.unblock.guard.forged.text': "Every few minutes we check two sites. If the server forges them, we leave it and never take it again.",
     'workspace.unblock.guard.forged.count': "Servers we no longer take: {count}",
-    'workspace.unblock.guard.forged.limit': "If only one other site is forged, your browser will warn you. Do not open it.",
+    'workspace.unblock.guard.forged.limit': "The owner can leave these sites alone and forge others. Then your browser warns you: do not open such a page.",
     'workspace.unblock.guard.own.title': "Ask before a stranger’s server",
-    'workspace.unblock.guard.own.text': "If your own server stops answering, a stranger’s server does not take over by itself.",
+    'workspace.unblock.guard.own.text': "If your own server stops answering during a connection or after a restart, a stranger’s server does not take over by itself. The button “Connect” tries yours first, then strangers’.",
     'workspace.unblock.guard.calls.title': "Calls in the browser",
     'workspace.unblock.guard.calls.text': "Your address is hidden on pages. Calls in the browser and some programs go past the connection.",
+    'workspace.unblock.guard.calls.part': "Calls in the browser and some programs go past the connection.",
     'workspace.unblock.guard.calls.run': "Protect the entire computer",
     'workspace.unblock.guard.wifi.title': "Stay offline if the connection drops",
     'workspace.unblock.guard.wifi.text': "Then a strange Wi-Fi cannot lead your traffic around the connection.",
@@ -9862,6 +9866,7 @@ const messages = {
     'workspace.unblock.ev.ownSilent': "Your server stopped answering",
     'workspace.unblock.err.addressVisible': "Sites would see your address through this server, so nothing goes through it.",
     'workspace.unblock.err.addressUnknown': "Could not check which address sites see, so nothing was connected. Try again or allow it in “Which sites go through the connection”.",
+    'workspace.unblock.err.serverForged': "The server forged sites, so we closed the connection. Choose another server or press “Disconnect”.",
     'workspace.unblock.err.ownSilent': "Your server does not answer.",
     'workspace.unblock.auto.r.unknown': "address not checked",
     'workspace.unblock.home.findServer': "Find a server",
@@ -19428,7 +19433,7 @@ const messages = {
     'workspace.unblock.auto.hide': "Подключиться через сервер",
     'workspace.unblock.auto.hideHint': "Чтобы сайты видели другой адрес, нужно подключиться через сервер. Приложение поищет его среди публичных серверов и бесплатных прокси и проверит их.",
     'workspace.unblock.auto.hideAlways': "Всегда скрывать мой адрес",
-    'workspace.unblock.auto.hideAlwaysHint': "Медленнее, и нужен сервер: способ без сервера не используется.",
+    'workspace.unblock.auto.hideAlwaysHint': "Все сайты идут через сервер, не только выбранные. Медленнее. Способ без сервера не используется.",
     'workspace.unblock.reserve.both': "Сохранено серверов: {count}, из них с одобренными адресами: {approved}. Проверены {date}.",
     'workspace.unblock.reserve.note': "Запас на день, когда открываются только одобренные сайты. Тогда уже ничего не скачать, поэтому приложение заранее собирает рабочие публичные серверы и сначала пробует те, у которых одобренный адрес.",
     'shell.moreSettings': "Ещё настройки",
@@ -19719,6 +19724,7 @@ const messages = {
     'workspace.unblock.guard.hint': "Чего не сможет владелец сервера",
     'workspace.unblock.guard.now': "Что защищено сейчас",
     'workspace.unblock.guard.off': "Сначала подключитесь. Здесь появится только то, что проверено.",
+    'workspace.unblock.guard.direct': "Браузер сейчас идёт мимо подключения, и сайты видят ваш адрес",
     'workspace.unblock.guard.at': "проверено в {time}",
     'workspace.unblock.guard.look': "Проверить ещё раз",
     'workspace.unblock.guard.looking': "Проверяем…",
@@ -19730,24 +19736,27 @@ const messages = {
     'workspace.unblock.guard.sites.yes': "Проверенные сайты сервер не подменил",
     'workspace.unblock.guard.sites.no': "Сайты подменяются. Не вводите пароли",
     'workspace.unblock.guard.sites.unknown': "Пока не проверено, подменяет ли сервер сайты",
-    'workspace.unblock.guard.plain.yes': "Страницы и почта без шифрования остановлены",
+    'workspace.unblock.guard.plain.yes': "Обычные страницы и почта без шифрования остановлены",
     'workspace.unblock.guard.plain.no': "Не удалось проверить, остановлены ли страницы без шифрования",
     'workspace.unblock.guard.plain.wait': "Пока не проверено, остановлены ли страницы без шифрования",
     'workspace.unblock.guard.server.yes': "Никто по пути не выдаст себя за этот сервер",
     'workspace.unblock.guard.server.no': "Кто-то по пути мог бы выдать себя за этот сервер",
     'workspace.unblock.guard.pages.title': "Страницы без шифрования",
-    'workspace.unblock.guard.pages.text': "Через чужой сервер они не открываются: владелец мог бы их прочитать и изменить. То же с почтой и файлами.",
+    'workspace.unblock.guard.pages.text': "Обычные http-страницы, почта и файлы без шифрования через чужой сервер не проходят: владелец мог бы их прочитать и изменить.",
     'workspace.unblock.guard.pages.count': "Остановлено с момента подключения: {count}",
     'workspace.unblock.guard.pages.opened': "Открыто до отключения: {sites}",
     'workspace.unblock.guard.pages.limit': "Какие сайты вы открываете, владелец всё равно видит.",
+    'workspace.unblock.guard.pages.mail': "Остановлена почта без шифрования. В почтовой программе выберите порты 465 и 993.",
+    'workspace.unblock.guard.pages.ports': "Страницы с необычным номером в адресе, например site:8888, проходят. Не вводите там ничего личного.",
     'workspace.unblock.guard.forged.title': "Подмена сайтов",
-    'workspace.unblock.guard.forged.text': "Каждые несколько минут открываем два известных сайта. Если сервер их подменил, уходим и больше его не берём.",
+    'workspace.unblock.guard.forged.text': "Каждые несколько минут проверяем два сайта. Если сервер их подменил, уходим и больше его не берём.",
     'workspace.unblock.guard.forged.count': "Серверов, которые больше не берём: {count}",
-    'workspace.unblock.guard.forged.limit': "Если подменён один другой сайт, предупредит браузер. Не открывайте такую страницу.",
+    'workspace.unblock.guard.forged.limit': "Владелец может не трогать эти сайты и подменить другие. Тогда предупредит браузер: не открывайте такую страницу.",
     'workspace.unblock.guard.own.title': "Спрашивать перед чужим сервером",
-    'workspace.unblock.guard.own.text': "Если ваш сервер перестанет отвечать, чужой не включится сам.",
+    'workspace.unblock.guard.own.text': "Если ваш сервер перестанет отвечать во время подключения или после перезапуска, чужой не включится сам. Кнопка «Подключить» пробует сначала ваши, потом чужие.",
     'workspace.unblock.guard.calls.title': "Звонки в браузере",
     'workspace.unblock.guard.calls.text': "Адрес скрыт на страницах браузера. Звонки в браузере и часть программ идут мимо.",
+    'workspace.unblock.guard.calls.part': "Звонки в браузере и часть программ идут мимо подключения.",
     'workspace.unblock.guard.calls.run': "Защитить весь компьютер",
     'workspace.unblock.guard.wifi.title': "Не выходить в интернет, если связь пропала",
     'workspace.unblock.guard.wifi.text': "Так чужой Wi-Fi не уведёт соединение в обход.",
@@ -19773,6 +19782,7 @@ const messages = {
     'workspace.unblock.ev.ownSilent': "Ваш сервер перестал отвечать",
     'workspace.unblock.err.addressVisible': "Через этот сервер сайты увидели бы ваш адрес, поэтому мы его отключили.",
     'workspace.unblock.err.addressUnknown': "Не удалось проверить, какой адрес видят сайты, поэтому мы не подключились. Попробуйте ещё раз или разрешите это в разделе «Какие сайты идут через подключение».",
+    'workspace.unblock.err.serverForged': "Сервер подменял сайты, поэтому мы закрыли соединение. Выберите другой сервер или нажмите «Отключить».",
     'workspace.unblock.err.ownSilent': "Ваш сервер не отвечает.",
     'workspace.unblock.auto.r.unknown': "адрес не проверен",
     'workspace.unblock.home.findServer': "Найти сервер",
@@ -34036,6 +34046,8 @@ function setupDiagnosticsListeners() {
   // ---- What is protected now ----------------------------------------------------
 
   const on = () => state?.session?.phase === 'connected';
+  // Another program or the person can take the browser off the connection. What was measured is then not about him.
+  const past = () => on() && state.session.sites === 'direct';
   const answers = {
     address: {yes: 'address.yes', no: 'address.no', unknown: 'address.unknown'},
     sites: {yes: 'sites.yes', no: 'sites.no', unknown: 'sites.unknown'},
@@ -34060,6 +34072,14 @@ function setupDiagnosticsListeners() {
       return card;
     }
     const list = make('ul');
+    if (past()) {
+      const item = make('li');
+      item.dataset.kind = 'no';
+      item.append(mark('no'), make('b', '', label('direct')));
+      list.append(item);
+      card.append(list);
+      return card;
+    }
     for (const name of Object.keys(answers)) {
       const row = seen[name];
       if (name === 'plain' && !state.guard?.guards || name === 'server' && !row) continue;
@@ -34069,7 +34089,7 @@ function setupDiagnosticsListeners() {
       const item = make('li'), text = make('span');
       item.dataset.kind = kind;
       text.append(make('b', '', label(key)));
-      if (row) text.append(make('small', '', label('at', {time: time(row.at)})));
+      if (row) text.append(make('small', '', [row.sites?.length && quoted(row.sites.join(', ')), label('at', {time: time(row.at)})].filter(Boolean).join(' · ')));
       item.append(mark(kind), text);
       list.append(item);
     }
@@ -34079,9 +34099,9 @@ function setupDiagnosticsListeners() {
 
   // ---- One row for each protection ------------------------------------------------
 
-  function row(name, {values, more = [], toggle} = {}) {
+  function row(name, {values, more = [], toggle, says = name + '.text'} = {}) {
     const item = make('section', 'pw-guard-row'), text = make('div');
-    const title = make('b', '', label(name + '.title')), about = make('p', '', label(name + '.text', values));
+    const title = make('b', '', label(name + '.title')), about = make('p', '', label(says, values));
     text.append(title, about, ...more);
     item.append(text);
     if (toggle) {
@@ -34111,7 +34131,8 @@ function setupDiagnosticsListeners() {
     }
     if (opened.length) more.push(small('pages.opened', {sites: quoted(opened.join(', '))}));
     if (failed === 'guard.open') more.push(small('failed'));
-    more.push(small('pages.limit'));
+    if (found?.kinds?.mail) more.push(small('pages.mail'));
+    more.push(small('pages.ports'), small('pages.limit'));
     return row('pages', {more});
   }
   function rows() {
@@ -34119,7 +34140,9 @@ function setupDiagnosticsListeners() {
     if (on() && session.way !== 'without_server' && !session.device && session.sites !== 'closed') {
       const more = capabilities.device ? [press('calls.run', 'ob-quiet', () => send('start', {device: true}))] : [];
       if (failed === 'start') more.push(small('failed'));
-      found.push(row('calls', {more}));
+      // "Your address is hidden" is said only when that was measured, and only while the browser is on the connection.
+      const hidden = session.sites === 'connection' && guard.seen?.address?.ok === true;
+      found.push(row('calls', {more, says: hidden ? 'calls.text' : 'calls.part'}));
     }
     if (options.device && !options.kill_switch) {
       found.push(row('wifi', {toggle: {on: false, run: () => send(session.running ? 'start' : 'save_options', {kill_switch: true})}}));
@@ -34159,6 +34182,7 @@ function setupDiagnosticsListeners() {
     if (state?.session?.phase === 'blocked' && state.session.sites === 'closed') {
       // The picture stands where the round button was, and without this one there would be no way back to the internet.
       const line = make('div', 'pw-guard-line');
+      if (state.session.code === 'server_forged') card.append(make('b', '', label('left.title')), make('p', '', label('left.text')));
       line.append(make('span', '', label('ask.closed')), press('ask.stop', 'ob-quiet', () => send('stop')));
       card.append(line);
       return card;
@@ -34191,7 +34215,7 @@ function setupDiagnosticsListeners() {
     if (!state) return;
     const {session = {}, options = {}, guard, capabilities} = state;
     // Only a change is drawn. A poll must not take the focus or speak to a screen reader again.
-    const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.way, session.device,
+    const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
       session.sites, session.running, options.device, options.kill_switch, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;

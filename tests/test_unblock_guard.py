@@ -429,7 +429,7 @@ class PairTests(Judged):
 
     def stays_closed(self, code):
         """Also when the list of servers changes, as it does every day."""
-        until(lambda: self.view()['code'] == code and self.view()['phase'] in ('blocked', 'reconnecting'))
+        until(lambda: self.view()['code'] == code and self.view()['phase'] == 'blocked')
         nodes = [node.name for node in self.sessions[-1].nodes]
         self.assertEqual(nodes, ['-'], 'something else carries the traffic')
         self.service.store.save_public([*self.rows, auto.stranger('New', 447, '198.51.100.10')])
