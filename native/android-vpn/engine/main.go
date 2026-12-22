@@ -147,7 +147,7 @@ func cellularHook(conn *net.UnixConn, bound <-chan struct{}) dialer.SocketContro
 }
 
 // watchParent returns when the parent is gone. Until then it takes approvals of sockets,
-// answers for the desk and requests to look at the connection now.
+// answers for the desk, requests to look at the connection now and questions of the page that checks it.
 func watchParent(conn *net.UnixConn, bound chan<- struct{}, questions *desk) {
 	if bound != nil {
 		defer close(bound)
@@ -162,6 +162,15 @@ func watchParent(conn *net.UnixConn, bound chan<- struct{}, questions *desk) {
 			select {
 			case nudge <- struct{}{}:
 			default: // one look is already due
+			}
+		case b[0] == 'Q':
+			var e examination
+			if !framed(conn, &e) {
+				return
+			}
+			select {
+			case examinations <- e:
+			default: // the person presses faster than anything can be measured
 			}
 		case b[0] == 'D' && questions != nil:
 			if !questions.answer(conn) {
