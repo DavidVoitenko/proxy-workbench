@@ -128,7 +128,7 @@ class Steps:
                 raise _Skip('already_open')
             self._note = 'already_open'         # No stranger has to see anything.
         else:
-            self._service.private.set(desync=strategy.to_dict())
+            self._service.keep_strategy(strategy)
         sites.show(needed, dict.fromkeys(needed))
         return settings
 
@@ -193,7 +193,7 @@ class Steps:
         lists, ready = self._ready.get('public'), bool(self._usable(True, only='public'))
         if not ready and lists is not None:
             # Under limits the reserve has just tried them.
-            ready = not lists.done() if await self._first(lists) else not self._limits and await self._packed()
+            ready = not lists.done() if await self._first(lists) else not self.limits and await self._packed()
         if ready:
             with suppress(UnblockError):
                 return await self._test('public', BUDGET['public'] / 2, allow_public=True)

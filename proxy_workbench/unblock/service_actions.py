@@ -360,7 +360,7 @@ async def desync_find(service, job, host):
     host = typed(host)
     result = await desync.find(host)
     if result.strategy is not None:
-        service.private.set(desync=result.strategy.to_dict())
+        service.keep_strategy(result.strategy)
     from .field_report import desync_method
     for trial in result.trials:
         # A failure counts for a report only if it looks like the network, not like the site or this computer.
@@ -390,7 +390,7 @@ def desync_start(service, strategy):
         _telegram_way(service)
         return port
     port = service.loop.run(run())
-    service.private.set(desync=chosen.to_dict())
+    service.keep_strategy(chosen)
     return dict(port=port, strategy=chosen.name)
 
 

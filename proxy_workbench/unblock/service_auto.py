@@ -19,11 +19,8 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
-import hashlib
-import hmac
 import ipaddress
 import re
-import secrets
 import threading
 import time
 from types import SimpleNamespace
@@ -332,7 +329,7 @@ class Auto(Steps):
                 break
             first = None
         self.running = False
-        self._detour, self._peek = code is None and self._limits, time.monotonic() + LOOK_AGAIN
+        self._detour, self._peek = code is None and self.limits, time.monotonic() + LOOK_AGAIN
         if code is None:
             self._failures, self._until = 0, None
             return
@@ -375,7 +372,7 @@ class Auto(Steps):
             # The reserve is for some states of the network only, so it always waits for the look.
             if self.network is None and (look.done() or left[0] == 'reserve' or left[0] not in ('own', remembered)):
                 self.network = await look
-                if self._limits:
+                if self.limits:
                     left = self._under_limits(left)
                 if self.network == 'limited':
                     if (bypass := self._ready.pop('without_server', None)) is not None:
@@ -442,7 +439,7 @@ class Auto(Steps):
         return (*(way for way in order if way != 'without_server'), 'without_server') if self._hid else order
 
     @property
-    def _limits(self):
+    def limits(self):
         """Whether only approved sites seem to open here. Where they are not known, nothing seems to."""
         return self.network in ('limited', 'offline')
 
@@ -450,7 +447,7 @@ class Auto(Steps):
     def _shut(self):
         """Whether nothing can be downloaded here. Some networks with an approved list have GitHub on it."""
         found = self._service.recent()
-        return self._limits and 'github.com' not in getattr(getattr(found, 'whitelist', found), 'opened', ())
+        return self.limits and 'github.com' not in getattr(getattr(found, 'whitelist', found), 'opened', ())
 
     @property
     def _hides(self):
@@ -686,15 +683,8 @@ class Auto(Steps):
     # Memory of networks
 
     def _hash(self):
-        salt = self._service.private.get('auto_salt')
-        if not salt:
-            salt = secrets.token_hex(16)
-            self._service.private.set(auto_salt=salt)
         # Without a server is a fine way only while the address may be seen, so each wish has its own memory.
-        wish = ' hidden' if self._settings and self._settings['hide_address'] else ''
-        # What opens under limits is a detour without them, and what opens without them is closed then.
-        wish += ' limited' if self._limits else ''
-        return hmac.new(salt.encode(), (self._service.network() + wish).encode(), hashlib.sha256).hexdigest()[:32]
+        return self._service.place(' hidden' if self._settings and self._settings['hide_address'] else '')
 
     def _memory(self):
         return self._service.private.get('auto_ways', {}).get(self._hash(), {})

@@ -479,7 +479,10 @@ class _Part:
 
 
 def _fetch(pin, source, deadline, part=None):
-    if source == 'github':
+    """One attempt. `source` is a name of this module, or (host, path) of a server that sends the file itself."""
+    if type(source) is tuple:
+        host, path = source
+    elif source == 'github':
         host = 'github.com'
         path = f'/MetaCubeX/mihomo/releases/download/{pin.version}/{pin.archive}'
     elif source == 'copy':
@@ -558,14 +561,19 @@ def _watched(pin, progress, detours, root):
     tried in turn, and each goes on where the last one has ended: whatever comes together, its SHA-256 decides.
     What has arrived stays in `root`, and the next call goes on from there.
     """
-    with closing(_Kept(root, pin)) as kept:
-        return _patient(pin, _Part(pin, progress, kept), progress, detours)
-
-
-def _patient(pin, part, progress, detours):
-    deadline, misses = monotonic() + _PATIENT_SECONDS, 0
     ways = [(source, way) for way in (None, *detours) for source in ('github', 'copy')]
     ways.sort(key=lambda item: item[1] is not None and item[0] == 'copy')       # GitHub knows its files best.
+    return patient(pin, progress, ways, root)
+
+
+def patient(pin, progress, ways, root):
+    """A pinned archive by the first of `ways` that brings it: (source, None or a function with the port of a proxy)."""
+    with closing(_Kept(root, pin)) as kept:
+        return _patient(pin, _Part(pin, progress, kept), progress, ways)
+
+
+def _patient(pin, part, progress, ways):
+    deadline, misses = monotonic() + _PATIENT_SECONDS, 0
     while True:
         before, (source, way) = part.size, ways[0]
         try:
@@ -580,7 +588,7 @@ def _patient(pin, part, progress, detours):
                 part.anew()
                 if earlier:
                     continue                    # Its beginning was from an earlier press. The server may be right after all.
-            if source == 'copy' and code in ('archive_mismatch', 'download_refused'):
+            if source != 'github' and code in ('archive_mismatch', 'download_refused'):
                 code = 'download_failed'        # Its page for people, or a file of another day.
             # A connection that is cut early every time looks like progress and never ends.
             gained = part.size - before

@@ -17,9 +17,12 @@ import atexit
 from collections import deque
 from contextlib import suppress
 from dataclasses import replace
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
+import secrets
 import socket
 import threading
 import time
@@ -124,7 +127,8 @@ class Service:
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = self._auto = self._reserve = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = self._passing = None
+        self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -418,6 +422,24 @@ class Service:
             self._network = time.monotonic(), name
         return name
 
+    def place(self, more=''):
+        """The current network as a salted hash. What opens under limits and without them is remembered apart."""
+        salt = self.private.get('auto_salt')
+        if not salt:
+            salt = secrets.token_hex(16)
+            with suppress(UnblockError):
+                self.private.set(auto_salt=salt)
+        name = self.network() + more + (' limited' if self.auto.limits else '')
+        return hmac.new(salt.encode(), name.encode(), hashlib.sha256).hexdigest()[:32]
+
+    @property
+    def passing(self):
+        with self._life:
+            if self._passing is None:
+                from .passing import Passing
+                self._passing = Passing(self)
+            return self._passing
+
     def entries(self):
         """Saved nodes under the names the person gave them. Read again only after a change."""
         try:
@@ -470,12 +492,14 @@ class Service:
         """Enabled nodes for a session. `ordered` keeps the person's order, otherwise the best come first.
 
         `only` is one group: `found`, `own` or `public` of the store, `keys` for everything of the person,
-        `reserve`, or `tor` for the running Tor. `country` is the choice of a search or a connection that is not
+        `reserve`, `tor` for the running Tor or `warp` for the WARP of the search. `country` is the choice of a search or a connection that is not
         saved, "" for every country. By default it is the saved one.
         """
         from . import service_countries
         if only == 'reserve':
             return service_countries.only(self, self.reserve.nodes(packed=True), country) if public else []
+        if only == 'warp':
+            return [self.warp] if self.warp is not None else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -498,7 +522,7 @@ class Service:
         """One node by its public id, whether it is saved or belongs to a running tool."""
         tools = [tool.node for tool in list(self.tools.values()) if tool.node]
         reserve = self.reserve.nodes(packed=True) if self.connection.settings.get('only') == 'reserve' else ()
-        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve):
+        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve, *filter(None, [self.warp])):
             if node.key[:16] == ident:
                 return node
         raise UnblockError('unknown_node')
@@ -657,12 +681,18 @@ class Service:
             self.private.set(resume=way)
 
     def strategy(self):
-        """The way of sending that worked last, or the lightest one."""
+        """The way of sending that worked last in this network, else the last one anywhere, or the lightest one."""
         from .desync import DEFAULTS, Strategy
-        saved = self.private.get('desync')
-        with suppress(UnblockError):
-            return Strategy.from_dict(saved) if saved else DEFAULTS[0]
+        for saved in (self.passing.known('form'), self.private.get('desync')):
+            if saved:
+                with suppress(UnblockError):
+                    return Strategy.from_dict(saved)
         return DEFAULTS[0]
+
+    def keep_strategy(self, strategy):
+        form = strategy.to_dict()
+        self.private.set(desync=form)
+        self.passing.note(form=form)
 
     async def hold(self, name, tool):
         """Register a running tool. An earlier one of the same name is closed first."""

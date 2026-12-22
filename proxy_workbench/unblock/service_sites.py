@@ -12,6 +12,7 @@ import asyncio
 import base64
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
+import itertools
 import re
 import secrets
 import threading
@@ -30,6 +31,10 @@ FRESH, PERIOD = 600.0, 300.0
 WANT, FEW = 5, 3                    # nodes that are enough to start with, and too few to go on with
 MANY = 30                           # longer lists are first reduced to the nodes that answer at all
 _ORDINARY = 60
+#: Seconds on top of a budget when servers answer and none of them has opened every site yet.
+GRACE = 20.0
+#: What a site says when the network has cut or swallowed the connection. Every other refusal is of the site itself.
+_CUT = frozenset({None, 'throttled', 'site_unreachable'})
 #: Many sites stand behind this company, and it refuses many servers of strangers: 140 of 375 that opened everything
 #: else. A server through which it opens comes first.
 BEHIND = 'www.cloudflare.com'
@@ -282,6 +287,7 @@ class Sites:
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
         self._held = None                       # The same while another way is being tried, see `aside`.
         self.done = self.total = 0
+        self._answers = False                   # In this look some server has answered.
         self._due, self._task = 0.0, None
 
     @property
@@ -418,9 +424,12 @@ class Sites:
             with self._lock:
                 self._looks += 1
             try:
-                end = None if budget is None else time.monotonic() + budget
-                good += self._look(rest, sites, options, lambda: stopped() or end and time.monotonic() > end, need,
-                                   in_order=settings.get('only') == 'reserve')
+                end, self._answers = None if budget is None else time.monotonic() + budget, False
+
+                def over():
+                    # A filter that lets few servers through needs more tests than an open network.
+                    return stopped() or end and time.monotonic() > end + (min(GRACE, budget) if self._answers else 0)
+                good += self._look(rest, sites, options, over, need, in_order=settings.get('only') == 'reserve')
             finally:
                 with self._lock:
                     self._looks -= 1
@@ -439,7 +448,7 @@ class Sites:
 
     def _look(self, nodes, sites, options, stopped, want, in_order=False):
         from . import profile, runtime
-        partial = {}
+        partial, counting = {}, True
 
         def site(node, name, code):
             found = partial.setdefault(node.key, {})
@@ -448,7 +457,7 @@ class Sites:
                 self._show(found)
 
         def done(row):
-            self.done += 1
+            self.done += counting
             if isinstance(row, Seen):
                 self.keep(row.node, row.sites)
                 if row.behind is not None:
@@ -456,27 +465,54 @@ class Sites:
             else:                               # The core itself did not take the key.
                 self.keep(row.node, dict.fromkeys(sites, row.code or 'invalid'))
 
-        dns, good = None, []
+        dns = None
         self.done, self.total = 0, len(nodes)
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
         with controller.Cores(self._service.data) as cores:
-            if len(nodes) > MANY:
-                url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
-                rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
-                                        cores=cores, **url)
-                self._service.remember(rows)
-                # `check` keeps the order it got. For the reserve that says more than a delay.
-                nodes = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
-                self.done, self.total = 0, len(nodes)
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network)
-            for start in range(0, len(nodes), 48):
-                if scan.stopped():
-                    break
-                scan.run(nodes[start:start + 48])
-            good = [row.node for row in scan.results.values() if row.ok]
-        return good
+            if len(nodes) > MANY:
+                counting = False                # The servers that are tested first are the longer list.
+                self._narrow(nodes, scan, cores, dns, in_order)
+            else:
+                self._open(nodes, scan)
+            return [row.node for row in scan.results.values() if row.ok]
+
+    @staticmethod
+    def _open(nodes, scan):
+        for start in range(0, len(nodes), 48):
+            if scan.stopped():
+                break
+            scan.run(nodes[start:start + 48])
+
+    def _narrow(self, nodes, scan, cores, dns, in_order):
+        """A long list in parts: who answers at all goes on to the sites at once, before the next part is tested.
+
+        The first part is a look at a few servers of every kind. The kinds that pass here come more often after it.
+        """
+        from . import passing
+        memory, url = self._service.passing, {}
+        if 'test_url' in self._service.extra:
+            url = {'url': self._service.extra['test_url']}
+
+        def tested(row):
+            self.done += 1
+            self._answers = self._answers or row.ok
+        places = (0, *range(passing.FIRST, len(nodes), passing.NEXT), len(nodes))
+        parts = (nodes[start:end] for start, end in itertools.pairwise(places)) if in_order else memory.rounds(nodes)
+        for part in parts:
+            if scan.stopped():
+                break
+            rows = controller.check(self._service.data, part, want=_ORDINARY, dns=dns, cancelled=scan.stopped,
+                                    on_result=tested, cores=cores, **url)
+            self._service.remember(rows)
+            memory.learn(rows)
+            # `check` keeps the order it got. For the reserve that says more than a delay.
+            alive = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
+            self._open(alive, scan)
+            seen = [scan.results[node.key] for node in alive if node.key in scan.results]
+            memory.learn([row for row in seen if isinstance(row, Seen) and _CUT.issuperset(row.sites.values())])
 
     # While connected
 
