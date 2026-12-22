@@ -16,6 +16,7 @@ import httpcore
 import httpx
 
 from proxy_workbench import pace, pipeline, probe_http, probe_transport
+from proxy_workbench.unblock import controller
 
 
 def until(ready, timeout=5):
@@ -511,7 +512,7 @@ class ReachTests(Case):
         self.assertEqual((found, len(began), item.falls), (True, 2, 1), item.state())
 
     def test_a_router_that_never_has_room_is_no_verdict(self):
-        async def lost(began, near=False):
+        async def lost(began, near=False, check=None):
             return True
         item = pace.Pace()
         item.lost = lost
@@ -597,7 +598,7 @@ class ClientTests(Case):
                       sha256='')
         config = dict(timeout=5, connect_timeout=2, max_bytes=1000)
 
-        async def verdict(began, near=False):
+        async def verdict(began, near=False, check=None):
             self.assertTrue(near)
             return lost
         self.item.lost = verdict
@@ -616,6 +617,98 @@ class ClientTests(Case):
         self.script = ['router'] * 9
         with self.assertRaises(pipeline.MeasurementDeferred):
             self.check(True)
+
+
+class EndTests(Case):
+    """Somebody who waits for the pace ends: it is his end only, and it comes at once."""
+
+    def troubled(self):
+        item = pace.Pace(sleep=asyncio.sleep)
+        item._watch = lambda: None
+        for number in range(20):
+            item._good[('8.8.8.8', number)] = 2
+        return item
+
+    def test_one_who_is_cancelled_does_not_cancel_the_others(self):
+        """They share one question to the witnesses. A search that has found enough cancels some of them."""
+        item, gate = self.troubled(), threading.Event()
+
+        def witnesses(timeout=1.5):
+            gate.wait(5)
+            return 0.0, False
+        item._witnesses = witnesses
+
+        async def run():
+            began, _ = [item.begin() for _ in range(2)]
+            near = [asyncio.ensure_future(item.lost(began, near=True)) for _ in range(5)]
+            await asyncio.sleep(.05)
+            near[0].cancel()
+            await asyncio.sleep(.05)
+            gate.set()
+            return await asyncio.gather(*near, return_exceptions=True)
+        found = asyncio.run(run())
+        self.assertIsInstance(found[0], asyncio.CancelledError)
+        self.assertEqual(found[1:], [False] * 4)
+        self.assertIsNone(item._looking)
+
+    def test_the_end_of_a_run_ends_also_the_wait_for_a_line_that_is_lost(self):
+        class Over(Exception):
+            pass
+        item, over = self.troubled(), []
+        item._witnesses = lambda timeout=1.5: (1.0, False)      # It stays lost for a long time.
+        item._fall(1.0, False)
+
+        def check():
+            if over:
+                raise Over
+
+        async def dial():
+            return False
+
+        async def run():
+            began = item.begin()
+            waits = [asyncio.ensure_future(work) for work in (
+                item.lost(began, check=check), item.turn(check=check), item.turn(check=check, first=True),
+                item.connect(dial, check))]
+            await asyncio.sleep(.1)
+            over.append(True)
+            async with asyncio.timeout(1):
+                return await asyncio.gather(*waits, return_exceptions=True)
+        self.assertEqual({type(end) for end in asyncio.run(run())}, {Over})
+
+    def test_connections_of_a_search_that_has_found_enough_are_no_sign_of_a_lost_line(self):
+        item = self.troubled()
+
+        async def dial():
+            await asyncio.sleep(30)
+
+        async def run():
+            waits = [asyncio.ensure_future(item.connect(dial)) for _ in range(30)]
+            while item.half < 5:
+                await asyncio.sleep(.01)
+            rows = item.half
+            for wait in waits:
+                wait.cancel()
+            await asyncio.gather(*waits, return_exceptions=True)
+            return rows
+        rows = asyncio.run(run())
+        self.assertEqual((item.half, len(item._starts)), (0, 0))
+        self.assertGreaterEqual(len(item._ends[pace.SILENT]), rows, 'the router still has a row for each')
+        began = item.begin()
+        with mock.patch.object(item, '_clock', lambda: began + pace.SOON + .1):
+            item.end(began, 'ended')                            # It had its time, so this is silence.
+        self.assertEqual(item._starts, {began: 'silent'})
+
+    def test_a_thread_that_no_longer_has_to_wait_is_no_failure(self):
+        """Two batches: one finds enough, and threads of the other still wait for their turn."""
+        item, ended = self.troubled(), []
+        item._ask = lambda count, first=False: .01              # Nobody gets a turn any more.
+        nodes = {name: SimpleNamespace(server='8.8.8.8') for name in 'abc'}
+        threading.Timer(.1, ended.append, (True,)).start()
+        with mock.patch.object(pace, 'CURRENT', item):
+            controller.measure(list(nodes), lambda name: pace.through_core(
+                lambda: 1 / 0, nodes[name].server, lambda found: 'open', lambda: bool(ended)),
+                parallel=3, stopped=lambda: bool(ended), found=self.fail)
 
 
 class CoreTests(Case):

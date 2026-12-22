@@ -872,6 +872,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         finish(proxy, False)
         return chain.StageOutcome(stage, False, code='LOCAL_DENIED', failed_stage='reputation')
 
+    def going_on():
+        """Asked while an address waits for its turn. A spent budget ends the run without the limiter."""
+        limiter.check()
+        if (reason := engine.stopped()[1]) is not None:
+            raise MeasurementDeferred(reason, 'The run has ended.')
+
     async def cheap_stage(item, *, stage, limit):
         """The cheap stage: does anything accept a connection at this address?
 
@@ -883,7 +889,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         nonlocal unreachable
         proxy = item.endpoint
         limiter.check()
-        limit.budget.before_request = limiter.check     # Also asked while the router has no room.
+        limit.budget.before_request = going_on          # Also asked while the router has no room.
         denied = reject_local(proxy, stage)
         if denied is not None:
             return denied

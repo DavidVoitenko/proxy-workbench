@@ -1,6 +1,8 @@
 """The network backend that lets HTTPX clients take part in the pace of new connections."""
 from __future__ import annotations
 
+import asyncio
+
 import httpcore
 
 from .pace import LINGER, _numeric, outside
@@ -68,6 +70,9 @@ class Backend(httpcore.AsyncNetworkBackend):
             raise
         except httpcore.ConnectTimeout as exc:
             failure = exc
+            raise
+        except asyncio.CancelledError:
+            how = 'ended'
             raise
         finally:
             near = pace.end(began, how, name and tuple(name[:2]))

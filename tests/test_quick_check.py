@@ -70,6 +70,19 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
                 db.close()
         return rows
 
+    async def test_a_spent_budget_ends_also_the_wait_for_a_turn(self):
+        """In the middle of the queue: the others are neither dialled nor judged, and stay for the next run."""
+        proxies, dialled = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(600)], []
+
+        async def connect(dial, check=None):
+            await self.pace.turn(check=check)
+            dialled.append(1)
+            return True
+        self.pace.connect, self.pace.rate = connect, 60
+        rows = await self.scan(proxies, None, workers=32, prefilter=512, max_bytes=60)
+        self.assertGreaterEqual(len(rows), 60)
+        self.assertLess(len(dialled), 200)
+
     async def test_a_jammed_router_does_not_bury_live_proxies(self):
         proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(500)]
         live = set(proxies[::2])

@@ -12,7 +12,6 @@ faster than the way out, far more refusals than usual, and far fewer answers tha
 asked, addresses that have answered twice. If most of them are silent, new connections stop until they answer again
 and go on slower. What failed at such a moment says nothing about the address: `lost` tells so, and it is asked again.
 If the witnesses are well, the many refusals come from the addresses themselves, and nobody waits for them any more.
-
 Addresses inside the home pass no router. For them nothing here waits or counts.
 """
 from __future__ import annotations
@@ -146,7 +145,7 @@ class Pace:
         return now
 
     def end(self, began, how, address=None):
-        """How it went: `open`, `refused`, or `silent` for everything without an answer. True when it was the router."""
+        """How it went: `open`, `refused`, `silent` or `ended`. True when it was the router that refused."""
         with self._lock:
             now, near = self._clock(), False
             self.half -= 1
@@ -166,8 +165,10 @@ class Pace:
             # An address that is known to refuse by itself has let the connection pass the line as well.
             if how == 'open' or how == 'refused' and not near and self._accepted > REFUSED:
                 self._proof = max(self._proof, began)
-            if began in self._starts:
-                self._starts[began] = how
+            if how == 'ended' and now - began < SOON:       # Cancelled so early, it says nothing.
+                self._starts.pop(began, None)
+            elif began in self._starts:
+                self._starts[began] = 'silent' if how == 'ended' else how
             return near
 
     def closed(self, reset=True):
@@ -363,12 +364,15 @@ class Pace:
             try:
                 answer = await dial()
                 how = 'open' if answer else 'refused' if answer is None else 'silent'
+            except asyncio.CancelledError:
+                how = 'ended'
+                raise
             finally:
                 near = self.end(began, how, answer if type(answer) is tuple else None)
             if answer:
                 self.closed()
                 return True
-            if await self.lost(began, near):
+            if await self.lost(began, near, check):
                 losses += 1
                 if losses > REPEATS:
                     raise RouterFull
@@ -378,18 +382,25 @@ class Pace:
             else:
                 return answer
 
-    async def lost(self, began, near=False):
-        """Whether the line has lost the connection that was begun at `began`. Returns when it is well again."""
+    async def lost(self, began, near=False, check=None):
+        """Whether the line has lost the connection that was begun at `began`. Returns when it is well again.
+
+        `check` may raise to give up. Whoever gives up or is cancelled leaves the question to the others who wait.
+        """
         ended = self._clock()
         while True:
             verdict = self._judge(began, near, ended)
             if verdict is None:
                 future = self._look()
-                if future is not None:
-                    await asyncio.wrap_future(future)
+                while future is not None and not future.done():
+                    await asyncio.sleep(.05)    # Not awaited itself: a cancelled task would cancel it for all.
+                    if check is not None:
+                        check()
                 continue
             while verdict and (self.full or self._others[2]):
                 await self._sleep(.05)
+                if check is not None:
+                    check()
                 self._attend_trouble()
             return verdict
 
@@ -818,7 +829,10 @@ def through_core(work, server, how, stopped, count=1):
                     CURRENT.closed(reset=False)
         if said == 'open' or stopped():
             return found
-        if CURRENT.lost_blocking(began, stopped=stopped) and losses < REPEATS:
+        lost = CURRENT.lost_blocking(began, stopped=stopped)
+        if stopped():
+            return found
+        if lost and losses < REPEATS:
             losses += 1
         elif said == 'refused' and doubtful and not doubts:
             doubts = 1
@@ -841,8 +855,8 @@ async def dialing(host, pace=None, own=False):
     try:
         yield
         how = 'open'
-    except ConnectionRefusedError:
-        how = 'refused'
+    except (ConnectionRefusedError, asyncio.CancelledError) as exc:
+        how = 'refused' if isinstance(exc, ConnectionRefusedError) else 'ended'
         raise
     finally:
         pace.end(began, how)
