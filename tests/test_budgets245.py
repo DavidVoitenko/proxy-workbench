@@ -226,7 +226,7 @@ class Browser(unittest.TestCase):
         area.get_by_label('Provider', exact=True).fill(PROVIDER)
         for i, at in enumerate([START, END]):
             area.locator('input[type=datetime-local]').nth(i).fill(
-                datetime.fromtimestamp(at, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S'))
+                web_support.datetime_input(datetime.fromtimestamp(at, timezone.utc)))
         area.get_by_role('button', name='Load account IDs').click()
         for i, (first, last) in enumerate([('100', '217'), ('500', '540')], 1):
             area.get_by_label(f'Initial reading #{i}').fill(first)

@@ -22,6 +22,9 @@ class CheckBatches:
         self.deadline_s = deadline_s
         self.deadline = None
         self.ready = asyncio.Event()
+        #: Set while no batch is being checked.
+        self.idle = asyncio.Event()
+        self.idle.set()
         self.readers = []
         self.flush_items = None
         self.limiter = self.hosts = None
@@ -117,6 +120,15 @@ class CheckBatches:
         if self.check_cost is not None:
             self.check_cost()
 
+    async def between_checks(self):
+        """Wait for a moment when no batch is being checked.
+
+        Writing a long list keeps the event loop busy for many seconds. The
+        checks would stand still, and their connections would time out.
+        """
+        while not self.idle.is_set():
+            await self.idle.wait()
+
     def stop_readers(self, reason):
         self.stopped = reason
         for task in self.readers:
@@ -195,7 +207,11 @@ class CheckBatches:
                         # A recovered job may already own finished observations.
                         # Read them without admitting any more probes.
                     self.batch_offset = time.monotonic() - self.started_at
-                    state = await check(queue, limits, exhausted=exhausted)
+                    self.idle.clear()
+                    try:
+                        state = await check(queue, limits, exhausted=exhausted)
+                    finally:
+                        self.idle.set()
                     self.summary = self.combined(state)
                     self.batches += 1
                     self.settle()

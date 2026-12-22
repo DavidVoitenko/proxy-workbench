@@ -58,7 +58,7 @@ function renderGatewayAccess(gateway) {
   const password = gateway?.password || '';
   box.hidden = !password;
   if ($('connect-access')) $('connect-access').hidden = !password;
-  // A new start brings a new password, and it is hidden again.
+  // A new password is hidden again.
   if (gatewayPasswordShown !== password) gatewayPasswordShown = '';
   const shown = Boolean(password) && gatewayPasswordShown === password;
   setTextOnce($('gateway-login'), gateway?.username || 'workbench');
@@ -67,6 +67,7 @@ function renderGatewayAccess(gateway) {
   toggle.setAttribute('aria-pressed', String(shown));
   toggle.dataset.i18n = shown ? 'workspace.wireguardPort.hide' : 'gateway.showPassword';
   setTextOnce(toggle, t(toggle.dataset.i18n));
+  $('new-gateway-password').hidden = Boolean(gateway?.lan);     // The network has a password of its own.
 }
 
 function setupGatewayAccess() {
@@ -86,6 +87,20 @@ function setupGatewayAccess() {
       }
     };
   }
+  $('new-gateway-password').onclick = async event => {
+    if (!confirm(t('gateway.newPasswordConfirm'))) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await api('/api/gateway/password', {});
+      toast(t('gateway.newPasswordDone'));
+      poll();
+    } catch (error) {
+      toast(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  };
   $('connect-access-link').onclick = event => {
     event.preventDefault();     // The address bar names the page, not a part of it.
     $('show-gateway-password').focus();

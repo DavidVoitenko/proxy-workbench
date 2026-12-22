@@ -128,7 +128,7 @@ def _read(text, found, depth):
             return _read_json(value, found)
     if re.search(r'^[ \t]*["\']?(?:proxies|Proxy)["\']?[ \t]*:', text, re.M):
         return _read_clash(text, found)
-    if re.match(r'(?:[ \t]*(?:#.*)?\n)*[ \t]*-[ \t]+\{?[ \t]*["\']?[a-z-]+["\']?:[ \t]', text):
+    if re.match(r'(?:[ \t]*(?:#.*)?\n)*[ \t]*-[ \t]+(?:\{[ \t]*)?["\']?[a-z-]+["\']?:[ \t]', text):
         return _read_clash('proxies:\n' + text, found, offset=1)
     rows = [row for row in head.split('\n') if row.strip()]
     apart = len(rows) > 1 and all(_LINK.match(_unpack(row) or '') for row in rows)      # Encoded line by line.
@@ -829,9 +829,10 @@ def _read_conf(text, found):
         elif '=' in line and sections:
             key, _, value = line.partition('=')
             key, value, given = key.strip().lower(), re.split(r'\s[#;]', value)[0].strip(), sections[-1][2]
-            if key in ('address', 'dns', 'allowedips') and given.get(key):
-                given[key] += ',' + value       # wg-quick adds up repeated lines of these.
-            given.setdefault(key, value)
+            if key in ('address', 'dns', 'allowedips'):
+                given.setdefault(key, []).append(value)     # wg-quick adds up repeated lines of these.
+            else:
+                given.setdefault(key, value)
     starts = [index for index, section in enumerate(sections) if section[0] == 'interface']
     for start, end in zip(starts, [*starts[1:], None]):
         _, number, interface = sections[start]
@@ -844,16 +845,16 @@ def _read_conf(text, found):
 
 
 def _conf(interface, awg, peers):
-    dns, result = links.resolvers(interface.get('dns')), []
+    dns, result = links.resolvers(','.join(interface.get('dns', ()))), []
     for peer in peers:
         server, number = links.endpoint(peer.get('endpoint', ''), 51820)
         result.append({'server': server, 'port': number, 'public-key': peer.get('publickey'),
-                       'pre-shared-key': peer.get('presharedkey'), 'allowed-ips': peer.get('allowedips'),
+                       'pre-shared-key': peer.get('presharedkey'), 'allowed-ips': ','.join(peer.get('allowedips', ())),
                        'persistent-keepalive': re.sub('off', '', peer.get('persistentkeepalive', '')),
                        'reserved': peer.get('reserved') or interface.get('reserved'), 'name': peer.get('name')})
     return _wireguard({'private-key': interface.get('privatekey'), 'mtu': interface.get('mtu'), 'dns': dns,
                        'remote-dns-resolve': bool(dns), 'amnezia-wg-option': awg or None,
-                       'address': re.split(r'[\s,]+', interface.get('address', ''))}, result, interface.get('name'))
+                       'address': re.split(r'[\s,]+', ','.join(interface.get('address', ())))}, result, interface.get('name'))
 
 
 def _amnezia(line, found):

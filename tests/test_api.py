@@ -108,6 +108,13 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status['breakdown'], {'protocols': {'http': 1, 'socks5': 1, 'https': 1},
                                                'countries': {'??': 2, 'DE': 1}})
 
+    def test_no_clash_file_that_would_block_everything(self):
+        with self.start() as client:
+            refused = client.get('/clash?protocol=https')
+            self.assertEqual((refused.status_code, refused.json()['code']), (409, 'clash_unsupported'))
+            self.assertIn('SOCKS5', refused.json()['error'])
+            self.assertIn('# Left out: 1.', client.get('/clash').text)
+
     def test_picks_up_a_new_export_without_restart(self):
         with self.start() as client:
             self.assertEqual(client.get('/status').json()['available'], 3)

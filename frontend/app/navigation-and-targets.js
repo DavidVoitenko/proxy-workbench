@@ -338,25 +338,19 @@ const COUNTRIES_LIST = [
 
 const COUNTRIES_BY_CODE = new Map(COUNTRIES_LIST.map(c => [c.code, c]));
 
-function getCountryFlag(code) {
-  if (!code || typeof code !== 'string' || code.length !== 2) return '🌐';
-  const c = code.toUpperCase();
-  if (!/^[A-Z]{2}$/.test(c)) return '🌐';
-  return String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0)));
-}
-
 function getCountryName(code) {
-  const item = COUNTRIES_BY_CODE.get(code.toUpperCase());
-  if (item) return lang === 'ru' ? item.nameRu : item.nameEn;
-  return code.toUpperCase();
+  const upper = String(code || '').toUpperCase();
+  try { return new Intl.DisplayNames([lang], {type: 'region'}).of(upper); } catch {}
+  const item = COUNTRIES_BY_CODE.get(upper);
+  return item ? (lang === 'ru' ? item.nameRu : item.nameEn) : upper;
 }
 
 function countryOption(c, isSelected) {
   const row = document.createElement('div');
   row.className = `country-item ${isSelected ? 'selected' : ''}`;
   const flag = getCountryFlag(c.code);
-  const name = lang === 'ru' ? c.nameRu : c.nameEn;
-  const secondaryName = lang === 'ru' ? c.nameEn : c.nameRu;
+  const name = getCountryName(c.code);
+  const secondaryName = lang === 'en' ? '' : c.nameEn;
   row.innerHTML = `
       <div class="country-checkbox ${isSelected ? 'checked' : ''}">
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -364,7 +358,7 @@ function countryOption(c, isSelected) {
       <span class="country-flag">${flag}</span>
       <div class="country-info">
         <span class="country-name">${esc(name)}</span>
-        <span class="country-secondary">${esc(secondaryName)}</span>
+        ${secondaryName && secondaryName !== name ? `<span class="country-secondary">${esc(secondaryName)}</span>` : ''}
       </div>
       <span class="country-code-pill">${c.code}</span>
     `;

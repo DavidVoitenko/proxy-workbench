@@ -432,6 +432,31 @@ class _Gate:
         await asyncio.gather(*map(one, rows))
 
 
+def save(service, nodes):
+    """Save proxies that the person has pasted. A corrected line takes the place of the one that never worked.
+
+    What was set for the old one, its name, the choice and the order of a chain, now means the new one.
+    """
+    ids = service.save_nodes(nodes)
+    health, seen, place = service.connection.health(), service.private.get('seen', {}), service.network()
+
+    def worked(node):
+        ident = node.key[:16]
+        return (ident in seen or ident in health and health[ident]['code'] is None
+                or any(row['ok'] for row in service.sites.about(node, place) or ()))
+    if old := service.store.give_way(nodes, worked):
+        names = service.private.get('names', {})
+        kept = {new: names[ident] for ident, new in old.items() if ident in names and new not in names}
+        service.private.set(names={ident: name for ident, name in {**names, **kept}.items() if ident not in old} or None)
+        service.private.merge('promised', **dict.fromkeys(old))
+        if (chosen := service.private.get('selected')) in old:
+            service.private.set(selected=old[chosen])
+        options = service.private.get('options', {})
+        if old.keys() & set(options.get('chain') or ()):
+            service.private.set(options={**options, 'chain': [old.get(ident, ident) for ident in options['chain']]})
+    return ids
+
+
 async def detect(service, job, rows):
     """Find the kind of pasted proxies and save them. What stays unclear is for the person to say."""
     nodes, unknown = [], []
@@ -447,7 +472,7 @@ async def detect(service, job, rows):
     if job.stopped():
         raise UnblockError('cancelled')
     nodes.sort(key=lambda item: item[0].line)
-    ids = await blocking(service.save_nodes, [node for _, node in nodes]) if nodes else []
+    ids = await blocking(save, service, [node for _, node in nodes]) if nodes else []
     await blocking(promised, service, nodes)
     service.connection.renew()
     return dict(added=len(set(ids)), ids=list(dict.fromkeys(ids)), unknown=sorted(unknown, key=lambda item: item['line']))

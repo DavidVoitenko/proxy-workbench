@@ -350,11 +350,10 @@ class SmartCountryCombobox {
       const chip = document.createElement('span');
       chip.className = 'country-chip';
       chip.dataset.code = code;
-      const flag = getCountryFlag(code);
       const name = getCountryName(code);
-      chip.title = `${flag} ${name} (${code})`;
+      chip.title = `${name} (${code})`;
       chip.innerHTML = `
-        <span class="chip-flag">${flag}</span>
+        <span class="chip-flag">${getCountryFlag(code)}</span>
         <span class="chip-code">${code}</span>
         <button type="button" class="country-chip-remove" aria-label="Remove ${code}">×</button>
       `;

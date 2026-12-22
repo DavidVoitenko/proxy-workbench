@@ -553,6 +553,7 @@ class Auto(Steps):
         if way == 'without_server' and connection._helper is not None:
             connection._helper[0].use(None if extra.get('plain') else self._service.strategy())
         switched = connection.session is not None
+        before, nodes = connection.settings, self._running_nodes()
         connection.begin(settings)
         while connection.starting or connection._turn.locked():
             await asyncio.sleep(.05)
@@ -565,11 +566,19 @@ class Auto(Steps):
                 (await self._service.sites.live(settings['needed'], connection.session.port)).values()):
             raise UnblockError('sites_not_open')    # Two servers can only be tried together. A start does it itself.
         if settings['hide_address'] and await self._measure() is False:
-            ident = self._exit[0]
-            await connection.stop()             # It works, but not for what the person has asked for.
+            ident = self._exit[0]               # It works, but not for what the person has asked for.
+            await (connection.without(ident, before, nodes) if switched else connection.stop())
             raise UnblockError('address_visible', ident)
         if self._elsewhere():
             raise UnblockError('other_country', self._exit[0])
+
+    def _running_nodes(self):
+        """The servers of the connection that runs now."""
+        session, nodes = self._service.connection.session, []
+        for row in session.state()['nodes'] if session is not None else ():
+            with suppress(UnblockError):        # It may have been deleted meanwhile.
+                nodes.append(self._service.find(row['id']))
+        return nodes
 
     # Whose address the sites see
 
@@ -616,6 +625,9 @@ class Auto(Steps):
         if code or self._elsewhere():
             with suppress(UnblockError):
                 self._service.sites.drop([self._service.find(self._exit[0])], code or 'other_country')
+            connection = self._service.connection
+            if code:
+                await connection.without(self._exit[0], connection.settings, self._running_nodes())
             await self._search(self.way)
 
     # Memory of networks

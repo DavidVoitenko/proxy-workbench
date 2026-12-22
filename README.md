@@ -1,5 +1,7 @@
 <!-- Generated. Edit packaging/readme/en.yml and run python packaging/readme/build.py -->
 
+<img src="docs/assets/icon.png" alt="" width="96" height="96">
+
 # Proxy Workbench
 
 **One free app for two jobs: open sites that are blocked where you live, and find proxies that really work.** It runs on your computer, finds a server or proxy that answers and sends your browser and other programs through it. Open source, no account.
@@ -60,7 +62,7 @@ A proxy passes your requests to a site from another address. For tests, scripts 
 
 ### Find working proxies
 
-- **[Collect](docs/start/find-free-proxies.md).** 80 public lists are on from the start. Add [your own list](docs/start/check-my-list.md) and paid proxies.
+- **[Collect](docs/start/find-free-proxies.md).** 112 public lists are on from the start. Add [your own list](docs/start/check-my-list.md) and paid proxies.
 - **Check.** Response time, country and the reason for every failure, from real requests to sites you may test. On a schedule too, on a computer or a NAS.
 - **[Use](docs/start/one-address.md).** One address, `127.0.0.1:8899`, takes HTTP and SOCKS5 and changes proxies for you. Export to TXT, CSV or JSON.
 - **[Automate](docs/start/api-mcp-n8n.md).** Scripts, AI agents and n8n.

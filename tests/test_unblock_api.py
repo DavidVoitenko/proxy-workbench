@@ -74,6 +74,16 @@ class ApiTests(unittest.TestCase):
                     self.assertEqual(self.send(request, **changes)[0], 403)
             act.assert_not_called()
 
+    def test_the_menu_of_the_computer_learns_the_language_of_the_page(self):
+        self.app._speak = mock.Mock()
+        tab = self.headers['X-Workbench-Session'][:32]
+        self.send({'action': 'state'}, **{'X-Workbench-Language': 'de'})
+        self.app._speak.assert_called_once_with(tab, 'de')
+        # Nobody without the session of a page has a say.
+        self.send({'action': 'state'}, **{'X-Workbench-Language': 'fr', 'X-Workbench-Session': None})
+        self.send({'action': 'state'}, **{'X-Workbench-Language': 'fr', 'Origin': 'https://example.org'})
+        self.assertEqual(self.app._speak.call_count, 1)
+
     def test_it_exists_only_with_the_desktop_application(self):
         for change in (lambda: setattr(self.panel, 'closed', True), lambda: setattr(self.host, '_quitting', True),
                        lambda: setattr(self.host, 'server', None), lambda: setattr(self.app, '_unblock', None)):

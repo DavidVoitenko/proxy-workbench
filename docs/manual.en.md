@@ -545,7 +545,7 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 ## Connect an application
 
-Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. The copied address already contains the login `workbench` and a password. If your application has separate fields, copy the login and the password next to the address on this page: without them the gateway answers HTTP 407. The password changes at every start. To keep one, start the app with `--gateway-token` or set `PROXY_WORKBENCH_GATEWAY_TOKEN`. Keep LAN access off unless you explicitly intend to share access.
+Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. The copied address already contains the login `workbench` and a password. If your application has separate fields, copy the login and the password next to the address on this page: without them the gateway answers HTTP 407. The password stays the same after a restart, so you enter it once. It is kept in the data folder in `gateway-password.json`, which only your account can read. If somebody else knows it, choose **New password** next to it or run `proxy-workbench --new-gateway-password`. The old one stops working at once. To set your own, start the app with `--gateway-token` or set `PROXY_WORKBENCH_GATEWAY_TOKEN`. LAN access has another password while it is on. Keep LAN access off unless you explicitly intend to share access.
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
@@ -1246,7 +1246,7 @@ Yes. The [Docker guide](docker.md) covers the source checkout. Set different pri
 
 ### How do I suggest a source?
 
-A new installation reads 80 lists. The **Experimental** set in **Sources** holds 32 more: in a check they had no working proxy that the 80 lack, or they take up to a minute to read. [How the search orders addresses](guide.md#-faq).
+A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
 
 Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
 
@@ -1342,9 +1342,15 @@ Under **Results → Local check failures**, select the latest job and choose [Di
 
 A file was damaged, so the application put it aside and started a new one. Every key that could still be read is back in the list. The old files stay in the data folder: `gui-settings.damaged-…json`, `proxies.damaged-…sqlite3` and `unblock/nodes.damaged-….json`. They can contain keys and passwords, so do not send them to anyone. Delete them when nothing is missing.
 
+### The first download was interrupted
+
+The first connection downloads a missing part of the application, about 20 MB. If you cancel it, lose the internet or close the application, press the button again: the download goes on from the same place. When everything has arrived, the application compares the checksum. If it is wrong, the download begins once more by itself.
+
 ### A proxy I bought does not connect
 
 Paste the lines of the seller as they are, then run `proxy-workbench unblock proxies check`. It asks each proxy itself and names the reason: no answer, a wrong login, your address is not on the seller's list, the term or the traffic is over, or the proxy opens only pages without HTTPS. A failed connection names the same reason. The list shows the country that sites really see and says when the seller promised another one.
+
+Mistyped the login? Paste the corrected line. It takes the place of the one that never worked, with its name and your choice. A proxy that has worked before always stays.
 
 With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
 
@@ -1354,7 +1360,7 @@ Leave the speed URL blank for the first pass. Measure only a small selection aga
 
 ### How do I change the terminal language?
 
-Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
+Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately, and the menu of the application in the menu bar or the tray follows it. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
 
 ### No fresh results appear
 

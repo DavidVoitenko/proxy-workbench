@@ -47,6 +47,9 @@ OutputBaseFilename=proxy-workbench-{#ProductVersion}-windows-x64-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+; Made by packaging/icon/build.py. Paths are relative to this script.
+SetupIconFile=icon\workbench.ico
+WizardSmallImageFile=icon\wizard-small.bmp
 ; Per-user install: no elevation prompt, no machine-wide writes.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=
