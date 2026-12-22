@@ -92,6 +92,9 @@ public final class TunnelService extends VpnService {
     }
     static boolean starting() { return queued != null; }
 
+    /** The server that has carried the last connection, or null. */
+    static String lastKey() { return lastKey; }
+
     /** How many servers of the saved choice the core has tested in this start. */
     static int tested() { return live == null || live.report == null ? 0 : live.report.delays.size(); }
 

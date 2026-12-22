@@ -63,6 +63,8 @@ var fields = map[string]string{
 		" allowed-ips remote-dns-resolve dns amnezia-wg-option",
 	"anytls": commonFields + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts" +
 		" idle-session-check-interval idle-session-timeout min-idle-session",
+	"socks5": commonFields + " username password tls skip-cert-verify fingerprint name-cert-verify",
+	"http":   commonFields + " username password tls headers sni skip-cert-verify fingerprint name-cert-verify",
 }
 
 var errNode = errors.New("invalid node")
@@ -154,6 +156,10 @@ func clean(raw map[string]any, name string) (map[string]any, error) {
 	}
 	// Mihomo leaves UDP off unless asked. Without it calls and games would silently fail.
 	result := map[string]any{"udp": true}
+	if kind == "socks5" || kind == "http" {
+		// Sellers' proxies carry TCP. An app that is refused at once takes it, and one that waits does not.
+		result["udp"] = false
+	}
 	for key, value := range raw {
 		if key == "name" || value == nil {
 			continue

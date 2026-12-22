@@ -20,9 +20,13 @@ final class Json {
 
     private static final class Reader {
         private final String text;
+        private final boolean loose;
         private int at;
 
-        Reader(String text) { this.text = text; }
+        Reader(String text, boolean loose) {
+            this.text = text;
+            this.loose = loose;
+        }
 
         private void space() {
             while (at < text.length() && " \t\r\n".indexOf(text.charAt(at)) >= 0) at++;
@@ -50,7 +54,7 @@ final class Json {
                 do {
                     require(take('"'), "invalid_json");
                     String name = string();
-                    require(take(':') && !result.containsKey(name), "invalid_json");
+                    require(take(':') && (loose || !result.containsKey(name)), "invalid_json");
                     result.put(name, value(depth + 1));
                 } while (take(','));
                 require(take('}'), "invalid_json");
@@ -69,6 +73,7 @@ final class Json {
             String word = text.substring(start, at);
             if (word.equals("true") || word.equals("false")) return word.equals("true");
             if (word.equals("null")) return null;
+            if (loose && word.matches("-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?") && !word.matches("-?(?:0|[1-9][0-9]{0,17})(?:\\.0)?")) return word;
             require(word.matches("-?(?:0|[1-9][0-9]{0,17})(?:\\.0)?"), "invalid_json");
             return Long.valueOf(word.endsWith(".0") ? word.substring(0, word.length() - 2) : word);
         }
@@ -144,11 +149,17 @@ final class Json {
 
     /** One object and nothing after it. A repeated name is refused, because two readers could disagree about it. */
     static Map<String, Object> read(String text) {
-        Reader reader = new Reader(text);
+        return object(whole(new Reader(text, false)));
+    }
+
+    /** An object or a list of a stranger's page: numbers with a fraction are texts, and the last of two equal names counts. */
+    static Object loose(String text) { return whole(new Reader(text, true)); }
+
+    private static Object whole(Reader reader) {
         Object value = reader.value(0);
         reader.space();
-        require(reader.at == text.length(), "invalid_json");
-        return object(value);
+        require(reader.at == reader.text.length(), "invalid_json");
+        return value;
     }
 
     // ---- Fields of a known document. Any other type is an error, never a guess. ----

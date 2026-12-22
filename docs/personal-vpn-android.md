@@ -43,7 +43,7 @@ have pasted or scanned it in the app itself, whether it works. A link from anoth
 before your tap. Nothing is saved before **Add and connect**.
 
 The app accepts VLESS (also with Reality), VMess, Trojan, Shadowsocks, Hysteria2,
-TUIC, AnyTLS, WireGuard and AmneziaWG, a subscription address, a QR picture and
+TUIC, AnyTLS, WireGuard and AmneziaWG, SOCKS5 and HTTP proxies as the seller wrote them, a subscription address, a QR picture and
 the `.pwb` and `.pwopen` files of Proxy Workbench. With several servers it uses one
 that works and moves to another when it stops answering. Your servers stand on the same page
 with a flag, the country and a word for the speed. Tap one to use only this one, to share it or to delete it.

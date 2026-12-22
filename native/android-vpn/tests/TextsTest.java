@@ -18,7 +18,7 @@ public final class TextsTest {
         CYRILLIC = Pattern.compile("[А-Яа-яЁёІіЇїЄєҐґ]");
     private static final Pattern HELPER = Pattern.compile("(?<![\\w.])(?:main|more|also|row|choice)\\(\"(\\w+)\"");
     /** A person knows a server. Only the private pool has a key, which encrypts its file. */
-    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ(?!ен|а?ть|и(?:те|ть|л))|schlüssel|\\bclaves?\\b|\\bclés?\\b|\\bchiav[ei]\\b|キー|klucz|\\bchaves?\\b|anahtar|密钥");
+    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ(?!ен|а?ть|и(?:те|ть|л))|(?<!ver)schlüssel|\\bclaves?\\b|\\bclés?\\b|\\bchiav[ei]\\b|キー|klucz|\\bchaves?\\b|anahtar|密钥");
     private static final Pattern DU = Pattern.compile("(?U)\\b(?:[Dd]u|[Dd]ein\\w*|[Dd]ich|[Dd]ir|Schalte|Prüfe|Gib|Öffne|Tippe|Wähle|Starte|Versuche|Füge)\\b");
     /** The pool and the USB proxy are for people who know keys. The rest belongs to the main page and to the notification, which still have them. */
     private static final String OLD_WORDS = "(?:pool|usb|health|home|fail|way|route)_.*";
@@ -84,7 +84,8 @@ public final class TextsTest {
             String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             String code = text.replaceAll("(?m)^\\s*(?://|\\*|/\\*).*$", "");
             code = faces(code, literals);
-            expect(!CYRILLIC.matcher(code).find(), "A text outside of the resources in " + file);
+            // ProxyLines knows the words that sellers write. It shows none of them.
+            expect(file.getName().equals("ProxyLines.java") || !CYRILLIC.matcher(code).find(), "A text outside of the resources in " + file);
             Matcher all = LITERAL.matcher(code);
             while (all.find()) literals.add(all.group(1));
             Matcher calls = call.matcher(code);

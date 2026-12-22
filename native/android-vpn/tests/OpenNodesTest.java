@@ -128,7 +128,7 @@ public final class OpenNodesTest {
 
         String v = "vless://" + ID + "@a.example:443?";
         for (String[] bad : new String[][]{
-                {"unsupported_type", "ssr://abc"}, {"unsupported_type", "socks5://1.2.3.4:1080"}, {"invalid_link", "vless"},
+                {"unsupported_type", "ssr://abc"}, {"unsupported_type", "mieru://x@1.2.3.4:1080"}, {"invalid_link", "http://a.example/list"}, {"invalid_link", "https://a.example"}, {"invalid_port", "socks5://1.2.3.4:0"}, {"invalid_link", "vless"},
                 {"unsupported_transport", v + "type=kcp"}, {"unsupported_transport", "trojan://x@a.example:1?type=xhttp"},
                 {"unsupported_transport", v + "type=xhttp&mode=stream-one&extra=%7B%22downloadSettings%22%3A%7B%22port%22%3A1%7D%7D"},
                 {"unsupported_transport", v + "type=xhttp&mode=gun"}, {"unsupported_transport", v + "type=ws&security=reality&pbk=" + KEY.replace('+', '-')},
@@ -483,7 +483,7 @@ public final class OpenNodesTest {
             "trojan://Example-Key1@t.example:443?type=grpc&serviceName=svc", "ss://" + encode("aes-256-gcm:pa:ss") + "@s.example:8388",
             "hy2://letmein@h.example:443,5000-6000?obfs=salamander&obfs-password=g&insecure=1",
             "tuic://" + ID + ":pass@t.example:443?congestion_control=bbr&alpn=h3", "anytls://pw@a.example:8443?sni=x.example");
-        OpenNodes state = with(all).add(OpenNodes.parse(CONF)).rules(false, false).details("Mine.example", "");
+        OpenNodes state = with(all).add(OpenNodes.parse(CONF)).add(OpenNodes.parse("socks5://bob:word@p.example:1080\nhttp://bob:word@p.example:8080")).rules(false, false).details("Mine.example", "");
         String request = body(state.choose(OpenNodes.Mode.PICKED, state.nodes.get(7).key)
             .request(false, Arrays.asList("192.168.1.1", "2001:db8::53")));
         // engine/policy_test.go feeds this exact text to the core.
@@ -493,7 +493,7 @@ public final class OpenNodesTest {
             expect(golden.find());
             same(request, golden.group(1));
             String tables = new String(Files.readAllBytes(Paths.get("engine/policy.go")), StandardCharsets.UTF_8);
-            Matcher line = Pattern.compile("\"(vless|vmess|trojan|ss|hysteria2|tuic|wireguard|anytls)\": commonFields((?:[^,]|,(?!\n))*),\n").matcher(tables);
+            Matcher line = Pattern.compile("\"(vless|vmess|trojan|ss|hysteria2|tuic|wireguard|anytls|socks5|http)\": +commonFields((?:[^,]|,(?!\n))*),\n").matcher(tables);
             int kinds = 0;
             for (; line.find(); kinds++) {
                 Map<String, Object> fields = new HashMap<>();
@@ -597,6 +597,75 @@ public final class OpenNodesTest {
 
     private static String repeat(String text, int times) { return String.join("", java.util.Collections.nCopies(times, text)); }
 
+    /** Proxies of sellers. ProxyLinesTest compares the spellings, and here they become servers. */
+    private static void proxies() throws Exception {
+        // Without a scheme only the proxy knows its kind. Both readings go to the test, and the person sees one server.
+        OpenNodes.Import list = OpenNodes.parse("1.2.3.4:80:bob:word");
+        expect(list.nodes.size() == 1 && list.second.size() == 1 && list.skipped == 0);
+        OpenNodes.Node socks = list.nodes.get(0), http = list.second.get(0);
+        expect(socks.kind().equals("socks5") && http.kind().equals("http") && socks.twin(http) && http.twin(socks) && !socks.twin(socks) && socks.open());
+        expect(socks.name.equals("1.2.3.4:80") && socks.options.get("username").equals("bob") && socks.options.get("password").equals("word"));
+        OpenNodes both = OpenNodes.EMPTY.add(list);
+        expect(both.nodes.size() == 2 && both.mode == OpenNodes.Mode.AUTO);
+        OpenNodes.Report none = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,0],[1,0]]}"), second = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,0],[1,90]]}"),
+            first = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,70],[1,0]]}"), mixed = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,70],[1,90]]}");
+        expect(list.alive(both, none) == 0 && list.alive(both, second) == 1 && list.alive(both, first) == 1 && list.alive(both, mixed) == 1);
+        same(OpenNodes.EMPTY.add(list.settled(both, second)).nodes.get(0).kind() + OpenNodes.EMPTY.add(list.settled(both, second)).nodes.size(), "http1");
+        same(OpenNodes.EMPTY.add(list.settled(both, first)).nodes.get(0).kind() + OpenNodes.EMPTY.add(list.settled(both, mixed)).nodes.size(), "socks51");
+        expect(OpenNodes.EMPTY.add(list.settled(both, none)).nodes.size() == 2); // it may only be asleep
+        // Saved without a test: the connection itself settles it later, and nothing else is touched.
+        OpenNodes more = both.add(OpenNodes.parse("1.2.3.4:80:eve:word\n" + REALITY)).choose(OpenNodes.Mode.PICKED, http.key);
+        OpenNodes settled = more.settled(http.key);
+        expect(more.nodes.size() == 5 && settled.nodes.size() == 4 && settled.picked.equals(http.key) && settled.settled(http.key) == settled);
+        expect(more.settled(more.nodes.get(3).key) == more && more.settled("unknown") == more);
+
+        for (String[] row : new String[][]{{"socks5://bob:word@p.example:1080#Home", "socks5"}, {"SOCKS5 1.2.3.4 80 bob word", "socks5"},
+                {"http://1.2.3.4:80:bob:word", "http"}, {"IP: 1.2.3.4\nPort: 80\nLogin: bob\nPassword: word\nType: HTTP", "http"},
+                {"tg://socks?server=1.2.3.4&port=80&user=bob&pass=word", "socks5"}, {"socks5://Ym9iOndvcmQ=@1.2.3.4:80", "socks5"}}) {
+            OpenNodes.Import one = OpenNodes.parse(row[0]);
+            expect(one.nodes.size() == 1 && one.second.isEmpty());
+            same(one.nodes.get(0).kind() + one.nodes.get(0).options.get("username") + one.nodes.get(0).options.get("password"), row[1] + "bobword");
+        }
+        // "https://" is a proxy behind TLS, or an HTTP proxy for HTTPS sites.
+        OpenNodes.Import web = OpenNodes.parse("https://bob:word@p.example:8443");
+        expect(Boolean.TRUE.equals(web.nodes.get(0).options.get("tls")) && !web.nodes.get(0).open() && web.second.get(0).open() && web.nodes.get(0).twin(web.second.get(0)));
+        // The core leaves out a login without a password, so the header says it.
+        same(OpenNodes.parse("http://long-key@1.2.3.4:80").nodes.get(0).options.get("headers"), "{Proxy-Authorization=Basic bG9uZy1rZXk6}");
+        // The country that the seller names is the first guess, as with every other server.
+        same(Flag.code(OpenNodes.parse("1.2.3.4:80:bob:word Germany").nodes.get(0).name), "DE");
+        // Beside links, and a letter with other words in it.
+        OpenNodes.Import letter = OpenNodes.parse("Hello!\n" + REALITY + "\n1.2.3.4:80:bob:word\nThank you");
+        expect(letter.nodes.size() == 2 && letter.second.size() == 1 && letter.skipped == 0);
+        OpenNodes copy = OpenNodes.restore(both.save());
+        expect(copy.nodes.get(1).key.equals(http.key) && OpenNodes.parse(both.export()).nodes.size() == 2);
+        expect(socks.at("5.6.7.8").options.get("server").equals("5.6.7.8") && !socks.at("5.6.7.8").options.containsKey("sni"));
+
+        refuse("socks4_unsupported", () -> OpenNodes.parse("socks4://1.2.3.4:80"));
+        refuse("telegram_proxy", () -> OpenNodes.parse("https://t.me/proxy?server=1.2.3.4&port=443&secret=ab"));
+        refuse("ipv6_brackets", () -> OpenNodes.parse("2001:db8::1:1080"));
+        for (String text : new String[]{"hello world", "Meet at 12:30, room 5", "1.2.3.4:80:bob:", "login: bob\npassword: word", "root@1.2.3.4:22"})
+            refuse("nothing_recognized", () -> OpenNodes.parse(text));
+        // Nobody knows who runs a proxy of a public list, and the network could read along as well.
+        refuse("nothing_recognized", () -> OpenNodes.parse("1.2.3.4:80\n5.6.7.8:81").ofStrangers());
+        same(OpenNodes.parse("1.2.3.4:80\n" + REALITY).ofStrangers().nodes.size(), 1);
+        for (String text : new String[]{"1.2.3.4:80:bob:word", "IP: 1.2.3.4 Port: 80", "tg://socks?server=1.2.3.4&port=80"}) same(Incoming.of(text), "KEYS");
+        same(Incoming.of("https://sub.example/list?token=1"), "SUBSCRIPTION");
+        for (String code : new String[]{"socks4_unsupported", "telegram_proxy", "ipv6_brackets"}) expect(!Problem.name(code).equals("error_generic"));
+
+        // A long hostile text does not hold the application.
+        StringBuilder cards = new StringBuilder(), names = new StringBuilder("a");
+        for (int i = 0; i < 8000; i++) cards.append("IP: 1.2.").append(i / 250).append('.').append(i % 250).append("\nPort: 80\nLogin: b\nPassword: w\n");
+        for (int i = 0; i < 60000; i++) names.append(".a");
+        long begun = System.nanoTime();
+        for (String text : new String[]{"a" + repeat(" ", 60000) + "b", "password" + repeat("\t", 60000), "port" + repeat(" ", 60000) + "(", cards.toString(), names.toString(),
+                "host: " + names + ":80", repeat("ip:", 20000), repeat("1.2.3.4:80 ", 5000)}) {
+            try { OpenNodes.parse(text); }
+            catch (OpenNodes.Failure nothing) { /* no proxy, or too many */ }
+        }
+        expect(System.nanoTime() - begun < 8_000_000_000L);
+        System.out.println("Proxies OK");
+    }
+
     /** A session that uses a key never goes on without one, unless the person has chosen exactly that. */
     private static void keyLost() {
         OpenNodes one = OpenNodes.EMPTY.add(OpenNodes.parse(REALITY)), all = one.rules(true, false).hide(true);
@@ -611,6 +680,7 @@ public final class OpenNodesTest {
 
     public static void main(String[] args) throws Exception {
         keyLost();
+        proxies();
         hostile();
         links();
         desktop();
