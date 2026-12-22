@@ -240,6 +240,7 @@
     <string name="step_sites">Apertura dei siti</string>
     <string name="note_visible">I siti vedono di nuovo il tuo indirizzo</string>
     <string name="note_visible_more">Nessun server risponde ora, quindi i siti si aprono senza.</string>
+    <string name="note_visible_home">Il server che funziona ora ha lo stesso indirizzo di questo telefono.</string>
     <string name="error_socks4">È SOCKS4 e qui non funziona. Chiedi al venditore SOCKS5 o HTTP.</string>
     <string name="error_telegram">Questo proxy funziona solo dentro Telegram. Apri il link lì.</string>
     <string name="error_brackets">Metti l’indirizzo IPv6 tra parentesi quadre: [2001:db8::1]:1080.</string>

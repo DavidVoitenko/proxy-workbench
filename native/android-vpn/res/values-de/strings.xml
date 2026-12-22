@@ -240,6 +240,7 @@
     <string name="step_sites">Webseiten öffnen</string>
     <string name="note_visible">Seiten sehen Ihre Adresse wieder</string>
     <string name="note_visible_more">Gerade antwortet kein Server, deshalb öffnen sich Seiten ohne Server.</string>
+    <string name="note_visible_home">Der Server, der jetzt funktioniert, hat dieselbe Adresse wie dieses Telefon.</string>
     <string name="error_socks4">Das ist SOCKS4, es funktioniert hier nicht. Fragen Sie den Verkäufer nach SOCKS5 oder HTTP.</string>
     <string name="error_telegram">Dieser Proxy funktioniert nur in Telegram selbst. Öffnen Sie den Link dort.</string>
     <string name="error_brackets">Setzen Sie die IPv6-Adresse in Klammern: [2001:db8::1]:1080.</string>

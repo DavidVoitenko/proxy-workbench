@@ -240,6 +240,7 @@
     <string name="step_sites">打开网站</string>
     <string name="note_visible">网站又能看到你的地址了</string>
     <string name="note_visible_more">目前没有服务器响应，因此网站在没有服务器的情况下打开。</string>
+    <string name="note_visible_home">当前可用的服务器与此手机的地址相同。</string>
     <string name="error_socks4">这是 SOCKS4，在此无法使用。请向卖家索取 SOCKS5 或 HTTP。</string>
     <string name="error_telegram">此代理仅在 Telegram 内有效。请在那里打开该链接。</string>
     <string name="error_brackets">请将 IPv6 地址放在方括号中：[2001:db8::1]:1080。</string>

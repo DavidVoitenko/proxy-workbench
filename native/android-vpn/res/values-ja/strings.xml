@@ -240,6 +240,7 @@
     <string name="step_sites">サイトを開く</string>
     <string name="note_visible">サイトに再びあなたのアドレスが見えています</string>
     <string name="note_visible_more">今はどのサーバーも応答しないため、サーバーなしでサイトを開いています。</string>
+    <string name="note_visible_home">現在使えるサーバーのアドレスは、この端末と同じです。</string>
     <string name="error_socks4">SOCKS4 はここでは使えません。販売元に SOCKS5 か HTTP を依頼してください。</string>
     <string name="error_telegram">このプロキシは Telegram 内でのみ動作します。リンクを Telegram で開いてください。</string>
     <string name="error_brackets">IPv6 アドレスは角かっこで囲んでください：[2001:db8::1]:1080。</string>

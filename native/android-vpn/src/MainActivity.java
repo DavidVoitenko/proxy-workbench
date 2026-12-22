@@ -330,7 +330,7 @@ public final class MainActivity extends Activity {
     }
 
     void refresh() {
-        AutoRun.changed();
+        AutoRun.changed(this);
         if (TunnelService.active >= 0) {
             failure = "";
             locked = false;
