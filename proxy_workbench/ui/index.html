@@ -144,6 +144,15 @@
         <span data-i18n="nav.sources">Sources</span>
       </button>
 
+      <button class="nav" data-tab="tools" aria-controls="page-tools">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.tools">Tools</span>
+      </button>
+
       <button class="nav" data-tab="pools" aria-controls="page-pools">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -228,6 +237,13 @@
     <div id="toast" role="status" hidden></div>
     <div id="pw-toaster" class="pw-toaster" aria-live="polite" aria-atomic="false"></div>
     <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language"></div>
+
+    <!-- The way back from a place that a tile of the page with all tools has opened. -->
+    <div id="tool-return" role="status" hidden>
+      <button type="button" id="tool-return-back"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span data-i18n="alltools.back">All tools</span></button>
+      <p><b id="tool-return-name"></b> <span id="tool-return-hint"></span></p>
+      <button type="button" id="tool-return-close" aria-label="Close" data-i18n-aria-label="common.close"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
 
     <div id="start-guide"></div>
 
@@ -401,6 +417,7 @@
           <button type="button" class="ob-link" id="ob-home-own" data-ob-open="more-keys" data-i18n="workspace.unblock.own.link">I have my own proxy</button>
           <a class="ob-link" id="ob-home-ways" href="?ob=ways#unblock" data-ob-open="ways" data-i18n="workspace.unblock.home.ways">All ways and settings</a>
         </div>
+        <div class="try-more" data-try="clean telegram" role="group" hidden></div>
       </div>
 
       <section id="ob-ways" hidden aria-labelledby="ob-ways-title">
@@ -3246,6 +3263,23 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </section>
     </section>
 
+    <!-- Page: everything the application can do, by what a person wants. Filled by app/all-tools.js -->
+    <section class="page" id="page-tools">
+      <div class="shell-home shell-home-tools">
+        <div class="shell-hero shell-hero-compact">
+          <h1 data-i18n="nav.tools">Tools</h1>
+          <div class="tools-search">
+            <svg class="pw-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="tools-query" autocomplete="off" spellcheck="false" maxlength="120" aria-label="What do you want to do?" data-i18n-aria-label="alltools.ask" placeholder="What do you want to do?" data-i18n-placeholder="alltools.ask">
+            <button type="button" id="tools-clear" aria-label="Clear the search" data-i18n-aria-label="alltools.clear" hidden><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <nav class="tools-jump" id="tools-jump" aria-label="Tools" data-i18n-aria-label="nav.tools"></nav>
+        </div>
+        <p class="tools-none" id="tools-none" role="status"></p>
+        <div id="tools-groups" data-tool-exclude></div>
+      </div>
+    </section>
+
             <!-- Page: How it works / Tools -->
 
 <section class="page" id="page-pools">
@@ -4178,6 +4212,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <details class="shell-fold" id="shell-check-options">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
       </details>
+      <div class="try-more" data-try="list speed" role="group" hidden></div>
     </div>
 
     <div class="shell-home shell-home-results" id="shell-results">
@@ -4216,6 +4251,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
         <div id="shell-results-fold-body"></div>
       </details>
+      <div class="try-more" data-try="export address" role="group" hidden></div>
       <dialog class="shell-sheet" id="shell-filters" aria-labelledby="shell-filter-title">
         <div class="pw-sheet-handle" aria-hidden="true"></div>
         <div class="shell-sheet-head">
@@ -4266,6 +4302,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <details class="shell-fold" id="shell-gateway-more">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
       </details>
+      <div class="try-more" data-try="browser rotate" role="group" hidden></div>
     </div>
 
     <div class="shell-home shell-home-sources" id="shell-sources">
@@ -4293,6 +4330,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
         </div>
       </details>
+      <div class="try-more" data-try="bought schedule" role="group" hidden></div>
     </div>
   </div>
   <dialog id="tool-finder" aria-labelledby="tool-finder-title">

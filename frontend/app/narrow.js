@@ -199,6 +199,11 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const button of nav.querySelectorAll('.nav')) {
       const tab = button.dataset.tab;
       if (primary.includes(tab)) setLabel(button.querySelector('[data-i18n]'), (useShell ? 'shell.' : 'nav.') + tab);
+      else if (small && tab === 'tools') {
+        // An icon beside the gear: a sixth name does not fit into the bar.
+        move(button, $('shell-gear').parentElement);
+        $('shell-gear').before(button);
+      }
       else if (small) move(button, $('shell-extra'));
     }
     for (const option of $('start-tab').options) setLabel(option, (useShell ? 'shell.' : 'nav.') + option.value);
