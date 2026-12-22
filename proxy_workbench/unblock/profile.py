@@ -312,7 +312,7 @@ def needs_udp(node):
     return node.over_udp or download.get('alpn') == ['h3']
 
 
-def _encrypted(node):
+def encrypted(node):
     """Protected from a server in front of this node, including one that impersonates it."""
     options = node.options
     if node.kind in ('wireguard', 'mieru') or node.security == 'reality' or (
@@ -344,7 +344,7 @@ def _readable(route):
     for node in reversed(route):
         if node.source == 'public':
             return True
-        if _encrypted(node):
+        if encrypted(node):
             return False
     return False
 
@@ -367,6 +367,8 @@ def _paired(pool, pairs):
             raise UnblockError('chain_local_not_first')
         if needs_udp(node) and not carries_udp(before):
             raise UnblockError('chain_needs_udp')
+        if not encrypted(node):                 # Else the first server reads the names of the sites on their way.
+            raise UnblockError('exit_not_encrypted')
         firsts[before.name], seconds[node.name] = before, (node, before.name)
     if {node.server for node in firsts.values()} & {node.server for node, _ in seconds.values()}:
         raise UnblockError('chain_repeats')

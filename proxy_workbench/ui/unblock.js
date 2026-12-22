@@ -123,7 +123,7 @@
       'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
     insecure: 'https_required insecure_url invalid_url not_encrypted',
     noKeys: 'no_nodes no_keys no_usable_nodes unknown_node unknown_id node_missing not_found',
-    noPair: 'no_pair no_first_server second_server_seen address_unknown one_owner', shieldOn: 'shield_on', sameCountry: 'same_country',
+    noPair: 'no_pair no_first_server second_server_seen address_unknown one_owner', shieldOn: 'shield_on', ownPlain: 'own_not_encrypted', sameCountry: 'same_country',
     noneWork: 'no_working_node no_working_nodes all_failed node_unavailable nodes_failed no_node',
     component: 'not_installed core_missing core_not_installed binary_mismatch hash_mismatch download_failed core_failed ' +
       'core_unavailable core_crashed core_start_failed invalid_config invalid_core_config controller_unavailable ' +

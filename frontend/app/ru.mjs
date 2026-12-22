@@ -9742,6 +9742,7 @@ export default {
     'workspace.unblock.auto.w.double': "Два сервера",
     'workspace.unblock.err.noPair': "Два сервера, которые работают вместе, не нашлись. Ничего слабее не включено.",
     'workspace.unblock.err.shieldOn': "Выбрана защита сильнее. Чтобы подключиться через один сервер, сначала выберите обычную.",
+    'workspace.unblock.err.ownPlain': "У вашего прокси нет своего шифрования, поэтому он может быть только первым. Иначе первый сервер увидел бы сайты.",
     'workspace.unblock.err.sameCountry': "Двум серверам нужны две разные страны.",
     'workspace.unblock.flow.down': "Загрузка",
     'workspace.unblock.flow.up': "Отдача",

@@ -9763,6 +9763,7 @@ const messages = {
     'workspace.unblock.auto.w.double': "Two servers",
     'workspace.unblock.err.noPair': "Two servers that work together were not found. Nothing weaker was switched on.",
     'workspace.unblock.err.shieldOn': "A stronger protection is chosen. For one server choose the usual one first.",
+    'workspace.unblock.err.ownPlain': "Your proxy has no encryption of its own, so it can only be the first one. Otherwise the first server would see the sites.",
     'workspace.unblock.err.sameCountry': "Two servers need two different countries.",
     'workspace.unblock.flow.down': "Download",
     'workspace.unblock.flow.up': "Upload",
@@ -19622,6 +19623,7 @@ const messages = {
     'workspace.unblock.auto.w.double': "Два сервера",
     'workspace.unblock.err.noPair': "Два сервера, которые работают вместе, не нашлись. Ничего слабее не включено.",
     'workspace.unblock.err.shieldOn': "Выбрана защита сильнее. Чтобы подключиться через один сервер, сначала выберите обычную.",
+    'workspace.unblock.err.ownPlain': "У вашего прокси нет своего шифрования, поэтому он может быть только первым. Иначе первый сервер увидел бы сайты.",
     'workspace.unblock.err.sameCountry': "Двум серверам нужны две разные страны.",
     'workspace.unblock.flow.down': "Загрузка",
     'workspace.unblock.flow.up': "Отдача",
@@ -23392,8 +23394,8 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     return {routed: Boolean(found), note: problem && lacking() ? label(level() === 'tor' ? 'shield.noTor' : running() ? 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none') : ''};
   }
 
-  function fill(select, chosen, taken) {
-    const rows = (places || []).filter(row => row.country !== taken).map(row => [row.country, name(row.country)]);
+  function fill(select, chosen, taken, behind = false) {
+    const rows = (places || []).filter(row => row.country !== taken && (!behind || row.behind > 0)).map(row => [row.country, name(row.country)]);
     if (chosen && !rows.some(row => row[0] === chosen)) rows.push([chosen, name(chosen)]);
     rows.sort((a, b) => a[1].localeCompare(b[1], lang));
     const signature = JSON.stringify([lang, rows]);
@@ -23423,7 +23425,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
         label(now.spare > 0 ? 'shield.spare' : 'shield.noSpare', {count: now.spare})].filter(Boolean).join(' '));
     }
     fill(el('guard-entry'), now.entry_country, options().country);
-    fill(el('guard-exit'), options().country, now.entry_country);
+    fill(el('guard-exit'), options().country, now.entry_country, true);
     el('guard-own').hidden = !(now.own > 0);
     if (document.activeElement !== el('guard-own-place')) el('guard-own-place').value = now.own_place || '';
   }

@@ -9742,6 +9742,7 @@ export default {
     'workspace.unblock.auto.w.double': "Two servers",
     'workspace.unblock.err.noPair': "Two servers that work together were not found. Nothing weaker was switched on.",
     'workspace.unblock.err.shieldOn': "A stronger protection is chosen. For one server choose the usual one first.",
+    'workspace.unblock.err.ownPlain': "Your proxy has no encryption of its own, so it can only be the first one. Otherwise the first server would see the sites.",
     'workspace.unblock.err.sameCountry': "Two servers need two different countries.",
     'workspace.unblock.flow.down': "Download",
     'workspace.unblock.flow.up': "Upload",

@@ -4,6 +4,9 @@ With two servers the first one knows the address of the person and not the sites
 not the person. That is true only while three things are: the two have different owners, nothing on this computer
 speaks to the second one directly, not even a test, and nothing falls back to one server in silence.
 
+The second one also needs an encryption of its own that the first one cannot open: through a plain proxy, or one whose
+certificate nobody checks, the first server would read the names of the sites.
+
 So the search asks a possible second server only through a first one. A pair counts when every needed site opens
 through both, the sites see another address than the first server has, and both countries are measured. Signs that two
 servers belong together: an address, its network and its company, a name, an account, the list that published them.
@@ -18,6 +21,9 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from dataclasses import dataclass
+from functools import lru_cache
+import hashlib
+import hmac
 import ipaddress
 import re
 import secrets
@@ -28,7 +34,7 @@ from urllib.parse import urlsplit
 from .. import pace
 from . import cdn, controller, service_countries, service_sites
 from .model import SECRETS, UnblockError
-from .profile import carries_udp, is_local, needs_udp
+from .profile import carries_udp, encrypted, is_local, needs_udp
 from .service_jobs import action, blocking, job
 
 
@@ -57,21 +63,24 @@ def literal(text):
     return None
 
 
+@lru_cache(maxsize=1)
+def _companies():
+    return [(name, ipaddress.ip_network(text)) for name, ranges in cdn.BUILTIN.items() for text in ranges.networks]
+
+
 def _company(address):
-    for name, ranges in cdn.BUILTIN.items():
-        for network in ranges.networks:
-            network = ipaddress.ip_network(network)
-            if network.version == address.version and address in network:
-                return name
-    return None
+    return next((name for name, network in _companies() if network.version == address.version and address in network), None)
+
+
+def _wide(address):
+    return str(ipaddress.ip_network((address, 16 if address.version == 4 else 32), strict=False))
 
 
 def of_address(text, asn=None):
     """What an address tells about its owner."""
     if (address := literal(text)) is None:
         return frozenset()
-    wide = ipaddress.ip_network((address, 16 if address.version == 4 else 32), strict=False)
-    marks = {('address', str(address)), ('network', str(wide))}
+    marks = {('address', str(address)), ('network', _wide(address))}
     if company := _company(address):
         marks.add(('company', company))
     number = asn and (asn.lookup(str(address)) or {}).get('asn')
@@ -96,7 +105,7 @@ def signs(node, asn=None):
     for name in (node.sni, headers.get('Host'), headers.get('host')):
         if type(name) is str and name:
             marks.add(('name', _domain(name)) if literal(name) is None else ('address', name))
-    marks |= {('account', value) for key, value in options.items() if key in SECRETS and type(value) is str and value}
+    marks |= {('account', value) for key, value in options.items() if key in SECRETS and type(value) is str and value not in ('', 'none')}
     if key := (options.get('reality-opts') or {}).get('public-key'):
         marks.add(('account', key))
     marks |= {('list', tag.lower()) for tag in _TAG.findall(node.name)}
@@ -104,8 +113,27 @@ def signs(node, asn=None):
 
 
 def carried(first, second):
-    """Whether the second server can be reached through the first. A stranger's word about UDP is not enough."""
-    return not needs_udp(second) or first.source == 'personal' and carries_udp(first)
+    """Whether the second server can be reached through the first. A stranger's word about UDP is not enough, and for UDP
+    the core looks up a name itself.
+    """
+    return not needs_udp(second) or (first.source == 'personal' and carries_udp(first) and literal(second.server) is not None)
+
+
+#: Two servers in one company are common, and in different pairs that says nothing about their owners.
+_OWNERS = frozenset({'address', 'network', 'name', 'account', 'list'})
+
+
+def owners(marks):
+    return {mark for mark in marks if mark[0] in _OWNERS}
+
+
+def mixed(pairs, asn=None):
+    """Whether somebody has a first server in one of these pairs and a second one in another."""
+    firsts, seconds = set(), set()
+    for pair in pairs:
+        firsts |= owners(signs(pair.first.node, asn) | of_address(pair.first.address, asn))
+        seconds |= owners(signs(pair.second.node, asn) | of_address(pair.second.address, asn))
+    return bool(firsts & seconds)
 
 
 # The search ----------------------------------------------------------------------
@@ -247,8 +275,9 @@ class Search:
             ready = sorted((row for row in look.results.values() if row.ok), key=lambda row: row.delay)
             if not ready:
                 raise UnblockError('cancelled' if self.stopped() else 'no_first_server')
-            taken = {row.node.server for row in ready}
-            seconds = [node for node in seconds if node.server not in taken]
+            # All of these have seen the address now, so none of their owners gets a second server in any pair.
+            taken = {mark for row in ready for mark in owners(self.signs(row.node) | of_address(row.address, self.asn))}
+            seconds = [node for node in seconds if not taken & self.signs(node)]
             self.shield.tell('second', 0, len(seconds))
             found, rest = {}, seconds
             while rest and len(found) < want and not late(end)():
@@ -271,7 +300,9 @@ class Search:
                              judge=lambda row: self._second(via[row.node.key], row), timeout=8.0,
                              want=want - len(found), parallel=24, cancelled=late(end), on_result=self.shield.step, **options)
                 look.run(part)
-                found.update((key, Pair(via[key], row)) for key, row in look.results.items() if row.ok)
+                for key, row in look.results.items():
+                    if row.ok and not owners(of_address(row.address, self.asn)) & taken:
+                        found[key] = Pair(via[key], row)
         if self.stopped():
             raise UnblockError('cancelled')
         if not found:
@@ -327,7 +358,8 @@ class Shield:
     def keep(self, pairs):
         with self._lock:
             self._pairs.update((pair.ident, pair) for pair in pairs)
-            for ident in list(self._pairs)[:-40]:
+            used = {*(self._service.connection.settings.get('pairs') or ())}
+            for ident in [ident for ident in self._pairs if ident not in used][:-40]:
                 del self._pairs[ident]
 
     def pair(self, ident):
@@ -501,7 +533,8 @@ class Double:
             node for node in service.usable(True, only='public', country='')
             # A name would have to be asked for here. An address is known, and so is who else has it.
             if literal(node.server) is not None and not needs_udp(node)), key=order)
-        seconds = [node for node in strangers if place(node) == wanted] if wanted else []
+        behind = [node for node in strangers if encrypted(node)]
+        seconds = [node for node in behind if place(node) == wanted] if wanted else []
         # Half of all networks is only ever asked to be a first server: it has seen the address, so it should not see the
         # sites on another day. In a chosen country there may be too few of the others.
         half = {node.key: self._second_half(node) for node in strangers}
@@ -509,7 +542,7 @@ class Double:
         if wanted:
             seconds.sort(key=lambda node: not half[node.key])
         else:
-            seconds = [node for node in strangers if half[node.key]]
+            seconds = [node for node in behind if half[node.key]]
         if near:
             firsts = [node for node in firsts if place(node) == near]
             seconds = [node for node in seconds if place(node) != near]
@@ -518,7 +551,9 @@ class Double:
         rows = []
         if own:
             here = [node for node in own if not wanted or place(node) in (wanted, None)]
-            exits = [node for node in here if not is_local(node.server)]
+            exits = [node for node in here if not is_local(node.server) and encrypted(node)]
+            if settings['own_place'] == 'exit' and not exits:
+                raise UnblockError('own_not_encrypted')
             entries = [node for node in own if not near or place(node) in (near, None)]
             as_first, as_second = (entries, seconds), (firsts, exits)
             rows = dict(entry=[as_first], exit=[as_second]).get(settings['own_place'], [as_first, as_second])
@@ -527,14 +562,11 @@ class Double:
         return [*rows, (firsts, seconds)]
 
     def _second_half(self, node):
-        import hashlib
-        import hmac
         salt = self._service.private.get('shield_salt')
         if not salt:
             salt = secrets.token_hex(16)
             self._service.private.set(shield_salt=salt)
-        wide = next(iter(sorted(value for kind, value in of_address(node.server) if kind == 'network')), node.server)
-        return bool(hmac.new(salt.encode(), wide.encode(), hashlib.sha256).digest()[0] & 1)
+        return bool(hmac.new(salt.encode(), _wide(literal(node.server)).encode(), hashlib.sha256).digest()[0] & 1)
 
     async def _proved(self):
         """Raises unless the running connection is what a pair promises. Asked in use, not in a test."""
@@ -599,10 +631,8 @@ class Double:
             for task in self._ready.values():
                 task.cancel()
             self._ready = {}
-        firsts = {now.ident.partition(':')[0]}
-        second = now.ident.partition(':')[2]
-        others = [ident for ident in found['pairs'] if ident.partition(':')[2] not in firsts | {second}
-                  and ident.partition(':')[0] != second]
+        others = [ident for ident in found['pairs'] if ident.partition(':')[2] != now.ident.partition(':')[2]
+                  and not mixed([now, shield.pair(ident)], shield.asn())]
         if not others or connection.settings is not before or not connection.steady():
             return
         connection.begin({**before, 'pairs': [now.ident, *others][:PAIRS],
@@ -650,10 +680,12 @@ async def other(service, job):
 
 @action('shield.places')
 def places(service):
-    """Countries with servers for the two choices of a pair: how many servers are known in each."""
+    """Countries for the two choices of a pair: how many servers are known in each, and how many can be the second one."""
     counts = {}
     service_countries._database(service, True)
     for node in service.usable(True, only='public', country=''):
         if literal(node.server) is not None and not needs_udp(node) and (code := service_countries.of(service, node)):
-            counts[code] = counts.get(code, 0) + 1
-    return dict(places=[dict(country=code, count=count) for code, count in sorted(counts.items(), key=lambda row: -row[1])])
+            count, behind = counts.get(code, (0, 0))
+            counts[code] = count + 1, behind + encrypted(node)
+    return dict(places=[dict(country=code, count=count, behind=behind)
+                        for code, (count, behind) in sorted(counts.items(), key=lambda row: -row[1][0])])

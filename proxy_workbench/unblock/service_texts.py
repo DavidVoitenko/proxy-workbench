@@ -204,6 +204,8 @@ TEXT = {
     'same_country': ('Для двойной защиты нужны две разные страны.', 'The double protection needs two different countries.'),
     'address_unknown': ('Непонятно, где выходит этот сервер, поэтому он не используется.',
                         'It is unclear where this server comes out, so it is not used.'),
+    'own_not_encrypted': ('У вашего прокси нет своего шифрования, поэтому он может быть только первым: иначе первый сервер увидел бы сайты.',
+                          'Your proxy has no encryption of its own, so it can only be the first one: otherwise the first server would see the sites.'),
     'one_owner': ('Оба сервера похожи на серверы одного владельца.', 'Both servers seem to belong to one owner.'),
     'no_server_there': ('В этой стране сейчас нет работающего сервера. Выберите другую страну или самую быструю.',
                         'No server works in this country now. Choose another country or the fastest one.'),

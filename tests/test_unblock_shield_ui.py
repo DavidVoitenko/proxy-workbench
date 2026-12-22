@@ -7,7 +7,7 @@ from tests import test_unblock_ui as base
 
 
 PAIR = dict(id='a:b', latency_ms=240, entry=dict(country='PL', own=False, name=None), exit=dict(country='JP', own=False, name=None))
-PLACES = [dict(country=code, count=9) for code in ('PL', 'JP', 'NL', 'DE')]
+PLACES = [dict(country=code, count=9, behind=3) for code in ('PL', 'JP', 'NL', 'DE')]
 #: A folder for pictures of every state in both languages, when somebody wants to look at them.
 PICTURES = os.environ.get('PROXY_WORKBENCH_TEST_PICTURES')
 

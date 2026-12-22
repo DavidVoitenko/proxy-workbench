@@ -89,8 +89,8 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     return {routed: Boolean(found), note: problem && lacking() ? label(level() === 'tor' ? 'shield.noTor' : running() ? 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none') : ''};
   }
 
-  function fill(select, chosen, taken) {
-    const rows = (places || []).filter(row => row.country !== taken).map(row => [row.country, name(row.country)]);
+  function fill(select, chosen, taken, behind = false) {
+    const rows = (places || []).filter(row => row.country !== taken && (!behind || row.behind > 0)).map(row => [row.country, name(row.country)]);
     if (chosen && !rows.some(row => row[0] === chosen)) rows.push([chosen, name(chosen)]);
     rows.sort((a, b) => a[1].localeCompare(b[1], lang));
     const signature = JSON.stringify([lang, rows]);
@@ -120,7 +120,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
         label(now.spare > 0 ? 'shield.spare' : 'shield.noSpare', {count: now.spare})].filter(Boolean).join(' '));
     }
     fill(el('guard-entry'), now.entry_country, options().country);
-    fill(el('guard-exit'), options().country, now.entry_country);
+    fill(el('guard-exit'), options().country, now.entry_country, true);
     el('guard-own').hidden = !(now.own > 0);
     if (document.activeElement !== el('guard-own-place')) el('guard-own-place').value = now.own_place || '';
   }

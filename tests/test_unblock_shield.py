@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from contextlib import suppress
+import hashlib
 import itertools
 import json
 from pathlib import Path
@@ -32,6 +33,11 @@ def socks(name, server, port=1080, source='public', **options):
     return Node.build(dict(type='socks5', server=server, port=port, **options), name, source)
 
 
+def closed(name, server, port=8388):
+    """A server with an encryption of its own."""
+    return Node.build(dict(type='ss', server=server, port=port, cipher='aes-128-gcm', password=f'w-{name}'), name, 'public')
+
+
 def key(first, second):
     return f'{first.key[:16]}:{second.key[:16]}'
 
@@ -42,8 +48,8 @@ def seen(node, address, country, delay=50):
 
 class ConfigurationTests(unittest.TestCase):
     def setUp(self):
-        self.a, self.b = socks('First', '198.51.100.7'), socks('Second', '203.0.113.7')
-        self.c, self.d = socks('Third', '192.0.2.7'), socks('Fourth', '198.18.5.7')
+        self.a, self.b = socks('First', '198.51.100.7'), closed('Second', '203.0.113.7')
+        self.c, self.d = closed('Third', '192.0.2.7'), closed('Fourth', '198.18.5.7')
 
     def build(self, *nodes, **options):
         return profile.build(nodes, profile.Options(allow_public=True, strategy='fallback', **options), mixed_port=1, control_port=2, secret='-')
@@ -59,12 +65,15 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_what_is_no_pair(self):
         udp = Node.build(dict(type='hysteria2', server='203.0.113.9', port=443, password='x'), 'Fast', 'public')
+        unchecked = Node.build(dict(type='trojan', server='203.0.113.9', port=443, password='x', **{'skip-cert-verify': True}), 'Loose', 'public')
         for nodes, pairs, code in (
                 ((self.a, self.b), ['x:y'], 'chain_unknown_node'), ((self.a, self.b), [self.a.key[:16]], 'chain_unknown_node'),
-                ((self.a, self.b), [key(self.a, self.a)], 'chain_repeats'),
+                ((self.a, self.b), [key(self.b, self.b)], 'chain_repeats'),
                 ((self.a, self.b, self.c), [key(self.a, self.b), key(self.c, self.b)], 'chain_repeats'),
                 ((self.a, self.b, self.c), [key(self.a, self.b), key(self.b, self.c)], 'chain_repeats'),
-                ((self.a, socks('Same', '198.51.100.7', 99)), None, 'chain_repeats'),
+                ((self.a, closed('Same', '198.51.100.7', 99)), None, 'chain_repeats'),
+                # The first server would read the names of the sites on the way to these two.
+                ((self.a, socks('Plain', '203.0.113.8')), None, 'exit_not_encrypted'), ((self.a, unchecked), None, 'exit_not_encrypted'),
                 ((self.a, socks('Here', '127.0.0.1')), None, 'chain_local_not_first'), ((self.a, udp), None, 'chain_needs_udp')):
             with self.subTest(code=code, pairs=pairs), self.assertRaises(UnblockError) as caught:
                 self.build(*nodes, pairs=pairs or [key(*nodes)])
@@ -106,6 +115,14 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(search._second(first, seen(node, '203.0.113.7', 'JP')), 'other_country')
         self.assertEqual([search._first(seen(node, '203.0.113.7', place)) for place in ('NL', 'DE', 'PL', None)],
                          [None, 'other_country', 'other_country', 'address_unknown'])
+
+
+    def test_an_owner_on_both_ends_of_two_pairs_is_noticed(self):
+        nodes = [closed(name, address) for name, address in (('A', '198.51.100.7'), ('B', '203.0.113.7'), ('C', '192.0.2.7'), ('D @the_same', '198.18.5.7'))]
+        pairs = [Pair(seen(nodes[0], '198.51.100.7', 'PL'), seen(nodes[1], '203.0.113.7', 'JP')), Pair(seen(nodes[2], '192.0.2.7', 'NL'), seen(nodes[3], '198.18.5.7', 'CA'))]
+        self.assertFalse(service_shield.mixed(pairs))
+        self.assertTrue(service_shield.mixed([pairs[0], Pair(seen(nodes[2], '203.0.99.1', 'NL'), pairs[1].second)]), 'the first one of the other pair comes out beside this second one')
+        self.assertTrue(service_shield.mixed([pairs[1], Pair(seen(closed('E @the_same', '192.0.33.7'), '192.0.33.7', 'NL'), pairs[0].second)]))
 
 
 class LevelTests(auto_base.Case):
@@ -265,6 +282,7 @@ class Strangers:
         self.seen, self.servers, self.where, self.writers = {}, {}, {}, set()
         self.root, private = certificate()
         (folder / 'site').write_text(self.root + private)
+        self.pin = hashlib.sha256(ssl.PEM_cert_to_DER_cert(self.root)).hexdigest()
         self.folder, self.loop = folder, asyncio.new_event_loop()
         self.thread = threading.Thread(target=self.loop.run_forever, daemon=True)
         self.thread.start()
@@ -294,7 +312,12 @@ class Strangers:
                 await writer.drain()
         writer.close()
 
-    def proxy(self, name, address, country):
+    def second(self, name, address, country, server=None, **options):
+        """The node of a second server: the same with an encryption of its own."""
+        self.where[server or address, 1080] = self.proxy(name, address, country, encrypted=True)
+        return socks(name, server or address, tls=True, fingerprint=self.pin, **options)
+
+    def proxy(self, name, address, country, encrypted=False):
         """A SOCKS5 server of a stranger at `address`. Only another server can come to that address here."""
         self.seen[name] = []
 
@@ -324,7 +347,7 @@ class Strangers:
                     return writer.close()
                 there, back = await asyncio.open_connection('127.0.0.1', self.where.get((host, port), self.site))
                 await asyncio.gather(pipe(reader, back), pipe(there, writer))
-        port = self.run(self._listen(serve))
+        port = self.run(self._listen(serve, encrypted))
         self.where[address, 1080] = port
         return port
 
@@ -424,9 +447,7 @@ class LiveTests(unittest.TestCase):
         lab = self.lab
         nodes = [socks('Near', '127.0.0.1', lab.proxy('near', '198.51.100.7', 'PL')),
                  socks('Near too', '127.0.0.1', lab.proxy('near too', '192.0.2.77', 'NL'), username='b', password='b')]
-        for name, address, country in (('far', '203.0.113.7', 'JP'), ('far too', '198.18.5.7', 'CA')):
-            lab.proxy(name, address, country)
-            nodes.append(socks(name, address))
+        nodes += [lab.second('far', '203.0.113.7', 'JP'), lab.second('far too', '198.18.5.7', 'CA')]
         with mock.patch.object(public_nodes, 'public_host', return_value=True):
             self.public(*nodes)
         row = self.start(allow_public=True, shield='two')
@@ -448,13 +469,21 @@ class LiveTests(unittest.TestCase):
         came = sum(host in ('203.0.113.7', '198.18.5.7') for name in ('near', 'near too') for host, _ in lab.seen[name])
         self.assertGreaterEqual(came, 1)
         self.assertEqual(came, sum(len(lab.seen[name]) for name in ('far', 'far too')), 'each visit came through a first server')
+        # "Another pair": the ready one takes over in the running core.
+        before = self.ok('state')['shield']['pair']['id']
+        until(lambda: self.ok('state')['shield']['spare'], 20)
+        ident = self.ok('shield.other')['job']
+        row = until(lambda: next((row for row in self.ok('state')['jobs'] if row['id'] == ident and row['state'] != 'running'), None), 60)
+        after = self.ok('state')['shield']
+        self.assertEqual((row['state'], after['now']), ('done', 'two'), row)
+        self.assertFalse({*before.split(':')} & {*after['pair']['id'].split(':')}, 'two other servers')
 
     def test_when_a_half_dies_the_other_pair_takes_over_and_then_nothing_goes_out(self):
         lab = self.lab
         ports = {name: lab.proxy(name, address, place) for name, address, place in (
-            ('near', '198.51.100.7', 'PL'), ('near too', '192.0.2.77', 'NL'), ('far', '203.0.113.7', 'JP'), ('far too', '198.18.5.7', 'CA'))}
-        self.public(socks('Near', '127.0.0.1', ports['near']), socks('far', '203.0.113.7'),
-                    socks('Near too', '127.0.0.1', ports['near too'], username='b', password='b'), socks('far too', '198.18.5.7'))
+            ('near', '198.51.100.7', 'PL'), ('near too', '192.0.2.77', 'NL'))}
+        self.public(socks('Near', '127.0.0.1', ports['near']), lab.second('far', '203.0.113.7', 'JP'),
+                    socks('Near too', '127.0.0.1', ports['near too'], username='b', password='b'), lab.second('far too', '198.18.5.7', 'CA'))
         self.assertEqual(self.start(allow_public=True, shield='two')['result'], dict(way='double'))
         before = self.ok('state')['shield']['pair']['exit']['country']
         dead = dict(JP=('203.0.113.7', 1080), CA=('198.18.5.7', 1080))
@@ -478,9 +507,8 @@ class LiveTests(unittest.TestCase):
 
     def test_the_name_of_an_own_second_server_is_asked_only_by_the_first(self):
         lab = self.lab
-        first, second = lab.proxy('mine', '198.51.100.7', 'PL'), lab.proxy('mine too', '203.0.113.7', 'JP')
-        lab.where['far.example.invalid', 1080] = second
-        self.service.store.add_text(f'socks5://127.0.0.1:{first}#Mine\nsocks5://u:p@far.example.invalid:1080#Far')
+        first, far = lab.proxy('mine', '198.51.100.7', 'PL'), lab.second('mine too', '203.0.113.7', 'JP', server='far.example.invalid')
+        self.service.save_nodes([socks('Mine', '127.0.0.1', first), far])
         row = self.start(allow_public=False, shield='two')
         self.assertEqual(row['result'], dict(way='double'), (row, lab.seen))
         self.assertIn(('far.example.invalid', 1080), lab.seen['mine'], 'the core gave the name to the first server')
