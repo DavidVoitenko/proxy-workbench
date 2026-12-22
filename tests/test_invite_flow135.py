@@ -14,7 +14,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 import httpx
 
-from proxy_workbench import device_usage, version_notice, vpn_share_tls, vpn_wake
+from proxy_workbench import device_usage, version_notice, vpn_share, vpn_share_tls, vpn_wake
 from tests import test_vpn_preview as fixture, test_vpn_share_tls135 as certs
 
 
@@ -22,10 +22,12 @@ class LoopbackSettings:
     """Production configuration requires a private IP. Bind tests only to loopback."""
     host = '127.0.0.1'
 
-    def __init__(self, path):
-        with socket.socket() as sock:
-            sock.bind((self.host, 0))
-            self.port = sock.getsockname()[1]
+    def __init__(self, path, *, bound_port=None):
+        if bound_port is None:
+            with socket.socket() as sock:
+                sock.bind((self.host, 0))
+                bound_port = sock.getsockname()[1]
+        self.port = bound_port
         self.origin = f'https://{self.host}:{self.port}'
         cert, key, self.client = certs._material(path, self.host)
         self.server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -49,7 +51,29 @@ class InvitationFlow(unittest.TestCase):
     def setUp(self):
         fixture.DesktopPreview.setUp(self)
         self.enterContext(patch.object(version_notice.VersionNotice, 'start'))
-        self.tls = LoopbackSettings(self.home)
+        # Keep the advertised port bound until the first invitation opens the
+        # real TLS listener. Picking a free port and closing it leaves a race.
+        reserved = self.enterContext(socket.socket())
+        reserved.bind((LoopbackSettings.host, 0))
+        self.tls = LoopbackSettings(self.home, bound_port=reserved.getsockname()[1])
+        original_bind = vpn_share._Server.server_bind
+
+        def bind_primary(server):
+            if (server.settings is self.tls and not server.proof_only and reserved.fileno() != -1
+                    and server.server_address == reserved.getsockname()):
+                # Transfer the bound socket, not just its number. Listening and
+                # TLS handling still begin in the normal production path.
+                server.socket.close()
+                server.socket = reserved.dup()
+                reserved.close()
+                if server.allow_reuse_address:
+                    server.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                server.server_address = server.socket.getsockname()
+                server.server_name, server.server_port = server.server_address[:2]
+            else:
+                original_bind(server)
+
+        self.enterContext(patch.object(vpn_share._Server, 'server_bind', bind_primary))
         self.enterContext(patch.object(vpn_share_tls, 'load_settings', return_value=self.tls))
         self.owner = self.start()
         self.selection = self.grant(scheme='https')
@@ -76,6 +100,13 @@ class InvitationFlow(unittest.TestCase):
 
     def claim(self, ticket, *, origin=None):
         return self.remote.post('/claim', headers={'Origin': origin or self.tls.origin}, json=dict(ticket=ticket))
+
+    def test_advertised_port_is_reserved_without_serving_until_invited(self):
+        self.assertIsNone(self.server.app.vpn_preview.share._server)
+        with socket.socket() as competitor, self.assertRaises(OSError):
+            competitor.bind((self.tls.host, self.tls.port))
+        _, ticket = self.invite()
+        self.assertEqual(self.claim(ticket).status_code, 200)
 
     def test_instruction_pictures_bound_to_one_pending_claim(self):
         image = Path(__file__).parents[1] / 'docs/assets/screenshots/results-light.png'
