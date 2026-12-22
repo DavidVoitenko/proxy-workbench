@@ -3634,13 +3634,14 @@
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : leftOut() ? label('home.troubleAvoided') : label('home.troubleWhy') : message ? '' : full;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
     else if (on) text = full;
     else text = label('home.helloHint');
+    if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
     write(el('note'), text);
     page.toggleAttribute('data-ob-told', pictured && Boolean(text));
     placeMainMessage();
@@ -3651,8 +3652,7 @@
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-fastest').hidden = limitedHere || !wantedCountry();
-    el('help-avoid').hidden = limitedHere || !leftOut();
-    el('help-network').hidden = limitedHere || Boolean(wantedCountry()) || leftOut();
+    el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
     // Where the connection comes out, and how fast it is, in words.
     el('place').hidden = !(on && current);
@@ -3676,6 +3676,9 @@
     el('tile-ai').hidden = !swap;
     el('home-ai').hidden = swap || !sheets.has('ai');
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
+
+    el('help-avoid').hidden = limitedHere || !leftOut();
+    if (leftOut()) el('help-network').hidden = true;        // The list of the person comes first.
 
     if (connTimer) {
       const since = Number(session().since) || 0;
