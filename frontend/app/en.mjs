@@ -9757,7 +9757,7 @@ export default {
     'workspace.unblock.guard.address.yes': "Sites do not see your address",
     'workspace.unblock.guard.address.no': "Sites see your address",
     'workspace.unblock.guard.address.unknown': "Not checked yet which address sites see",
-    'workspace.unblock.guard.sites.yes': "The server does not forge sites",
+    'workspace.unblock.guard.sites.yes': "The server did not forge the sites we checked",
     'workspace.unblock.guard.sites.no': "Sites are being forged. Enter no passwords",
     'workspace.unblock.guard.sites.unknown': "Not checked yet whether the server forges sites",
     'workspace.unblock.guard.plain.yes': "Pages and mail without encryption are stopped",

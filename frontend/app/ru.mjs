@@ -9757,7 +9757,7 @@ export default {
     'workspace.unblock.guard.address.yes': "Сайты не видят ваш адрес",
     'workspace.unblock.guard.address.no': "Сайты видят ваш адрес",
     'workspace.unblock.guard.address.unknown': "Пока не проверено, какой адрес видят сайты",
-    'workspace.unblock.guard.sites.yes': "Сервер не подменяет сайты",
+    'workspace.unblock.guard.sites.yes': "Проверенные сайты сервер не подменил",
     'workspace.unblock.guard.sites.no': "Сайты подменяются. Не вводите пароли",
     'workspace.unblock.guard.sites.unknown': "Пока не проверено, подменяет ли сервер сайты",
     'workspace.unblock.guard.plain.yes': "Страницы и почта без шифрования остановлены",
