@@ -839,7 +839,7 @@
     'mobile.badge.zeroConfig': "Senza configurazione manuale",
     'mobile.badge.directLink': "Collegamento diretto",
     'badge.services': "Servizi",
-    'badge.sources': "Fonti",
+    'badge.sources': "Sorgenti",
     'badge.proxies': "Proxy",
     'badge.import': "Importazione",
     'badge.lists': "Elenchi",

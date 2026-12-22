@@ -408,8 +408,8 @@
             node('div', 'button-row', preview, history), review);
           return;
         }
-        edit.replaceChildren(hint(uiLabel('family.checkHelp')), label('HTTPS URL', url),
-          node('div', 'field-grid two', label('IPv4', ipv4), label('IPv6', ipv6)),
+        edit.replaceChildren(hint(uiLabel('family.checkHelp')), label(uiLabel('family.targetHttpsUrl'), url),
+          node('div', 'field-grid two', label(uiLabel('family.targetIpv4'), ipv4), label(uiLabel('family.targetIpv6'), ipv6)),
           label(uiLabel('family.echo'), echo), node('div', 'button-row', preview, history), review);
       }
       const compareFamilies = button(uiLabel('family.compare'), () => {

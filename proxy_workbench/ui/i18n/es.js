@@ -844,7 +844,7 @@
     'badge.import': "Importación",
     'badge.lists': "Listas",
     'badge.catalog': "Catálogo",
-    'badge.pools': "Grupos",
+    'badge.pools': "Pools",
     'badge.schedule': "Programación",
     'badge.jobs': "Tareas",
     'badge.gateway': "Puerta de enlace",
