@@ -138,6 +138,15 @@ class CommandTests(Case):
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertIn('file_exists', self.run_cli('share', ident, '--client', 'hiddify', '--output', str(path), code=1)[1])
 
+    def test_a_phone_without_a_key_needs_a_yes_to_strangers(self):
+        self.assertEqual(self.json('share', '--find', code=1)['code'], 'consent_required')
+        self.assertEqual(self.json('share', '--group', 'strangers', code=1)['code'], 'public_nodes_need_consent')
+        self.assertEqual(self.json('share', code=1)['code'], 'no_nodes')
+        self.run_cli('add', stdin=ONE)
+        ident = self.json('list')['nodes'][0]['id']
+        self.assertEqual(self.json('share', ident, '--advise', '--country', 'ru')['clients'][0]['id'], 'karing')
+        self.assertIn('ss://', self.run_cli('share', '--group', 'own')[0])
+
     def test_the_wizard_shows_its_buttons(self):
         out, _ = self.run_cli('relay', 'status')
         self.assertIn('relay step check_network', out)
@@ -189,6 +198,25 @@ class ForegroundTests(Case):
         self.assertTrue(out.endswith('Disconnected\n'))
         session, = self.sessions
         self.assertEqual((session.phase, session.kill_switch, session.options.domains), ('off', True, ('example.org',)))
+
+    def test_a_page_for_a_phone_stays_until_ctrl_c(self):
+        from proxy_workbench.unblock import share_page
+        self.run_cli('add', stdin=ONE)
+        made, page = [], share_page.SharePage.start
+
+        def interrupt():
+            base.until(lambda: made)
+            time.sleep(.2)
+            signal.raise_signal(signal.SIGINT)
+        self.in_background(interrupt)
+        with mock.patch.object(share_page, 'addresses', return_value=[
+                dict(host='127.0.0.1', name='lo', network='127.0.0.0/24')]), mock.patch.object(
+                share_page.SharePage, 'start', lambda found: made.append(page(found)) or found):
+            out, _ = self.run_cli('share', '--group', 'own', '--page', '--country', 'ru')
+        self.assertIn('https://127.0.0.1:', out)
+        self.assertIn('Application for the phone: Karing, servers: 1.', out)
+        self.assertEqual('closed', made[0].status()['state'])
+        self.assertEqual(self.json('share', '--wifi', code=1)['code'], 'not_running')
 
     def test_the_computer_is_changed_only_by_an_explicit_flag(self):
         adapter, make = base.Adapter(), service.Service.__init__

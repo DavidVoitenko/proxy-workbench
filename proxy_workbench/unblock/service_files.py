@@ -119,21 +119,37 @@ def _group(service, group):
     return nodes
 
 
-def _best(nodes, country=None, takes=None):
-    """The application to begin with on an iPhone."""
+def _advice(nodes, system='ios', country=None):
+    """Applications for these nodes, the best first. For several nodes that is one that takes them with one tap."""
     from . import ios_profile, share
-    rows = ios_profile.recommend(nodes[:_FIXED], country=country)
-    if takes is not None:
-        rows = [row for row in rows if takes(share.client(row['id']))]
-    if not rows:
-        raise UnblockError('nothing_supported')
-    return rows[0]['id']
+    nodes = nodes[:_FIXED]
+
+    def slow(row):
+        item = share.client(row['id'])
+        return not (item.many and sum(share.tappable(item, node) if item.taps else True for node in nodes) > 1)
+    rows = ios_profile.recommend(nodes, system, country=country)
+    return sorted(rows, key=slow) if len(nodes) > 1 else rows
+
+
+def _best(nodes, country=None, takes=lambda item: True):
+    """The application to begin with on an iPhone."""
+    from . import share
+    for row in _advice(nodes, country=country):
+        if takes(share.client(row['id'])):
+            return row['id']
+    raise UnblockError('nothing_supported')
 
 
 def _taken(item, nodes, limit):
     """The first servers that the application can use, or the first ones when it can use none, for the reason."""
     from . import share
-    return [node for node in nodes if share.refusal(item, node) is None][:limit] or nodes[:limit]
+    found = [node for node in nodes if share.refusal(item, node) is None][:limit] or nodes[:limit]
+    if item.taps and limit == _FIXED:       # Fewer servers with one tap are worth more than a file with all of them.
+        links = [node for node in nodes if share.tappable(item, node)]
+        for size in range(min(limit, len(links)), min(2, len(links) - 1), -1):
+            if share.export(links[:size], item.id, allow_public=True).deeplink:
+                return links[:size]
+    return found
 
 
 def _export(service, ids, client, *, group=None, subscription=None, country=None, limit=_FIXED):
@@ -155,17 +171,48 @@ def _export(service, ids, client, *, group=None, subscription=None, country=None
     return nodes, share.export(nodes, name, allow_public=service.options()['allow_public'], title=_title())
 
 
+@job('share.find', key='proxies', consent=(bool, False), want=(int, _FIXED))
+async def share_find(service, job, consent, want):
+    """Working servers of strangers for a phone, when the person has no key. What was tested lately is enough."""
+    from . import controller
+    from .service_actions import public_collect
+    agreed(consent)
+    if not 1 <= want <= 100:
+        raise UnblockError('invalid_limit')
+    service.save_options(dict(allow_public=True))
+    fresh = sum(row['source'] == 'public' and row['enabled'] and bool(row['last']) and row['last']['ok']
+                and time.time() - row['last']['at'] < 1800 for row in service.rows())
+    if fresh >= want:
+        return dict(count=fresh)
+    if service.limits():                    # Nothing new can be downloaded here. The reserve is for this network.
+        if not service.reserve.nodes():
+            raise UnblockError('whitelist_only')
+        return dict(count=len(service.reserve.nodes()))
+    if not service.core()['installed']:
+        await blocking(install_core, service, job)
+    await public_collect(service, job, True, False)
+    nodes = await blocking(service.usable, True, only='public')
+    job.progress(0, len(nodes))
+    url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
+    rows = await blocking(controller.check, service.data, nodes, want=want, cancelled=job.stopped,
+                          on_result=lambda row: job.progress(job.done + 1), **url)
+    await blocking(service.remember, [row for row in rows if row.ok or row.code != 'not_checked'])
+    if not (count := sum(row.ok for row in rows)):
+        raise UnblockError('no_working_node')
+    return dict(count=count)
+
+
 @action('share.advise', ids=(list, []), group=(str, None), system=(str, 'ios'), country=(str, None))
 def share_advise(service, ids, group, system, country):
     """Applications for these keys, the best first. `country` is the store of the phone, two letters."""
     from . import ios_profile
     if system not in ('ios', 'android', 'desktop') or country is not None and not (len(country) == 2 and country.isalpha()):
         raise UnblockError('invalid_request')
-    nodes = _group(service, group)[:_FIXED] if group else [service.find(ident) for ident in dict.fromkeys(ids)]
+    nodes = _group(service, group) if group else [service.find(ident) for ident in dict.fromkeys(ids)]
     if not nodes:
         raise UnblockError('no_nodes')
     return dict(clients=[dict(row, install_qr=_install_qr(row['url']), updates=ios_profile.renews(row['id']))
-                         for row in ios_profile.recommend(nodes, system, country=country)])
+                         for row in _advice(nodes, system, country)])
 
 
 @action('share', ids=(list, []), client=(str, None), reserve=(bool, False), group=(str, None), subscription=(str, None),

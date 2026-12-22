@@ -589,13 +589,17 @@ def _taps(item, nodes, ready):
 
     A link says less than a profile, so one node that would lose something keeps all of them in the file.
     """
-    reader = replace(item, format='links', kinds=item.taps, core=NEKOBOX)
-    if not item.taps or any(refusal(reader, node) for node in nodes):
+    if not all(tappable(item, node) for node in nodes):
         return []
     try:
-        return [_link(reader, node, ready) for node in nodes]
+        return [_link(item, node, ready) for node in nodes]
     except UnblockError:
         return []
+
+
+def tappable(item, node) -> bool:
+    """Whether a client of whole profiles gets the same server from a link."""
+    return refusal(replace(item, format='links', kinds=item.taps, core=NEKOBOX), node) is None
 
 
 def _bundle(item, nodes, links, files):

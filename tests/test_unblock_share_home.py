@@ -7,6 +7,7 @@ import json
 import os
 import socket
 import subprocess
+from types import SimpleNamespace
 import unittest
 import urllib.request
 from unittest import mock
@@ -376,6 +377,29 @@ class ServiceTests(base.Case):
         self.ok('share.wifi_stop')
         with socket.socket() as probe:
             self.assertNotEqual(0, probe.connect_ex(('127.0.0.1', port)))
+
+    def test_servers_are_found_for_a_person_without_a_key(self):
+        from proxy_workbench.unblock import controller, public_nodes
+        nodes = [stranger(name, 443 + index) for index, name in enumerate('ABC')]
+        found = SimpleNamespace(nodes=nodes, complete=True, removed=0, public=lambda: {})
+        self.assertEqual('consent_required', self.job('share.find')['code'])
+        self.assertFalse(self.ok('state')['options']['allow_public'])
+
+        def check(data, pool, *, on_result, **options):
+            rows = [SimpleNamespace(node=node, key=node.key, ok=node.name != 'B', delay=9 if node.name != 'B' else None,
+                                    code=None if node.name != 'B' else 'timeout') for node in pool]
+            for row in rows:
+                on_result(row)
+            return rows
+        with mock.patch.object(public_nodes, 'collect', mock.AsyncMock(return_value=found)) as collect, \
+                mock.patch.object(controller, 'check', side_effect=check):
+            row = self.job('share.find', consent=True)
+            self.assertEqual(('done', dict(count=2), 3), (row['state'], row['result'], row['total']), row)
+            self.assertEqual(2, self.ok('share', group='strangers')['count'])
+            self.assertEqual(2, self.job('share.find', consent=True, want=2)['result']['count'])
+            self.assertEqual(1, collect.await_count)            # tested a moment ago: nobody is asked again
+            with mock.patch.object(self.service, 'limits', return_value=True):
+                self.assertEqual('whitelist_only', self.job('share.find', consent=True)['code'])
 
     def test_encrypted_dns_reaches_the_phone(self):
         page = self.ok('share.dns_page', resolver='quad9')
