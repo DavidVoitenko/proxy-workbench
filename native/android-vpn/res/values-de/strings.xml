@@ -246,6 +246,9 @@
     <string name="proxy_open">Ein Proxy verschlüsselt nicht: Ihr Anbieter sieht weiterhin, welche Seiten Sie öffnen</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Wie im Handy</string>
+    <string name="theme">Design</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="theme_light">Hell</string>
     <string name="license">Freie Software unter GPL-3.0. Kern: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s Min.</string>
     <string name="more">Mehr</string>

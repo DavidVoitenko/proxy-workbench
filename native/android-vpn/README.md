@@ -418,11 +418,15 @@ Every page outside of the main one is made of `Parts`: a page says what it shows
 looks. A page has one headline, at most two short sentences and one bright button. What only some people
 need is behind **More details**.
 
+The app is dark unless the person chooses otherwise. `Theme` puts the choice into the configuration of the window, and
+`Locales.wrap` passes it on together with the language, so `drawable-night-nodpi` follows it as well. The style in the manifest is
+dark in every folder: Android draws the first window from it before any code runs.
+
 | Part | For |
 | --- | --- |
 | `head`, `lead` | The way back, the sign of the app, the headline and the sentences below it |
 | `art`, `emblem` | A picture of `drawable-nodpi`, or a large sign in glass where there is none |
-| `card`, `group`, `row`, `toggle`, `answer`, `step` | Panes of glass and what lies on them. TalkBack reads a row once, as a button, a switch or a choice |
+| `card`, `group`, `row`, `toggle`, `choice`, `answer`, `step` | Panes of glass and what lies on them. TalkBack reads a row once, as a button, a switch or a choice |
 | `main`, `second`, `danger`, `quiet`, `pair` | Buttons by their weight |
 | `Field`, `chips`, `details` | What is typed, small answers, and the rest behind one tap |
 | `busy`, `result`, `code` | Work in progress, its end with a picture, and a QR code |

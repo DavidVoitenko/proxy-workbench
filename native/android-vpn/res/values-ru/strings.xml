@@ -246,6 +246,9 @@
     <string name="proxy_open">Прокси не шифрует: провайдер по-прежнему видит, какие сайты вы открываете</string>
     <string name="rate_mbit">%1$s Мбит/с</string>
     <string name="language_phone">Как в телефоне</string>
+    <string name="theme">Тема</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_light">Светлая</string>
     <string name="license">Свободная программа, лицензия GPL-3.0. Ядро: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s мин</string>
     <string name="more">Ещё</string>

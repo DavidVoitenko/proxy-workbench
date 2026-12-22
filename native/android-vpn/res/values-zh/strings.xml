@@ -246,6 +246,9 @@
     <string name="proxy_open">代理不加密：您的网络提供商仍能看到您打开了哪些网站</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">与手机相同</string>
+    <string name="theme">主题</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_light">浅色</string>
     <string name="license">自由软件，GPL-3.0 许可。核心：Mihomo 1.19.35。</string>
     <string name="minutes">%1$s 分钟</string>
     <string name="more">更多</string>

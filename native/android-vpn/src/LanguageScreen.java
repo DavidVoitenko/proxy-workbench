@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import android.view.View;
-import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
 import java.util.Locale;
 
 /** Every language in its own words, so it is found by those who need it. */
@@ -28,22 +25,9 @@ final class LanguageScreen extends Screen {
     }
 
     private void row(Parts p, LinearLayout list, String code, boolean chosen) {
-        LinearLayout row = p.bare(list, () -> {
+        p.choice(list, code == null ? t("language_phone") : name(code, null), chosen, () -> {
             Locales.choose(app, code);
             app.recreate();
-        });
-        row.setMinimumHeight(p.dp(58));
-        p.text(row, code == null ? t("language_phone") : name(code, null), "");
-        View mark = new View(app);
-        if (chosen) mark.setBackground(new Parts.Mark(p));
-        row.addView(mark, new LinearLayout.LayoutParams(p.dp(26), p.dp(26)));
-        row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(RadioButton.class.getName());
-                info.setCheckable(true);
-                info.setChecked(chosen);
-            }
         });
     }
 }

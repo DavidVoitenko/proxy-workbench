@@ -246,6 +246,9 @@
     <string name="proxy_open">Proxy nie szyfruje: dostawca nadal widzi, które strony otwierasz</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Jak w telefonie</string>
+    <string name="theme">Motyw</string>
+    <string name="theme_dark">Ciemny</string>
+    <string name="theme_light">Jasny</string>
     <string name="license">Wolne oprogramowanie na licencji GPL-3.0. Rdzeń: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Więcej</string>

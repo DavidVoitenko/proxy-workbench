@@ -19,6 +19,8 @@ ALLOWED = {
     ('MainActivity.fit', 'android/view/WindowInsets$Type.displayCutout'),
     ('MainActivity.fit', 'android/view/WindowInsets$Type.ime'),
     ('Ui.secret', 'android/widget/TextView.setImportantForContentCapture'),
+    ('Theme.apply', 'android/app/Activity.getSplashScreen'),
+    ('Theme.apply', 'android/window/SplashScreen.setSplashScreenTheme'),
     ('Crash$Ended.look', 'android/app/ActivityManager.getHistoricalProcessExitReasons'),
     ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getReason'),
     ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getStatus'),

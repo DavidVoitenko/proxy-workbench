@@ -246,6 +246,9 @@
     <string name="proxy_open">Un proxy ne chiffre pas : votre fournisseur voit toujours les sites que vous ouvrez</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Comme sur le téléphone</string>
+    <string name="theme">Thème</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_light">Clair</string>
     <string name="license">Logiciel libre sous licence GPL-3.0. Noyau : Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Plus</string>

@@ -12,7 +12,8 @@ has only the private pool and the USB mode, and its labels are in Russian.
 
 The app speaks the language of the phone: English, Russian, German, Spanish,
 French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
-**More → Language** changes it for this app alone.
+**More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
+**Light** and **As on the phone**.
 
 ## Open blocked sites
 
@@ -199,7 +200,7 @@ If the app closes because of an error, its next start says so. **Show what happe
 opens a short text without sites, servers or addresses, and **Copy** takes it. The
 same text stays on the page **Help** for 14 days. The app never sends it.
 
-The app fits a small screen, the largest font, the dark theme and a turned
+The app fits a small screen, the largest font, both themes and a turned
 phone, and every control has a name for TalkBack.
 
 ## Коротко по-русски

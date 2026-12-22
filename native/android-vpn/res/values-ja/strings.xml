@@ -246,6 +246,9 @@
     <string name="proxy_open">プロキシは暗号化しません。どのサイトを開いたかは引き続きプロバイダーに見えます</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">スマホと同じ</string>
+    <string name="theme">テーマ</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="theme_light">ライト</string>
     <string name="license">GPL-3.0 のフリーソフトウェア。コア：Mihomo 1.19.35。</string>
     <string name="minutes">%1$s 分</string>
     <string name="more">その他</string>
