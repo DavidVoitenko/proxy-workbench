@@ -157,9 +157,12 @@ class Passing:
                 chosen.append(node)
         return chosen[:FIRST]
 
-    def rounds(self, nodes):
-        """All servers in parts, to be tested one part after another. Each part follows from what the last one said."""
-        left, part = list(nodes), self.first(nodes)
+    def rounds(self, nodes, chosen=()):
+        """All servers in parts, to be tested one part after another. Each part follows from what the last one said.
+
+        `chosen` by the person is in the first part, whatever its kind is.
+        """
+        left, part = list(nodes), [*chosen, *(node for node in self.first(nodes) if node not in chosen)]
         while part:
             yield part
             taken = {node.key for node in part}

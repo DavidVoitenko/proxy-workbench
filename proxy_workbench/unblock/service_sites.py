@@ -20,7 +20,7 @@ import time
 from urllib.parse import urlsplit
 
 from .. import ai_services, pace
-from . import controller, diagnose_net
+from . import blocked_sites, controller, diagnose_net
 from .model import Node, UnblockError, host
 from .service_jobs import Reported, blocking, job
 
@@ -38,6 +38,8 @@ _CUT = frozenset({None, 'throttled', 'site_unreachable'})
 #: Many sites stand behind this company, and it refuses many servers of strangers: 140 of 375 that opened everything
 #: else. A server through which it opens comes first.
 BEHIND = 'www.cloudflare.com'
+#: Servers that a site must have refused, without opening through any, before the fault is ours and not theirs.
+_ALL_REFUSED = 6
 _TOGETHER = 6                       # visits at once through one node: a free proxy drops more than that
 _TLS = frozenset({'untrusted', 'mismatch', 'expired', 'not_tls'})
 _LOCATION = re.compile(r'(?m)^loc=([A-Z]{2})\r?$')
@@ -284,6 +286,7 @@ class Sites:
         self._service, self._lock = service, threading.Lock()
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
         self._behind = {}                       # node key -> whether `BEHIND` opened
+        self._refused, self._deaf = {}, set()   # site -> nodes that it refused, and sites that refuse everybody
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
         self._held = None                       # The same while another way is being tried, see `aside`.
         self.done = self.total = 0
@@ -332,7 +335,7 @@ class Sites:
 
     def clear(self):
         """Forget everything: another network, or a way that has just died."""
-        self._known = {}
+        self._known, self._refused = {}, {}
 
     def again(self, node):
         """This node leaves from another address now, so what its sites have said is old."""
@@ -367,15 +370,58 @@ class Sites:
         at, found = self._known.get((self._service.network() if place is None else place, node.key), (0.0, None))
         return found if found and time.monotonic() - at < FRESH and tuple(found) == self._sites else None
 
+    def ours(self, settings):
+        """The sites that a way has to open. Those that the person has named stay. The others are our choice.
+
+        A site of ours that refuses whoever asks says something about our question and nothing about the servers, so
+        a spare one takes its place. Once it was the rule of Wikipedia against nameless programs, and no Linux computer
+        could connect any more.
+        """
+        needed = tuple(settings['needed'])
+        if settings.get('must_open') or not self._deaf.intersection(needed):
+            return needed
+        spare = [site for site in blocked_sites.SPARE if site not in self._deaf]
+        kept = [site for site in needed if site not in self._deaf]
+        return tuple([*kept, *spare][:len(needed)])
+
+    def lenient(self, settings, found):
+        """Without a server a refusal of a site of ours is an answer: the network has let the question through."""
+        if settings.get('must_open'):
+            return found
+        return {site: None if code in blocked_sites.REFUSALS else code for site, code in found.items()}
+
+    def suspects(self):
+        """Sites that have refused every server so far, and enough of them."""
+        return [site for site, nodes in list(self._refused.items())
+                if nodes and len(nodes) >= _ALL_REFUSED and site not in self._deaf]
+
+    def _hear(self, settings):
+        """Whether a site that refuses every server refuses this computer as well. Blocks. True when `ours` has changed."""
+        found = self.suspects()
+        if not found or settings.get('must_open'):
+            return False
+        direct = asyncio.run(visits(self.direct(), found, 6.0))
+        for site in found:
+            if direct[site] is None:            # It opens here, so it does look at the address of a server.
+                self._refused[site] = None
+            else:
+                self._deaf.add(site)
+        return bool(self._deaf.intersection(found))
+
     def keep(self, node, found):
         found = {site: found.get(site, 'site_unreachable') for site in self._sites}
+        for site, code in found.items():
+            if code is None:
+                self._refused[site] = None      # It has opened through somebody. Its refusals are about servers.
+            elif code in blocked_sites.REFUSALS and self._refused.setdefault(site, set()) is not None:
+                self._refused[site].add(node.key)
         self._known[self._service.network(), node.key] = time.monotonic(), found
         while len(self._known) > 2000:
             del self._known[next(iter(self._known))]
 
     def wanted(self, settings):
         if settings.get('ladder'):              # `service_auto` also watches a way without a server.
-            return tuple(settings['needed'])
+            return self.ours(settings)
         return () if settings.get('without_server') else tuple(settings.get('must_open') or ())
 
     def passed(self, node):
@@ -433,7 +479,20 @@ class Sites:
                 def over():
                     # A filter that lets few servers through needs more tests than an open network.
                     return stopped() or end and time.monotonic() > end + (min(GRACE, budget) if self._answers else 0)
-                good += self._look(rest, sites, options, over, need, in_order=settings.get('only') == 'reserve')
+                # Approved addresses go first under limits, and servers that check their certificate where somebody reads
+                # along. Both say more than the kind of a server.
+                ordered = (settings.get('only') == 'reserve' or bool(self._service.limits())
+                           or 'tls_intercepted' in getattr(self._service.recent(), 'codes', ()))
+                named = bool(settings.get('must_open'))
+                found = self._look(rest, sites, options, lambda: over() or not named and self.suspects(), need, in_order=ordered)
+                if not found and not over() and self._hear(settings):
+                    # One of our own sites refuses everybody. The servers that opened the others come first now.
+                    known = {node.key: self._recent(node, place) or {} for node in rest}
+                    rest.sort(key=lambda node: sum(code is None for code in known[node.key].values()), reverse=True)
+                    self._sites = sites = self.wanted(settings)
+                    self.reset(sites)
+                    found = self._look(rest, sites, options, over, need, in_order=True)
+                good += found
             finally:
                 with self._lock:
                     self._looks -= 1
@@ -443,7 +502,8 @@ class Sites:
             good = [node for node in good if node.key[:16] == chosen]
         if not good:
             # In a network with an approved list only an address on that list helps: the wizard explains it.
-            raise Reported('sites_not_open', 'whitelist_only' if self._service.limits() else None)
+            raise Reported('sites_not_open', 'whitelist_only' if self._service.limits() else
+                           'site_refuses_all' if settings.get('must_open') and self.suspects() else None)
         order = {node.key: index for index, node in enumerate(nodes)}
         good.sort(key=lambda node: (self._behind.get(node.key) is False, order[node.key]))
         better = [node for node in good if self._behind.get(node.key) is not False]
@@ -504,7 +564,8 @@ class Sites:
             self.done += 1
             self._answers = self._answers or row.ok
         places = (0, *range(passing.FIRST, len(nodes), passing.NEXT), len(nodes))
-        parts = (nodes[start:end] for start, end in itertools.pairwise(places)) if in_order else memory.rounds(nodes)
+        chosen = [node for node in nodes[:1] if node.key[:16] == self._service.private.get('selected')]
+        parts = (nodes[start:end] for start, end in itertools.pairwise(places)) if in_order else memory.rounds(nodes, chosen)
         for part in parts:
             if scan.stopped():
                 break

@@ -118,6 +118,7 @@ TEXT = {
     'site_unreachable': ('не открывается', 'does not open'), 'site_captcha': ('просит подтвердить, что вы не робот', 'asks for a captcha'),
     'site_error': ('отвечает ошибкой', 'answers with an error'), 'block_page': ('открывается заглушка блокировки', 'shows a block page'),
     'tls_intercepted': ('соединение подменяют: чужой сертификат', 'somebody interferes: a foreign certificate'),
+    'site_refuses_all': ('сайт отказывает всем серверам, сеть в порядке', 'the site refuses every server, the network is fine'),
     'throttled': ('загрузка замирает', 'the download stalls'), 'site_refused': ('сайт отказывает этому адресу', 'the site refuses this address'),
     'site_rate_limited': ('сайт просит подождать', 'the site asks to wait'),
     'site_country': ('не работает в стране этого адреса', 'does not work in the country of this address'),

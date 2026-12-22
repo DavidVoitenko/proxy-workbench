@@ -224,6 +224,20 @@ class Filtered(Case):
         self.assertEqual(len(self.look(nodes)), 3)
         self.assertLessEqual(len(self.checked), passing.FIRST)
 
+    def test_a_server_that_the_person_has_chosen_is_in_the_first_look(self):
+        nodes = [server('ss', number) for number in range(300)]
+        self.service.private.set(selected=nodes[250].key[:16])
+        self.passes = lambda node: node.key == nodes[250].key
+        self.assertEqual(self.look(nodes, budget=.2), (nodes[250],))
+        self.assertEqual(self.checked[0].key, nodes[250].key)
+
+    def test_approved_addresses_stay_first_under_limits(self):
+        nodes = [server(shape, number + 200 * index) for index, shape in enumerate(('ss', 'reality')) for number in range(40)]
+        self.service.found(service_auto.SimpleNamespace(active=True, codes=()))
+        with mock.patch.object(self.service, 'ranked', lambda nodes, settings: list(nodes)), self.assertRaises(UnblockError):
+            self.look(nodes)
+        self.assertEqual([node.key for node in self.checked], [node.key for node in nodes])
+
     def test_the_reserve_keeps_its_order(self):
         nodes = [server(shape, number + 200 * index) for index, shape in enumerate(('ss', 'reality')) for number in range(60)]
         settings = {**self.service.options(), 'ladder': True, 'needed': ['a.test'], 'must_open': [], 'only': 'reserve'}

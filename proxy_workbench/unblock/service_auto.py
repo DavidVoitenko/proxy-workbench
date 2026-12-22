@@ -426,7 +426,8 @@ class Auto(Steps, FarWays):
             return 'entry_needed', None
         failed = {row['code'] for row in self.steps if row['state'] == 'failed'}
         if self.network != 'offline' and self._settings['must_open'] and 'sites_not_open' in failed:
-            return 'sites_not_open', None       # Servers answer, and the sites of the person do not open there.
+            # Servers answer, and the sites of the person do not open there. Perhaps one of them refuses everybody.
+            return 'sites_not_open', 'site_refuses_all' if self._service.sites.suspects() else None
         # With a choice of a country the person can also take back that choice.
         return 'nothing_worked', (self._cause or 'offline') if self.network == 'offline' else (
             'no_server_there' if self._settings['country'] else None)
@@ -642,7 +643,7 @@ class Auto(Steps, FarWays):
         if way != 'without_server' and connection.session.state()['state'] == 'no_node':
             raise UnblockError('no_working_node')       # A running session takes the new servers also when none answers.
         if switched and settings['chain'] and any(
-                (await self._service.sites.live(settings['needed'], connection.session.port)).values()):
+                (await self._service.sites.live(self._service.sites.ours(settings), connection.session.port)).values()):
             raise UnblockError('sites_not_open')    # Two servers can only be tried together. A start does it itself.
         if settings['hide_address'] and await self._measure() is False:
             ident = self._exit[0]               # It works, but not for what the person has asked for.

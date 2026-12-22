@@ -5,6 +5,10 @@ from .. import ai_services
 
 #: Often blocked, and open to an address of a data centre. The last one is the check address of the core.
 SITES = ('www.wikipedia.org', 'www.youtube.com', 'telegram.org', 'www.bbc.com', 'www.gstatic.com')
+#: They take the place of a site above that refuses our question whoever asks it, see `service_sites.Sites.ours`.
+SPARE = ('www.mozilla.org', 'signal.org', 'github.com')
+#: The site answered and does not like who asks or how: 401, 403, 429, 451, or the page of a bot check.
+REFUSALS = frozenset({'site_refused', 'site_rate_limited', 'site_captcha'})
 #: Without a server only listed names take the bypass, and these sites do not work without their other names.
 COMPANIONS = {
     'youtube.com': ('googlevideo.com', 'ytimg.com', 'ggpht.com', 'youtu.be', 'youtube-nocookie.com'),

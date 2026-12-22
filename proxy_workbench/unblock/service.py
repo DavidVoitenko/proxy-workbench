@@ -125,6 +125,7 @@ class Service:
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
+        self.restoring = False          # The start is giving back the settings of a run that was cut off.
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._passing = None
@@ -163,6 +164,7 @@ class Service:
             if self.store.repair():
                 self.event('keys_recovered')
         if self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected():
+            self.restoring = bool(self.marks.get('system_proxy'))
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
             self.loop.submit(self._volunteer())
@@ -211,8 +213,11 @@ class Service:
 
     async def _recover(self):
         """Finish what a crash interrupted: the system proxy first, then the router ports."""
-        if self.marks.get('system_proxy'):
-            await self.give_back()
+        try:
+            if self.marks.get('system_proxy'):
+                await self.give_back()
+        finally:
+            self.restoring = False
         await self.close_ports()
         if self._left_connected():
             await self._come_back()
@@ -882,7 +887,9 @@ class Service:
                     auto=self.auto.view(), reserve=self.reserve.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {}))),
-                    recovery=bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
+                    # The start does it alone in a few seconds. Until then there is nothing to report or to press.
+                    recovery=not self.restoring and bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
+                    restoring=self.restoring,
                     dns_recovery=self.dns_recovery)
 
 
