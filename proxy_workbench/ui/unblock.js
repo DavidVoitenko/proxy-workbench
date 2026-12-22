@@ -4474,7 +4474,9 @@
 
   function renderHero() {
     const {phase: raw, current, ...live} = session();
-    const phase = failed ? 'error' : !view ? 'loading' : phases.has(raw) ? raw : running() ? 'checking' : 'stopped';
+    // The server answers, and the system has not taken over our settings yet. That is neither a success nor a refusal.
+    const settling = raw === 'connected' && live.system_proxy_wanted === true && live.system_proxy !== true;
+    const phase = failed ? 'error' : !view ? 'loading' : settling ? 'checking' : phases.has(raw) ? raw : running() ? 'checking' : 'stopped';
     // Without a key and without a chosen way there is nothing to connect: the form is the next step.
     el('hero').hidden = Boolean(view) && !('auto' in view) && !nodes().length && !running() && !flow && !withoutServer();
     const usable = enabledKeys().length, bare = bypassing(), some = limited(), address = live.port ? '127.0.0.1:' + live.port : '';

@@ -2206,6 +2206,22 @@ class Desktop(unittest.TestCase):
         self.until("!document.querySelector('#ob-panel').open")
         self.assertEqual(area.locator('.ob-qr-stage img[src]').count(), 0)
 
+    def test_the_moment_before_the_system_is_switched_is_no_refusal(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL')]
+        self.stub.connected()
+        session, headline = self.stub.state['session'], self.page.locator('#ob-headline')
+        for value in (None, False):             # On a real Windows both were seen, for two seconds.
+            session.update(way='key', mode='all', sites='direct', system_proxy=value, system_proxy_wanted=True, port=1234)
+            self.home()
+            expect(headline).to_have_text('One moment, please')
+            self.assertNotIn('set up yourself', self.page.locator('#ob-hero').inner_text())
+        session.update(system_proxy=True, sites='connection')
+        expect(headline).to_have_text('You are connected')
+        # Once the system has refused, nobody wants it any more, and the page says so.
+        session.update(system_proxy=False, sites='direct', system_proxy_wanted=False)
+        expect(headline).to_contain_text('only for programs you set up yourself')
+
     def test_connected_says_country_speed_and_traffic(self):
         from playwright.sync_api import expect
         self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL')]
