@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- The sign of the app in one colour for the notification: the system tints it. A copy of packaging/icon/workbench-mono.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#ffffffff" android:strokeWidth="1.6"
+        android:pathData="M12 .8A11.2 11.2 0 1 0 12 23.2A11.2 11.2 0 1 0 12 .8Z"/>
+    <path android:strokeColor="#ffffffff" android:strokeWidth="2.6" android:strokeLineCap="round"
+        android:pathData="M8.1 9A5.3 5.3 0 1 0 15.9 9M12 5.8V11.4"/>
+</vector>

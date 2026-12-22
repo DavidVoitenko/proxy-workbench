@@ -1,13 +1,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="486"><stop offset="0" stop-color="#8cfbc8"/><stop offset="0.45" stop-color="#1fe79c"/><stop offset="1" stop-color="#03ab70"/></linearGradient>
-    <linearGradient id="door" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="336"><stop offset="0" stop-color="#ffa204"/><stop offset="0.55" stop-color="#ffc824"/><stop offset="1" stop-color="#fff3a6"/></linearGradient>
+    <radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="256" cy="256" r="253"><stop offset="0" stop-color="#067a50"/><stop offset=".5" stop-color="#045c3d"/><stop offset=".8" stop-color="#034c33"/><stop offset=".91" stop-color="#078554"/><stop offset=".965" stop-color="#3be8a2"/><stop offset="1" stop-color="#1fcf8a"/></radialGradient>
+    <radialGradient id="floor" gradientUnits="userSpaceOnUse" cx="256" cy="540" r="290"><stop offset="0" stop-color="#c4ffe7"/><stop offset=".16" stop-color="#7dffcb"/><stop offset=".45" stop-color="#12d98c" stop-opacity=".8"/><stop offset="1" stop-color="#05a466" stop-opacity="0"/></radialGradient>
+    <radialGradient id="core" gradientUnits="userSpaceOnUse" cx="256" cy="312" r="185"><stop offset="0" stop-color="#6bffc4"/><stop offset=".3" stop-color="#22dd95" stop-opacity=".8"/><stop offset="1" stop-color="#0bb377" stop-opacity="0"/></radialGradient>
+    <radialGradient id="light" gradientUnits="userSpaceOnUse" cx="126" cy="96" r="170"><stop offset="0" stop-color="#effff9" stop-opacity=".95"/><stop offset=".35" stop-color="#c9ffe9" stop-opacity=".7"/><stop offset="1" stop-color="#8ff5cd" stop-opacity=".08"/></radialGradient>
   </defs>
-  <rect width="512" height="512" fill="#020a0b"/>
-  <g transform="translate(30.7 32.5) scale(.88)">
-    <path d="M170 336H342L384 352A132 132 0 0 1 128 352Z" fill="#b8952a"/>
-    <path d="M404.78,137.52A206,206 0 1,1 107.22,137.52A26,26 0 0,1 152,155.5L152,188.09A20,20 0 0,1 148.32,199.66A132,132 0 1,0 363.68,199.66A20,20 0 0,1 360,188.09L360,155.5A26,26 0 0,1 404.78,137.52Z" fill="url(#ring)"/>
-    <path d="M170,336L170,108A86,86 0 0,1 342,108L342,336Z" fill="url(#door)"/>
-  </g>
+  <circle cx="256" cy="256" r="253" fill="url(#glass)"/>
+  <circle cx="256" cy="256" r="253" fill="url(#floor)"/>
+  <circle cx="256" cy="256" r="253" fill="url(#core)"/>
+  <path d="M57 205C40 196 58 134 106 87C148 46 205 28 250 31C286 33 304 46 297 58C290 70 262 72 236 77C186 86 142 114 114 154C96 180 82 212 57 205Z" fill="url(#light)"/>
+  <path d="M192 184A108 108 0 1 0 320 184M256 134V231" fill="none" stroke="#fff" stroke-width="42" stroke-linecap="round"/>
 </svg>

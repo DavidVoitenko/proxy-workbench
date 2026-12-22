@@ -206,29 +206,26 @@ extension NSCondition {
 
 // MARK: - Menu bar item
 
-/// The sign of the app in one colour: a doorway in the ring of a power button. The menu bar
-/// tints a template image for its light and dark looks. The arcs are those of
-/// packaging/icon/workbench-mono.svg, in units of 512 with y pointing down.
+/// The sign of the app in one colour: a power symbol in a ring. The menu bar tints a template
+/// image for its light and dark looks. The lines are those of packaging/icon/workbench-mono.svg,
+/// in units of 24 with y pointing down.
 func signOfTheApp() -> NSImage {
     let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { bounds in
-        let arcs: [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat, Bool)] = [
-            (256, 280, 208, -49.6, 229.6, false), (138, 141.4, 26, 229.6, 360, false),
-            (144, 167.4, 20, 0, 44.1, false), (256, 276, 136, 224.1, -44.1, true),
-            (368, 167.4, 20, 135.9, 180, false), (374, 141.4, 26, 180, 310.4, false),
-        ]
-        let sign = NSBezierPath()
-        for (x, y, radius, start, end, clockwise) in arcs {
-            sign.appendArc(withCenter: NSPoint(x: x, y: y), radius: radius, startAngle: start,
-                           endAngle: end, clockwise: clockwise)
-        }
-        sign.close()
-        sign.move(to: NSPoint(x: 188, y: 318))
-        sign.appendArc(withCenter: NSPoint(x: 256, y: 90), radius: 68, startAngle: 180, endAngle: 360, clockwise: false)
-        sign.line(to: NSPoint(x: 324, y: 318))
-        sign.close()
-        sign.transform(using: AffineTransform(scale: bounds.width / 512))
-        NSColor.black.setFill()
-        sign.fill()
+        let ring = NSBezierPath(ovalIn: NSRect(x: 0.8, y: 0.8, width: 22.4, height: 22.4))
+        ring.lineWidth = 1.6
+        let power = NSBezierPath()
+        power.appendArc(withCenter: NSPoint(x: 12, y: 12.59), radius: 5.3, startAngle: -42.6, endAngle: 222.6,
+                        clockwise: false)
+        power.move(to: NSPoint(x: 12, y: 5.8))
+        power.line(to: NSPoint(x: 12, y: 11.4))
+        power.lineWidth = 2.6
+        power.lineCapStyle = .round
+        let scale = NSAffineTransform()
+        scale.scale(by: bounds.width / 24)
+        scale.concat()
+        NSColor.black.setStroke()
+        ring.stroke()
+        power.stroke()
         return true
     }
     image.isTemplate = true

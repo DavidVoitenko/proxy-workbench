@@ -65,33 +65,46 @@ class Icon(unittest.TestCase):
         self.assertEqual((ICON / 'wizard-small.bmp').read_bytes()[:2], b'BM')
 
     def test_pages_have_the_drawing_of_the_sign(self):
-        sign = shapes((ICON / 'workbench-bare.svg').read_text(encoding='utf-8'))
-        self.assertEqual(len(sign), 2)
-        self.assertEqual(shapes(text('docs/_includes/mark.html')), sign)
-        page = text('proxy_workbench/ui/index.html')
-        self.assertEqual(shapes(page[page.index('class="brand-icon"'):page.index('<b>Workbench</b>')]), sign)
         small = shapes((ICON / 'workbench-small.svg').read_text(encoding='utf-8'))
+        self.assertEqual(len(small), 2)     # the light on the glass and the power symbol; the sphere is a circle
+        self.assertEqual(shapes(text('docs/_includes/mark.html')), small)
+        page = text('proxy_workbench/ui/index.html')
+        self.assertEqual(shapes(page[page.index('class="brand-icon"'):page.index('<b>Workbench</b>')]), small)
         for path in ('docs/_layouts/base.html', 'proxy_workbench/ui/index.html'):
             links = re.findall(r'<link rel="icon" href="data:image/svg\+xml,([^"]+)"', text(path))
             self.assertEqual([shapes(unquote(link)) for link in links], [small], path)
 
     def test_the_phone_has_the_sign_in_three_forms(self):
-        mono = shapes((ICON / 'workbench-mono.svg').read_text(encoding='utf-8'))
-        drawn = lambda name: re.findall(r'android:pathData="([^"]+)"', (RES / f'drawable/{name}.xml').read_text(encoding='utf-8'))
-        self.assertEqual(drawn('ic_layers'), mono)
-        self.assertEqual(len(drawn('launcher_monochrome')), 2)
-        launcher = (RES / 'drawable/launcher_foreground.xml').read_text(encoding='utf-8')
+        paths = lambda name: re.findall(r'android:pathData="([^"]+)"', text(f'native/android-vpn/res/drawable/{name}.xml'))
+        logo = text('native/android-vpn/res/drawable/ic_layers.xml')
+        self.assertEqual(paths('ic_layers')[-2:], shapes((ICON / 'workbench-small.svg').read_text(encoding='utf-8')))
         # aapt2 would move gradients written inside the drawing into files that the release check refuses.
-        self.assertNotIn('aapt:attr', launcher)
-        used = set(re.findall(r'"@color/(launcher_\w+)"', launcher))
-        self.assertEqual(used, {path.stem for path in (RES / 'color').glob('launcher_*.xml')})
-        self.assertIn('<monochrome android:drawable="@drawable/launcher_monochrome"/>',
-                      (RES / 'mipmap-anydpi-v33/workbench.xml').read_text(encoding='utf-8'))
+        self.assertNotIn('aapt:attr', logo)
+        self.assertEqual(set(re.findall(r'"@color/(logo_\w+)"', logo)), {path.stem for path in (RES / 'color').glob('*.xml')})
+        mono = shapes((ICON / 'workbench-mono.svg').read_text(encoding='utf-8'))
+        self.assertEqual(len(mono), 2)      # the ring and the power symbol
+        for name in ('ic_sign', 'launcher_monochrome'):
+            self.assertEqual(paths(name), mono, name)
+        for version, layers in ((26, ('background', 'sphere')), (33, ('background', 'sphere', 'monochrome'))):
+            icon = text(f'native/android-vpn/res/mipmap-anydpi-v{version}/workbench.xml')
+            self.assertEqual(re.findall(r'"@drawable/launcher_(\w+)"', icon), list(layers))
 
-    def test_the_old_drawing_is_gone(self):
+    def test_the_phone_shows_the_logo_in_colour_and_the_notification_in_one(self):
+        # A notification keeps only the outline of its icon, so the sphere would be a white disc there.
+        self.assertIn('getIdentifier("ic_sign"', text('native/android-vpn/src/TunnelService.java'))
+        self.assertIn('image("layers", 34, 0)', text('native/android-vpn/src/Ui.java'))
+
+    def test_the_menu_bar_draws_the_lines_of_the_sign_in_one_colour(self):
+        mono = (ICON / 'workbench-mono.svg').read_text(encoding='utf-8')
+        helper = text('proxy_workbench/desktop_tray.py')
+        self.assertEqual(re.findall(r'stroke-width="([\d.]+)"', mono), re.findall(r'\.lineWidth = ([\d.]+)', helper))
+        self.assertIn('radius: 5.3, startAngle', helper)
+        self.assertIn('A5.3 5.3', mono)
+
+    def test_the_old_drawings_are_gone(self):
         for path in ('docs/_includes/mark.html', 'docs/_layouts/base.html', 'proxy_workbench/ui/index.html',
-                     'native/android-vpn/res/drawable/ic_layers.xml', 'native/android-vpn/res/drawable/launcher_foreground.xml'):
-            self.assertNotRegex(text(path), r'M12 2 ?L?2 7l10 5|M16 6 6 11l10 5|M2\.4,6\.2 Q1\.2')
+                     'native/android-vpn/res/drawable/ic_layers.xml'):
+            self.assertNotRegex(text(path), r'M12 2 ?L?2 7l10 5|M16 6 6 11l10 5|M2\.4,6\.2 Q1\.2|sign-door|#ffa204')
         self.assertNotIn('systemSymbolName: "network"', text('proxy_workbench/desktop_tray.py'))
 
 

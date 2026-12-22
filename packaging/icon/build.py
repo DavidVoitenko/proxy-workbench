@@ -1,31 +1,42 @@
-"""Make every picture of the application icon from the four drawings in this folder.
+"""Make every picture of the application icon from the files in this folder.
 
-    python packaging/icon/build.py          # on a Mac, with playwright, Pillow and Google Chrome
+    python packaging/icon/build.py          # on a Mac, with Pillow, NumPy, PyYAML, playwright and Google Chrome
 
-workbench.svg is the full drawing, workbench-small.svg has fewer parts for sizes under 48 pixels,
-workbench-bare.svg is the sign without its dark tile, and workbench-mono.svg has one colour. The
+workbench.webp is the icon that the owner chose: a glass sphere with a power symbol, drawn by an image
+generator. Every picture of 64 pixels and more is cut from it. workbench-small.svg is the same sphere
+in a few shapes for smaller sizes and for the pages, and workbench-mono.svg has one colour. The
 pictures are kept in Git, so a package build needs none of the tools above. The Android vectors in
 native/android-vpn/res, the menu bar sign in proxy_workbench/desktop_tray.py and the drawings inside
 the pages are copies of the same shapes: change them together with these files.
 """
 from __future__ import annotations
 
+import base64
+import html
 import io
 from pathlib import Path
+import re
 import struct
 import subprocess
 import tempfile
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
+import numpy
 from playwright.sync_api import sync_playwright
+import yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SMALL_BELOW = 48
+#: The sphere in workbench.webp: its centre and its two radii, in pixels.
+SPHERE = 622.5, 612.2, 448, 443.9
+BLACK = 0, 2, 7
+ROOM = 400      # black around the picture for cuts that are wider than it
 WINDOWS = (16, 20, 24, 32, 40, 48, 64, 128, 256)
 MACOS = {'16x16': 16, '16x16@2x': 32, '32x32': 32, '32x32@2x': 64, '128x128': 128, '128x128@2x': 256,
          '256x256': 256, '256x256@2x': 512, '512x512': 512, '512x512@2x': 1024}
 EXTENSION = (16, 32, 48, 128)
+#: The power symbol grows and gets thicker as the picture gets smaller, and the light behind it fades.
+SMALL = {16: (1.2, 53, .5), 20: (1.2, 50, .55), 24: (1.17, 48, .65), 32: (1.12, 46, .85), 40: (1.08, 45, 1), 48: (1.06, 44, 1)}
 
 
 def png(image):
@@ -34,49 +45,82 @@ def png(image):
     return out.getvalue()
 
 
+def rounded(size, radius):
+    mask = Image.new('L', (size * 8, size * 8))
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size * 8 - 1, size * 8 - 1), round(size * 8 * radius), fill=255)
+    return mask.resize((size, size), Image.LANCZOS)
+
+
 class Drawings:
     def __init__(self, page):
         self.page = page
-        self.large = {}
+        self.picture = ImageOps.expand(Image.open(HERE / 'workbench.webp').convert('RGB'), ROOM, BLACK)
+        self.svg = (HERE / 'workbench-small.svg').read_text(encoding='utf-8')
 
-    def draw(self, name, size):
-        svg = (HERE / f'{name}.svg').read_text(encoding='utf-8')
-        self.page.set_content(f'<style>*{{margin:0}}svg{{display:block;width:{size}px;height:{size}px}}</style>{svg}')
-        image = Image.open(io.BytesIO(self.page.screenshot(
-            omit_background=True, clip=dict(x=0, y=0, width=size, height=size)))).convert('RGBA')
-        # Chrome can return a frame that it had not finished. Every size must look like the largest one.
-        whole = self.large.setdefault(name, image)
-        if size >= 48 and image.size != whole.size:
-            seen = ImageChops.difference(image.convert('RGBa'), whole.convert('RGBa').resize(image.size, Image.LANCZOS))
-            if max(ImageStat.Stat(seen).mean) > 4:
-                raise SystemExit(f'{name}.svg at {size} pixels differs from the large picture')
-        return image
+    def cut(self, size, share, clear=False):
+        """The picture with its sphere in the middle, share of the side wide. The light around it ends before the edge."""
+        x, y, rx, ry = SPHERE
+        x, y, half = x + ROOM, y + ROOM, rx / share
+        whole = self.picture.resize((size * 2, size * 2), Image.LANCZOS, (x - half, y - half, x + half, y + half))
+        light = numpy.asarray(whole, float) - BLACK
+        line = (numpy.arange(size * 2) + .5 - size) / size
+        across, down = numpy.meshgrid(line, line)
+        glass = numpy.clip((1 - numpy.hypot(across * half / rx, down * half / ry)) * size * share + .5, 0, 1)
+        edge = 1 - numpy.maximum(abs(across), abs(down)) if not clear else 1 - numpy.hypot(across, down)
+        fade = numpy.clip(edge / (1 - share) * 1.25, 0, 1)
+        light = numpy.clip(light, 0, None) * numpy.maximum(glass, fade * fade * (3 - 2 * fade))[..., None]
+        if not clear:
+            return Image.fromarray((light + BLACK).clip(0, 255).round().astype('uint8')).resize((size, size), Image.LANCZOS)
+        alpha = numpy.maximum(glass, light.max(2) / 255)
+        color = (light + numpy.array(BLACK) * glass[..., None]) / numpy.maximum(alpha, 1 / 255)[..., None]
+        image = Image.fromarray(numpy.dstack([color, alpha * 255]).clip(0, 255).round().astype('uint8'))
+        return image.convert('RGBa').resize((size, size), Image.LANCZOS).convert('RGBA')
 
     def tile(self, size, radius=.22):
-        """The drawing on its dark tile with round corners and a faint rim, which shows it on black."""
-        image = self.draw('workbench-small' if size < SMALL_BELOW else 'workbench', size)
-        side = size * 8
-        shape = (0, 0, side - 1, side - 1), round(side * radius)
-        mask, rim = Image.new('L', (side, side)), Image.new('L', (side, side))
-        ImageDraw.Draw(mask).rounded_rectangle(*shape, fill=255)
-        if size >= SMALL_BELOW:
-            ImageDraw.Draw(rim).rounded_rectangle(*shape, outline=34, width=max(8, side // 128))
-            image.paste('#d1fae5', mask=rim.resize(image.size, Image.LANCZOS))
-        image.putalpha(mask.resize(image.size, Image.LANCZOS))
+        """The picture on a black tile with round corners."""
+        image = self.cut(size, .78)
+        image.putalpha(rounded(size, radius))
         return image
+
+    def small(self, size, like=None):
+        """The drawing of the sphere alone, with the symbol of the size like."""
+        scale, weight, light = SMALL.get(like or size, (1, 42, 1))
+        move = 256 * (1 - scale)
+        svg = self.svg.replace('stroke-width="42"', f'stroke-width="{weight}" transform="translate({move:.2f} {move:.2f}) scale({scale})"')
+        svg = svg.replace('fill="url(#core)"', f'fill="url(#core)" opacity="{light}"')
+        # Chrome can return a frame that it had not finished, so two sizes of one drawing must look the same.
+        for _ in range(4):
+            image, large = self.shot(svg, size), self.shot(svg, 512)
+            seen = ImageChops.difference(image.convert('RGBa'), large.convert('RGBa').resize(image.size, Image.LANCZOS))
+            if max(ImageStat.Stat(seen).mean) < 14:
+                return image
+        raise SystemExit(f'workbench-small.svg at {size} pixels differs from the large picture')
+
+    def shot(self, svg, size):
+        self.page.set_content(f'<style>*{{margin:0}}svg{{display:block;width:{size}px;height:{size}px}}</style>{svg}')
+        return Image.open(io.BytesIO(self.page.screenshot(
+            omit_background=True, clip=dict(x=0, y=0, width=size, height=size)))).convert('RGBA')
+
+    def icon(self, size):
+        return self.tile(size) if size >= 64 else self.small(size)
 
     def mac(self, size):
         """Apple's grid: a tile of 824 in a canvas of 1024, with a soft shadow below it."""
-        side = round(size * 824 / 1024)
+        side = round(size * (824 / 1024 if size >= 64 else 7 / 8))
         side += (size - side) % 2
         edge = (size - side) // 2
         canvas = Image.new('RGBA', (size, size))
-        tile = self.tile(side, .2237)
         if size >= 64:
+            tile = self.tile(side, .2237)
             shadow = Image.new('L', (size, size))
             shadow.paste(tile.getchannel('A').point(lambda v: v * 3 // 10), (edge, edge + size // 100))
             shadow = shadow.filter(ImageFilter.GaussianBlur(size / 100))
             canvas = Image.merge('RGBA', [*Image.new('RGB', (size, size)).split(), shadow])
+        else:
+            tile = Image.new('RGBA', (side, side), BLACK)
+            ball = self.small(side - side // 7, size)
+            tile.alpha_composite(ball, ((side - ball.width) // 2,) * 2)
+            tile.putalpha(rounded(side, .2237))
         canvas.alpha_composite(tile, (edge, edge))
         return canvas
 
@@ -94,13 +138,39 @@ def ico(images):
     return header + b''.join(parts)
 
 
+SOCIAL = """<style>
+* { margin: 0; box-sizing: border-box }
+body { width: 1280px; height: 640px; overflow: hidden; color: #f8fafc; background: #05080d;
+  font-family: "SF Pro Display", "Helvetica Neue", Arial, sans-serif }
+.sky { position: absolute; inset: 0; background: url(SCENE) 50% 30% / cover }
+.shade { position: absolute; inset: 0; background: linear-gradient(90deg, #05080df5 0 38%, #05080dc4 60%, #05080d24 84%), linear-gradient(0deg, #05080dd0, #05080d00 40%) }
+.text { position: absolute; left: 84px; top: 0; height: 640px; width: 700px; display: flex; flex-direction: column; justify-content: center }
+b { font-size: 34px; font-weight: 600; color: #a7f3d0 }
+h1 { margin: 26px 0 0; font-size: 66px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em }
+h1 + h1 { margin-top: 18px; color: #6ee7b7 }
+p { margin-top: 38px; font-size: 29px; color: #cbd5d1 }
+img { position: absolute; left: 770px; top: 60px; width: 520px }
+</style><div class="sky"></div><div class="shade"></div>
+<div class="text"><b>TITLE</b><h1>LINE1</h1><h1>LINE2</h1><p>NOTE</p></div><img src="ICON">"""
+
+
+def social(page, icon):
+    """The picture of a link in a chat, with the words of packaging/readme/repository.yml."""
+    words = yaml.safe_load((ROOT / 'packaging/readme/repository.yml').read_text(encoding='utf-8'))['social_preview']
+    data = lambda kind, raw: f'data:image/{kind};base64,{base64.b64encode(raw).decode()}'
+    values = {'SCENE': data('webp', (ROOT / 'proxy_workbench/ui/art/shell-scene-dark.webp').read_bytes()),
+              'ICON': data('png', png(icon)), **{name.upper(): html.escape(words[name]) for name in ('title', 'line1', 'line2', 'note')}}
+    page.set_content(re.sub('SCENE|ICON|TITLE|LINE1|LINE2|NOTE', lambda match: values[match[0]], SOCIAL))
+    page.wait_for_function('[...document.images].every(image => image.complete)')
+    page.wait_for_timeout(300)
+    return Image.open(io.BytesIO(page.screenshot())).convert('RGB')
+
+
 def main():
     with sync_playwright() as playwright, tempfile.TemporaryDirectory() as temp:
         browser = playwright.chromium.launch(channel='chrome')
         draw = Drawings(browser.new_page(viewport=dict(width=1024, height=1024)))
-        for name in ('workbench', 'workbench-small', 'workbench-bare'):
-            draw.draw(name, 1024)
-        (HERE / 'workbench.ico').write_bytes(ico([draw.tile(size) for size in WINDOWS]))
+        (HERE / 'workbench.ico').write_bytes(ico([draw.icon(size) for size in WINDOWS]))
         folder = Path(temp) / 'workbench.iconset'
         folder.mkdir()
         for name, size in MACOS.items():
@@ -112,10 +182,15 @@ def main():
         corner.paste(tile, (8, 8), tile)
         corner.save(HERE / 'wizard-small.bmp')
         (ROOT / 'proxy_workbench/tray/app-icon.png').write_bytes(png(draw.tile(256)))
-        (ROOT / 'proxy_workbench/tray/tray-icon.png').write_bytes(png(draw.draw('workbench-bare', 64)))
+        (ROOT / 'proxy_workbench/tray/tray-icon.png').write_bytes(png(draw.small(64, like=20)))
         (ROOT / 'docs/assets/icon.png').write_bytes(png(draw.tile(256)))
         for size in EXTENSION:
-            (ROOT / f'integrations/browser/shared/icon-{size}.png').write_bytes(png(draw.tile(size)))
+            (ROOT / f'integrations/browser/shared/icon-{size}.png').write_bytes(png(draw.icon(size)))
+        # An Android launcher shows a circle of 72 units, and only 66 of the 108 are safe from every shape of it.
+        draw.cut(432, 58 / 108, clear=True).save(
+            ROOT / 'native/android-vpn/res/drawable-nodpi/launcher_sphere.webp', quality=92, alpha_quality=95, method=6)
+        page = browser.new_page(viewport=dict(width=1280, height=640))
+        (ROOT / 'docs/assets/social-preview.png').write_bytes(png(social(page, draw.cut(1040, .62, clear=True))))
         browser.close()
 
 
