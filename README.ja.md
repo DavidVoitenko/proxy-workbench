@@ -2,15 +2,15 @@
 
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp"><img src="docs/assets/hero-light.webp" alt="An open garden gate with a bright path to a glowing globe, a laptop and a phone with a large round power button" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp"><img src="docs/assets/hero-light.webp" alt="開いた庭の門から光る地球へ続く道。大きな丸い電源ボタンのあるノートパソコンとスマートフォン" width="100%"></picture>
 
 # Proxy Workbench
 
-**Free VPN and free proxies in one app. One button, no account.**
+**無料 VPN と無料プロキシをひとつのアプリで。ボタンひとつで使えます。アカウントも不要です。**
 
-Press **Connect**: the app looks for a way that works, connects by itself, and blocked sites open in your browser.
+**接続**を押すと、アプリが使える方法を探して自動で接続します。ブロックされたサイトをブラウザーで開けます。
 
-Windows · macOS · Linux · Android · iPhone with an app from the App Store
+Windows · macOS · Linux · Android · App Store のアプリを使う iPhone
 
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a></sub>
 
@@ -20,34 +20,34 @@ Windows · macOS · Linux · Android · iPhone with an app from the App Store
 
 ## 4.0.0 をダウンロード
 
-Take the first file in your row. Nothing else to install on Windows and Mac. The first connection downloads one more part from GitHub by itself, about 20 MB.
-
-| システム | ダウンロード |
-| --- | --- |
-| **Windows** (x64, almost any PC) | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [ポータブル版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| **Mac**, Apple chip (M1 and newer) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| **Mac**, Intel processor | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| **Android** 10 or later (ARM64, most phones) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
-| **iPhone** | [Three ways to connect, no app of ours needed](docs/start/phone-iphone.ja.md) |
-| Any system with Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [インストール手順](docs/manual.en.md#install) |
-
-[すべてのファイル](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+お使いの行のいちばん上にあるファイルを選んでください。Windows と Mac では、ほかに何もインストールする必要はありません。 初めて接続するとき、アプリが GitHub から追加の部品を自動でダウンロードします（約 20 MB）。
 
 <details>
-<summary>Does Windows or macOS warn you about the file? How to check and open it</summary>
+<summary>Windows や macOS にファイルを止められましたか？確認して開く方法</summary>
 
-The 4.0.0 builds for Mac and Windows have no publisher signature, so the system warns about them. First make sure that nobody replaced the file: its SHA-256, a fingerprint of 64 characters, must match its line in [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). チェックサムが見つからないとき、または違うときは、**ファイルを開かないでください**。 チェックサムが一致しても、発行元が確認されたことにはなりません。
+Mac と Windows 用の 4.0.0 には発行元の署名がないため、システムに警告が表示されます。 まず、ファイルが置き換えられていないか確認します。64 文字の指紋である SHA-256 が、[SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) の該当行と一致する必要があります。 チェックサムが見つからないとき、または違うときは、**ファイルを開かないでください**。 チェックサムが一致しても、発行元が確認されたことにはなりません。
 
-Put the name of the file instead of `FILE`:
+`FILE` をファイル名に置き換えてください：
 
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[What to do when your system warns you, step by step](docs/download-warnings.md#if-your-system-warns-about-a-download). Which Mac do you have? **About This Mac** in the Apple menu names the chip or processor. Updating? [Save a copy of your data](docs/storage.md#copy-a-workspace-in-desktop) first.
+[システムの警告に対処してファイルを開く手順](docs/download-warnings.md#if-your-system-warns-about-a-download). お使いの Mac の種類は？Apple メニューの **この Mac について**にチップまたはプロセッサ名が表示されます。 更新する前に、[データのコピーを保存](docs/storage.md#copy-a-workspace-in-desktop)してください。
 
 </details>
+
+| システム | ダウンロード |
+| --- | --- |
+| **Windows**（x64、ほとんどのパソコン） | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [インストール不要の ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
+| **Mac**、Apple チップ（M1 以降） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
+| **Mac**、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
+| **Android** 10 以降（ARM64、ほとんどのスマートフォン） | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
+| **iPhone** | [アプリを使わない 3 つの接続方法](docs/start/phone-iphone.ja.md) |
+| Python 3.11 以降が使えるシステム | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [セットアップ](docs/manual.en.md#install) |
+
+[すべてのダウンロード](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
 <table>
 <tr>
@@ -56,17 +56,17 @@ Linux · `sha256sum 'FILE'`
 
 ### ブロックされたサイトを開く
 
-A free VPN for your computer and phone.
+パソコンやスマートフォンで使える無料 VPN です。
 
-**1.** Open the app and choose **Open internet**.
+**1.** アプリを開き、**自由なインターネット**を選びます。
 
-**2.** Press **Connect**. The app asks once whether it may use free servers of other people.
+**2.** **接続**を押します。初回は、無料の他人のサーバーを使ってよいか、アプリが一度だけ確認します。
 
-**3.** Wait for **You are connected** and open the site.
+**3.** **接続しました**と表示されたら、サイトを開きます。
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="The page Open internet: connected, with the country and the large round button"></a>
+<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="「自由なインターネット」の画面。接続中で、国名と大きな丸いボタンが表示されています"></a>
 
-**[How to connect, step by step →](docs/start/connect.md)**
+**[接続方法を順番に見る →](docs/start/connect.md)**
 
 </td>
 
@@ -74,182 +74,182 @@ A free VPN for your computer and phone.
 
 ### 使えるプロキシを見つける
 
-Free addresses for tests, scripts and programs.
+テストやスクリプト、プログラムで使う無料アドレスです。
 
-**1.** Open **Scan → Quick start** and choose a goal, or type a site you may check.
+**1.** **スキャン → クイックスタート**を開いて目的を選ぶか、チェックしたいサイトを入力します。
 
-**2.** Press **Find and check**. The app keeps only the proxies that really open it.
+**2.** **検索してチェック**を押します。そのサイトを実際に開けたプロキシだけが残ります。
 
-**3.** Press **Copy**, or give your program one address that changes proxies by itself.
+**3.** **コピー**を押すか、プロキシを自動で切り替えるアドレスをプログラムに渡します。
 
-<a href="docs/start/find-free-proxies.ja.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="Quick start has found working proxies and shows the button Copy"></a>
+<a href="docs/start/find-free-proxies.ja.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="クイックスタートで使えるプロキシが見つかり、「コピー」ボタンが表示されています"></a>
 
-**[How to find proxies, step by step →](docs/start/find-free-proxies.ja.md)**
+**[プロキシの探し方を順番に見る →](docs/start/find-free-proxies.ja.md)**
 
 </td>
 
 </tr>
 </table>
 
-## Free or with your own server
+## 無料で使うか、自分のサーバーを使うか
 
-The app is free in every case. You choose whose servers it uses, and you can change that at any time.
+どちらの方法でもアプリは無料です。どこのサーバーを使うかは自分で選べ、いつでも変更できます。
 
-|  | Free servers of other people | A VPN or proxy you pay for | Your own server |
+|  | 無料の他人のサーバー | 料金を払って使う VPN またはプロキシ | 自分のサーバー |
 | --- | --- | --- | --- |
-| **Price** | Free | What the seller asks | Rent of a small server, paid to a hosting company |
-| **Speed** | Different each time. The app takes the fastest it finds | Usually steady, depends on the seller | Steady, nobody shares it with you |
-| **Who sees which sites you open** | A stranger who runs the server | The seller | The hosting company can see the addresses and knows who pays |
-| **Good for** | Sites, news and video. Not for passwords and the bank | Everyday use, one steady address, a chosen country | Everyday use, mail and work, sharing with your family |
-| **How to begin** | [Press one button](docs/start/connect.md) | [Paste the link](docs/start/i-have-a-key.ja.md) or [the proxy](docs/start/own-proxy.md) | [Let the app set it up](docs/start/own-server.ja.md) |
+| **料金** | 無料 | サービス提供者が決めた料金 | ホスティング会社に払う小さなサーバーの利用料 |
+| **速度** | その都度変わります。アプリが見つけた中で速いものを使います | 比較的安定しています。提供者によって異なります | 安定しています。他の人と共有しません |
+| **開いたサイトを見られる人** | サーバーを運営する人 | サービス提供者 | ホスティング会社はアクセス先を見られ、支払った人もわかります |
+| **向いている用途** | サイト、ニュース、動画。パスワード入力や銀行の利用には向きません | 普段使い、固定アドレス、使う国を選びたいとき | 普段使い、メールや仕事、家族との共有 |
+| **始め方** | [ボタンをひとつ押す](docs/start/connect.md) | [リンクを貼り付ける](docs/start/i-have-a-key.ja.md)か[プロキシを貼り付ける](docs/start/own-proxy.md) | [アプリに設定してもらう](docs/start/own-server.ja.md) |
 
-## Everything it can do
+## できること
 
-### VPN on your computer
+### パソコンの VPN
 
-- **[One button](docs/start/connect.md).** The app itself tries your own servers, a way without a server, free servers, checked free proxies and Tor.
-- **[Country](docs/start/connect.md).** The fastest one, or any other from the list.
-- **[When a server dies](docs/start/connect.md),** the app moves to the next one that works.
-- **[The whole computer or only the browser](docs/start/whole-computer.md).** You decide which programs use the VPN.
-- **[Which sites](docs/start/whole-computer.md).** Everything, only the sites on your list, or everything except them, such as your bank.
-- **[Sites that must open](docs/start/connect.md).** Name up to eight, and the app connects only through a server that opens all of them.
-- **[Hide my address](docs/start/connect.md).** The app then skips every way in which sites see your own address.
-- **[Stay offline if the connection drops](docs/start/whole-computer.md).** Sites wait for the VPN instead of opening past it. Off until you turn it on.
-- **[Connects again after a restart](docs/start/connect.md),** if you were connected before it.
-- **[Menu next to the clock](docs/start/connect.md).** It shows the state and disconnects without opening the app.
-- **[Your own server or proxy](docs/start/i-have-a-key.ja.md).** Links and subscriptions: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard and AmneziaWG.
-- **[A new server in one go](docs/start/own-server.ja.md).** Rent one with Debian or Ubuntu. The app shows every change and then sets it up.
-- **[A site without a server](docs/start/site-does-not-open.ja.md).** The app sends the name of the site in pieces, and some blocks miss it.
-- **[Telegram](docs/start/telegram.ja.md).** Messages come back without a server and without an account anywhere.
-- **[Tor](docs/start/connect.md).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.
-- **[Cloudflare WARP](docs/start/connect.md).** The app gets a free link for you after you accept the terms of Cloudflare.
-- **[Psiphon](docs/manual.en.md#open).** Use the Psiphon program you already have as one more way.
-- **[Encrypted DNS](docs/manual.en.md#open).** The network cannot read or fake the addresses of the sites you look up.
-- **[Why a site does not open](docs/start/site-does-not-open.ja.md).** Type the address and get the reason in plain words and a button that can help.
+- **[ボタンひとつ](docs/start/connect.md)。** 自分のサーバー、サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシ、Tor をアプリが順番に試します。
+- **[国](docs/start/connect.md)。** いちばん速い国か、一覧から選べます。
+- **[サーバーが使えなくなったら](docs/start/connect.md)、** 次に使えるサーバーへ切り替えます。
+- **[パソコン全体かブラウザーだけか](docs/start/whole-computer.md)。** VPN を使うプログラムを選べます。
+- **[接続するサイト](docs/start/whole-computer.md)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
+- **[必ず開きたいサイト](docs/start/connect.md)。** 最大 8 つ指定すると、そのすべてを開けるサーバーだけに接続します。
+- **[自分のアドレスを隠す](docs/start/connect.md)。** サイトに自分のアドレスが見える方法を、アプリが使わないようにします。
+- **[接続が切れたら通信を止める](docs/start/whole-computer.md)。** VPN を通るまでサイトを開かないようにします。自分で有効にするまでオフです。
+- **[再起動後に自動で再接続](docs/start/connect.md)。** 再起動前に接続していた場合に使えます。
+- **[時計の横のメニュー](docs/start/connect.md)。** 接続状態を確認し、アプリを開かずに切断できます。
+- **[自分のサーバーまたはプロキシ](docs/start/i-have-a-key.ja.md)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG のリンクやサブスクリプションに対応しています。
+- **[新しいサーバーをまとめて設定](docs/start/own-server.ja.md)。** Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。
+- **[サーバーを使わずサイトを開く](docs/start/site-does-not-open.ja.md)。** サイト名を分けて送るため、一部のブロックを通り抜けられることがあります。
+- **[Telegram](docs/start/telegram.ja.md)。** サーバーもアカウント登録も使わずに、メッセージを受け取れます。
+- **[Tor](docs/start/connect.md)。** パソコンに Tor Browser が必要です。Tor をブロックするネットワーク向けのブリッジも使えます。
+- **[Cloudflare WARP](docs/start/connect.md)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。
+- **[Psiphon](docs/manual.en.md#open)。** すでに使っている Psiphon アプリを、接続方法のひとつとして使えます。
+- **[暗号化 DNS](docs/manual.en.md#open)。** ネットワークから、調べたサイトのアドレスを読まれたり偽られたりしないようにします。
+- **[サイトが開かない理由](docs/start/site-does-not-open.ja.md)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
 
 ### Android
 
-- **[The same button on the phone](docs/start/phone-android.ja.md).** An app of our own, without a computer or an account.
-- **[Countries](docs/start/phone-android.ja.md).** The fastest one or your choice.
-- **[Which apps use the VPN](docs/start/phone-android.ja.md).** Leave the bank and others outside.
-- **[Your own server](docs/start/phone-android.ja.md).** Paste a link, scan a code or open a file.
-- **[A site does not open?](docs/start/phone-android.ja.md)** The phone finds the reason by itself.
-- **[Share with someone close](docs/start/without-internet.ja.md).** The app goes from phone to phone even without internet.
+- **[スマートフォンでも同じボタン](docs/start/phone-android.ja.md)。** パソコンもアカウントも使わず、専用アプリで接続できます。
+- **[国](docs/start/phone-android.ja.md)。** いちばん速い国か、好きな国を選べます。
+- **[VPN を使うアプリ](docs/start/phone-android.ja.md)。** 銀行アプリなどを VPN の対象外にできます。
+- **[自分のサーバー](docs/start/phone-android.ja.md)。** リンクを貼るか、コードを読み取るか、ファイルを開きます。
+- **[サイトが開かないとき](docs/start/phone-android.ja.md)** は、スマートフォンが理由を調べます。
+- **[身近な人に渡す](docs/start/without-internet.ja.md)。** インターネットがなくても、スマートフォンからスマートフォンへアプリを渡せます。
 
-It is new, and nobody has tried it on a real phone yet.
+新しいアプリのため、実機ではまだ試されていません。
 
-### iPhone, three ways
+### iPhone、3 つの接続方法
 
-- **[With your own link or server](docs/start/phone-iphone.ja.md).** An app from the App Store scans one code from your computer.
-- **[Without anything of your own](docs/start/phone-iphone.ja.md).** The computer finds free servers and gives the phone a list that renews itself.
-- **[Without any app](docs/start/phone-iphone.ja.md).** The iPhone goes online through your computer over the same Wi-Fi.
+- **[自分のリンクまたはサーバーを使う](docs/start/phone-iphone.ja.md)。** App Store のアプリで、パソコンに表示したコードを読み取ります。
+- **[自分のものを使わない](docs/start/phone-iphone.ja.md)。** パソコンが無料サーバーを探し、自動で更新される一覧をスマートフォンに渡します。
+- **[アプリを使わない](docs/start/phone-iphone.ja.md)。** iPhone を同じ Wi-Fi のパソコンにつないでインターネットを使います。
 
-These ways were tested without a real iPhone.
+これらの方法は、実機の iPhone ではまだ試されていません。
 
-### AI services
+### AI サービス
 
-- **[A real check](docs/start/ai-services.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?
-- **[Find a way and connect](docs/start/ai-services.md).** Tick the services you need, and the app looks for an address that all of them accept.
+- **[実際にチェック](docs/start/ai-services.md)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。
+- **[使える方法を探して接続](docs/start/ai-services.md)。** 必要なサービスを選ぶと、すべてで使えるアドレスをアプリが探します。
 
-### Networks where only approved sites open
+### 許可されたサイトだけ開けるネットワーク
 
-- **[Find out](docs/start/allowed-sites-only.ja.md)** whether your network is one of them.
-- **[Reserve](docs/start/allowed-sites-only.ja.md).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.
-- **[Your own entry server](docs/start/own-entry-server.ja.md).** Seven steps, and the address is tested before you pay for more.
+- **[確認する](docs/start/allowed-sites-only.ja.md)**と、そのネットワークかどうかわかります。
+- **[備えておく](docs/start/allowed-sites-only.ja.md)。** ネットワークがまだ開いているうちに、ダウンロードできなくなったとき用の稼働中サーバーを最大 200 個保存します。
+- **[自分の入口サーバー](docs/start/own-entry-server.ja.md)。** 7 つの手順で設定します。追加料金を払う前にアドレスをチェックできます。
 
-Nobody can promise a way out of such a network. It depends on the operator and the region and changes from day to day.
+このようなネットワークから抜け出す方法は保証できません。通信事業者や地域によって異なり、日ごとに変わります。
 
-### For other people
+### ほかの人のために
 
-- **[Pass the app on without internet](docs/start/without-internet.ja.md).** On a USB stick, over Wi-Fi or with codes on the screen.
-- **[Links under a password](docs/start/without-internet.ja.md).** Your servers travel in one protected file.
-- **[Connect a phone](docs/start/phone-iphone.ja.md)** with a QR code.
-- **[Share your internet](docs/start/help-relatives.ja.md).** Someone close goes online through your computer, with a limit per day that you set.
-- **[Help strangers reach Tor](docs/manual.en.md#open).** Your computer passes encrypted traffic on in the hours you choose.
-- **[Tell what works with your operator](docs/manual.en.md#open).** A text without personal data that you read before you post it.
+- **[インターネットなしでアプリを渡す](docs/start/without-internet.ja.md)。** USB メモリ、Wi-Fi、画面のコードを使えます。
+- **[パスワード付きのリンク](docs/start/without-internet.ja.md)。** サーバー情報を保護されたファイルひとつにまとめて渡せます。
+- **[スマートフォンを接続](docs/start/phone-iphone.ja.md)**するには QR コードを使います。
+- **[インターネットを共有](docs/start/help-relatives.ja.md)。** 身近な人があなたのパソコン経由で接続できます。1 日あたりの上限は自分で決められます。
+- **[見知らぬ人が Tor を使えるように手伝う](docs/manual.en.md#open)。** 時間を決めて、暗号化された通信をパソコン経由で中継できます。
+- **[お使いの通信会社で使える方法を知らせる](docs/manual.en.md#open)。** 個人情報を含まない文章を、投稿前に確認できます。
 
-### Proxies
+### プロキシ
 
-- **[Free lists](docs/start/find-free-proxies.ja.md).** 106 public lists are on from the start, and you can add your own.
-- **[Your own proxies in any spelling](docs/start/own-proxy.md).** Paste a line, a table, a message from the seller or a link.
-- **[A VPN through free proxies](docs/start/free-proxies-vpn.md).** The app connects only when your sites open through the proxy.
-- **[Checks on your sites](docs/start/check-my-list.ja.md).** Real requests, repeated as often as you want, with the answer you expect.
-- **[Country, speed and response time](docs/speed-test.md)** of every proxy.
-- **[Anonymity](docs/manual.en.md#check).** See whether a proxy passes your own address on to the site.
-- **[Forged certificates](docs/start/free-proxies-vpn.md).** A proxy that swaps the certificate of a site is dropped.
-- **[Reasons](docs/manual.en.md#check).** Every failure is explained: no answer, wrong password, refusal of the site and others.
-- **[History](docs/manual.en.md#check).** Earlier checks stay, so you see which proxies last.
-- **[Schedules](docs/schedule-cli.md).** The app checks again at the times you set, also on a home server.
-- **[Paid accounts](docs/provider-adapters.md).** Load your list from the provider and compare providers on your own sites.
-- **[Easy on your home router](docs/start/find-free-proxies.ja.md).** When the router refuses new connections, the search slows down and tries again.
+- **[無料リスト](docs/start/find-free-proxies.ja.md)。** 公開リスト 106 件が最初から有効です。自分のリストも追加できます。
+- **[さまざまな形式のプロキシ](docs/start/own-proxy.md)。** 1 行のアドレス、表、提供者からのメッセージ、リンクを貼り付けられます。
+- **[無料プロキシ経由で VPN に接続](docs/start/free-proxies-vpn.md)。** 指定したサイトをプロキシ経由で開けるときだけ接続します。
+- **[指定したサイトでチェック](docs/start/check-my-list.ja.md)。** 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。
+- **[国、速度、応答時間](docs/speed-test.md)**をプロキシごとに表示します。
+- **[自分のアドレスが伝わるか](docs/manual.en.md#check)。** プロキシ経由でアクセスしたとき、サイトに自分のアドレスが伝わるか確認できます。
+- **[偽の証明書](docs/start/free-proxies-vpn.md)。** サイトの証明書を差し替えるプロキシは除外します。
+- **[失敗の理由](docs/manual.en.md#check)。** 応答なし、パスワード違い、サイト側の拒否などを説明します。
+- **[履歴](docs/manual.en.md#check)。** 前のチェック結果が残るので、長く使えるプロキシがわかります。
+- **[スケジュール](docs/schedule-cli.md)。** 自宅のサーバーでも、設定した時刻に再チェックできます。
+- **[有料アカウント](docs/provider-adapters.md)。** 提供者からリストを読み込み、自分のサイトで提供者を比べられます。
+- **[家庭用ルーターでも使いやすく](docs/start/find-free-proxies.ja.md)。** ルーターが新しい接続を受け付けない場合、検索を遅くして再試行します。
 
-### One address for your programs
+### プログラム用のひとつのアドレス
 
-- **[One address](docs/start/one-address.ja.md),** `127.0.0.1:8899`, takes HTTP and SOCKS5 and puts a working proxy behind every connection.
-- **[Change by itself](docs/exit-rotation.md)** when a site refuses, when a connection fails or every few minutes.
-- **[Your own and paid proxies](docs/exit-rotation.md)** take part too, with a daily limit for the paid ones.
-- **[Mobile proxies](docs/exit-rotation.md).** The app calls the provider’s link and waits for the new address.
-- **[Keep one address](docs/manual.en.md#gateway).** A session name in the login holds the same proxy for as long as you set.
-- **[Groups](docs/group-ports.md).** One port for one country, another port for another task.
-- **[Your home network](docs/manual.en.md#gateway).** Other devices can use the address with a password.
+- **[ひとつのアドレス](docs/start/one-address.ja.md)、** `127.0.0.1:8899` で HTTP と SOCKS5 を受け付け、接続ごとに使えるプロキシへつなぎます。
+- **[自動で切り替え](docs/exit-rotation.md)**できます。サイトに拒否されたとき、接続が切れたとき、または数分ごとに切り替わります。
+- **[自分のプロキシや有料プロキシ](docs/exit-rotation.md)**も使えます。有料のものには 1 日の上限を設定できます。
+- **[モバイルプロキシ](docs/exit-rotation.md)。** アプリが提供者のリンクを開き、新しいアドレスを待ちます。
+- **[同じアドレスを保つ](docs/manual.en.md#gateway)。** ログイン名にセッション名を設定すると、指定した時間は同じプロキシを使います。
+- **[グループ](docs/group-ports.md)。** 国ごと、用途ごとにポートを分けられます。
+- **[自宅のネットワーク](docs/manual.en.md#gateway)。** パスワードを設定すれば、ほかの端末からもこのアドレスを使えます。
 
-### Export
+### 書き出し
 
-- **[Files](docs/manual.en.md#export).** TXT, CSV, JSON, a list for proxychains, a PAC file or your own pattern.
-- **[Antidetect browsers](docs/antidetect.md).** AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin and Kameleo.
-- **[Clash and sing-box](docs/manual.en.md#export).** Ready profiles for these clients.
-- **[Your own IPv6 range](docs/ipv6-prefix.md).** One rented server becomes a proxy with a new address for every connection.
+- **[ファイル](docs/manual.en.md#export)。** TXT、CSV、JSON、proxychains 用リスト、PAC ファイル、自分の形式に対応しています。
+- **[アンチ検出ブラウザー](docs/antidetect.md)。** AdsPower、Dolphin Anty、GoLogin、Multilogin、Octo Browser、Undetectable、Incogniton、MoreLogin、Kameleo に対応しています。
+- **[Clash と sing-box](docs/manual.en.md#export)。** これらのクライアント用に設定済みのプロファイルを作れます。
+- **[自分の IPv6 範囲](docs/ipv6-prefix.md)。** 借りたサーバーひとつを、接続ごとに新しいアドレスを使うプロキシにできます。
 
-### Automation
+### 自動化
 
-- **[API](docs/api.md).** Start checks and read results over local HTTP.
-- **[MCP](docs/mcp-status.md).** A local server for AI agents. It only reads until you allow more.
-- **[n8n](docs/n8n.md).** Community nodes `n8n-nodes-proxy-workbench`.
-- **[Docker](docs/docker.md).** Checks, API and gateway on a server or NAS.
-- **[Command line](docs/guide.md).** Nearly everything also works in a terminal: `proxy-workbench --help`.
+- **[API](docs/api.md)。** ローカル HTTP 経由でチェックを開始し、結果を取得できます。
+- **[MCP](docs/mcp-status.md)。** AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。
+- **[n8n](docs/n8n.md)。** コミュニティノード `n8n-nodes-proxy-workbench` を使えます。
+- **[Docker](docs/docker.md)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。
+- **[コマンドライン](docs/guide.md)。** ほとんどの機能を端末からも使えます：`proxy-workbench --help`。
 
-### Comfort and privacy
+### 使いやすさとプライバシー
 
-- **12 languages,** a dark and a light theme.
-- **No account** and no usage statistics.
-- **[Everything stays with you](docs/privacy.md).** Links, settings and results are in one folder on your computer.
-- **[Move to another computer](docs/storage.md#copy-a-workspace-in-desktop).** Take a copy of that folder with you.
+- **12 言語**に対応。ダークテーマとライトテーマを選べます。
+- **アカウント不要**。利用状況の統計も集めません。
+- **[データは手元に保存](docs/privacy.md)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。
+- **[別のパソコンへ移す](docs/storage.md#copy-a-workspace-in-desktop)。** フォルダーのコピーを持っていくだけです。
 
-## Guides by wish
+## 目的から探すガイド
 
-Not sure where to begin? [Four questions lead you to the right page](docs/start/choose.md).
+どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](docs/start/choose.md)。
 
-- **Open sites:** [on this computer](docs/start/connect.md) · [on Android](docs/start/phone-android.ja.md) · [on an iPhone](docs/start/phone-iphone.ja.md) · [AI services](docs/start/ai-services.md) · [Telegram](docs/start/telegram.ja.md) · [for the whole computer](docs/start/whole-computer.md)
-- **With something of your own:** [a VPN link](docs/start/i-have-a-key.ja.md) · [a proxy](docs/start/own-proxy.md) · [a server](docs/start/own-server.ja.md)
-- **Proxies:** [find free ones](docs/start/find-free-proxies.ja.md) · [connect through them](docs/start/free-proxies-vpn.md) · [check a list](docs/start/check-my-list.ja.md) · [one address for a program](docs/start/one-address.ja.md) · [scripts, AI agents, n8n](docs/start/api-mcp-n8n.ja.md)
-- **Help somebody:** [share your internet](docs/start/help-relatives.ja.md) · [pass the app on without internet](docs/start/without-internet.ja.md)
-- **Trouble:** [it does not work](docs/start/it-does-not-work.ja.md) · [a site does not open](docs/start/site-does-not-open.ja.md) · [only a few sites open](docs/start/allowed-sites-only.ja.md)
+- **サイトを開く：** [このパソコンで](docs/start/connect.md) · [Android で](docs/start/phone-android.ja.md) · [iPhone で](docs/start/phone-iphone.ja.md) · [AI サービス](docs/start/ai-services.md) · [Telegram](docs/start/telegram.ja.md) · [パソコン全体で](docs/start/whole-computer.md)
+- **自分のものを使う：** [VPN リンク](docs/start/i-have-a-key.ja.md) · [プロキシ](docs/start/own-proxy.md) · [サーバー](docs/start/own-server.ja.md)
+- **プロキシ：** [無料のものを探す](docs/start/find-free-proxies.ja.md) · [プロキシ経由で接続](docs/start/free-proxies-vpn.md) · [リストをチェック](docs/start/check-my-list.ja.md) · [プログラム用のひとつのアドレス](docs/start/one-address.ja.md) · [スクリプト、AI エージェント、n8n](docs/start/api-mcp-n8n.ja.md)
+- **人を手伝う：** [インターネットを共有](docs/start/help-relatives.ja.md) · [インターネットなしでアプリを渡す](docs/start/without-internet.ja.md)
+- **困ったとき：** [うまくいかない](docs/start/it-does-not-work.ja.md) · [サイトが開かない](docs/start/site-does-not-open.ja.md) · [一部のサイトしか開かない](docs/start/allowed-sites-only.ja.md)
 
-[User guide](docs/manual.en.md) · [All documents](docs/README.md) · [Website](https://davidvoitenko.github.io/proxy-workbench/)
+[使い方ガイド](docs/manual.en.md) · [すべてのドキュメント](docs/README.md) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)
 
-## What to know before you start
+## 使い始める前に知っておきたいこと
 
-- No way works in every network. The app tries several, and sometimes none of them helps.
-- The project has no servers of its own and sells nothing. Free servers and proxies belong to strangers: do not type passwords or open your bank through them.
-- A VPN hides your address from sites, not from the owner of the server.
-- A passed check speaks about that site at that moment.
-- Laws on VPNs and blocked sites differ between countries. Find out what applies to you.
-- The VPN was tested with a real core, a real Ubuntu server and the real Tor network. Nobody has tried it yet in a network with real blocking or on a real phone. [What was tested](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+- どのネットワークでも使える方法はありません。アプリはいくつか試しますが、使える方法が見つからないこともあります。
+- このプロジェクトはサーバーを運営せず、何も販売していません。無料サーバーやプロキシは見知らぬ人のものです。そこではパスワードを入力したり、銀行を利用したりしないでください。
+- VPN はサイトからあなたのアドレスを隠しますが、サーバーの持ち主には見えます。
+- チェックに合格しても、その時点でそのサイトが使えたことを示すだけです。
+- VPN やブロックされたサイトに関する法律は国によって異なります。お住まいの国で適用される法律を確認してください。
+- VPN は実際のコア、Ubuntu サーバー、Tor ネットワークでテストしました。実際の規制があるネットワークやスマートフォンではまだ試していません。[テスト内容](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## プライバシー
 
-No account, usage analytics or automatic crash reports. Your links and results stay on your computer.<br>
-The sites, servers and proxies you connect to see your requests. [What is stored where](docs/privacy.md)
+アカウント、利用状況の分析、自動クラッシュレポートはありません。リンクや結果はパソコンに保存されます。<br>
+接続先のサイト、サーバー、プロキシにはリクエストが見えます。[データの保存場所](docs/privacy.md)
 
 ## 開発者の方へ
 
-Python 3.11 and later, a local web interface and a native Android app. [How the code is laid out and tested](CONTRIBUTING.ja.md) · [API](docs/api.md) · [MCP](docs/mcp-status.md) · [Plans](docs/next.ja.md) · [Changelog](CHANGELOG.md)
+Python 3.11 以降、ローカルのウェブ画面、Android ネイティブアプリを使っています。[コードの構成とテスト方法](CONTRIBUTING.ja.md) · [API](docs/api.md) · [MCP](docs/mcp-status.md) · [開発計画](docs/next.ja.md) · [変更履歴](CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-## How to help
+## 協力する
 
-Tell us what works in your country and what does not: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), in English or Russian. Want to write code? Take a [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), each one names the files and how to check the result. The steps are in [CONTRIBUTING.md](CONTRIBUTING.ja.md).
+お住まいの国で使えるもの、使えないものを教えてください：[ディスカッション](https://github.com/DavidVoitenko/proxy-workbench/discussions)（どの言語でもかまいません）。コードを書きたい方は[はじめやすい課題](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)をご覧ください。必要なファイルと確認方法が書かれています。手順は[CONTRIBUTING.md](CONTRIBUTING.ja.md)にあります。
 
 協力してくださったすべての方に感謝します：
 

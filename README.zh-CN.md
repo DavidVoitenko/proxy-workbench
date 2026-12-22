@@ -2,15 +2,15 @@
 
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp"><img src="docs/assets/hero-light.webp" alt="An open garden gate with a bright path to a glowing globe, a laptop and a phone with a large round power button" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp"><img src="docs/assets/hero-light.webp" alt="明亮的小路通向发光的地球仪，旁边有一扇敞开的花园门、一台笔记本电脑和一部带大圆形电源按钮的手机" width="100%"></picture>
 
 # Proxy Workbench
 
-**Free VPN and free proxies in one app. One button, no account.**
+**一个应用，免费 VPN 和免费代理。按一下就能用，不用注册。**
 
-Press **Connect**: the app looks for a way that works, connects by itself, and blocked sites open in your browser.
+按 **连接**：应用会自动寻找可用的连接方式。连上后，就能在浏览器中打开被屏蔽的网站。
 
-Windows · macOS · Linux · Android · iPhone with an app from the App Store
+Windows · macOS · Linux · Android · iPhone（从 App Store 下载应用）
 
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <b>简体中文</b></sub>
 
@@ -20,34 +20,34 @@ Windows · macOS · Linux · Android · iPhone with an app from the App Store
 
 ## 下载 4.0.0
 
-Take the first file in your row. Nothing else to install on Windows and Mac. The first connection downloads one more part from GitHub by itself, about 20 MB.
-
-| 系统 | 下载 |
-| --- | --- |
-| **Windows** (x64, almost any PC) | [安装程序](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [便携版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| **Mac**, Apple chip (M1 and newer) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| **Mac**, Intel processor | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| **Android** 10 or later (ARM64, most phones) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
-| **iPhone** | [Three ways to connect, no app of ours needed](docs/start/phone-iphone.zh-CN.md) |
-| Any system with Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [安装方法](docs/manual.en.md#install) |
-
-[全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+选您那一行里的第一个文件。Windows 和 Mac 不用再安装其他东西。 首次连接时，应用会自动从 GitHub 下载另一个组件，约 20 MB。
 
 <details>
-<summary>Does Windows or macOS warn you about the file? How to check and open it</summary>
+<summary>Windows 或 macOS 提示文件有风险？了解如何检查并打开</summary>
 
-The 4.0.0 builds for Mac and Windows have no publisher signature, so the system warns about them. First make sure that nobody replaced the file: its SHA-256, a fingerprint of 64 characters, must match its line in [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). 如果找不到校验和，或者校验和不一致，**不要打开文件**。 校验和一致，并不能证实发布者的身份。
+Mac 和 Windows 版 4.0.0 没有发布者签名，因此系统会发出警告。 先确认文件没有被替换：由 64 个字符组成的 SHA-256 校验和，必须与 [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) 中对应的一行一致。 如果找不到校验和，或者校验和不一致，**不要打开文件**。 校验和一致，并不能证实发布者的身份。
 
-Put the name of the file instead of `FILE`:
+把 `FILE` 换成文件名：
 
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[What to do when your system warns you, step by step](docs/download-warnings.md#if-your-system-warns-about-a-download). Which Mac do you have? **About This Mac** in the Apple menu names the chip or processor. Updating? [Save a copy of your data](docs/storage.md#copy-a-workspace-in-desktop) first.
+[系统发出警告时该怎么做：分步说明](docs/download-warnings.md#if-your-system-warns-about-a-download). 您用的是哪款 Mac？点击 Apple 菜单中的 **关于本机**，就能看到芯片或处理器型号。 准备更新？请先[备份数据](docs/storage.md#copy-a-workspace-in-desktop)。
 
 </details>
+
+| 系统 | 下载 |
+| --- | --- |
+| **Windows**（x64，几乎所有电脑） | [安装程序](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [便携版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
+| **Mac**，Apple 芯片（M1 及更新型号） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
+| **Mac**，Intel 处理器 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
+| **Android** 10 或更高版本（ARM64，适用于大多数手机） | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
+| **iPhone** | [三种连接方式，不用安装我们的应用](docs/start/phone-iphone.zh-CN.md) |
+| 任何安装了 Python 3.11 或更高版本的系统 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [安装说明](docs/manual.en.md#install) |
+
+[全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
 <table>
 <tr>
@@ -56,17 +56,17 @@ Linux · `sha256sum 'FILE'`
 
 ### 打开被屏蔽的网站
 
-A free VPN for your computer and phone.
+电脑和手机都能用的免费 VPN。
 
-**1.** Open the app and choose **Open internet**.
+**1.** 打开应用，选择 **开放互联网**。
 
-**2.** Press **Connect**. The app asks once whether it may use free servers of other people.
+**2.** 按 **连接**。应用会先征求一次同意，之后才能使用免费服务器。
 
-**3.** Wait for **You are connected** and open the site.
+**3.** 等到出现 **已连接，可以打开网站了**，然后打开网站。
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="The page Open internet: connected, with the country and the large round button"></a>
+<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="“开放互联网”页面显示已连接、所在国家和醒目的圆形按钮"></a>
 
-**[How to connect, step by step →](docs/start/connect.md)**
+**[连接步骤说明 →](docs/start/connect.md)**
 
 </td>
 
@@ -74,182 +74,182 @@ A free VPN for your computer and phone.
 
 ### 查找可用代理
 
-Free addresses for tests, scripts and programs.
+免费代理地址，可用于测试、脚本和程序。
 
-**1.** Open **Scan → Quick start** and choose a goal, or type a site you may check.
+**1.** 打开 **扫描 → 快速开始**，选择用途，或者输入一个要检查的网站。
 
-**2.** Press **Find and check**. The app keeps only the proxies that really open it.
+**2.** 按 **查找并检查**。应用只会留下确实能打开该网站的代理。
 
-**3.** Press **Copy**, or give your program one address that changes proxies by itself.
+**3.** 按 **复制**，或者把一个会自动切换代理的地址交给您的程序。
 
-<a href="docs/start/find-free-proxies.zh-CN.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="Quick start has found working proxies and shows the button Copy"></a>
+<a href="docs/start/find-free-proxies.zh-CN.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="“快速开始”找到可用代理，并显示“复制”按钮"></a>
 
-**[How to find proxies, step by step →](docs/start/find-free-proxies.zh-CN.md)**
+**[查找代理步骤说明 →](docs/start/find-free-proxies.zh-CN.md)**
 
 </td>
 
 </tr>
 </table>
 
-## Free or with your own server
+## 免费使用，或连接自己的服务器
 
-The app is free in every case. You choose whose servers it uses, and you can change that at any time.
+无论怎么用，应用都是免费的。您可以选择使用谁的服务器，也可以随时更改。
 
-|  | Free servers of other people | A VPN or proxy you pay for | Your own server |
+|  | 免费服务器（由他人运营） | 付费 VPN 或代理 | 自己的服务器 |
 | --- | --- | --- | --- |
-| **Price** | Free | What the seller asks | Rent of a small server, paid to a hosting company |
-| **Speed** | Different each time. The app takes the fastest it finds | Usually steady, depends on the seller | Steady, nobody shares it with you |
-| **Who sees which sites you open** | A stranger who runs the server | The seller | The hosting company can see the addresses and knows who pays |
-| **Good for** | Sites, news and video. Not for passwords and the bank | Everyday use, one steady address, a chosen country | Everyday use, mail and work, sharing with your family |
-| **How to begin** | [Press one button](docs/start/connect.md) | [Paste the link](docs/start/i-have-a-key.zh-CN.md) or [the proxy](docs/start/own-proxy.md) | [Let the app set it up](docs/start/own-server.zh-CN.md) |
+| **费用** | 免费 | 按服务商的价格 | 向主机服务商租一台小服务器的费用 |
+| **速度** | 每次都不同。应用会选择找到的最快服务器 | 通常比较稳定，具体取决于服务商 | 稳定，只有您自己使用 |
+| **谁能看到您打开了哪些网站** | 运营服务器的人 | 服务商 | 主机服务商能看到网站地址，也知道是谁付费 |
+| **适合做什么** | 浏览网站、看新闻和视频。不适合输入密码或使用网银 | 日常使用、固定地址或选择特定国家 | 日常使用、收发邮件和工作，也可以与家人共用 |
+| **如何开始** | [按一下按钮](docs/start/connect.md) | [粘贴链接](docs/start/i-have-a-key.zh-CN.md)或[代理地址](docs/start/own-proxy.md) | [让应用帮您设置](docs/start/own-server.zh-CN.md) |
 
-## Everything it can do
+## 功能一览
 
-### VPN on your computer
+### 电脑上的 VPN
 
-- **[One button](docs/start/connect.md).** The app itself tries your own servers, a way without a server, free servers, checked free proxies and Tor.
-- **[Country](docs/start/connect.md).** The fastest one, or any other from the list.
-- **[When a server dies](docs/start/connect.md),** the app moves to the next one that works.
-- **[The whole computer or only the browser](docs/start/whole-computer.md).** You decide which programs use the VPN.
-- **[Which sites](docs/start/whole-computer.md).** Everything, only the sites on your list, or everything except them, such as your bank.
-- **[Sites that must open](docs/start/connect.md).** Name up to eight, and the app connects only through a server that opens all of them.
-- **[Hide my address](docs/start/connect.md).** The app then skips every way in which sites see your own address.
-- **[Stay offline if the connection drops](docs/start/whole-computer.md).** Sites wait for the VPN instead of opening past it. Off until you turn it on.
-- **[Connects again after a restart](docs/start/connect.md),** if you were connected before it.
-- **[Menu next to the clock](docs/start/connect.md).** It shows the state and disconnects without opening the app.
-- **[Your own server or proxy](docs/start/i-have-a-key.zh-CN.md).** Links and subscriptions: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard and AmneziaWG.
-- **[A new server in one go](docs/start/own-server.zh-CN.md).** Rent one with Debian or Ubuntu. The app shows every change and then sets it up.
-- **[A site without a server](docs/start/site-does-not-open.zh-CN.md).** The app sends the name of the site in pieces, and some blocks miss it.
-- **[Telegram](docs/start/telegram.zh-CN.md).** Messages come back without a server and without an account anywhere.
-- **[Tor](docs/start/connect.md).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.
-- **[Cloudflare WARP](docs/start/connect.md).** The app gets a free link for you after you accept the terms of Cloudflare.
-- **[Psiphon](docs/manual.en.md#open).** Use the Psiphon program you already have as one more way.
-- **[Encrypted DNS](docs/manual.en.md#open).** The network cannot read or fake the addresses of the sites you look up.
-- **[Why a site does not open](docs/start/site-does-not-open.zh-CN.md).** Type the address and get the reason in plain words and a button that can help.
+- **[按一下按钮](docs/start/connect.md)。** 应用会自动尝试您自己的服务器、不用服务器的方式、免费服务器、检查过的免费代理和 Tor。
+- **[国家/地区](docs/start/connect.md)。** 选择速度最快的，也可以从列表中挑选。
+- **[服务器失效时](docs/start/connect.md)，**应用会自动切换到下一个可用的服务器。
+- **[整台电脑或仅浏览器](docs/start/whole-computer.md)。** 您可以选择哪些程序使用 VPN。
+- **[哪些网站走 VPN](docs/start/whole-computer.md)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
+- **[必须能打开的网站](docs/start/connect.md)。** 最多填写 8 个网站。应用只会通过能打开全部这些网站的服务器连接。
+- **[隐藏我的地址](docs/start/connect.md)。** 开启后，应用会跳过所有会让网站看到您真实地址的连接方式。
+- **[断线时保持离线](docs/start/whole-computer.md)。** VPN 断开后，网站会等连接恢复，不会绕过 VPN 打开。默认关闭。
+- **[重启后自动连接](docs/start/connect.md)，**如果重启前已连接，应用会再次连接。
+- **[时钟旁的菜单](docs/start/connect.md)。** 在这里查看连接状态或断开连接，不用打开应用。
+- **[自己的服务器或代理](docs/start/i-have-a-key.zh-CN.md)。** 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。
+- **[一次设置新服务器](docs/start/own-server.zh-CN.md)。** 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
+- **[不用服务器打开网站](docs/start/site-does-not-open.zh-CN.md)。** 应用会把网站名称拆成几段发送，有些屏蔽系统就认不出来。
+- **[Telegram](docs/start/telegram.zh-CN.md)。** 不用服务器，也不用注册其他账号，就能恢复消息连接。
+- **[Tor](docs/start/connect.md)。** 电脑上需要安装 Tor Browser。还提供适用于屏蔽 Tor 的网络的网桥。
+- **[Cloudflare WARP](docs/start/connect.md)。** 同意 Cloudflare 的条款后，应用会为您获取免费链接。
+- **[Psiphon](docs/manual.en.md#open)。** 可以把您已安装的 Psiphon 程序作为另一种连接方式。
+- **[加密 DNS](docs/manual.en.md#open)。** 网络无法读取或伪造您查询的网站地址。
+- **[网站为什么打不开](docs/start/site-does-not-open.zh-CN.md)。** 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
 
 ### Android
 
-- **[The same button on the phone](docs/start/phone-android.zh-CN.md).** An app of our own, without a computer or an account.
-- **[Countries](docs/start/phone-android.zh-CN.md).** The fastest one or your choice.
-- **[Which apps use the VPN](docs/start/phone-android.zh-CN.md).** Leave the bank and others outside.
-- **[Your own server](docs/start/phone-android.zh-CN.md).** Paste a link, scan a code or open a file.
-- **[A site does not open?](docs/start/phone-android.zh-CN.md)** The phone finds the reason by itself.
-- **[Share with someone close](docs/start/without-internet.zh-CN.md).** The app goes from phone to phone even without internet.
+- **[手机上也能按一下连接](docs/start/phone-android.zh-CN.md)。** 使用我们的应用，不需要电脑，也不用注册账号。
+- **[国家/地区](docs/start/phone-android.zh-CN.md)。** 可以选择速度最快的，也可以自己挑选。
+- **[哪些应用使用 VPN](docs/start/phone-android.zh-CN.md)。** 可以让银行应用等不经过 VPN。
+- **[自己的服务器](docs/start/phone-android.zh-CN.md)。** 粘贴链接、扫描二维码或打开文件即可。
+- **[网站打不开？](docs/start/phone-android.zh-CN.md)** 手机会自动查找原因。
+- **[分享给身边的人](docs/start/without-internet.zh-CN.md)。** 即使没有网络，也可以把应用从一部手机传到另一部。
 
-It is new, and nobody has tried it on a real phone yet.
+这是新应用，还没有人在真实手机上试用过。
 
-### iPhone, three ways
+### iPhone：三种连接方式
 
-- **[With your own link or server](docs/start/phone-iphone.zh-CN.md).** An app from the App Store scans one code from your computer.
-- **[Without anything of your own](docs/start/phone-iphone.zh-CN.md).** The computer finds free servers and gives the phone a list that renews itself.
-- **[Without any app](docs/start/phone-iphone.zh-CN.md).** The iPhone goes online through your computer over the same Wi-Fi.
+- **[使用自己的链接或服务器](docs/start/phone-iphone.zh-CN.md)。** 从 App Store 下载应用，用它扫描电脑上的二维码。
+- **[不用自己的资源](docs/start/phone-iphone.zh-CN.md)。** 电脑会查找免费服务器，并生成会自动更新的手机连接列表。
+- **[不用安装任何应用](docs/start/phone-iphone.zh-CN.md)。** iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。
 
-These ways were tested without a real iPhone.
+这些方式还没有在真实 iPhone 上测试过。
 
-### AI services
+### AI 服务
 
-- **[A real check](docs/start/ai-services.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?
-- **[Find a way and connect](docs/start/ai-services.md).** Tick the services you need, and the app looks for an address that all of them accept.
+- **[实际检测](docs/start/ai-services.md)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。
+- **[寻找可用方式并连接](docs/start/ai-services.md)。** 勾选您需要的服务，应用会寻找一个它们都接受的地址。
 
-### Networks where only approved sites open
+### 只能访问获准网站的网络
 
-- **[Find out](docs/start/allowed-sites-only.zh-CN.md)** whether your network is one of them.
-- **[Reserve](docs/start/allowed-sites-only.zh-CN.md).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.
-- **[Your own entry server](docs/start/own-entry-server.zh-CN.md).** Seven steps, and the address is tested before you pay for more.
+- **[检查一下](docs/start/allowed-sites-only.zh-CN.md)** 您的网络是不是这种情况。
+- **[预先保存](docs/start/allowed-sites-only.zh-CN.md)。** 趁网络还开放，应用可以保存最多 200 台可用服务器，以备无法下载时使用。
+- **[自己的入口服务器](docs/start/own-entry-server.zh-CN.md)。** 只需七步，付款之前还会先测试地址。
 
-Nobody can promise a way out of such a network. It depends on the operator and the region and changes from day to day.
+没人能保证一定能绕过这种网络限制。能否连接取决于运营商和地区，而且情况每天都可能变化。
 
-### For other people
+### 与他人分享
 
-- **[Pass the app on without internet](docs/start/without-internet.zh-CN.md).** On a USB stick, over Wi-Fi or with codes on the screen.
-- **[Links under a password](docs/start/without-internet.zh-CN.md).** Your servers travel in one protected file.
-- **[Connect a phone](docs/start/phone-iphone.zh-CN.md)** with a QR code.
-- **[Share your internet](docs/start/help-relatives.zh-CN.md).** Someone close goes online through your computer, with a limit per day that you set.
-- **[Help strangers reach Tor](docs/manual.en.md#open).** Your computer passes encrypted traffic on in the hours you choose.
-- **[Tell what works with your operator](docs/manual.en.md#open).** A text without personal data that you read before you post it.
+- **[不用网络也能传送应用](docs/start/without-internet.zh-CN.md)。** 可以用 U 盘、Wi-Fi，或屏幕上的二维码。
+- **[用密码保护的链接](docs/start/without-internet.zh-CN.md)。** 您的服务器信息会放在一个受保护的文件里，方便携带。
+- 用二维码**[连接手机](docs/start/phone-iphone.zh-CN.md)**。
+- **[分享您的网络](docs/start/help-relatives.zh-CN.md)。** 身边的人可以通过您的电脑上网；每天的使用时长由您设置。
+- **[帮助陌生人连接 Tor](docs/manual.en.md#open)。** 您可以选择时间，让电脑转发加密流量。
+- **[告诉大家您的运营商下哪些方式可用](docs/manual.en.md#open)。** 提交前可以先查看报告内容，不含个人信息。
 
-### Proxies
+### 代理
 
-- **[Free lists](docs/start/find-free-proxies.zh-CN.md).** 106 public lists are on from the start, and you can add your own.
-- **[Your own proxies in any spelling](docs/start/own-proxy.md).** Paste a line, a table, a message from the seller or a link.
-- **[A VPN through free proxies](docs/start/free-proxies-vpn.md).** The app connects only when your sites open through the proxy.
-- **[Checks on your sites](docs/start/check-my-list.zh-CN.md).** Real requests, repeated as often as you want, with the answer you expect.
-- **[Country, speed and response time](docs/speed-test.md)** of every proxy.
-- **[Anonymity](docs/manual.en.md#check).** See whether a proxy passes your own address on to the site.
-- **[Forged certificates](docs/start/free-proxies-vpn.md).** A proxy that swaps the certificate of a site is dropped.
-- **[Reasons](docs/manual.en.md#check).** Every failure is explained: no answer, wrong password, refusal of the site and others.
-- **[History](docs/manual.en.md#check).** Earlier checks stay, so you see which proxies last.
-- **[Schedules](docs/schedule-cli.md).** The app checks again at the times you set, also on a home server.
-- **[Paid accounts](docs/provider-adapters.md).** Load your list from the provider and compare providers on your own sites.
-- **[Easy on your home router](docs/start/find-free-proxies.zh-CN.md).** When the router refuses new connections, the search slows down and tries again.
+- **[免费列表](docs/start/find-free-proxies.zh-CN.md)。** 应用预先启用了 106 个公开列表，您也可以添加自己的列表。
+- **[支持各种格式的自有代理](docs/start/own-proxy.md)。** 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
+- **[通过免费代理连接 VPN](docs/start/free-proxies-vpn.md)。** 只有代理能打开您需要的网站时，应用才会连接。
+- **[检查您指定的网站](docs/start/check-my-list.zh-CN.md)。** 应用会实际访问网站，您可以随时重复检查，并设定预期结果。
+- 查看每个代理的**[国家/地区、速度和响应时间](docs/speed-test.md)**。
+- **[地址是否被隐藏](docs/manual.en.md#check)。** 检查代理会不会把您的地址传给网站。
+- **[伪造证书](docs/start/free-proxies-vpn.md)。** 如果代理替换网站证书，应用就会排除它。
+- **[失败原因](docs/manual.en.md#check)。** 每次失败都会说明原因：没有响应、密码错误、网站拒绝连接等。
+- **[历史记录](docs/manual.en.md#check)。** 保留之前的检查结果，方便了解哪些代理能用得久。
+- **[定时检查](docs/schedule-cli.md)。** 应用会按您设定的时间重新检查，也可以在家用服务器上运行。
+- **[付费账号](docs/provider-adapters.md)。** 从服务商导入代理列表，再用您指定的网站比较不同服务商。
+- **[在家用路由器上也能运行](docs/start/find-free-proxies.zh-CN.md)。** 如果路由器限制新连接，搜索会放慢并自动重试。
 
-### One address for your programs
+### 给程序使用的单一地址
 
-- **[One address](docs/start/one-address.zh-CN.md),** `127.0.0.1:8899`, takes HTTP and SOCKS5 and puts a working proxy behind every connection.
-- **[Change by itself](docs/exit-rotation.md)** when a site refuses, when a connection fails or every few minutes.
-- **[Your own and paid proxies](docs/exit-rotation.md)** take part too, with a daily limit for the paid ones.
-- **[Mobile proxies](docs/exit-rotation.md).** The app calls the provider’s link and waits for the new address.
-- **[Keep one address](docs/manual.en.md#gateway).** A session name in the login holds the same proxy for as long as you set.
-- **[Groups](docs/group-ports.md).** One port for one country, another port for another task.
-- **[Your home network](docs/manual.en.md#gateway).** Other devices can use the address with a password.
+- **[单一地址](docs/start/one-address.zh-CN.md)** `127.0.0.1:8899`，支持 HTTP 和 SOCKS5，并为每个连接分配一个可用代理。
+- **[自动切换](docs/exit-rotation.md)**：网站拒绝连接、连接失败时，或每隔几分钟切换。
+- **[自己的代理和付费代理](docs/exit-rotation.md)**也会参与切换；付费代理每天有使用上限。
+- **[移动代理](docs/exit-rotation.md)。** 应用会访问服务商提供的链接，并等待新地址生效。
+- **[保持同一个地址](docs/manual.en.md#gateway)。** 在登录信息中填写会话名称，就能按设定时间使用同一个代理。
+- **[分组](docs/group-ports.md)。** 一个端口用于一个国家/地区，另一个端口用于其他用途。
+- **[家庭网络](docs/manual.en.md#gateway)。** 其他设备输入密码后，也能使用这个地址。
 
-### Export
+### 导出
 
-- **[Files](docs/manual.en.md#export).** TXT, CSV, JSON, a list for proxychains, a PAC file or your own pattern.
-- **[Antidetect browsers](docs/antidetect.md).** AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin and Kameleo.
-- **[Clash and sing-box](docs/manual.en.md#export).** Ready profiles for these clients.
-- **[Your own IPv6 range](docs/ipv6-prefix.md).** One rented server becomes a proxy with a new address for every connection.
+- **[文件](docs/manual.en.md#export)。** 支持 TXT、CSV、JSON、proxychains 列表、PAC 文件，也可以使用自定义格式。
+- **[指纹浏览器](docs/antidetect.md)。** 支持 AdsPower、Dolphin Anty、GoLogin、Multilogin、Octo Browser、Undetectable、Incogniton、MoreLogin 和 Kameleo。
+- **[Clash 和 sing-box](docs/manual.en.md#export)。** 可直接导入这些客户端的配置文件。
+- **[自己的 IPv6 地址段](docs/ipv6-prefix.md)。** 租一台服务器，就能让每个连接使用不同地址的代理。
 
-### Automation
+### 自动化
 
-- **[API](docs/api.md).** Start checks and read results over local HTTP.
-- **[MCP](docs/mcp-status.md).** A local server for AI agents. It only reads until you allow more.
-- **[n8n](docs/n8n.md).** Community nodes `n8n-nodes-proxy-workbench`.
-- **[Docker](docs/docker.md).** Checks, API and gateway on a server or NAS.
-- **[Command line](docs/guide.md).** Nearly everything also works in a terminal: `proxy-workbench --help`.
+- **[API](docs/api.md)。** 通过本地 HTTP 启动检查并读取结果。
+- **[MCP](docs/mcp-status.md)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
+- **[n8n](docs/n8n.md)。** 社区节点 `n8n-nodes-proxy-workbench`。
+- **[Docker](docs/docker.md)。** 在服务器或 NAS 上运行检查、API 和网关。
+- **[命令行](docs/guide.md)。** 几乎所有功能都能在终端中使用：`proxy-workbench --help`。
 
-### Comfort and privacy
+### 使用体验与隐私
 
-- **12 languages,** a dark and a light theme.
-- **No account** and no usage statistics.
-- **[Everything stays with you](docs/privacy.md).** Links, settings and results are in one folder on your computer.
-- **[Move to another computer](docs/storage.md#copy-a-workspace-in-desktop).** Take a copy of that folder with you.
+- **支持 12 种语言，**提供深色和浅色主题。
+- **不用注册账号**，也不统计使用情况。
+- **[数据都保存在您这里](docs/privacy.md)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。
+- **[换一台电脑继续使用](docs/storage.md#copy-a-workspace-in-desktop)。** 把这个文件夹备份一份带过去。
 
-## Guides by wish
+## 按需求查看指南
 
-Not sure where to begin? [Four questions lead you to the right page](docs/start/choose.md).
+不知道从哪里开始？[回答四个问题，就能找到合适的页面](docs/start/choose.md)。
 
-- **Open sites:** [on this computer](docs/start/connect.md) · [on Android](docs/start/phone-android.zh-CN.md) · [on an iPhone](docs/start/phone-iphone.zh-CN.md) · [AI services](docs/start/ai-services.md) · [Telegram](docs/start/telegram.zh-CN.md) · [for the whole computer](docs/start/whole-computer.md)
-- **With something of your own:** [a VPN link](docs/start/i-have-a-key.zh-CN.md) · [a proxy](docs/start/own-proxy.md) · [a server](docs/start/own-server.zh-CN.md)
-- **Proxies:** [find free ones](docs/start/find-free-proxies.zh-CN.md) · [connect through them](docs/start/free-proxies-vpn.md) · [check a list](docs/start/check-my-list.zh-CN.md) · [one address for a program](docs/start/one-address.zh-CN.md) · [scripts, AI agents, n8n](docs/start/api-mcp-n8n.zh-CN.md)
-- **Help somebody:** [share your internet](docs/start/help-relatives.zh-CN.md) · [pass the app on without internet](docs/start/without-internet.zh-CN.md)
-- **Trouble:** [it does not work](docs/start/it-does-not-work.zh-CN.md) · [a site does not open](docs/start/site-does-not-open.zh-CN.md) · [only a few sites open](docs/start/allowed-sites-only.zh-CN.md)
+- **打开网站：**[在这台电脑上](docs/start/connect.md) · [在 Android 上](docs/start/phone-android.zh-CN.md) · [在 iPhone 上](docs/start/phone-iphone.zh-CN.md) · [AI 服务](docs/start/ai-services.md) · [Telegram](docs/start/telegram.zh-CN.md) · [整台电脑](docs/start/whole-computer.md)
+- **使用自己的资源：**[VPN 链接](docs/start/i-have-a-key.zh-CN.md) · [代理](docs/start/own-proxy.md) · [服务器](docs/start/own-server.zh-CN.md)
+- **代理：**[查找免费代理](docs/start/find-free-proxies.zh-CN.md) · [通过代理连接](docs/start/free-proxies-vpn.md) · [检查列表](docs/start/check-my-list.zh-CN.md) · [给程序使用的单一地址](docs/start/one-address.zh-CN.md) · [脚本、AI 代理和 n8n](docs/start/api-mcp-n8n.zh-CN.md)
+- **帮助他人：**[分享您的网络](docs/start/help-relatives.zh-CN.md) · [不用网络也能传送应用](docs/start/without-internet.zh-CN.md)
+- **遇到问题：**[无法使用](docs/start/it-does-not-work.zh-CN.md) · [网站打不开](docs/start/site-does-not-open.zh-CN.md) · [只能打开少数网站](docs/start/allowed-sites-only.zh-CN.md)
 
-[User guide](docs/manual.en.md) · [All documents](docs/README.md) · [Website](https://davidvoitenko.github.io/proxy-workbench/)
+[用户指南](docs/manual.en.md) · [全部文档](docs/README.md) · [网站](https://davidvoitenko.github.io/proxy-workbench/)
 
-## What to know before you start
+## 开始前请了解
 
-- No way works in every network. The app tries several, and sometimes none of them helps.
-- The project has no servers of its own and sells nothing. Free servers and proxies belong to strangers: do not type passwords or open your bank through them.
-- A VPN hides your address from sites, not from the owner of the server.
-- A passed check speaks about that site at that moment.
-- Laws on VPNs and blocked sites differ between countries. Find out what applies to you.
-- The VPN was tested with a real core, a real Ubuntu server and the real Tor network. Nobody has tried it yet in a network with real blocking or on a real phone. [What was tested](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+- 没有一种方式能在所有网络中使用。应用会尝试几种方式，有时都行不通。
+- 项目没有自己的服务器，也不出售任何服务。免费服务器和代理由他人运营：不要用它们输入密码或访问网银。
+- VPN 能对网站隐藏您的地址，但服务器的运营者仍然能看到。
+- 检查通过，只表示该网站在当时可以访问。
+- 不同国家对 VPN 和被屏蔽网站的规定不同。请了解当地规定。
+- 我们用真实的核心程序、Ubuntu 服务器和 Tor 网络测试过 VPN。还没有人在实际的网络屏蔽环境或真实手机上测试过。[测试内容](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## 隐私
 
-No account, usage analytics or automatic crash reports. Your links and results stay on your computer.<br>
-The sites, servers and proxies you connect to see your requests. [What is stored where](docs/privacy.md)
+不用注册账号，不收集使用分析，也不自动发送崩溃报告。您的链接和结果都保存在电脑上。<br>
+您连接的网站、服务器和代理都能看到您的请求。[了解数据存放在哪里](docs/privacy.md)
 
-## 面向开发者
+## 开发者
 
-Python 3.11 and later, a local web interface and a native Android app. [How the code is laid out and tested](CONTRIBUTING.zh-CN.md) · [API](docs/api.md) · [MCP](docs/mcp-status.md) · [Plans](docs/next.zh-CN.md) · [Changelog](CHANGELOG.md)
+Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了解代码结构和测试方法](CONTRIBUTING.zh-CN.md) · [API](docs/api.md) · [MCP](docs/mcp-status.md) · [计划](docs/next.zh-CN.md) · [更新记录](CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-## How to help
+## 如何参与
 
-Tell us what works in your country and what does not: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), in English or Russian. Want to write code? Take a [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), each one names the files and how to check the result. The steps are in [CONTRIBUTING.md](CONTRIBUTING.zh-CN.md).
+告诉我们在您所在的国家/地区，哪些方式能用、哪些不能：[讨论区](https://github.com/DavidVoitenko/proxy-workbench/discussions)，支持任何语言。想贡献代码？请从[适合新手的问题](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)开始，每个问题都列出了涉及的文件和检查方法。操作步骤见 [CONTRIBUTING.md](CONTRIBUTING.zh-CN.md)。
 
 感谢每一位帮助过我们的人：
 
@@ -257,4 +257,4 @@ Tell us what works in your country and what does not: [Discussions](https://gith
 
 ## 许可证
 
-[MIT](LICENSE)。Android 应用有自己的许可证：[GPL-3.0](native/android-vpn/LICENSE)。
+[MIT](LICENSE)。Android 应用使用自己的许可证：[GPL-3.0](native/android-vpn/LICENSE)。

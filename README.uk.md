@@ -2,15 +2,15 @@
 
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp"><img src="docs/assets/hero-light.webp" alt="An open garden gate with a bright path to a glowing globe, a laptop and a phone with a large round power button" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp"><img src="docs/assets/hero-light.webp" alt="Відчинена хвіртка, за нею світла стежка до сяйного глобуса; поруч ноутбук і телефон із великою круглою кнопкою живлення" width="100%"></picture>
 
 # Proxy Workbench
 
-**Free VPN and free proxies in one app. One button, no account.**
+**Безкоштовний VPN і проксі в одному застосунку. Одна кнопка, без облікового запису.**
 
-Press **Connect**: the app looks for a way that works, connects by itself, and blocked sites open in your browser.
+Натисніть **Підключити**: застосунок сам знайде робочий спосіб і підключиться, а заблоковані сайти відкриються у браузері.
 
-Windows · macOS · Linux · Android · iPhone with an app from the App Store
+Windows · macOS · Linux · Android · iPhone із застосунком з App Store
 
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <b>Українська</b> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
 
@@ -20,236 +20,236 @@ Windows · macOS · Linux · Android · iPhone with an app from the App Store
 
 ## Завантажити 4.0.0
 
-Take the first file in your row. Nothing else to install on Windows and Mac. The first connection downloads one more part from GitHub by itself, about 20 MB.
-
-| Система | Завантажити |
-| --- | --- |
-| **Windows** (x64, almost any PC) | [Інсталятор](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Портативний ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| **Mac**, Apple chip (M1 and newer) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| **Mac**, Intel processor | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| **Android** 10 or later (ARM64, most phones) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
-| **iPhone** | [Three ways to connect, no app of ours needed](docs/start/phone-iphone.uk.md) |
-| Any system with Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Встановлення](docs/manual.en.md#install) |
-
-[Усі файли](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Вихідний код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+Виберіть перший файл у своєму рядку. Для Windows і Mac більше нічого встановлювати не треба. Під час першого підключення застосунок сам завантажить із GitHub ще одну частину, приблизно 20 МБ.
 
 <details>
-<summary>Does Windows or macOS warn you about the file? How to check and open it</summary>
+<summary>Windows або macOS попереджає про файл? Як перевірити й відкрити його</summary>
 
-The 4.0.0 builds for Mac and Windows have no publisher signature, so the system warns about them. First make sure that nobody replaced the file: its SHA-256, a fingerprint of 64 characters, must match its line in [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Не відкривайте файл**, якщо контрольної суми немає або вона відрізняється. Збіг контрольної суми не підтверджує видавця.
+Збірки 4.0.0 для Mac і Windows не мають підпису видавця, тому система попереджає про них. Спершу переконайтеся, що файл ніхто не підмінив: його SHA-256 — відбиток із 64 символів — має збігатися з рядком у [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Не відкривайте файл**, якщо контрольної суми немає або вона відрізняється. Збіг контрольної суми не підтверджує видавця.
 
-Put the name of the file instead of `FILE`:
+Замість `FILE` впишіть назву файла:
 
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[What to do when your system warns you, step by step](docs/download-warnings.md#if-your-system-warns-about-a-download). Which Mac do you have? **About This Mac** in the Apple menu names the chip or processor. Updating? [Save a copy of your data](docs/storage.md#copy-a-workspace-in-desktop) first.
+[Що робити, якщо система попереджає: покрокова інструкція](docs/download-warnings.md#if-your-system-warns-about-a-download). Який у вас Mac? У меню Apple виберіть **Про цей Mac** — там указано чип або процесор. Оновлюєтеся? Спершу [збережіть копію своїх даних](docs/storage.md#copy-a-workspace-in-desktop).
 
 </details>
+
+| Система | Завантажити |
+| --- | --- |
+| **Windows** (x64, майже будь-який комп’ютер) | [Інсталятор](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Портативний ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
+| **Mac**, чип Apple (M1 і новіші) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
+| **Mac**, процесор Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
+| **Android** 10 або новіший (ARM64, більшість телефонів) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
+| **iPhone** | [Три способи підключитися без нашого застосунку](docs/start/phone-iphone.uk.md) |
+| Будь-яка система з Python 3.11 або новішим | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Встановлення](docs/manual.en.md#install) |
+
+[Усі файли](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Вихідний код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
 <table>
 <tr>
 
 <td width="50%" valign="top">
 
-### Відкрити заблоковані сайти
+### Відкрийте заблоковані сайти
 
-A free VPN for your computer and phone.
+Безкоштовний VPN для комп’ютера й телефона.
 
-**1.** Open the app and choose **Open internet**.
+**1.** Відкрийте застосунок і виберіть **Відкритий інтернет**.
 
-**2.** Press **Connect**. The app asks once whether it may use free servers of other people.
+**2.** Натисніть **Підключити**. Застосунок один раз запитає, чи можна користуватися безкоштовними серверами інших людей.
 
-**3.** Wait for **You are connected** and open the site.
+**3.** Дочекайтеся напису **Підключено** й відкрийте сайт.
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="The page Open internet: connected, with the country and the large round button"></a>
+<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="Сторінка «Відкритий інтернет»: підключення активне, показано країну та велику круглу кнопку"></a>
 
-**[How to connect, step by step →](docs/start/connect.md)**
+**[Як підключитися: покрокова інструкція →](docs/start/connect.md)**
 
 </td>
 
 <td width="50%" valign="top">
 
-### Знайти робочі проксі
+### Знайдіть робочі проксі
 
-Free addresses for tests, scripts and programs.
+Безкоштовні адреси для тестів, скриптів і програм.
 
-**1.** Open **Scan → Quick start** and choose a goal, or type a site you may check.
+**1.** Відкрийте **Сканування → Швидкий старт** і виберіть мету або введіть сайт для перевірки.
 
-**2.** Press **Find and check**. The app keeps only the proxies that really open it.
+**2.** Натисніть **Знайти і перевірити**. Застосунок залишить лише ті проксі, через які сайт справді відкривається.
 
-**3.** Press **Copy**, or give your program one address that changes proxies by itself.
+**3.** Натисніть **Скопіювати** або дайте програмі одну адресу: вона сама змінюватиме проксі.
 
-<a href="docs/start/find-free-proxies.uk.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="Quick start has found working proxies and shows the button Copy"></a>
+<a href="docs/start/find-free-proxies.uk.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="У швидкому старті знайдено робочі проксі, показано кнопку «Скопіювати»"></a>
 
-**[How to find proxies, step by step →](docs/start/find-free-proxies.uk.md)**
+**[Як знайти проксі: покрокова інструкція →](docs/start/find-free-proxies.uk.md)**
 
 </td>
 
 </tr>
 </table>
 
-## Free or with your own server
+## Безкоштовно або зі своїм сервером
 
-The app is free in every case. You choose whose servers it uses, and you can change that at any time.
+Застосунок безкоштовний у будь-якому разі. Ви вибираєте, чиїми серверами користуватися, і можете будь-коли змінити вибір.
 
-|  | Free servers of other people | A VPN or proxy you pay for | Your own server |
+|  | Безкоштовні сервери інших людей | VPN або проксі, за які ви платите | Ваш власний сервер |
 | --- | --- | --- | --- |
-| **Price** | Free | What the seller asks | Rent of a small server, paid to a hosting company |
-| **Speed** | Different each time. The app takes the fastest it finds | Usually steady, depends on the seller | Steady, nobody shares it with you |
-| **Who sees which sites you open** | A stranger who runs the server | The seller | The hosting company can see the addresses and knows who pays |
-| **Good for** | Sites, news and video. Not for passwords and the bank | Everyday use, one steady address, a chosen country | Everyday use, mail and work, sharing with your family |
-| **How to begin** | [Press one button](docs/start/connect.md) | [Paste the link](docs/start/i-have-a-key.uk.md) or [the proxy](docs/start/own-proxy.md) | [Let the app set it up](docs/start/own-server.uk.md) |
+| **Ціна** | Безкоштовно | Скільки просить продавець | Оренда невеликого сервера в хостингової компанії |
+| **Швидкість** | Щоразу різна. Застосунок вибирає найшвидший із тих, що знайшов | Зазвичай стабільна, залежить від продавця | Стабільна, сервером користуєтеся лише ви |
+| **Хто бачить, які сайти ви відкриваєте** | Незнайома людина, яка тримає сервер | Продавець | Хостингова компанія бачить адреси сайтів і знає, хто платить |
+| **Для чого підходить** | Сайти, новини й відео. Не для паролів і банку | На щодень, зі сталою адресою та вибором країни | На щодень, для пошти й роботи, можна поділитися з рідними |
+| **З чого почати** | [Натиснути одну кнопку](docs/start/connect.md) | [Вставити посилання](docs/start/i-have-a-key.uk.md) або [проксі](docs/start/own-proxy.md) | [Дозволити застосунку налаштувати сервер](docs/start/own-server.uk.md) |
 
-## Everything it can do
+## Що вміє застосунок
 
-### VPN on your computer
+### VPN на комп’ютері
 
-- **[One button](docs/start/connect.md).** The app itself tries your own servers, a way without a server, free servers, checked free proxies and Tor.
-- **[Country](docs/start/connect.md).** The fastest one, or any other from the list.
-- **[When a server dies](docs/start/connect.md),** the app moves to the next one that works.
-- **[The whole computer or only the browser](docs/start/whole-computer.md).** You decide which programs use the VPN.
-- **[Which sites](docs/start/whole-computer.md).** Everything, only the sites on your list, or everything except them, such as your bank.
-- **[Sites that must open](docs/start/connect.md).** Name up to eight, and the app connects only through a server that opens all of them.
-- **[Hide my address](docs/start/connect.md).** The app then skips every way in which sites see your own address.
-- **[Stay offline if the connection drops](docs/start/whole-computer.md).** Sites wait for the VPN instead of opening past it. Off until you turn it on.
-- **[Connects again after a restart](docs/start/connect.md),** if you were connected before it.
-- **[Menu next to the clock](docs/start/connect.md).** It shows the state and disconnects without opening the app.
-- **[Your own server or proxy](docs/start/i-have-a-key.uk.md).** Links and subscriptions: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard and AmneziaWG.
-- **[A new server in one go](docs/start/own-server.uk.md).** Rent one with Debian or Ubuntu. The app shows every change and then sets it up.
-- **[A site without a server](docs/start/site-does-not-open.uk.md).** The app sends the name of the site in pieces, and some blocks miss it.
-- **[Telegram](docs/start/telegram.uk.md).** Messages come back without a server and without an account anywhere.
-- **[Tor](docs/start/connect.md).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.
-- **[Cloudflare WARP](docs/start/connect.md).** The app gets a free link for you after you accept the terms of Cloudflare.
-- **[Psiphon](docs/manual.en.md#open).** Use the Psiphon program you already have as one more way.
-- **[Encrypted DNS](docs/manual.en.md#open).** The network cannot read or fake the addresses of the sites you look up.
-- **[Why a site does not open](docs/start/site-does-not-open.uk.md).** Type the address and get the reason in plain words and a button that can help.
+- **[Одна кнопка](docs/start/connect.md).** Застосунок сам пробує ваші сервери, спосіб без сервера, безкоштовні сервери, перевірені безкоштовні проксі й Tor.
+- **[Країна](docs/start/connect.md).** Найшвидша або будь-яка зі списку.
+- **[Сервер перестав відповідати](docs/start/connect.md)?** Застосунок перейде на наступний робочий.
+- **[Увесь комп’ютер чи лише браузер](docs/start/whole-computer.md).** Ви вирішуєте, які програми користуються VPN.
+- **[Які сайти](docs/start/whole-computer.md).** Усі, лише зі списку або всі, крім них, наприклад банку.
+- **[Сайти, які мають відкриватися](docs/start/connect.md).** Укажіть до восьми сайтів — застосунок підключиться лише через сервер, який відкриває їх усі.
+- **[Приховати мою адресу](docs/start/connect.md).** Застосунок пропускатиме способи, за яких сайти бачать вашу справжню адресу.
+- **[Не виходити в інтернет, якщо VPN від’єднався](docs/start/whole-computer.md).** Сайти чекатимуть на відновлення VPN. Вимкнено, доки ви самі не ввімкнете.
+- **[Підключення після перезапуску](docs/start/connect.md)** відновиться автоматично, якщо до перезапуску ви були підключені.
+- **[Меню біля годинника](docs/start/connect.md).** Показує стан і дає відключитися, не відкриваючи застосунок.
+- **[Ваш власний сервер або проксі](docs/start/i-have-a-key.uk.md).** Посилання й підписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard і AmneziaWG.
+- **[Новий сервер за один раз](docs/start/own-server.uk.md).** Орендуйте сервер із Debian або Ubuntu. Застосунок покаже всі зміни й налаштує його.
+- **[Сайт без сервера](docs/start/site-does-not-open.uk.md).** Застосунок надсилає назву сайту частинами, і деякі блокування її не помічають.
+- **[Telegram](docs/start/telegram.uk.md).** Повідомлення знову працюють без сервера й облікового запису.
+- **[Tor](docs/start/connect.md).** Потрібен Tor Browser на комп’ютері. Є мости для мереж, де Tor заблоковано.
+- **[Cloudflare WARP](docs/start/connect.md).** Застосунок отримає для вас безкоштовне посилання, коли ви приймете умови Cloudflare.
+- **[Psiphon](docs/manual.en.md#open).** Використовуйте вже встановлений Psiphon як ще один спосіб підключення.
+- **[Зашифрований DNS](docs/manual.en.md#open).** Мережа не зможе прочитати чи підмінити адреси сайтів, які ви шукаєте.
+- **[Чому сайт не відкривається](docs/start/site-does-not-open.uk.md).** Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.
 
 ### Android
 
-- **[The same button on the phone](docs/start/phone-android.uk.md).** An app of our own, without a computer or an account.
-- **[Countries](docs/start/phone-android.uk.md).** The fastest one or your choice.
-- **[Which apps use the VPN](docs/start/phone-android.uk.md).** Leave the bank and others outside.
-- **[Your own server](docs/start/phone-android.uk.md).** Paste a link, scan a code or open a file.
-- **[A site does not open?](docs/start/phone-android.uk.md)** The phone finds the reason by itself.
-- **[Share with someone close](docs/start/without-internet.uk.md).** The app goes from phone to phone even without internet.
+- **[Та сама кнопка на телефоні](docs/start/phone-android.uk.md).** Наш застосунок, без комп’ютера й облікового запису.
+- **[Країни](docs/start/phone-android.uk.md).** Найшвидша або на ваш вибір.
+- **[Які програми використовують VPN](docs/start/phone-android.uk.md).** Банк та інші програми можна залишити поза ним.
+- **[Ваш власний сервер](docs/start/phone-android.uk.md).** Вставте посилання, відскануйте код або відкрийте файл.
+- **[Сайт не відкривається?](docs/start/phone-android.uk.md)** Телефон сам знайде причину.
+- **[Поділитися з близькою людиною](docs/start/without-internet.uk.md).** Застосунок можна передати з телефона на телефон навіть без інтернету.
 
-It is new, and nobody has tried it on a real phone yet.
+Застосунок новий, на справжньому телефоні його ще ніхто не пробував.
 
-### iPhone, three ways
+### iPhone: три способи
 
-- **[With your own link or server](docs/start/phone-iphone.uk.md).** An app from the App Store scans one code from your computer.
-- **[Without anything of your own](docs/start/phone-iphone.uk.md).** The computer finds free servers and gives the phone a list that renews itself.
-- **[Without any app](docs/start/phone-iphone.uk.md).** The iPhone goes online through your computer over the same Wi-Fi.
+- **[Із власним посиланням або сервером](docs/start/phone-iphone.uk.md).** Застосунок з App Store сканує код із вашого комп’ютера.
+- **[Якщо у вас немає нічого свого](docs/start/phone-iphone.uk.md).** Комп’ютер знайде безкоштовні сервери й дасть телефону список, який сам оновлюється.
+- **[Зовсім без застосунків](docs/start/phone-iphone.uk.md).** iPhone виходить в інтернет через ваш комп’ютер у тій самій мережі Wi-Fi.
 
-These ways were tested without a real iPhone.
+Ці способи перевіряли без справжнього iPhone.
 
-### AI services
+### Сервіси ШІ
 
-- **[A real check](docs/start/ai-services.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?
-- **[Find a way and connect](docs/start/ai-services.md).** Tick the services you need, and the app looks for an address that all of them accept.
+- **[Справжня перевірка](docs/start/ai-services.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney і Mistral: чи пускає кожен сервіс вашу адресу й країну?
+- **[Знайти спосіб і підключитися](docs/start/ai-services.md).** Позначте потрібні сервіси — застосунок шукатиме адресу, яку приймуть усі.
 
-### Networks where only approved sites open
+### Мережі, де відкриваються лише дозволені сайти
 
-- **[Find out](docs/start/allowed-sites-only.uk.md)** whether your network is one of them.
-- **[Reserve](docs/start/allowed-sites-only.uk.md).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.
-- **[Your own entry server](docs/start/own-entry-server.uk.md).** Seven steps, and the address is tested before you pay for more.
+- **[Перевірте](docs/start/allowed-sites-only.uk.md)**, чи така у вас мережа.
+- **[Запас](docs/start/allowed-sites-only.uk.md).** Поки мережа ще відкрита, застосунок збереже до 200 робочих серверів на той день, коли завантажити вже нічого не можна буде.
+- **[Власний вхідний сервер](docs/start/own-entry-server.uk.md).** Сім кроків — і адресу перевірять, перш ніж ви заплатите за решту.
 
-Nobody can promise a way out of such a network. It depends on the operator and the region and changes from day to day.
+Ніхто не може гарантувати вихід із такої мережі. Усе залежить від оператора й регіону та змінюється щодня.
 
-### For other people
+### Для інших людей
 
-- **[Pass the app on without internet](docs/start/without-internet.uk.md).** On a USB stick, over Wi-Fi or with codes on the screen.
-- **[Links under a password](docs/start/without-internet.uk.md).** Your servers travel in one protected file.
-- **[Connect a phone](docs/start/phone-iphone.uk.md)** with a QR code.
-- **[Share your internet](docs/start/help-relatives.uk.md).** Someone close goes online through your computer, with a limit per day that you set.
-- **[Help strangers reach Tor](docs/manual.en.md#open).** Your computer passes encrypted traffic on in the hours you choose.
-- **[Tell what works with your operator](docs/manual.en.md#open).** A text without personal data that you read before you post it.
+- **[Передати застосунок без інтернету](docs/start/without-internet.uk.md).** На флешці, через Wi-Fi або кодами на екрані.
+- **[Посилання під паролем](docs/start/without-internet.uk.md).** Ваші сервери зберігаються в одному захищеному файлі.
+- **[Підключити телефон](docs/start/phone-iphone.uk.md)** за QR-кодом.
+- **[Поділитися інтернетом](docs/start/help-relatives.uk.md).** Близька людина виходить в інтернет через ваш комп’ютер; денний ліміт задаєте ви.
+- **[Допомогти незнайомим людям підключитися до Tor](docs/manual.en.md#open).** Ваш комп’ютер передає зашифрований трафік у вибраний вами час.
+- **[Розповісти, що працює у вашого оператора](docs/manual.en.md#open).** Текст без особистих даних ви прочитаєте перед надсиланням.
 
-### Proxies
+### Проксі
 
-- **[Free lists](docs/start/find-free-proxies.uk.md).** 106 public lists are on from the start, and you can add your own.
-- **[Your own proxies in any spelling](docs/start/own-proxy.md).** Paste a line, a table, a message from the seller or a link.
-- **[A VPN through free proxies](docs/start/free-proxies-vpn.md).** The app connects only when your sites open through the proxy.
-- **[Checks on your sites](docs/start/check-my-list.uk.md).** Real requests, repeated as often as you want, with the answer you expect.
-- **[Country, speed and response time](docs/speed-test.md)** of every proxy.
-- **[Anonymity](docs/manual.en.md#check).** See whether a proxy passes your own address on to the site.
-- **[Forged certificates](docs/start/free-proxies-vpn.md).** A proxy that swaps the certificate of a site is dropped.
-- **[Reasons](docs/manual.en.md#check).** Every failure is explained: no answer, wrong password, refusal of the site and others.
-- **[History](docs/manual.en.md#check).** Earlier checks stay, so you see which proxies last.
-- **[Schedules](docs/schedule-cli.md).** The app checks again at the times you set, also on a home server.
-- **[Paid accounts](docs/provider-adapters.md).** Load your list from the provider and compare providers on your own sites.
-- **[Easy on your home router](docs/start/find-free-proxies.uk.md).** When the router refuses new connections, the search slows down and tries again.
+- **[Безкоштовні списки](docs/start/find-free-proxies.uk.md).** Від початку ввімкнено 106 відкритих списків, можна додати й свої.
+- **[Ваші проксі в будь-якому вигляді](docs/start/own-proxy.md).** Вставте рядок, таблицю, повідомлення від продавця або посилання.
+- **[VPN через безкоштовні проксі](docs/start/free-proxies-vpn.md).** Застосунок підключається, лише якщо через проксі відкриваються потрібні вам сайти.
+- **[Перевірка на ваших сайтах](docs/start/check-my-list.uk.md).** Справжні запити, скільки треба разів, із потрібною вам відповіддю.
+- **[Країна, швидкість і час відповіді](docs/speed-test.md)** кожного проксі.
+- **[Анонімність](docs/manual.en.md#check).** Перевірте, чи передає проксі сайту вашу справжню адресу.
+- **[Підроблені сертифікати](docs/start/free-proxies-vpn.md).** Застосунок відкине проксі, який підмінює сертифікат сайту.
+- **[Причини](docs/manual.en.md#check).** Пояснюється кожна помилка: немає відповіді, неправильний пароль, відмова сайту та інше.
+- **[Історія](docs/manual.en.md#check).** Попередні перевірки зберігаються — видно, які проксі працюють довше.
+- **[Розклад](docs/schedule-cli.md).** Застосунок повторює перевірки у заданий час, зокрема на домашньому сервері.
+- **[Платні проксі](docs/provider-adapters.md).** Завантажте список від постачальника й перевірте постачальників на своїх сайтах.
+- **[Менше навантаження на домашній роутер](docs/start/find-free-proxies.uk.md).** Якщо роутер відхиляє нові з’єднання, пошук сповільниться й спробує ще раз.
 
-### One address for your programs
+### Одна адреса для ваших програм
 
-- **[One address](docs/start/one-address.uk.md),** `127.0.0.1:8899`, takes HTTP and SOCKS5 and puts a working proxy behind every connection.
-- **[Change by itself](docs/exit-rotation.md)** when a site refuses, when a connection fails or every few minutes.
-- **[Your own and paid proxies](docs/exit-rotation.md)** take part too, with a daily limit for the paid ones.
-- **[Mobile proxies](docs/exit-rotation.md).** The app calls the provider’s link and waits for the new address.
-- **[Keep one address](docs/manual.en.md#gateway).** A session name in the login holds the same proxy for as long as you set.
-- **[Groups](docs/group-ports.md).** One port for one country, another port for another task.
-- **[Your home network](docs/manual.en.md#gateway).** Other devices can use the address with a password.
+- **[Одна адреса](docs/start/one-address.uk.md),** `127.0.0.1:8899`, приймає HTTP і SOCKS5 та підставляє робочий проксі для кожного з’єднання.
+- **[Автоматична зміна](docs/exit-rotation.md)**, якщо сайт відмовив, зв’язок перервався або минуло кілька хвилин.
+- **[Ваші й платні проксі](docs/exit-rotation.md)** теж можна використовувати; для платних є денний ліміт.
+- **[Мобільні проксі](docs/exit-rotation.md).** Застосунок відкриває посилання постачальника й чекає на нову адресу.
+- **[Та сама адреса](docs/manual.en.md#gateway).** Назва сеансу в логіні закріплює за вами один проксі на вибраний час.
+- **[Групи](docs/group-ports.md).** Один порт для однієї країни, інший — для іншого завдання.
+- **[Домашня мережа](docs/manual.en.md#gateway).** Інші пристрої підключаються до адреси за паролем.
 
-### Export
+### Експорт
 
-- **[Files](docs/manual.en.md#export).** TXT, CSV, JSON, a list for proxychains, a PAC file or your own pattern.
-- **[Antidetect browsers](docs/antidetect.md).** AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin and Kameleo.
-- **[Clash and sing-box](docs/manual.en.md#export).** Ready profiles for these clients.
-- **[Your own IPv6 range](docs/ipv6-prefix.md).** One rented server becomes a proxy with a new address for every connection.
+- **[Файли](docs/manual.en.md#export).** TXT, CSV, JSON, список для proxychains, файл PAC або власний шаблон рядка.
+- **[Антидетект-браузери](docs/antidetect.md).** AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin і Kameleo.
+- **[Clash і sing-box](docs/manual.en.md#export).** Готові профілі для цих програм.
+- **[Власний діапазон IPv6](docs/ipv6-prefix.md).** Один орендований сервер стає проксі з новою адресою для кожного з’єднання.
 
-### Automation
+### Автоматизація
 
-- **[API](docs/api.md).** Start checks and read results over local HTTP.
-- **[MCP](docs/mcp-status.md).** A local server for AI agents. It only reads until you allow more.
-- **[n8n](docs/n8n.md).** Community nodes `n8n-nodes-proxy-workbench`.
-- **[Docker](docs/docker.md).** Checks, API and gateway on a server or NAS.
-- **[Command line](docs/guide.md).** Nearly everything also works in a terminal: `proxy-workbench --help`.
+- **[API](docs/api.md).** Запускайте перевірки й читайте результати через локальний HTTP.
+- **[MCP](docs/mcp-status.md).** Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.
+- **[n8n](docs/n8n.md).** Вузли спільноти `n8n-nodes-proxy-workbench`.
+- **[Docker](docs/docker.md).** Перевірки, API і шлюз на сервері або NAS.
+- **[Командний рядок](docs/guide.md).** Майже все працює і в терміналі: `proxy-workbench --help`.
 
-### Comfort and privacy
+### Зручність і приватність
 
-- **12 languages,** a dark and a light theme.
-- **No account** and no usage statistics.
-- **[Everything stays with you](docs/privacy.md).** Links, settings and results are in one folder on your computer.
-- **[Move to another computer](docs/storage.md#copy-a-workspace-in-desktop).** Take a copy of that folder with you.
+- **12 мов,** темна й світла теми.
+- **Без облікового запису** й без статистики використання.
+- **[Усе залишається у вас](docs/privacy.md).** Посилання, налаштування й результати зберігаються в одній папці на вашому комп’ютері.
+- **[Перехід на інший комп’ютер](docs/storage.md#copy-a-workspace-in-desktop).** Візьміть із собою копію цієї папки.
 
-## Guides by wish
+## Інструкції для різних потреб
 
-Not sure where to begin? [Four questions lead you to the right page](docs/start/choose.md).
+Не знаєте, з чого почати? [Чотири запитання підкажуть потрібну сторінку](docs/start/choose.md).
 
-- **Open sites:** [on this computer](docs/start/connect.md) · [on Android](docs/start/phone-android.uk.md) · [on an iPhone](docs/start/phone-iphone.uk.md) · [AI services](docs/start/ai-services.md) · [Telegram](docs/start/telegram.uk.md) · [for the whole computer](docs/start/whole-computer.md)
-- **With something of your own:** [a VPN link](docs/start/i-have-a-key.uk.md) · [a proxy](docs/start/own-proxy.md) · [a server](docs/start/own-server.uk.md)
-- **Proxies:** [find free ones](docs/start/find-free-proxies.uk.md) · [connect through them](docs/start/free-proxies-vpn.md) · [check a list](docs/start/check-my-list.uk.md) · [one address for a program](docs/start/one-address.uk.md) · [scripts, AI agents, n8n](docs/start/api-mcp-n8n.uk.md)
-- **Help somebody:** [share your internet](docs/start/help-relatives.uk.md) · [pass the app on without internet](docs/start/without-internet.uk.md)
-- **Trouble:** [it does not work](docs/start/it-does-not-work.uk.md) · [a site does not open](docs/start/site-does-not-open.uk.md) · [only a few sites open](docs/start/allowed-sites-only.uk.md)
+- **Відкрити сайти:** [на цьому комп’ютері](docs/start/connect.md) · [на Android](docs/start/phone-android.uk.md) · [на iPhone](docs/start/phone-iphone.uk.md) · [сервіси ШІ](docs/start/ai-services.md) · [Telegram](docs/start/telegram.uk.md) · [на всьому комп’ютері](docs/start/whole-computer.md)
+- **Якщо маєте своє:** [посилання VPN](docs/start/i-have-a-key.uk.md) · [проксі](docs/start/own-proxy.md) · [сервер](docs/start/own-server.uk.md)
+- **Проксі:** [знайти безкоштовні](docs/start/find-free-proxies.uk.md) · [підключитися через них](docs/start/free-proxies-vpn.md) · [перевірити список](docs/start/check-my-list.uk.md) · [одна адреса для програми](docs/start/one-address.uk.md) · [скрипти, ШІ-агенти, n8n](docs/start/api-mcp-n8n.uk.md)
+- **Допомогти комусь:** [поділитися інтернетом](docs/start/help-relatives.uk.md) · [передати застосунок без інтернету](docs/start/without-internet.uk.md)
+- **Якщо не виходить:** [застосунок не працює](docs/start/it-does-not-work.uk.md) · [сайт не відкривається](docs/start/site-does-not-open.uk.md) · [відкриваються лише деякі сайти](docs/start/allowed-sites-only.uk.md)
 
-[User guide](docs/manual.en.md) · [All documents](docs/README.md) · [Website](https://davidvoitenko.github.io/proxy-workbench/)
+[Посібник користувача](docs/manual.en.md) · [Усі документи](docs/README.md) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
 
-## What to know before you start
+## Що варто знати заздалегідь
 
-- No way works in every network. The app tries several, and sometimes none of them helps.
-- The project has no servers of its own and sells nothing. Free servers and proxies belong to strangers: do not type passwords or open your bank through them.
-- A VPN hides your address from sites, not from the owner of the server.
-- A passed check speaks about that site at that moment.
-- Laws on VPNs and blocked sites differ between countries. Find out what applies to you.
-- The VPN was tested with a real core, a real Ubuntu server and the real Tor network. Nobody has tried it yet in a network with real blocking or on a real phone. [What was tested](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+- Жоден спосіб не працює в усіх мережах. Застосунок пробує кілька, але іноді не допомагає жоден.
+- У проєкту немає власних серверів, і він нічого не продає. Безкоштовні сервери й проксі належать незнайомим людям: не вводьте через них паролі й не відкривайте банк.
+- VPN приховує вашу адресу від сайтів, але не від власника сервера.
+- Успішна перевірка стосується лише цього сайту й цієї миті.
+- Закони про VPN і заблоковані сайти різняться в різних країнах. Дізнайтеся, що дозволено там, де ви живете.
+- VPN перевірили на справжньому ядрі, сервері з Ubuntu і в мережі Tor. У мережі зі справжніми блокуваннями й на справжньому телефоні його ще ніхто не пробував. [Що перевірено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
-## Конфіденційність
+## Приватність
 
-No account, usage analytics or automatic crash reports. Your links and results stay on your computer.<br>
-The sites, servers and proxies you connect to see your requests. [What is stored where](docs/privacy.md)
+Немає облікового запису, збору статистики й автоматичних звітів про збої. Посилання та результати залишаються на вашому комп’ютері.<br>
+Сайти, сервери й проксі, до яких ви підключаєтеся, бачать ваші запити. [Що і де зберігається](docs/privacy.md)
 
 ## Для розробників
 
-Python 3.11 and later, a local web interface and a native Android app. [How the code is laid out and tested](CONTRIBUTING.uk.md) · [API](docs/api.md) · [MCP](docs/mcp-status.md) · [Plans](docs/next.uk.md) · [Changelog](CHANGELOG.md)
+Python 3.11 або новіший, локальний вебінтерфейс і окремий застосунок для Android. [Як влаштовано й перевіряється код](CONTRIBUTING.uk.md) · [API](docs/api.md) · [MCP](docs/mcp-status.md) · [Плани](docs/next.uk.md) · [Історія змін](CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-## How to help
+## Як допомогти
 
-Tell us what works in your country and what does not: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), in English or Russian. Want to write code? Take a [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), each one names the files and how to check the result. The steps are in [CONTRIBUTING.md](CONTRIBUTING.uk.md).
+Розкажіть, що працює у вашій країні, а що ні: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), будь-якою мовою. Хочете писати код? Виберіть завдання з міткою [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue): у кожному вказано файли й спосіб перевірки. Кроки описано в [CONTRIBUTING.md](CONTRIBUTING.uk.md).
 
 Дякуємо всім, хто допоміг:
 

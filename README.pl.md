@@ -2,15 +2,15 @@
 
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp"><img src="docs/assets/hero-light.webp" alt="An open garden gate with a bright path to a glowing globe, a laptop and a phone with a large round power button" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp"><img src="docs/assets/hero-light.webp" alt="Otwarta furtka ogrodowa, jasna ścieżka prowadząca do świecącego globu, laptop i telefon z dużym okrągłym przyciskiem zasilania" width="100%"></picture>
 
 # Proxy Workbench
 
-**Free VPN and free proxies in one app. One button, no account.**
+**Darmowy VPN i darmowe proxy w jednej aplikacji. Jeden przycisk, bez konta.**
 
-Press **Connect**: the app looks for a way that works, connects by itself, and blocked sites open in your browser.
+Naciśnij **Połącz**: aplikacja sama szuka działającego sposobu i łączy się, a zablokowane strony otwierają się w przeglądarce.
 
-Windows · macOS · Linux · Android · iPhone with an app from the App Store
+Windows · macOS · Linux · Android · iPhone z aplikacją z App Store
 
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <b>Polski</b> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
 
@@ -20,53 +20,53 @@ Windows · macOS · Linux · Android · iPhone with an app from the App Store
 
 ## Pobierz 4.0.0
 
-Take the first file in your row. Nothing else to install on Windows and Mac. The first connection downloads one more part from GitHub by itself, about 20 MB.
-
-| System | Pobierz |
-| --- | --- |
-| **Windows** (x64, almost any PC) | [Instalator](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Wersja przenośna ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| **Mac**, Apple chip (M1 and newer) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| **Mac**, Intel processor | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| **Android** 10 or later (ARM64, most phones) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
-| **iPhone** | [Three ways to connect, no app of ours needed](docs/start/phone-iphone.pl.md) |
-| Any system with Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Instalacja](docs/manual.en.md#install) |
-
-[Wszystkie pliki](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Kod źródłowy](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+Pobierz pierwszy plik z wiersza swojego systemu. W Windowsie i na Macu nie trzeba niczego więcej instalować. Przy pierwszym połączeniu aplikacja sama pobierze z GitHuba dodatkowy składnik, około 20 MB.
 
 <details>
-<summary>Does Windows or macOS warn you about the file? How to check and open it</summary>
+<summary>Windows lub macOS ostrzega przed plikiem? Jak go sprawdzić i otworzyć</summary>
 
-The 4.0.0 builds for Mac and Windows have no publisher signature, so the system warns about them. First make sure that nobody replaced the file: its SHA-256, a fingerprint of 64 characters, must match its line in [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Nie otwieraj pliku**, jeśli sumy kontrolnej brakuje albo jest inna. Zgodna suma kontrolna nie potwierdza tożsamości wydawcy.
+Wersje 4.0.0 na Maca i Windowsa nie mają podpisu wydawcy, więc system wyświetla ostrzeżenie. Najpierw sprawdź, czy nikt nie podmienił pliku: jego SHA-256, czyli 64-znakowy odcisk, musi zgadzać się z wpisem w [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Nie otwieraj pliku**, jeśli brakuje sumy kontrolnej albo się nie zgadza. Zgodna suma kontrolna nie potwierdza tożsamości wydawcy.
 
-Put the name of the file instead of `FILE`:
+W miejsce `FILE` wpisz nazwę pliku:
 
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[What to do when your system warns you, step by step](docs/download-warnings.md#if-your-system-warns-about-a-download). Which Mac do you have? **About This Mac** in the Apple menu names the chip or processor. Updating? [Save a copy of your data](docs/storage.md#copy-a-workspace-in-desktop) first.
+[Co zrobić, gdy system wyświetla ostrzeżenie — instrukcja krok po kroku](docs/download-warnings.md#if-your-system-warns-about-a-download). Jaki masz komputer Mac? W menu Apple wybierz **Ten Mac** — zobaczysz tam nazwę układu lub procesora. Aktualizujesz aplikację? Najpierw [zachowaj kopię swoich danych](docs/storage.md#copy-a-workspace-in-desktop).
 
 </details>
+
+| System | Pobierz |
+| --- | --- |
+| **Windows** (x64, prawie każdy komputer) | [Instalator](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Przenośny ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
+| **Mac**, układ Apple (M1 i nowsze) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
+| **Mac**, procesor Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
+| **Android** 10 lub nowszy (ARM64, większość telefonów) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
+| **iPhone** | [Trzy sposoby połączenia, bez naszej aplikacji](docs/start/phone-iphone.pl.md) |
+| Dowolny system z Pythonem 3.11 lub nowszym | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Konfiguracja](docs/manual.en.md#install) |
+
+[Wszystkie pliki do pobrania](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Kod źródłowy](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
 <table>
 <tr>
 
 <td width="50%" valign="top">
 
-### Otwórz zablokowane strony
+### Otwieraj zablokowane strony
 
-A free VPN for your computer and phone.
+Darmowy VPN na komputer i telefon.
 
-**1.** Open the app and choose **Open internet**.
+**1.** Otwórz aplikację i wybierz **Otwarty internet**.
 
-**2.** Press **Connect**. The app asks once whether it may use free servers of other people.
+**2.** Naciśnij **Połącz**. Aplikacja raz zapyta, czy może używać darmowych serwerów innych osób.
 
-**3.** Wait for **You are connected** and open the site.
+**3.** Poczekaj na komunikat **Połączono** i otwórz stronę.
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="The page Open internet: connected, with the country and the large round button"></a>
+<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="Widok Otwarty internet po połączeniu, z krajem i dużym okrągłym przyciskiem"></a>
 
-**[How to connect, step by step →](docs/start/connect.md)**
+**[Jak połączyć się krok po kroku →](docs/start/connect.md)**
 
 </td>
 
@@ -74,182 +74,182 @@ A free VPN for your computer and phone.
 
 ### Znajdź działające proxy
 
-Free addresses for tests, scripts and programs.
+Darmowe adresy do testów, skryptów i programów.
 
-**1.** Open **Scan → Quick start** and choose a goal, or type a site you may check.
+**1.** Otwórz **Skanowanie → Szybki start** i wybierz cel albo wpisz stronę do sprawdzenia.
 
-**2.** Press **Find and check**. The app keeps only the proxies that really open it.
+**2.** Naciśnij **Znajdź i sprawdź**. Aplikacja zostawi tylko proxy, które naprawdę otwierają tę stronę.
 
-**3.** Press **Copy**, or give your program one address that changes proxies by itself.
+**3.** Naciśnij **Kopiuj** albo podaj programowi jeden adres, który sam zmienia proxy.
 
-<a href="docs/start/find-free-proxies.pl.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="Quick start has found working proxies and shows the button Copy"></a>
+<a href="docs/start/find-free-proxies.pl.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="Szybki start znalazł działające proxy i pokazuje przycisk Kopiuj"></a>
 
-**[How to find proxies, step by step →](docs/start/find-free-proxies.pl.md)**
+**[Jak znaleźć proxy krok po kroku →](docs/start/find-free-proxies.pl.md)**
 
 </td>
 
 </tr>
 </table>
 
-## Free or with your own server
+## Za darmo albo z własnym serwerem
 
-The app is free in every case. You choose whose servers it uses, and you can change that at any time.
+Aplikacja zawsze jest darmowa. Wybierasz, czyich serwerów używa, i w każdej chwili możesz to zmienić.
 
-|  | Free servers of other people | A VPN or proxy you pay for | Your own server |
+|  | Darmowe serwery innych osób | Płatny VPN lub proxy | Własny serwer |
 | --- | --- | --- | --- |
-| **Price** | Free | What the seller asks | Rent of a small server, paid to a hosting company |
-| **Speed** | Different each time. The app takes the fastest it finds | Usually steady, depends on the seller | Steady, nobody shares it with you |
-| **Who sees which sites you open** | A stranger who runs the server | The seller | The hosting company can see the addresses and knows who pays |
-| **Good for** | Sites, news and video. Not for passwords and the bank | Everyday use, one steady address, a chosen country | Everyday use, mail and work, sharing with your family |
-| **How to begin** | [Press one button](docs/start/connect.md) | [Paste the link](docs/start/i-have-a-key.pl.md) or [the proxy](docs/start/own-proxy.md) | [Let the app set it up](docs/start/own-server.pl.md) |
+| **Cena** | Za darmo | Według cennika sprzedawcy | Wynajem małego serwera u firmy hostingowej |
+| **Szybkość** | Za każdym razem inna. Aplikacja wybiera najszybszy znaleziony serwer | Zwykle stała, zależy od sprzedawcy | Stała, nikt inny z niego nie korzysta |
+| **Kto widzi, jakie strony otwierasz** | Nieznajoma osoba prowadząca serwer | Sprzedawca | Firma hostingowa widzi adresy i wie, kto płaci |
+| **Do czego się nadaje** | Strony, wiadomości i wideo. Nie do haseł ani banku | Na co dzień, gdy potrzebujesz stałego adresu w wybranym kraju | Na co dzień, do poczty i pracy, także do udostępnienia rodzinie |
+| **Jak zacząć** | [Naciśnij jeden przycisk](docs/start/connect.md) | [Wklej link](docs/start/i-have-a-key.pl.md) albo [proxy](docs/start/own-proxy.md) | [Pozwól aplikacji skonfigurować serwer](docs/start/own-server.pl.md) |
 
-## Everything it can do
+## Wszystko, co potrafi aplikacja
 
-### VPN on your computer
+### VPN na komputerze
 
-- **[One button](docs/start/connect.md).** The app itself tries your own servers, a way without a server, free servers, checked free proxies and Tor.
-- **[Country](docs/start/connect.md).** The fastest one, or any other from the list.
-- **[When a server dies](docs/start/connect.md),** the app moves to the next one that works.
-- **[The whole computer or only the browser](docs/start/whole-computer.md).** You decide which programs use the VPN.
-- **[Which sites](docs/start/whole-computer.md).** Everything, only the sites on your list, or everything except them, such as your bank.
-- **[Sites that must open](docs/start/connect.md).** Name up to eight, and the app connects only through a server that opens all of them.
-- **[Hide my address](docs/start/connect.md).** The app then skips every way in which sites see your own address.
-- **[Stay offline if the connection drops](docs/start/whole-computer.md).** Sites wait for the VPN instead of opening past it. Off until you turn it on.
-- **[Connects again after a restart](docs/start/connect.md),** if you were connected before it.
-- **[Menu next to the clock](docs/start/connect.md).** It shows the state and disconnects without opening the app.
-- **[Your own server or proxy](docs/start/i-have-a-key.pl.md).** Links and subscriptions: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard and AmneziaWG.
-- **[A new server in one go](docs/start/own-server.pl.md).** Rent one with Debian or Ubuntu. The app shows every change and then sets it up.
-- **[A site without a server](docs/start/site-does-not-open.pl.md).** The app sends the name of the site in pieces, and some blocks miss it.
-- **[Telegram](docs/start/telegram.pl.md).** Messages come back without a server and without an account anywhere.
-- **[Tor](docs/start/connect.md).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.
-- **[Cloudflare WARP](docs/start/connect.md).** The app gets a free link for you after you accept the terms of Cloudflare.
-- **[Psiphon](docs/manual.en.md#open).** Use the Psiphon program you already have as one more way.
-- **[Encrypted DNS](docs/manual.en.md#open).** The network cannot read or fake the addresses of the sites you look up.
-- **[Why a site does not open](docs/start/site-does-not-open.pl.md).** Type the address and get the reason in plain words and a button that can help.
+- **[Jeden przycisk](docs/start/connect.md).** Aplikacja sama próbuje po kolei własnych serwerów, połączenia bez serwera, darmowych serwerów, sprawdzonych darmowych proxy i Tora.
+- **[Kraj](docs/start/connect.md).** Najszybszy albo dowolny inny z listy.
+- **[Gdy serwer przestanie działać](docs/start/connect.md),** aplikacja przełączy się na kolejny działający.
+- **[Cały komputer czy tylko przeglądarka](docs/start/whole-computer.md).** Ty wybierasz, które programy korzystają z VPN.
+- **[Które strony](docs/start/whole-computer.md).** Wszystkie, tylko te z listy albo wszystkie oprócz nich, na przykład strony banków.
+- **[Strony, które muszą się otwierać](docs/start/connect.md).** Podaj do ośmiu. Aplikacja połączy się tylko przez serwer, który otwiera każdą z nich.
+- **[Ukryj mój adres](docs/start/connect.md).** Aplikacja pominie wtedy wszystkie sposoby, przy których strony widzą Twój adres.
+- **[Brak internetu po zerwaniu połączenia](docs/start/whole-computer.md).** Strony poczekają na VPN, zamiast otworzyć się poza nim. Ta opcja jest domyślnie wyłączona.
+- **[Połącz ponownie po uruchomieniu komputera](docs/start/connect.md),** jeśli wcześniej było połączenie.
+- **[Menu obok zegara](docs/start/connect.md).** Pokazuje stan połączenia i pozwala się rozłączyć bez otwierania aplikacji.
+- **[Własny serwer lub proxy](docs/start/i-have-a-key.pl.md).** Linki i subskrypcje: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard i AmneziaWG.
+- **[Nowy serwer w jednym kroku](docs/start/own-server.pl.md).** Wynajmij serwer z Debianem lub Ubuntu. Aplikacja pokaże każdą zmianę i go skonfiguruje.
+- **[Strona bez serwera](docs/start/site-does-not-open.pl.md).** Aplikacja wysyła nazwę strony we fragmentach, których niektóre blokady nie rozpoznają.
+- **[Telegram](docs/start/telegram.pl.md).** Wiadomości wracają bez serwera i bez konta w innym miejscu.
+- **[Tor](docs/start/connect.md).** Potrzebny jest Tor Browser na komputerze. Program ma mosty na sieci, które blokują Tora.
+- **[Cloudflare WARP](docs/start/connect.md).** Po zaakceptowaniu warunków Cloudflare aplikacja pobierze dla Ciebie darmowy link.
+- **[Psiphon](docs/manual.en.md#open).** Użyj zainstalowanego już programu Psiphon jako kolejnego sposobu połączenia.
+- **[Szyfrowany DNS](docs/manual.en.md#open).** Sieć nie może odczytać ani podmienić adresów wyszukiwanych stron.
+- **[Dlaczego strona się nie otwiera](docs/start/site-does-not-open.pl.md).** Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc.
 
 ### Android
 
-- **[The same button on the phone](docs/start/phone-android.pl.md).** An app of our own, without a computer or an account.
-- **[Countries](docs/start/phone-android.pl.md).** The fastest one or your choice.
-- **[Which apps use the VPN](docs/start/phone-android.pl.md).** Leave the bank and others outside.
-- **[Your own server](docs/start/phone-android.pl.md).** Paste a link, scan a code or open a file.
-- **[A site does not open?](docs/start/phone-android.pl.md)** The phone finds the reason by itself.
-- **[Share with someone close](docs/start/without-internet.pl.md).** The app goes from phone to phone even without internet.
+- **[Ten sam przycisk w telefonie](docs/start/phone-android.pl.md).** Nasza aplikacja, bez komputera i konta.
+- **[Kraje](docs/start/phone-android.pl.md).** Najszybszy albo wybrany przez Ciebie.
+- **[Które aplikacje korzystają z VPN](docs/start/phone-android.pl.md).** Bank i inne aplikacje możesz zostawić poza VPN.
+- **[Własny serwer](docs/start/phone-android.pl.md).** Wklej link, zeskanuj kod albo otwórz plik.
+- **[Strona się nie otwiera?](docs/start/phone-android.pl.md)** Telefon sam znajdzie przyczynę.
+- **[Przekaż aplikację bliskiej osobie](docs/start/without-internet.pl.md).** Można ją wysłać z telefonu na telefon nawet bez internetu.
 
-It is new, and nobody has tried it on a real phone yet.
+Aplikacja jest nowa i nikt nie wypróbował jej jeszcze na prawdziwym telefonie.
 
-### iPhone, three ways
+### iPhone — trzy sposoby
 
-- **[With your own link or server](docs/start/phone-iphone.pl.md).** An app from the App Store scans one code from your computer.
-- **[Without anything of your own](docs/start/phone-iphone.pl.md).** The computer finds free servers and gives the phone a list that renews itself.
-- **[Without any app](docs/start/phone-iphone.pl.md).** The iPhone goes online through your computer over the same Wi-Fi.
+- **[Z własnym linkiem lub serwerem](docs/start/phone-iphone.pl.md).** Aplikacja z App Store skanuje kod wyświetlony na komputerze.
+- **[Bez własnego serwera](docs/start/phone-iphone.pl.md).** Komputer znajduje darmowe serwery i przekazuje telefonowi samoodświeżającą się listę.
+- **[Bez żadnej aplikacji](docs/start/phone-iphone.pl.md).** iPhone łączy się z internetem przez komputer w tej samej sieci Wi-Fi.
 
-These ways were tested without a real iPhone.
+Te sposoby sprawdzono bez prawdziwego iPhone’a.
 
-### AI services
+### Usługi AI
 
-- **[A real check](docs/start/ai-services.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?
-- **[Find a way and connect](docs/start/ai-services.md).** Tick the services you need, and the app looks for an address that all of them accept.
+- **[Rzeczywiste sprawdzenie](docs/start/ai-services.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney i Mistral: sprawdź, czy każda z nich akceptuje Twój adres i kraj.
+- **[Znajdź sposób i połącz](docs/start/ai-services.md).** Zaznacz potrzebne usługi, a aplikacja poszuka adresu akceptowanego przez wszystkie.
 
-### Networks where only approved sites open
+### Sieci, w których otwierają się tylko zatwierdzone strony
 
-- **[Find out](docs/start/allowed-sites-only.pl.md)** whether your network is one of them.
-- **[Reserve](docs/start/allowed-sites-only.pl.md).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.
-- **[Your own entry server](docs/start/own-entry-server.pl.md).** Seven steps, and the address is tested before you pay for more.
+- **[Sprawdź](docs/start/allowed-sites-only.pl.md)**, czy Twoja sieć należy do takich sieci.
+- **[Zapas serwerów](docs/start/allowed-sites-only.pl.md).** Gdy sieć jeszcze działa, aplikacja zapisze do 200 sprawdzonych serwerów na dzień, gdy nie da się już nic pobrać.
+- **[Własny serwer wejściowy](docs/start/own-entry-server.pl.md).** Siedem kroków; zanim zapłacisz za więcej, adres zostanie sprawdzony.
 
-Nobody can promise a way out of such a network. It depends on the operator and the region and changes from day to day.
+Nikt nie może obiecać, że uda się ominąć takie ograniczenia. To zależy od operatora i regionu, a sytuacja zmienia się z dnia na dzień.
 
-### For other people
+### Dla innych osób
 
-- **[Pass the app on without internet](docs/start/without-internet.pl.md).** On a USB stick, over Wi-Fi or with codes on the screen.
-- **[Links under a password](docs/start/without-internet.pl.md).** Your servers travel in one protected file.
-- **[Connect a phone](docs/start/phone-iphone.pl.md)** with a QR code.
-- **[Share your internet](docs/start/help-relatives.pl.md).** Someone close goes online through your computer, with a limit per day that you set.
-- **[Help strangers reach Tor](docs/manual.en.md#open).** Your computer passes encrypted traffic on in the hours you choose.
-- **[Tell what works with your operator](docs/manual.en.md#open).** A text without personal data that you read before you post it.
+- **[Przekaż aplikację bez internetu](docs/start/without-internet.pl.md).** Na pendrivie, przez Wi-Fi albo za pomocą kodów na ekranie.
+- **[Linki chronione hasłem](docs/start/without-internet.pl.md).** Serwery przeniesiesz w jednym zabezpieczonym pliku.
+- **[Połącz telefon](docs/start/phone-iphone.pl.md)** za pomocą kodu QR.
+- **[Udostępnij swój internet](docs/start/help-relatives.pl.md).** Bliska osoba połączy się przez Twój komputer. Ustawisz dzienny limit.
+- **[Pomóż nieznajomym korzystać z Tora](docs/manual.en.md#open).** Twój komputer przekazuje dalej zaszyfrowany ruch w wybranych przez Ciebie godzinach.
+- **[Napisz, co działa u Twojego operatora](docs/manual.en.md#open).** To tekst bez danych osobowych, który możesz przeczytać przed wysłaniem.
 
-### Proxies
+### Proxy
 
-- **[Free lists](docs/start/find-free-proxies.pl.md).** 106 public lists are on from the start, and you can add your own.
-- **[Your own proxies in any spelling](docs/start/own-proxy.md).** Paste a line, a table, a message from the seller or a link.
-- **[A VPN through free proxies](docs/start/free-proxies-vpn.md).** The app connects only when your sites open through the proxy.
-- **[Checks on your sites](docs/start/check-my-list.pl.md).** Real requests, repeated as often as you want, with the answer you expect.
-- **[Country, speed and response time](docs/speed-test.md)** of every proxy.
-- **[Anonymity](docs/manual.en.md#check).** See whether a proxy passes your own address on to the site.
-- **[Forged certificates](docs/start/free-proxies-vpn.md).** A proxy that swaps the certificate of a site is dropped.
-- **[Reasons](docs/manual.en.md#check).** Every failure is explained: no answer, wrong password, refusal of the site and others.
-- **[History](docs/manual.en.md#check).** Earlier checks stay, so you see which proxies last.
-- **[Schedules](docs/schedule-cli.md).** The app checks again at the times you set, also on a home server.
-- **[Paid accounts](docs/provider-adapters.md).** Load your list from the provider and compare providers on your own sites.
-- **[Easy on your home router](docs/start/find-free-proxies.pl.md).** When the router refuses new connections, the search slows down and tries again.
+- **[Darmowe listy](docs/start/find-free-proxies.pl.md).** 106 publicznych list jest już w aplikacji. Możesz dodać własne.
+- **[Własne proxy w różnych formatach](docs/start/own-proxy.md).** Wklej wiersz, tabelę, wiadomość od sprzedawcy albo link.
+- **[VPN przez darmowe proxy](docs/start/free-proxies-vpn.md).** Aplikacja połączy się tylko wtedy, gdy potrzebne Ci strony otwierają się przez proxy.
+- **[Sprawdzanie wybranych stron](docs/start/check-my-list.pl.md).** Rzeczywiste zapytania, tyle razy, ile chcesz, z oczekiwanym wynikiem.
+- **[Kraj, szybkość i czas odpowiedzi](docs/speed-test.md)** każdego proxy.
+- **[Anonimowość](docs/manual.en.md#check).** Sprawdź, czy proxy przekazuje stronie Twój adres.
+- **[Podrobione certyfikaty](docs/start/free-proxies-vpn.md).** Aplikacja pomija proxy, które podmienia certyfikat strony.
+- **[Przyczyny](docs/manual.en.md#check).** Przy każdej nieudanej próbie znajdziesz wyjaśnienie: brak odpowiedzi, złe hasło, odmowa strony i inne.
+- **[Historia](docs/manual.en.md#check).** Wcześniejsze wyniki zostają, więc sprawdzisz, które proxy działają najdłużej.
+- **[Harmonogramy](docs/schedule-cli.md).** Aplikacja ponawia testy w wybranych godzinach, także na domowym serwerze.
+- **[Płatne konta](docs/provider-adapters.md).** Pobierz listę od dostawcy i porównaj dostawców na stronach, które wybierzesz.
+- **[Działanie na domowym routerze](docs/start/find-free-proxies.pl.md).** Gdy router odmawia nowych połączeń, wyszukiwanie zwalnia i ponawia próbę.
 
-### One address for your programs
+### Jeden adres dla programów
 
-- **[One address](docs/start/one-address.pl.md),** `127.0.0.1:8899`, takes HTTP and SOCKS5 and puts a working proxy behind every connection.
-- **[Change by itself](docs/exit-rotation.md)** when a site refuses, when a connection fails or every few minutes.
-- **[Your own and paid proxies](docs/exit-rotation.md)** take part too, with a daily limit for the paid ones.
-- **[Mobile proxies](docs/exit-rotation.md).** The app calls the provider’s link and waits for the new address.
-- **[Keep one address](docs/manual.en.md#gateway).** A session name in the login holds the same proxy for as long as you set.
-- **[Groups](docs/group-ports.md).** One port for one country, another port for another task.
-- **[Your home network](docs/manual.en.md#gateway).** Other devices can use the address with a password.
+- **[Jeden adres](docs/start/one-address.pl.md),** `127.0.0.1:8899`, obsługuje HTTP i SOCKS5, a dla każdego połączenia wybiera działające proxy.
+- **[Automatyczna zmiana](docs/exit-rotation.md)**, gdy strona odmawia dostępu, połączenie się urywa albo minie kilka minut.
+- **[Własne i płatne proxy](docs/exit-rotation.md)** też biorą udział. Płatne mają dzienny limit.
+- **[Proxy mobilne](docs/exit-rotation.md).** Aplikacja otwiera link dostawcy i czeka na nowy adres.
+- **[Jeden stały adres](docs/manual.en.md#gateway).** Nazwa sesji w loginie utrzymuje to samo proxy przez wybrany czas.
+- **[Grupy](docs/group-ports.md).** Jeden port dla jednego kraju, drugi do innego zadania.
+- **[Twoja sieć domowa](docs/manual.en.md#gateway).** Inne urządzenia mogą używać tego adresu po podaniu hasła.
 
-### Export
+### Eksport
 
-- **[Files](docs/manual.en.md#export).** TXT, CSV, JSON, a list for proxychains, a PAC file or your own pattern.
-- **[Antidetect browsers](docs/antidetect.md).** AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin and Kameleo.
-- **[Clash and sing-box](docs/manual.en.md#export).** Ready profiles for these clients.
-- **[Your own IPv6 range](docs/ipv6-prefix.md).** One rented server becomes a proxy with a new address for every connection.
+- **[Pliki](docs/manual.en.md#export).** TXT, CSV, JSON, lista dla proxychains, plik PAC albo własny format.
+- **[Przeglądarki antydetekcyjne](docs/antidetect.md).** AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin i Kameleo.
+- **[Clash i sing-box](docs/manual.en.md#export).** Gotowe profile do tych programów.
+- **[Własna pula IPv6](docs/ipv6-prefix.md).** Jeden wynajęty serwer zamienia się w proxy, które przy każdym połączeniu dostaje nowy adres.
 
-### Automation
+### Automatyzacja
 
-- **[API](docs/api.md).** Start checks and read results over local HTTP.
-- **[MCP](docs/mcp-status.md).** A local server for AI agents. It only reads until you allow more.
-- **[n8n](docs/n8n.md).** Community nodes `n8n-nodes-proxy-workbench`.
-- **[Docker](docs/docker.md).** Checks, API and gateway on a server or NAS.
-- **[Command line](docs/guide.md).** Nearly everything also works in a terminal: `proxy-workbench --help`.
+- **[API](docs/api.md).** Uruchamiaj testy i odczytuj wyniki przez lokalne HTTP.
+- **[MCP](docs/mcp-status.md).** Lokalny serwer dla agentów AI. Odczytuje dane, dopóki nie pozwolisz mu na więcej.
+- **[n8n](docs/n8n.md).** Społecznościowe węzły `n8n-nodes-proxy-workbench`.
+- **[Docker](docs/docker.md).** Testy, API i brama na serwerze lub NAS-ie.
+- **[Wiersz poleceń](docs/guide.md).** Prawie wszystko działa też w terminalu: `proxy-workbench --help`.
 
-### Comfort and privacy
+### Wygoda i prywatność
 
-- **12 languages,** a dark and a light theme.
-- **No account** and no usage statistics.
-- **[Everything stays with you](docs/privacy.md).** Links, settings and results are in one folder on your computer.
-- **[Move to another computer](docs/storage.md#copy-a-workspace-in-desktop).** Take a copy of that folder with you.
+- **12 języków,** ciemny i jasny motyw.
+- **Bez konta** i bez statystyk użycia.
+- **[Wszystko zostaje u Ciebie](docs/privacy.md).** Linki, ustawienia i wyniki są w jednym folderze na komputerze.
+- **[Przenieś dane na inny komputer](docs/storage.md#copy-a-workspace-in-desktop).** Zabierz ze sobą kopię tego folderu.
 
-## Guides by wish
+## Instrukcje według potrzeb
 
-Not sure where to begin? [Four questions lead you to the right page](docs/start/choose.md).
+Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właściwą stronę](docs/start/choose.md).
 
-- **Open sites:** [on this computer](docs/start/connect.md) · [on Android](docs/start/phone-android.pl.md) · [on an iPhone](docs/start/phone-iphone.pl.md) · [AI services](docs/start/ai-services.md) · [Telegram](docs/start/telegram.pl.md) · [for the whole computer](docs/start/whole-computer.md)
-- **With something of your own:** [a VPN link](docs/start/i-have-a-key.pl.md) · [a proxy](docs/start/own-proxy.md) · [a server](docs/start/own-server.pl.md)
-- **Proxies:** [find free ones](docs/start/find-free-proxies.pl.md) · [connect through them](docs/start/free-proxies-vpn.md) · [check a list](docs/start/check-my-list.pl.md) · [one address for a program](docs/start/one-address.pl.md) · [scripts, AI agents, n8n](docs/start/api-mcp-n8n.pl.md)
-- **Help somebody:** [share your internet](docs/start/help-relatives.pl.md) · [pass the app on without internet](docs/start/without-internet.pl.md)
-- **Trouble:** [it does not work](docs/start/it-does-not-work.pl.md) · [a site does not open](docs/start/site-does-not-open.pl.md) · [only a few sites open](docs/start/allowed-sites-only.pl.md)
+- **Otwieranie stron:** [na tym komputerze](docs/start/connect.md) · [na Androidzie](docs/start/phone-android.pl.md) · [na iPhonie](docs/start/phone-iphone.pl.md) · [usługi AI](docs/start/ai-services.md) · [Telegram](docs/start/telegram.pl.md) · [na całym komputerze](docs/start/whole-computer.md)
+- **Z własnym dostępem:** [link VPN](docs/start/i-have-a-key.pl.md) · [proxy](docs/start/own-proxy.md) · [serwer](docs/start/own-server.pl.md)
+- **Proxy:** [znajdź darmowe](docs/start/find-free-proxies.pl.md) · [połącz się przez nie](docs/start/free-proxies-vpn.md) · [sprawdź listę](docs/start/check-my-list.pl.md) · [jeden adres dla programu](docs/start/one-address.pl.md) · [skrypty, agenci AI, n8n](docs/start/api-mcp-n8n.pl.md)
+- **Pomoc innym:** [udostępnij swój internet](docs/start/help-relatives.pl.md) · [przekaż aplikację bez internetu](docs/start/without-internet.pl.md)
+- **Problemy:** [aplikacja nie działa](docs/start/it-does-not-work.pl.md) · [strona się nie otwiera](docs/start/site-does-not-open.pl.md) · [otwierają się tylko niektóre strony](docs/start/allowed-sites-only.pl.md)
 
-[User guide](docs/manual.en.md) · [All documents](docs/README.md) · [Website](https://davidvoitenko.github.io/proxy-workbench/)
+[Podręcznik użytkownika](docs/manual.en.md) · [Wszystkie dokumenty](docs/README.md) · [Strona internetowa](https://davidvoitenko.github.io/proxy-workbench/)
 
-## What to know before you start
+## Co warto wiedzieć przed użyciem
 
-- No way works in every network. The app tries several, and sometimes none of them helps.
-- The project has no servers of its own and sells nothing. Free servers and proxies belong to strangers: do not type passwords or open your bank through them.
-- A VPN hides your address from sites, not from the owner of the server.
-- A passed check speaks about that site at that moment.
-- Laws on VPNs and blocked sites differ between countries. Find out what applies to you.
-- The VPN was tested with a real core, a real Ubuntu server and the real Tor network. Nobody has tried it yet in a network with real blocking or on a real phone. [What was tested](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+- Żaden sposób nie działa w każdej sieci. Aplikacja próbuje kilku, ale czasem żaden nie pomaga.
+- Projekt nie ma własnych serwerów i niczego nie sprzedaje. Darmowe serwery i proxy należą do obcych osób: nie wpisuj przez nie haseł ani nie otwieraj banku.
+- VPN ukrywa Twój adres przed stronami, ale nie przed właścicielem serwera.
+- Udany test dotyczy tej strony i tej chwili.
+- Przepisy dotyczące VPN-ów i zablokowanych stron różnią się w zależności od kraju. Sprawdź, jakie obowiązują tam, gdzie mieszkasz.
+- VPN przetestowano na prawdziwym silniku, serwerze Ubuntu i w sieci Tor. Nikt nie próbował go jeszcze w sieci z rzeczywistymi blokadami ani na prawdziwym telefonie. [Co zostało sprawdzone](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## Prywatność
 
-No account, usage analytics or automatic crash reports. Your links and results stay on your computer.<br>
-The sites, servers and proxies you connect to see your requests. [What is stored where](docs/privacy.md)
+Bez konta, statystyk użycia i automatycznych raportów o awariach. Twoje linki i wyniki zostają na komputerze.<br>
+Strony, serwery i proxy, z których korzystasz, widzą Twoje zapytania. [Co i gdzie jest zapisywane](docs/privacy.md)
 
 ## Dla programistów
 
-Python 3.11 and later, a local web interface and a native Android app. [How the code is laid out and tested](CONTRIBUTING.pl.md) · [API](docs/api.md) · [MCP](docs/mcp-status.md) · [Plans](docs/next.pl.md) · [Changelog](CHANGELOG.md)
+Python 3.11 lub nowszy, lokalny interfejs webowy i natywna aplikacja na Androida. [Jak zorganizowany jest kod i jak go testować](CONTRIBUTING.pl.md) · [API](docs/api.md) · [MCP](docs/mcp-status.md) · [Plany](docs/next.pl.md) · [Historia zmian](CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-## How to help
+## Jak pomóc
 
-Tell us what works in your country and what does not: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), in English or Russian. Want to write code? Take a [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), each one names the files and how to check the result. The steps are in [CONTRIBUTING.md](CONTRIBUTING.pl.md).
+Napisz, co działa u Ciebie, a co nie: [Dyskusje](https://github.com/DavidVoitenko/proxy-workbench/discussions), w dowolnym języku. Chcesz napisać kod? Wybierz [zadanie dla początkujących](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). Każde zawiera listę plików i sposób sprawdzenia wyniku. Instrukcje znajdziesz w [CONTRIBUTING.md](CONTRIBUTING.pl.md).
 
 Dziękujemy wszystkim, którzy pomogli:
 
