@@ -210,8 +210,7 @@
     <string name="step_sites">正在打开网站</string>
     <string name="note_visible">网站又能看到你的地址了</string>
     <string name="note_visible_more">目前没有服务器响应，因此网站在没有服务器的情况下打开。</string>
-    <string name="rate_kb">%1$s KB/s</string>
-    <string name="rate_mb">%1$s MB/s</string>
+    <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">与手机相同</string>
     <string name="license">自由软件，GPL-3.0 许可。核心：Mihomo 1.19.35。</string>
     <string name="minutes">%1$s 分钟</string>

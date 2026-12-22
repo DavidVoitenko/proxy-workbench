@@ -210,8 +210,7 @@
     <string name="step_sites">Otwieramy strony</string>
     <string name="note_visible">Strony znów widzą twój adres</string>
     <string name="note_visible_more">Żaden serwer teraz nie odpowiada, więc strony otwierają się bez niego.</string>
-    <string name="rate_kb">%1$s KB/s</string>
-    <string name="rate_mb">%1$s MB/s</string>
+    <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Jak w telefonie</string>
     <string name="license">Wolne oprogramowanie na licencji GPL-3.0. Rdzeń: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>

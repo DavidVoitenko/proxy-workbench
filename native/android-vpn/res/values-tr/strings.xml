@@ -210,8 +210,7 @@
     <string name="step_sites">Siteler açılıyor</string>
     <string name="note_visible">Siteler adresinizi yeniden görüyor</string>
     <string name="note_visible_more">Şu an hiçbir sunucu yanıt vermiyor, bu yüzden siteler sunucusuz açılıyor.</string>
-    <string name="rate_kb">%1$s KB/sn</string>
-    <string name="rate_mb">%1$s MB/sn</string>
+    <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Telefondaki gibi</string>
     <string name="license">GPL-3.0 lisanslı özgür yazılım. Çekirdek: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s dk</string>

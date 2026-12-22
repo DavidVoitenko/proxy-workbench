@@ -40,7 +40,7 @@ final class Rate {
         return peak;
     }
 
-    /** The newest values in words, such as "2,4 МБ/с". */
+    /** The newest values in megabits, the unit of the computer and of every provider: "19 Мбит/с". */
     String downText() { return text(down[SIZE - 1]); }
     String upText() { return text(up[SIZE - 1]); }
 
@@ -49,8 +49,7 @@ final class Rate {
 
     private static String text(float rate) {
         Locale words = Locale.forLanguageTag(Lang.t("language_code"));
-        boolean large = rate >= 1_000_000;
-        float value = large ? rate / 1_000_000 : rate / 1000;
-        return Lang.t(large ? "rate_mb" : "rate_kb", String.format(words, large && value < 10 ? "%.1f" : "%.0f", value)).replace(' ', '\u00A0');
+        float value = rate * 8 / 1_000_000; // from bytes
+        return Lang.t("rate_mbit", String.format(words, value < .05 || value >= 9.95 ? "%.0f" : "%.1f", value)).replace(' ', '\u00A0');
     }
 }

@@ -288,8 +288,7 @@
     <string name="step_sites">Открываем сайты</string>
     <string name="note_visible">Сайты снова видят ваш адрес</string>
     <string name="note_visible_more">Серверы сейчас не отвечают, поэтому сайты открываются без них.</string>
-    <string name="rate_kb">%1$s КБ/с</string>
-    <string name="rate_mb">%1$s МБ/с</string>
+    <string name="rate_mbit">%1$s Мбит/с</string>
     <string name="language_phone">Как в телефоне</string>
     <string name="license">Свободная программа, лицензия GPL-3.0. Ядро: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s мин</string>

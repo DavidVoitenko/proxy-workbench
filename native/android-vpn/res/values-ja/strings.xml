@@ -210,8 +210,7 @@
     <string name="step_sites">サイトを開いています</string>
     <string name="note_visible">サイトに再びあなたのアドレスが見えています</string>
     <string name="note_visible_more">今はどのサーバーも応答しないため、サーバーなしでサイトを開いています。</string>
-    <string name="rate_kb">%1$s KB/s</string>
-    <string name="rate_mb">%1$s MB/s</string>
+    <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">スマホと同じ</string>
     <string name="license">GPL-3.0 のフリーソフトウェア。コア：Mihomo 1.19.35。</string>
     <string name="minutes">%1$s 分</string>

@@ -170,14 +170,22 @@ public final class MomentTest {
     }
 
     private static void rates() {
-        Lang.use(name -> name.equals("language_code") ? "ru" : name.equals("rate_mb") ? "%1$s MB" : name.equals("rate_kb") ? "%1$s KB" : null);
+        Lang.use(name -> name.equals("language_code") ? "ru" : name.equals("rate_mbit") ? "%1$s Мбит/с" : null);
         Rate rate = new Rate();
         expect(!rate.known() && rate.peak() == 1 && rate.down().length == Rate.SIZE, "Before the first sample");
         rate.sample(5_000_000, 1_000_000, 1_000);
         expect(rate.known() && rate.peak() == 1, "The first one is only a beginning");
         rate.sample(7_400_000, 1_050_000, 2_000);
         expect(rate.down()[Rate.SIZE - 1] == 2_400_000 && rate.up()[Rate.SIZE - 1] == 50_000 && rate.peak() == 2_400_000, "A second");
-        expect(rate.downText().equals("2,4\u00A0MB") && rate.upText().equals("50\u00A0KB"), rate.downText() + rate.upText());
+        // 2 400 000 bytes in a second are 19.2 megabits, and 50 000 are 0.4.
+        expect(rate.downText().equals("19\u00A0Мбит/с") && rate.upText().equals("0,4\u00A0Мбит/с"), rate.downText() + rate.upText());
+        for (long[] row : new long[][]{{125_000, 10}, {1_250_000, 100}, {12_500_000, 1000}}) {
+            Rate other = new Rate();
+            other.sample(0, 0, 1_000);
+            other.sample(row[0], 0, 2_000);
+            String words = other.downText();
+            expect(words.equals(row[1] < 100 ? "1,0\u00A0Мбит/с" : row[1] / 10 + "\u00A0Мбит/с") && other.upText().equals("0\u00A0Мбит/с"), words);
+        }
         rate.sample(7_400_000, 1_050_000, 4_000);
         expect(rate.down()[Rate.SIZE - 1] == 0 && rate.down()[Rate.SIZE - 2] == 2_400_000, "Newest last");
         rate.sample(100, 100, 5_000);
