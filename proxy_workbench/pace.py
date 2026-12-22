@@ -33,7 +33,8 @@ import time
 from weakref import WeakKeyDictionary
 
 from .pace_line import (
-    LINGER, _numeric, answer_time, attempt_of as attempt_of, knock, outside, proxy_outside as proxy_outside, surroundings,
+    LINGER, _later, _numeric, answer_time, attempt_of as attempt_of, knock, outside, proxy_outside as proxy_outside,
+    surroundings,
 )
 
 
@@ -61,6 +62,7 @@ ASKED, LOST = 8, .3
 CONTROL = tuple((host, port) for port in (443, 853) for host in ('1.1.1.1', '8.8.8.8', '1.0.0.1', '8.8.4.4'))
 #: A smaller loss shows only in several looks: more than LIGHT of the last SURE questions. The pace then goes back to
 #: what gets through and stays there for HOLD seconds. While it is fast there is a look every GLANCE seconds.
+#: The addresses of `CONTROL` never refuse by themselves, so two refusals are enough.
 LIGHT, SURE, HOLD, GLANCE = .1, 40, 300.0, 2.0
 #: Seconds between two looks. A line that is well again at one of the first `BRIEFLY` looks was too fast and not full.
 ROUND, BRIEFLY = .5, 2
@@ -97,8 +99,8 @@ class Pace:
         self._last, self._usual, self._starts = deque(maxlen=WINDOW), dict(all=0, refused=0, answered=0), OrderedDict()
         self._speeds, self._again, self._accepted, self._fell = deque(maxlen=900), 0.0, 0.0, None
         self._looks, self._fell_before = 0, None
-        self._control, self._sure = list(CONTROL), False
-        self._few, self._held = deque(maxlen=SURE // ASKED), float('-inf')      # Those of the witnesses that were silent.
+        self._control, self._sure, self._held = list(CONTROL), False, float('-inf')
+        self._few, self._refused = deque(maxlen=SURE // ASKED), 0.0     # The witnesses that were lost or refused.
         self._guess = None                              # when `limit` was only concluded and not told by the router
         self._others = 0.0, 0, False                    # rows, half-open and "full" of the other processes
         self._beside = 0.0                              # their new connections a second
@@ -201,10 +203,10 @@ class Pace:
     @property
     def speed(self):
         """New connections a second just now."""
-        now = self._clock()
-        # A copy, because other threads begin connections meanwhile, also during the comparison.
-        recent = [at for at in tuple(self._speeds) if at > now - 2]
-        return len(recent) / max(.5, now - recent[0]) if recent else 0.0
+        with self._lock:                        # Other threads add their beginnings at this very moment.
+            now = self._clock()
+            recent = list(_later(self._speeds, now - 2))
+        return len(recent) / max(.5, now - recent[-1]) if recent else 0.0
 
     # The signs
 
@@ -227,16 +229,17 @@ class Pace:
     @property
     def strange(self):
         """Far more refusals or far fewer answers than usual. The addresses have nothing in common but this line."""
-        self._ripe()
-        count, usual = self._usual['all'], self._usual
-        if len(self._last) < WINDOW:
-            return False
-        refused = self._share('refused')
-        if refused < self._accepted / 2:
-            self._accepted = refused            # Another list, whose addresses do not refuse by themselves.
-        if refused > max(REFUSED, 1.5 * self._accepted):
-            return True
-        return count >= 2 * WINDOW and self._share('open', 'refused') < FEWER * usual['answered'] / count
+        with self._lock:
+            self._ripe()
+            count, usual = self._usual['all'], self._usual
+            if len(self._last) < WINDOW:
+                return False
+            refused = self._share('refused')
+            if refused < self._accepted / 2:
+                self._accepted = refused  # Another list, whose addresses do not refuse by themselves.
+            if refused > max(REFUSED, 1.5 * self._accepted):
+                return True
+            return count >= 2 * WINDOW and self._share('open', 'refused') < FEWER * usual['answered'] / count
 
     def _loss(self, unknown):
         """The part of the last attempts that the line has lost, by the counts."""
@@ -358,7 +361,7 @@ class Pace:
 
     @contextmanager
     def batch(self, count, stopped=None):
-        """`count` connections that somebody else opens, such as a core. Each leaves a row. Waits only with `stopped`."""
+        """`count` connections that somebody else opens, such as a core. Each leaves a row. `stopped` makes it wait."""
         if count and stopped is not None:
             self.turn_blocking(count, stopped)
         with self._lock:
@@ -522,6 +525,7 @@ class Pace:
         if any(how == 'refused' and took <= near for how, took in (*answers.values(), *again.values())):
             return 1.0, True
         late = [name for name in silent if again[name][0] == 'open']
+        refusals = sum(how == 'refused' for how, _ in (*answers.values(), *again.values()))
         heard = len(names) - len(silent)
         if control and not self._sure:          # The first time: who is silent now is blocked in this network.
             self._control = [name for name in names if name not in silent or name in late]
@@ -535,12 +539,17 @@ class Pace:
         with self._lock:
             if len(names) >= ASKED // 2:
                 self._few.append(lost)
+            self._refused = self._refused / 2 + (refusals if control else 0)
             for name in () if control else names:
                 if answers[name][0] == 'open' or name in late:
                     self._answered(name)
                 elif fine:
                     self._good.pop(name, None)  # It has gone by itself.
         return 0.0 if fine else lost, False
+
+    def _forgive(self):
+        self._few.clear()
+        self._refused = 0.0
 
     def _said(self, began, answer):
         """What the witnesses said, together with the signs."""
@@ -553,7 +562,7 @@ class Pace:
                 self._good.clear()              # They may have gone for good. Go on slowly and find others.
                 self._recover(now)
             return
-        if answer is None:                      # Nobody to ask. Many refusals at once are enough of a sign by themselves.
+        if answer is None:                      # Nobody to ask. Many refusals at once are enough of a sign.
             if self._share('refused') > max(REFUSED, 1.5 * self._accepted) and len(self._last) == WINDOW:
                 if self.rate <= 1.5 * RATE_LEAST:
                     # Going slowly has not changed it, so it was never the line.
@@ -565,12 +574,13 @@ class Pace:
             return
         if answer[0]:
             return self._fall(*answer, began)
-        if len(self._few) == self._few.maxlen and (light := sum(self._few) / len(self._few)) > LIGHT:
+        light = sum(self._few) / max(1, len(self._few))
+        if self._refused >= 2 or len(self._few) == self._few.maxlen and light > LIGHT:
             # Nobody stops for that. What failed meanwhile is asked again.
             self.knee = max(RATE_LEAST, (1 - light) * self.speed)
             self.rate, self._held = min(self.rate, max(RATE_LEAST, .9 * self.knee)), now + HOLD
             self._troubles.append([now - GLANCE, now])
-            self._few.clear()
+            self._forgive()
         if self.strange:
             if self._share('refused') > REFUSED:
                 self._accepted = max(self._accepted, self._share('refused'))    # These addresses refuse by themselves.
@@ -611,8 +621,8 @@ class Pace:
         self.rate = max(RATE_LEAST, min(self.rate / 1.4, max(through, self.rate / 2)))
         self.proven = min(self.proven, int(self.room))
         self.full, self._troubles[-1][1] = False, now
+        self._forgive()
         self._last.clear()
-        self._few.clear()
         self._starts.clear()
         self._asked = self._proof = self._raised = self._faster = now
         self._next, self._shared = max(self._next, now), float('-inf')
@@ -706,8 +716,8 @@ class Pace:
                 return
             rows = self._memory()
             knee = self.knee and round(self.knee, 1)
-            rows[self._router] = dict(proven=self.proven, limit=self.limit and int(self.limit), rate=round(self.rate, 1), knee=knee,
-                                      at=int(time.time()))
+            rows[self._router] = dict(proven=self.proven, limit=self.limit and int(self.limit),
+                                      rate=round(self.rate, 1), knee=knee, at=int(time.time()))
             rows = dict(sorted(rows.items(), key=lambda row: row[1]['at'])[-20:])
             text = json.dumps(dict(salt=self._salt(), routers=rows))
         temporary = self._folder / f'.pace-{secrets.token_hex(6)}'
@@ -768,23 +778,12 @@ class Pace:
         """For a page or a log: numbers only."""
         with self._lock:
             return dict(rows=self._rows(self._clock()), half_open=self.half, room=int(self.room), rate=round(self.rate),
-                        knee=self.knee and round(self.knee), limit=self.limit and int(self.limit), full=self.full, falls=self.falls,
-                        quiet=self.quiet, known=len(self._good))
-
-
-def _later(row, moment):
-    """The rows from the end that stay longer than `moment`."""
-    for end in reversed(row):
-        if end <= moment:
-            return
-        yield end
+                        knee=self.knee and round(self.knee), limit=self.limit and int(self.limit), full=self.full,
+                        falls=self.falls, quiet=self.quiet, known=len(self._good))
 
 
 #: The pace of this process.
 CURRENT = Pace()
-
-
-# What the router and the computer say -----------------------------------------------
 
 
 # Points of contact ------------------------------------------------------------------
