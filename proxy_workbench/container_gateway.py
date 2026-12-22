@@ -7,15 +7,18 @@ from . import gateway, paths
 from .container_health import GATEWAY_TOKEN, gateway_options
 
 
+def _listener(pool, token, bind):
+    # Keep strict container authentication and redaction, but use public route policy.
+    return gateway.Gateway(pool, token=token, bind=bind, allow_local_without_auth=False,
+                           private=True, public_pool=True)
+
+
 async def serve():
     os.umask(0o077)
     options = gateway_options(os.environ)
     bind = gateway.Bind(host='0.0.0.0', lan=True)
     pool = gateway.Pool(paths.default_data(), **options)
-    # gateway.start enables the desktop's local-client exception for a LAN
-    # bind. Set the stricter container policy before accepting any connection.
-    listener = gateway.Gateway(pool, token=os.environ[GATEWAY_TOKEN], bind=bind,
-                               allow_local_without_auth=False, private=True)
+    listener = _listener(pool, os.environ[GATEWAY_TOKEN], bind)
     await pool.arefresh()
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()

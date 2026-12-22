@@ -512,9 +512,11 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
                  max_clients=MAX_CLIENTS, max_session=0, bind=None, token_origin=None,
                  drain_timeout=2.0, ssl_context=None, refresh_interval=2.0,
                  credentials=None, binding=None, private=False, traffic_budget=None,
-                 asset_cache=None):
+                 asset_cache=None, public_pool=False):
         self.pool = pool
         self._traffic = GatewayStats(private=private)
+        # Authentication and reporting privacy are independent of the upstream pool.
+        self._public_pool = not private or public_pool
         self._personal_only_refusals = 0
         self.traffic_budget = traffic_budget
         if asset_cache is not None and not isinstance(asset_cache, HttpAssetCache):
@@ -697,7 +699,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         strict sticky session keeps the sequential order, because it may only
         fall through when its own proxy failed.
         """
-        if not self._traffic.private and route_policy.requires_personal_exit(host):
+        if self._public_pool and route_policy.requires_personal_exit(host):
             self._personal_only_refusals += 1
             raise UpstreamError('PERSONAL_EXIT_REQUIRED')
         if self._asset_cache is not None and self._asset_cache.replay_only:
