@@ -619,13 +619,13 @@
     <string name="way_on">On</string>
     <string name="way_off">Off</string>
     <string name="trouble_clock">The date or time of this phone is wrong. Switch on automatic time in the settings of the phone and try again.</string>
-    <string name="tor_hint">Slow, but it passes where nearly everything is closed</string>
+    <string name="tor_hint">Slow, but it often passes where nearly everything is closed</string>
     <string name="tor_ask_more">Pages go through three stations of volunteers. The last one can read unprotected pages, so do not enter passwords or open your bank. Calls and games do not work. The network may notice that you use Tor.</string>
     <string name="tor_yes">Try it</string>
     <string name="tor_allow">Try it when nothing else has worked</string>
     <string name="tor_now">Connect through Tor</string>
     <string name="tor_bridges">My own bridges</string>
-    <string name="tor_bridges_hint">A bridge is an entrance to Tor that is in no open list, so it is closed less often. The bot @GetBridgesBot in Telegram and the address bridges@torproject.org give them away. Paste whole lines.</string>
+    <string name="tor_bridges_hint">These entrances to Tor are in no open list, so they are closed less often. The bot @GetBridgesBot in Telegram and the address bridges@torproject.org give them away free of charge. Paste whole lines.</string>
     <string name="error_bridges">There are no lines of bridges here.</string>
     <string name="home_tor">Through Tor, %1$s</string>
     <string name="home_tor_offer">Try Tor as well?</string>

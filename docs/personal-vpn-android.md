@@ -135,7 +135,7 @@ The big button does all of this by itself. Servers of strangers take part only a
 Neither is used before you have said yes to it. The question comes by itself: under the steps while the app still searches,
 or as a button after a search in vain. Both are also under **More → For experienced people**.
 
-* **Through Tor.** Slow, but it passes where nearly everything else is closed. Your pages go through three stations of
+* **Through Tor.** Slow, but it often passes where nearly everything else is closed. Your pages go through three stations of
   volunteers around the world. The first start takes from half a minute to a few minutes, and the app shows how far it is in
   per cent. Later starts are quicker. Sites see the last station and not you. That station can read pages without
   encryption, so do not enter passwords and do not open your bank. Some sites ask for a captcha or refuse. Calls, games and
@@ -314,7 +314,7 @@ phone, and every control has a name for TalkBack.
 Ещё два способа приложение пробует, только когда вы на них согласились. Вопрос появится сам, во время поиска или после
 неудачи, а страницы обоих есть в **Ещё → Для опытных**.
 
-* **Через Tor.** Медленно, но проходит там, где закрыто почти всё. Первый запуск занимает от полуминуты до нескольких
+* **Через Tor.** Медленно, но часто проходит там, где закрыто почти всё. Первый запуск занимает от полуминуты до нескольких
   минут, экран показывает проценты, дальше быстрее. Страницы идут через три станции волонтёров, сайты видят
   последнюю. Она может прочитать страницы без шифрования, поэтому не вводите пароли и не открывайте банк. Звонки и игры не
   работают, некоторые сайты просят проверку или отказывают. Сеть может заметить Tor, хотя приложение его прячет: оно ходит только через мосты,

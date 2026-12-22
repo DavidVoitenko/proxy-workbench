@@ -93,8 +93,13 @@ stubs = fetch("android.jar.b64", sdk + "/35/public/android.jar?format=TEXT",
 if os.environ.get("WITHOUT_TOR") != "1":
     tor = "16.0.4"
     bundle = f"tor-expert-bundle-android-aarch64-{tor}.tar.gz"
-    fetch(bundle, f"https://archive.torproject.org/tor-package-archive/torbrowser/{tor}/{bundle}",
-          "b2f633359e1484912cd4edf5ea1290aebb0a9f3f1993f4efcf73cb8fe3e9b9b0")
+    for place in ("archive.torproject.org/tor-package-archive", "dist.torproject.org"): # the second one drops old versions
+        try:
+            fetch(bundle, f"https://{place}/torbrowser/{tor}/{bundle}", "b2f633359e1484912cd4edf5ea1290aebb0a9f3f1993f4efcf73cb8fe3e9b9b0")
+            break
+        except subprocess.CalledProcessError:
+            if place.startswith("dist"):
+                raise
     with tarfile.open(cache/bundle) as archive:
         (build/"libtor.so").write_bytes(archive.extractfile("tor/libTor.so").read())
         licenses = [f"tor 0.4.9.18 from {bundle} of the Tor Project, built with OpenSSL, Libevent, zlib and zstd. This build is covered by the\n"
