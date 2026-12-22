@@ -406,6 +406,22 @@ the physical network, so the answer never describes the tunnel.
 The encrypted resolvers judge names with the root certificates inside the core.
 A root that somebody installed on the phone is therefore noticed.
 
+### Questions about the connection
+
+The page "Check the connection" asks the core of the running session, with `Q`, a length and `{"ID","Kind"}`. The answers have the same letter,
+a 16-bit length and the number of the question. A new question ends the one before. `speed.go` and `clean.go` answer:
+
+* **`speed`** takes at most 10 seconds and 25 MB: a delay, four downloads, four uploads. It reports every 200 ms. An upload counts after the
+  server has confirmed it, because the buffers of the phone take bytes at once. The test files are those of `speed.cloudflare.com`, whose
+  own open-source test uses the same addresses, and of `fsn1-speed.hetzner.com`, a public page of test files. An unmeasured value is missing, never zero.
+* **`clean`** learns the exit from `1.1.1.1` and asks [proxycheck.io](https://proxycheck.io/api/) (100 questions a day without a key),
+  [IPQuery](https://ipquery.io/) (single addresses without a key; its page states no further terms), the Tor Project and three black lists that anybody
+  may ask through a public resolver. Spamhaus refuses such resolvers, so it is not asked. The rules for answers of a list are those of `probe_dnsbl.py`.
+* **`leaks`** compares the address, its IPv6 twin and the resolver behind two test names with and without the session. The address of the phone stays in the
+  core. `Checkup.routes` adds what Android says about the routes of the VPN.
+
+`SpeedTest` and `AddressCheck` turn the answers into words, and `CheckTest` keeps silence from becoming a good word.
+
 ### Parts of the source
 
 The engine: `main.go` has the handoff and the private pool, `policy.go` the request,
