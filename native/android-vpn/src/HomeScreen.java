@@ -266,7 +266,7 @@ final class HomeScreen extends Screen {
         Ui.hug(line);
         if (now.reason != null) {
             ui.note(foot,now.reason.text()).setTextColor(ui.warn());
-            for (Trouble.Help help : now.help)
+            for (Trouble.Help help : now.help) if (help != Trouble.Help.ASK_FRIEND)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
         if (now.others || now.cut) {
@@ -330,12 +330,17 @@ final class HomeScreen extends Screen {
         why.setTextColor(ui.ink());
         why.setPadding(ui.dp(4),ui.dp(11),ui.dp(4),ui.dp(15));
         ui.button(foot,Trouble.Help.RETRY.text(),Ui.PRIMARY,() -> Model.take(app,Trouble.Help.RETRY));
-        for (Trouble.Help help : now.help) {
-            if (help == Trouble.Help.RETRY) continue;
-            boolean friend = help == Trouble.Help.ASK_FRIEND;
-            String icon = friend ? "people" : help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
+        java.util.Set<Trouble.Help> ways = new java.util.LinkedHashSet<>(now.help);
+        ways.removeAll(java.util.Arrays.asList(Trouble.Help.RETRY,Trouble.Help.ASK_FRIEND,Trouble.Help.OWN_SERVER));
+        if (now.help.contains(Trouble.Help.ASK_FRIEND)) ways.add(Trouble.Help.OTHER_NETWORK);
+        switch (now.reason) { // where a server can help, one's own is the last way
+            case ONLY_APPROVED: case COUNTRY_SILENT: case SERVERS_SILENT: case BLOCKED: case UNKNOWN: ways.add(Trouble.Help.OWN_SERVER); break;
+            default:
+        }
+        for (Trouble.Help help : ways) {
+            String icon = help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
                 help == Trouble.Help.SETTINGS ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
-            Face.action(ui,ui.pane(foot,13,compact ? 68 : 79,() -> Model.take(app,help)),icon,help.text(),friend);
+            Face.action(ui,ui.pane(foot,13,compact ? 68 : 79,() -> Model.take(app,help)),icon,help.text(),help == Trouble.Help.OWN_SERVER);
         }
     }
 }

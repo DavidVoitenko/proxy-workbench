@@ -12,7 +12,7 @@ final class ReviewScreen extends Screen {
     private static final int SHOWN = 4;
     private final OpenNodes.Import list;
     private final String address;
-    private final boolean given;
+    private final boolean given, direct;
     private OpenNodes tested;
     private OpenNodes.Report answers;
     private CoreSession session;
@@ -24,6 +24,7 @@ final class ReviewScreen extends Screen {
         this.list = list;
         this.address = address != null ? address : list.subscription;
         given = AddScreen.given;
+        direct = AddScreen.direct;
     }
 
     @Override String saved() { return null; }
@@ -108,7 +109,10 @@ final class ReviewScreen extends Screen {
         int alive = answers == null ? 0 : list.alive(tested, answers), all = list.nodes.size();
         String text = checking && alive == 0 ? t("review_checking") : answers == null ? ""
             : all > 1 ? t("review_works_of", alive, all) : alive > 0 ? t("review_works") : t("review_silent");
-        if (all == 1 && alive > 0) for (int ms : answers.delays.values()) if (ms > 0) text += " · " + Countries.Speed.of(ms).word();
+        if (all == 1 && alive > 0) for (int ms : answers.delays.values()) if (ms > 0) {
+            text += " · " + Countries.Speed.of(ms).word();
+            break; // a proxy may have answered in both readings
+        }
         state.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
         Ui.put(state, text);
         Parts p = (Parts) state.getTag();
@@ -135,6 +139,9 @@ final class ReviewScreen extends Screen {
                 TestScreen.tested = tested;
             } else if (answers != null && answers.alive() == 0) answers = null; // an interrupted check is no answer
             tell();
+            // The person has asked for both steps. Whatever deserves a second look still waits for a tap on the button.
+            if (code == null && direct && this.list.nodes.size() == 1 && this.list.alive(tested, answers) == 1 && address == null
+                && this.list.strangers.isEmpty() && !this.list.nodes.get(0).unverified()) add();
         });
         if (session == null) return; // no network, or a VPN is on: the connection itself will tell
         checking = true;
@@ -172,5 +179,6 @@ final class ReviewScreen extends Screen {
         boolean idle = app.idle();
         app.home(idle ? "" : t("review_added", count), Ui.GOOD);
         if (idle) app.connect();
+        if (idle && list.nodes.stream().anyMatch(OpenNodes.Node::open)) app.say(t("proxy_open"), Ui.WAIT); // it was not read on a page that went by
     }
 }

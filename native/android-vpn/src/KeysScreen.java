@@ -27,7 +27,7 @@ final class KeysScreen extends Screen {
         if (state.nodes.isEmpty()) {
             p.art(page, "server", 172);
             p.lead(page, t("own_lead"), true);
-            p.main(page, t("own_add"), () -> app.replace(new AddScreen()));
+            p.main(page, t("help_own_server"), () -> app.replace(new AddScreen()));
             p.calm();
             return;
         }

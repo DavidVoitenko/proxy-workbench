@@ -30,17 +30,16 @@ The app looks for a way by itself: your own keys, servers of other people, no se
 page says so. When a connection stops working, the button turns
 amber, **Weak connection**, and the app reconnects or takes another way.
 
-**You have a server of your own.** This is optional: the app finds servers by itself. Open
-**More → My own server** and choose what fits:
+**You have bought a proxy.** The app needs none: it finds free servers by itself. If you have one, open
+**More → My own proxy** and paste the line from the seller as it is, for example `203.0.113.7:8000:user:password`.
+**Check and connect** tests it first. A proxy that answers is saved and used at once. If it does not answer, the page
+says so and waits for you. A proxy does not encrypt: your provider still sees which sites you open, and the app tells
+you that.
 
-* **Bought a VPN?** Paste the link from the letter. It looks like `vless://…`, `ss://…` or `https://…`.
-* **Got it from a friend?** Scan the code, or open the file or a picture with a code.
-* **Have a proxy?** Paste the line from the seller.
-
-**Paste the link** takes what you have copied. You can also open a link from another app, or send it
-to Workbench VPN with **Share**. The next page says what was found: the name, the country and, if you
-have pasted or scanned it in the app itself, whether it works. A link from another app is not contacted
-before your tap. Nothing is saved before **Add and connect**.
+The same field takes a link to a server, such as `vless://…`, `ss://…` or `https://…`, and a whole list. The button with
+the scan sign reads a code, a picture with a code or a file. You can also open a link from another app, or send it
+to Workbench VPN with **Share**. Then a page shows what was found, and nothing is contacted or saved before
+**Add and connect**.
 
 The app accepts VLESS (also with Reality), VMess, Trojan, Shadowsocks, Hysteria2,
 TUIC, AnyTLS, WireGuard and AmneziaWG, SOCKS5 and HTTP proxies as the seller wrote them, a subscription address, a QR picture and
@@ -64,7 +63,7 @@ The big button needs nothing from you. Two more ways are behind other pages:
 
 * **An invitation from someone close.** A relative who lives where sites open
   freely shares their internet from Proxy Workbench on a computer and sends you a link or a code.
-  **More → Help → Internet from a friend** shows the three steps and takes the invitation.
+  **More → For experienced users → Ask somebody close to share** shows the three steps and takes the invitation.
 * **Without a server.** The phone hides the name of a site from a simple
   filter. It is free and needs nobody. Sites still see your own address, and a
   block by address stays. **More → For experienced users → Check sites without a server** opens YouTube, Discord
@@ -153,9 +152,9 @@ code that starts with `pwb-entry://task/`. Open it on a phone in that network, o
    phone contacts only a fixed list of well-known sites.
 3. Copy the answer, share it or show its QR code. It holds no address of yours.
 
-### Share with somebody close
+### Share the app
 
-**More → Share with somebody close** shows a code at once. A phone camera that reads it opens the download
+**More → Share the app** shows a code at once. A phone camera that reads it opens the download
 page, so that phone needs internet. Without internet there are two other ways:
 
 * **Send as a file** hands the installed APK to Bluetooth, Quick Share or a messenger.
@@ -206,9 +205,10 @@ phone, and every control has a name for TalkBack.
 2. Дождитесь слова **Подключено**: оно значит, что страница действительно открылась.
    Ниже видно сервер, его скорость и то, видят ли сайты ваш адрес.
 
-Есть свой сервер? Это необязательно, приложение находит серверы само. Откройте **Ещё → Свой сервер**
-и вставьте ссылку из письма VPN-сервиса, отсканируйте код от знакомого или вставьте строку прокси.
-Приложение покажет, что нашло и работает ли это, и сохранит только после **Добавить и подключить**.
+Купили прокси? Приложению он не нужен, бесплатные серверы оно находит само. Если прокси есть, откройте
+**Ещё → Свой прокси**, вставьте строку от продавца как есть и нажмите **Проверить и подключить**. Прокси, который
+отвечает, сохранится и сразу подключится. Прокси не шифрует: провайдер по-прежнему видит, какие сайты вы открываете.
+Туда же вставляются ссылки `vless://…`, `ss://…` и целые списки, а кнопка сканера читает код или файл.
 
 Если связь пропала, кнопка становится янтарной, и приложение переподключается само. Если не
 вышло, экран одной фразой говорит почему и предлагает **Попробовать ещё раз**. Окно с
@@ -222,7 +222,7 @@ phone, and every control has a name for TalkBack.
 
 Серверы других людей бесплатные, их держат незнакомцы: сайты и видео смотреть можно, но не вводите пароли
 и не открывайте банк. Близкий, у которого сайты открываются свободно, может поделиться своим интернетом:
-**Ещё → Помощь → Интернет от близкого**.
+**Ещё → Для опытных → Попросить близкого поделиться**.
 
 По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Какие сайты через VPN** можно выбрать
 **Только заблокированные**: остальные откроются напрямую и увидят ваш адрес. Банки и государственные приложения,
@@ -232,7 +232,7 @@ phone, and every control has a name for TalkBack.
   ответит одной фразой и предложит одну кнопку. Причина — в **Подробнее**.
 * **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
   **Проверить** и отправьте ответ обратно.
-* **Поделиться с близким** — покажите код, отправьте приложение файлом или раздайте по Wi-Fi.
+* **Поделиться приложением** — покажите код, отправьте приложение файлом или раздайте по Wi-Fi.
   Код открывает страницу загрузки, поэтому на том телефоне нужен интернет. Свои серверы добавляются
   кнопкой **Изменить**, пароль к ним назовите лично.
 * **Мне передали файл** — откройте `.pwopen` или `.pwb`.

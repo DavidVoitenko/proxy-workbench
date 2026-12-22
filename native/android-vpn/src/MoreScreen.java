@@ -18,7 +18,7 @@ final class MoreScreen extends Screen {
         p.row(page, "apps", Parts.PURPLE, t("more_apps"), () -> app.open(new AppsScreen()));
         p.row(page, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen()));
         int own = Model.ownServers(app);
-        p.row(page, "server", Parts.BLUE, t("own_title"), t("own_optional"), own > 0 ? String.valueOf(own) : "", () -> app.open(new AddScreen()));
+        p.row(page, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? String.valueOf(own) : "", () -> app.open(new AddScreen()));
         p.row(page, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
         p.row(page, "language", Parts.PINK, t("language"), "", LanguageScreen.name(Locales.chosen(app), t("language_code")), () -> app.open(new LanguageScreen()));
         p.row(page, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen()));
@@ -65,7 +65,6 @@ final class MoreScreen extends Screen {
             case "FirstScreen": return new FirstScreen();
             case "MoreScreen": return new MoreScreen();
             case "AddScreen": return new AddScreen();
-            case "LinkScreen": return new LinkScreen(false);
             case "NoKeyScreen": return new NoKeyScreen();
             case "KeysScreen": return new KeysScreen();
             case "RoutesScreen": return new RoutesScreen();

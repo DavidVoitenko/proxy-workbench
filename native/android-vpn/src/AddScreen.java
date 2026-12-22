@@ -5,14 +5,18 @@ import android.net.Uri;
 import android.widget.LinearLayout;
 import java.util.List;
 
-/** "Own server": the servers that the person has brought, and three ways to bring one. */
+/** "My own proxy": what the person has added, and one field that takes a line of a seller, a link or a whole list. */
 final class AddScreen extends Screen {
     private static final int SHOWN = 4;
 
     /** True from a tap here until the page is left, so ReviewScreen knows that the person and no other app has given the text. */
     static boolean given;
+    /** The tap was on "check and connect", so a server that answers needs no second one. */
+    static boolean direct;
 
-    @Override String title() { return t("own_title"); }
+    private String typed = "";
+
+    @Override String title() { return t("help_own_server"); }
 
     @Override void build() {
         Parts p = new Parts(this);
@@ -34,13 +38,24 @@ final class AddScreen extends Screen {
             for (OpenNodes.Node node : own.subList(0, Math.min(SHOWN, own.size())))
                 KeysScreen.server(p, mine, state, node, () -> app.open(new KeyScreen(node.key)));
             p.row(mine, "list", Parts.AZURE, t("own_all"), "", String.valueOf(own.size()), () -> app.open(new KeysScreen()));
-            p.section(page, t("own_add"));
         }
-        LinearLayout ways = p.group(page);
-        p.row(ways, "mail", Parts.GREEN, t("own_bought"), t("own_bought_hint"), "", () -> app.open(new LinkScreen(false)));
-        p.row(ways, "code", Parts.GREEN, t("own_friend"), t("own_friend_hint"), "", () -> app.open(new ScanScreen(null)));
-        p.row(ways, "link", Parts.GREEN, t("own_proxy"), t("own_proxy_hint"), "", () -> app.open(new LinkScreen(true)));
-        p.pair(page, t("own_paste"), () -> paste(app), "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
+        p.section(page, t("own_line"));
+        Parts.Field line = p.new Field(page, "link", t("own_line"), "203.0.113.7:8000:user:password", true);
+        line.edit.setText(typed);
+        line.edit.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(android.text.Editable text) { typed = text.toString(); }
+        });
+        line.paste(() -> app.clipboard(line.edit::setText));
+        p.pair(page, t("own_check"), () -> {
+            String text = line.text();
+            if (text.isEmpty()) Ui.missing(line.edit);
+            else {
+                given = direct = true;
+                app.take(text, true);
+            }
+        }, "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
         if (own.isEmpty()) p.calm();
     }
 
@@ -53,9 +68,12 @@ final class AddScreen extends Screen {
     }
 
     @Override void leave() {
-        given = false;
+        given = direct = false;
         super.leave();
     }
+
+    /** The line holds a password. */
+    @Override void closed() { typed = ""; }
 
     @Override void picked(Uri document) { app.openFile(document); }
 }

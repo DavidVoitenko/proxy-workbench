@@ -18,6 +18,7 @@ final class ExpertScreen extends Screen {
         p.row(servers, "pool", Parts.PURPLE, t("pool_title"), t("pool_hint"), "", () -> app.open(new PoolScreen()));
         mobile = new UsbPanel(app);
         usb = p.row(servers, "usb", Parts.AZURE, t("usb_title"), t("usb_hint"), "", () -> { if (app.idle()) mobile.open(); });
+        p.row(servers, "share", Parts.GREEN, t("help_ask_friend"), () -> app.open(new NoKeyScreen()));
         p.row(servers, "direct", Parts.GREEN, t("bypass_test"), String.join(", ", Health.SITES), "", () -> app.open(new TestScreen(true, false)));
         android.widget.LinearLayout options = p.group(page);
         android.widget.LinearLayout strangers = p.bare(options, null);

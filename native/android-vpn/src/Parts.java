@@ -702,13 +702,13 @@ final class Parts {
     /** A field in glass with a sign before it and a cross after it. Nothing typed is saved or learned by the system. */
     final class Field {
         final EditText edit = new EditText(app);
-        final ImageView icon;
+        final ImageView icon, clear;
         final LinearLayout row = new LinearLayout(app);
 
         Field(LinearLayout parent, String sign, String name, String example, boolean lines) {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(16), dp(8), dp(10), dp(8));
-            row.setMinimumHeight(dp(lines ? 96 : 68));
+            row.setMinimumHeight(dp(lines ? 76 : 68));
             row.setBackground(new Pane(Parts.this, Pane.FIELD, 24, null));
             parent.addView(row, Ui.wide(dp(12)));
             icon = image(sign, 28, tints()[GREEN][2]);
@@ -726,12 +726,13 @@ final class Parts {
             if (lines) {
                 edit.setMaxLines(6);
                 edit.setTextSize(17);
+                edit.setTypeface(Typeface.DEFAULT); // the kind of the field above brings a wide one
             } else {
                 edit.setSingleLine(true);
             }
             Ui.guard(edit);
             row.addView(edit, Ui.share());
-            ImageView clear = image("close", 16, ui.text());
+            clear = image("close", 16, ui.text());
             clear.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             clear.setContentDescription(Lang.t("field_clear"));
             clear.setScaleType(ImageView.ScaleType.CENTER);
@@ -749,6 +750,28 @@ final class Parts {
         }
 
         String text() { return edit.getText().toString().trim(); }
+
+        /** While the field is empty, the place of the cross has a sign that takes what was copied. */
+        void paste(Runnable action) {
+            ImageView sign = image("paste", 24, tints()[GREEN][2]);
+            sign.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            sign.setContentDescription(Lang.t("tile_paste"));
+            sign.setTooltipText(Lang.t("tile_paste"));
+            sign.setScaleType(ImageView.ScaleType.CENTER);
+            press(sign, 24, action);
+            row.addView(sign, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            Runnable turn = () -> {
+                boolean empty = edit.length() == 0;
+                sign.setVisibility(empty ? View.VISIBLE : View.GONE);
+                clear.setVisibility(empty ? View.GONE : View.VISIBLE);
+            };
+            turn.run();
+            edit.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+                @Override public void afterTextChanged(android.text.Editable text) { turn.run(); }
+            });
+        }
 
         /** The lower form above a list. */
         void search() {
