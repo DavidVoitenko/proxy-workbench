@@ -63,7 +63,16 @@ final class Sheet extends FrameLayout {
     private boolean drag(View view, MotionEvent event) {
         if (velocity == null) velocity = VelocityTracker.obtain();
         velocity.addMovement(event);
-        switch (event.getActionMasked()) {
+        int action = event.getActionMasked();
+        float speed = 0;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            velocity.computeCurrentVelocity(1000);
+            speed = velocity.getYVelocity();
+            // Before anything else: closing the sheet takes it away under the finger, and Android sends this view a cancel in between.
+            velocity.recycle();
+            velocity = null;
+        }
+        switch (action) {
             case MotionEvent.ACTION_DOWN:
                 scroll.animate().cancel();
                 down = event.getRawY() - scroll.getTranslationY();
@@ -75,17 +84,12 @@ final class Sheet extends FrameLayout {
                 break;
             case MotionEvent.ACTION_UP:
                 float distance = event.getRawY() - down;
-                velocity.computeCurrentVelocity(1000);
-                if (distance > scroll.getHeight()*.32f || velocity.getYVelocity() > ui.dp(550) || Math.abs(distance) < ui.dp(6)) {
+                if (distance > scroll.getHeight()*.32f || speed > ui.dp(550) || Math.abs(distance) < ui.dp(6)) {
                     view.performClick();
                     break;
                 }
                 // A short drag returns to rest.
             case MotionEvent.ACTION_CANCEL: settle(); break;
-        }
-        if (event.getActionMasked()==MotionEvent.ACTION_UP || event.getActionMasked()==MotionEvent.ACTION_CANCEL) {
-            velocity.recycle();
-            velocity = null;
         }
         return true;
     }

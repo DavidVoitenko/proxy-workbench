@@ -432,7 +432,7 @@ class SignedUpdates(unittest.TestCase):
         self.assertIn('context:primary-signature', policy)
         self.assertIn('--assess', policy)
         for cmd in (dmg_check, ticket, policy):
-            self.assertEqual(cmd[-1], str(self.package.resolve()))      # The temporary folder of a Mac is a link.
+            self.assertEqual(Path(cmd[-1]), self.package.resolve())   # /var is a link to /private/var on a Mac.
         self.package.write_bytes(b'changed')
         self.run.reset_mock()
         self.assertEqual(post(native), 200)

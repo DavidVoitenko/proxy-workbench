@@ -44,7 +44,7 @@ final class Ui {
 
     Ui(Activity activity) {
         this.activity = activity;
-        dark = (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        dark = Theme.dark(activity);
     }
 
     int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
@@ -301,7 +301,7 @@ final class Ui {
 
     void sign(LinearLayout bar) {
         int side = dp(compact() ? 30 : 34);
-        bar.addView(image("layers", 34, emerald()), new LinearLayout.LayoutParams(side, side));
+        bar.addView(image("layers", 34, 0), new LinearLayout.LayoutParams(side, side));
         TextView name = type(bar, "Workbench", compact() ? 21 : 24, 750);
         name.setTextSize((compact() ? 21 : 24) / Math.max(1, activity.getResources().getConfiguration().fontScale / 1.3f));
         name.setSingleLine(true);
@@ -375,11 +375,12 @@ final class Ui {
 
     boolean rtl() { return activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }
 
+    /** An icon in one colour, or in its own colours when the colour is 0. */
     Drawable icon(String name, int size, int color) {
         // The shell build links resources independently, with no generated R class.
         int id = activity.getResources().getIdentifier("ic_" + name, "drawable", activity.getPackageName());
         Drawable image = activity.getDrawable(id).mutate();
-        image.setTint(color);
+        if (color != 0) image.setTint(color);
         image.setBounds(0, 0, dp(size), dp(size));
         return image;
     }
@@ -533,9 +534,14 @@ final class Ui {
     static void guard(EditText field) {
         field.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         field.setSaveEnabled(false);
-        field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        field.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
+        secret(field);
         field.setFilterTouchesWhenObscured(true);
+    }
+
+    /** Android neither fills this text in nor learns it. Android 10 has no public method for the second. */
+    static void secret(TextView view) {
+        view.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        if (android.os.Build.VERSION.SDK_INT >= 30) view.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
     }
 
     void style(EditText field) {

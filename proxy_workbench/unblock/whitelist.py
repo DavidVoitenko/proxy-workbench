@@ -503,7 +503,7 @@ class _Run:
         start = max(clock(), self.next)
         self.next = start + self.pause
         await asyncio.sleep(start - clock())
-        await (pace.CURRENT.turn() if self.connect is handshake and pace.outside(address) else asyncio.sleep(0))
+        await (pace.CURRENT.turn(urgent=True) if self.connect is handshake and pace.outside(address) else asyncio.sleep(0))
         started = clock()
         outcome = await self.connect(address, self.port, name, timeout)
         if outcome not in OUTCOMES:

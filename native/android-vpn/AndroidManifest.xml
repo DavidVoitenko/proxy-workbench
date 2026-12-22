@@ -13,8 +13,10 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
-    <!-- Hands a checked update to the installer of Android, which asks the person every time. -->
+    <!-- Hands a checked update to the installer of Android. It asks the person, except where the next permission counts. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Since Android 12 an app with it may replace itself, and only itself, without a question. See AutoUpdate. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
     <!-- Resolve user-entered launcher apps on Android 11+. No package enumeration. -->
     <queries>
         <intent>
@@ -91,7 +93,10 @@
             <!-- Android then starts the saved choice of the open mode by itself, never the private pool. -->
             <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="true"/>
         </service>
-        <!-- Tells that the VPN is off after a restart of the phone or an update of the app. Starts nothing. -->
+        <!-- Looks for a new version once a day. Only Android can start it. -->
+        <service android:name=".UpdateJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <receiver android:name=".Installed" android:exported="false"/>
+        <!-- After an update of the app the VPN goes on if it was on. After a restart of the phone a notice tells that it is off. -->
         <receiver android:name=".Restarted" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

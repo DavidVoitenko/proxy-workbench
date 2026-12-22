@@ -47,6 +47,9 @@ OutputBaseFilename=proxy-workbench-{#ProductVersion}-windows-x64-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+; Made by packaging/icon/build.py. Paths are relative to this script.
+SetupIconFile=icon\workbench.ico
+WizardSmallImageFile=icon\wizard-small.bmp
 ; Per-user install: no elevation prompt, no machine-wide writes.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=
@@ -110,11 +113,16 @@ Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait 
 [UninstallRun]
 ; A running application holds its executable open and it could not be removed.
 ; "--quit" waits until the instance has let go, and does nothing if none runs.
-Filename: "{app}\{#AppExeName}"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
+; "--uninstall" keeps it from installing a new version on its way out.
+Filename: "{app}\{#AppExeName}"; Parameters: "--quit --uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
 ; After a power cut the system proxy still points at the closed port. Once the
 ; program is gone, nothing else gives the settings back. Without a record of
 ; such a connection it changes nothing.
 Filename: "{app}\{#AppCliExeName}"; Parameters: "unblock recover"; Flags: runhidden waituntilterminated; RunOnceId: "RestoreSystemProxy"
+
+[UninstallDelete]
+; The old program beside the new one, when the app was not started again after an update.
+Type: filesandordirs; Name: "{app}\.{#AppExeName}.update"
 
 [Code]
 // The Desktop watcher owns the only restart prompt for a verified handoff.

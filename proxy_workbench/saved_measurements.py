@@ -189,14 +189,36 @@ LISTED = (10, 4)
 FRESH_LIST = 86400
 
 
+def _late_lists():
+    from .source_catalog import DEFAULT_LAST
+    return json.dumps(DEFAULT_LAST)
+
+
+def _has_late_lists(conn, collection_id):
+    """Whether the collection holds addresses from the lists that are read last."""
+    return conn.execute('SELECT 1 FROM membership_source WHERE collection_id=? AND source_id IN '
+                        '(SELECT value FROM json_each(?)) LIMIT 1', (collection_id, _late_lists())).fetchone() is not None
+
+
+def _only_late(conn, collection_id, page):
+    """Those of these addresses that no other list names."""
+    return {proxy for proxy, in conn.execute(
+        'SELECT e.canonical FROM json_each(?1) j CROSS JOIN endpoints e ON e.canonical=j.value '
+        'WHERE EXISTS (SELECT 1 FROM membership_source s WHERE s.collection_id=?2 AND s.endpoint_id=e.id) '
+        'AND NOT EXISTS (SELECT 1 FROM membership_source s WHERE s.collection_id=?2 AND s.endpoint_id=e.id '
+        'AND s.source_id NOT IN (SELECT value FROM json_each(?3)))',
+        (json.dumps(page), collection_id, _late_lists()))}
+
+
 def _often_listed(conn, collection_id, window, now):
     """The rank of the addresses that several lists named within a day: 0 for the most lists."""
     sql, params = window
     clause = f'AND endpoint_id IN ({sql})' if sql else ''
     return {proxy: 0 if count >= LISTED[0] else 1 for proxy, count in conn.execute(
         'SELECT e.canonical,s.lists FROM (SELECT endpoint_id,COUNT(*) AS lists FROM membership_source '
-        f'WHERE collection_id=? AND last_seen_at>=? {clause} GROUP BY endpoint_id HAVING COUNT(*)>=?) s '
-        'CROSS JOIN endpoints e ON e.id=s.endpoint_id', (collection_id, now - FRESH_LIST, *params, LISTED[-1]))}
+        f'WHERE collection_id=? AND last_seen_at>=? {clause} AND source_id NOT IN (SELECT value FROM json_each(?)) '
+        'GROUP BY endpoint_id HAVING COUNT(*)>=?) s CROSS JOIN endpoints e ON e.id=s.endpoint_id',
+        (collection_id, now - FRESH_LIST, *params, _late_lists(), LISTED[-1]))}
 
 
 def _finished_job_measurements(conn, job_id, scope, access, policy):
