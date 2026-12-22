@@ -9568,7 +9568,7 @@
     'workspace.unblock.phone.page': "Відкрити сторінку завантаження тут",
     'workspace.unblock.phone.installed': "Застосунок установлено",
     'workspace.unblock.phone.a2': "Передайте сервери",
-    'workspace.unblock.phone.a2Hint': "In the app open {more}, choose to scan a QR code and point the camera at this code.",
+    'workspace.unblock.phone.a2Hint': "In the app open {more}, then {own}, press the button with the scan sign and point the camera at this code.",
     'workspace.unblock.phone.a2None': "Передавати нічого не потрібно: застосунок на телефоні сам знайде сервер.",
     'workspace.unblock.phone.scanned': "Готово, далі",
     'workspace.unblock.phone.goOn': "Далі",

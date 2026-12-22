@@ -9568,7 +9568,7 @@
     'workspace.unblock.phone.page': "在此打开下载页面",
     'workspace.unblock.phone.installed': "应用已安装",
     'workspace.unblock.phone.a2': "传递服务器",
-    'workspace.unblock.phone.a2Hint': "In the app open {more}, choose to scan a QR code and point the camera at this code.",
+    'workspace.unblock.phone.a2Hint': "In the app open {more}, then {own}, press the button with the scan sign and point the camera at this code.",
     'workspace.unblock.phone.a2None': "无需传递任何内容：手机上的应用会自行找到服务器。",
     'workspace.unblock.phone.scanned': "已扫描，继续",
     'workspace.unblock.phone.goOn': "继续",

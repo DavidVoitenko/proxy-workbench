@@ -9569,7 +9569,7 @@ export default {
     'workspace.unblock.phone.page': "Открыть страницу загрузки здесь",
     'workspace.unblock.phone.installed': "Приложение установлено",
     'workspace.unblock.phone.a2': "Передайте серверы",
-    'workspace.unblock.phone.a2Hint': "В приложении откройте {more}, выберите сканирование QR-кода и наведите камеру на этот код.",
+    'workspace.unblock.phone.a2Hint': "В приложении откройте {more}, затем {own}, нажмите кнопку со знаком сканера и наведите камеру на этот код.",
     'workspace.unblock.phone.a2None': "Передавать ничего не нужно: приложение на телефоне само найдёт сервер.",
     'workspace.unblock.phone.scanned': "Готово, дальше",
     'workspace.unblock.phone.goOn': "Дальше",

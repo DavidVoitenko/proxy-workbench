@@ -9568,7 +9568,7 @@
     'workspace.unblock.phone.page': "İndirme sayfasını burada aç",
     'workspace.unblock.phone.installed': "Uygulama kuruldu",
     'workspace.unblock.phone.a2': "Sunucuları aktarın",
-    'workspace.unblock.phone.a2Hint': "In the app open {more}, choose to scan a QR code and point the camera at this code.",
+    'workspace.unblock.phone.a2Hint': "In the app open {more}, then {own}, press the button with the scan sign and point the camera at this code.",
     'workspace.unblock.phone.a2None': "Bir şey aktarmak gerekmez: telefondaki uygulama sunucuyu kendisi bulur.",
     'workspace.unblock.phone.scanned': "Tamam, devam",
     'workspace.unblock.phone.goOn': "Devam",
