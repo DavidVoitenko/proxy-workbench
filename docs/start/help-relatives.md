@@ -20,7 +20,7 @@ You live where sites open freely, and somebody close to you does not. They go on
 ## What to do
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **All ways and settings**, then **Share with somebody close** and **Help someone close: share your internet**.
+2. Press **All ways and settings**, then **For experienced people** and **Share my internet**.
 3. Look at the three numbers: 2000 MB per day, 30 days, one person. You can leave them as they are.
 4. Press **See what will change**. The app shows which ports it will open on this computer.
 5. Tick **I trust these people and understand the risk** and press **Start sharing**.
@@ -33,8 +33,8 @@ Never post the invitation in a group chat: anyone who has it can use your intern
 
 ## What the other person does
 
-1. Choose **Internet** on the left, press **My own server or proxy (optional)**, then **Got it from a friend?**
-2. Paste the whole invitation and press **Add and connect**.
+1. Choose **Internet** on the left and press **I have my own proxy**.
+2. Paste the whole invitation and press **Check and connect**.
 
 On a phone the invitation is added like any other link: see [Android](phone-android.md) or [iPhone](phone-iphone.md). They do not have the app and cannot download it? [Pass it on without internet](without-internet.md).
 

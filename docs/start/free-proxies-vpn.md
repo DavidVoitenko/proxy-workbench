@@ -18,7 +18,7 @@ The button **Connect** already tries free proxies when nothing better is found. 
 ## What to do
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **All ways and settings**, then **Free ways: without a server, Telegram, Tor**.
+2. Press **All ways and settings**, then **Free ways: without a server, Telegram**.
 3. Open **Free proxies found and checked by the app**.
 4. Type the site you need, or leave the field empty.
 5. Tick **I understand the risk and will not enter passwords** and press **Find and connect**. The app reads open lists and counts: **Checking which ones work**.

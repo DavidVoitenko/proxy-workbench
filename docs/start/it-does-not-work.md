@@ -28,7 +28,7 @@ Choose **Internet** on the left and look at the big line. It says what is going 
 
 ## Your own server does not answer
 
-1. Press **All ways and settings**, then **My servers**.
+1. Press **All ways and settings**, then **For experienced people** and **My servers**.
 2. Press **Check all**. A server that works shows a number, for example **84 ms**.
 3. All of them say **Does not work**? Ask for a new link, or remove them and press **Connect**: the app looks for free servers.
 

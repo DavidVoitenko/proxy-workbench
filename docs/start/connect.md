@@ -32,7 +32,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 
 - **“Not yet”.** The internet works, but this network has closed everything the app found. Press **Try again**.
 - **It did not help.** Connect to another Wi-Fi or to the hotspot of a phone, then press **Try again**.
-- **Nothing helps.** Press **Ask somebody close to share**. A person who lives where sites open can [share the internet with you](help-relatives.md).
+- **Nothing helps.** A person who lives where sites open can [share the internet with you](help-relatives.md).
 - **The missing part does not download.** Press the button again: the download goes on from where it stopped.
 - **One site still does not open.** Press **A site does not open?** and [type its address](site-does-not-open.md).
 - **One program does not go through the VPN.** Turn on [**Entire computer**](whole-computer.md).
@@ -47,5 +47,5 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **Restart the computer.** Tick **Connect when the computer starts** in **All ways and settings → Choose which sites go through the connection**, and the app starts and connects again. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
 - **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open** and **Which sites must open?** Type up to eight and press **Save**. The app connects only through a way that opens all of them.
 - **Hide your address every time.** Some ways open a site without a server, and then the site sees your own address. Press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address** and press **Save**. The app then skips these ways.
-- **Use Tor.** Install Tor Browser from [torproject.org](https://www.torproject.org/). Press **All ways and settings**, then **Free ways: without a server, Telegram, Tor** and **Tor**. Press **Turn on**, go back to the first page and press **Connect**. Tor is slow, and your provider may see that you use it, but not which sites you open.
-- **Use Cloudflare WARP.** Press **All ways and settings**, then **Set up my own server or read the log** and **Free Cloudflare WARP key**. Tick **I accept the Cloudflare terms** and press **Get a key**.
+- **Use Tor.** Install Tor Browser from [torproject.org](https://www.torproject.org/). Press **All ways and settings**, then **For experienced people** and **Tor**. Press **Turn on**, go back to the first page and press **Connect**. Tor is slow, and your provider may see that you use it, but not which sites you open.
+- **Use Cloudflare WARP.** Press **All ways and settings**, then **For experienced people** and **Cloudflare WARP**. Tick **I accept the Cloudflare terms** and press **Get a key**.

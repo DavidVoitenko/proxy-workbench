@@ -236,10 +236,10 @@ The app tries the ways in this order: your own servers, a way without a server, 
 | Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight |
 | Your address always hidden | **All ways and settings → Choose which sites go through the connection**, then **Always hide my address** and **Save** |
 | The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself |
-| Your own server, a paid VPN or proxy | **My own server or proxy (optional)**. [Link](start/i-have-a-key.md) · [Proxy](start/own-proxy.md) · [New server](start/own-server.md) |
+| Your own server, a paid VPN or proxy | **I have my own proxy**, it takes links of a VPN too. [Link](start/i-have-a-key.md) · [Proxy](start/own-proxy.md) · [New server](start/own-server.md) |
 | ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](start/ai-services.md) |
 | The reason why a site does not open | **A site does not open?** [Guide](start/site-does-not-open.md) |
-| Telegram | **All ways and settings → Free ways: without a server, Telegram, Tor → Telegram**. After each start of the app, turn it on again. [Guide](start/telegram.md) |
+| Telegram | **All ways and settings → Free ways: without a server, Telegram → Telegram**. After each start of the app, turn it on again. [Guide](start/telegram.md) |
 
 ### On a phone
 
@@ -257,9 +257,9 @@ The app tries the ways in this order: your own servers, a way without a server, 
 
 Open **All ways and settings** for these.
 
-- **Tor.** Under **Free ways: without a server, Telegram, Tor**. Needs Tor Browser on your computer. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
-- **Cloudflare WARP.** Under **Set up my own server or read the log → Free Cloudflare WARP key**. Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
-- **Psiphon.** In the same place as Tor. A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
+- **Tor.** Under **For experienced people**. Needs Tor Browser on your computer. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
+- **Cloudflare WARP.** In the same place. Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
+- **Psiphon.** Under **Free ways: without a server, Telegram**. A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
 - **Encrypted DNS.** Under **Protect site addresses (encrypted DNS)**. Protects the names of the sites you look up. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
 - **Change IP address.** Under **Get another IP address**. Takes another server, calls the link of your mobile proxy, reconnects your own modem or phone, or asks the provider of your cloud server for a new address. The provider may charge you for that.
 - **When nothing else gets through.** Under **Find out why a site does not open**. Two ways for experienced people: a tunnel through name lookups (DNS), which needs a server, a domain and the program `dnstt`, and a server for calls (TURN).

@@ -35,10 +35,10 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 - **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**.
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**.
-- **Your own server or proxy.** Tap **More**, then **My own server**, and paste the link, scan a code or open a file. [More about it](i-have-a-key.md)
-- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own server → Got it from a friend?**
+- **Your own server or proxy.** Tap **More**, then **My own proxy**, and paste the line or scan a code. Links of a VPN fit too. [More about it](i-have-a-key.md)
+- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own proxy → Scan a QR code**.
 - **Turn on by itself.** Tap **More**, then **Turn on automatically**.
-- **Give the app to someone near you.** Tap **More**, then **Share with somebody close**. It works without internet.
+- **Give the app to someone near you.** Tap **More**, then **Share the app**. It works without internet.
 
 ## If it did not work
 

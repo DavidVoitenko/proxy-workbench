@@ -15,12 +15,12 @@ The other person cannot open the download page. Give them the app and working se
 
 > **Somebody gives the app to you?** Take it only from a person you know. A program from a stranger can do anything on your device.
 
-**The button you need: Give the app to somebody without internet**
+**The button you need: Share the app**
 
 ## You are in one room: over Wi-Fi
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **All ways and settings**, then **Share with somebody close** and **Give the app to somebody without internet**.
+2. Press **All ways and settings**, then **Share the app**.
 3. In **Add the app for**, choose the system of the other device.
 4. Press **Share over Wi-Fi**. You see a code and a number.
 5. The other person connects to the same Wi-Fi, points the camera at the code and types the number.
@@ -28,7 +28,7 @@ The other person cannot open the download page. Give them the app and working se
 
 <!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: A code and a number for the other device -->
 
-From an Android phone it is shorter: tap **More**, then **Share with somebody close** and **Share over Wi-Fi**. The Wi-Fi does not need internet, the hotspot of a phone is enough.
+From an Android phone it is shorter: tap **More**, then **Share the app** and **Share over Wi-Fi**. The Wi-Fi does not need internet, the hotspot of a phone is enough.
 
 ## You carry it on a USB stick
 

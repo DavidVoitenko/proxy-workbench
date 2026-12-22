@@ -13,27 +13,27 @@ order: 7
 
 You bought a proxy or got one from work. You do not have to turn the seller’s message into anything: the app reads a line, a table, a letter with “Login: … Password: …” and a Telegram link.
 
-**The button you need: Add and connect**
+**The button you need: Check and connect**
 
 ## On a computer
 
 1. Copy everything the seller sent.
 2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-3. Press **My own server or proxy (optional)**, then **Have a proxy?**, and paste.
-4. Press **Add and connect**. The app finds out the kind of the proxy, checks that sites open through it and connects.
+3. Press **I have my own proxy** and paste.
+4. Press **Check and connect**. The app finds out the kind of the proxy, checks that sites open through it and connects.
 5. When you see **You are connected**, look at the country. The app tells you when it is not the one the seller promised.
 
 <!-- screenshot: ../assets/screenshots/open/own-proxy-checked.png | alt: A pasted proxy after the check, with its country and response time -->
 
 ## On a phone
 
-- **Android:** in [Workbench VPN](phone-android.md), tap **More**, then **My own server** and **Have a proxy?**
+- **Android:** in [Workbench VPN](phone-android.md), tap **More**, then **My own proxy**. Paste the line and tap **Check and connect**.
 - **iPhone:** add the proxy on the computer, then [pass it on with a code](phone-iphone.md#1-with-my-own-server).
 
 ## One address or many
 
 - **Several proxies.** Paste them all, one per line. The app uses the fastest and moves on when one fails.
-- **Always the same address.** Open **All ways and settings → My servers** and press **Use** next to one proxy. The app then stays with it.
+- **Always the same address.** Open **All ways and settings → For experienced people → My servers** and press **Use** next to one proxy. The app then stays with it.
 - **A new address for every connection.** That is for programs, not for a browser: [One address for my program](one-address.md).
 - **Check a long list on your site.** See [Check my own list](check-my-list.md).
 
