@@ -17,7 +17,6 @@ activation flags, and code constructs are refused.
 from __future__ import annotations
 
 import argparse
-import base64
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -129,7 +128,6 @@ _EXEC_OR_ENV_RE = re.compile(
     r'|\$\{[^}]*\}|\$\([^)]*\)|`[^`]+`',
     re.IGNORECASE,
 )
-_SHORT_BASIC_RE = re.compile(r'\bBasic\s+([A-Za-z0-9+/]{2,11}={0,2})(?![A-Za-z0-9+/=])', re.I)
 _BIDI_OR_ZW_RE = re.compile(r'[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]')
 
 _NAMEABLE_FIELDS = frozenset((
@@ -415,16 +413,7 @@ def _loads_raw(raw: bytes, *, hook: Any = route_policy.unique_fields, yaml: bool
     return doc
 
 
-def _embedded_auth(text: str) -> bool:
-    if re.search(r'\bBearer\s+\S', text, re.I):
-        return True
-    for match in _SHORT_BASIC_RE.finditer(text):
-        try:
-            if b':' in base64.b64decode(match[1] + '=' * (-len(match[1]) % 4), validate=True):
-                return True
-        except ValueError:
-            continue
-    return False
+_embedded_auth = backup_guard._embedded_auth
 
 
 def _location_from_path(key_path: tuple[str, ...]) -> tuple[str | None, int | None, str | None]:

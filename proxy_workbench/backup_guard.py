@@ -48,6 +48,21 @@ _HINT = re.compile(r'pass|pwd|token|secret|key|auth|cookie|signature|hook|pw[kg]
                    r'@|[?&#;%]|:\d{1,5}:|/personal/api/v2/|/v1/proxies/lists/|/api/v2/subscription/plan/', re.IGNORECASE)
 
 
+_SHORT_BASIC_RE = re.compile(r'\bBasic\s+([A-Za-z0-9+/]{2,11}={0,2})(?![A-Za-z0-9+/=])', re.I)
+
+
+def _embedded_auth(text: str) -> bool:
+    if re.search(r'\bBearer\s+\S', text, re.I):
+        return True
+    for match in _SHORT_BASIC_RE.finditer(text):
+        try:
+            if b':' in base64.b64decode(match[1] + '=' * (-len(match[1]) % 4), validate=True):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 def _key(name):
     return re.sub(r'[\s_.-]', '', name.lower())
 
