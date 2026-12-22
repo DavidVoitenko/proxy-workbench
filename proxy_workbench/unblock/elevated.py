@@ -106,18 +106,40 @@ def _linux_link(family, source):
     return None
 
 
+def _default_links(family):
+    """The cards with a default route, those behind the first one included."""
+    six = family == socket.AF_INET6
+    if sys.platform == 'darwin':
+        rows = map(str.split, host._run(['/usr/sbin/netstat', '-rn', '-f', 'inet6' if six else 'inet'])[1].splitlines())
+        return {row[3] for row in rows if len(row) > 3 and row[0] == 'default'}
+    rows = map(str.split, Path('/proc/net/ipv6_route' if six else '/proc/net/route').read_text('ascii').splitlines())
+    found = {row[9] for row in rows if row[:2] == ['0' * 32, '00'] and row[3] == '00'} if six else {
+        row[0] for row in rows if row[1] == row[7] == '0' * 8}
+    return found - {'lo', '*'}                  # These stand for a refusal.
+
+
+def _line(name, links):
+    """Whether PPP is the way to the internet itself: PPPoE or a modem.
+
+    A VPN over PPP lies on such a way, and the card beneath it keeps a default route of its own.
+    """
+    return name.lower().startswith('ppp') and not [
+        link for link in links if link != name and (link.lower().startswith('ppp') or not _TUNNEL.match(link))]
+
+
 def _tunnelled(family):
     address = _PUBLIC[family]
     if sys.platform == 'darwin':
         kind = '-inet6' if family == socket.AF_INET6 else '-inet'
         found = re.search(r'^\s*interface: (\S+)$', host._run(['/sbin/route', '-n', 'get', kind, address])[1], re.M)
-        return bool(found and _TUNNEL.match(found[1]))
+        return bool(found and _TUNNEL.match(found[1])) and not _line(found[1], _default_links(family))
     name = _linux_link(family, _source(family, (address, 9)))
     if name is None:
         return False
     card = Path('/sys/class/net') / name
     return bool(_TUNNEL.match(name) or (card / 'tun_flags').exists()
-                or 'DEVTYPE=wireguard' in (card / 'uevent').read_text(encoding='ascii', errors='replace'))
+                or 'DEVTYPE=wireguard' in (card / 'uevent').read_text(encoding='ascii', errors='replace')) and not (
+                    _line(name, _default_links(family)))
 
 
 def other_vpn():

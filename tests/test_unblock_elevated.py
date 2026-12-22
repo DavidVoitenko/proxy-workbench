@@ -10,6 +10,7 @@ import base64
 from contextlib import suppress
 import ctypes
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -27,7 +28,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import vpn_distribution
-from proxy_workbench.unblock import desync_strategy, elevated, elevated_host as host, options, profile, runtime
+from proxy_workbench.unblock import (desync_strategy, elevated, elevated_host as host, elevated_linux as linux, options,
+                                     profile, runtime)
 from proxy_workbench.unblock.model import FIELDS, UnblockError
 from tests import test_unblock_runtime as fake
 from tests.test_unblock_runtime import node
@@ -57,6 +59,9 @@ class Wall:
             self.note('build', list(outside), lan)
     def opened(self):
         self.note('opened')
+    def open(self, outside):
+        self.now = None
+        self.note('open')
     def drop(self):
         self.now = None
         self.note('drop')
@@ -92,10 +97,8 @@ def fake_core(folder):
         "control, secret = int(idle['external-controller'].split(':')[1]), idle['secret']",
         "control, secret = idle['external-controller-unix'], idle['secret']").replace(
         "Server(('127.0.0.1', control), Handler).serve_forever()", '''
-import socketserver
 class Local(Server):
     address_family = socket.AF_UNIX
-    server_bind = socketserver.TCPServer.server_bind
 with open(os.path.join(folder, 'environment.json'), 'w') as stream:
     json.dump([dict(os.environ), sys.argv[1:], idle], stream)
 Local(control, Handler).serve_forever()''')
@@ -229,7 +232,7 @@ class SessionTests(DeviceCase):
         self.assertIn('198.51.100.7/32', self.wall()[-2][1])
         # Sites past the VPN are the purpose here.
         session.reload([node('a')], profile.Options(tun=True, mode='blocked', desync_port=1081, domains=('a.example',)))
-        self.assertEqual(self.wall()[-1][0], 'drop')
+        self.assertEqual(self.wall()[-1][0], 'open')
 
     def test_killed_administrator_process_leaves_nothing_and_ends_the_session(self):
         self.health(tun='up', a=1)
@@ -623,14 +626,79 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(after(dict(core=5), dict(end=True)), [])
 
 
+def rules(rows):
+    """Rows of `ip rule` as (number, conditions, action), in the order in which the kernel looks at them."""
+    found = []
+    for row in rows:
+        number, _, text = row.partition(':')
+        words, conditions, action = text.split(), {}, ()
+        while words:
+            word = words.pop(0)
+            if word == 'not':
+                conditions['not'] = True
+            elif word in ('unreachable', 'nop'):
+                action = word,
+            elif word in ('lookup', 'goto'):
+                action = word, words.pop(0)
+            elif word == 'suppress_prefixlength':
+                action += words.pop(0),
+            else:
+                conditions[word] = words.pop(0)
+        found.append((int(number), conditions, action))
+    return sorted(found, key=lambda rule: rule[0])
+
+
+def lookup(rules, tables, target, *, source=None, iif='lo', kind='tcp', port=443, mark=0, card=None):
+    """The card that the policy routing of Linux finds, 'refused' or None. `card` is that of SO_BINDTODEVICE.
+
+    A refusal does not stop a socket with a card: the kernel takes the target for a neighbour of that card.
+    """
+    def inside(address, network):
+        return ipaddress.ip_address(address) in ipaddress.ip_network(network, strict=False)
+
+    def matches(rule):
+        checks = dict(
+            to=lambda value: inside(target, value), iif=lambda value: value == iif, fwmark=lambda value: int(value) == mark,
+            oif=lambda value: value == card, ipproto=lambda value: value == kind, dport=lambda value: port is not None and int(value) == port,
+            # IPv6 never matches a source that is not chosen yet. For IPv4 it is 0.0.0.0.
+            **{'from': lambda value: inside(source or '0.0.0.0', value) if '.' in target else source is not None and inside(
+                source, value)})
+        return all(checks[name](value) for name, value in rule.items() if name != 'not') != rule.get('not', False)
+
+    jump = 0
+    for number, conditions, (action, *more) in rules:
+        if number < jump or not matches(conditions) or action == 'nop':
+            continue
+        if action == 'goto':
+            jump = int(more[0])
+        elif action == 'unreachable':
+            return card or 'refused'
+        else:
+            least = int(more[1]) if len(more) > 1 else -1
+            found = [(size, link) for network, link in tables[more[0]] if card in (None, link)
+                     and inside(target, network) and (size := ipaddress.ip_network(network).prefixlen) > least]
+            if found:
+                return max(found)[1]
+    return None
+
+
+def leaves(rows, link, target, *, kind='tcp', port=443, mark=0, **_):
+    """What the filter behind these rules says about a packet."""
+    protocol = dict(tcp=6, udp=17, icmp=1)[kind]
+    checks = dict(card=lambda value: value == link, mark=lambda value: value == mark, port=lambda value: value == port,
+                  protocol=lambda value: value == protocol, kind=lambda value: False,
+                  to=lambda value: ipaddress.ip_address(target) in ipaddress.ip_network(value))
+    return next((verdict for conditions, verdict in rows if all(checks[name](value) for name, value in conditions)), 1)
+
+
 class WallTests(unittest.TestCase):
     OUTSIDE = (*profile.ROUTE_PROBES, '198.51.100.7/32')
 
-    def test_linux_rules_refuse_new_connections_and_know_the_core(self):
-        calls, table = [], {'-4': ['0:\tfrom all lookup local', '9001:\tnot from all dport 53 lookup main'], '-6': []}
-
+    def linux(self, table, calls=None):
+        """`ip rule` over a table of this test."""
         def run(argv, text=None):
-            calls.append(argv[1:])
+            if calls is not None:
+                calls.append(argv[1:])
             _, family, _, verb, *rest = argv
             if verb == 'show':
                 return 0, '\n'.join(table[family])
@@ -641,37 +709,147 @@ class WallTests(unittest.TestCase):
                 table[family].remove(next(row for row in table[family] if row.startswith(number + ':')))
             return 0, ''
 
-        with mock.patch.object(host, '_run', run), mock.patch.object(host.os, 'access', lambda *_: True), \
-                mock.patch.object(host.Path, 'exists', lambda path: True):
-            wall = host.LinuxWall()
-            wall.build(self.OUTSIDE, True, None)
-            four, six = table['-4'][2:], table['-6']
-            self.assertEqual(four[0], '9200:\tto 192.0.2.0/24 lookup main')
-            self.assertEqual([row.partition('\t')[2] for row in four[2:]], [
-                f'fwmark {host.MARK} lookup main',
-                'from 0.0.0.0 ipproto udp dport 53 unreachable', 'from 0.0.0.0 ipproto tcp dport 53 unreachable',
-                'from 0.0.0.0 lookup main suppress_prefixlength 0', 'from 0.0.0.0 unreachable',
-                'from 198.18.0.0/15 unreachable', 'not iif lo lookup main suppress_prefixlength 0', 'not iif lo unreachable'])
-            self.assertEqual(six[-1].partition('\t')[2], 'unreachable')
-            numbers = [int(row.partition(':')[0]) for row in four]
-            self.assertEqual(numbers, sorted(set(numbers)))         # The kernel follows the numbers.
-            self.assertGreater(min(numbers), max(host.LinuxWall._CORE))
-            before = len(calls)
-            wall.build(self.OUTSIDE, True, None)
-            self.assertEqual(len(calls), before)                    # A new core finds the wall closed.
-            table['-4'] += ['9002:\tfrom all lookup 2022']           # Of the core.
-            wall.drop()                                             # The kill switch is turned off in a running session.
-            self.assertEqual([row[:4] for row in table['-4']], ['0:\tf', '9001', '9002'])
-            wall.build(self.OUTSIDE, True, None)
-            wall.clear()                                            # The core was killed and left it there.
-            self.assertEqual(table, {'-4': ['0:\tfrom all lookup local', '9001:\tnot from all dport 53 lookup main'],
-                                     '-6': []})
-            wall.build(self.OUTSIDE, False, None)
-            self.assertNotIn('suppress_prefixlength', ' '.join(table['-4'][2:]))
-        with mock.patch.object(host.os, 'access', lambda *_: False):
-            with self.assertRaises(UnblockError) as caught:
-                host.LinuxWall().build(self.OUTSIDE, True, None)
-        self.assertEqual(caught.exception.code, 'kill_switch_unavailable')
+        self.loaded = []
+        for target, name, value in ((host, '_run', run), (host.os, 'access', lambda *_: True),
+                                    (host.Path, 'exists', lambda path: True),
+                                    (linux.Filter, 'load', lambda _, rows: self.loaded.append(rows)),
+                                    (linux.Filter, 'clear', lambda _: self.loaded.clear())):
+            self.enterContext(mock.patch.object(target, name, value))
+        return linux.Wall()
+
+    def test_linux_rules_come_before_those_of_the_core_and_go_with_the_session(self):
+        strange = ['0:\tfrom all lookup local', '9001:\tnot from all dport 53 lookup main']
+        calls, table = [], {'-4': strange[:], '-6': []}
+        wall = self.linux(table, calls)
+        wall.build(self.OUTSIDE, True, None)
+        for family in (4, 6):
+            rows = [row for row in table[f'-{family}'] if row not in strange]
+            numbers = [int(row.partition(':')[0]) for row in rows]
+            self.assertEqual(rows[0], '8999:\tnop')                # A jump to a missing rule does nothing.
+            self.assertEqual(numbers[1:], sorted(set(numbers[1:])))
+            self.assertLess(max(numbers), min(linux.Wall._CORE))
+            self.assertEqual(rows[-2:], [f'{numbers[-2]}:\tlookup 2022', f'{numbers[-1]}:\tunreachable'])
+            self.assertIn(f'\tfwmark {host.MARK} lookup main', ''.join(rows))
+        self.assertIn('8700:\tto 192.0.2.0/24 lookup main', table['-4'])
+        before = len(calls)
+        wall.build(self.OUTSIDE, True, None)
+        self.assertEqual(len(calls), before)                        # A new core finds the wall closed.
+        table['-4'].append('9002:\tfrom all lookup 2022')           # Of the core.
+        wall.drop()                                                 # The kill switch is turned off in a running session.
+        self.assertEqual((table, self.loaded), ({'-4': [*strange, '9002:\tfrom all lookup 2022'], '-6': []}, []))
+        wall.build(self.OUTSIDE, True, None)
+        wall.clear()                                                # The core was killed and left it there.
+        self.assertEqual(table, {'-4': strange, '-6': []})
+        wall.build(self.OUTSIDE, False, None)
+        self.assertNotIn('192.168.0.0/16', ' '.join(table['-4']))
+        wall.open(self.OUTSIDE)                                     # Without the kill switch.
+        self.assertNotIn('suppress_prefixlength', ' '.join(table['-4'][8:]))
+        self.assertEqual([row for row in table['-6'] if 'lookup 2022' in row and 'dport 53' not in row], [])
+        wall.clear()
+        for tool, outside, trouble in (
+                ('', self.OUTSIDE, None), ('ip', [f'198.51.100.{number}/32' for number in range(256)] * 2, None),
+                ('ip', self.OUTSIDE, OSError(95, 'x'))):
+            wall = linux.Wall()
+            wall._tool = tool
+            with mock.patch.object(linux.Filter, 'load', side_effect=trouble):
+                with self.assertRaises(UnblockError) as caught:
+                    wall.build(outside, True, None)
+                self.assertEqual(caught.exception.code, 'kill_switch_unavailable')
+                wall.open(outside)                                  # Only the promise of the kill switch needs it.
+            self.assertEqual(table['-4'], strange)
+
+    def test_linux_kernel_would_lead_nothing_past_the_adapter(self):
+        """The rules of this wall and of the core in a model of the policy routing of Linux."""
+        table, walls = {'-4': [], '-6': []}, {}
+        wall = self.linux(table)
+        for near in (False, True):
+            wall.build(self.OUTSIDE, near, None)
+            walls[near] = {family: rules(table[f'-{family}']) for family in (4, 6)}, self.loaded[-1]
+        wall.open(self.OUTSIDE)
+        walls[None] = {family: rules(table[f'-{family}']) for family in (4, 6)}, self.loaded[-1]
+        # What sing-tun 0.4.30 of the pinned core adds, `rules()` in tun_linux.go.
+        core = {4: rules([
+            '9000: to 198.18.0.0/30 lookup 2022', '9001: not dport 53 lookup main suppress_prefixlength 0',
+            '9001: iif pwbopen0 goto 9010', '9002: not iif lo lookup 2022', '9002: iif lo from 0.0.0.0 lookup 2022',
+            '9002: iif lo from 198.18.0.0/30 lookup 2022', '9010: nop']), 6: rules([
+                '9000: not dport 53 lookup main suppress_prefixlength 0', '9000: iif lo from fdfe:dcba:9876::/126 lookup 2022',
+                '9001: iif pwbopen0 goto 9010', '9001: iif lo from ::/1 goto 9010', '9001: iif lo from 8000::/1 goto 9010',
+                '9002: lookup 2022', '9010: nop'])}
+        end = rules(['32766: lookup main'])
+        own = [('0.0.0.0/0', 'eth0'), ('192.168.1.0/24', 'eth0'), ('172.17.0.0/16', 'docker0'), ('::/0', 'eth0'),
+               ('2001:db9:1::/64', 'eth0'), ('fe80::/64', 'eth0')]
+        # A router that wants to see the traffic (DHCP option 121, route information of IPv6): it names whole networks.
+        pushed = [('1.0.0.0/8', 'eth0'), ('128.0.0.0/1', 'eth0'), ('0.0.0.0/1', 'eth0'), ('2000::/3', 'eth0')]
+        adapter = [('0.0.0.0/0', 'tun'), ('::/0', 'tun')]
+
+        def way(target, *, routes=own, on=True, alive=True, closed=True, near=True, **more):
+            """Where a new connection goes. The kernel asks once more when the first answer has given it an address."""
+            family = 6 if ':' in target else 4
+            found = sorted([*(walls[near][0][family] if closed else []), *(core[family] if on else []), *end],
+                           key=lambda rule: rule[0])
+            tables = {'main': routes, '2022': adapter if alive else []}
+            first = lookup(found, tables, target, **more)
+            if first in ('tun', 'eth0') and 'source' not in more and more.get('iif', 'lo') == 'lo':
+                chosen = {'tun': ('198.18.0.1', 'fdfe:dcba:9876::1'), 'eth0': ('192.168.1.5', '2001:db9:1::5')}[first]
+                self.assertEqual(lookup(found, tables, target, source=chosen[family == 6], **more), first, target)
+            if closed and more.get('iif', 'lo') == 'lo' and first == 'eth0' and not leaves(walls[near][1], first, target, **more):
+                return 'dropped'
+            return first
+
+        self.assertEqual(way('1.1.1.1', routes=own + pushed, closed=False), 'eth0')     # The core alone.
+        for routes in (own, own + pushed):
+            for target in ('1.1.1.1', '203.0.113.9', '2606:4700::1111', '2001:db9:1::9'):
+                for more in ({}, dict(kind='udp'), dict(kind='udp', port=53), dict(port=53), dict(kind='icmp', port=None),
+                             dict(iif='docker0', source='172.17.0.2' if ':' not in target else 'fd00::2')):
+                    with self.subTest(target=target, pushed=routes is not own, more=more):
+                        self.assertEqual(way(target, routes=routes, **more), 'tun')
+                        for state in (dict(alive=False), dict(alive=False, on=False), dict(on=False)):
+                            self.assertIn(way(target, routes=routes, **state, **more), ('refused', 'tun'))
+                            self.assertEqual(way(target, routes=routes, on=state.get('on', True), alive=False, **more), 'refused')
+                # The core itself, and a program that insists on the real card.
+                self.assertEqual(way(target, routes=routes, mark=host.MARK), 'eth0')
+                for more in (dict(card='eth0'), dict(source='192.168.1.5' if '.' in target else '2001:db9:1::5')):
+                    for alive in (True, False):
+                        self.assertIn(way(target, routes=routes, alive=alive, **more), (
+                            'dropped', *(('tun', 'refused') if ':' in target else ())))
+            # The own network stays near, but not its DNS server. A private network somewhere else goes into the VPN.
+            self.assertEqual(way('192.168.1.20', routes=routes), 'eth0')
+            self.assertEqual(way('192.168.1.1', routes=routes, kind='udp', port=53), 'tun')
+            self.assertEqual(way('192.168.1.1', routes=routes, kind='udp', port=53, iif='docker0', source='172.17.0.2'), 'tun')
+            self.assertEqual(way('192.168.1.1', routes=routes, kind='udp', port=53, alive=False), 'refused')
+            self.assertEqual(way('192.168.1.20', routes=routes, near=False), 'tun')
+            self.assertEqual(way('fe80::1', routes=routes), 'eth0')
+            self.assertEqual(way('10.9.9.9', routes=routes[:7]), 'tun')
+            # systemd-resolved asks the server of the card itself. Without the kill switch it must not either.
+            for near in (True, None):
+                for more in (dict(card='eth0'), dict(source='192.168.1.5')):
+                    self.assertEqual(way('192.168.1.1', routes=routes, near=near, kind='udp', port=53, **more), 'dropped')
+                self.assertEqual(way('192.168.1.1', routes=routes, near=near, kind='udp', port=53, mark=host.MARK), 'eth0')
+            self.assertEqual(way('1.1.1.1', routes=own + pushed, near=None), 'eth0')
+            self.assertEqual(way('8.8.8.8', routes=routes, near=None, kind='udp', port=53), 'tun')
+            # The core cannot add its routes when the kernel does not find their gateway in the adapter.
+            for target in ('198.18.0.2', 'fdfe:dcba:9876::2'):
+                near = routes + [('198.18.0.0/30', 'pwbopen0'), ('fdfe:dcba:9876::/126', 'pwbopen0'), ('198.18.0.0/15', 'eth0')]
+                self.assertEqual(way(target, routes=near, on=False, alive=False, card='pwbopen0', port=None), 'pwbopen0')
+                self.assertEqual(way('198.18.7.7', routes=near), 'tun')
+            # Answers for a container, and the question about the real network that is asked while the VPN is on.
+            for near in (False, True):
+                self.assertEqual(way('172.17.0.2', routes=routes, iif='pwbopen0', source='1.1.1.1', near=near), 'docker0')
+            self.assertEqual(way('192.0.2.1', routes=routes), 'eth0')
+            # The check of `rp_filter` for an answer to the core. It asks the rules only, and the packet carries no mark.
+            found = sorted([*walls[True][0][4], *core[4], *end], key=lambda rule: rule[0])
+            self.assertEqual(lookup(found, {'main': routes, '2022': adapter}, '203.0.113.9', source='192.168.1.5',
+                                    port=40000), 'eth0')
+
+    @unittest.skipUnless(sys.byteorder == 'little', 'the numbers of netlink have the order of the processor')
+    def test_filter_of_linux_is_the_one_that_a_real_kernel_has_shown(self):
+        # `nft list ruleset` of Linux 6.12 printed these very rules. After a change look at them there again.
+        rows = linux.filters(self.OUTSIDE, True)
+        raw = b''.join(b''.join(linux._rule(*row)) for row in rows)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), '1b1588e49082f230752f7788331ca81f63b59d7793b5ad3341e68850d51f8481')
+        self.assertEqual((rows[0], rows[-1]), (([('card', 'lo')], 1), ([], 0)))
+        self.assertEqual([row for row in linux.filters((), True, everything=False) if row[1] == 0],
+                         [([('protocol', 17), ('port', 53)], 0), ([('protocol', 6), ('port', 53)], 0)])
 
     def test_mac_filter_is_loaded_before_the_adapter_and_goes_with_its_receipt(self):
         calls, told = [], []
@@ -840,13 +1018,58 @@ class QuestionTests(unittest.TestCase):
             self.assertEqual(elevated.available(), dict(platform=elevated.PLATFORM, how='direct'))
 
     def test_another_vpn_is_known_by_its_adapter(self):
-        def route(link):
-            return lambda argv, text=None: (0, f'   route to: 8.8.8.8\n  interface: {link}\n      flags: <UP>\n')
+        def system(link, *others):
+            table = ('Destination        Gateway            Flags               Netif Expire\n'
+                     'default            link#20            UCSg                 %s\n127                127.0.0.1          UCS  lo0\n' % link
+                     + ''.join(f'default            192.168.1.1        UGScIg               {other}\n' for other in others))
+            return lambda argv, text=None: (0, table if argv[0].endswith('netstat') else (
+                f'   route to: 8.8.8.8\n  interface: {link}\n      flags: <UP>\n'))
 
         with mock.patch.object(elevated.sys, 'platform', 'darwin'):
-            for link, expected in (('en0', False), ('utun4', True), ('ppp0', True), ('bridge100', False)):
-                with mock.patch.object(host, '_run', route(link)):
-                    self.assertEqual(elevated.other_vpn(), expected, link)
+            for links, expected in (
+                    (('en0',), False), (('utun4',), True), (('utun4', 'en0'), True), (('bridge100',), False),
+                    # The line of a home without a router, also with the adapters that macOS makes for itself.
+                    (('ppp0',), False), (('ppp0', 'utun0', 'utun1'), False),
+                    # A VPN of the system settings, over a card and over such a line.
+                    (('ppp0', 'en0'), True), (('ppp1', 'ppp0'), True), (('ipsec0', 'en0'), True)):
+                with mock.patch.object(host, '_run', system(*links)):
+                    self.assertEqual(elevated.other_vpn(), expected, links)
+
+    def test_a_ppp_line_on_linux_is_not_a_vpn(self):
+        def files(links, links6):
+            head = 'Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n'
+            rows = ''.join(f'{link}\t00000000\t0101A8C0\t0003\t0\t0\t100\t00000000\t0\t0\t0\n'
+                           f'{link}\t0001A8C0\t00000000\t0001\t0\t0\t100\t00FFFFFF\t0\t0\t0\n' for link in links)
+            six = ''.join(f'{"0" * 32} 00 {"0" * 32} 00 {"0" * 32} 00000400 00000001 00000000 00000003 {link:>8}\n'
+                          for link in (*links6, 'lo'))
+            text = {'route': head + rows, 'ipv6_route': six, 'uevent': 'INTERFACE=x\n'}
+            return lambda path, *_, **__: text[path.name]
+
+        with mock.patch.object(elevated.sys, 'platform', 'linux'), \
+                mock.patch.object(elevated, '_source', lambda family, target: str(family)), \
+                mock.patch.object(elevated.Path, 'exists', lambda path: False):
+            for links, links6, expected in (
+                    (('eth0',), ('eth0',), False), (('ppp0',), ('ppp0',), False), (('ppp0',), ('eth0',), False),
+                    (('ppp0', 'wlan0'), ('wlan0',), True), (('eth0',), ('ppp0', 'eth0'), True), (('tun0',), ('eth0',), True)):
+                first = {socket.AF_INET: links[0], socket.AF_INET6: links6[0]}
+                with mock.patch.object(elevated.Path, 'read_text', files(links, links6)), \
+                        mock.patch.object(elevated, '_linux_link', lambda family, source: first[family]):
+                    self.assertEqual(elevated.other_vpn(), expected, (links, links6))
+
+    def test_ipv6_that_windows_has_turned_off_is_not_used(self):
+        def registry(value):
+            def query(key, name):
+                self.assertEqual(name, 'DisabledComponents')
+                if value is None:
+                    raise FileNotFoundError
+                return value, 4
+            return SimpleNamespace(HKEY_LOCAL_MACHINE=1, OpenKey=lambda *_: tempfile.TemporaryFile(), QueryValueEx=query)
+
+        with mock.patch.object(host.sys, 'platform', 'win32'), mock.patch.object(host.socket, 'socket'):
+            for value, expected in ((None, True), (0, True), (0x20, True), (1, True), (0x10, False), (0x11, False),
+                                    (0xFF, False), (0xFFFFFFFF, False), ('255', True)):
+                with mock.patch.dict(sys.modules, winreg=registry(value)):
+                    self.assertEqual(host.has_ipv6(), expected, value)
 
     def test_helper_goes_past_the_adapter(self):
         bound = []
@@ -874,6 +1097,32 @@ class WindowsRulesTests(unittest.TestCase):
                     windows.Host().connect(endpoint, 'S-1-5-21-1')
             with self.assertRaises(ZeroDivisionError):      # The first call of the system.
                 windows.Host().connect(good, 'S-1-5-21-1')
+
+    def test_a_ppp_line_is_not_a_vpn(self):
+        from proxy_workbench.unblock import elevated_windows as windows
+        kinds = {1: 6, 2: 71, 3: 23, 4: 23, 5: 53, 6: 131, 7: 0}
+        with mock.patch.object(windows, '_card', lambda index: (kinds[index], b'')):
+            for links, expected in (({3}, True), ({3, 5, 6}, True), ({3, 1}, False), ({3, 2}, False), ({3, 4}, False),
+                                    ({3, 7}, False)):
+                self.assertEqual(windows._line(3, links), expected, links)
+
+    def test_a_core_for_this_processor_is_alone_in_its_job(self):
+        from proxy_workbench.unblock import elevated_windows as windows
+        with tempfile.TemporaryDirectory() as folder:
+            for machine, processes in ((0x8664, 2), (0xAA64, 1)):
+                core = bytearray(5000)
+                core[60:64], core[128:134] = (128).to_bytes(4, 'little'), b'PE\0\0' + machine.to_bytes(2, 'little')
+                Path(folder, 'core.exe').write_bytes(core)
+                side, limits = windows.Host(), []
+                side.folder, side._job = Path(folder), 5
+                with mock.patch.object(windows, '_native', lambda: 0xAA64), \
+                        mock.patch.object(windows, '_check', lambda done: done), \
+                        mock.patch.object(windows, '_Limits', lambda **row: limits.append(row) or ctypes.c_int()), \
+                        mock.patch.object(windows, '_dll', lambda name: mock.Mock()):
+                    side.stored()
+                self.assertEqual(limits, [dict(flags=0x2008, active=processes)])
+            Path(folder, 'core.exe').write_bytes(bytes(5000))
+            self.assertRaises(UnblockError, windows._machine, Path(folder, 'core.exe'))
 
     def test_variables_of_the_person_do_not_stay(self):
         from proxy_workbench.unblock import elevated_windows as windows
@@ -918,12 +1167,30 @@ class WindowsTests(unittest.TestCase):
         with self.assertRaises(EOFError):
             theirs.receive(10)
 
+    def test_pipe_of_somebody_else_is_refused(self):
+        from proxy_workbench.unblock import elevated_windows as windows
+        listener = windows.Listener('proxy-workbench-' + os.urandom(8).hex())
+        self.addCleanup(listener.close)
+        for owner in ('S-1-5-32-544', 'S-1-5-18', windows.user()[:-1]):
+            with self.assertRaises((UnblockError, OSError)) as caught:
+                windows.Host().connect(listener.endpoint, owner)
+            if isinstance(caught.exception, UnblockError):      # Later the only place is taken.
+                self.assertEqual(caught.exception.code, 'not_allowed')
+
     def test_system_answers(self):
         from proxy_workbench.unblock import elevated_windows as windows
         self.assertRegex(windows.user(), r'^S-1-')
         self.assertTrue((windows.system() / 'System32' / 'kernel32.dll').exists())
         self.assertIn(windows.metered(), (None, True, False))
         self.assertIn(windows.tunnelled(), (True, False))
+        index = ctypes.c_uint32()
+        target = (socket.AF_INET).to_bytes(2, 'little') + bytes(2) + bytes((8, 8, 8, 8)) + bytes(8)
+        if not windows._dll('iphlpapi').GetBestInterfaceEx(ctypes.create_string_buffer(target, 16), ctypes.byref(index)):
+            self.assertIn(index.value, windows._default_links(socket.AF_INET))
+            self.assertTrue(windows._card(index.value)[0])
+        self.assertIsInstance(windows._default_links(socket.AF_INET6), set)
+        self.assertIn(windows._native(), (0x8664, 0xAA64))
+        self.assertIn(windows._machine(windows.system() / 'System32' / 'kernel32.dll'), (0x8664, 0xAA64))
         self.assertIn(os.getpid(), windows._parents())
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
