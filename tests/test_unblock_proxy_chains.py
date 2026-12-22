@@ -205,6 +205,9 @@ class OrderTests(base.Case):
         self.assertEqual((self.names(), self.sessions[-1].options.strategy), (['One', 'Three'], 'auto'))
         base.Session.alive = {'Two'}                                # The own ones die, and one comes back later.
         self.sessions[-1].settle()
+        until(lambda: self.ok('state')['guard']['silent'])          # Not in silence: the person is asked first.
+        self.assertIsNone(self.view()['current'])
+        self.ok('guard.answer', connect=True)
         until(lambda: self.view()['way'] == 'public')
         session, = self.sessions
         self.assertEqual((self.names(), session.options.strategy), (['One', 'Three', 'Two'], 'fallback'))
