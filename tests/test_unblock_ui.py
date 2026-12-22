@@ -2047,6 +2047,16 @@ class Desktop(unittest.TestCase):
         self.page.wait_for_timeout(400)
         self.assertEqual(self.last('save_options')['country'], '')
 
+    def test_a_network_that_wants_something_first_is_named(self):
+        from playwright.sync_api import expect
+        self.home()
+        for reason, words in (('sign_in_first', 'wants a sign-in or a payment first'), ('names_only', 'lets no site through')):
+            self.stub.state['auto'].update(asked=True, code='nothing_worked')
+            self.stub.state['session'].update(code='nothing_worked', reason=reason)
+            self.page.reload()
+            expect(self.page.locator('#ob-note')).to_contain_text(words)
+            expect(self.page.locator('#ob-note')).not_to_contain_text('has closed every server')
+
     def test_one_door_leads_to_one_field_for_an_own_proxy(self):
         from playwright.sync_api import expect
         self.home()
