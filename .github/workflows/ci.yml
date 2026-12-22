@@ -12,9 +12,13 @@ on:
 permissions:
   contents: read
 
+# A newer commit replaces the running checks of its own PR only. On main the
+# running checks finish first. windows.yml has one slot per ref, so two runs of
+# main must not overlap. GitHub keeps only the newest waiting run, so classify
+# compares main with its last green commit instead of the previous push.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
@@ -28,12 +32,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read  # find the last green CI run of main
       contents: read
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
     steps:
-      - name: Fetch complete PR history without retaining credentials
-        if: github.event_name == 'pull_request'
+      - name: Fetch complete history without retaining credentials
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -44,9 +49,14 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
         shell: python
         run: |
-          import os, re, subprocess
+          import http.client, json, os, re, subprocess, urllib.request
+
+          # Markdown prose only. A build copies README.md, so it may change on
+          # the short path but not disappear.
+          PROSE = re.compile(rb"docs/.*\.md|(?:integrations/(?:[^/]+/)*)?(?:CHANGELOG|README[^/]*)\.md", re.S)
 
           def git(*args):
               return subprocess.check_output(("git", "--no-replace-objects", *args))
@@ -61,28 +71,57 @@ jobs:
                   return False
               for header, path in zip(fields[::2], fields[1::2]):
                   match = re.fullmatch(rb":([0-7]{6}) ([0-7]{6}) [0-9a-f]{40} [0-9a-f]{40} ([ADM])", header)
-                  if not match or not path.startswith(b"docs/") or not path.endswith(b".md"):
+                  if not match or not PROSE.fullmatch(path):
                       return False
                   old_mode, new_mode, status = match.groups()
                   regular = (b"100644", b"100755")
                   if not ((status == b"A" and old_mode == b"000000" and new_mode in regular)
-                          or (status == b"D" and old_mode in regular and new_mode == b"000000")
+                          or (status == b"D" and old_mode in regular and new_mode == b"000000"
+                              and path.startswith(b"docs/"))
                           or (status == b"M" and old_mode == new_mode and new_mode in regular)):
                       return False
               return True
 
-          scope = "full"
-          if os.environ["GITHUB_EVENT_NAME"] == "pull_request":
-              base, head, merged = (os.environ[key] for key in ("BASE_SHA", "HEAD_SHA", "GITHUB_SHA"))
-              if all(re.fullmatch(r"[0-9a-f]{40}", value) for value in (base, head, merged)):
-                  try:
-                      parents = git("rev-list", "--parents", "-n", "1", merged).decode().split()
-                      roots = git("merge-base", "--all", base, head).decode().split()
-                      if (parents == [merged, base, head] and len(roots) == 1
-                              and docs_diff(roots[0], head) and docs_diff(base, merged)):
-                          scope = "docs"
-                  except (subprocess.CalledProcessError, UnicodeError):
-                      print("Could not verify the complete PR diff; running full CI.")
+          def commits(*values):
+              return all(re.fullmatch(r"[0-9a-f]{40}", value) for value in values)
+
+          def docs_pr(base, head, merged):
+              if not commits(base, head, merged):
+                  return False
+              parents = git("rev-list", "--parents", "-n", "1", merged).decode().split()
+              roots = git("merge-base", "--all", base, head).decode().split()
+              return (parents == [merged, base, head] and len(roots) == 1
+                      and docs_diff(roots[0], head) and docs_diff(base, merged))
+
+          def docs_main(head):
+              # A failed, cancelled or replaced run leaves its code unproven.
+              # Everything after the last green push must be prose.
+              url = (f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows"
+                     "/ci.yml/runs?branch=main&event=push&status=success&per_page=1")
+              request = urllib.request.Request(url, headers={
+                  "Accept": "application/vnd.github+json", "Authorization": "Bearer " + os.environ["GH_TOKEN"]})
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  run = json.load(response)["workflow_runs"][0]
+              green = run["head_sha"]
+              if ((run["head_branch"], run["event"], run["conclusion"]) != ("main", "push", "success")
+                      or not commits(green, head)):
+                  return False
+              print(f"Last green push to main: {green}")
+              return (git("merge-base", "--all", green, head).decode().split() == [green]
+                      and docs_diff(green, head))
+
+          event, scope = os.environ["GITHUB_EVENT_NAME"], "full"
+          try:
+              if event == "pull_request" and docs_pr(*(os.environ[key] for key in (
+                      "BASE_SHA", "HEAD_SHA", "GITHUB_SHA"))):
+                  scope = "docs"
+              elif (event == "push" and os.environ["GITHUB_REF"] == "refs/heads/main"
+                      and docs_main(os.environ["GITHUB_SHA"])):
+                  scope = "docs"
+          except (OSError, http.client.HTTPException, subprocess.CalledProcessError,
+                  LookupError, TypeError, ValueError) as error:
+              print(f"Could not verify the complete diff ({type(error).__name__}); running full CI.")
+          print(f"CI scope: {scope}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               print(f"scope={scope}", file=output)
 
@@ -142,22 +181,10 @@ jobs:
         matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
       macos-311-0: >-
         ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.11' &&
-        matrix.shard-index == 0 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
-      macos-311-1: >-
-        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.11' &&
-        matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
-      macos-312-0: >-
-        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.12' &&
-        matrix.shard-index == 0 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
-      macos-312-1: >-
-        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.12' &&
-        matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
       macos-314-0: >-
         ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.14' &&
-        matrix.shard-index == 0 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
-      macos-314-1: >-
-        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.14' &&
-        matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
       windows-311-0: >-
         ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.11' &&
         matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
@@ -188,16 +215,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - macos-latest
-        python-version:
-          - "3.11"
-          - "3.12"
-          - "3.14"
-        shard-index: [0, 1]
-        shard-count: [2]
+        # GitHub runs five macOS jobs at a time for the whole project and drops
+        # those that wait too long. The oldest and the newest Python each run the
+        # whole suite here. Its two halves took up to 18 minutes each, so one job
+        # fits into 55. nightly.yml runs all three versions on macOS.
         include:
+          - {os: ubuntu-latest, python-version: "3.11", shard-index: 0, shard-count: 2}
+          - {os: ubuntu-latest, python-version: "3.11", shard-index: 1, shard-count: 2}
+          - {os: ubuntu-latest, python-version: "3.12", shard-index: 0, shard-count: 2}
+          - {os: ubuntu-latest, python-version: "3.12", shard-index: 1, shard-count: 2}
+          - {os: ubuntu-latest, python-version: "3.14", shard-index: 0, shard-count: 2}
+          - {os: ubuntu-latest, python-version: "3.14", shard-index: 1, shard-count: 2}
+          - {os: macos-latest, python-version: "3.11", shard-index: 0, shard-count: 1}
+          - {os: macos-latest, python-version: "3.14", shard-index: 0, shard-count: 1}
           - {os: windows-latest, python-version: "3.11", shard-index: 0, shard-count: 3}
           - {os: windows-latest, python-version: "3.11", shard-index: 1, shard-count: 3}
           - {os: windows-latest, python-version: "3.11", shard-index: 2, shard-count: 3}
@@ -232,8 +262,8 @@ jobs:
           HTTP_PROXY: ""
           HTTPS_PROXY: ""
           NO_PROXY: "127.0.0.1,localhost"
-        # Split the eight Unix workers across two runners to leave CPU for
-        # local servers and validator subprocesses. Class groups stay intact.
+        # Four Unix workers leave CPU for local servers and validator
+        # subprocesses. Class groups stay intact.
         # Four Windows workers stalled the proactor wakeup for over a second.
         # All three shards still run for each Windows Python version.
         run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }} --workers ${{ runner.os == 'Windows' && 3 || 4 }}
@@ -370,6 +400,10 @@ jobs:
       ubuntu-latest: ${{ steps.smoke.outputs.ubuntu-latest }}
       macos-latest: ${{ steps.smoke.outputs.macos-latest }}
       windows-latest: ${{ steps.smoke.outputs.windows-latest }}
+      # Empty only if GitHub never gave this row a machine.
+      outcome-ubuntu-latest: ${{ matrix.os == 'ubuntu-latest' && steps.smoke.outcome || '' }}
+      outcome-macos-latest: ${{ matrix.os == 'macos-latest' && steps.smoke.outcome || '' }}
+      outcome-windows-latest: ${{ matrix.os == 'windows-latest' && steps.smoke.outcome || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -435,6 +469,8 @@ jobs:
     outputs:
       amd64: ${{ steps.smoke.outputs.amd64 }}
       arm64: ${{ steps.smoke.outputs.arm64 }}
+      outcome-amd64: ${{ matrix.arch == 'amd64' && steps.smoke.outcome || '' }}
+      outcome-arm64: ${{ matrix.arch == 'arm64' && steps.smoke.outcome || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -531,6 +567,8 @@ jobs:
     outputs:
       arm64: ${{ steps.smoke.outputs.arm64 }}
       x86_64: ${{ steps.smoke.outputs.x86_64 }}
+      outcome-arm64: ${{ matrix.arch == 'arm64' && steps.smoke.outcome || '' }}
+      outcome-x86_64: ${{ matrix.arch == 'x86_64' && steps.smoke.outcome || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -722,16 +760,44 @@ jobs:
           all_jobs = required | {"classify", "docs-checks"}
           if checks.keys() != all_jobs:
               raise SystemExit(f"Unexpected or missing CI jobs: {checks.keys() ^ all_jobs}")
+          # "abandoned" is what GitHub really reports, without documenting it, for
+          # a job it found no machine for (run 50954640477). Such a job never
+          # started, so its row is empty. The gate still fails: nothing was tested.
+          problems = {"abandoned": [], "cancelled": [], "failure": []}
+
+          def note(name, result):
+              problems[result if result in problems else "failure"].append(name)
+
+          def finish():
+              lines = []
+              if problems["failure"]:
+                  names = ", ".join(problems["failure"])
+                  print(f"::error title=CI checks failed::{names}")
+                  lines.append("Required CI checks did not succeed: " + names)
+              if problems["cancelled"]:
+                  lines.append("Stopped before the end by a newer commit, a manual cancel or the time limit: "
+                               + ", ".join(problems["cancelled"]))
+              if problems["abandoned"]:
+                  names = ", ".join(problems["abandoned"])
+                  print(f"::warning title=GitHub gave no machine::Not a test failure. These checks never started: {names}")
+                  lines.append("GitHub gave no machine, so these checks never started: " + names
+                               + ". Choose Re-run failed jobs to run them.")
+              if lines:
+                  raise SystemExit("\n".join(lines))
+
           classification = checks.pop("classify")
           docs = checks.pop("docs-checks")
           if classification.get("result") != "success":
-              raise SystemExit("CI scope classification did not succeed")
+              note("classify", classification.get("result"))
+              finish()
           scope = classification.get("outputs", {}).get("scope")
           if scope == "docs":
-              if (os.environ["GITHUB_EVENT_NAME"] != "pull_request"
-                      or docs.get("result") != "success"
+              if (os.environ["GITHUB_EVENT_NAME"] not in ("pull_request", "push")
                       or any(check.get("result") != "skipped" for check in checks.values())):
                   raise SystemExit("Docs CI results do not match the docs-only contract")
+              if docs.get("result") != "success":
+                  note("docs-checks", docs.get("result"))
+                  finish()
               raise SystemExit(0)
           if scope != "full" or docs.get("result") != "skipped":
               raise SystemExit("CI results do not match the full CI contract")
@@ -739,26 +805,35 @@ jobs:
           targets = {
               "local-mock-unit-tests": [
                   f"{system}-{version}-{index}"
-                  for system, count in (("ubuntu", 2), ("macos", 2), ("windows", 3))
-                  for version in ("311", "312", "314")
+                  for system, count, versions in (("ubuntu", 2, ("311", "312", "314")), ("macos", 1, ("311", "314")),
+                                                  ("windows", 3, ("311", "312", "314")))
+                  for version in versions
                   for index in range(count)
               ],
               "package": ("ubuntu-latest", "macos-latest", "windows-latest"),
               "docker-image": ("amd64", "arm64"),
               "macos-artifact": ("arm64", "x86_64"),
           }
-          failures = []
           for name, check in checks.items():
-              print(f"{name}: {check.get('result')}")
-              if check.get("result") != "success":
-                  failures.append(name)
+              result, outputs = check.get("result"), check.get("outputs", {})
+              print(f"{name}: {result}")
+              explained = False
               for target in targets.get(name, ()):
-                  result = check.get("outputs", {}).get(target)
-                  print(f"  {target}: {result}")
-                  if result != "success":
-                      failures.append(f"{name}/{target}")
-          if failures:
-              raise SystemExit("Required CI checks did not succeed: " + ", ".join(failures))
+                  row = outputs.get(target)
+                  print(f"  {target}: {row}")
+                  if row != "success":
+                      # A row that had a machine exports its outcome, whatever
+                      # it is. Only an empty one shares the fate of the job.
+                      ran = row if name == "local-mock-unit-tests" else outputs.get("outcome-" + target)
+                      note(f"{name}/{target}", ran or result)
+                      explained = True
+              if result != "success" and not explained:
+                  if name == "windows-artifact" and result == "abandoned":
+                      # windows.yml runs several jobs, and GitHub prefers this
+                      # result to the failure of another one.
+                      name += " (at least one of its jobs, another may have failed)"
+                  note(name, result)
+          finish()
 
       - name: Require Windows launches from this run
         if: needs.classify.outputs.scope == 'full'

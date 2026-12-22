@@ -1,0 +1,49 @@
+"""One list of the files that make up the installed program, read from pyproject.toml.
+
+The wheel check, the PyInstaller specs, the OpenWrt package and the builds with publisher
+keys all use it. A new module needs nothing. A new data file is declared once, in
+[tool.setuptools.package-data]. proxy_workbench/portable_verify.py also runs alone, far from
+a checkout, so it has a list of its own, and .dockerignore cannot read this one. The tests in
+tests/test_package_files.py compare both with it.
+"""
+from __future__ import annotations
+
+from pathlib import Path, PurePosixPath
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+#: Imported by name or through a dependency, which PyInstaller does not follow by itself.
+THIRD_PARTY = ('socksio', 'h11', 'keyring', 'tzdata')
+
+
+def files(root=ROOT):
+    """Every installed file: its path in the wheel -> its path in the checkout."""
+    setup = tomllib.loads((root / 'pyproject.toml').read_text(encoding='utf-8'))['tool']['setuptools']
+    found = {}
+    for package in setup['packages']:
+        inside = package.replace('.', '/')
+        folder = root / setup['package-dir'].get(package, inside)
+        names = sorted(path.name for path in folder.glob('*.py'))
+        for name in (*names, *setup['package-data'].get(package, ())):
+            found[f'{inside}/{name}'] = folder / name
+    return found
+
+
+def data_files(root=ROOT):
+    return {name: path for name, path in files(root).items() if not name.endswith('.py')}
+
+
+def modules(root=ROOT):
+    """Import names of every module below a source folder, which may lack pyproject.toml."""
+    names = (path.relative_to(root).with_suffix('') for path in (root / 'proxy_workbench').rglob('*.py'))
+    return sorted('.'.join(name.parts).removesuffix('.__init__') for name in names)
+
+
+def frozen_data(root=ROOT):
+    """The `datas` of a PyInstaller spec."""
+    return [(str(path), str(PurePosixPath(name).parent)) for name, path in data_files(root).items()]
+
+
+def frozen_imports(root=ROOT):
+    """The `hiddenimports` of a PyInstaller spec. Some modules are only loaded by name."""
+    return [*modules(root), *THIRD_PARTY]

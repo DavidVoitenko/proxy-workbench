@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import tempfile
 import unittest
@@ -35,6 +36,9 @@ class RouterRefresh(unittest.TestCase):
         return vpn_devices.render_clash(pool, destination_policy=RULES, **CONSENT).to_bytes()
 
     def private(self, text):
+        # Hexadecimal digests are random here. Any port number can occur inside
+        # one by chance, so remove whole digests and search everything else.
+        text = re.sub(r'(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])', '<digest>', text)
         for value in (*PRIVATE, 'exit-', 'secret-', 'private-site.invalid', str(self.home)):
             self.assertNotIn(value, text)
 
@@ -86,7 +90,10 @@ class RouterRefresh(unittest.TestCase):
         expected = vpn_devices.render_clash(self.pool[2:], destination_policy=RULES).to_bytes()
         self.assertEqual(self.out.read_bytes(), expected)
         self.assertEqual(self.source.read_bytes(), update)
-        self.private(self.state.read_text())
+        state = self.state.read_text()
+        self.private(state)
+        with self.assertRaises(AssertionError):
+            self.private(state.replace('"count":2', '"count":2,"port":8443'))
         if os.name == 'posix':
             for path in (self.out, self.state):
                 self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)

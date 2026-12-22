@@ -48,6 +48,8 @@ class ReleaseReview(unittest.TestCase):
                 group = 'source'
             elif name.endswith(('.apk', '.apk.sha256')):
                 group = 'android'
+            elif '.AppImage' in name:
+                group = 'linux'
             elif 'macos' in name:
                 group = 'arm64' if 'arm64' in name else 'x86_64'
             else:
@@ -55,7 +57,7 @@ class ReleaseReview(unittest.TestCase):
             path = self.root / ('reviewed-' + group) / name
             data = ('fixture:' + name).encode()
             path.write_bytes(data)
-            if name.endswith(('.exe', '.zip', '.dmg', '.tar.gz', '.whl', '.apk')):
+            if name.endswith(('.exe', '.zip', '.dmg', '.tar.gz', '.whl', '.apk', '.AppImage')):
                 self.sizes[hashlib.sha256(data).hexdigest()] = len(data)
                 self.groups[group].append(path)
         (self.root / 'reviewed-source/notes.md').write_bytes(b'Release notes')
@@ -128,9 +130,9 @@ class ReleaseReview(unittest.TestCase):
     def test_no_direct_release_on_review_path_and_publishers_wait(self):
         jobs = dict(re.findall(r'^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)',
                                WORKFLOW.split('jobs:\n')[1], re.M | re.S))
-        self.assertEqual(WORKFLOW.count('secrets.PWB_VT_API_KEY'), 5)
-        self.assertEqual(WORKFLOW.count('softprops/action-gh-release@'), 7)
-        for job in ('source-archive', 'python-package', 'windows-desktop', 'macos-desktop', 'android-apk'):
+        self.assertEqual(WORKFLOW.count('secrets.PWB_VT_API_KEY'), 6)
+        self.assertEqual(WORKFLOW.count('softprops/action-gh-release@'), 8)
+        for job in ('source-archive', 'python-package', 'windows-desktop', 'macos-desktop', 'linux-desktop', 'android-apk'):
             section = jobs[job]
             self.assertIn("if: vars.PWB_VT_REVIEW != 'enabled'\n        uses: softprops/", section)
             self.assertIn('steps.review.outputs.', section)
@@ -152,7 +154,7 @@ class ReleaseReview(unittest.TestCase):
         self.assertIn('github.triggering_actor == github.repository_owner', android_job)
         self.assertIn('branding.PRODUCT_VERSION', android_job)
         gate = jobs[JOIN]
-        self.assertIn('needs: [source-archive, python-package, windows-desktop, macos-desktop, android-apk]', gate)
+        self.assertIn('needs: [source-archive, python-package, windows-desktop, macos-desktop, linux-desktop, android-apk]', gate)
         self.assertIn("needs.source-archive.outputs.android == 'true' && needs.android-apk.result == 'success'", gate)
         self.assertIn("needs.source-archive.outputs.android == 'false' && needs.android-apk.result == 'skipped'", gate)
         self.assertIn("${{ needs.source-archive.outputs.android == 'true' && 'staged/reviewed-android/*' || '' }}", gate)
@@ -160,7 +162,7 @@ class ReleaseReview(unittest.TestCase):
         self.assertNotIn('PWB_VT_API_KEY', gate)
         self.assertIn('merge-multiple: false', gate)
         self.assertLess(gate.index('--verify-staged'), gate.index('softprops/'))
-        for group in ('source', 'python', 'windows', 'arm64', 'x86_64', 'android'):
+        for group in ('source', 'python', 'windows', 'arm64', 'x86_64', 'linux', 'android'):
             self.assertIn('REVIEWED_' + group.upper() + ':', gate)
             self.assertIn('staged/reviewed-' + group + '/', gate)
         for job in ('pypi-publish', 'container-image', 'release-checksums'):
@@ -221,3 +223,28 @@ class AndroidReleaseReview(unittest.TestCase):
         self.stage()
         self.gh.side_effect = vt.origin.VerificationError('attestation')
         self.assertEqual(self.verify(2)['code'], 'staged_attestation_failed')
+
+
+class LinuxReleaseReview(unittest.TestCase):
+    tag = 'v3.3.4'
+    setUp = ReleaseReview.setUp
+    report = ReleaseReview.report
+    cli = ReleaseReview.cli
+    stage = ReleaseReview.stage
+    verify = ReleaseReview.verify
+
+    def test_v334_reviews_and_attests_the_kit_and_both_appimages(self):
+        self.assertEqual(len(self.groups['linux']), 2)
+        self.assertIn('proxy-workbench-3.3.4-windows-x64-portable-kit.zip', [p.name for p in self.groups['windows']])
+        self.stage()
+        self.assertEqual(self.verify(0)['attachments'], 30)
+        self.assertEqual(self.lookup.call_count, 14)
+        self.assertEqual(self.gh.call_count, 30)
+
+    def test_v334_flagged_missing_or_changed_appimage_blocks_everything(self):
+        self.stage(alert='linux')
+        self.assertNotIn('REVIEWED_LINUX', os.environ)
+        self.assertEqual(self.verify(2)['code'], 'review_mismatch')
+        self.groups['linux'][0].unlink()
+        self.assertEqual(self.verify(2)['code'], 'incomplete_staging')
+        self.gh.assert_not_called()

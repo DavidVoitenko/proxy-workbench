@@ -488,11 +488,12 @@ def _release_follow_up(args):
 
 
 _BASE_GROUPS = ('source', 'python', 'windows', 'arm64', 'x86_64')
-_GROUPS = (*_BASE_GROUPS, 'android')
+_GROUPS = (*_BASE_GROUPS, 'linux', 'android')
 
 
 def _groups(tag):
-    return _GROUPS if origin.includes_android(tag) else _BASE_GROUPS
+    optional = {'linux': origin.includes_portable(tag), 'android': origin.includes_android(tag)}
+    return tuple(group for group in _GROUPS if optional.get(group, True))
 
 
 def _group(name):
@@ -502,6 +503,8 @@ def _group(name):
         return 'python'
     if name.endswith(('.apk', '.apk.sha256')):
         return 'android'
+    if name.endswith(('.AppImage', '.AppImage.sha256')):
+        return 'linux'
     for arch in ('arm64', 'x86_64'):
         if f'-macos-{arch}' in name:
             return arch

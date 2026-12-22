@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 from . import update_preflight as files
-from .branding import PROJECT_URL
+from .branding import PRODUCT_VERSION, PROJECT_URL
 from .i18n import tr, utf8_output
 
 
@@ -57,20 +57,52 @@ class VerificationError(Exception):
 _TAG_VERSION = re.compile(r'v([0-9]{1,9})\.([0-9]{1,9})\.([0-9]{1,9})((?:a|b|rc)[0-9]{1,9})?')
 ANDROID_PLATFORM = 'android-arm64'
 ANDROID_MIN_VERSION = (3, 3, 3)
+# The Windows portable kit and both Linux AppImages joined after 3.3.3.
+PORTABLE_MIN_VERSION = (3, 3, 4)
+LINUX_ARCHES = ('x86_64', 'arm64')
 BASE_PLATFORMS = ('windows-x64', 'macos-arm64', 'macos-x86_64', 'linux')
 PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM)
+# A future package may have any plain file name, never a path or an option.
+_NEW_ASSET = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]{0,199}')
 
 
-def includes_android(tag):
+def _numbers(tag):
     match = _TAG_VERSION.fullmatch(tag)
     if not match:
         raise VerificationError('invalid_target')
-    major, minor, patch, prerelease = match.groups()
-    return prerelease is None and (int(major), int(minor), int(patch)) >= ANDROID_MIN_VERSION
+    *numbers, prerelease = match.groups()
+    return tuple(map(int, numbers)), prerelease
+
+
+def _stable_since(tag, minimum):
+    numbers, prerelease = _numbers(tag)
+    return prerelease is None and numbers >= minimum
+
+
+def includes_android(tag):
+    return _stable_since(tag, ANDROID_MIN_VERSION)
+
+
+def includes_portable(tag):
+    """Stable releases with the Windows portable kit and the Linux AppImages."""
+    return _stable_since(tag, PORTABLE_MIN_VERSION)
+
+
+def _newer_than_installed(tag):
+    try:
+        return _numbers(tag)[0] > _numbers('v' + PRODUCT_VERSION)[0]
+    except VerificationError:  # a development build with an unusual version
+        return False
 
 
 def platforms_for_tag(tag):
     return PLATFORMS if includes_android(tag) else BASE_PLATFORMS
+
+
+def appimage_name(version, arch):
+    if arch not in LINUX_ARCHES:
+        raise ValueError(f'unsupported AppImage architecture: {arch}')
+    return f'proxy-workbench-{version}-linux-{arch}.AppImage'
 
 
 def asset_names(tag, platforms=PLATFORMS):
@@ -82,9 +114,13 @@ def asset_names(tag, platforms=PLATFORMS):
     names = set()
     if 'linux' in platforms:
         names.update((f'proxy-workbench-{tag}.tar.gz', f'proxy_workbench-{version}-py3-none-any.whl'))
+        if includes_portable(tag):
+            names.update(appimage_name(version, arch) for arch in LINUX_ARCHES)
     if 'windows-x64' in platforms:
         names.update(('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe',
                       f'{windows}-portable.zip', f'{windows}-setup.exe', f'{windows}.manifest.json'))
+        if includes_portable(tag):
+            names.add(f'{windows}-portable-kit.zip')
     if ANDROID_PLATFORM in platforms and includes_android(tag):
         names.add(f'workbench-vpn-{version}-android-arm64.apk')
     names |= {f'{name}.sha256' for name in names}
@@ -177,6 +213,10 @@ def release_info(tag, commit=None, *, preparing=False):
 
 def _release_digests(tag, release, *, preparing=False):
     expected = asset_names(tag)
+    # An installed copy must keep recognizing later releases that add packages.
+    # Unknown names only take part in the comparison with the attested index.
+    # They are never selected, fetched or opened.
+    newer = not preparing and _newer_than_installed(tag)
     assets = release.get('assets')
     if (release.get('tag_name') != tag or release.get('draft') is not False
             or not isinstance(assets, list)):
@@ -187,7 +227,8 @@ def _release_digests(tag, release, *, preparing=False):
             raise VerificationError('incomplete')
         name = asset.get('name')
         digest = asset.get('digest')
-        if (not isinstance(name, str) or name not in expected | {INDEX, CATALOG} or name in digests
+        if (not isinstance(name, str) or name in digests
+                or name not in expected | {INDEX, CATALOG} and not (newer and _NEW_ASSET.fullmatch(name))
                 or asset.get('state') != 'uploaded' or not isinstance(digest, str)
                 or not re.fullmatch('sha256:[0-9a-f]{64}', digest)):
             raise VerificationError('incomplete')
@@ -205,7 +246,7 @@ def _release_digests(tag, release, *, preparing=False):
         digests.pop(INDEX, None)  # Previous run's index is replaced only after verification.
     else:
         expected.add(INDEX)
-    if digests.keys() != expected:
+    if not expected <= digests.keys() or not newer and digests.keys() != expected:
         raise VerificationError('incomplete')
     if not preparing and hashlib.sha256(checksum_bytes(digests)).hexdigest() != digests[INDEX]:
         raise VerificationError('mismatch', INDEX)

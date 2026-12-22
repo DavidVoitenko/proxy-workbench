@@ -1,0 +1,605 @@
+"""A complete Mihomo configuration from nodes and a few plain choices.
+
+Pure functions: no network, files or processes. The field names were checked
+against MetaCubeX/mihomo v1.19.35.
+
+Three properties of the core shape the rules below:
+
+* A UDP packet whose outbound cannot carry UDP skips that rule, and a packet
+  that matches nothing goes out directly. Every tunnel rule is therefore
+  followed by a REJECT of the same traffic.
+* `udp` defaults to off for most outbound types, so it is set here.
+* A TUN answers a ping through the real network card unless ICMP forwarding is
+  disabled.
+
+Rules by program depend on the system telling the core who opened a connection.
+macOS 27 refuses that to most programs without an error, and the rule then never
+matches. `bypass_addresses` and binding a helper to the network card do not
+depend on it.
+"""
+from __future__ import annotations
+
+from contextlib import suppress
+from dataclasses import dataclass, fields
+from functools import lru_cache
+import ipaddress
+import json
+import re
+from typing import NamedTuple
+from urllib.parse import urlsplit
+
+from .model import MAX_NAME, Node, UnblockError, host, port, unique
+
+
+OPEN, AUTO, DESYNC = 'Open', 'Auto', 'Desync'
+LOOPBACK = '127.0.0.1'
+MAX_TARGETS = 200_000
+#: Names the core or this module already uses for something else.
+RESERVED = frozenset({OPEN, AUTO, DESYNC, 'DIRECT', 'REJECT', 'REJECT-DROP', 'COMPATIBLE', 'PASS',
+                      'PASS-RULE', 'GLOBAL'})
+DEFAULT_DNS = ('https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'https://9.9.9.9/dns-query')
+
+STRATEGIES = {'auto': 'url-test', 'fallback': 'fallback', 'balance': 'load-balance', 'manual': None}
+MODES = ('all', 'blocked', 'except')
+PLATFORMS = (None, 'linux', 'macos', 'windows')
+FRAGMENTS = (None, 'record', 'tcp')
+
+#: Names that only exist inside a home or office network.
+LOCAL_NAMES = ('lan', 'local', 'localdomain', 'internal', 'home.arpa')
+LOOPBACK_NETWORKS = ('127.0.0.0/8', '::1/128')
+#: Sources of what the programs of this computer send into the TUN. The local network cannot use them.
+TUN_NETWORKS = ('198.18.0.0/15', 'fdfe:dcba:9876::/126')
+PRIVATE_NETWORKS = ('10.0.0.0/8', '100.64.0.0/10', '169.254.0.0/16', '172.16.0.0/12', '192.168.0.0/16',
+                    '224.0.0.0/4', '255.255.255.255/32', 'fc00::/7', 'fe80::/10', 'ff00::/8')
+#: Country domains that do not follow from the two-letter code.
+_COUNTRY_NAMES = {'RU': ('ru', 'su', 'xn--p1ai'), 'BY': ('by', 'xn--90ais'), 'KZ': ('kz', 'xn--80ao21a'),
+                  'UA': ('ua', 'xn--j1amh'), 'CN': ('cn', 'xn--fiqs8s', 'xn--fiqz9s'),
+                  'IR': ('ir', 'xn--mgba3a4f16a'), 'GB': ('uk',), 'AE': ('ae', 'xn--mgbaam7a8h'),
+                  'SA': ('sa', 'xn--mgberp4a5d4ar'), 'PK': ('pk', 'xn--mgbai9azgqp6j')}
+
+_TAIL, _WILDCARD = re.compile(r'(?::\d+)?(?:/.*)?$'), re.compile(r'^(?:\*\.|\+\.|\.)')
+#: Go refuses such an address, and the core would then not start or call every node dead.
+BAD_ESCAPE = re.compile('%(?![0-9A-Fa-f]{2})')
+_UDP_OPTION = frozenset({'vless', 'vmess', 'trojan', 'ss', 'anytls', 'wireguard'})
+
+
+@dataclass(frozen=True)
+class Options:
+    """What the person chose. JSON lists are accepted where a tuple is expected.
+
+    `domains`, `apps` go through the VPN and `direct_*` stay outside it. In
+    'blocked' mode the direct lists are the exceptions, in 'except' mode the
+    tunnel lists are. 'all' ignores them, so the mode can be switched without
+    losing the lists. A domain covers its subdomains; addresses and networks
+    are accepted next to names.
+    """
+
+    strategy: str = 'auto'
+    mode: str = 'all'
+    domains: tuple = ()
+    direct_domains: tuple = ()
+    direct_private: bool = True
+    chain: tuple = ()                   # node keys or their public ids, entry first
+    allow_public: bool = False
+    allow_plain_http: bool = False      # only matters when a public node can read the traffic
+    ipv6: bool = False
+    udp: bool = True
+    block_quic: bool = False
+    test_url: str = 'https://www.gstatic.com/generate_204'
+    interval: int = 300
+    tolerance: int = 50
+    dns: tuple = DEFAULT_DNS            # DoH or DoT, asked through the VPN
+    direct_dns: tuple = ()              # asked outside it: direct sites and names of the nodes
+    tun: bool = False
+    platform: str | None = None
+    lan: bool = False                   # other devices may use the port; what they ask by name never goes out directly
+    desync_port: int | None = None
+    dns_upstream_via_proxy: bool = True
+    apps: tuple = ()                    # process names, or paths when they contain a separator
+    direct_apps: tuple = ()
+    local_apps: tuple = ()              # our own helpers, whose connections must not re-enter a TUN
+    bypass_addresses: tuple = ()        # servers of those helpers; the TUN does not take them at all
+    direct_countries: tuple = ()        # ISO codes
+    geoip: bool = False                 # the core folder holds a GeoIP database
+    fragment: str | None = None         # hide the TLS handshake with the nodes themselves
+
+    def __post_init__(self):
+        for item in fields(self):
+            value = getattr(self, item.name)
+            if type(item.default) is tuple:
+                if type(value) not in (tuple, list) or any(type(entry) is not str for entry in value):
+                    raise UnblockError('invalid_option', item.name)
+                object.__setattr__(self, item.name, tuple(value))
+            elif type(item.default) is bool and type(value) is not bool:
+                raise UnblockError('invalid_option', item.name)
+        for name, allowed in (('strategy', STRATEGIES), ('mode', MODES), ('platform', PLATFORMS),
+                              ('fragment', FRAGMENTS)):
+            if getattr(self, name) not in tuple(allowed):
+                raise UnblockError('invalid_option', name)
+        for name, low, high in (('interval', 10, 86400), ('tolerance', 0, 65535)):
+            if type(getattr(self, name)) is not int or not low <= getattr(self, name) <= high:
+                raise UnblockError('invalid_option', name)
+        if self.desync_port is not None:
+            object.__setattr__(self, 'desync_port', port(self.desync_port))
+        if not _is_url(self.test_url):
+            raise UnblockError('invalid_test_url')
+        if not self.dns:
+            raise UnblockError('invalid_dns')
+        # Fail while the form is open, not when the tunnel starts.
+        for value in self.dns:
+            resolver(value)
+        for value in self.direct_dns:
+            resolver(value, plain=True)
+        targets(self.domains), targets(self.direct_domains), country_names(self.direct_countries)
+        if targets(self.bypass_addresses)[0]:
+            raise UnblockError('invalid_address')
+        for value in (*self.apps, *self.direct_apps, *self.local_apps):
+            if not value.strip() or ',' in value or not value.isprintable():
+                raise UnblockError('invalid_app')
+
+
+def _is_url(value):
+    if type(value) is not str or len(value) > 2048 or not value.isascii() or re.search(r'[\s"\\]', value) or (
+            BAD_ESCAPE.search(value)):
+        return False
+    try:
+        parts = urlsplit(value)
+        return parts.scheme in ('http', 'https') and bool(parts.hostname) and parts.username is None and (
+            parts.port is None or parts.port > 0)
+    except ValueError:
+        return False
+
+
+class Resolver(NamedTuple):
+    scheme: str
+    host: str
+    port: int
+    path: str
+
+    @property
+    def literal(self):
+        try:
+            return bool(ipaddress.ip_address(self.host))
+        except ValueError:
+            return False
+
+    @property
+    def url(self):
+        if self.scheme == 'system':
+            return 'system'
+        name = f'[{self.host}]' if ':' in self.host else self.host
+        return f'{self.scheme}://{name}:{self.port}{self.path}'
+
+
+_DNS_PORTS = {'https': 443, 'tls': 853}
+_PLAIN_PORTS = {**_DNS_PORTS, 'udp': 53, 'tcp': 53}
+
+
+def resolver(value, plain=False):
+    """Parse a DoH or DoT address. `plain` also admits 'system' and unencrypted DNS by address."""
+    if plain and value == 'system':
+        return Resolver('system', '', 0, '')
+    ports = _PLAIN_PORTS if plain else _DNS_PORTS
+    try:
+        if plain and '%' not in value:
+            try:
+                return Resolver('udp', str(ipaddress.ip_address(value)), 53, '')
+            except ValueError:
+                pass
+        if len(value) > 2048 or not value.isascii() or not value.isprintable() or re.search(r'[ "\\#?@]', value) or (
+                BAD_ESCAPE.search(value)):
+            raise ValueError
+        parts = urlsplit(value)
+        found = Resolver(parts.scheme, host(parts.hostname), port(parts.port or ports[parts.scheme]),
+                         parts.path)
+    except (ValueError, KeyError, UnblockError):
+        raise UnblockError('invalid_dns') from None
+    if found.scheme == 'https':
+        return found if len(found.path) > 1 else found._replace(path='/dns-query')
+    if found.path not in ('', '/') or (found.scheme in ('udp', 'tcp') and not found.literal):
+        raise UnblockError('invalid_dns')
+    return found._replace(path='')
+
+
+def _network(text):
+    # The last label of a name is never a number, so most of a long list is not parsed twice.
+    if ':' in text or text[-1:].isdigit():
+        with suppress(ValueError):
+            return str(ipaddress.ip_network(text, strict=False))
+    return None
+
+
+@lru_cache(maxsize=8)
+def targets(values):
+    """Split a pasted list into domain names and networks. Links, ports and wildcards are cleaned up."""
+    names, networks = {}, {}
+    if len(values) > MAX_TARGETS:
+        raise UnblockError('too_many_domains')
+    for number, value in enumerate(values, 1):
+        text = value.strip()
+        if not text or text.startswith('#'):
+            continue
+        network = _network(text)
+        if network is None:
+            try:
+                text = (urlsplit(text).hostname or '') if '://' in text else _TAIL.sub('', text)
+                text = host(_WILDCARD.sub('', text)).rstrip('.')
+            except (ValueError, UnblockError):
+                raise UnblockError('invalid_domain', number) from None
+            network = _network(text)
+        if network is None:
+            names[text] = None
+        else:
+            networks[network] = None
+    return tuple(names), tuple(networks)
+
+
+def country_names(codes):
+    """Top-level domains of the countries."""
+    result = {}
+    for code in codes:
+        if not re.fullmatch('[A-Za-z]{2}', code):
+            raise UnblockError('invalid_country')
+        result.update(dict.fromkeys(_COUNTRY_NAMES.get(code.upper(), (code.lower(),))))
+    return tuple(result)
+
+
+def named(nodes):
+    """The same nodes under the names a configuration gives them. Duplicates are merged."""
+    distinct = unique(nodes)
+    result, taken = [], {*RESERVED, *(node.name for node in distinct)}
+    for node in distinct:
+        name, number = node.name, 2
+        while node.name in RESERVED and name in taken:
+            suffix = f' ({number})'
+            name, number = node.name[:MAX_NAME - len(suffix)] + suffix, number + 1
+        taken.add(name)
+        result.append(node if name == node.name else Node(name, node.options, node.source))
+    return tuple(result)
+
+
+class Link(NamedTuple):
+    name: str
+    node: Node
+    via: str | None                     # the outbound that carries the connection to this node
+
+
+class Plan(NamedTuple):
+    links: tuple                        # every outbound of the configuration
+    exits: tuple                        # names a person can choose from
+    readable: bool                      # a public server can read unencrypted traffic
+
+
+def carries_udp(node):
+    """Whether datagrams can pass through this node."""
+    options, mux = node.options, node.options.get('smux') or {}
+    if node.kind in ('hysteria2', 'tuic') or (mux.get('enabled') and not mux.get('only-tcp')):
+        return True
+    if node.kind in ('http', 'ssh'):
+        return False
+    return options.get('udp', udp_default(node)) is True
+
+
+def udp_default(node):
+    # A plugin carries only the TCP stream, so plain UDP would reach a closed port.
+    return node.kind in _UDP_OPTION and not (node.options.get('plugin') and not node.options.get('udp-over-tcp'))
+
+
+def needs_udp(node):
+    """Whether the connection to the server itself uses UDP."""
+    return node.kind in ('hysteria2', 'tuic', 'wireguard') or (
+        node.options.get('network') == 'xhttp' and node.options.get('alpn') == ['h3'])
+
+
+def _encrypted(node):
+    """Protected from a server in front of this node, including one that impersonates it."""
+    options = node.options
+    if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
+        return True
+    if node.kind == 'vless' and options.get('encryption') not in (None, '', 'none'):
+        return True
+    if node.kind in ('vmess', 'ss') and options.get('cipher') not in ('none', 'plain', 'dummy', 'zero'):
+        return True
+    # For TUIC the core stops checking the certificate as soon as the name is hidden.
+    unchecked = options.get('skip-cert-verify') or options.get('disable-sni')
+    return node.security == 'tls' and (not unchecked or bool(options.get('fingerprint')))
+
+
+def is_local(address):
+    """Does this address mean the computer that uses it?"""
+    try:
+        found = ipaddress.ip_address(address)
+        found = getattr(found, 'ipv4_mapped', None) or found
+        return found.is_loopback or found.is_unspecified
+    except ValueError:
+        return address == 'localhost' or address.endswith('.localhost')
+
+
+def _readable(route):
+    """Can a public server on this route see the traffic after the last encryption is removed?"""
+    for node in reversed(route):
+        if node.source == 'public':
+            return True
+        if _encrypted(node):
+            return False
+    return False
+
+
+def plan(nodes, options):
+    """Check consent and the chain, then name every outbound."""
+    if type(options) is not Options or any(type(node) is not Node for node in nodes):
+        raise UnblockError('invalid_option')
+    if not options.allow_public and any(node.source == 'public' for node in nodes):
+        raise UnblockError('public_nodes_need_consent')
+    pool = named(nodes)
+    if not options.chain:
+        return Plan(tuple(Link(node.name, node, None) for node in pool), tuple(node.name for node in pool),
+                    any(_readable((node,)) for node in pool))
+    if len(options.chain) < 2:
+        raise UnblockError('chain_too_short')
+    route = []
+    for wanted in options.chain:
+        found = [node for node in pool if wanted in (node.key, node.key[:16])]
+        if len(found) != 1:
+            raise UnblockError('chain_unknown_node')
+        if found[0] in route:
+            raise UnblockError('chain_repeats')
+        route.append(found[0])
+    for before, node in zip(route, route[1:]):
+        # A loopback address in the middle would mean the previous server, not this computer.
+        if is_local(node.server):
+            raise UnblockError('chain_local_not_first')
+        if needs_udp(node) and not carries_udp(before):
+            raise UnblockError('chain_needs_udp')
+    names = [node.name for node in route]
+    return Plan(tuple(map(Link, names, route, [None, *names])), (names[-1],), _readable(route))
+
+
+def _outbounds(route, options):
+    result = []
+    for link in route.links:
+        via = link.via
+        if via is None and options.fragment and fragmentable(link.node):
+            via = DESYNC
+        proxy = link.node.outbound(link.name, via)
+        if udp_default(link.node):
+            proxy.setdefault('udp', True)
+        if link.node.kind == 'trojan' and proxy.get('network') == 'ws':
+            # The core offers this list as is, and a server that picks h2 refuses a WebSocket.
+            proxy.pop('alpn', None)
+        result.append(proxy)
+    if options.desync_port is not None:
+        result.append(dict(name=DESYNC, type='socks5', server=LOOPBACK, port=options.desync_port, udp=False))
+    return result
+
+
+def fragmentable(node):
+    # REALITY shows an allowed name on purpose, and its server reads the handshake record as is.
+    return node.security == 'tls' and not needs_udp(node) and not is_local(node.server)
+
+
+def _groups(route, options):
+    exits, groups = list(route.exits), []
+    kind = STRATEGIES[options.strategy]
+    if kind and exits:
+        auto = dict(name=AUTO, type=kind, proxies=list(exits), url=options.test_url, interval=options.interval,
+                    lazy=False, timeout=8000)
+        # Two failures inside the timeout start a check at once instead of waiting for the interval. The
+        # core gives up on a silent node after 5 seconds, so a shorter timeout never sees two of them.
+        auto.update({'max-failed-times': 2, 'empty-fallback': 'REJECT'})
+        if urlsplit(options.test_url).path.endswith('/generate_204'):
+            auto['expected-status'] = '204'     # a block page or a login portal answers 200
+        if kind == 'url-test':
+            auto['tolerance'] = options.tolerance
+        elif kind == 'load-balance':
+            auto['strategy'] = 'consistent-hashing'     # one site keeps one exit, so logins survive
+        groups.append(auto)
+        exits.insert(0, AUTO)
+    return [{'name': OPEN, 'type': 'select', 'proxies': exits or [DESYNC], 'empty-fallback': 'REJECT'}, *groups]
+
+
+class _Rules:
+    """Rules with their inline rule sets. A set keeps a long list to one lookup."""
+
+    def __init__(self, guard_http):
+        self.lines, self.sets, self.guard_http = [], {}, guard_http
+
+    def _conditions(self, name, names=(), networks=(), apps=()):
+        for kind, behavior, payload in (
+                ('domains', 'domain', ['+.' + item for item in names]),
+                ('networks', 'ipcidr', list(networks)),
+                ('apps', 'classical', [('PROCESS-PATH,' if re.search(r'[\\/]', item) else 'PROCESS-NAME,')
+                                       + item.strip() for item in apps])):
+            if payload:
+                self.sets[f'{name}-{kind}'] = dict(type='inline', behavior=behavior, payload=payload)
+                yield f'RULE-SET,{name}-{kind}', ',no-resolve' if kind == 'networks' else ''
+
+    def direct(self, name, **match):
+        self.lines += [f'{rule},DIRECT{tail}' for rule, tail in self._conditions(name, **match)]
+
+    def tunnel(self, name=None, **match):
+        for rule, tail in self._conditions(name, **match) if name else (('MATCH', ''),):
+            self.through(rule, tail)
+
+    def through(self, rule, tail=''):
+        if self.guard_http:
+            self.lines.append('DST-PORT,80,REJECT' if rule == 'MATCH' else
+                              f'AND,((DST-PORT,80),({rule}{tail})),REJECT')
+        self.lines += [f'{rule},{OPEN}{tail}', f'{rule},REJECT{tail}']
+
+
+def _rules(route, options):
+    rules = _Rules(route.readable and not options.allow_plain_http)
+    add = rules.lines.append
+    rules.direct('helpers', networks=targets(options.bypass_addresses)[1], apps=options.local_apps)
+    # True for the traffic of another device.
+    outside = ''.join(f',(NOT,((SRC-IP-CIDR,{item})))'
+                      for item in (*LOOPBACK_NETWORKS, *(TUN_NETWORKS if options.tun else ())))
+    if options.lan:
+        # Another device must not reach services that trust this computer, by address or as localhost. Any other
+        # name could lead there too: the core resolves it again for a direct connection, so no rule can rely on
+        # an answer it has seen. A local name is refused, because each device of the network can answer for it.
+        for network in (*LOOPBACK_NETWORKS, '0.0.0.0/32', '::/128'):
+            add(f'AND,((IP-CIDR,{network},no-resolve){outside}),REJECT')
+        if options.direct_private:
+            for rule, tail in rules._conditions('private', names=LOCAL_NAMES):
+                add(f'AND,(({rule}{tail}){outside}),REJECT')
+    rules.direct('loopback', names=('localhost',), networks=LOOPBACK_NETWORKS)
+    if options.tun:
+        add('DST-PORT,53,REJECT')       # everything the DNS interception did not take
+    if options.direct_private:
+        rules.direct('private', names=LOCAL_NAMES, networks=PRIVATE_NETWORKS)
+    if not options.ipv6:
+        add('IP-CIDR6,::/0,REJECT,no-resolve')
+    if not options.udp:
+        add('NETWORK,UDP,REJECT')
+    elif options.block_quic:
+        add('AND,((NETWORK,UDP),(DST-PORT,443)),REJECT')
+    if options.lan and options.mode != 'all':
+        # Other names go to the node, whatever the lists say, and are resolved behind it.
+        rules.through(f'AND,((NOT,((IP-CIDR,0.0.0.0/0,no-resolve))),(NOT,((IP-CIDR6,::/0,no-resolve))){outside})')
+    tunnel_names, tunnel_networks = targets(options.domains)
+    direct_names, direct_networks = targets(options.direct_domains)
+    direct_names += country_names(options.direct_countries)
+    if options.mode == 'blocked':
+        rules.direct('direct', names=direct_names, networks=direct_networks, apps=options.direct_apps)
+        rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
+        if options.desync_port is not None:
+            # The local bypass handles TCP only, and a blocked site usually has blocked QUIC as well.
+            rules.lines += ['AND,((NETWORK,UDP),(DST-PORT,443)),REJECT', f'NETWORK,TCP,{DESYNC}']
+        add('MATCH,DIRECT')
+        return rules
+    if options.mode == 'except':
+        rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
+        rules.direct('direct', names=direct_names, networks=direct_networks, apps=options.direct_apps)
+        if options.geoip:
+            # Resolves unknown names, but through the VPN resolver.
+            rules.lines += [f'GEOIP,{code.upper()},DIRECT' for code in options.direct_countries]
+    rules.tunnel()
+    return rules
+
+
+def _dns(options):
+    through = '#' + OPEN if options.dns_upstream_via_proxy else ''
+    encrypted = [resolver(value) for value in options.dns]
+    chosen = [resolver(value, plain=True) for value in options.direct_dns]
+    # A name of a node is asked before the VPN exists. The provider's resolver may lie about it.
+    nodes = [item.url for item in chosen or encrypted]
+    literal = [item.url for item in (*chosen, *encrypted) if item.literal] or list(DEFAULT_DNS)
+    # With a TUN the system resolver may lead back into the TUN, so ask for direct names ourselves.
+    direct = nodes if chosen or options.tun else ['system']
+    dns = {
+        'enable': True, 'ipv6': options.ipv6, 'prefer-h3': False, 'use-hosts': True, 'use-system-hosts': False,
+        'enhanced-mode': 'fake-ip', 'fake-ip-range': '198.18.0.1/16',
+        # Windows probes this name to decide whether there is a network at all.
+        'fake-ip-filter': ['dns.msftncsi.com', 'www.msftncsi.com', 'www.msftconnecttest.com'],
+        'nameserver': [item.url + through for item in encrypted], 'default-nameserver': literal,
+        'proxy-server-nameserver': nodes, 'direct-nameserver': direct,
+    }
+    if options.ipv6:
+        dns['fake-ip-range6'] = 'fdfe:dcba:9877::1/64'
+    if options.direct_private:
+        local = ['+.' + name for name in LOCAL_NAMES]
+        dns['fake-ip-filter'] += ['*', *local]
+        dns['nameserver-policy'] = {','.join(['*', *local]): ['system']}
+        dns['direct-nameserver-follow-policy'] = True
+    return dns
+
+
+def _tun(options):
+    if not options.tun:
+        return {'enable': False}
+    tun = {
+        'enable': True, 'stack': 'gvisor', 'auto-route': True, 'auto-detect-interface': True,
+        'auto-redirect': False, 'strict-route': True, 'dns-hijack': ['any:53', 'tcp://any:53'],
+        # IPv6 is always captured. Without it the system would use the real connection.
+        'inet6-address': ['fdfe:dcba:9876::1/126'], 'disable-icmp-forwarding': True,
+    }
+    if options.bypass_addresses:
+        tun['route-exclude-address'] = list(targets(options.bypass_addresses)[1])
+    if options.platform in ('linux', 'windows'):
+        tun['device'] = 'pwbopen0'      # macOS allocates its own utun number
+    if options.platform in ('macos', 'windows'):
+        tun['dns-mode'] = {'macos': 'native', 'windows': 'hijack'}[options.platform]
+    return tun
+
+
+def _listeners(route, options, mixed_port, control_port, secret, password):
+    mixed_port, control_port = port(mixed_port), None if control_port is None else port(control_port)
+    used = [value for value in (mixed_port, control_port, options.desync_port) if value is not None]
+    if len(set(used)) != len(used):
+        raise UnblockError('invalid_port')
+    if any(is_local(link.node.server) and link.node.port in used for link in route.links):
+        raise UnblockError('node_loops_back')
+    for value in (secret, password):
+        if value is not None and (type(value) is not str or not value.isprintable()):
+            raise UnblockError('invalid_secret')
+    result = {'mixed-port': mixed_port, 'allow-lan': options.lan, 'bind-address': '*' if options.lan else LOOPBACK}
+    if options.lan:
+        result['lan-allowed-ips'] = [*LOOPBACK_NETWORKS, *(item for item in PRIVATE_NETWORKS
+                                                           if item not in ('224.0.0.0/4', 'ff00::/8'))]
+    if password == '':
+        raise UnblockError('invalid_secret')
+    if password is not None:
+        result['authentication'] = ['workbench:' + password]
+        if options.lan:
+            # Browsers cannot send a password to a system proxy; other devices still have to.
+            result['skip-auth-prefixes'] = list(LOOPBACK_NETWORKS)
+    if control_port is not None and secret is None:
+        raise UnblockError('control_secret_required')
+    if control_port is not None and secret:     # an empty secret means a draft without a controller
+        result.update({'external-controller': f'{LOOPBACK}:{control_port}', 'secret': secret,
+                       'external-controller-cors': {'allow-origins': [f'http://{LOOPBACK}'],
+                                                    'allow-private-network': False}})
+    return result
+
+
+def build(nodes, options, *, mixed_port, control_port=None, secret=None, password=None) -> dict:
+    """The whole configuration as plain data. It contains account data: never log or show it."""
+    nodes = list(nodes)
+    route = plan(nodes, options)
+    # Without a node the names of other devices could only go out directly, see `_rules`.
+    if not route.links and (options.desync_port is None or options.mode != 'blocked' or options.lan):
+        raise UnblockError('no_nodes')
+    if options.fragment and options.desync_port is None:
+        raise UnblockError('fragment_needs_desync')
+    # A pasted list can consist of comments only. Everything would go out directly without a word.
+    if options.mode == 'blocked' and options.desync_port is None and not (
+            any(targets(options.domains)) or options.apps):
+        raise UnblockError('domains_required')
+    if options.tun and not (options.local_apps or options.bypass_addresses) and (
+            options.desync_port is not None or any(is_local(link.node.server) for link in route.links)):
+        # The helper's own connection would enter the TUN and return to the helper forever.
+        raise UnblockError('local_helper_needs_bypass')
+    config = _listeners(route, options, mixed_port, control_port, secret, password)
+    rules = _rules(route, options)
+    config.update({
+        'mode': 'rule', 'log-level': 'silent', 'tcp-concurrent': True,
+        # On even when the person turned IPv6 off: a node may only have an IPv6 address, and the
+        # TUN has to capture the protocol to be able to refuse it.
+        'ipv6': True,
+        'find-process-mode': 'strict' if options.apps or options.direct_apps or options.local_apps else 'off',
+        'geo-auto-update': False, 'profile': {'store-selected': False, 'store-fake-ip': False},
+        'hosts': {'+.localhost': LOOPBACK},
+        # Finds the site name when a program connects to an address it resolved itself.
+        'sniffer': {'enable': options.mode != 'all', 'parse-pure-ip': True, 'force-dns-mapping': False,
+                    'override-destination': False,
+                    'sniff': {'TLS': {'ports': [443, 8443]}, 'HTTP': {'ports': [80, 8080]},
+                              'QUIC': {'ports': [443]}}},
+        'dns': _dns(options), 'tun': _tun(options),
+        'proxies': _outbounds(route, options), 'proxy-groups': _groups(route, options),
+        'rule-providers': rules.sets, 'rules': rules.lines,
+    })
+    return config
+
+
+_UNSAFE = re.compile('[\x7f-\x9f\u2028\u2029\ufeff\ufffe\uffff]')
+
+
+def encode(config) -> bytes:
+    """JSON that the core reads as YAML. Characters YAML forbids are escaped, emoji stay as text."""
+    try:
+        text = json.dumps(config, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+        return (_UNSAFE.sub(lambda found: f'\\u{ord(found[0]):04x}', text) + '\n').encode()
+    except (TypeError, ValueError):
+        raise UnblockError('invalid_field') from None

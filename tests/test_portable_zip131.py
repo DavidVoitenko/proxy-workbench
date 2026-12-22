@@ -86,6 +86,29 @@ class ZipTests(unittest.TestCase):
                 bundle.build_zip(self.work / 'failed.zip')
         self.assertEqual(before, set(self.work.iterdir()))
 
+    def test_limits_leave_room_for_new_modules_and_older_archives_stay_valid(self):
+        from proxy_workbench import portable_verify
+        from tests.test_package_files import package_files
+
+        def inspect(files):
+            manifest = {portable_verify.MANIFEST: portable_verify.manifest_for(files)}
+            return portable_verify.inspect_zip(portable_verify.archive_bytes({**files, **manifest}))['files']
+
+        names = {path.relative_to(ROOT).as_posix() for path in package_files.files().values()} | portable_verify.STATIC
+        files = {portable_verify.bundle_name(name): (ROOT / name).read_bytes() for name in names}
+        padding = {f'proxy_workbench/module_with_a_long_name_{index}.py': b'x' * (len(files['LICENSE']) * 8)
+                   for index in range(len(files) // 2)}
+        self.assertEqual(inspect({**files, **padding}), len(files) + len(padding))
+        # 3.3.3 had none of these files. A newer archive cannot lose just one of them.
+        for data, module in portable_verify.ADDED.items():
+            with self.subTest(data=data):
+                self.assertIn(data, portable_verify.REQUIRED)
+                self.assertIn(Path(data).name, files[module].decode('utf-8'))
+                older = {name: content for name, content in files.items() if name not in (data, module)}
+                self.assertEqual(inspect(older), len(older))
+                with self.assertRaisesRegex(ValueError, 'missing files'):
+                    inspect({name: content for name, content in files.items() if name != data})
+
     def test_untrusted_zip_members_and_limits(self):
         from proxy_workbench import portable_verify as bundle
 

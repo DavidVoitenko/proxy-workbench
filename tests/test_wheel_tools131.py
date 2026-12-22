@@ -15,15 +15,15 @@ verify = runpy.run_path(str(ROOT / 'packaging/verify_wheel.py'))['verify']
 def sample_wheel(*, extra=None, omit=None):
     stream = BytesIO()
     with ZipFile(stream, 'w') as archive:
-        for module in (ROOT / 'proxy_workbench').glob('*.py'):
-            name = f'proxy_workbench/{module.name}'
+        for module in (ROOT / 'proxy_workbench').rglob('*.py'):
+            name = module.relative_to(ROOT).as_posix()
             if name != omit:
                 archive.writestr(name, '# fixture')
         for package, files in SETUP['package-data'].items():
             for filename in files:
                 name = f"{package.replace('.', '/')}/{filename}"
                 if name != omit:
-                    directory = SETUP['package-dir'].get(package, package)
+                    directory = SETUP['package-dir'].get(package, package.replace('.', '/'))
                     archive.write(ROOT / directory / filename, name)
         if extra:
             archive.writestr(extra, 'synthetic data')
@@ -47,12 +47,17 @@ class WheelResources(unittest.TestCase):
 
     def test_rejects_stale_build_data(self):
         for name in ('private.json', 'data/session.json', 'gallery/personal.json',
-                     'ui/client.key', 'ui/i18n/user.env'):
+                     'ui/client.key', 'ui/i18n/user.env', 'unblock/nodes.json', 'other/module.py',
+                     'removed_module.py', 'unblock/removed_module.py'):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'unexpected wheel resource'):
                 verify(sample_wheel(extra=f'proxy_workbench/{name}'))
 
     def test_rejects_missing_modules_and_assets(self):
-        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js', 'ui/wireguard-panel.js', 'ui/wireguard-port.js', 'ui/ssh-port.js', 'ui/dns-gateway.js', 'ui/corporate-pac.js', 'ui/asset-review.js',
+        for name in ('unblock/formats.py', 'unblock/public_sources.json', 'unblock/whitelist_data.json',
+                     'data/dns-regions.json', 'rotation.py', 'rotation_mobile.py', 'rotation_modem.py', 'antidetect.py',
+                     'antidetect_push.py', 'system_dns.py', 'system_dns_apply.py', 'appsec_tools.py', 'ipv6_prefix.py',
+                     'ipv6_prefix_server.py', 'proxybroker_directories.py', 'system_proxy_networksetup.py', 'ui/unblock.js',
+                     '__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js', 'ui/wireguard-panel.js', 'ui/wireguard-port.js', 'ui/ssh-port.js', 'ui/dns-gateway.js', 'ui/corporate-pac.js', 'ui/asset-review.js',
                      'ui/provider-replacement.js', 'ui/collection-find.js', 'ui/allowlist-from-usage.js', 'ui/network-trust.js', 'ui/phone-control.js'):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{name}'))

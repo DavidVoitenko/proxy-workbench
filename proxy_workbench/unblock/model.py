@@ -29,39 +29,50 @@ class UnblockError(Exception):
 
 
 _COMMON = frozenset({'type', 'server', 'port', 'udp', 'ip-version', 'tfo', 'mptcp', 'smux'})
-_TLS = frozenset({'tls', 'sni', 'servername', 'alpn', 'skip-cert-verify', 'fingerprint',
-                  'client-fingerprint', 'reality-opts', 'ech-opts'})
+#: How the certificate of the server is checked.
+_CHECKED = frozenset({'sni', 'skip-cert-verify', 'fingerprint', 'name-cert-verify'})
+_TLS = _CHECKED | {'tls', 'servername', 'alpn', 'client-fingerprint', 'reality-opts', 'ech-opts'}
 _TRANSPORT = frozenset({'network', 'ws-opts', 'grpc-opts', 'h2-opts', 'http-opts', 'xhttp-opts'})
 
 #: Accepted fields of each outbound type, in Mihomo's own spelling.
 FIELDS = {
     'vless': _COMMON | _TLS | _TRANSPORT | {'uuid', 'flow', 'packet-encoding', 'encryption'},
-    'vmess': _COMMON | _TLS | _TRANSPORT | {'uuid', 'alterId', 'cipher', 'packet-encoding',
+    'vmess': _COMMON | _TLS | _TRANSPORT | {'uuid', 'alterId', 'cipher', 'packet-encoding', 'mkcp-opts',
                                             'global-padding', 'authenticated-length'},
     'trojan': _COMMON | _TLS | _TRANSPORT | {'password', 'ss-opts'},
     'ss': _COMMON | {'cipher', 'password', 'plugin', 'plugin-opts', 'client-fingerprint',
                      'udp-over-tcp', 'udp-over-tcp-version'},
-    'hysteria2': _COMMON | {'password', 'ports', 'hop-interval', 'up', 'down', 'obfs', 'obfs-password',
-                            'sni', 'skip-cert-verify', 'fingerprint', 'alpn', 'ech-opts'},
-    'tuic': _COMMON | {'uuid', 'password', 'token', 'ip', 'heartbeat-interval', 'alpn', 'disable-sni',
-                       'reduce-rtt', 'request-timeout', 'udp-relay-mode', 'congestion-controller',
-                       'max-udp-relay-packet-size', 'fast-open', 'skip-cert-verify', 'max-open-streams',
-                       'sni', 'ech-opts'},
+    'ssr': _COMMON | {'cipher', 'password', 'obfs', 'obfs-param', 'protocol', 'protocol-param'},
+    'snell': _COMMON | {'psk', 'userkey', 'version', 'reuse', 'mode', 'obfs-opts', 'client-fingerprint'},
+    'mieru': _COMMON | {'username', 'password', 'port-range', 'transport', 'multiplexing', 'handshake-mode',
+                        'traffic-pattern'},
+    'hysteria': _COMMON | _CHECKED | {'auth', 'auth-str', 'ports', 'hop-interval', 'up', 'down', 'obfs', 'protocol',
+                                      'alpn', 'ech-opts', 'fast-open'},
+    'hysteria2': _COMMON | _CHECKED | {'password', 'ports', 'hop-interval', 'up', 'down', 'obfs', 'obfs-password',
+                                       'obfs-min-packet-size', 'obfs-max-packet-size', 'alpn', 'ech-opts',
+                                       'realm-opts'},
+    'tuic': _COMMON | _CHECKED | {'uuid', 'password', 'token', 'ip', 'heartbeat-interval', 'alpn', 'disable-sni',
+                                  'reduce-rtt', 'request-timeout', 'udp-relay-mode', 'congestion-controller',
+                                  'max-udp-relay-packet-size', 'fast-open', 'max-open-streams', 'ech-opts',
+                                  'udp-over-stream', 'udp-over-stream-version'},
     'wireguard': _COMMON | {'ip', 'ipv6', 'private-key', 'public-key', 'pre-shared-key', 'reserved', 'mtu',
                             'persistent-keepalive', 'allowed-ips', 'remote-dns-resolve', 'dns',
                             'amnezia-wg-option'},
-    'anytls': _COMMON | {'password', 'client-fingerprint', 'sni', 'alpn', 'skip-cert-verify', 'ech-opts',
-                         'idle-session-check-interval', 'idle-session-timeout', 'min-idle-session'},
+    'anytls': _COMMON | _CHECKED | {'password', 'client-fingerprint', 'alpn', 'ech-opts',
+                                    'idle-session-check-interval', 'idle-session-timeout', 'min-idle-session'},
     'ssh': _COMMON | {'username', 'password', 'private-key', 'private-key-passphrase', 'host-key',
                       'host-key-algorithms'},
-    'socks5': _COMMON | {'username', 'password', 'tls', 'skip-cert-verify', 'fingerprint'},
-    'http': _COMMON | {'username', 'password', 'tls', 'sni', 'skip-cert-verify', 'fingerprint', 'headers'},
+    'socks5': _COMMON | {'username', 'password', 'tls', 'skip-cert-verify', 'fingerprint', 'name-cert-verify'},
+    'http': _COMMON | _CHECKED | {'username', 'password', 'tls', 'headers'},
 }
 
 #: Fields that identify an account. They never reach `public()`, logs or errors.
 SECRETS = frozenset({'uuid', 'password', 'token', 'private-key', 'pre-shared-key', 'private-key-passphrase',
-                     'obfs-password', 'username', 'encryption'})
+                     'obfs-password', 'username', 'encryption', 'auth', 'auth-str', 'psk', 'userkey',
+                     'protocol-param'})
 
+#: Control characters, and halves of surrogate pairs: those have no bytes, so neither the core nor `key` takes them.
+_UNSAFE = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]')
 _HOST = re.compile(r'(?=.{1,253}$)(?!-)[A-Za-z0-9_-]{1,63}(?<!-)(?:\.(?!-)[A-Za-z0-9_-]{1,63}(?<!-))*\.?$')
 
 
@@ -98,7 +109,7 @@ def _plain(value, depth=0):
     if value is None or type(value) in (bool, int):
         return
     if type(value) is str:
-        if len(value) > 8192 or any(ord(c) < 32 and c not in '\n\r\t' for c in value):
+        if len(value) > 8192 or _UNSAFE.search(value):
             raise UnblockError('invalid_field')
         return
     if type(value) is list and len(value) <= 64:
@@ -106,7 +117,8 @@ def _plain(value, depth=0):
             _plain(item, depth + 1)
         return
     if type(value) is dict and len(value) <= 64 and all(type(k) is str for k in value):
-        for item in value.values():
+        for key, item in value.items():
+            _plain(key, depth + 1)
             _plain(item, depth + 1)
         return
     raise UnblockError('invalid_field')
@@ -154,17 +166,25 @@ class Node:
     def security(self):
         if self.options.get('reality-opts'):
             return 'reality'
-        if self.options.get('tls') or self.kind in ('trojan', 'hysteria2', 'tuic', 'anytls'):
+        if self.options.get('tls') or self.kind in ('trojan', 'hysteria', 'hysteria2', 'tuic', 'anytls'):
             return 'tls'
         return 'none'
 
     @property
     def transport(self):
-        if self.kind in ('hysteria2', 'tuic'):
+        if self.kind in ('hysteria', 'hysteria2', 'tuic'):
             return 'quic'
         if self.kind == 'wireguard':
             return 'udp'
+        if self.kind == 'mieru':
+            return self.options.get('transport', 'TCP').lower()
         return self.options.get('network', 'tcp')
+
+    @property
+    def over_udp(self):
+        """Whether the connection to the server itself uses UDP."""
+        return self.transport in ('quic', 'udp', 'mkcp') or (
+            self.transport == 'xhttp' and self.options.get('alpn') == ['h3'])
 
     @property
     def key(self):
@@ -181,6 +201,8 @@ class Node:
     def outbound(self, name=None, via=None):
         """A fresh Mihomo proxy object. `via` names another proxy or group to dial through."""
         result = dict(copy.deepcopy(self.options), name=name or self.name)
+        if 'port-range' in result:      # The core takes only one of the two.
+            del result['port']
         if via is not None:
             result['dialer-proxy'] = via
         return result
@@ -188,6 +210,8 @@ class Node:
     def replace(self, name=None, **options):
         """A validated copy. Python names use underscores: `client_fingerprint='chrome'`."""
         merged = dict(copy.deepcopy(self.options), **{k.replace('_', '-'): v for k, v in options.items()})
+        if 'port' in options and 'port_range' not in options:
+            merged.pop('port-range', None)
         return Node.build(merged, name or self.name, self.source)
 
     def public(self):

@@ -9,12 +9,29 @@ import asyncio
 import sys
 import unittest
 from pathlib import Path
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from probearea_support import LoopbackTransport, MockProxy, reference_probe, rule
+import probearea_support
+from probearea_support import LoopbackTransport, reference_probe, rule
 from proxy_workbench import probes as pr
+
+
+class MockProxy(probearea_support.MockProxy):
+    """Answer a request for the proxy's own address on the spot.
+
+    The tcp and handshake stages ask for that address. The base fixture would
+    forward the request to itself and from there to port 80 of this machine, so
+    the outcome and its delay would depend on whatever service listens there.
+    """
+
+    def _forward(self, conn, method, target, headers):
+        if self.mode != 'refuse' and urlsplit(target).netloc in ('', f'{self.host}:{self.port}'):
+            conn.sendall(b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n')
+            return
+        super()._forward(conn, method, target, headers)
 
 
 def self_hosted_plan(base_url, **settings):

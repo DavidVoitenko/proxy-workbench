@@ -25,7 +25,7 @@ def default_dir():
 def native():
     if sys.platform == 'darwin':
         from .system_proxy_macos import Operations
-        return sp.MacOS, Operations()
+        return sp.MacOS, Operations(default_dir())
     if sys.platform == 'win32':
         from .system_proxy_windows import Operations
         return sp.Windows, Operations()
@@ -64,7 +64,7 @@ def _code(exc):
             'unsupported_settings', 'read_failed', 'write_failed', 'restore_unverified',
             'invalid_recovery_journal', 'journal_write_failed', 'unsafe_storage',
             'journal_cleanup_failed', 'route_already_present', 'recovery_pending', 'watch_failed',
-            'stale_review'):
+            'stale_review', 'pac_in_use', 'recovery_available'):
         return str(exc)
     return 'switch_failed'
 
@@ -123,10 +123,10 @@ class Manager:
             self._review = (token, time.monotonic() + 30, choice)
             return self.status() | dict(port=choice.port, personal=choice.personal, review=token)
 
-    def _inspect(self):
+    def _inspect(self, *, release=False):
         with self._lock:
             self._ready(recovery=True)
-            if self.switch.adapter not in (sp.MacOS, sp.Windows):
+            if not release and self.switch.adapter not in (sp.MacOS, sp.Windows):
                 raise sp.ProxyError('unavailable')
             self._review = None
             self._generation += 1
@@ -135,7 +135,7 @@ class Manager:
         # status, and discard the result if a newer request overtakes us.
         try:
             check_storage(self.switch.directory)
-            plan = self.switch.inspect_recovery()
+            plan = self.switch.inspect_release() if release else self.switch.inspect_recovery()
             code = ''
         except RuntimeError:
             code = 'session_busy'
@@ -145,19 +145,53 @@ class Manager:
             self._ready(recovery=True)
             if generation != self._generation:
                 raise sp.ProxyError('stale_review')
-            self._code = code
+            # A release is offered because of a conflict, which stays visible until it is settled.
+            self._code = code or (plan.reason if release else '')
             if code:
                 return dict(plan='blocked', code=code)
             token = secrets.token_urlsafe(24)
             self._review = (token, time.monotonic() + 30, plan)
+            if release:
+                return dict(plan='release', remains=plan.remains, code=plan.reason, port=plan.port, review=token)
             return dict(plan=plan.action, port=plan.port, review=token)
 
-    def _consume(self, token, *, recovery):
+    def _consume(self, token, *, plan=None):
+        """Return the reviewed plan of this type, or the reviewed listener without one."""
         review, self._review = self._review, None
+        plans = (sp.RecoveryPlan, sp.ReleasePlan)
         if (review is None or not token.isascii() or not secrets.compare_digest(review[0], token)
-                or time.monotonic() >= review[1] or isinstance(review[2], sp.RecoveryPlan) != recovery):
+                or time.monotonic() >= review[1]
+                or not (isinstance(review[2], plan) if plan else not isinstance(review[2], plans))):
             raise sp.ProxyError('stale_review')
         return review[2]
+
+    def release(self, *, confirmed=False, keep=False, port=None):
+        """Give up a session that cannot be restored and leave the system settings as they are. Blocks.
+
+        Nobody has to agree when nothing of the session is left in the settings. A request of
+        the owner (`confirmed`) also covers a leftover that is not in use. An address that is
+        still in use, or settings that cannot be read, take an explicit `keep`. With `port`
+        only a session of that port is given up. Returns what is left.
+        """
+        accepted = ('none', 'saved', 'active', 'unknown')[:4 if confirmed and keep else 2 if confirmed else 1]
+        with self._lock:
+            self._ready(recovery=True)
+            self._review = None
+            self._generation += 1
+        check_storage(self.switch.directory)
+        try:
+            plan = self.switch.inspect_release()
+            if port is not None and plan.port not in (None, port):
+                raise sp.ProxyError('recovery_pending')
+            if plan.remains not in accepted:
+                raise sp.ProxyError(plan.reason if confirmed else 'recovery_pending')
+            self.switch.release(confirmed=confirmed, reviewed=plan)
+        except RuntimeError:
+            raise sp.ProxyError('session_busy') from None
+        with self._lock:
+            if self._thread is None:
+                self._state, self._code = 'off', ''
+        return plan.remains
 
     def _launch(self, choice, *, reviewed=None):
         self._review = None
@@ -182,7 +216,9 @@ class Manager:
         code = ''
         try:
             check_storage(self.switch.directory)
-            if choice is None:
+            if isinstance(reviewed, sp.ReleasePlan):
+                self.switch.release(confirmed=True, reviewed=reviewed)
+            elif choice is None:
                 self.switch.recover(confirmed=True, reviewed=reviewed)
             elif not self._stop.is_set():
                 self.switch.run(choice.port, probe=choice.probe, confirmed=True,
@@ -190,6 +226,9 @@ class Manager:
                                 watch=self._watch)
         except Exception as exc:
             code = _code(exc)
+            if code == 'write_failed' and getattr(self.switch.operations, 'denied', False) is True:
+                # The user closed the system password window or cannot open one.
+                code = 'authorization_denied'
         finally:
             with self._lock:
                 self._thread = self._choice = None
@@ -222,6 +261,8 @@ class Manager:
             return self.stop()
         if payload == {'action': 'inspect'}:
             return self._inspect()
+        if payload == {'action': 'inspect_release'}:
+            return self._inspect(release=True)
         public = payload.get('allow_public')
         if action == 'prepare' and set(payload) == {'action', 'allow_public'} and type(public) is bool:
             return self._prepare(public)
@@ -231,15 +272,16 @@ class Manager:
             if action == 'recover' and set(payload) == {'action', 'confirm'}:
                 self._ready(recovery=True)
                 return self._launch(None)
-            if (action == 'recover' and set(payload) == {'action', 'confirm', 'review'}
+            if (action in ('recover', 'release') and set(payload) == {'action', 'confirm', 'review'}
                     and type(payload['review']) is str):
                 self._ready(recovery=True)
-                return self._launch(None, reviewed=self._consume(payload['review'], recovery=True))
+                plan = sp.RecoveryPlan if action == 'recover' else sp.ReleasePlan
+                return self._launch(None, reviewed=self._consume(payload['review'], plan=plan))
             if (action != 'start' or set(payload) != {'action', 'confirm', 'review', 'allow_public'}
                     or type(public) is not bool or type(payload['review']) is not str):
                 raise ValueError
             self._ready()
-            choice = self._consume(payload['review'], recovery=False)
+            choice = self._consume(payload['review'])
             if choice.personal == public:
                 raise sp.ProxyError('stale_review')
             return self._launch(choice)

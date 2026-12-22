@@ -270,7 +270,8 @@ For the application alone, without any cores, use either command below.
 The second needs only Python 3.11+ and one trusted copy of
 [`portable_verify.py`](../proxy_workbench/portable_verify.py) obtained separately.
 It works without installing Workbench. Neither command checks the surrounding
-guides or core files.
+guides or core files. Workbench up to 3.3.3 refuses the ZIP of a newer release,
+so use a program or verifier at least as new as the ZIP.
 
 ```sh
 python -m proxy_workbench offline-kit verify-portable \

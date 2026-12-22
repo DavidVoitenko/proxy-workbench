@@ -102,6 +102,15 @@ class LinuxAppImageTests(unittest.TestCase):
             self.assertIn(f'{ui}:proxy_workbench/ui', data)
             for name in ('index.html', 'app.js', 'style.css', 'i18n/uk.js'):
                 self.assertTrue((ui / name).is_file(), name)
+            packed = {Path(entry.rpartition(':')[0]).relative_to(payload).as_posix() for entry in data}
+            files = {path.relative_to(payload).as_posix() for path in (payload / 'proxy_workbench').rglob('*.json')}
+            self.assertEqual(files - packed, set())
+            # Some modules are only loaded by name, so the freezer has to be told about each one.
+            modules = {command[i + 1] for i, flag in enumerate(command) if flag == '--hidden-import'}
+            wanted = {'.'.join(path.relative_to(payload).with_suffix('').parts).removesuffix('.__init__')
+                      for path in (payload / 'proxy_workbench').rglob('*.py')}
+            self.assertGreater(len(wanted), 700)
+            self.assertEqual({*wanted, 'h11', 'socksio', 'keyring.backends.null'} - modules, set())
             raise InterruptedError('captured PyInstaller arguments')
 
         with patch.object(builder, 'freezer_available', return_value=True), \

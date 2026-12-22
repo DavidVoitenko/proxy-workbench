@@ -3,7 +3,6 @@ import asyncio
 import base64
 from functools import partial
 import os
-import socket
 import ssl
 import threading
 import unittest
@@ -15,6 +14,7 @@ import httpx
 from proxy_workbench import clients, owner_fetch, web_bot_auth
 from proxy_workbench.local_network import LocalHTTPServer
 from tests.gateway_support import write_export
+from tests.test_group_network_lab import _free_port
 from tests import test_exit_sample_tls as tls
 from tests import test_directhar199 as pair, test_fetch_recovery170 as recovery
 from tests import test_owner_fetch_pause131 as pause, test_web_bot_https as wire
@@ -62,10 +62,11 @@ class SignedFailover(unittest.TestCase):
             self.manager.action(dict(action='start', id=group))
 
     def test_distinct_upstreams_and_exit_report_with_a_local_tcp_refusal(self):
-        # Let the OS refuse one connection to a reserved, non-listening
-        # loopback port. No HTTP, TCP or TLS responses are fabricated.
-        spare = self.enterContext(socket.socket())
-        spare.bind(('127.0.0.1', 0))
+        # Let the OS refuse one connection to a closed loopback port that it
+        # does not hand out by itself. A port bound without a listener is no
+        # substitute: macOS leaves it unanswered for 8 seconds, the whole
+        # deadline of a fetch. No HTTP, TCP or TLS responses are fabricated.
+        closed = _free_port()
         original = httpcore.AnyIOBackend.connect_tcp
         seen, calls = [], []
         verifier = web_bot_auth.Verifier(self.directory, agent=wire.AGENT, origin=wire.ORIGIN)
@@ -87,7 +88,7 @@ class SignedFailover(unittest.TestCase):
 
         async def unavailable(backend, host, port, **kwargs):
             calls.append((host, port))
-            actual = spare.getsockname()[1] if (host, port) == self.first else port
+            actual = closed if (host, port) == self.first else port
             return await original(backend, host, actual, **kwargs)
 
         with patch.object(tls, '_EchoHandler', Echo):

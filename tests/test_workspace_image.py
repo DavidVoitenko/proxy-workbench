@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tests.offline_guard import offline_network
 
@@ -33,7 +34,7 @@ class WorkspaceImage(unittest.TestCase):
             folder.mkdir(parents=True, exist_ok=True)
             for pattern in patterns:
                 for source in ROOT.glob(pattern):
-                    if source.suffix == '.json' and ('examples' in source.parts or 'data' in source.parts):
+                    if source.suffix == '.json' and source.parent != ROOT:
                         if '!' + source.relative_to(ROOT).as_posix() not in included:
                             continue
                     shutil.copyfile(source, folder / source.name)
@@ -66,6 +67,13 @@ class WorkspaceImage(unittest.TestCase):
                                 '--confirm', plan['plan_id'], '--approve-policy', plan['policy_id']))
         self.assertEqual(result['status'], 'created')
         run('proxy_workbench.container_health', 'check')
+        # The release runs both of these in the finished image before it is pushed.
+        run('proxy_workbench', '--version')
+        with patch.dict(env, PROXY_WORKBENCH_API_TOKEN='fixture-api', PROXY_WORKBENCH_GATEWAY_TOKEN='fixture-gateway'):
+            run('proxy_workbench.container_health', 'preflight')
+        packed = {path.relative_to(app).as_posix() for path in (app / 'proxy_workbench/unblock').iterdir()}
+        self.assertEqual(packed, {path.relative_to(ROOT).as_posix() for path in (ROOT / 'proxy_workbench/unblock').iterdir()
+                                  if path.suffix in ('.py', '.json')})
 
         yaml_spec = app / 'plan.yaml'
         shutil.copyfile(ROOT / 'examples/workspace-plan.yaml', yaml_spec)

@@ -57,6 +57,7 @@
   <script src="/outage-retry.js" defer></script>
   <script src="/renewal-panel.js" defer></script>
   <script src="/purchase-claim.js" defer></script>
+  <script src="/unblock.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -71,6 +72,17 @@
 
     <div class="nav-label" data-i18n="nav.workspace">WORKSPACE</div>
     <nav>
+      <button class="nav" data-tab="unblock" aria-controls="page-unblock">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20"/>
+            <path d="M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.unblock">Open internet</span>
+      </button>
+
       <button class="nav active" data-tab="scan" aria-controls="page-scan" aria-current="page">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -213,6 +225,25 @@
 
     <div id="start-guide"></div>
 
+    <section id="first-run" aria-labelledby="first-run-title" hidden>
+      <h1 id="first-run-title" tabindex="-1" data-i18n="workspace.unblock.first.title">What would you like to do?</h1>
+      <div>
+        <button type="button" data-start="unblock">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20"/></svg>
+          <b data-i18n="workspace.unblock.first.open">Open blocked sites</b>
+          <small data-i18n="workspace.unblock.first.openHint">News, messengers and other services that do not open where you are</small>
+        </button>
+        <button type="button" data-start="scan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <b data-i18n="workspace.unblock.first.scan">Find and test proxies</b>
+          <small data-i18n="workspace.unblock.first.scanHint">Lists, checks, a local gateway and export for work with proxies</small>
+        </button>
+      </div>
+      <p data-i18n="workspace.unblock.first.note">Both are always in the menu. You can change the start page at the bottom of the window.</p>
+    </section>
+
+    <!-- @include unblock.html -->
+
     <!-- @include scan.html -->
 
 
@@ -237,6 +268,12 @@
 <footer>
       <span>PROXY WORKBENCH <b id="product-version">__PRODUCT_VERSION__</b></span>
       <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
+      <label id="start-tab-field"><span data-i18n="workspace.unblock.first.setting">Open at start</span>
+        <select id="start-tab">
+          <option value="unblock" data-i18n="nav.unblock">Open internet</option>
+          <option value="scan" data-i18n="nav.scan">Scan</option>
+        </select>
+      </label>
     </footer>
   </main>
 

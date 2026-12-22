@@ -16,6 +16,7 @@ _OWNER_PANELS = {
     '/api/asset-review': MAX_BODY, '/api/vpn-trust': MAX_BODY,
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
     '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/node-port': 65536, '/api/ssh-port': 96 * 1024,
+    '/api/unblock': 12 * 1024 * 1024,  # a pasted file of 8 MiB after escaping
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
@@ -61,6 +62,12 @@ class OwnerPanelsMixin:
 
     def _node_port_enabled(self):
         panel = getattr(self.app, '_node_port', None)
+        return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
+    def _unblock_enabled(self):
+        panel = getattr(self.app, '_unblock', None)
         return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
                 and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
                 and not panel.host._quitting and not panel.closed)
@@ -159,6 +166,12 @@ class OwnerPanelsMixin:
             if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
                 return self.respond(403, dict(code='session_required'))
             from .node_port_panel import handler
+        elif path == '/api/unblock':
+            if not self._unblock_enabled():
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .unblock.service import handler
         elif path == '/api/ssh-port':
             if not self._ssh_port_enabled():
                 return self.respond(404, dict(code='disabled'))

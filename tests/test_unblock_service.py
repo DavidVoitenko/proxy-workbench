@@ -1,0 +1,1126 @@
+"""The service of proxy_workbench.unblock: jobs, confirmations, the connection, its owner and its end.
+
+The system proxy is the real switch over a fake adapter in a temporary folder, so no
+setting of this computer is read or written. `LiveTests` repeats the main road with the
+pinned Mihomo on both ends and needs PROXY_WORKBENCH_TEST_CORE_DATA.
+"""
+from __future__ import annotations
+
+import ast
+import asyncio
+import base64
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib
+import inspect
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from types import SimpleNamespace
+import unittest
+from unittest import mock
+
+from proxy_workbench import system_proxy
+from proxy_workbench.unblock import runtime, server, service, service_jobs
+from proxy_workbench.unblock.model import UnblockError
+
+
+LIVE = os.environ.get('PROXY_WORKBENCH_TEST_CORE_DATA')
+ROOT = Path(service.__file__).parent
+PASSWORD = 'very-secret-password'
+
+
+def link(name, port=443, password=PASSWORD, host='192.0.2.1'):
+    account = base64.urlsafe_b64encode(f'aes-128-gcm:{password}'.encode()).decode().rstrip('=')
+    return f'ss://{account}@{host}:{port}#{name}'
+
+
+def until(ready, limit=10):
+    end = time.monotonic() + limit
+    while not (found := ready()):
+        if time.monotonic() > end:
+            raise AssertionError('timeout')
+        time.sleep(.01)
+    return found
+
+
+class Adapter:
+    """The proxy settings of an imaginary computer."""
+
+    def __init__(self):
+        self.fields, self.writes = {}, []
+
+    def read(self):
+        return system_proxy.Snapshot('service', dict(self.fields), False, False, False, False)
+
+    def compare_exchange(self, expected, replacement):
+        if expected.fields != self.fields:
+            return False
+        self.fields = dict(replacement)
+        self.writes.append(dict(replacement))
+        return True
+
+
+class Session:
+    """What `Connection` uses of `runtime.Session`. Nodes answer when their name is in `alive`."""
+    alive, gate = set(), None
+
+    def __init__(self, kill_switch, on_event):
+        self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
+        self.nodes, self.phase, self.chosen, self.now, self.system, self.log = (), 'off', None, None, None, []
+        self._op, self.open_port, self.failure = threading.RLock(), True, 'timeout'
+
+    def start(self, nodes, options):
+        self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
+        self.log.append('start')
+        if self.gate is not None:
+            self.gate.wait(10)
+        if self.phase != 'off':
+            self.settle()
+        return self.state()
+
+    def settle(self):
+        good = [node for node in self.nodes if node.name in self.alive]
+        pinned = [node for node in good if node.key[:16] == self.chosen]
+        self.now = (pinned or good or [None])[0]
+        self.phase = 'on' if good else 'no_node'
+        if self.now:
+            self.on_event(dict(event='node_found', name=self.now.name))
+
+    def reload(self, nodes, options):
+        self.nodes, self.options = tuple(nodes), options
+        self.log.append('reload')
+        self.settle()
+        return self.state()
+
+    def select(self, ident):
+        if ident and ident not in {node.key[:16] for node in self.nodes}:
+            raise UnblockError('unknown_node')
+        self.chosen = ident
+        self.settle()
+        return self.state()
+
+    def test(self):
+        self.failure = 'auth'
+        return [SimpleNamespace(key=node.key, delay=None, code='auth') for node in self.nodes]
+
+    def stop(self):
+        if self.system is not None:
+            self.system.disable()
+        self.log.append('stop')
+        self.phase, self.nodes, self.now = 'off', (), None
+        if self.gate is not None:
+            self.gate.set()
+
+    def state(self):
+        rows = [dict(node.public(), delay=20 if node.name in self.alive else None,
+                     code=None if node.name in self.alive else self.failure) for node in self.nodes]
+        return dict(state=self.phase, nodes=rows, selected=self.chosen or 'auto', started_at=1.0,
+                    current=next((row for row in rows if self.now and row['id'] == self.now.key[:16]), None),
+                    traffic=dict(up_total=3, down_total=4))
+
+    def serving(self):
+        return self.phase == 'on' or self.kill_switch and self.phase != 'off'
+
+    def credentials(self):
+        return None
+
+    @property
+    def personal(self):
+        return all(node.source == 'personal' for node in self.nodes)
+
+    def system_proxy(self, manager=None):
+        self.system = self.system or runtime.SystemProxy(self, manager)
+        return self.system
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.data = Path(folder.name).resolve()
+        self.adapter = Adapter()
+        self.sessions = []
+        Session.alive, Session.gate = {'One', 'Two'}, None
+        self.service = self.make()
+        self.addCleanup(self.service.close)
+
+    def manager(self):
+        return runtime._Manager(None, self.data / 'system-proxy', system_proxy.MacOS, self.adapter)
+
+    def make(self, **options):
+        found = service.Service(self.data, manager=self.manager(), **options)
+        found.tick, found.patience = .02, .2
+        found.core = lambda: dict(installed=True, version='v1', download_bytes=5)
+        found.tor_available = lambda: False
+
+        def session(settings):
+            self.sessions.append(Session(settings['kill_switch'], found._session_event))
+            return self.sessions[-1]
+        found.session = session
+        return found
+
+    def act(self, action, **fields):
+        return self.service.act({'action': action, **fields})
+
+    def ok(self, action, **fields):
+        reply = self.act(action, **fields)
+        self.assertTrue(reply['ok'], reply)
+        return reply
+
+    def job(self, action, **fields):
+        ident = self.ok(action, **fields)['job']
+        return until(lambda: next((row for row in self.ok('state')['jobs']
+                                   if row['id'] == ident and row['state'] != 'running'), None))
+
+    def view(self):
+        return self.ok('state')['session']
+
+    def phase(self, wanted, limit=10):
+        return until(lambda: (found := self.view())['phase'] == wanted and found, limit)
+
+    def codes(self):
+        return [row['code'] for row in self.ok('state')['events']]
+
+    def connect(self, *names, **options):
+        options = dict(dict(system_proxy=False), **options)
+        self.ok('add', text='\n'.join(link(name, 443 + index) for index, name in enumerate(names or ('One',))))
+        self.ok('start', **options)
+        return self.phase('connected')
+
+    def ident(self, name):
+        return next(row['id'] for row in self.ok('state')['nodes'] if row['name'] == name)
+
+
+class JobTests(unittest.TestCase):
+    def setUp(self):
+        self.loop = service_jobs.Loop()
+        self.addCleanup(self.loop.close)
+        self.jobs = service_jobs.Jobs(self.loop)
+
+    def test_progress_result_and_bounded_history(self):
+        async def work(job):
+            job.progress(3, 7)
+            return dict(value=1)
+        rows = []
+        for _ in range(service_jobs.HISTORY + 5):
+            rows.append(self.jobs.start('test', work))
+            self.assertTrue(self.jobs.wait(rows[-1], 5))
+        found = self.jobs.rows()
+        self.assertEqual(len(found), service_jobs.HISTORY)
+        self.assertEqual(found[-1]['id'], rows[-1].id)
+        self.assertEqual({key: found[-1][key] for key in ('done', 'total', 'state', 'result', 'code')},
+                         dict(done=3, total=7, state='done', result=dict(value=1), code=None))
+
+    def test_cancel_reaches_the_coroutine_and_the_blocking_call(self):
+        ended, seen = threading.Event(), threading.Event()
+
+        async def work(job):
+            def call():
+                while not job.stopped():
+                    time.sleep(.005)
+                seen.set()
+            try:
+                await service_jobs.blocking(call)
+            finally:
+                ended.set()
+        job = self.jobs.start('test', work)
+        time.sleep(.05)
+        with self.assertRaisesRegex(UnblockError, 'busy'):
+            self.jobs.start('test', work)
+        self.jobs.cancel(job.id)
+        self.assertTrue(ended.wait(5) and seen.wait(5) and self.jobs.wait(job, 5))
+        self.assertEqual((job.state, job.code), ('cancelled', 'cancelled'))
+        with self.assertRaisesRegex(UnblockError, 'job_missing'):
+            self.jobs.cancel('unknown')
+
+    def test_an_unexpected_error_leaves_a_closed_code_and_a_line_without_the_text(self):
+        async def work(job):
+            raise KeyError(link('One'))
+        with self.assertLogs('proxy_workbench.unblock', 'WARNING') as logs:
+            job = self.jobs.start('test', work)
+            self.assertTrue(self.jobs.wait(job, 5))
+        self.assertEqual((job.state, job.code), ('failed', 'unavailable'))
+        self.assertIn('KeyError', logs.output[0])
+        self.assertNotIn('ss://', ''.join(logs.output))
+
+    def test_codes_are_closed_and_translated(self):
+        self.assertEqual(service_jobs.failure(UnblockError('store_damaged')),
+                         dict(ok=False, code='storage_failed', reason='store_damaged'))
+        self.assertEqual(service_jobs.failure(system_proxy.ProxyError('settings_changed'))['code'], 'settings_changed')
+        with self.assertLogs('proxy_workbench.unblock', 'WARNING') as logs:
+            self.assertEqual(service_jobs.failure(UnblockError('vless://secret'))['code'], 'unavailable')
+        self.assertNotIn('secret', logs.output[0])
+
+    def test_every_code_raised_by_the_modules_is_listed(self):
+        raised, base = {}, ROOT.parent
+        extra = ('rotation', 'rotation_mobile', 'rotation_modem', 'system_dns', 'system_dns_apply', 'antidetect')
+        for path in (*ROOT.glob('*.py'), *(base / f'{name}.py' for name in extra)):
+            for node in ast.walk(ast.parse(path.read_text('utf-8'))) if path.exists() else ():
+                if (isinstance(node, ast.Call) and getattr(node.func, 'id', '') == 'UnblockError' and node.args
+                        and isinstance(node.args[0], ast.Constant) and type(node.args[0].value) is str):
+                    raised.setdefault(node.args[0].value, path.name)
+        known = service_jobs.CODES | service_jobs.ALIASES.keys()
+        missing = {code: name for code, name in raised.items() if code not in known}
+        self.assertEqual(missing, {}, 'add these codes to CODES in service_jobs.py')
+        self.assertLessEqual(set(service_jobs.ALIASES.values()), service_jobs.CODES)
+
+    def test_calls_fit_the_signatures_of_the_modules(self):
+        """The modules change on their own. This finds a renamed function or argument without running it."""
+        checked = set()
+        for path in (ROOT / 'service.py', ROOT / 'service_actions.py'):
+            for scope in ast.walk(ast.parse(path.read_text('utf-8'))):
+                if not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                names = {}
+                for node in ast.walk(scope):
+                    if isinstance(node, ast.ImportFrom) and node.level:
+                        base = importlib.import_module('.' * node.level + (node.module or ''), 'proxy_workbench.unblock')
+                        for item in node.names:
+                            if not hasattr(base, item.name):
+                                importlib.import_module(f'{base.__name__}.{item.name}')
+                            names[item.asname or item.name] = getattr(base, item.name)
+                for node in ast.walk(scope):
+                    call = node if isinstance(node, ast.Call) else None
+                    if call is None:
+                        continue
+                    target, given = call.func, call.args
+                    if getattr(target, 'id', '') in ('blocking', 'partial') and given:
+                        target, given = given[0], given[1:]         # The function is passed on with its arguments.
+                    if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name):
+                        owner = names.get(target.value.id)
+                        found = getattr(owner, target.attr) if inspect.ismodule(owner) else None
+                    else:
+                        found = names.get(getattr(target, 'id', None))
+                    if not callable(found) or any(isinstance(item, ast.Starred) for item in given):
+                        continue
+                    keywords = {item.arg: None for item in call.keywords if item.arg}
+                    bind = inspect.signature(found)
+                    whole = len(keywords) == len(call.keywords) and getattr(call.func, 'id', '') != 'partial'
+                    with self.subTest(place=f'{path.name}:{call.lineno}', call=ast.unparse(target)):
+                        (bind.bind if whole else bind.bind_partial)(*[None] * len(given), **keywords)
+                    checked.add(ast.unparse(target))
+        self.assertGreater(len(checked), 60)
+
+    def test_a_confirmation_works_once_for_its_own_plan(self):
+        now = [0.0]
+        store = service_jobs.Confirmations(clock=lambda: now[0])
+        first, second = store.issue('server', 'plan 1'), store.issue('server', 'plan 2')
+        for action, token, code in (('server', first, 'confirm_expired'), ('sharing', second, 'confirm_expired'),
+                                    ('server', None, 'confirm_required'), ('server', 'ю', 'confirm_expired')):
+            with self.assertRaisesRegex(UnblockError, code):
+                store.take(action, token)
+        self.assertEqual(store.take('server', second), 'plan 2')
+        with self.assertRaisesRegex(UnblockError, 'confirm_expired'):
+            store.take('server', second)
+        third = store.issue('server', 'plan 3')
+        now[0] = service_jobs.REVIEW_SECONDS
+        with self.assertRaisesRegex(UnblockError, 'confirm_expired'):
+            store.take('server', third)
+
+
+class RequestTests(Case):
+    def test_requests_are_checked_against_a_closed_list_of_fields(self):
+        for payload, code in ((None, 'invalid_request'), ([], 'invalid_request'), ({}, 'invalid_request'),
+                              ({'action': 'nope'}, 'unknown_action'), ({'action': 'add'}, 'invalid_request'),
+                              ({'action': 'add', 'text': 5}, 'invalid_request'),
+                              ({'action': 'state', 'extra': 1}, 'invalid_request'),
+                              ({'action': 'enable', 'ids': [1], 'enabled': True}, 'invalid_request'),
+                              ({'action': 'enable', 'ids': [], 'enabled': 1}, 'invalid_request'),
+                              ({'action': 'start', 'async': True}, 'invalid_request')):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.service.act(payload), dict(ok=False, code=code))
+
+    def test_state_has_the_shape_of_the_contract_and_no_secrets(self):
+        self.ok('add', text=link('One'))
+        self.service.store.add_subscription('https://sub.example.org/very-secret-token')
+        state = self.ok('state')
+        self.assertEqual(state.keys() - {'recovery'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+                                                       'jobs', 'events', 'options'})
+        self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
+                              'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
+        self.assertLessEqual({'id', 'name', 'kind', 'server', 'port', 'transport', 'security', 'sni', 'source',
+                              'subscription', 'enabled', 'last'}, state['nodes'][0].keys())
+        self.assertLessEqual({'id', 'host', 'count', 'updated', 'error', 'used', 'total', 'expires'},
+                             state['subscriptions'][0].keys())
+        self.assertLessEqual({'desync', 'telegram', 'tor', 'sharing'}, state['tools'].keys())
+        self.assertIsNone(state['session']['code'])
+        text = json.dumps(state)
+        self.assertNotIn(PASSWORD, text)
+        self.assertNotIn('very-secret-token', text)
+
+    def test_the_list_of_nodes(self):
+        reply = self.ok('add', text='\n'.join([link('One'), link('One'), 'not a key', link('Two', 444)]))
+        self.assertEqual((reply['added'], reply['duplicates']), (2, 1))
+        self.assertEqual([row['line'] for row in reply['skipped']], [3])
+        one = self.ident('One')
+        self.ok('rename', id=one, name=' New\nname ')
+        self.assertEqual(self.ident('New name'), one)
+        self.ok('enable', ids=[one], enabled=False)
+        self.assertEqual([node.name for node in self.service.usable(False)], ['Two'])
+        self.assertEqual(self.ok('remove', ids=[one])['removed'], 1)
+        self.assertEqual(self.service.private.get('names'), {})
+        self.assertEqual(self.act('remove', ids=['0' * 16]), dict(ok=False, code='unknown_node', reason='unknown_id'))
+
+    def test_private_replies_do_not_stay_in_the_list_of_jobs(self):
+        @service_jobs.job('probe.private', wait=True)
+        async def probe(found, job):
+            job.answer = dict(password=PASSWORD)
+            return dict(count=1)
+        self.addCleanup(service_jobs.ACTIONS.pop, 'probe.private')
+        self.assertEqual(self.ok('probe.private'), dict(ok=True, count=1, password=PASSWORD))
+        self.assertNotIn(PASSWORD, json.dumps(self.ok('state')))
+        ident = self.ok('probe.private', **{'async': True})['job']
+        until(lambda: self.ok('state')['jobs'][-1]['state'] == 'done')
+        self.assertEqual(self.ok('answer', job=ident)['password'], PASSWORD)
+        self.assertEqual(self.ok('answer', job=ident), dict(ok=True, count=1))
+
+    def test_a_subscription_is_loaded_and_its_failure_keeps_the_nodes(self):
+        bodies = [link('One').encode(), UnblockError('source_timeout')]
+
+        async def fetch(url):
+            self.assertEqual(url, 'https://sub.example.org/token')
+            body = bodies.pop(0)
+            if isinstance(body, Exception):
+                raise body
+            return body
+        self.service.fetch = lambda: fetch
+        row = self.job('subscribe', url='https://sub.example.org/token')
+        self.assertEqual((row['state'], row['result']['added']), ('done', 1))
+        row = self.job('refresh', id=row['result']['id'])
+        self.assertEqual((row['state'], row['code'], row['reason']), ('failed', 'subscription_failed', 'source_timeout'))
+        self.assertEqual(len(self.ok('state')['nodes']), 1)
+        self.assertEqual(self.job('subscribe', url='http://sub.example.org/')['code'], 'https_required')
+
+    def test_a_public_server_that_was_removed_stays_away(self):
+        from proxy_workbench.unblock import public_nodes
+        from proxy_workbench.unblock.links import parse_link
+        nodes = tuple(type(node)(node.name, node.options, 'public')
+                      for node in (parse_link(link('One')), parse_link(link('Two', 444))))
+        found = [public_nodes.Collected(nodes, (public_nodes.Report('a', 'ok', None, 2, {}),)),
+                 public_nodes.Collected(nodes[:1], (public_nodes.Report('a', 'failed', 'source_timeout', 0, {}),))]
+        with mock.patch.object(public_nodes, 'collect', mock.AsyncMock(side_effect=lambda *_, **__: found[0])):
+            self.assertEqual(self.job('public.collect', consent=True)['result']['nodes'], 2)
+            self.ok('remove', ids=[self.ident('Two')])
+            shown = self.job('public.collect', consent=True)['result']
+            self.assertEqual((shown['nodes'], shown['removed']), (1, 1))
+            self.assertEqual([row['name'] for row in self.ok('state')['nodes']], ['One'])
+            shown = self.job('public.collect', consent=True, restore=True)['result']
+            self.assertEqual((shown['nodes'], shown['removed']), (2, 0))
+            del found[0]                    # One list is down today: what it gave yesterday stays.
+            self.assertEqual(self.job('public.collect', consent=True)['result']['nodes'], 2)
+
+    def test_the_core_is_installed_only_after_a_yes(self):
+        del self.service.core
+        self.ok('add', text=link('One'))
+        self.assertEqual(self.act('start')['code'], 'core_missing')
+        with mock.patch('proxy_workbench.vpn_distribution.install') as install:
+            self.assertEqual(self.job('core.install')['code'], 'confirm_required')
+            install.assert_not_called()
+            install.return_value = dict(ok=True, version='v1')
+            self.assertEqual(self.job('core.install', confirm=True)['result'], dict(version='v1'))
+            guard = install.call_args.kwargs['guard']
+            guard(None)
+            install.side_effect = lambda data, guard, download: (time.sleep(.2), guard(None))
+            ident = self.ok('core.install', confirm=True)['job']
+            self.ok('cancel', job=ident)
+            self.assertEqual(self.ok('state')['jobs'][-1]['state'], 'cancelled')
+
+    def test_consents(self):
+        self.assertEqual(self.job('public.collect')['code'], 'consent_required')
+        self.assertEqual(self.job('warp.register', accept_terms=False)['code'], 'terms_required')
+        self.assertEqual(self.job('server.install')['code'], 'confirm_required')
+        self.assertEqual(self.act('sharing.start', confirm='x')['code'], 'confirm_expired')
+
+
+class ConnectionTests(Case):
+    def test_one_key_is_enough(self):
+        self.assertEqual(self.act('start')['code'], 'no_nodes')
+        found = self.connect()
+        self.assertEqual((found['current']['name'], found['current']['latency_ms'], found['port']), ('One', 20, 41234))
+        self.assertEqual((found['up'], found['down'], found['since'], found['system_proxy']), (3, 4, 1, False))
+        self.assertEqual(self.adapter.writes, [])
+        self.assertIn('connected', self.codes())
+        self.assertTrue(self.ok('state')['nodes'][0]['last']['ok'])
+        self.ok('stop')
+        self.assertFalse(self.phase('stopped')['running'])
+        self.assertTrue(self.ok('state')['nodes'][0]['last']['ok'], 'the result was not kept')
+
+    def test_a_start_without_a_working_node_ends_with_its_reason(self):
+        Session.alive = set()
+        self.ok('add', text=link('One'))
+        self.ok('start', system_proxy=True)
+        until(lambda: self.codes()[-1:] == ['no_working_node'])
+        self.assertEqual((self.view()['running'], self.view()['code']), (False, 'no_working_node'))
+        self.assertEqual(self.adapter.writes, [])
+        self.assertEqual(self.ok('state')['nodes'][0]['last']['code'], 'auth')
+        Session.alive = {'One'}
+        self.ok('start', system_proxy=False)
+        self.assertIsNone(self.phase('connected')['code'])
+
+    def test_a_blocked_start_neither_holds_the_request_nor_survives_stop(self):
+        Session.gate = threading.Event()
+        self.ok('add', text=link('One'))
+        begin = time.monotonic()
+        self.ok('start', system_proxy=False)
+        self.phase('checking')
+        self.ok('stop')
+        self.assertLess(time.monotonic() - begin, 2)
+        self.phase('stopped')
+        self.assertNotIn('connected', self.codes())
+        self.assertIsNone(self.service.connection.session)
+
+    def test_changes_reach_the_running_session(self):
+        self.connect('One')
+        self.ok('add', text=link('Two', 444))
+        session, = self.sessions
+        until(lambda: len(session.nodes) == 2)
+        self.ok('start', system_proxy=False, mode='blocked', domains=['example.org'], kill_switch=True)
+        until(lambda: session.options.mode == 'blocked')
+        self.assertEqual((session.options.domains, session.kill_switch), (('example.org',), True))
+        self.assertEqual(self.act('start', mode='blocked', domains=[])['code'], 'domains_required')
+        self.ok('remove', ids=[row['id'] for row in self.ok('state')['nodes']])
+        self.phase('stopped')
+        self.assertEqual(self.codes()[-1], 'no_nodes')
+
+    def test_the_chosen_node(self):
+        self.ok('add', text=link('One') + '\n' + link('Two', 444))
+        two = self.ident('Two')
+        self.assertEqual(self.act('select', id='f' * 16)['code'], 'unknown_node')
+        self.ok('select', id=two)
+        self.ok('start', system_proxy=False, strategy='manual')
+        self.assertEqual(self.phase('connected') and until(lambda: self.view()['current'])['name'], 'Two')
+        self.ok('select', id=self.ident('One'))
+        until(lambda: self.view()['current']['name'] == 'One')
+        self.ok('start', system_proxy=False, strategy='auto')
+        until(lambda: self.sessions[0].chosen is None)
+        self.ok('stop')
+        self.phase('stopped')
+        self.ok('select', id=two)
+        Session.alive = {'One'}
+        self.ok('start', system_proxy=False, strategy='manual')
+        until(lambda: 'node_unavailable' in self.codes())
+        self.assertFalse(self.phase('stopped')['running'])
+
+    def test_a_dead_choice_does_not_break_the_automatic_start(self):
+        self.ok('add', text=link('One') + '\n' + link('Three', 444))
+        self.ok('select', id=self.ident('Three'))
+        self.ok('start', system_proxy=False)
+        self.assertEqual(self.phase('connected')['current']['name'], 'One')
+        until(lambda: self.view()['selected'] is None)
+
+    def test_public_nodes_need_a_consent(self):
+        from proxy_workbench.unblock.links import parse_link
+        self.service.store.save_public([parse_link(link('One')).__class__(
+            'One', parse_link(link('One')).options, 'public')])
+        self.assertEqual(self.act('start')['code'], 'public_nodes_need_consent')
+        self.ok('add', text=link('Two', 444))
+        self.ok('start', system_proxy=False)
+        self.phase('connected')
+        self.assertEqual([node.name for node in self.sessions[0].nodes], ['Two'])
+        self.ok('start', system_proxy=False, allow_public=True)
+        until(lambda: len(self.sessions[0].nodes) == 2)
+        self.ok('enable', ids=[self.ident('Two')], enabled=False)
+        until(lambda: [node.name for node in self.sessions[0].nodes] == ['One'])
+        self.ok('start', system_proxy=False, allow_public=False)
+        self.phase('stopped')
+        until(lambda: self.codes()[-1] == 'public_nodes_need_consent')
+        self.assertFalse(self.ok('state')['options']['allow_public'])
+
+    def test_no_request_waits_long(self):
+        self.service.connection.stop = lambda: asyncio.sleep(1.2)
+        begin = time.monotonic()
+        self.assertEqual(self.ok('stop'), dict(ok=True, stopping=True))
+        self.assertLess(time.monotonic() - begin, 1.5)
+
+
+class SystemProxyTests(Case):
+    def test_a_fresh_folder_connects_the_whole_computer(self):
+        self.adapter.fields = before = {'HTTPEnable': 0}
+        self.assertIs(self.ok('state')['options']['system_proxy'], True)
+        self.assertEqual(self.adapter.writes, [], 'nothing changes before a start')
+        self.ok('add', text=link('One'))
+        self.ok('start')
+        until(lambda: self.view()['system_proxy'])
+        self.assertEqual(self.adapter.fields, system_proxy.MacOS.target(41234))
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertEqual(self.adapter.fields, before)
+
+    def test_a_saved_choice_wins_and_other_choices_do_not_make_one(self):
+        self.ok('add', text=link('One'))
+        self.ok('save_options', mode='except')
+        self.assertEqual(self.service.private.get('options'), dict(mode='except'))
+        self.ok('start', remember=False)                # A command without a flag leaves the computer alone.
+        self.phase('connected')
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertEqual(self.adapter.writes, [])
+        self.assertIs(self.ok('state')['options']['system_proxy'], True)
+        self.ok('save_options', system_proxy=False)
+        self.ok('start')
+        self.assertFalse(self.phase('connected')['system_proxy'])
+        self.assertEqual(self.adapter.writes, [])
+        self.ok('start', remember=False, system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        self.assertIs(self.service.options()['system_proxy'], False)
+
+    def test_a_refusal_names_its_reason_and_is_not_asked_again(self):
+        calls = []
+
+        def declined(*_):
+            calls.append(1)
+            self.adapter.denied = True
+            raise OSError
+        self.adapter.compare_exchange = declined
+        self.connect('One', system_proxy=True)
+        event = until(lambda: next((row for row in self.ok('state')['events']
+                                    if row['code'] == 'system_proxy_failed'), None))
+        self.assertEqual(event['reason'], 'authorization_denied')
+        view = self.view()
+        self.assertEqual((view['phase'], view['system_proxy'], view['code'], view['port']),
+                         ('connected', False, None, 41234))
+        self.service.connection._retry = 0
+        self.ok('add', text=link('Two', 444))
+        until(lambda: len(self.sessions[0].nodes) == 2)
+        time.sleep(.2)
+        self.assertEqual(len(calls), 1, 'a new key must not open the password window again')
+        self.ok('start', system_proxy=True)
+        until(lambda: len(calls) == 2)
+
+    def test_a_desktop_without_a_proxy_switch(self):
+        self.service.manager = runtime._Manager(None, self.data / 'system-proxy', None, None)
+        self.connect('One', system_proxy=True)
+        event = until(lambda: next((row for row in self.ok('state')['events']
+                                    if row['code'] == 'system_proxy_failed'), None))
+        self.assertEqual(event['reason'], 'system_proxy_unsupported')
+        self.assertEqual((self.view()['phase'], self.view()['system_proxy']), ('connected', False))
+
+    def test_it_is_turned_on_only_when_asked_and_comes_back(self):
+        self.adapter.fields = before = {'HTTPEnable': 0}
+        self.connect('One', system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        self.assertEqual(self.adapter.fields, system_proxy.MacOS.target(41234))
+        self.assertEqual(self.service.marks.get('system_proxy'), 41234)
+        self.ok('start', system_proxy=False)
+        until(lambda: not self.view()['system_proxy'])
+        self.assertEqual(self.adapter.fields, before)
+        self.assertEqual(self.view()['phase'], 'connected')
+        self.ok('start', system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        self.service.close()
+        self.assertEqual(self.adapter.fields, before)
+        self.assertIsNone(self.service.marks.get('system_proxy'))
+
+    def test_it_returns_after_an_outage_but_never_fights_the_owner(self):
+        self.connect('One', system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        session = self.sessions[0]
+        session.phase = 'no_node'
+        until(lambda: not self.adapter.fields)
+        session.phase = 'on'
+        self.service.connection._retry = 0
+        until(lambda: self.view()['system_proxy'])
+        self.adapter.fields = {'HTTPEnable': 1, 'HTTPProxy': 'proxy.example.org', 'HTTPPort': 8080}
+        self.service.connection._retry = 0
+        until(lambda: 'system_proxy_changed' in self.codes())
+        self.assertFalse(self.view()['system_proxy'])
+        self.assertNotIn('system_proxy_failed', self.codes())
+        self.ok('add', text=link('Two', 444))           # A new list must not take the settings back either.
+        until(lambda: len(self.sessions[0].nodes) == 2)
+        self.service.connection._retry = 0
+        time.sleep(.2)
+        self.assertEqual(self.adapter.fields['HTTPProxy'], 'proxy.example.org')
+        self.assertEqual(self.view()['phase'], 'connected')
+
+    def test_a_failure_keeps_the_connection(self):
+        self.adapter.compare_exchange = lambda *_: (_ for _ in ()).throw(OSError)
+        self.connect('One', system_proxy=True)
+        until(lambda: 'system_proxy_failed' in self.codes())
+        self.assertEqual((self.view()['phase'], self.view()['system_proxy']), ('connected', False))
+
+    def test_the_next_start_gives_back_what_a_crash_left(self):
+        before = {'HTTPEnable': 0}
+        self.adapter.fields = dict(before)
+        switch = self.manager().switch
+        record = switch._record(self.adapter.read(), 41234)
+        with switch._guard():
+            switch._save(record)
+        self.adapter.fields = system_proxy.MacOS.target(41234)
+        self.service.marks.set(system_proxy=41234)
+        self.assertTrue(self.service.left_behind())
+        self.ok('state')
+        until(lambda: self.adapter.fields == before)
+        until(lambda: 'system_proxy_restored' in self.codes())
+        self.assertFalse(self.service.left_behind())
+
+    def test_the_journal_of_another_feature_is_left_alone(self):
+        self.adapter.fields = {'HTTPEnable': 0}
+        switch = self.manager().switch
+        record = switch._record(self.adapter.read(), 5555)
+        with switch._guard():
+            switch._save(record)
+        self.adapter.fields = system_proxy.MacOS.target(5555)
+        self.service.marks.set(system_proxy=41234)
+        self.ok('state')
+        until(lambda: not self.service.left_behind())
+        self.assertEqual(self.adapter.fields, system_proxy.MacOS.target(5555))
+        self.assertTrue(switch.journal.exists())
+
+
+class OwnerTests(Case):
+    def setUp(self):
+        super().setUp()
+        self.service.close()
+        self.service = self.make(control=True)
+        self.addCleanup(self.service.close)
+
+    def test_a_second_process_reaches_the_first_one(self):
+        self.connect('One')
+        other = self.make()
+        self.addCleanup(other.close)
+        self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'connected')
+        self.assertEqual(other.act({'action': 'select', 'id': 'f' * 16})['code'], 'unknown_node')
+        self.assertTrue(other.act({'action': 'stop'})['ok'])
+        self.phase('stopped')
+        if os.name == 'posix':
+            self.assertEqual((self.data / 'unblock' / 'owner.json').stat().st_mode & 0o777, 0o600)
+        self.service.close()
+        self.assertFalse((self.data / 'unblock' / 'owner.json').exists())
+        self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'stopped')
+
+    def test_a_key_saved_by_another_process_reaches_the_session(self):
+        self.connect('One')
+        other = self.make()
+        self.addCleanup(other.close)
+        self.assertTrue(other.act({'action': 'add', 'text': link('Two', 444)})['ok'])
+        until(lambda: len(self.sessions[0].nodes) == 2)
+        time.sleep(.2)
+        self.assertEqual(self.sessions[0].log, ['start', 'reload'])
+
+    def test_an_owner_without_a_channel_is_busy_and_the_list_stays_readable(self):
+        self.ok('add', text=link('One'))
+        (self.data / 'unblock' / 'owner.json').unlink(missing_ok=True)
+        self.ok('state')
+        (self.data / 'unblock' / 'owner.json').unlink()
+        other = self.make()
+        self.addCleanup(other.close)
+        self.assertEqual(other.act({'action': 'stop'}), dict(ok=False, code='busy'))
+        self.assertEqual(len(other.act({'action': 'state'})['nodes']), 1)
+        self.assertTrue(other.act({'action': 'add', 'text': link('Two', 444)})['ok'])
+
+    def test_close_ends_every_tool_and_is_final(self):
+        port = self.ok('desync.start')['port']
+        telegram = self.ok('telegram.start')
+        self.assertIn('secret=dd', telegram['link'])
+        self.assertNotIn(telegram['link'].rpartition('=')[2], json.dumps(self.ok('state')))
+        self.assertEqual(self.ok('state')['tools']['telegram'], dict(running=True, port=telegram['port']))
+        self.connect('One')
+        self.assertTrue(self.service.tools['telegram'].proxy.upstream)
+        begin = time.monotonic()
+        self.service.close()
+        self.service.close()
+        self.assertLess(time.monotonic() - begin, 5)
+        for number in (port, telegram['port']):
+            with socket.socket() as probe:
+                self.assertNotEqual(probe.connect_ex(('127.0.0.1', number)), 0)
+        self.assertEqual(self.sessions[0].phase, 'off')
+        self.assertEqual(self.act('state')['code'], 'disabled')
+
+
+class ToolTests(Case):
+    def test_desync(self):
+        reply = self.ok('desync.start')
+        self.ok('desync.start', strategy='records')
+        shown = self.ok('state')['tools']['desync']
+        self.assertEqual(shown, dict(running=True, port=reply['port'], strategy='records'))
+        self.assertEqual(self.act('desync.start', strategy='nonsense')['code'], 'invalid_strategy')
+        self.ok('desync.stop')
+        self.assertFalse(self.ok('state')['tools']['desync']['running'])
+
+    def test_telegram_takes_the_bypass_while_one_runs(self):
+        from proxy_workbench.unblock import telegram_ws
+        opened, echo = [], socket.create_server(('127.0.0.1', 0))
+        self.addCleanup(echo.close)
+        number = echo.getsockname()[1]
+
+        async def through(url, host, port, way=telegram_ws.through_socks):
+            opened.append(url)
+            return await way(url)(host, port)
+
+        async def reach(connect):
+            _, writer = await connect('127.0.0.1', number)
+            writer.transport.abort()
+
+        def ways():
+            """Which proxies one connection to the web entry passes now."""
+            opened.clear()
+            self.service.loop.run(reach(self.service.tools['telegram'].proxy.connect))
+            return list(opened)
+
+        with mock.patch.object(telegram_ws, 'through_socks', lambda url: lambda host, port: through(url, host, port)):
+            port = self.ok('desync.start')['port']
+            self.ok('telegram.start')
+            proxy = self.service.tools['telegram'].proxy
+            self.assertEqual(ways(), [f'socks5://127.0.0.1:{port}'])
+            route = telegram_ws.Route('web', 'kws2.web.telegram.org', 443)
+            proxy._down[route] = time.monotonic() + 600, 600, 0
+            self.ok('desync.stop')
+            self.assertEqual((ways(), proxy._down), ([], {}))       # What failed through the bypass is tried again.
+            proxy._down[route] = time.monotonic() + 600, 600, 0
+            port = self.ok('desync.start')['port']
+            self.assertEqual((ways(), proxy._down), ([f'socks5://127.0.0.1:{port}'], {}))
+            self.ok('desync.stop')
+            # The bypass of the connection counts too.
+            self.connect('One', use_desync=True, mode='blocked', domains=['example.org'])
+            helper = self.service.connection._helper[1]
+            self.assertEqual(ways(), [f'socks5://127.0.0.1:{helper}'])
+            self.assertEqual(self.sessions[0].options.desync_port, helper)
+            self.ok('stop')
+            self.phase('stopped')
+            self.assertEqual(ways(), [])
+
+    def test_a_found_strategy_is_remembered(self):
+        from proxy_workbench.unblock import desync
+        result = desync.Result(desync.DEFAULTS[2], (desync.Trial(desync.DEFAULTS[2], True, 'ok', 'body'),), 'found')
+        with mock.patch.object(desync, 'find', new=mock.AsyncMock(return_value=result)):
+            row = self.job('desync.find', host='example.org')
+        self.assertEqual((row['result']['strategy'], row['result']['code']), (desync.DEFAULTS[2].name, 'found'))
+        self.assertEqual(self.ok('desync.start')['strategy'], desync.DEFAULTS[2].name)
+
+    def test_tor_joins_the_list_when_it_is_ready(self):
+        from proxy_workbench.unblock import tor
+        from proxy_workbench.unblock.model import Node
+        gate, client = threading.Event(), mock.Mock()
+        client.wait_ready.side_effect = lambda: gate.wait(5)
+        client.state.return_value = dict(status='bootstrapping', progress=45, reason=None, warnings=[], version='0.4')
+        client.to_node.return_value = Node.build(dict(type='socks5', server='127.0.0.1', port=9), 'Tor')
+        with mock.patch.object(tor, 'find', return_value=[]):
+            self.assertEqual(self.act('tor.start')['code'], 'tor_missing')
+        with mock.patch.object(tor, 'find', return_value=['/tor']), mock.patch.object(tor, 'connect'), \
+                mock.patch.object(tor, 'Tor', return_value=client) as made:
+            self.ok('tor.start', country='DE')
+            until(lambda: self.ok('state')['tools']['tor']['progress'] == 45)
+            self.assertEqual(self.act('tor.start')['code'], 'already_running')
+            self.assertEqual(made.call_args.args[3], ['de'])
+            gate.set()
+            until(lambda: any(row['name'] == 'Tor' for row in self.ok('state')['nodes']))
+        self.ok('tor.stop')
+        client.stop.assert_called()
+        self.assertFalse(any(row['name'] == 'Tor' for row in self.ok('state')['nodes']))
+
+    def test_a_failed_tor_says_why(self):
+        from proxy_workbench.unblock import tor
+        with mock.patch.object(tor, 'find', return_value=['/tor']), \
+                mock.patch.object(tor, 'connect', side_effect=UnblockError('tor_outdated')):
+            self.ok('tor.start')
+            until(lambda: 'tor_outdated' in self.codes())
+        self.assertFalse(self.ok('state')['tools']['tor']['running'])
+
+    def test_sharing_needs_the_shown_terms(self):
+        friend = mock.Mock(settings=None, guests={})
+        friend.preview.return_value = dict(confirm='inner', ports=[
+            dict(where='router', protocol='tcp', port=443), dict(where='this_computer', protocol='tcp', port=None)],
+            warnings=['router_rule'], sees=[], blocked=[])
+
+        def start(confirm):
+            from proxy_workbench.unblock.friend import Limits
+            friend.guests = {'g1': dict(name='Guest 1', limits=Limits(mb_per_day=100, days=2))}
+        friend.start.side_effect = start
+        friend.invite.return_value = dict(guest='g1', name='Guest 1', links=['vless://invite'], expires=5)
+        friend.state.return_value = dict(guests=[dict(id='g1', name='Guest 1', used_total=7, expires=5,
+                                                      status='active')], online=0, used=7, phase='running')
+        self.service._friend = friend
+        shown = self.ok('sharing.preview', limit_mb=100, days=2, guests=1)
+        self.assertEqual((shown['ports'], shown['warnings']), (['443/tcp'], ['router_rule']))
+        reply = self.ok('sharing.start', confirm=shown['confirm'])
+        self.assertEqual(reply['invite'], 'vless://invite')
+        friend.start.assert_called_once_with('inner')
+        state = self.ok('state')
+        self.assertEqual({key: state['tools']['sharing'][key] for key in ('running', 'guests', 'used')},
+                         dict(running=True, guests=1, used=7))
+        self.assertNotIn('vless://invite', json.dumps(state))
+        self.assertEqual(self.act('sharing.start', confirm=shown['confirm'])['code'], 'confirm_expired')
+        self.ok('sharing.stop')
+        friend.stop.assert_called_once_with()
+        self.assertIsNone(self.service.marks.get('sharing'))
+
+    def test_a_server_is_changed_only_by_the_reviewed_plan(self):
+        from proxy_workbench.unblock import server_install
+        key = 'ssh-ed25519 ' + base64.b64encode(b'\0\0\0\x0bssh-ed25519\0\0\0 ' + bytes(32)).decode()
+        fields = dict(host='192.0.2.7', user='root', identity='/tmp/key', host_key=key, cover='www.example.org',
+                      hysteria=False)
+        review = SimpleNamespace(changes=(dict(action='create', path='/etc/x', mode='0600'),), warnings=(),
+                                 confirm='digest', host_fingerprint='SHA256:x')
+        cover = mock.AsyncMock(return_value=SimpleNamespace(problems=()))
+        install = mock.AsyncMock(return_value=dict(state='installed', warnings=[]))
+        with mock.patch.object(server, 'check_cover', cover), \
+                mock.patch.object(server_install, 'preview', mock.AsyncMock(return_value=review)) as preview, \
+                mock.patch.object(server_install, 'install', install):
+            shown = self.ok('server.preview', **fields)
+            self.assertIn('/etc/x', shown['changes'][0])
+            self.assertEqual(shown['details'], [dict(code='create', params=dict(path='/etc/x', mode='0600'),
+                                                     text=shown['changes'][0])])
+            row = self.job('server.install', confirm=shown['confirm'])
+            self.assertEqual((row['state'], row['result']['nodes']), ('done', 1), row)
+            self.assertEqual(install.call_args.kwargs['confirm'], 'digest')
+            plan = install.call_args.args[1]
+            self.assertEqual(self.job('server.install', confirm=shown['confirm'])['code'], 'confirm_expired')
+            self.ok('server.preview', **fields)     # The same questions keep the keys that were given out.
+            self.assertEqual(preview.call_args.args[1], plan)
+            cover.return_value = SimpleNamespace(problems=('tls13',))
+            self.assertEqual(self.act('server.preview', **dict(fields, cover='bad.example.org'))['code'],
+                             'cover_unsuitable')
+        saved = (self.data / 'unblock' / 'server.json')
+        self.assertIn(plan.private_key, saved.read_text())
+        self.assertNotIn(plan.private_key, json.dumps(self.ok('state')))
+        with mock.patch.object(server_install, 'uninstall', mock.AsyncMock(return_value=dict(state='removed', left=[]))):
+            self.assertEqual(self.job('server.remove')['result']['state'], 'removed')
+        self.assertFalse(self.ok('state')['nodes'][0]['enabled'])
+        self.assertEqual(self.job('server.status')['code'], 'plan_not_found')
+
+    def test_share_keeps_its_shape_when_the_client_takes_nothing(self):
+        self.ok('add', text=link('One'))
+        clients = self.ok('share.clients')['clients']
+        self.assertEqual(len({row['id'] for row in clients}), len(clients))
+        phone = next(row['id'] for row in clients if row['id'].startswith('hiddify') and row['platform'] == 'android')
+        reply = self.ok('share', ids=[self.ident('One')], client=phone)
+        self.assertTrue(reply['links'][0].startswith('ss://') and reply['qr_svg'].startswith('<'))
+        reply = self.ok('share', ids=[self.ident('One')], client='amneziawg@ios')
+        self.assertEqual((reply['links'], reply['file'], len(reply['skipped'])), (None, None, 1))
+
+    def test_an_edge_is_applied_only_after_its_scan(self):
+        from proxy_workbench.unblock import cdn
+        self.ok('add', text='vless://11111111-2222-3333-4444-555555555555@cdn.example.org:443'
+                            '?security=tls&type=ws&host=cdn.example.org&path=%2Fx#Mine')
+        ident = self.ident('Mine')
+        self.assertEqual(self.act('cdn.apply', id=ident, address='104.16.0.1')['code'], 'cdn_edge_not_verified')
+        edges = [cdn.Edge('104.16.0.1', 21.6, 0.0, True), cdn.Edge('104.16.0.2', None, 1.0, False, 'unreachable')]
+        with mock.patch.object(cdn, 'scan', mock.AsyncMock(return_value=edges)):
+            row = self.job('cdn.scan', id=ident, count=5)
+        self.assertEqual([(edge['address'], edge['latency_ms']) for edge in row['result']['edges']], [('104.16.0.1', 22)])
+        added = self.ok('cdn.apply', id=ident, address='104.16.0.1')['id']
+        node = self.service.find(added)
+        self.assertEqual((node.server, node.sni), ('104.16.0.1', 'cdn.example.org'))
+        self.assertEqual(self.job('cdn.scan', id=added, count=0)['code'], 'invalid_limit')
+
+    def test_the_dns_of_the_computer(self):
+        changes, stopped = [], threading.Event()
+        choice = SimpleNamespace(resolver=SimpleNamespace(id='quad9'))
+        plan = SimpleNamespace(method='local', port=53, choice=choice, public=lambda: dict(method='local'))
+
+        class Switch:
+            backends = {'local': SimpleNamespace(protocols=('doh',), problem=lambda: None)}
+
+            def preview(self, found, method):
+                return plan
+
+            def run(self, found, data, stop, *, confirmed, on_active):
+                changes.append(confirmed)
+                on_active()
+                stop.wait(10)
+                stopped.set()
+        picked = SimpleNamespace(region='default', best=lambda *_: choice, choices=lambda *_: [choice])
+        self.service.dns_switch, self.service.picked = Switch, picked
+        shown = self.ok('dns.preview')
+        self.assertEqual(changes, [])
+        self.assertEqual(self.job('dns.apply', confirm=shown['confirm'])['result'], dict(state='on'))
+        self.assertEqual(self.ok('state')['tools']['dns']['resolver'], 'quad9')
+        self.assertEqual(self.job('dns.apply', confirm=shown['confirm'])['code'], 'confirm_expired')
+        self.assertEqual(self.job('dns.restore')['result'], dict(state='off'))
+        self.assertTrue(stopped.is_set())
+
+    def test_the_rest_of_the_modules_answer(self):
+        self.ok('add', text=link('One') + '\nsocks5://user:pass@192.0.2.9:1080#Exit')
+        self.assertIn('ru-mts', json.dumps(self.ok('report.choices')))
+        self.assertEqual(self.act('report.preview', operator='ru-mts', network='mobile')['code'], 'nothing_to_report')
+        self.assertEqual(self.ok('report.suggest', operator='ru-mts')['options'], [])
+        self.assertEqual(self.ok('entry.state')['entry']['state'], 'check_network')
+        exported = self.ok('antidetect.export', format='dolphin', ids=[self.ident('Exit')])
+        self.assertNotIn('pass', exported['file']['content'])
+        self.assertIn('user:pass', self.ok('antidetect.export', format='dolphin', ids=[self.ident('Exit')],
+                                           include_credentials=True)['file']['content'])
+        self.assertEqual(self.act('antidetect.export', format='dolphin')['code'], 'not_running')
+        self.assertEqual(self.act('address.save_link', url='http://192.0.2.1/change?key=secret')['code'],
+                         'rotation_link_http')
+        self.ok('address.save_link', url='https://192.0.2.1/change?key=secret')
+        self.assertNotIn('key=secret', json.dumps(self.ok('state')))
+        made = self.ok('handoff.create', ids=[self.ident('One')])
+        self.assertEqual(self.act('handoff.open', path=made['path'], password='wrong')['ok'], False)
+        self.assertEqual(self.ok('handoff.open', path=made['path'], password=made['password'], keep=True)['added'], 1)
+        codes = self.ok('handoff.codes', ids=[self.ident('One')])
+        self.assertEqual(self.ok('handoff.join', texts=codes['texts'][::-1])['added'], 1)
+        self.assertNotIn(PASSWORD, json.dumps(self.ok('state')))
+
+
+@unittest.skipUnless(LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
+class LiveTests(unittest.TestCase):
+    """A pasted key, a request through the local port, a dead server, the other node, and nothing left."""
+
+    @classmethod
+    def setUpClass(cls):
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                body = b'' if self.path == '/generate_204' else b'the target'
+                self.send_response(200 if body else 204)
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                if self.command == 'GET':
+                    self.wfile.write(body)
+            do_HEAD = do_GET
+
+        cls.folder = Path(cls.enterClassContext(tempfile.TemporaryDirectory())).resolve()
+        plan = server.create_plan('127.0.0.1', cover='target.test')
+        cls.root = plan.certificate
+        (cls.folder / 'pair.pem').write_text(plan.certificate + plan.certificate_key)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cls.folder / 'pair.pem')
+        cls.ports = []
+        for secure in (False, True):
+            web = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+            if secure:
+                web.socket = context.wrap_socket(web.socket, server_side=True)
+            threading.Thread(target=web.serve_forever, args=(.02,), daemon=True).start()
+            cls.addClassCleanup(web.server_close)
+            cls.addClassCleanup(web.shutdown)
+            cls.ports.append(web.server_port)
+
+    def setUp(self):
+        from proxy_workbench.vpn_distribution import resolve_pinned
+        self.binary = str(resolve_pinned(Path(LIVE))[0])
+        self.data = Path(tempfile.mkdtemp(dir=self.folder))
+        shutil.copytree(Path(LIVE) / 'vpn-core', self.data / 'vpn-core')
+        self.extra = dict(test_url=f'http://target.test:{self.ports[0]}/generate_204')
+
+    def mihomo(self, name):
+        """The other end: one Mihomo that alone knows where target.test is."""
+        with socket.socket() as probe:
+            probe.bind(('127.0.0.1', 0))
+            port = probe.getsockname()[1]
+        folder = Path(tempfile.mkdtemp(dir=self.folder))
+        (folder / 'config.json').write_text(json.dumps({
+            'mode': 'rule', 'log-level': 'silent', 'rules': ['MATCH,DIRECT'], 'hosts': {'target.test': '127.0.0.1'},
+            'listeners': [{'name': 'in', 'type': 'shadowsocks', 'port': port, 'listen': '127.0.0.1',
+                           'cipher': 'aes-128-gcm', 'password': PASSWORD, 'udp': False}]}))
+        process = subprocess.Popen([self.binary, '-d', str(folder), '-f', str(folder / 'config.json')],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+
+        def ready():
+            with socket.socket() as probe:
+                return probe.connect_ex(('127.0.0.1', port)) == 0
+        until(ready)
+        return process, link(name, port, host='127.0.0.1')
+
+    def request(self, port):
+        context = ssl.create_default_context(cadata=self.root)
+        with socket.create_connection(('127.0.0.1', port), 5) as raw:
+            raw.sendall(f'CONNECT target.test:{self.ports[1]} HTTP/1.1\r\nHost: target.test\r\n\r\n'.encode())
+            self.assertIn(b' 200 ', raw.recv(4096))
+            with context.wrap_socket(raw, server_hostname='target.test') as secure:
+                secure.sendall(b'GET / HTTP/1.0\r\nHost: target.test\r\n\r\n')
+                body = b''
+                while part := secure.recv(4096):
+                    body += part
+        return body.rpartition(b'\r\n')[2]
+
+    @staticmethod
+    def children(pid):
+        rows = [line.split(None, 2) for line in subprocess.run(
+            ['ps', '-axo', 'pid=,ppid=,command='], capture_output=True, text=True, check=True).stdout.splitlines()]
+        found, wanted = [], [str(pid)]
+        while wanted:
+            parent = wanted.pop()
+            for number, owner, command in rows:
+                if owner == parent and 'ps -axo' not in command:
+                    found.append(int(number))
+                    wanted.append(number)
+        return found
+
+    @staticmethod
+    def alive(pid):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        return True
+
+    def test_from_a_pasted_key_to_the_second_node(self):
+        first, second = self.mihomo('First'), self.mihomo('Second')
+        before = set(self.children(os.getpid()))
+        timing = runtime.Timing(probe=.5, retry=.1, timeout=2)
+        adapter = Adapter()
+        # Never the real settings of this computer: the switch works on the imaginary ones.
+        found = service.Service(self.data, extra=self.extra, timing=timing, manager=runtime._Manager(
+            None, self.data / 'system-proxy', system_proxy.MacOS, adapter))
+        self.addCleanup(found.close)
+
+        def act(action, **fields):
+            reply = found.act({'action': action, **fields})
+            self.assertTrue(reply['ok'], reply)
+            return reply
+
+        def connected(*names):
+            def ready():
+                view = act('state')['session']
+                return view['phase'] == 'connected' and view['current'] and view['current']['name'] in names and view
+            return until(ready, 30)
+        act('add', text=first[1])
+        act('start')
+        self.assertEqual(self.request(connected('First')['port']), b'the target')
+        until(lambda: act('state')['session']['system_proxy'])
+        self.assertEqual(adapter.fields['HTTPSPort'], act('state')['session']['port'])
+        act('add', text=second[1])
+        until(lambda: len([row for row in act('state')['nodes'] if row['last'] and row['last']['ok']]) == 2)
+        name = act('state')['session']['current']['name']
+        (first if name == 'First' else second)[0].kill()
+        port = connected({'First': 'Second', 'Second': 'First'}[name])['port']
+        self.assertEqual(self.request(port), b'the target')
+        mine = set(self.children(os.getpid())) - before
+        self.assertTrue(mine)
+        act('stop')
+        until(lambda: act('state')['session']['phase'] == 'stopped')
+        self.assertEqual(adapter.fields, {})
+        found.close()
+        until(lambda: not any(self.alive(pid) for pid in mine - {first[0].pid, second[0].pid}))
+        with socket.socket() as probe:
+            self.assertNotEqual(probe.connect_ex(('127.0.0.1', port)), 0)
+
+    @unittest.skipIf(sys.platform == 'win32', 'POSIX signals')
+    def test_no_core_survives_a_killed_owner(self):
+        node = self.mihomo('First')[1]
+        program = ('import json, sys, time\nfrom pathlib import Path\nfrom proxy_workbench.unblock.service import Service\n'
+                   'service = Service(Path(sys.argv[1]), extra=json.loads(sys.argv[2]))\n'
+                   'service.act({"action": "add", "text": sys.stdin.read()})\n'
+                   'service.act({"action": "start", "system_proxy": False})\n'
+                   'while service.act({"action": "state"})["session"]["phase"] != "connected":\n    time.sleep(.05)\n'
+                   'print("ready", flush=True)\ntime.sleep(60)\n')
+        owner = subprocess.Popen([sys.executable, '-c', program, str(self.data), json.dumps(self.extra)],
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=ROOT.parent.parent)
+        self.addCleanup(owner.stdout.close)
+        self.addCleanup(owner.wait)
+        self.addCleanup(owner.kill)
+        owner.stdin.write(node)
+        owner.stdin.close()
+        self.assertEqual(owner.stdout.readline(), 'ready\n')
+        children = self.children(owner.pid)
+        self.assertTrue(children)
+        owner.send_signal(signal.SIGKILL)
+        owner.wait()
+        until(lambda: not any(self.alive(pid) for pid in children))
+
+
+if __name__ == '__main__':
+    unittest.main()

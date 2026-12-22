@@ -81,7 +81,21 @@ class HostClosures(unittest.TestCase):
             self.assertFalse(any(s in str(command) for s in self.sessions))
             script = "import sys; sys.platform = 'linux'\n" + ssh_host_worker.CHECK_CLOSURE
             kwargs['env'] = {'HOME': str(self.base)}
-            return await self.local_exec(sys.executable, '-I', '-B', '-u', '-c', script, **kwargs)
+            proc = await self.local_exec(sys.executable, '-I', '-B', '-u', '-c', script, **kwargs)
+            read = proc.stdout.readline
+
+            async def readline():
+                line = await read()
+                if not line:
+                    # A refused receipt ends the worker. Collect its status
+                    # before the caller cleans up: on Python 3.11 and 3.12 a
+                    # kill() at this moment takes the status away from the
+                    # asyncio thread, which then logs a warning to stderr.
+                    await proc.wait()
+                return line
+
+            proc.stdout.readline = readline
+            return proc
 
         self.spawn.side_effect = local
         self.file.unlink()

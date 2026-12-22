@@ -13,7 +13,8 @@ Rules this module keeps, because each of them was a defect or a requirement:
 * one absolute deadline covers the whole client handshake, not just the first
   byte, and the number of accepted clients is bounded;
 * an open TCP stream is never moved to another upstream: the request that was
-  already written to one upstream is never written to another;
+  already written to one upstream is never written to another, unless the owner
+  installs a rotation policy and the request is safe to repeat (:mod:`.rotation`);
 * ``connected`` is not ``working``: only bytes from the target prove an HTTP
   upstream works, and a target that refused is not the proxy's fault
 * the local denylist is applied **before** any network call, and a new rule
@@ -85,6 +86,7 @@ from .gateway_relay import (
     _drain_relay as _drain_relay, _forward_body as _forward_body, _forward_fields as _forward_fields,
     _http_field as _http_field, _relay_exit as _relay_exit, pipe as pipe, response_head as response_head,
 )
+from .rotation import RotationMixin
 from .gateway_stats import (
     CountedWriter as CountedWriter, classify_target_host as classify_target_host,
     openmetrics_requested as openmetrics_requested,
@@ -500,7 +502,7 @@ def credential_state(source):
     return dict(mode='external', resolved=0, unavailable=0)
 
 
-class Gateway(GatewayClientMixin, GatewayRelayMixin):
+class Gateway(GatewayClientMixin, GatewayRelayMixin, RotationMixin):
     _broker_quality = None  # Only on a dedicated, owner-configured private listener.
     _prefer_connect = False  # Only an explicitly configured personal HTTP(S) listener.
     _media_filter = None  # Installed only by an opted-in personal listener.
@@ -512,7 +514,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
                  max_clients=MAX_CLIENTS, max_session=0, bind=None, token_origin=None,
                  drain_timeout=2.0, ssl_context=None, refresh_interval=2.0,
                  credentials=None, binding=None, private=False, traffic_budget=None,
-                 asset_cache=None, public_pool=False):
+                 asset_cache=None, public_pool=False, rotation=None):
         self.pool = pool
         self._traffic = GatewayStats(private=private)
         # Authentication and reporting privacy are independent of the upstream pool.
@@ -572,6 +574,8 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         self._live = {}
         self.shutting_down = False
         self.closed_sessions = 0
+        if rotation is not None:
+            self.set_rotation(rotation)
 
     @property
     def asset_cache(self):
@@ -612,7 +616,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         """
         return self.set_binding(binding)
 
-    async def _credentials_for(self, proxy):
+    async def _credentials_for(self, proxy, tier=None):
         """Resolve the credential of the row this proxy was chosen from.
 
         Off the event loop: the vault may be the OS keychain, and a locked
@@ -620,10 +624,10 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         ``connect_timeout`` and the client's handshake deadline, so a slow store
         costs this one client and never the listener.
         """
-        source = self.credentials
+        source, pool = (self.credentials, self.pool) if tier is None else (tier.credentials, tier.pool)
         if source is None:
             return None
-        row = self.pool.row_for(proxy)
+        row = pool.row_for(proxy)
         if row is None:
             return None
         scheme = proxy.partition('://')[0]
@@ -641,9 +645,11 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
 
     # --- upstream selection --------------------------------------------------
 
-    async def _tunnel(self, proxy, host, port, forward):
-        credentials = await self._credentials_for(proxy)
-        stream = await open_tunnel(proxy, host, port, forward, ssl_context=self.ssl_context,
+    async def _tunnel(self, proxy, host, port, forward, tier=None):
+        credentials = await (self._credentials_for(proxy) if tier is None else self._credentials_for(proxy, tier))
+        # One address with several logins is several exits: see FixedPool.
+        address = proxy if tier is None else proxy.partition('#')[0]
+        stream = await open_tunnel(address, host, port, forward, ssl_context=self.ssl_context,
                                    credentials=credentials)
         return stream, credentials
 
@@ -655,7 +661,8 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         try:
             if transfer and transfer.stopped:
                 raise TrafficLimit
-            lease, stream = await self.connect(host, port, **options)
+            connect = self.connect if options.get('attempt') is None else self._connect_rotating
+            lease, stream = await connect(host, port, **options)
             if transfer and transfer.stopped:
                 self._discard(lease, stream)
                 raise TrafficLimit
@@ -671,7 +678,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         finally:
             if transfer:
                 transfer.close()
-        exchange.select(lease.proxy)
+        exchange.select(lease.proxy if self._shared(lease) else None)
         lease.exchange = exchange
         return lease, stream
 
@@ -686,7 +693,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         self._traffic.failed_attempt(proxy)
 
     async def connect(self, host, port, forward=False, request=None, session=None, binding=None,
-                      sticky=None):
+                      sticky=None, attempt=None):
         """A tunnel through a working proxy, with the slot already reserved.
 
         The returned lease owns the concurrency slot; the caller must release it
@@ -698,6 +705,9 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         proxies cost a client three full connect timeouts before a 502.  A
         strict sticky session keeps the sequential order, because it may only
         fall through when its own proxy failed.
+
+        ``attempt`` comes from an enabled rotation policy. It names the pool to
+        use and the exits that this site has already refused.
         """
         if self._public_pool and route_policy.requires_personal_exit(host):
             self._personal_only_refusals += 1
@@ -709,32 +719,51 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         staggered = set()
         failures = 0
         winner = None
-        strict = bool(session and self.pool._sticky(binding, sticky) == 'strict')
+        tier = None if attempt is None or attempt.tier.pool is self.pool else attempt.tier
+        pool = self.pool if tier is None else tier.pool
+        strict = bool(session and pool._sticky(binding, sticky) == 'strict')
 
-        holds = getattr(self.pool, 'service_holds', None)
+        holds = getattr(pool, 'service_holds', None)
+
+        def failed(lease, kind, exc=None):
+            if attempt is not None and exc is not None:
+                attempt.dial_failed(lease.proxy)
+            if tier is not None:
+                pool.outcome(lease.proxy, kind, detail=UNUSABLE)
+                self._traffic.failed_attempt(None)
+            elif exc is not None:
+                self._handshake_failed(lease.proxy, exc)
+            else:
+                self._failed_attempt(lease.proxy, kind, kind)
 
         def start_next():
             if self.traffic_budget is not None and self.traffic_budget.exhausted:
                 raise TrafficLimit
-            lease = self.pool.reserve(request=request, exclude=tried, session=session,
-                                      sticky=sticky, binding=binding, commit_session=strict)
-            if lease is None:
-                return False
-            if holds is not None and holds.blocked(lease.proxy, host, port):
+            while True:
+                lease = pool.reserve(request=request, exclude=tried if attempt is None else attempt.exclusions(tried),
+                                     session=session, sticky=sticky, binding=binding, commit_session=strict)
+                if lease is None:
+                    return False
+                if holds is None or not holds.blocked(lease.proxy, host, port):
+                    break
                 # A site-specific report stops this request. Do not penalize
-                # the endpoint globally, retry it or select a replacement.
+                # the endpoint globally, retry it or select a replacement
+                # unless the owner enabled rotation for this very site.
                 lease.release()
-                raise DestinationDenied('SERVICE_PAUSED')
+                if attempt is None or not attempt.pause(lease.proxy):
+                    raise DestinationDenied('SERVICE_PAUSED')
+            lease.attempt, lease.session = attempt, session
             tried.add(lease.proxy)
             self.pool.stats['retries'] += len(tried) > 1
             task = asyncio.ensure_future(asyncio.wait_for(
-                self._tunnel(lease.proxy, host, port, forward), self.connect_timeout))
+                self._tunnel(lease.proxy, host, port, forward, **({} if tier is None else {'tier': tier})),
+                self.connect_timeout))
             pending[task] = (lease, time.monotonic())
             return True
 
         try:
             if not start_next():
-                self.pool.stats['failed'] += 1
+                self.pool.stats['failed'] += attempt is None
                 raise UpstreamError('NO_PROXIES')
             while pending:
                 can_add = not strict and len(tried) < self.attempts
@@ -758,16 +787,16 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
                     except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
                         del pending[task]
                         lease.release()
-                        self._handshake_failed(lease.proxy, exc)
+                        failed(lease, 'handshake_failed', exc)
                         failures += 1
                         continue
                     # The plain-HTTP path still has to write the credential onto the
                     # wire, so it rides on the lease and is dropped the moment the
                     # request is written.
                     lease.credentials = credentials
-                    self.pool.connected(lease.proxy, (time.monotonic() - started) * 1000)
+                    pool.connected(lease.proxy, (time.monotonic() - started) * 1000)
                     if session:
-                        self.pool.bind_session(session, lease.proxy)
+                        pool.bind_session(session, lease.proxy)
                     # Other simultaneous successes stay in pending for cleanup.
                     del pending[task]
                     winner = (lease, stream)
@@ -777,7 +806,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
                 # Either the stagger ran out or everything that finished failed.
                 if not strict and len(tried) < self.attempts:
                     start_next()
-            self.pool.stats['failed'] += 1
+            self.pool.stats['failed'] += attempt is None
             raise UpstreamError('NO_WORKING_PROXY')
         finally:
             # A loser that was still connecting after the stagger has proved
@@ -799,14 +828,14 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
                 for task, (lease, _) in pending.items():
                     lease.release()
                     if winner is not None and task in unfinished and task in staggered:
-                        self._failed_attempt(lease.proxy, 'slow_connect', 'slow_connect')
+                        failed(lease, 'slow_connect')
                     if task.cancelled():
                         continue
                     try:
                         stream = task.result()[0]
                     except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
                         if winner is not None:
-                            self._handshake_failed(lease.proxy, exc)
+                            failed(lease, 'handshake_failed', exc)
                     except BaseException:
                         pass
                     else:
@@ -968,6 +997,8 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         if pending:
             await asyncio.gather(*pending, return_exceptions=True)
         self._traffic.clear_recent()
+        if self.rotation is not None:
+            await self.rotation.aclose()
         if self._asset_cache is not None:
             self._asset_cache.clear()
         return dict(drained=initial_clients - len(pending), forced=len(pending),
@@ -1004,6 +1035,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
                     closing=self.shutting_down, supported=list(SUPPORTED),
                     strategies=list(STRATEGIES), sticky_modes=list(STICKY_MODES),
                     revoke_policies=list(REVOKE_POLICIES),
+                    rotation=self.rotation.snapshot() if self.rotation is not None else {'enabled': False},
                     asset_cache=(self._asset_cache.snapshot()
                                  if self._asset_cache is not None else {'enabled': False}))
 
@@ -1037,6 +1069,8 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
             await asyncio.sleep(interval)
             try:
                 await self.pool.arefresh()
+                if self.rotation is not None:
+                    await self.rotation.arefresh()
             except (OSError, ValueError, KeyError, TypeError):
                 continue
 
@@ -1086,7 +1120,7 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                 handshake_timeout=30, max_clients=MAX_CLIENTS,
                 max_session=0, cache_limit=CACHE_LIMIT, attempts=4, connect_timeout=8,
                 idle_timeout=300, refresh_interval=2.0, response_timeout=15,
-                max_failures=2, cooldown=300, asset_cache=None, lan_check=None):
+                max_failures=2, cooldown=300, asset_cache=None, lan_check=None, rotation=None):
     """Listen for proxy clients and spread their connections over the export.
 
     A non-loopback address needs ``lan=True`` (or ``bind=Bind(lan=True)``) and its
@@ -1113,16 +1147,19 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                       max_session=max_session, bind=bind,
                       refresh_interval=refresh_interval, response_timeout=response_timeout,
                       credentials=credentials, traffic_budget=traffic_budget,
-                      asset_cache=asset_cache)
+                      asset_cache=asset_cache, rotation=rotation)
     # The first read happens before the listener opens, off the loop, so the very
     # first client already sees a real generation.
     await pool.arefresh()
+    if rotation is not None:
+        await rotation.arefresh()
     if lan_check is not None:
         # A long export read may have outlived desktop approval. Recheck
         # before creating the socket, then wait for the owner to publish it.
         lan_check()
         gateway.lan_active = lambda: False
     server = await asyncio.start_server(gateway.handle, bind.listen_host, bind.port, limit=MAX_HEAD)
+    gateway.listen_port = server.sockets[0].getsockname()[1]
     server.gateway = gateway
     server.bind = bind
     gateway.refresher = asyncio.get_running_loop().create_task(gateway.refresh_loop())
@@ -1239,6 +1276,22 @@ class Background:
             raise ValueError('the gateway is closed')
         return asyncio.run_coroutine_threadsafe(
             self.server.gateway.aset_binding(binding), self.loop).result(5)
+
+    def set_rotation(self, rotation):
+        """Install a :class:`proxy_workbench.rotation.Rotation` in the running listener, or None."""
+        return self._rotation_call('set_rotation', rotation)
+
+    def rotate(self, host=None, session=None, close=False):
+        """Ask for another exit from the thread of a GUI or an API."""
+        return self._rotation_call('rotate', host, session, close)
+
+    def _rotation_call(self, name, *args):
+        if self._closed:
+            raise ValueError('the gateway is closed')
+
+        async def call():
+            return getattr(self.server.gateway, name)(*args)
+        return asyncio.run_coroutine_threadsafe(call(), self.loop).result(5)
 
     def close(self):
         if self._closed:

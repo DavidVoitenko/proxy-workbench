@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass, replace
 import hashlib
 import json
+import operator
 import os
 from pathlib import Path
 import re
@@ -17,6 +18,9 @@ from typing import Protocol
 
 from .file_vault import _durable_file, _sync_directory
 from .maintenance import exclusive_lock
+
+
+_ARCHIVE, _ARCHIVED = 'system-proxy-released-', 5
 
 
 class ProxyError(Exception):
@@ -71,9 +75,21 @@ class MacOS:
             if fields.get(scheme + 'Enable') and not {scheme + 'Proxy', scheme + 'Port'} <= fields.keys():
                 raise ProxyError('unsupported_settings')
 
+    @staticmethod
+    def remains(fields, before, port):
+        ours = [scheme for scheme in ('HTTP', 'HTTPS')
+                if (fields.get(scheme + 'Proxy'), fields.get(scheme + 'Port')) == ('127.0.0.1', port)]
+        return 'active' if any(fields.get(scheme + 'Enable') for scheme in ours) else 'saved' if ours else 'none'
+
 
 class Windows:
-    """Manual proxy fields of one selected user and connection."""
+    """Manual proxy fields of one selected user and connection.
+
+    While Windows detects proxy settings automatically, the fields also have
+    `AutoDetect`. Its value is the registry entry of that name, or None if there
+    is none. A session's route never has the key: detection goes before a
+    manual proxy, so it is off during a session.
+    """
     name = 'windows'
 
     @staticmethod
@@ -81,9 +97,25 @@ class Windows:
         address = f'127.0.0.1:{_port(port)}'
         return {'ProxyEnable': 1, 'ProxyServer': f'http={address};https={address}'}
 
+    @staticmethod
+    def same(one, other):
+        """With detection on, Windows itself may add the entry that only repeats it."""
+        def plain(fields):
+            return dict(fields, AutoDetect=1) if fields.get('AutoDetect', 0) is None else fields
+
+        return plain(one) == plain(other)
+
+    @staticmethod
+    def remains(fields, before, port):
+        if re.search(rf'127\.0\.0\.1:{port}(?![0-9])', fields.get('ProxyServer', '')):
+            return 'active' if fields.get('ProxyEnable') else 'saved'
+        return 'saved' if 'AutoDetect' in before and 'AutoDetect' not in fields else 'none'
+
     @classmethod
     def validate(cls, fields):
-        if type(fields) is not dict or fields.keys() - cls.target(1).keys():
+        if type(fields) is not dict or fields.keys() - cls.target(1).keys() - {'AutoDetect'}:
+            raise ProxyError('unsupported_settings')
+        if type(fields.get('AutoDetect')) not in (int, type(None)) or fields.get('AutoDetect') not in (None, 0, 1):
             raise ProxyError('unsupported_settings')
         enabled = fields.get('ProxyEnable', 0)
         value = fields.get('ProxyServer', '')
@@ -106,7 +138,10 @@ class Windows:
 
 @dataclass(frozen=True)
 class Snapshot:
-    """Only owned fields, with a stable service or user/connection identifier."""
+    """Only owned fields, with a stable service or user/connection identifier.
+
+    A flag is a setting that the adapter can see but cannot give back.
+    """
     scope: str
     fields: dict
     managed: bool
@@ -121,6 +156,24 @@ class RecoveryPlan:
     action: str
     port: int
     journal_digest: bytes
+
+
+@dataclass(frozen=True)
+class ReleasePlan:
+    """Bind an approval to one journal and to what the system still has of its session."""
+    remains: str            # 'none', 'saved' but not in use, 'active' or 'unknown'
+    reason: str             # why the previous settings cannot be given back
+    port: int | None        # None for a damaged journal
+    journal_digest: bytes
+
+
+def _remains_by_mode(fields, before, port):
+    """For GNOME, which has one `mode` and a host and port for each protocol."""
+    if any((fields.get(scheme + '.host'), fields.get(scheme + '.port')) == ('127.0.0.1', port)
+           for scheme in ('http', 'https')):
+        return 'saved' if fields.get('mode', 'none') == 'none' else 'active'
+    ours = fields.get('use-same-proxy') is False and 'use-same-proxy' not in before
+    return 'saved' if ours else 'none'
 
 
 def pending_peer(stored, before, target):
@@ -215,9 +268,12 @@ class Switch:
         except Exception:
             raise ProxyError('read_failed') from None
         if (not isinstance(state, Snapshot) or type(state.scope) is not str or not state.scope
-                or any(flag is not False for flag in
-                       (state.managed, state.pac, state.auto_detect, state.authenticated))):
+                or type(state.pac) is not bool
+                or any(flag is not False for flag in (state.managed, state.auto_detect, state.authenticated))):
             raise ProxyError('unsupported_settings')
+        if state.pac:
+            # The owner can turn a configuration script off, and has to be told about it.
+            raise ProxyError('pac_in_use')
         self.adapter.validate(state.fields)
         return replace(state, fields=state.fields.copy()), pending
 
@@ -233,6 +289,9 @@ class Switch:
         if type(result) is not bool:
             raise ProxyError('write_failed')
         return result
+
+    def _same(self, fields, other):
+        return getattr(self.adapter, 'same', operator.eq)(fields, other)
 
     def _record(self, state, port, *, watch=None):
         body = {'version': 1, 'platform': self.adapter.name, 'port': port, 'before': state.fields.copy(),
@@ -262,7 +321,7 @@ class Switch:
                     or not re.fullmatch('[0-9a-f]{64}', body['scope']) or _encode(body) != raw):
                 raise ValueError
             self.adapter.validate(body['before'])
-            if self.adapter.target(body['port']) == body['before']:
+            if self.adapter.target(body['port']).items() <= body['before'].items():
                 raise ValueError
             return body
         except (OSError, ValueError, RecursionError, ProxyError):
@@ -309,7 +368,7 @@ class Switch:
             raise ProxyError('invalid_recovery_journal')
         if self._record(state, record['port'])['scope'] != record['scope']:
             raise ProxyError('scope_changed')
-        if state.fields == record['before']:
+        if self._same(state.fields, record['before']):
             action = 'refresh' if pending else 'retire'
         else:
             pending_peer(state.fields, record['before'], self.adapter.target(record['port']))
@@ -334,7 +393,9 @@ class Switch:
                 # The adapter may have committed before losing its reply.
                 # Never repeat a write to resolve this uncertainty.
                 restored = None
-            if self._record(self._read(), record['port'], watch=record.get('watch')) != record:
+            state = self._read()
+            if (self._record(state, record['port'])['scope'] != record['scope']
+                    or not self._same(state.fields, record['before'])):
                 if restored is None:
                     raise ProxyError('write_failed')
                 if not restored:
@@ -347,6 +408,77 @@ class Switch:
             raise ProxyError('recovery_requires_consent')
         with self._guard():
             self._restore(self._load(), reviewed=reviewed)
+
+    def _remains(self, record):
+        """How much of the session the system still has. Anything unreadable is unknown."""
+        try:
+            before, port = record['before'].copy(), record['port']
+            look = getattr(self.operations, 'remains', None)
+            if look is not None:
+                scope, found = look(before, port)
+            else:
+                state = self.operations.read()
+                scope = state.scope
+                found = getattr(self.adapter, 'remains', _remains_by_mode)(state.fields, before, port)
+            ours = hashlib.sha256(scope.encode('utf-8')).hexdigest() == record['scope']
+            return found if ours and found in ('none', 'saved', 'active') else 'unknown'
+        except Exception:
+            return 'unknown'
+
+    def _release_plan(self):
+        try:
+            record = self._load()
+        except ProxyError as exc:
+            raw = b''
+            with suppress(OSError):
+                if stat.S_ISREG(self.journal.lstat().st_mode):
+                    with self.journal.open('rb') as stream:
+                        raw = stream.read(65536)
+            return ReleasePlan('unknown', str(exc), None, hashlib.sha256(raw).digest())
+        try:
+            self._plan(record)
+        except ProxyError as exc:
+            reason = exc.reason if isinstance(exc, RecoveryReadError) else str(exc)
+        else:
+            raise ProxyError('recovery_available')
+        return ReleasePlan(self._remains(record), reason, record['port'], hashlib.sha256(_encode(record)).digest())
+
+    def inspect_release(self):
+        """Say what giving up the session would leave behind. Changes nothing."""
+        with self._guard():
+            if not self.journal.exists():
+                raise ProxyError('stale_review')
+            return self._release_plan()
+
+    def release(self, *, confirmed=False, reviewed=None):
+        """Give up a session that can no longer be restored, so that a new one may start.
+
+        The current settings stay exactly as they are and the journal is archived.
+        Without the owner's confirmation of the reviewed plan this works only when
+        nothing of the session is left in the settings.
+        """
+        with self._guard():
+            if not self.journal.exists():
+                raise ProxyError('stale_review')
+            plan = self._release_plan()
+            if reviewed is not None and reviewed != plan:
+                raise ProxyError('stale_review')
+            if plan.remains != 'none' and (confirmed is not True or reviewed is None):
+                raise ProxyError('release_requires_consent')
+            self._archive()
+            return plan
+
+    def _archive(self):
+        # The original settings may still be useful to the owner. Keep the last few records.
+        stamp = time.strftime('%Y%m%d-%H%M%S', time.gmtime())
+        try:
+            os.replace(self.journal, self.directory / f'{_ARCHIVE}{stamp}-{secrets.token_hex(3)}.json')
+            _sync_directory(self.directory)
+        except OSError:
+            raise ProxyError('journal_cleanup_failed') from None
+        with suppress(OSError):
+            for old in sorted(self.directory.glob(_ARCHIVE + '*.json'))[:-_ARCHIVED]:
+                old.unlink()
 
     def run(self, port, *, probe, stop, confirmed=False, allow_public=False, on_active=None, watch=None):
         """Notify once after read-back and gateway verification, then block until stopped.
@@ -366,7 +498,7 @@ class Switch:
                 raise ProxyError('recovery_pending')
             identity = _ready(probe, port, allow_public)
             state = self._read()
-            if state.fields == target:
+            if target.items() <= state.fields.items():
                 raise ProxyError('route_already_present')
             proof = secrets.token_bytes(32) if watch is not None else None
             record = self._record(state, port, watch=hashlib.sha256(proof).hexdigest() if proof else None)

@@ -588,6 +588,8 @@ class DesktopHost:
             self.app._node_port = NodePanel(self)
             from .ssh_port_panel import Panel as SshPanel
             self.app._ssh_port = SshPanel(self)
+            from .unblock.service import Panel as UnblockPanel
+            self.app._unblock = UnblockPanel(self)
         if self.app is not None and self.platform in ('win32', 'linux'):
             self.app._desktop_host = self
             if self.platform == 'linux' and sys.platform == 'linux' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':

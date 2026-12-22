@@ -18,6 +18,7 @@ import tempfile
 
 import build_linux_portable as source
 from linux_portable import check_dependencies
+import package_files
 from verify_portable_linux import verify_gnome
 
 
@@ -126,7 +127,7 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
     command = [sys.executable, '-I', '-B', '-m', 'PyInstaller', '--onefile', '--noupx',
                '--name', 'proxy-workbench', '--paths', str(payload), '--specpath', str(stage),
                '--workpath', str(stage / 'build'), '--distpath', str(binaries),
-               '--hidden-import', 'socksio', '--hidden-import', 'keyring.backends.null',
+               '--hidden-import', 'keyring.backends.null',
                '--collect-data', 'tzdata',
                # The source builder admits UI files through SOURCE, outside STATIC.
                '--add-data', f'{payload / "proxy_workbench/ui"}:proxy_workbench/ui']
@@ -136,6 +137,8 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
         for module in ('gi', 'gi._gi', 'gi.repository.GObject', 'gi.repository.GLib', 'gi.repository.Gio',
                        'proxy_workbench.desktop_linux_events', 'proxy_workbench.system_proxy_gnome'):
             command.extend(('--hidden-import', module))
+    for module in package_files.frozen_imports(payload):
+        command.extend(('--hidden-import', module))
     for name in sorted(source.STATIC):
         relative = Path(source.bundle_name(name))
         if relative.parts[0] == 'proxy_workbench':

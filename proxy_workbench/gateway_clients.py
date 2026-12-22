@@ -13,14 +13,17 @@ from datetime import date
 from . import geoip, route_policy
 from .gateway_pool import SUPPORTED
 from .gateway_relay import (
-    BODY_HEADERS, DestinationDenied, UpstreamError, _abort_writer, _close_client,
+    BODY_HEADERS, DestinationDenied, RetryLater, UpstreamError, _abort_writer, _close_client,
     _drain_relay, _forward_fields, _http_field, authorization_header, read_head,
 )
 from .gateway_stats import openmetrics_requested
 from .i18n import tr
 from .traffic_budget import TrafficLimit
+from .unblock.model import UnblockError
 
 SESSION = re.compile(r'[A-Za-z0-9_]{1,64}')
+#: The body of ``POST /rotate``: two short names at most.
+MAX_ROTATE_BODY = 4096
 #: A client request may name a listener binding with ``pool-<id>`` in its user
 #: name.  Every other client option only narrows the bound scope.
 POOL_OPTION = re.compile(r'[A-Za-z0-9._-]{1,64}')
@@ -123,7 +126,7 @@ class GatewayClientMixin:
                 self.handle_socks5(reader, writer) if first == b'\x05'
                 else self.handle_http(first, reader, writer), _left(deadline))
             if plan is not None:
-                await self.relay(reader, writer, *plan)
+                await self._relay_plan(reader, writer, plan)
         except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError, UpstreamError, ValueError):
             self.pool.stats['closed_deadline'] += 1
         finally:
@@ -355,6 +358,50 @@ class GatewayClientMixin:
                      b'Content-Length: %d\r\n\r\n' % len(body) + body)
         return writer.drain()
 
+    @staticmethod
+    def _forward_payload(lease, method, absolute, path, version, fields, forward=True):
+        """The request head for one exit. Its form and its login depend on that exit."""
+        # A CONNECT already carried the login. Only an absolute-form
+        # request is addressed to the proxy itself, never the origin.
+        to_proxy = forward and lease.proxy.startswith(('http://', 'https://'))
+        target = absolute if to_proxy else path
+        kept = _forward_fields(fields, lease.credentials, lease.exchange)
+        authorization = authorization_header(lease.credentials) if to_proxy else ''
+        extra = [authorization.encode('ascii')] if authorization else []
+        return b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
+                             *kept, *extra, b'Connection: close']) + b'\r\n\r\n'
+
+    async def _rotate_request(self, headers, user, body_size, reader, writer):
+        """``POST /rotate``: the client saw a refusal inside HTTPS and asks for another exit.
+
+        The body is empty or ``{"host": "...", "session": "...", "close": true}``.
+        The reply holds counts only, never an address.
+        """
+        origin = headers.get(b'origin', b'').lower()
+        if origin == b'null' or origin.startswith((b'http://', b'https://')):
+            # A web page can post here without reading the reply. It is not the owner.
+            return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n', b'')
+        try:
+            if body_size is None or body_size > MAX_ROTATE_BODY:
+                raise ValueError('body')
+            raw = await reader.readexactly(body_size)
+            wanted = json.loads(raw) if raw.strip() else {}
+            if type(wanted) is not dict or wanted.keys() - {'host', 'session', 'close'}:
+                raise ValueError('fields')
+            host = wanted.get('host')
+            session = wanted.get('session') or client_options(user.decode('utf-8', 'replace'))[1]
+            if any(value is not None and type(value) is not str for value in (host, session)):
+                raise ValueError('fields')
+            if session is not None and not SESSION.fullmatch(session) or type(wanted.get('close', False)) is not bool:
+                raise ValueError('fields')
+            result = self.rotate(host, session, wanted.get('close', False))
+        except (ValueError, RecursionError, UnblockError, asyncio.IncompleteReadError):
+            return await self._refuse(writer, b'HTTP/1.1 400 Bad Request\r\n', b'')
+        body = json.dumps(result).encode() + b'\n'
+        writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n'
+                     b'Content-Length: %d\r\nConnection: close\r\n\r\n' % len(body) + body)
+        return await writer.drain()
+
     async def handle_http(self, first, reader, writer):
         head = first + await read_head(reader)
         peer = (writer.get_extra_info('peername') or (None,))[0]
@@ -393,8 +440,9 @@ class GatewayClientMixin:
             writer.write(b'HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
         metrics = method == b'GET' and target.split(b'?')[0] == b'/metrics'
-        if metrics and b'proxy-authorization' not in headers:
-            # Direct Prometheus scrapes use Basic HTTP authentication.
+        rotate = self.rotation is not None and method == b'POST' and target == b'/rotate'
+        if (metrics or rotate) and b'proxy-authorization' not in headers:
+            # Direct Prometheus scrapes and scripts use Basic HTTP authentication.
             headers[b'proxy-authorization'] = headers.get(b'authorization', b'')
         user, password = self.basic_credentials(headers)
         if not self._client_authenticated(user, password, writer):
@@ -412,9 +460,14 @@ class GatewayClientMixin:
                          b'Cache-Control: no-store\r\nContent-Length: %d\r\nConnection: close\r\n\r\n'
                          % (content_type, len(body)) + body)
             return await writer.drain()
+        if rotate:
+            return await self._rotate_request(headers, user, body_size, reader, writer)
         if method == b'GET' and target.split(b'?')[0] in (b'/', b'/status'):
             # Asked directly rather than as a proxy: show the pool state.
-            body = json.dumps(await self.pool.asnapshot(0 if self._traffic.private else 20), indent=1).encode() + b'\n'
+            state = await self.pool.asnapshot(0 if self._traffic.private else 20)
+            if self.rotation is not None:
+                state['rotation'] = self.rotation.snapshot()
+            body = json.dumps(state, indent=1).encode() + b'\n'
             writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n'
                          b'Content-Length: %d\r\nConnection: close\r\n\r\n' % len(body) + body)
             return await writer.drain()
@@ -506,10 +559,14 @@ class GatewayClientMixin:
             sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
             try:
                 forward = path is not None and not self._prefer_connect
+                attempt = self._begin_attempt(host, port, request=request, session=session, binding=binding,
+                                              sticky=sticky, forward=forward, method=None if path is None else method,
+                                              body_size=body_size)
                 lease, upstream = await self._connect_request(host, port, forward=forward,
                                                               http_tunnel=path is not None and not forward,
                                                               request=request, session=session, binding=binding,
-                                                              sticky=sticky)
+                                                              sticky=sticky,
+                                                              **({} if attempt is None else {'attempt': attempt}))
             except TrafficLimit:
                 if cache_capture is not None:
                     cache_capture.abort()
@@ -524,6 +581,11 @@ class GatewayClientMixin:
                     return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
                                               tr('Адрес запрещён правилами группы.',
                                                  'Destination blocked by group policy.').encode())
+                if isinstance(exc, RetryLater):
+                    return await self._refuse(
+                        writer, b'HTTP/1.1 429 Too Many Requests\r\nRetry-After: %d\r\n' % exc.seconds,
+                        tr('Сайт попросил подождать. Свободных выходов для него сейчас нет.',
+                           'The site asked to wait. No other exit is free for it now.').encode())
                 body = tr('Нет рабочих прокси: запустите проверку.', 'No working proxies: run a check first.') \
                     if str(exc) == 'NO_PROXIES' else tr('Все выбранные прокси не ответили.',
                                                         'None of the tried proxies answered.')
@@ -538,17 +600,14 @@ class GatewayClientMixin:
                     await writer.drain()
                     return lease, upstream, b'', 'tunnel', 0, _relay_destination('connect', host, port, getattr(self.pool, 'route_policy', None))
                 # Plain HTTP: one request per connection keeps rotation simple and
-                # predictable.  The request is written exactly once, after the tunnel
-                # is up, and only to the upstream that owns this lease.
-                # A CONNECT already carried the login. Only an absolute-form
-                # request is addressed to the proxy itself, never the origin.
-                to_proxy = forward and lease.proxy.startswith(('http://', 'https://'))
-                target = absolute if to_proxy else path
-                kept = _forward_fields(fields, lease.credentials, lease.exchange)
-                authorization = authorization_header(lease.credentials) if to_proxy else ''
-                extra = [authorization.encode('ascii')] if authorization else []
-                payload = b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
-                                        *kept, *extra, b'Connection: close']) + b'\r\n\r\n'
+                # predictable.  The request is written once per exit, after the tunnel
+                # is up.  Without a rotation policy there is only one exit.
+                def payload_for(lease):
+                    return self._forward_payload(lease, method, absolute, path, version, fields, forward)
+
+                payload = payload_for(lease)
+                if lease.attempt is not None:
+                    lease.attempt.payload = payload_for
                 dest = _relay_destination('http', host, port, getattr(self.pool, 'route_policy', None))
                 if cache_capture is not None:
                     if lease.proxy != cache.config.pinned_upstream:
@@ -635,8 +694,10 @@ class GatewayClientMixin:
         try:
             request, session, pool_name = client_options(user.decode('utf-8', 'replace'))
             binding = self.pool.binding_for(pool_name)
+            attempt = self._begin_attempt(host, port, request=request, session=session, binding=binding)
             lease, upstream = await self._connect_request(host, port, request=request, session=session,
-                                                          binding=binding)
+                                                          binding=binding,
+                                                          **({} if attempt is None else {'attempt': attempt}))
         except (TrafficLimit, DestinationDenied):
             writer.write(b'\x05\x02\x00\x01' + bytes(6))
             return await writer.drain()

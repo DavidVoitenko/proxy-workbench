@@ -12,48 +12,82 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
-/** One bounded snapshot of the chosen document. Never reopen it after review. */
+/**
+ * One bounded snapshot of the chosen document. Never reopen it after review.
+ * Version 1 holds Trojan lines for Pool, version 2 the text of OpenNodes.
+ */
 final class PoolFile {
-    private static final byte[] MAGIC = "PWBPOOL\001".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] MAGIC = "PWBPOOL".getBytes(StandardCharsets.US_ASCII);
     private static final int SALT = 16, NONCE = 12, TAG = 16;
-    private static final int HEADER = MAGIC.length + SALT + NONCE;
+    private static final int HEADER = MAGIC.length + 1 + SALT + NONCE;
+    static final int MAX_OPEN = 1 << 20;
     private final byte[] sealed;
+    final int version;
     final Pool plain;
+    final String open;
 
-    PoolFile(InputStream input) throws IOException {
-        byte[] file = Pool.readBytes(input, HEADER + Pool.MAX_BYTES + TAG);
-        if (Arrays.equals(MAGIC, Arrays.copyOf(file, MAGIC.length))) {
-            if (file.length <= HEADER + TAG) throw new IllegalArgumentException();
+    PoolFile(InputStream input) throws IOException { this(input, false); }
+
+    /** Any other text is left to OpenNodes only when the user is adding nodes. */
+    PoolFile(InputStream input, boolean links) throws IOException {
+        byte[] file = Pool.readBytes(input, HEADER + MAX_OPEN + TAG);
+        int mark = file.length > MAGIC.length && Arrays.equals(MAGIC, Arrays.copyOf(file, MAGIC.length))
+            ? file[MAGIC.length] : 0;
+        if (mark == 1 || mark == 2) {
+            if (file.length <= HEADER + TAG || mark == 1 && file.length > HEADER + Pool.MAX_BYTES + TAG)
+                throw new IllegalArgumentException();
+            version = mark;
             sealed = file;
             plain = null;
+            open = null;
+            return;
+        }
+        sealed = null;
+        String text = new String(file, StandardCharsets.UTF_8);
+        if (links || text.trim().startsWith("{")) { // OpenNodes refuses any other JSON
+            if (file.length > MAX_OPEN) throw new IllegalArgumentException();
+            version = 2;
+            plain = null;
+            open = text;
         } else {
             // Only a valid TXT can take this path. Reject unknown versions and damaged headers.
+            version = 1;
             plain = new Pool(new String(file, StandardCharsets.US_ASCII));
-            sealed = null;
+            open = null;
         }
     }
 
     Pool unlock(char[] passphrase) throws GeneralSecurityException {
+        byte[] text = decrypt(passphrase, 1);
+        try { return new Pool(new String(text, StandardCharsets.US_ASCII)); }
+        finally { Arrays.fill(text, (byte) 0); }
+    }
+
+    String unlockOpen(char[] passphrase) throws GeneralSecurityException {
+        byte[] text = decrypt(passphrase, 2);
+        try { return new String(text, StandardCharsets.UTF_8); }
+        finally { Arrays.fill(text, (byte) 0); }
+    }
+
+    private byte[] decrypt(char[] passphrase, int expected) throws GeneralSecurityException {
         PBEKeySpec spec = null;
         byte[] key = null;
-        byte[] text = null;
         try {
             int count = Character.codePointCount(passphrase, 0, passphrase.length);
-            if (sealed == null || count < 16 || count > 128) throw new IllegalArgumentException();
-            byte[] salt = Arrays.copyOfRange(sealed, MAGIC.length, MAGIC.length + SALT);
+            if (sealed == null || version != expected || count < 16 || count > 128) throw new IllegalArgumentException();
+            byte[] salt = Arrays.copyOfRange(sealed, HEADER - NONCE - SALT, HEADER - NONCE);
             spec = new PBEKeySpec(passphrase, salt, 600_000, 256);
             key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"),
                 new GCMParameterSpec(TAG * 8, sealed, HEADER - NONCE, NONCE));
+            // The version byte belongs to the authenticated header.
             cipher.updateAAD(sealed, 0, HEADER);
-            text = cipher.doFinal(sealed, HEADER, sealed.length - HEADER);
-            return new Pool(new String(text, StandardCharsets.US_ASCII));
+            return cipher.doFinal(sealed, HEADER, sealed.length - HEADER);
         } finally {
             Arrays.fill(passphrase, '\0');
             if (spec != null) spec.clearPassword();
             if (key != null) Arrays.fill(key, (byte) 0);
-            if (text != null) Arrays.fill(text, (byte) 0);
         }
     }
 }

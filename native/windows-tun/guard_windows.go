@@ -117,6 +117,15 @@ func setGuard(plan guardPlan) error {
 		return err
 	}
 	defer tx.Abort()
+	if err = replaceGuard(s, plan); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// The caller owns the transaction. The native test applies the same steps
+// and aborts, so the engine checks every object without filtering a packet.
+func replaceGuard(s *wf.Session, plan guardPlan) error {
 	previous, err := owned(s)
 	if err != nil {
 		return err
@@ -148,13 +157,18 @@ func setGuard(plan guardPlan) error {
 		if err = s.AddSublayer(sl); err != nil {
 			return err
 		}
-		for _, r := range blocks() {
-			if err = s.AddRule(r); err != nil {
-				return err
-			}
+		return addRules(s, blocks())
+	}
+	return nil
+}
+
+func addRules(s *wf.Session, rules []*wf.Rule) error {
+	for _, r := range rules {
+		if err := s.AddRule(r); err != nil {
+			return err
 		}
 	}
-	return tx.Commit()
+	return nil
 }
 
 func releaseGuard() error { return setGuard(guardPlan{release: true}) }
@@ -179,10 +193,8 @@ func allowTunnel(target netip.AddrPort, app string, luid, external uint64) (func
 		return nil, err
 	}
 	defer tx.Abort()
-	for _, r := range rules {
-		if err = s.AddRule(r); err != nil {
-			return nil, err
-		}
+	if err = addRules(s, rules); err != nil {
+		return nil, err
 	}
 	if err = tx.Commit(); err != nil {
 		return nil, err

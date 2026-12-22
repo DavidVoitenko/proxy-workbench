@@ -15,6 +15,7 @@ final class VpnRequest {
     final String ticket = UUID.randomUUID().toString();
     final int index;
     final boolean backup, cellularOnly, split;
+    final boolean open; // the open mode, whose list names the apps that stay outside
     private final String owner;
     private final byte[] pool;
     private final long created;
@@ -39,6 +40,7 @@ final class VpnRequest {
 
     VpnRequest(byte[] pool, int index, boolean backup, boolean cellularOnly, boolean split,
                String input, String owner, int ownUid, Lookup lookup, long now) throws Exception {
+        open = false;
         this.pool = pool.clone();
         this.index = index;
         this.backup = backup;
@@ -54,6 +56,28 @@ final class VpnRequest {
                 if (app.uid == known.uid) throw new IllegalArgumentException();
             apps.put(name, app);
         }
+    }
+
+    private VpnRequest(byte[] state, String owner, long now) {
+        open = true;
+        pool = state.clone();
+        index = 0;
+        backup = cellularOnly = split = false;
+        created = now;
+        this.owner = owner;
+    }
+
+    /** Every other app is covered. A listed app that is no longer installed needs no exception. */
+    static VpnRequest open(byte[] state, String outside, String owner, int ownUid, Lookup lookup, long now) {
+        VpnRequest request = new VpnRequest(state, owner, now);
+        for (String name : parse(!outside.isEmpty(), outside)) {
+            if (owner.equals(name) || request.apps.containsKey(name)) throw new IllegalArgumentException();
+            Installed app;
+            try { app = lookup.find(name); }
+            catch (Exception missing) { continue; }
+            if (app != null && app.uid >= 0 && app.uid != ownUid) request.apps.put(name, app);
+        }
+        return request;
     }
 
     private static String[] parse(boolean split, String input) {
@@ -75,6 +99,7 @@ final class VpnRequest {
     int count() { return apps.size(); }
 
     void checkApps(Lookup lookup) throws Exception {
+        if (open) return; // An app outside the VPN gives it no access when replaced.
         for (Map.Entry<String, Installed> entry : apps.entrySet())
             if (!entry.getValue().matches(lookup.find(entry.getKey()))) throw new IllegalStateException();
     }
@@ -87,9 +112,14 @@ final class VpnRequest {
 
     void confirm(byte[] revision, int server, boolean backups, boolean mobile, boolean selected,
                  String input, long now, Lookup lookup) throws Exception {
-        if (confirmed || index != server || backup != backups || cellularOnly != mobile || split != selected
+        if (open || confirmed || index != server || backup != backups || cellularOnly != mobile || split != selected
                 || !names().equals(String.join("\n", parse(selected, input)))) throw new IllegalStateException();
         check(revision, now, lookup);
+        confirmed = true;
+    }
+
+    void confirmOpen(byte[] revision) {
+        if (!open || confirmed || !MessageDigest.isEqual(pool, revision)) throw new IllegalStateException();
         confirmed = true;
     }
 
@@ -103,6 +133,7 @@ final class VpnRequest {
             for (String name : apps.keySet()) allow.add(name);
         } else {
             exclude.add(owner);
+            for (String name : apps.keySet()) exclude.add(name);
         }
     }
 }

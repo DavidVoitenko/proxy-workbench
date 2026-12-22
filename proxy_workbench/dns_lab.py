@@ -39,6 +39,7 @@ Integration interface (v1, stable):
     load_baseline_json(raw: bytes) -> dict            strict schema/consistency check
     compare_with_baseline(baseline, current) -> dict  anonymous regression comparison
     self_test(rounds=1, transport='auto') -> dict     in-process fixture, no other I/O
+    loopback_pair() -> (udp, tcp)                     one free 127.0.0.1 port for both protocols
     LoopbackZone(records, *, zones=..., faults=None, delay=0.0, tcp=True)
         context manager; ``.port``; authoritative UDP+TCP fixture on 127.0.0.1 only
     Report: {'version': 1, 'verdict': 'pass' | 'fail' | 'invalid_input', ...}
@@ -91,6 +92,9 @@ MAX_POINTERS = 16
 TIMEOUT_RANGE = (0.05, 5.0)
 QPS_RANGE = (1.0, 50.0)
 RUN_BUDGET_S = 60.0
+SYSTEM_PORT_CHOICES = 8    # free port pairs offered by the system before the spread
+PORT_SPREAD = range(20_000, 49_152)  # below the dynamic range of Windows and macOS
+PORT_SPREAD_CHOICES = 48
 EXIT_CODES = {'pass': 0, 'fail': 1, 'invalid_input': 2}
 
 _QR, _AA, _TC, _RD, _RA = 0x8000, 0x0400, 0x0200, 0x0100, 0x0080
@@ -760,6 +764,45 @@ FAULTS = frozenset({'drop', 'drop_udp', 'drop_tcp', 'wrong_id', 'wrong_question'
                     'no_aa', 'ra', 'tc_udp', 'tc_tcp', 'oversize_udp', 'delay', 'stall_tcp', 'short_tcp'})
 
 
+def _pair_ports():
+    """Candidate ports: a few chosen by the system, then a spread outside its blocks.
+
+    Windows reserves whole blocks of ports for one protocol only and hands out
+    neighbouring ports in turn, so choices of the system can all fail alike.
+    """
+    yield from (0,) * SYSTEM_PORT_CHOICES
+    yield from secrets.SystemRandom().sample(PORT_SPREAD, PORT_SPREAD_CHOICES)
+
+
+def loopback_pair():
+    """Bind one free 127.0.0.1 port for both protocols and return (udp, tcp).
+
+    Neither socket listens yet. The caller owns and closes both.
+    """
+    kinds = socket.SOCK_DGRAM, socket.SOCK_STREAM
+    opened, failure = [], None
+    try:
+        for port in _pair_ports():
+            # Hold a refused port until the end so that the system offers
+            # another one, and let the other protocol choose next time.
+            for kind in kinds:
+                opened.append(socket.socket(socket.AF_INET, kind))
+            pair = opened[-2:]
+            try:
+                pair[0].bind((HOST, port))
+                pair[1].bind(pair[0].getsockname())
+            except OSError as exc:
+                failure = exc
+                kinds = kinds[::-1]
+                continue
+            del opened[-2:]
+            return tuple(pair if kinds[0] == socket.SOCK_DGRAM else pair[::-1])
+    finally:
+        for sock in opened:
+            sock.close()
+    raise OSError('no free loopback port for the DNS fixture') from failure
+
+
 class LoopbackZone:
     """Authoritative-only UDP+TCP responder on 127.0.0.1 for tests and self-test.
 
@@ -844,28 +887,21 @@ class LoopbackZone:
         return reply
 
     def __enter__(self):
-        for _ in range(20):
-            udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            try:
-                udp.bind((HOST, 0))
-                tcp.bind((HOST, udp.getsockname()[1]))
-                break
-            except OSError:
-                udp.close()
-                tcp.close()
-        else:
-            raise OSError('no free loopback port for the DNS fixture')
-        if self._listen_tcp:
-            tcp.listen(8)
-        udp.settimeout(0.05)
-        tcp.settimeout(0.05)
-        self._udp, self._tcp, self.port = udp, tcp, udp.getsockname()[1]
-        self._threads = [threading.Thread(target=self._serve_udp, daemon=True)]
-        if self._listen_tcp:
-            self._threads.append(threading.Thread(target=self._serve_tcp, daemon=True))
-        for thread in self._threads:
-            thread.start()
+        self._udp, self._tcp = udp, tcp = loopback_pair()
+        try:
+            if self._listen_tcp:
+                tcp.listen(8)
+            udp.settimeout(0.05)
+            tcp.settimeout(0.05)
+            self.port = udp.getsockname()[1]
+            self._threads = []
+            for serve in (self._serve_udp, self._serve_tcp) if self._listen_tcp else (self._serve_udp,):
+                thread = threading.Thread(target=serve, daemon=True)
+                thread.start()
+                self._threads.append(thread)
+        except BaseException:
+            self.__exit__()
+            raise
         return self
 
     def __exit__(self, *exc):

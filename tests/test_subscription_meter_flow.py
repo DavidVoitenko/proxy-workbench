@@ -3,12 +3,16 @@ from contextlib import redirect_stdout
 import io
 import json
 import os
+from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import device_usage, personal, vpn_subscription
+from proxy_workbench import device_usage, personal, private_storage_windows as storage, vpn_grants, vpn_subscription
+from proxy_workbench.vpn_exits import VpnError
 from tests import test_listener_device_usage as listener, test_vpn_subscription as subscription
+from tests import test_privatewin322 as native
 
 
 @unittest.skipIf(os.name == 'nt' and sys.version_info < (3, 13), 'requires private grant storage')
@@ -152,3 +156,106 @@ class SubscriptionMeterFlow(unittest.TestCase):
         self.assertEqual(self.options(), [])
         self.grants.revoke(self.device)
         self.read(status=404)
+
+
+class JournalOfAnotherCommit(unittest.TestCase):
+    """A device refresh is recorded after its reply, while the owner may already open a port."""
+    sid, path = native.WindowsApiTests.sid, native.WindowsApiTests.path
+    volume = native.WindowsApiTests.volume
+    convert = native.WindowsApiTests.convert
+    hold = native.WindowsApiTests.hold
+
+    def setUp(self):
+        native.WindowsApiTests.setUp(self)
+        self.deleted = set()
+
+    def info(self, handle, pointer):
+        native.WindowsApiTests.info(self, handle, pointer)
+        if handle.value in self.deleted:
+            pointer._obj.links = 0
+        return True
+
+    def closed(self):
+        return [call.args[0].value for call in self.kernel.CloseHandle.call_args_list]
+
+    def test_deleted_journal_is_absent(self):
+        self.deleted = {4}
+        self.kernel.CreateFileW.side_effect = [1, 2, 3, 4] + [self.invalid] * 3
+        with self.hold():
+            self.assertEqual(self.closed(), [4])
+        self.assertEqual([call.args[0] for call in self.kernel.CreateFileW.call_args_list[3:]],
+                         [str(self.path) + suffix for suffix in ('-journal', '-journal', '-wal', '-shm')])
+
+    def test_security_query_that_fails_because_of_the_deletion(self):
+        def descriptor(security, kernel, handle):
+            if handle.value == 4:
+                self.deleted = {4}
+                raise OSError('file deleted')
+            return self.directory if handle.value in (1, 2) else self.file
+
+        self.acl.side_effect = descriptor
+        self.kernel.CreateFileW.side_effect = [1, 2, 3, 4] + [self.invalid] * 3
+        with self.hold():
+            pass
+        self.kernel.CreateFileW.side_effect = [1, 2, 3, 5] + [self.invalid] * 2
+        self.acl.side_effect = [self.directory, self.file, OSError('still there')]
+        with self.assertRaisesRegex(VpnError, '^private_storage_unavailable$'), self.hold():
+            self.fail()
+
+    def test_file_that_stops_answering_is_looked_up_again(self):
+        def info(handle, pointer):
+            return handle.value < 4 and JournalOfAnotherCommit.info(self, handle, pointer)
+
+        self.kernel.GetFileInformationByHandle.side_effect = info
+        self.kernel.CreateFileW.side_effect = [1, 2, 3, 4] + [self.invalid] * 3
+        with self.hold():
+            self.assertEqual(self.closed(), [4])
+        # A file that is still there is never accepted without an answer.
+        self.kernel.CloseHandle.reset_mock()
+        self.kernel.CreateFileW.side_effect = range(1, 100)
+        with self.assertRaisesRegex(VpnError, '^store_unavailable$'), self.hold():
+            self.fail()
+        self.assertEqual(sorted(self.closed()), list(range(1, 4 + storage._JOURNAL_CHECKS)))
+
+    def test_next_journal_must_pass_every_check(self):
+        self.deleted = {4}
+        self.acl.side_effect = [self.directory, self.file, self.file + '(A;;FR;;;WD)']
+        self.kernel.CreateFileW.side_effect = [1, 2, 3, 4, 5]
+        with self.assertRaisesRegex(VpnError, '^unsafe_permissions$'), self.hold():
+            self.fail()
+        self.assertEqual(self.closed(), [4, 5, 3, 2, 1])
+
+    def test_endless_replacement_stops(self):
+        self.deleted = set(range(4, 100))
+        self.kernel.CreateFileW.side_effect = range(1, 100)
+        with self.assertRaisesRegex(VpnError, '^store_unavailable$'), self.hold():
+            self.fail()
+        self.assertEqual(sorted(self.closed()), list(range(1, 4 + storage._JOURNAL_CHECKS)))
+
+    def test_main_file_without_a_name_is_refused(self):
+        self.deleted = {3}
+        self.kernel.CreateFileW.side_effect = [1, 2, 3]
+        with self.assertRaisesRegex(VpnError, '^unsafe_path$'), self.hold():
+            self.fail()
+
+
+@unittest.skipUnless(os.name == 'nt', 'NTFS deletion of an open file')
+class NativeJournal(unittest.TestCase):
+    def test_commit_between_opening_and_inspecting_the_journal(self):
+        grants = vpn_grants.GrantStore(self.enterContext(tempfile.TemporaryDirectory()))
+        journal = Path(str(grants._path) + '-journal')
+        original, removed = storage._Windows._open, []
+
+        def opened(api, path, **options):
+            if str(path) == str(journal) and not removed:
+                journal.touch()
+                handle = original(api, path, **options)
+                journal.unlink()
+                removed.append(handle)
+                return handle
+            return original(api, path, **options)
+
+        with patch.object(storage._Windows, '_open', opened):
+            self.assertEqual(grants.status()['grants'], [])
+        self.assertEqual(len(removed), 1)
+        self.assertFalse(journal.exists())

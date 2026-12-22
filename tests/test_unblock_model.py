@@ -27,6 +27,28 @@ class Model(unittest.TestCase):
                 Node.build(options)
             self.assertEqual(caught.exception.code, code)
 
+    def test_half_of_a_surrogate_pair_is_an_invalid_field(self):
+        """It has no bytes: `key` and `unique` would fail with an error of their own."""
+        for options in (dict(VLESS, uuid='a\ud83d'), dict(VLESS, **{'reality-opts': {'public-key': '\udc00'}}),
+                        dict(VLESS, **{'ws-opts': {'headers': {'X\ud800': 'a'}}}), dict(VLESS, alpn=['\udfff'])):
+            with self.subTest(options), self.assertRaisesRegex(UnblockError, '^invalid_field$'):
+                Node.build(options)
+        node = Node.build(dict(VLESS, uuid='\U0001f680'), 'a\ud83db')
+        self.assertEqual((node.name, unique([node, node])), ('a b', [node]))
+
+    def test_what_every_kind_uses(self):
+        for options, transport, over_udp, security in (
+                ({'type': 'hysteria'}, 'quic', True, 'tls'), ({'type': 'tuic'}, 'quic', True, 'tls'),
+                ({'type': 'hysteria2'}, 'quic', True, 'tls'), ({'type': 'wireguard'}, 'udp', True, 'none'),
+                ({'type': 'mieru', 'transport': 'UDP'}, 'udp', True, 'none'), ({'type': 'mieru'}, 'tcp', False, 'none'),
+                ({'type': 'vmess', 'network': 'mkcp'}, 'mkcp', True, 'none'), ({'type': 'ssr'}, 'tcp', False, 'none'),
+                ({'type': 'vless', 'network': 'xhttp', 'tls': True, 'alpn': ['h3']}, 'xhttp', True, 'tls'),
+                ({'type': 'vless', 'network': 'xhttp', 'tls': True, 'alpn': ['h2']}, 'xhttp', False, 'tls'),
+                ({'type': 'snell'}, 'tcp', False, 'none'), ({'type': 'anytls'}, 'tcp', False, 'tls')):
+            with self.subTest(options):
+                node = Node.build({'server': 'a.example', 'port': 1, **options})
+                self.assertEqual((node.transport, node.over_udp, node.security), (transport, over_udp, security))
+
     def test_identity_ignores_the_label_and_copies_are_independent(self):
         first, second = Node.build(VLESS, 'one'), Node.build(VLESS, 'two')
         self.assertEqual(first, second)

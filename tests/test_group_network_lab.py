@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import random
 import signal
 import socket
 import socketserver
@@ -21,10 +22,25 @@ from tests.gateway_support import export_row
 from tests.offline_guard import offline_network
 
 
+# No supported system hands out these ports by itself: Linux starts at 32768,
+# macOS and Windows at 49152.
+QUIET_PORTS = range(20_000, 32_768)
+
+
 def _free_port():
-    with socket.socket() as sock:
-        sock.bind(('127.0.0.1', 0))
-        return sock.getsockname()[1]
+    """A free port that stays free until its owner binds it, possibly seconds later.
+
+    A port chosen with bind(0) returns to the common pool at once. Any other
+    socket of this or a parallel test process can receive it in the meantime.
+    """
+    for port in random.sample(QUIET_PORTS, 64):
+        with socket.socket() as sock:
+            try:
+                sock.bind(('127.0.0.1', port))
+            except OSError:
+                continue
+            return port
+    raise OSError('no quiet loopback port')
 
 
 class GroupNetworkLabTests(unittest.TestCase):
@@ -495,6 +511,8 @@ class GroupNetworkLabTests(unittest.TestCase):
         )
         try:
             started_line = child.stdout.readline().decode('utf-8')
+            if not started_line:
+                self.fail('no started event: ' + child.communicate(timeout=10)[1].decode('utf-8', 'replace'))
             started = json.loads(started_line)
             self.assertEqual(started['event'], 'started')
             self.assertFalse(started['ip_packet_loss_emulated'])

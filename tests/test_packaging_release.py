@@ -6,6 +6,7 @@ build descriptors, the per-user installer settings, the manifest the release
 note is written from, and the refusal to call an unsigned artifact signed.
 """
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,7 @@ sys.path.insert(0, str(ROOT / 'packaging'))
 import release_manifest
 import verify_release
 from proxy_workbench import desktop
+from tests.test_package_files import SPECS, packed_by
 
 
 def workspace():
@@ -38,6 +40,34 @@ def manifest_for(path, **extra):
                    sha256=desktop.sha256_file(path), size=path.stat().st_size)
     payload.update(extra)
     return payload
+
+
+def pascal(script, name, registry):
+    """One procedure of the installer as a Python function over a small registry."""
+    body = re.search(rf'^(?:function|procedure) {name}\(Param: string\).*?^begin\n(.*?)^end;', script, re.M | re.S)[1]
+    place = r"HKEY_CURRENT_USER, 'Environment', 'Path'"
+    lines = [f'def {name}(Param):', '  Result = None']
+    for line in body.splitlines():
+        indent, code = re.fullmatch(r'( *)(.*?);?', line).groups()
+        code = re.sub(rf'not RegQueryStringValue\({place}, (\w+)\)', r"(\1 := registry.get('Path')) is None", code)
+        code = re.sub(rf'^RegWriteExpandStringValue\({place}, (\w+)\)$', r"registry['Path'] = \1", code)
+        code = re.sub(rf'^RegDeleteValue\({place}\)$', "del registry['Path']", code)
+        code = re.sub(r'^Delete\((\w+), 1, 1\)$', r'\1 = \1[1:]', code)
+        code = {'repeat': 'while True:', 'else': 'else:', 'exit': 'return Result'}.get(code, code)
+        if code in ('begin', 'end'):
+            continue  # the indentation of the file says the same
+        if found := re.fullmatch(r'if (.*) then', code):
+            code = f"if {found[1].replace(' = ', ' == ')}:"
+        elif found := re.fullmatch(r'until (.*)', code):
+            code = f"  if {found[1].replace(' = ', ' == ')}: break"
+        elif found := re.fullmatch(r'(\w+) := (.*)', code):
+            code = f"{found[1]} = {found[2].replace(' = ', ' == ')}"
+        lines.append(indent + code)
+    lines.append('  return Result')
+    scope = dict(registry=registry, Uppercase=str.upper, Length=len, Pos=lambda part, text: text.find(part) + 1,
+                 Copy=lambda text, start, count: text[start - 1:start - 1 + max(count, 0)])
+    exec('\n'.join(lines), scope)
+    return scope[name]
 
 
 class BuildDescriptorTests(unittest.TestCase):
@@ -63,12 +93,11 @@ class BuildDescriptorTests(unittest.TestCase):
         self.assertIn('cli_launcher.py', self.spec('proxy-workbench-windows-cli.spec'))
 
     def test_every_spec_copies_the_interface_and_the_source_list(self):
-        for name in ('proxy-workbench-macos.spec', 'proxy-workbench-windows-gui.spec',
-                     'proxy-workbench-windows-cli.spec', 'proxy-workbench.spec'):
-            text = self.spec(name)
-            self.assertIn("'ui'), 'proxy_workbench/ui'", text, name)
-            for resource in ('sources.json', 'source-catalog.json', 'openapi.json'):
-                self.assertIn(f"'{resource}'), 'proxy_workbench'", text, name)
+        for name in SPECS:
+            packed = packed_by(name)
+            for resource in ('ui/index.html', 'ui/app.js', 'ui/i18n/uk.js', 'sources.json', 'source-catalog.json',
+                             'openapi.json'):
+                self.assertEqual(packed[f'proxy_workbench/{resource}'], ROOT / 'proxy_workbench' / resource, name)
 
     def test_the_macos_bundle_declares_the_version_it_reads_from_the_package(self):
         text = self.spec('proxy-workbench-macos.spec')
@@ -114,6 +143,30 @@ class BuildDescriptorTests(unittest.TestCase):
         self.assertIn('RunOnceId:', uninstall)
         from proxy_workbench import __main__ as entry
         self.assertEqual(entry.resolve(['--quit'])[0], 'desktop')
+
+    def test_the_uninstaller_takes_only_its_own_entry_out_of_path(self):
+        # The two procedures run as Python, because a build machine without Windows has no
+        # Pascal Script. packaging/native_checks/windows_setup.py runs the real setup.
+        script = self.spec('windows-installer.iss')
+        self.assertIn('  if CurUninstallStep = usUninstall then\n'
+                      "    RemoveFromPath(ExpandConstant('{app}'));\n", script)
+        app = 'C:\\Users\\Имя\\Programs\\Proxy Workbench'
+        for path in (None, 'C:\\Tools', '%USERPROFILE%\\bin;C:\\Tools', 'C:\\Tools;', ';;C:\\Tools;;', app + '\\bin',
+                     'D:' + app[2:], app + ' 2;' + app + '\\'):
+            with self.subTest(path=path):
+                registry = {} if path is None else {'Path': path}
+                before = dict(registry)
+                self.assertTrue(pascal(script, 'NeedsAddPath', registry)(app))
+                registry['Path'] = registry.get('Path', '') + ';' + app  # what [Registry] writes
+                self.assertFalse(pascal(script, 'NeedsAddPath', registry)(app.upper().replace('ИМЯ', 'Имя')))
+                pascal(script, 'RemoveFromPath', registry)(app)
+                self.assertEqual(registry, before)
+                pascal(script, 'RemoveFromPath', registry)(app)
+                self.assertEqual(registry, before)
+        # Another program can add its own entry after ours, and the case can change.
+        registry = {'Path': f'A;{app.lower()};;B;'}
+        pascal(script, 'RemoveFromPath', registry)(app)
+        self.assertEqual(registry, {'Path': 'A;;B;'})
 
     def test_an_installer_that_edits_path_announces_the_change(self):
         text = self.spec('windows-installer.iss')

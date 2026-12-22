@@ -3,6 +3,7 @@ import base64
 import contextlib
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import time
@@ -154,6 +155,11 @@ class GatewayAssetCacheE2ETests(unittest.IsolatedAsyncioTestCase):
         async def origin(reader, writer):
             try:
                 head = await reader.readuntil(b'\r\n\r\n')
+                # Closing with an unread body resets the connection and can
+                # destroy the reply on its way to the client.
+                length = re.search(rb'(?im)^content-length: *(\d+)', head)
+                if length:
+                    await reader.readexactly(int(length[1]))
             except (asyncio.IncompleteReadError, OSError):
                 await _close(writer)
                 return
@@ -225,12 +231,17 @@ class GatewayAssetCacheE2ETests(unittest.IsolatedAsyncioTestCase):
 
     async def _splice(self, a_reader, a_writer, b_reader, b_writer):
         async def pipe_one(r, w):
-            with contextlib.suppress(OSError, RuntimeError):
+            try:
                 while chunk := await r.read(65536):
                     w.write(chunk)
                     await w.drain()
                 if w.can_write_eof():
                     w.write_eof()
+            except (OSError, RuntimeError):
+                # One broken side ends the tunnel. A socket left open here
+                # would keep the other side waiting for an end that never comes.
+                a_writer.close()
+                b_writer.close()
 
         await asyncio.gather(pipe_one(a_reader, b_writer), pipe_one(b_reader, a_writer))
         await _close(a_writer)
@@ -432,12 +443,20 @@ class GatewayAssetCacheE2ETests(unittest.IsolatedAsyncioTestCase):
             ).encode('ascii')
             return await _raw_http_via_proxy(gw_port, req)
 
+        async def together(path, count, *, waiting, upstream):
+            # A fixed pause cannot show that a busy machine has already
+            # accepted every request. Answer once each has taken its place.
+            tasks = [asyncio.create_task(fetch(path)) for _ in range(count)]
+            async with asyncio.timeout(4):
+                while (sum(item.waiters for item in cache._inflight.values()),
+                       len(self.upstream_requests)) != (waiting, upstream):
+                    await asyncio.sleep(0.005)
+            release.set()
+            return await asyncio.gather(*tasks)
+
         # 5 concurrent requests with max_waiters_per_key=2: 1 leader + 2 waiters, 2 bypassers -> 3 upstream requests max.
         # First test 3 concurrent requests -> strictly 1 upstream request, 2 coalesced hits.
-        tasks = [asyncio.create_task(fetch('/bundle.css')) for _ in range(3)]
-        await asyncio.sleep(0.05)
-        release.set()
-        results = await asyncio.gather(*tasks)
+        results = await together('/bundle.css', 3, waiting=2, upstream=1)
         self.assertEqual(len(self.upstream_requests), 1)
         for raw in results:
             self.assertTrue(raw.endswith(b'/* shared css */'))
@@ -447,10 +466,7 @@ class GatewayAssetCacheE2ETests(unittest.IsolatedAsyncioTestCase):
         self.upstream_requests.clear()
         release.clear()
         mode['kind'] = 'private'
-        tasks = [asyncio.create_task(fetch('/priv.css')) for _ in range(3)]
-        await asyncio.sleep(0.05)
-        release.set()
-        results = await asyncio.gather(*tasks)
+        results = await together('/priv.css', 3, waiting=2, upstream=1)
         self.assertEqual(len(self.upstream_requests), 3)
         for raw in results:
             self.assertTrue(raw.endswith(b'/* private css */'))
@@ -459,10 +475,7 @@ class GatewayAssetCacheE2ETests(unittest.IsolatedAsyncioTestCase):
         self.upstream_requests.clear()
         release.clear()
         mode['kind'] = 'ok'
-        tasks = [asyncio.create_task(fetch('/capped_waiters.css')) for _ in range(4)]
-        await asyncio.sleep(0.05)
-        release.set()
-        results = await asyncio.gather(*tasks)
+        results = await together('/capped_waiters.css', 4, waiting=2, upstream=2)
         self.assertEqual(len(self.upstream_requests), 2)
         for raw in results:
             self.assertTrue(raw.endswith(b'/* shared css */'))
@@ -471,10 +484,7 @@ class GatewayAssetCacheE2ETests(unittest.IsolatedAsyncioTestCase):
         self.upstream_requests.clear()
         release.clear()
         mode['kind'] = 'drop'
-        tasks = [asyncio.create_task(fetch('/drop.css')) for _ in range(2)]
-        await asyncio.sleep(0.05)
-        release.set()
-        results = await asyncio.gather(*tasks)
+        results = await together('/drop.css', 2, waiting=1, upstream=1)
         self.assertEqual(len(self.upstream_requests), 2)
         for raw in results:
             self.assertIn(b'502 Bad Gateway', raw)
@@ -512,7 +522,9 @@ class GatewayAssetCacheE2ETests(unittest.IsolatedAsyncioTestCase):
             f'GET {self.origin_url}/app.js HTTP/1.1\r\nHost: 127.0.0.1:{self.origin_port}\r\nAccept-Encoding: gzip, identity;q=0\r\nConnection: close\r\n\r\n',
         ]
         for raw_req in bad_requests:
-            await _raw_http_via_proxy(gw_port, raw_req.encode('ascii'))
+            raw = await _raw_http_via_proxy(gw_port, raw_req.encode('ascii'))
+            self.assertTrue(raw.startswith(b'HTTP/1.1 200 OK\r\n'), raw_req)
+        self.assertEqual(len(self.origin_requests), len(bad_requests))
         self.assertEqual(cache.snapshot()['entries'], 0)
         self.assertEqual(cache.snapshot()['misses'], 0)
 

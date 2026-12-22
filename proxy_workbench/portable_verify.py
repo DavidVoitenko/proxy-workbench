@@ -27,13 +27,14 @@ STATIC = CHECKSUMS | {
     'LICENSE', 'requirements.txt', 'packaging/linux_portable.py', 'packaging/portable-source.md', 'proxy_workbench/openapi.json',
     'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json',
     'proxy_workbench/vpn-cores.json', 'proxy_workbench/data/exit-regions.json',
-    'proxy_workbench/data/service_sets.json',
+    'proxy_workbench/data/service_sets.json', 'proxy_workbench/data/dns-regions.json',
+    'proxy_workbench/unblock/public_sources.json', 'proxy_workbench/unblock/whitelist_data.json',
     'docs/demo.html', 'docs/demo.js', 'docs/demo.css', 'docs/privacy.md', 'docs/privacy.ru.md',
     'docs/assets/social-preview.png', 'examples/gallery/demo-public-api.json',
     'examples/gallery/demo-status-page.json', 'examples/gallery/service-basic.json',
     'examples/gallery/service-search.json',
 }
-SOURCE = re.compile(r'proxy_workbench/(?:[A-Za-z_]\w*\.py|ui/(?:i18n/)?[\w-]+\.(?:html|css|js))')
+SOURCE = re.compile(r'proxy_workbench/(?:(?:unblock/)?[A-Za-z_]\w*\.py|ui/(?:i18n/)?[\w-]+\.(?:html|css|js))')
 
 
 def bundle_name(name):
@@ -49,12 +50,22 @@ def manifest_for(files):
 
 
 ZIP_ROOT = 'Proxy Workbench/'
-MAX_ARCHIVE = 32 << 20
+# These bound the memory used for an untrusted file. With the `unblock` package an archive has
+# over 920 members, almost 32 MiB and an 87 KiB directory, so the first limits (1024 members,
+# 32 MiB and 128 KiB) left no room. Verifiers up to 3.3.3 still have them and refuse newer files.
+MAX_ARCHIVE = 64 << 20
 MAX_MEMBER = 4 << 20
-MAX_ENTRIES = 1024
+MAX_ENTRIES = 2048
+MAX_DIRECTORY = 256 << 10
 REQUIRED = {bundle_name(name) for name in STATIC} | {
     'proxy_workbench/__init__.py', 'proxy_workbench/__main__.py',
     'proxy_workbench/ui/index.html', 'proxy_workbench/ui/app.js',
+}
+#: Data that older bundles lack, with the module that reads it. One without the other is damage.
+ADDED = {
+    'proxy_workbench/data/dns-regions.json': 'proxy_workbench/system_dns.py',
+    'proxy_workbench/unblock/public_sources.json': 'proxy_workbench/unblock/public_nodes.py',
+    'proxy_workbench/unblock/whitelist_data.json': 'proxy_workbench/unblock/whitelist.py',
 }
 
 
@@ -80,7 +91,7 @@ def inspect_zip(data, expected=None):
     # This format never needs multiple disks, comments or a ZIP64 locator.
     magic, disk, start, count, total, size, offset, comment = struct.unpack_from('<4s4H2LH', data, -22)
     if (magic != b'PK\x05\x06' or disk or start or comment or count != total
-            or not 1 <= count <= MAX_ENTRIES or size > 128 * 1024
+            or not 1 <= count <= MAX_ENTRIES or size > MAX_DIRECTORY
             or offset + size != len(data) - 22 or data[-42:-38] == b'PK\x06\x07'):
         raise ValueError('invalid portable ZIP directory')
     files = {}
@@ -105,6 +116,7 @@ def inspect_zip(data, expected=None):
     # Earlier bundles predate the offline check and have neither list.
     lists = {bundle_name(name) for name in CHECKSUMS}
     required = REQUIRED if lists.intersection(files) else REQUIRED - lists
+    required = required - {name for name, module in ADDED.items() if module not in files}
     if not required.issubset(files) or manifest != manifest_for(files):
         raise ValueError('missing files or incorrect ZIP manifest')
     # Reject extra data, local/central header disagreements and alternate

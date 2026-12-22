@@ -102,9 +102,35 @@ public final class VpnRequestTest {
         expect(calls.equals(Arrays.asList(A)));
     }
 
+    private static void openMode() throws Exception {
+        List<String> allowed = new ArrayList<>(), excluded = new ArrayList<>();
+        VpnRequest request = VpnRequest.open(POOL, BOTH + ",org.removed.app", OWN, 10001, INSTALLED, 0);
+        expect(request.open && !request.split && !request.backup && request.index == 0 && request.count() == 2);
+        refuse(() -> request.configure(POOL, 0, INSTALLED, allowed::add, excluded::add));
+        refuse(() -> request.confirmOpen(new byte[]{1}));
+        refuse(() -> request.confirm(POOL, 0, false, false, false, "", 1, INSTALLED));
+        request.confirmOpen(POOL);
+        refuse(() -> request.confirmOpen(POOL));
+        request.checkApps(name -> null); // Updating an app that stays outside does not stop the session.
+        // The service may start later than an app selection would allow.
+        request.configure(POOL, VpnRequest.LIMIT_MS * 2, INSTALLED, allowed::add, excluded::add);
+        expect(allowed.isEmpty() && excluded.equals(Arrays.asList(OWN, A, B)));
+        refuse(() -> request.configure(POOL, 0, INSTALLED, allowed::add, excluded::add));
+        VpnRequest stale = VpnRequest.open(POOL, "", OWN, 10001, INSTALLED, 0);
+        stale.confirmOpen(POOL);
+        refuse(() -> stale.configure(new byte[]{9}, 0, INSTALLED, allowed::add, excluded::add));
+        for (String bad : new String[]{OWN, A + "," + A, "org", A + ",", "a.b/c"})
+            refuse(() -> VpnRequest.open(POOL, bad, OWN, 10001, INSTALLED, 0));
+        expect(VpnRequest.open(POOL, "org.removed.app", OWN, 10001, name -> { throw new Exception(); }, 0).count() == 0);
+        VpnRequest closed = review(false, "", INSTALLED);
+        refuse(() -> closed.confirmOpen(POOL));
+        expect(!closed.open);
+    }
+
     public static void main(String[] args) throws Exception {
         validation();
         consent();
+        openMode();
         startFailures();
         System.out.println("VPN app selection and one-use consent OK");
     }

@@ -1,6 +1,7 @@
 """Saved private CLI queues, using the real dispatcher and simulated HTTPS only."""
 import asyncio
 import errno
+import itertools
 import json
 import sqlite3
 import subprocess
@@ -262,6 +263,10 @@ class ProtectedPlan(unittest.TestCase):
         self.assertFalse(self.calls)
 
     def test_preparation_can_exhaust_deadline_without_a_request(self):
+        # Windows can read the same time for 16 ms, which is longer than the
+        # preparation of this small plan. Let every reading be a little later.
+        clock, readings = time.monotonic, itertools.count()
+        self.enterContext(patch.object(time, 'monotonic', lambda: clock() + next(readings) / 1_000_000))
         final = self.start('--deadline', '.000000001')
         self.assertEqual(final['recovery']['status'], 'spent')
         self.assertEqual(final['budget_remaining']['seconds'], 0)

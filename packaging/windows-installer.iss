@@ -130,4 +130,42 @@ begin
   end;
   Result := Pos(';' + Uppercase(Param) + ';', ';' + Uppercase(OrigPath) + ';') = 0;
 end;
+
+// [Registry] can only delete the whole Path, so the uninstaller takes out its own
+// entry. Every other character stays, including the empty entries of other programs.
+procedure RemoveFromPath(Param: string);
+var
+  Rest, Entry, Kept: string;
+  Last: Integer;
+  Found: Boolean;
+begin
+  if not RegQueryStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Rest) then
+    exit;
+  Kept := '';
+  Found := False;
+  repeat
+    Last := Pos(';', Rest);
+    Entry := Copy(Rest, 1, Last - 1);
+    if Last = 0 then
+      Entry := Rest;
+    if Uppercase(Entry) = Uppercase(Param) then
+      Found := True
+    else
+      Kept := Kept + ';' + Entry;
+    Rest := Copy(Rest, Last + 1, Length(Rest));
+  until Last = 0;
+  if not Found then
+    exit;
+  Delete(Kept, 1, 1);
+  if Kept = '' then
+    RegDeleteValue(HKEY_CURRENT_USER, 'Environment', 'Path')
+  else
+    RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    RemoveFromPath(ExpandConstant('{app}'));
+end;
 #endif

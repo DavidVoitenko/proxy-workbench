@@ -249,6 +249,9 @@ anchor "org.proxyworkbench.personal-tun" out on ! lo0 all
 
 The administrator must verify that filtering covers the relevant interfaces,
 that no other policy skips it and that nobody else manages the anchor.
+In `/etc/pf.conf` the line goes before the first `anchor` line and after the
+scrub, nat, rdr and dummynet lines. PF refuses a filter rule above them. In
+the output of `pfctl -s rules` only scrub lines may stand before the hook.
 If this setup is absent, stop here. Workbench never provisions the hook,
 changes root rules, enables PF or flushes existing states. Keep an authorized
 local terminal open and check recovery first. With either profile, the

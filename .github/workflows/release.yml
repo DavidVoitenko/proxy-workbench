@@ -52,12 +52,22 @@ jobs:
           NO_PROXY: 127.0.0.1,localhost
         run: python packaging/run_tests.py --shard-index ${{ matrix.shard }} --shard-count 6 --workers 2
 
+  # Every macOS Python version and one more complete pass on Linux and Windows.
+  # A pull request runs only two of the three Python versions on macOS.
+  full-tests:
+    name: Full tests
+    uses: ./.github/workflows/nightly.yml
+    permissions:
+      contents: read
+
   source-archive:
-    needs: release-tests
+    needs: [release-tests, full-tests]
     runs-on: ubuntu-latest
     outputs:
       source: ${{ steps.review.outputs.source }}
       android: ${{ steps.android.outputs.required }}
+      portable: ${{ steps.packages.outputs.portable }}
+      pinned: ${{ steps.publishers.outputs.pinned }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
@@ -98,6 +108,40 @@ jobs:
             exit 1
           fi
           echo "required=$android" >> "$GITHUB_OUTPUT"
+      - name: Select the packages of this version
+        id: packages
+        run: |
+          python -c 'import os; from proxy_workbench import release_provenance as rp; print("portable=" + str(rp.includes_portable(os.environ["TAG"])).lower())' >> "$GITHUB_OUTPUT"
+      # Four repository variables turn the public update keys on for every
+      # official build. They hold no secret: the fingerprints catch a signing
+      # seed pasted by mistake, because a seed looks exactly like a public key.
+      - name: Prepare Desktop sources with the public update keys
+        id: publishers
+        env:
+          ASSET_PUBLIC_KEY: ${{ vars.ASSET_PUBLIC_KEY }}
+          ASSET_PUBLIC_KEY_SHA256: ${{ vars.ASSET_PUBLIC_KEY_SHA256 }}
+          UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
+          UPDATE_PUBLIC_KEY_SHA256: ${{ vars.UPDATE_PUBLIC_KEY_SHA256 }}
+        run: |
+          set -eu
+          if [ -z "$ASSET_PUBLIC_KEY$ASSET_PUBLIC_KEY_SHA256$UPDATE_PUBLIC_KEY$UPDATE_PUBLIC_KEY_SHA256" ]; then
+            echo "pinned=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for name in ASSET_PUBLIC_KEY ASSET_PUBLIC_KEY_SHA256 UPDATE_PUBLIC_KEY UPDATE_PUBLIC_KEY_SHA256; do
+            if [ -z "${!name}" ]; then
+              echo "Public update keys are incomplete: set the repository variable $name or clear all four" >&2
+              exit 1
+            fi
+          done
+          printf '%s\n' "$ASSET_PUBLIC_KEY" > "$RUNNER_TEMP/assets.pub"
+          printf '%s\n' "$UPDATE_PUBLIC_KEY" > "$RUNNER_TEMP/desktop.pub"
+          python -B packaging/build_asset_wheel.py --desktop-source "$RUNNER_TEMP/pinned-sources" \
+            --public-key-file "$RUNNER_TEMP/assets.pub" --publisher-sha256 "$ASSET_PUBLIC_KEY_SHA256" \
+            --desktop-key-file "$RUNNER_TEMP/desktop.pub" --desktop-key-sha256 "$UPDATE_PUBLIC_KEY_SHA256"
+          (cd "$RUNNER_TEMP/pinned-sources" && python -B -m proxy_workbench asset-catalog publishers \
+            --expect-assets "$ASSET_PUBLIC_KEY_SHA256" --expect-desktop "$UPDATE_PUBLIC_KEY_SHA256")
+          echo "pinned=true" >> "$GITHUB_OUTPUT"
       - name: Build reproducible source archive and checksum
         run: |
           mkdir -p dist
@@ -149,6 +193,15 @@ jobs:
           files: |
             dist/proxy-workbench-*.tar.gz
             dist/proxy-workbench-*.tar.gz.sha256
+      - name: Share the prepared Desktop sources with the native builders
+        if: steps.publishers.outputs.pinned == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pinned-desktop-sources
+          path: ${{ runner.temp }}/pinned-sources
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
 
   python-package:
     needs: source-archive
@@ -166,14 +219,33 @@ jobs:
         with:
           python-version: '3.12'
       - name: Build and smoke test the wheel
+        env:
+          PINNED: ${{ needs.source-archive.outputs.pinned }}
+          ASSET_PUBLIC_KEY: ${{ vars.ASSET_PUBLIC_KEY }}
+          ASSET_PUBLIC_KEY_SHA256: ${{ vars.ASSET_PUBLIC_KEY_SHA256 }}
+          UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
+          UPDATE_PUBLIC_KEY_SHA256: ${{ vars.UPDATE_PUBLIC_KEY_SHA256 }}
         run: |
           python -m pip install --requirement requirements.txt
-          python -m pip wheel --no-deps --wheel-dir dist .
+          if [ "$PINNED" = "true" ]; then
+            python -m pip install setuptools==84.0.0
+            printf '%s\n' "$ASSET_PUBLIC_KEY" > "$RUNNER_TEMP/assets.pub"
+            printf '%s\n' "$UPDATE_PUBLIC_KEY" > "$RUNNER_TEMP/desktop.pub"
+            python packaging/build_asset_wheel.py --out-dir dist \
+              --public-key-file "$RUNNER_TEMP/assets.pub" --publisher-sha256 "$ASSET_PUBLIC_KEY_SHA256" \
+              --desktop-key-file "$RUNNER_TEMP/desktop.pub" --desktop-key-sha256 "$UPDATE_PUBLIC_KEY_SHA256"
+          else
+            python -m pip wheel --no-deps --wheel-dir dist .
+          fi
           python packaging/verify_wheel.py dist/*.whl
           (cd dist && for wheel in *.whl; do sha256sum "$wheel" > "$wheel.sha256"; done)
           python -m venv install-test
           install-test/bin/python -m pip install dist/*.whl
           python packaging/smoke.py install-test/bin/proxy-workbench
+          if [ "$PINNED" = "true" ]; then
+            install-test/bin/proxy-workbench asset-catalog publishers \
+              --expect-assets "$ASSET_PUBLIC_KEY_SHA256" --expect-desktop "$UPDATE_PUBLIC_KEY_SHA256"
+          fi
       - name: Review existing VirusTotal reports by digest
         id: review
         if: vars.PWB_VT_REVIEW == 'enabled'
@@ -243,7 +315,16 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
-      - run: python packaging/build_windows.py --dist apps
+      - name: Fetch the sources with the public update keys
+        if: needs.source-archive.outputs.pinned == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: pinned-desktop-sources
+          path: ${{ runner.temp }}/pinned-sources
+      - name: Build the unsigned programs
+        env:
+          SOURCES: ${{ needs.source-archive.outputs.pinned == 'true' && format('{0}/pinned-sources', runner.temp) || github.workspace }}
+        run: python "$env:SOURCES/packaging/build_windows.py" --dist apps
       - id: store
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -309,8 +390,16 @@ jobs:
       stage: setup
       artifact: ${{ needs.windows-setup.outputs.artifact }}
 
+  # Register this exact job on PyPI (docs/python-package.md): project
+  # proxy-workbench, this repository, workflow release.yml, environment pypi.
+  # Without !cancelled() GitHub skips it whenever an optional signing job
+  # earlier in the chain was skipped, which is every unsigned release.
   pypi-publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_PYPI == 'true' && github.actor == github.repository_owner
+    if: >-
+      !cancelled() && needs.python-package-and-desktop-release.result == 'success' &&
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+      vars.PUBLISH_PYPI == 'true' && github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
     needs: python-package-and-desktop-release
     runs-on: ubuntu-latest
     environment: pypi
@@ -387,14 +476,26 @@ jobs:
           artifact-ids: ${{ needs.windows-apps.outputs.artifact }},${{ needs.signpath-apps.outputs.response }},${{ needs.windows-setup.outputs.artifact }},${{ needs.signpath-setup.outputs.response }}
           path: requests
           merge-multiple: false
+      - name: Fetch the sources with the public update keys
+        if: needs.source-archive.outputs.pinned == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: pinned-desktop-sources
+          path: ${{ runner.temp }}/pinned-sources
       - name: Build, verify and package the desktop artifact
         shell: pwsh
         env:
           PROXY_WORKBENCH_SIGN_THUMBPRINT: ${{ vars.PROXY_WORKBENCH_SIGN_THUMBPRINT }}
           MODE: ${{ vars.PWB_WINDOWS_SIGNING }}
+          PORTABLE: ${{ needs.source-archive.outputs.portable }}
+          SOURCES: ${{ needs.source-archive.outputs.pinned == 'true' && format('{0}/pinned-sources', runner.temp) || github.workspace }}
+          PINNED: ${{ needs.source-archive.outputs.pinned }}
+          ASSET_PUBLIC_KEY_SHA256: ${{ vars.ASSET_PUBLIC_KEY_SHA256 }}
+          UPDATE_PUBLIC_KEY_SHA256: ${{ vars.UPDATE_PUBLIC_KEY_SHA256 }}
         run: |
           $buildArgs = @()
           $verifyArgs = @()
+          if ($env:PORTABLE -ceq 'true') { $buildArgs += '--portable-kit' }
           if ($env:PROXY_WORKBENCH_SIGN_THUMBPRINT) {
             if ($env:MODE -ceq 'signpath') {
               $buildArgs += @('--signpath-release', 'requests')
@@ -405,8 +506,12 @@ jobs:
           }
           python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
           if ($LASTEXITCODE) { throw 'Dependency installation failed' }
-          python packaging/build_windows.py --dist dist --installer @buildArgs
+          python "$env:SOURCES/packaging/build_windows.py" --dist dist --installer @buildArgs
           if ($LASTEXITCODE) { throw 'Desktop build failed' }
+          if ($env:PINNED -ceq 'true') {
+            dist/proxy-workbench-cli.exe asset-catalog publishers --expect-assets $env:ASSET_PUBLIC_KEY_SHA256 --expect-desktop $env:UPDATE_PUBLIC_KEY_SHA256
+            if ($LASTEXITCODE) { throw 'The program does not contain the expected public update keys' }
+          }
           python packaging/smoke.py dist/proxy-workbench-cli.exe
           if ($LASTEXITCODE) { throw 'CLI smoke test failed' }
           python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName @verifyArgs
@@ -433,7 +538,7 @@ jobs:
           subject-path: |
             dist/proxy-workbench-gui.exe
             dist/proxy-workbench-cli.exe
-            dist/proxy-workbench-*-windows-x64-portable.zip
+            dist/proxy-workbench-*-windows-x64-portable*.zip
             dist/proxy-workbench-*-windows-x64-setup.exe
             dist/proxy-workbench-*.manifest.json
             dist/*.sha256
@@ -448,7 +553,7 @@ jobs:
           path: |
             dist/proxy-workbench-gui.exe
             dist/proxy-workbench-cli.exe
-            dist/proxy-workbench-*-windows-x64-portable.zip
+            dist/proxy-workbench-*-windows-x64-portable*.zip
             dist/proxy-workbench-*-windows-x64-setup.exe
             dist/proxy-workbench-*.manifest.json
             dist/*.sha256
@@ -461,13 +566,13 @@ jobs:
           files: |
             dist/proxy-workbench-gui.exe
             dist/proxy-workbench-cli.exe
-            dist/proxy-workbench-*-windows-x64-portable.zip
+            dist/proxy-workbench-*-windows-x64-portable*.zip
             dist/proxy-workbench-*-windows-x64-setup.exe
             dist/proxy-workbench-*.manifest.json
             dist/*.sha256
 
-  # No credentials means an unsigned build. Any signing configuration
-  # requires a complete identity and a usable notary profile (docs/signing.md).
+  # No credentials means an unsigned build. Any signing configuration requires
+  # a complete identity and an App Store Connect API key (docs/signing.md).
   macos-desktop:
     needs: source-archive
     runs-on: ${{ matrix.os }}
@@ -501,14 +606,30 @@ jobs:
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           MACOS_KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}
           MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
           NOTARYTOOL_PROFILE: ${{ vars.NOTARYTOOL_PROFILE }}
           LEGACY_APPLE_AUTH: ${{ (secrets.APPLE_ID != '' || secrets.APPLE_PASSWORD != '' || secrets.APPLE_TEAM_ID != '') && 'set' || '' }}
         run: python packaging/macos_ci.py
+      - name: Fetch the sources with the public update keys
+        if: needs.source-archive.outputs.pinned == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: pinned-desktop-sources
+          path: ${{ runner.temp }}/pinned-sources
       - name: Build, verify and package the .app
         env:
           SIGN: ${{ steps.signing.outputs.sign }}
           MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+          MACOS_NOTARY_KEY_FILE: ${{ steps.signing.outputs.notary_key }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
           NOTARYTOOL_PROFILE: ${{ vars.NOTARYTOOL_PROFILE }}
+          SOURCES: ${{ needs.source-archive.outputs.pinned == 'true' && format('{0}/pinned-sources', runner.temp) || github.workspace }}
+          PINNED: ${{ needs.source-archive.outputs.pinned }}
+          ASSET_PUBLIC_KEY_SHA256: ${{ vars.ASSET_PUBLIC_KEY_SHA256 }}
+          UPDATE_PUBLIC_KEY_SHA256: ${{ vars.UPDATE_PUBLIC_KEY_SHA256 }}
         run: |
           flags=(--dist dist --arch ${{ matrix.arch }} --no-tray)
           verify=()
@@ -521,11 +642,16 @@ jobs:
             false) flags+=(--no-sign) ;;
             *) echo "Missing signing decision" >&2; exit 1 ;;
           esac
-          python packaging/build_macos.py "${flags[@]}"
+          python "$SOURCES/packaging/build_macos.py" "${flags[@]}"
           python packaging/verify_release.py dist/*.manifest.json "${verify[@]}"
-      - name: Remove the temporary build keychain
+          if [ "$PINNED" = "true" ]; then
+            "dist/Proxy Workbench.app/Contents/MacOS/Proxy Workbench" asset-catalog publishers \
+              --expect-assets "$ASSET_PUBLIC_KEY_SHA256" --expect-desktop "$UPDATE_PUBLIC_KEY_SHA256"
+          fi
+      - name: Remove the temporary build keychain and the notary key
         if: always()
         run: |
+          rm -f "$RUNNER_TEMP/workbench-notary.p8"
           keychain="$RUNNER_TEMP/workbench-build.keychain-db"
           if [ -e "$keychain" ]; then security delete-keychain "$keychain"; fi
       - name: Checksum the artifacts
@@ -570,6 +696,126 @@ jobs:
             dist/proxy-workbench-*-macos-${{ matrix.arch }}.dmg
             dist/proxy-workbench-*.manifest.json
             dist/SHA256SUMS-macos-${{ matrix.arch }}
+
+  # Every step that runs the program stays read-only. The next job attaches.
+  linux-appimage:
+    name: Linux AppImage / ${{ matrix.arch }}
+    needs: source-archive
+    if: >-
+      !cancelled() && needs.source-archive.result == 'success' &&
+      needs.source-archive.outputs.portable == 'true'
+    # The program needs the C library of its build machine or a newer one.
+    # GitHub retires both images on 17 April 2027 and already fails their jobs
+    # on 23 and 30 March, 6 and 13 April. Do not release on those days.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            arch: x86_64
+          - os: ubuntu-22.04-arm
+            arch: arm64
+    env:
+      NO_PROXY: 127.0.0.1,localhost
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install the packaging tools
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
+      - name: Build, launch and name the AppImage
+        env:
+          PINNED: ${{ needs.source-archive.outputs.pinned }}
+          ASSET_PUBLIC_KEY: ${{ vars.ASSET_PUBLIC_KEY }}
+          ASSET_PUBLIC_KEY_SHA256: ${{ vars.ASSET_PUBLIC_KEY_SHA256 }}
+          UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
+          UPDATE_PUBLIC_KEY_SHA256: ${{ vars.UPDATE_PUBLIC_KEY_SHA256 }}
+        run: |
+          flags=()
+          if [ "$PINNED" = "true" ]; then
+            printf '%s\n' "$ASSET_PUBLIC_KEY" > "$RUNNER_TEMP/assets.pub"
+            printf '%s\n' "$UPDATE_PUBLIC_KEY" > "$RUNNER_TEMP/desktop.pub"
+            flags=(--public-key-file "$RUNNER_TEMP/assets.pub" --publisher-sha256 "$ASSET_PUBLIC_KEY_SHA256"
+                   --desktop-key-file "$RUNNER_TEMP/desktop.pub" --desktop-key-sha256 "$UPDATE_PUBLIC_KEY_SHA256")
+          fi
+          python packaging/build_appimage_release.py --dist dist "${flags[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: appimage-${{ matrix.arch }}
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            dist/proxy-workbench-*-linux-${{ matrix.arch }}.AppImage
+            dist/proxy-workbench-*-linux-${{ matrix.arch }}.AppImage.sha256
+
+  linux-desktop:
+    needs: [source-archive, linux-appimage]
+    if: >-
+      !cancelled() && needs.source-archive.outputs.portable == 'true' &&
+      needs.linux-appimage.result == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      linux: ${{ steps.review.outputs.linux }}
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Check out the verification tools
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch the AppImages of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: appimage-*
+          path: dist
+          merge-multiple: true
+      - name: Require both architectures and matching checksums
+        run: python3 -B packaging/build_appimage_release.py --verify dist
+      - name: Review existing VirusTotal reports by digest
+        id: review
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        env:
+          PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
+        run: python3 packaging/review_release_reports.py --lookup-hashes --release-group linux dist/*.AppImage
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/proxy-workbench-*.AppImage
+            dist/proxy-workbench-*.AppImage.sha256
+      - name: Stage reviewed files for the common release
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reviewed-linux
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            dist/proxy-workbench-*.AppImage
+            dist/proxy-workbench-*.AppImage.sha256
+      - name: Attach the AppImages and checksums
+        if: vars.PWB_VT_REVIEW != 'enabled'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.TAG }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/proxy-workbench-*.AppImage
+            dist/proxy-workbench-*.AppImage.sha256
 
   android-apk:
     name: Android / signed ARM64 package
@@ -661,13 +907,15 @@ jobs:
   # No release API lookup here. Manual dispatch may not have a tag yet.
   # Without review the build jobs attach directly and this is just a join.
   python-package-and-desktop-release:
-    needs: [source-archive, python-package, windows-desktop, macos-desktop, android-apk]
+    needs: [source-archive, python-package, windows-desktop, macos-desktop, linux-desktop, android-apk]
     # Optional signing jobs are skipped for unsigned builds. Require every
     # actual deliverable explicitly, including both rows of the Mac matrix.
     if: >-
       !cancelled() && needs.source-archive.result == 'success' &&
       needs.python-package.result == 'success' && needs.windows-desktop.result == 'success' &&
       needs.macos-desktop.result == 'success' &&
+      (needs.source-archive.outputs.portable == 'true' && needs.linux-desktop.result == 'success' ||
+       needs.source-archive.outputs.portable == 'false' && needs.linux-desktop.result == 'skipped') &&
       (needs.source-archive.outputs.android == 'true' && needs.android-apk.result == 'success' ||
        needs.source-archive.outputs.android == 'false' && needs.android-apk.result == 'skipped')
     runs-on: ubuntu-latest
@@ -682,7 +930,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Fetch this run's six reviewed sets separately
+      - name: Fetch every reviewed set of this run separately
         if: vars.PWB_VT_REVIEW == 'enabled'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
@@ -696,6 +944,7 @@ jobs:
           REVIEWED_SOURCE: ${{ needs.source-archive.outputs.source }}
           REVIEWED_PYTHON: ${{ needs.python-package.outputs.python }}
           REVIEWED_WINDOWS: ${{ needs.windows-desktop.outputs.windows }}
+          REVIEWED_LINUX: ${{ needs.linux-desktop.outputs.linux }}
           REVIEWED_ANDROID: ${{ needs.android-apk.outputs.android }}
           REVIEWED_ARM64: ${{ needs.macos-desktop.outputs.arm64 }}
           REVIEWED_X86_64: ${{ needs.macos-desktop.outputs.x86_64 }}
@@ -716,6 +965,7 @@ jobs:
             staged/reviewed-windows/*
             staged/reviewed-arm64/*
             staged/reviewed-x86_64/*
+            ${{ needs.source-archive.outputs.portable == 'true' && 'staged/reviewed-linux/*' || '' }}
             ${{ needs.source-archive.outputs.android == 'true' && 'staged/reviewed-android/*' || '' }}
 
       - name: Confirm the published tag matches the tested commit

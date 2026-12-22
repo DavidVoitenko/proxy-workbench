@@ -4,11 +4,44 @@ from __future__ import annotations
 from . import vpn_invite_page
 
 
-def page(ports=(), connect='') -> bytes:
+# One explanation for the main and spare ports, sent as plain text.
+RETRY = ('Open the original link directly in your browser or scan its QR code.\n'
+         'Откройте исходную ссылку прямо в браузере или отсканируйте QR-код.')
+
+
+def page(ports=(), connect='', *, order=()) -> bytes:
+    """`ports` are the listeners other than the one that serves this page.
+
+    `order` is the full list, main port first. The page then starts and finishes
+    through any of these ports. Without it only proofs leave the serving port.
+    """
     # Derived solely from listeners already owned by this Workbench.
-    values = ','.join(map(str, ports))
-    return (_PAGE.replace('data-ports=""', f'data-ports="{values}"')
+    return (_PAGE.replace('data-ports=""', f'data-ports="{",".join(map(str, ports))}"')
+            .replace('data-order=""', f'data-order="{",".join(map(str, order))}"')
             .replace("connect-src 'self'", "connect-src 'self'" + connect).encode('utf-8'))
+
+
+def landing(port, ports, connect='') -> bytes:
+    """The page as served by one of the check's own `ports`."""
+    others = tuple(other for other in ports if other != port)
+    return page(others, connect, order=ports if others else ())
+
+
+def sources(host, port, ports) -> str:
+    """Exact exchange addresses on the other listeners, for connect-src."""
+    return ''.join(f' https://{host}:{other}/check/{step}' for other in ports if other != port
+                   for step in ('begin', 'proof', 'finish', 'received'))
+
+
+def headers(connect=''):
+    return (
+        ('Cache-Control', 'no-store'),
+        ('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; "
+         f"connect-src 'self'{connect}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"),
+        ('Referrer-Policy', 'same-origin'),
+        ('X-Content-Type-Options', 'nosniff'),
+        ('Cross-Origin-Resource-Policy', 'same-origin'),
+    )
 
 
 def script() -> bytes:
@@ -40,7 +73,7 @@ _PAGE = """<!doctype html>
 </header>
 <h1 id="title">Check HTTPS access</h1>
 <p id="intro"></p>
-<p id="scope" class="note" data-ports=""></p>
+<p id="scope" class="note" data-ports="" data-order=""></p>
 <label id="series" hidden><span id="roundLabel"></span>
   <select id="rounds" autocomplete="off">
     <option value="1">1</option><option value="2">2</option><option value="3">3</option>
@@ -61,7 +94,9 @@ _PAGE = """<!doctype html>
 
 _SCRIPT = r"""(() => {
   'use strict';
-  let ticket = location.hash.slice(1);
+  // A link carries the ticket and, for several ports, the order to try them.
+  const parts = () => location.hash.slice(1).split('.');
+  let [ticket, ...linked] = parts();
   const localPage = location.protocol === 'https:' && location.pathname === '/check' && !location.search;
   const navigationType = globalThis.navigation?.activation?.navigationType;
   const saved = localPage && location.href === location.origin + '/check' &&
@@ -89,6 +124,8 @@ _SCRIPT = r"""(() => {
       unavailable: 'The browser could not complete the request',
       invalidReply: 'The reply could not be verified',
       partial: 'The main port responded. Some additional ports could not be confirmed.',
+      mainMissing: 'HTTPS works through a spare port. The main port could not be confirmed.',
+      spare: 'The main port is {main}. This page was opened through spare port {own}.',
       invalid: 'Open the complete one-time link from the owner. If you already started a check, ask the owner for the result or a new link.',
       pending: 'Checking HTTPS access…',
       resend: 'Send report again',
@@ -127,6 +164,8 @@ _SCRIPT = r"""(() => {
       unavailable: 'Браузеру не удалось выполнить запрос',
       invalidReply: 'Не удалось проверить ответ',
       partial: 'Основной порт ответил. Связь через часть дополнительных портов подтвердить не удалось.',
+      mainMissing: 'Связь по HTTPS есть через запасной порт. Основной порт подтвердить не удалось.',
+      spare: 'Основной порт — {main}. Страница открыта через запасной порт {own}.',
       invalid: 'Откройте полную одноразовую ссылку от владельца. Если вы уже начали проверку, запросите у владельца результат или новую ссылку.',
       pending: 'Проверяем связь по HTTPS…',
       resend: 'Отправить отчёт ещё раз',
@@ -150,6 +189,10 @@ _SCRIPT = r"""(() => {
   };
   const id = name => document.getElementById(name);
   const controller = new AbortController();
+  // `via` is the port that returned the current challenge. Every port in
+  // `ports` needs its own proof. With an `order` any port can carry the exchange.
+  const own = Number(location.port);
+  let via = own, order = [], route = [own];
   let ports = [], results = [], observations = [], rounds = 1;
   let sending = null, attempted = false, restored = false, leaving = false;
   let checkId, savedAttempt;
@@ -158,6 +201,8 @@ _SCRIPT = r"""(() => {
   const remaining = () => Math.min(deadline - now(), wallDeadline - Date.now());
   const active = () => !controller.signal.aborted && remaining() > 0;
   const canSend = () => state === 'retry' || state === 'ready';
+  const others = port => order.filter(item => item !== port);
+  const shown = () => order.length ? order : [own, ...ports];
   const failure = () => rounds > 1 ? 'interrupted' : ports.length ? (attempted ? 'unknown' : 'unsent') : 'failed';
   let state = ticket ? '' : 'invalid';
   function render() {
@@ -170,11 +215,14 @@ _SCRIPT = r"""(() => {
       id('series').hidden = !ticket;
       id('roundLabel').textContent = text.roundLabel;
       const label = ticket ? text.ports : text.savedPorts;
-      id('scope').textContent += ' ' + label + ' ' + [location.port, ...ports].join(', ') + '.';
+      id('scope').textContent += ' ' + label + ' ' + shown().join(', ') + '.';
+      if (order.length && order[0] !== own) {
+        id('scope').textContent += ' ' + text.spare.replace('{main}', order[0]).replace('{own}', own);
+      }
       if (ticket && id('rounds').value !== '1') id('scope').textContent += ' ' + text.sequence;
       id('check').textContent = state === 'retry' ? text.resend : state === 'ready' ? text.send : text.variants;
       const note = id('delivery');
-      note.textContent = state === 'partial' ? text.repeat : '';
+      note.textContent = ['partial', 'mainMissing'].includes(state) ? text.repeat : '';
       if (results.length && rounds > 1) note.textContent = text.last + ' ' + note.textContent;
       if (canSend()) {
         const seconds = Math.max(0, Math.ceil(remaining() / 1000));
@@ -235,17 +283,19 @@ _SCRIPT = r"""(() => {
   // Refresh the listener list and require another click before any POST.
   window.addEventListener('hashchange', () => {
     stop();
-    if (token(location.hash.slice(1))) location.reload();
+    if (token(parts()[0])) location.reload();
     else history.replaceState(null, '', '/check');
   });
 
   class TemporaryFailure extends Error {}
+  const steps = ['/check/begin', '/check/proof', '/check/finish', '/check/received'];
 
   async function exchange(path, payload, port = null, signal = controller.signal) {
     const endpoint = new URL(path, location.origin);
     if (endpoint.origin !== location.origin) throw new Error();
-    if (port !== null) {
-      if (path !== '/check/proof' || !ports.includes(port)) throw new Error();
+    if (port !== null && port !== own) {
+      // Every listed port is a listener of the same server and certificate.
+      if (!(order.length ? steps : ['/check/proof']).includes(path) || !shown().includes(port)) throw new Error();
       endpoint.port = String(port);
     }
     const response = await fetch(endpoint, {
@@ -264,9 +314,60 @@ _SCRIPT = r"""(() => {
     return result;
   }
 
+  // Another port takes over at once after a failed connection and beside a
+  // silent one after a second. The first request stays open until some port
+  // answers: the server accepts a single-use step once, whichever delivered it.
+  function ask(path, payload, list, signal = controller.signal) {
+    if (!order.length) return exchange(path, payload, null, signal).then(result => ({port:own, result}));
+    const race = new AbortController();
+    const cancel = () => race.abort();
+    if (signal.aborted) cancel();
+    signal.addEventListener('abort', cancel, {once:true});
+    return new Promise((resolve, reject) => {
+      let next = 0, open = 0, last, wait;
+      const start = () => {
+        clearTimeout(wait);
+        const port = list[next++];
+        open++;
+        if (next < list.length) wait = setTimeout(start, 1000);
+        exchange(path, payload, port, race.signal).then(result => {
+          clearTimeout(wait);
+          next = list.length;
+          resolve({port, result});
+        }, error => {
+          open--;
+          const silent = error instanceof TypeError || error instanceof TemporaryFailure;
+          // A refusal is the server's answer for all its ports.
+          if (!silent) next = list.length;
+          if (!silent || !last) last = error;
+          if (next < list.length) start();
+          else {
+            clearTimeout(wait);
+            if (!open) reject(last);
+          }
+        });
+      };
+      start();
+    }).finally(() => {
+      // Nothing may keep connecting to a silent port behind a finished check.
+      signal.removeEventListener('abort', cancel);
+      cancel();
+    });
+  }
+
+  function move({port, result}) {
+    // A returned challenge confirms its port. The previous one, even if it
+    // served this page, now needs a proof like any other.
+    if (order.length && port !== via) {
+      via = port;
+      ports = others(port);
+    }
+    return result;
+  }
+
   async function proof(port, id) {
-    // Only the public check ID travels to another port. The ticket and
-    // challenge stay on the primary origin, even in a partial exchange.
+    // Only the public check ID is needed for a proof. The ticket and the
+    // challenge stay on the port that already carries the exchange.
     const request = new AbortController();
     const cancel = () => request.abort();
     controller.signal.addEventListener('abort', cancel, {once:true});
@@ -290,10 +391,10 @@ _SCRIPT = r"""(() => {
   async function prepare() {
     if (ports.length) rounds = Number(id('rounds').value);
     if (![1, 2, 3].includes(rounds)) throw new Error();
-    const first = exchange('/check/begin', ports.length ? {ticket, confirm_variants:true} : {ticket});
+    const first = ask('/check/begin', ports.length ? {ticket, confirm_variants:true} : {ticket}, [own, ...ports]);
     ticket = '';
     render();
-    let turn = await first;
+    let turn = move(await first);
     for (let index = 1; index <= rounds; index++) {
       const {challenge, id} = turn;
       if (!token(challenge) || !active()) throw new Error();
@@ -311,17 +412,18 @@ _SCRIPT = r"""(() => {
       }
       if (!active()) throw new Error();
       const proofs = replies.map(reply => reply.value ?? null);
+      route = [via, ...ports.filter((_, i) => proofs[i])];
       if (index === rounds) {
         observations = replies.map(reply => reply.reason);
         return {challenge, proofs, recover:true};
       }
       if (document.hidden) throw new Error();
-      turn = await exchange('/check/finish', {challenge, proofs, next_round:true});
+      turn = move(await ask('/check/finish', {challenge, proofs, next_round:true}, route));
     }
   }
 
   // Only authenticated ciphertext and its MAC occupy the current history
-  // entry. The primary server sees a digest, never the local observations.
+  // entry. The server sees a digest, never the local observations.
   const encode = text => new TextEncoder().encode(text);
   const hex = bytes => Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('');
   const sha = bytes => crypto.subtle.digest('SHA-256', bytes);
@@ -339,13 +441,13 @@ _SCRIPT = r"""(() => {
     try {
       const key = await crypto.subtle.importKey('raw', await derive('aes'), 'AES-GCM', false, ['encrypt']);
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const plain = JSON.stringify({checkId, ports, rounds, report, observations, sent, wallDeadline,
+      const plain = JSON.stringify({checkId, via, order, ports, rounds, report, observations, sent, wallDeadline,
                                     until:performance.timeOrigin + deadline});
       const data = await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:entry()}, key, encode(plain));
       const packet = new Uint8Array([...iv, ...new Uint8Array(data)]);
       const auth = await crypto.subtle.importKey('raw', await derive('auth'),
         {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
-      const scope = checkId + ':' + [location.port, ...ports].join(',') + ':' + await fingerprint(packet);
+      const scope = checkId + ':' + [via, ...ports].join(',') + ':' + await fingerprint(packet);
       const tag = hex(await crypto.subtle.sign('HMAC', auth, encode(scope)));
       if (!active()) return;
       history.replaceState({packet, tag}, '');
@@ -376,14 +478,18 @@ _SCRIPT = r"""(() => {
       const data = JSON.parse(new TextDecoder().decode(plain));
       // The listener list can be empty after a committed reply was lost.
       // Restored ports are for display only. Never call prepare() on reload.
-      if ((!ports.length && !reply.committed) || (ports.length && ports.join() !== data.ports.join()) ||
+      const known = [data.via, ...data.ports];
+      const same = ports.length === data.ports.length && [own, ...ports].every(port => known.includes(port));
+      if (!(ports.length ? same : reply.committed) ||
           !Number.isFinite(data.until) || !Number.isFinite(data.wallDeadline)) throw new Error();
       deadline = Math.min(data.until - performance.timeOrigin, start + ms);
       wallDeadline = Math.min(data.wallDeadline, wall + ms);
       if (!active() || remaining() > 12000) throw new Error();
       clearTimeout(timer);
       checkId = data.checkId;
-      ports = data.ports;
+      ({via, order, ports} = data);
+      // This page has just been loaded again from its own port.
+      route = [...new Set([own, via, ...order])];
       rounds = data.rounds;
       report = data.report;
       observations = data.observations;
@@ -413,8 +519,12 @@ _SCRIPT = r"""(() => {
     render();
     const timeout = setTimeout(() => request.abort(), 4000);
     try {
-      return await exchange('/check/finish', report, null, request.signal);
+      const {port, result} = await ask('/check/finish', report, route, request.signal);
+      route = [port];
+      return result;
     } catch (error) {
+      // The next tap may use every port, also one that gave no proof.
+      route = [...new Set([...route, ...order])];
       if (active() && (error instanceof TypeError || error instanceof TemporaryFailure ||
           (request.signal.aborted && error.name === 'AbortError'))) {
         state = 'retry';
@@ -458,12 +568,13 @@ _SCRIPT = r"""(() => {
       if (result.confirmed !== true || !active()) throw new Error();
       const {challenge, proofs} = report;
       if (ports.length) {
-        results = [{port:location.port}, ...ports.map((port, i) => ({port, reason:observations[i]}))];
-        // Release the primary listener early. A lost receipt cannot undo
-        // the confirmed result or extend the original reply deadline.
-        exchange('/check/received', {challenge, proofs}).catch(() => {});
+        results = shown().map(port => ({port, reason:observations[ports.indexOf(port)]}));
+        // Release the listeners early. A lost receipt cannot undo the
+        // confirmed result or extend the original reply deadline.
+        exchange('/check/received', {challenge, proofs}, route[0]).catch(() => {});
       }
-      state = proofs?.includes(null) ? 'partial' : 'success';
+      state = !proofs?.includes(null) ? 'success' :
+        order.length && observations[ports.indexOf(order[0])] ? 'mainMissing' : 'partial';
     } catch {
       state = failure();
     } finally {
@@ -478,16 +589,26 @@ _SCRIPT = r"""(() => {
     }
   }
 
+  function listed(text, limit) {
+    const list = text.split(',').map(Number);
+    if (list.length > limit || new Set(list).size !== list.length || list.join(',') !== text ||
+        list.some(port => !Number.isInteger(port) || port < 1024 || port > 65535)) throw new Error();
+    return list;
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
-    const raw = id('scope').dataset?.ports;
-    if (raw) {
-      const list = raw.split(',').map(Number);
-      if (list.length > 2 || new Set(list).size !== list.length || list.join(',') !== raw ||
-          list.some(p => !Number.isInteger(p) || p < 1024 || p > 65535 || p === Number(location.port))) {
-        stop();
-      } else {
-        ports = list;
-      }
+    const {ports:extra, order:all} = id('scope').dataset ?? {};
+    try {
+      if (extra) ports = listed(extra, 2);
+      if (all) order = listed(all, 3);
+      if (ports.includes(own) || (order.length &&
+          (!order.includes(own) || !ports.length || others(own).join() !== ports.join()))) throw new Error();
+      // An old link for another set of ports must not start this check.
+      if (ticket && linked.length && linked.join() !== order.join()) throw new Error();
+    } catch {
+      ports = [];
+      order = [];
+      stop();
     }
     id('language').value = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
     id('language').addEventListener('change', render);

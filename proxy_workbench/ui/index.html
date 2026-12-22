@@ -57,6 +57,7 @@
   <script src="/outage-retry.js" defer></script>
   <script src="/renewal-panel.js" defer></script>
   <script src="/purchase-claim.js" defer></script>
+  <script src="/unblock.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -71,6 +72,17 @@
 
     <div class="nav-label" data-i18n="nav.workspace">WORKSPACE</div>
     <nav>
+      <button class="nav" data-tab="unblock" aria-controls="page-unblock">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20"/>
+            <path d="M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.unblock">Open internet</span>
+      </button>
+
       <button class="nav active" data-tab="scan" aria-controls="page-scan" aria-current="page">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -212,6 +224,431 @@
     <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language"></div>
 
     <div id="start-guide"></div>
+
+    <section id="first-run" aria-labelledby="first-run-title" hidden>
+      <h1 id="first-run-title" tabindex="-1" data-i18n="workspace.unblock.first.title">What would you like to do?</h1>
+      <div>
+        <button type="button" data-start="unblock">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20"/></svg>
+          <b data-i18n="workspace.unblock.first.open">Open blocked sites</b>
+          <small data-i18n="workspace.unblock.first.openHint">News, messengers and other services that do not open where you are</small>
+        </button>
+        <button type="button" data-start="scan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <b data-i18n="workspace.unblock.first.scan">Find and test proxies</b>
+          <small data-i18n="workspace.unblock.first.scanHint">Lists, checks, a local gateway and export for work with proxies</small>
+        </button>
+      </div>
+      <p data-i18n="workspace.unblock.first.note">Both are always in the menu. You can change the start page at the bottom of the window.</p>
+    </section>
+
+<section class="page" id="page-unblock">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow" data-i18n="workspace.unblock.eyebrow">Access without blocks</div>
+          <h1 data-i18n="nav.unblock">Open internet</h1>
+          <p data-i18n="workspace.unblock.lead">Open news sites, messengers and other services that are blocked where you are.</p>
+        </div>
+      </div>
+
+      <section class="card" id="ob-main" aria-labelledby="ob-state">
+        <!-- unblock.js moves the form into the disclosure below once the first key exists. -->
+        <div id="ob-first">
+          <form id="ob-add" autocomplete="off">
+            <label for="ob-text" data-i18n="workspace.unblock.keyLabel">Paste a key or subscription address</label>
+            <textarea id="ob-text" rows="3" maxlength="2000000" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ob-text-hint"></textarea>
+            <p class="hint" id="ob-text-hint" data-i18n="workspace.unblock.keyHint">You get it from a VPN service, a friend or your own server. It looks like vless://…, ss://… or https://…</p>
+            <div class="ob-actions">
+              <button type="submit" class="button primary" id="ob-add-run" data-i18n="workspace.unblock.addKey">Add a key</button>
+              <button type="button" class="button light" id="ob-no-key" data-i18n="workspace.unblock.noKey">I have no key</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="ob-risk" id="ob-recover" hidden>
+          <p data-i18n="workspace.unblock.recover">After a failure, the computer’s network settings were not restored. Sites may not open.</p>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-recover-run" data-i18n="workspace.unblock.recoverRun">Restore the settings</button></div>
+        </div>
+        <div class="ob-hero" id="ob-hero" data-phase="loading" hidden>
+          <span class="ob-light" aria-hidden="true"></span>
+          <div class="ob-hero-text">
+            <h2 id="ob-state" role="status" aria-live="polite"></h2>
+            <p id="ob-note"></p>
+          </div>
+          <button type="button" class="button primary large" id="ob-connect" data-i18n="workspace.unblock.connect">Connect</button>
+        </div>
+        <p class="hint" id="ob-core-note" hidden></p>
+        <div class="ob-job" data-ob-job="core.install subscribe" hidden></div>
+        <div id="ob-main-message" role="alert"></div>
+        <div class="ob-actions" id="ob-main-actions">
+          <button type="button" class="button light" id="ob-whole" hidden data-i18n="workspace.unblock.routes.system">Use for the whole computer</button>
+        </div>
+        <details id="ob-facts" hidden>
+          <summary data-i18n="workspace.unblock.details" data-tool-exclude>Details</summary>
+          <p class="hint" id="ob-traffic"></p>
+          <dl class="ob-facts" id="ob-facts-list"></dl>
+        </details>
+        <details id="ob-more-keys" hidden>
+          <summary id="ob-more-keys-summary" data-i18n="workspace.unblock.addMore">Add another key</summary>
+          <div id="ob-later"></div>
+        </details>
+      </section>
+
+      <details class="card ob-group" id="ob-why">
+        <summary><span><b data-i18n="workspace.unblock.why.title">Why does this site not open?</b><small data-i18n="workspace.unblock.group.why">Find the reason and one way around it</small></span></summary>
+        <form id="ob-why-form" class="ob-inline" autocomplete="off">
+          <label><span data-i18n="workspace.unblock.why.host">Site address</span><input id="ob-host" type="text" inputmode="url" maxlength="2000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="example.org"></label>
+          <button type="submit" class="button primary" id="ob-why-run" data-i18n="workspace.unblock.why.check">Find out</button>
+        </form>
+        <div class="ob-job" data-ob-job="diagnose whitelist.check" hidden></div>
+        <div id="ob-why-result" role="status"></div>
+        <div id="ob-why-message" role="status"></div>
+        <div class="ob-actions"><button type="button" class="button light" id="ob-whitelist" data-i18n="workspace.unblock.why.whitelist">Check whether only allowed sites open here</button></div>
+        <details class="ob-section" id="ob-entry">
+          <summary><span data-i18n="workspace.unblock.entry.title">Only a few sites open here</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.entry.hint">In some networks only approved sites open, and ordinary keys do not work. These steps lead to a pair of servers: one inside the country and one abroad.</p>
+          <div id="ob-entry-body"></div>
+          <div class="ob-job" data-ob-job="entry.act" hidden></div>
+          <div id="ob-entry-message" role="alert"></div>
+          <details id="ob-entry-help">
+            <summary data-i18n="workspace.unblock.entry.helpTitle">Somebody asked me to check</summary>
+            <form id="ob-entry-help-form" autocomplete="off">
+              <p class="hint" data-i18n="workspace.unblock.entry.helpHint">Paste the link they sent. This computer will check its network and make an answer to send back.</p>
+              <label><span data-i18n="workspace.unblock.entry.helpTask">Link with the task</span><textarea id="ob-entry-task" rows="3" required maxlength="8192" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></label>
+              <div class="ob-actions">
+                <button type="submit" class="button primary" data-i18n="workspace.unblock.keys.check">Check</button>
+                <button type="button" class="button light" id="ob-entry-answer" hidden data-i18n="workspace.unblock.copy">Copy</button>
+              </div>
+            </form>
+            <div class="ob-job" data-ob-job="entry.answer_task" hidden></div>
+            <div id="ob-entry-help-message" role="status"></div>
+          </details>
+        </details>
+      </details>
+
+      <details class="card ob-group" id="ob-free">
+        <summary><span><b data-i18n="workspace.unblock.free.title">Ways without your own key</b><small data-i18n="workspace.unblock.group.free">Sites without a server, Telegram, an invitation, Tor, public servers</small></span></summary>
+        <details class="ob-section" id="ob-desync">
+          <summary><span data-i18n="workspace.unblock.desync.title">Open a site without a server</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.desync.hint">Helps when the network recognizes a site by its name. It does not hide your address.</p>
+          <form id="ob-desync-form" class="ob-inline" autocomplete="off">
+            <label><span data-i18n="workspace.unblock.why.host">Site address</span><input id="ob-desync-host" type="text" inputmode="url" maxlength="2000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="example.org"></label>
+            <button type="submit" class="button light" id="ob-desync-run" data-i18n="workspace.unblock.desync.find">Find a way</button>
+          </form>
+          <div class="ob-job" data-ob-job="desync.find" hidden></div>
+          <div id="ob-desync-message" role="status"></div>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-desync-copy" hidden data-i18n="workspace.unblock.copyAddress">Copy address</button><button type="button" class="button light" id="ob-desync-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button></div>
+        </details>
+        <details class="ob-section" id="ob-telegram">
+          <summary><span data-i18n="workspace.unblock.tg.title">Telegram</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.tg.hint">Brings Telegram back without a server while this app is running.</p>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-tg-open" data-i18n="workspace.unblock.tg.start">Turn on for Telegram</button>
+            <button type="button" class="button light" id="ob-tg-copy" hidden data-i18n="workspace.unblock.copyLink">Copy link</button>
+            <button type="button" class="button light" id="ob-tg-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button>
+          </div>
+          <div id="ob-tg-message" role="status"></div>
+        </details>
+        <details class="ob-section" id="ob-invite">
+          <summary><span data-i18n="workspace.unblock.invite.title">An invitation from someone close</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.invite.hint">Ask someone who lives where sites open freely to install this app and open “Phone and other people”, then “Help someone close”. Paste what they send you here.</p>
+          <form id="ob-invite-form" autocomplete="off">
+            <label for="ob-invite-text" data-i18n="workspace.unblock.invite.label">Invitation</label>
+            <textarea id="ob-invite-text" rows="3" maxlength="200000" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+            <div class="ob-actions"><button type="submit" class="button primary" data-i18n="workspace.unblock.add">Add</button></div>
+          </form>
+          <div id="ob-invite-message" role="status"></div>
+        </details>
+        <details class="ob-section" id="ob-tor">
+          <summary><span data-i18n="workspace.unblock.tor.title">Tor</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.tor.hint">Free and private, but slow. Some sites refuse visitors from Tor.</p>
+          <p class="hint" id="ob-tor-missing" hidden data-i18n="workspace.unblock.tor.missing">Tor is not installed. Install Tor Browser from torproject.org, then come back here.</p>
+          <form id="ob-tor-form" autocomplete="off">
+            <div class="ob-inline">
+              <label><span data-i18n="workspace.unblock.tor.country">Exit country</span><select id="ob-tor-country"></select></label>
+              <button type="submit" class="button light" id="ob-tor-start" data-i18n="workspace.unblock.turnOn">Turn on</button>
+            </div>
+            <details><summary data-i18n="workspace.unblock.tor.bridges">Tor is blocked here too</summary>
+              <label for="ob-tor-bridges" data-i18n="workspace.unblock.tor.bridgesLabel">Bridges, one per line. Get them from the bot @GetBridgesBot in Telegram</label>
+              <textarea id="ob-tor-bridges" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+            </details>
+          </form>
+          <progress id="ob-tor-progress" max="100" hidden data-i18n-aria-label="workspace.unblock.tor.title" aria-label="Tor"></progress>
+          <div id="ob-tor-message" role="status"></div>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-tor-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button></div>
+        </details>
+        <details class="ob-section" id="ob-public">
+          <summary><span data-i18n="workspace.unblock.pub.title">Public servers</span></summary>
+          <div class="ob-risk" id="ob-public-risk" data-i18n="workspace.unblock.pub.risk">Strangers run these servers. The owner sees which sites you open and can read unprotected pages. Do not enter passwords or open your bank through them.</div>
+          <label class="check-label"><input type="checkbox" id="ob-public-agree" autocomplete="off" aria-describedby="ob-public-risk"><span data-i18n="workspace.unblock.pub.agree">I understand the risk and will not enter passwords</span></label>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-public-run" disabled data-i18n="workspace.unblock.pub.find">Find public servers</button><button type="button" class="button light" id="ob-public-remove" hidden data-i18n="workspace.unblock.pub.removeAll">Delete all public servers</button></div>
+          <div class="ob-job" data-ob-job="public.collect" hidden></div>
+          <div id="ob-public-message" role="status"></div>
+        </details>
+      </details>
+
+      <details class="card ob-group" id="ob-mine">
+        <summary><span><b data-i18n="workspace.unblock.group.mine">Keys and settings</b><small data-i18n="workspace.unblock.group.mineHint">List of keys, which sites, IP address, encrypted DNS</small></span> <span class="badge subtle" id="ob-key-count">0</span></summary>
+        <details class="ob-section" id="ob-keys">
+          <summary><span data-i18n="workspace.unblock.keys.title">My keys</span></summary>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-test-all" data-i18n="workspace.unblock.keys.testAll">Check all</button>
+            <button type="button" class="button light" id="ob-auto" hidden data-i18n="workspace.unblock.keys.auto">Choose automatically again</button>
+            <button type="button" class="button light" id="ob-remove-bad" hidden data-i18n="workspace.unblock.keys.remove">Delete</button>
+          </div>
+          <div class="ob-job" data-ob-job="test refresh cdn.scan" hidden></div>
+          <div id="ob-keys-message" role="status"></div>
+          <div id="ob-subs"></div>
+          <div><input type="search" id="ob-search" autocomplete="off" hidden data-i18n-placeholder="workspace.unblock.keys.search" data-i18n-aria-label="workspace.unblock.keys.search" placeholder="Find by name" aria-label="Find by name"></div>
+          <p class="hint" id="ob-keys-empty" data-i18n="workspace.unblock.keys.empty">No keys yet.</p>
+          <ul class="ob-nodes" id="ob-nodes"></ul>
+          <div class="ob-actions ob-page"><span class="hint" id="ob-shown"></span><button type="button" class="button light" id="ob-show-more" hidden data-i18n="workspace.unblock.keys.more">Show more</button></div>
+        </details>
+        <details class="ob-section" id="ob-routes">
+          <summary><span data-i18n="workspace.unblock.routes.title">Which sites go through the connection</span> <span class="badge subtle" id="ob-routes-now"></span></summary>
+          <form id="ob-routes-form" autocomplete="off">
+            <fieldset class="ob-choices">
+              <legend class="ob-sr" data-i18n="workspace.unblock.routes.title">Which sites go through the connection</legend>
+              <label><input type="radio" name="ob-mode" value="all" checked><span><b data-i18n="workspace.unblock.routes.all">Everything</b><small data-i18n="workspace.unblock.routes.allHint">All sites and programs.</small></span></label>
+              <label><input type="radio" name="ob-mode" value="blocked"><span><b data-i18n="workspace.unblock.routes.blocked">Only blocked sites</b><small data-i18n="workspace.unblock.routes.blockedHint">The rest opens directly and faster.</small></span></label>
+              <label><input type="radio" name="ob-mode" value="except"><span><b data-i18n="workspace.unblock.routes.except">Everything except</b><small data-i18n="workspace.unblock.routes.exceptHint">For example, banks and state services that refuse foreign addresses.</small></span></label>
+            </fieldset>
+            <div id="ob-domains-box" hidden>
+              <label for="ob-domains" data-i18n="workspace.unblock.routes.listBlocked">Blocked sites, one per line</label>
+              <textarea id="ob-domains" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
+            </div>
+            <div id="ob-direct-box" hidden>
+              <label for="ob-direct" data-i18n="workspace.unblock.routes.listExcept">Sites to open directly, one per line</label>
+              <textarea id="ob-direct" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
+            </div>
+            <div class="ob-choices">
+              <label><input type="checkbox" id="ob-system" checked><span><b data-i18n="workspace.unblock.routes.system">Use for the whole computer</b><small data-i18n="workspace.unblock.routes.systemHint">Otherwise only in programs where you set the address yourself.</small></span></label>
+              <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHint">So that sites never open without protection by accident.</small></span></label>
+            </div>
+            <details id="ob-routes-more">
+              <summary data-i18n="workspace.unblock.more">More settings</summary>
+              <div class="ob-choices">
+                <label><input type="checkbox" id="ob-use-desync"><span><b data-i18n="workspace.unblock.routes.desync">Open sites without a server when that is enough</b><small data-i18n="workspace.unblock.routes.desyncHint">Saves the traffic of your keys.</small></span></label>
+              </div>
+              <div class="ob-fields">
+                <label><span data-i18n="workspace.unblock.strategy.title">How to choose a key</span>
+                  <select id="ob-strategy">
+                    <option value="auto" data-i18n="workspace.unblock.strategy.auto">The fastest one</option>
+                    <option value="fallback" data-i18n="workspace.unblock.strategy.fallback">The first working one, in order</option>
+                    <option value="balance" data-i18n="workspace.unblock.strategy.balance">Several at once</option>
+                    <option value="manual" data-i18n="workspace.unblock.strategy.manual">I choose it myself</option>
+                  </select>
+                </label>
+              </div>
+              <fieldset class="ob-fields" id="ob-chain">
+                <legend data-i18n="workspace.unblock.chain.title">Two servers in a row</legend>
+                <p class="hint" data-i18n="workspace.unblock.chain.hint">The first one hides you from the second. Slower.</p>
+                <label><span data-i18n="workspace.unblock.chain.first">First server</span><select id="ob-chain-first"></select></label>
+                <label><span data-i18n="workspace.unblock.chain.second">Second server (sites see it)</span><select id="ob-chain-second"></select></label>
+              </fieldset>
+            </details>
+            <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>
+            <div id="ob-routes-message" role="status"></div>
+          </form>
+        </details>
+        <details class="ob-section" id="ob-ip">
+          <summary><span data-i18n="workspace.unblock.ip.title">Change IP address</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.ip.hint">Sites see the server address instead of yours. Another key gives another address.</p>
+          <p id="ob-ip-now"></p>
+          <div class="ob-actions"><button type="button" class="button primary" id="ob-ip-run" data-i18n="workspace.unblock.ip.change">Take another address</button></div>
+          <div id="ob-ip-message" role="status"></div>
+        </details>
+        <details class="ob-section" id="ob-dns">
+          <summary><span data-i18n="workspace.unblock.dns.title">Encrypted DNS</span></summary>
+          <label class="check-label"><input type="checkbox" role="switch" id="ob-dns-switch" autocomplete="off" aria-describedby="ob-dns-hint"><span data-i18n="workspace.unblock.dns.switch">Encrypted DNS for the whole computer</span></label>
+          <p class="hint" id="ob-dns-hint" data-i18n="workspace.unblock.dns.hint">The provider cannot see or replace the addresses of sites. This helps against simple blocks and works without a key.</p>
+          <div id="ob-dns-review" class="ob-review" hidden>
+            <p id="ob-dns-name"></p>
+            <ul id="ob-dns-notes"></ul>
+            <div id="ob-dns-commands"></div>
+            <div class="ob-actions">
+              <button type="button" class="button primary" id="ob-dns-apply" data-i18n="workspace.unblock.turnOn">Turn on</button>
+              <button type="button" class="button light" id="ob-dns-cancel" data-i18n="common.cancel">Cancel</button>
+            </div>
+          </div>
+          <div class="ob-job" data-ob-job="dns.check dns.preview dns.apply dns.restore" hidden></div>
+          <div id="ob-dns-message" role="status"></div>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-dns-restore" hidden data-i18n="workspace.unblock.dns.restore">Put the previous settings back</button></div>
+        </details>
+      </details>
+
+      <details class="card ob-group" id="ob-others">
+        <summary><span><b data-i18n="workspace.unblock.group.others">Phone and other people</b><small data-i18n="workspace.unblock.group.othersHint">Connect a phone, share your internet, give the app without internet</small></span></summary>
+        <details class="ob-section" id="ob-phone">
+          <summary><span data-i18n="workspace.unblock.phone.title">Connect a phone</span></summary>
+          <form id="ob-phone-form" autocomplete="off">
+            <div class="ob-fields two">
+              <label><span data-i18n="workspace.unblock.phone.app">App on the phone</span><select id="ob-phone-app"></select></label>
+              <label><span data-i18n="workspace.unblock.phone.key">Key</span><select id="ob-phone-key"></select></label>
+            </div>
+            <div class="ob-actions">
+              <button type="submit" class="button primary" id="ob-phone-run" data-i18n="workspace.unblock.phone.show">Show QR code</button>
+              <a class="button light" id="ob-phone-install" target="_blank" rel="noopener noreferrer" hidden data-i18n="workspace.unblock.phone.install">Get the app</a>
+            </div>
+          </form>
+          <div id="ob-phone-message" role="status"></div>
+          <div id="ob-phone-result" class="ob-review" hidden>
+            <p id="ob-phone-step"></p>
+            <img id="ob-phone-qr" hidden alt="">
+            <div class="ob-risk" data-i18n="workspace.unblock.phone.secret">This code is your key. Do not show it to strangers.</div>
+            <div class="ob-actions">
+              <button type="button" class="button light" id="ob-phone-copy" data-i18n="workspace.unblock.copyLink">Copy link</button>
+              <button type="button" class="button light" id="ob-phone-file" data-i18n="workspace.unblock.phone.file">Save file</button>
+              <button type="button" class="button light" id="ob-phone-hide" data-i18n="workspace.unblock.phone.hide">Hide</button>
+            </div>
+          </div>
+        </details>
+        <details class="ob-section" id="ob-help">
+          <summary><span data-i18n="workspace.unblock.help.title">Help someone close: share your internet</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.help.hint">For those who live where sites open freely. Your relative goes online through this computer while it is on.</p>
+          <div class="ob-risk" id="ob-help-risk" data-i18n="workspace.unblock.help.risk">Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router.</div>
+          <form id="ob-help-form" autocomplete="off">
+            <div class="ob-fields three">
+              <label><span data-i18n="workspace.unblock.help.limit">Traffic per day, MB</span><input id="ob-help-limit" type="number" required min="50" max="1000000" value="2000" autocomplete="off"></label>
+              <label><span data-i18n="workspace.unblock.help.days">For how many days</span><input id="ob-help-days" type="number" required min="1" max="365" value="30" autocomplete="off"></label>
+              <label><span data-i18n="workspace.unblock.help.guests">Number of people</span><input id="ob-help-guests" type="number" required min="1" max="20" value="1" autocomplete="off"></label>
+            </div>
+            <div class="ob-actions"><button type="submit" class="button light" id="ob-help-preview" data-i18n="workspace.unblock.preview">See what will change</button></div>
+          </form>
+          <div id="ob-help-review" class="ob-review" hidden>
+            <p id="ob-help-ports"></p>
+            <ul id="ob-help-warnings"></ul>
+            <label class="check-label"><input type="checkbox" id="ob-help-agree" autocomplete="off" aria-describedby="ob-help-risk"><span data-i18n="workspace.unblock.help.agree">I trust these people and understand the risk</span></label>
+            <div class="ob-actions"><button type="button" class="button primary" id="ob-help-start" disabled data-i18n="workspace.unblock.help.start">Start sharing</button></div>
+          </div>
+          <p id="ob-help-now"></p>
+          <ul class="ob-nodes" id="ob-help-list" data-tool-exclude></ul>
+          <div class="ob-job" data-ob-job="sharing.start" hidden></div>
+          <div id="ob-help-message" role="status"></div>
+          <div class="ob-actions">
+            <button type="button" class="button primary" id="ob-help-copy" hidden data-i18n="workspace.unblock.help.copy">Copy invitation</button>
+            <button type="button" class="button light" id="ob-help-stop" hidden data-i18n="workspace.unblock.help.stop">Stop sharing</button>
+          </div>
+        </details>
+        <details class="ob-section" id="ob-handoff">
+          <summary><span data-i18n="workspace.unblock.handoff.title">Give the app and keys without internet</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.handoff.hint">For somebody who cannot open the download page. Give a file, share it over Wi-Fi or show codes from the screen.</p>
+          <form id="ob-handoff-form" autocomplete="off">
+            <label><span data-i18n="workspace.unblock.handoff.keys">Which keys to give</span><select id="ob-handoff-key"></select></label>
+            <fieldset class="ob-choices" id="ob-handoff-apps">
+              <legend data-i18n="workspace.unblock.handoff.apps">Add the app for</legend>
+              <label><input type="checkbox" value="proxy-workbench-{v}-windows-x64-setup.exe"><span>Windows</span></label>
+              <label><input type="checkbox" value="proxy-workbench-{v}-macos-arm64.dmg"><span>Mac (Apple M)</span></label>
+              <label><input type="checkbox" value="proxy-workbench-{v}-macos-x86_64.dmg"><span>Mac (Intel)</span></label>
+              <label><input type="checkbox" value="workbench-vpn-{v}-android-arm64.apk"><span>Android</span></label>
+            </fieldset>
+            <p class="hint" data-i18n="workspace.unblock.handoff.appsHint">The app downloads each chosen file first and checks that it comes from the developers.</p>
+            <div class="ob-actions">
+              <button type="submit" class="button primary" id="ob-handoff-file" data-i18n="workspace.unblock.handoff.file">Make a file</button>
+              <button type="button" class="button light" id="ob-handoff-wifi" data-i18n="workspace.unblock.handoff.wifi">Share over Wi-Fi</button>
+              <button type="button" class="button light" id="ob-handoff-codes" data-i18n="workspace.unblock.handoff.codes">Show codes (keys only)</button>
+            </div>
+          </form>
+          <div class="ob-job" data-ob-job="handoff.download handoff.create handoff.codes handoff.open" hidden></div>
+          <div id="ob-handoff-message" role="status"></div>
+          <div id="ob-handoff-public" class="ob-risk" hidden>
+            <p data-i18n="workspace.unblock.handoff.publicRisk">Strangers may be in this network too. They can see that something is being shared, but cannot open it without the code.</p>
+            <label class="check-label"><input type="checkbox" id="ob-handoff-public-agree" autocomplete="off"><span data-i18n="workspace.unblock.handoff.publicAgree">Share here anyway</span></label>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-handoff-public-run" disabled data-i18n="workspace.unblock.handoff.wifi">Share over Wi-Fi</button></div>
+          </div>
+          <div id="ob-handoff-result" class="ob-review" hidden></div>
+          <details id="ob-receive">
+            <summary data-i18n="workspace.unblock.receive.title">I was given a file</summary>
+            <form id="ob-receive-form" autocomplete="off">
+              <label><span data-i18n="workspace.unblock.receive.path">Full path to the file (.pwopen)</span><input id="ob-receive-path" type="text" required maxlength="4096" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+              <label><span data-i18n="workspace.unblock.receive.password">Password, if there is one</span><input id="ob-receive-password" type="password" maxlength="200" autocomplete="off"></label>
+              <div class="ob-actions"><button type="submit" class="button primary" data-i18n="workspace.unblock.receive.check">Check the file</button></div>
+            </form>
+            <div id="ob-receive-message" role="status"></div>
+            <div id="ob-receive-result" class="ob-review" hidden></div>
+          </details>
+        </details>
+        <details class="ob-section" id="ob-report">
+          <summary><span data-i18n="workspace.unblock.report.title">Tell what works with my operator</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.report.hint">A short text without addresses, names or keys. It helps other people choose a way that works. Nothing is sent by itself: first read the text, then choose.</p>
+          <form id="ob-report-form" autocomplete="off">
+            <div class="ob-fields two">
+              <label><span data-i18n="workspace.unblock.report.country">Country</span><select id="ob-report-country" required></select></label>
+              <label><span data-i18n="workspace.unblock.report.operator">Operator</span><select id="ob-report-operator" required></select></label>
+              <label><span data-i18n="workspace.unblock.report.network">Kind of internet</span>
+                <select id="ob-report-network">
+                  <option value="mobile" data-i18n="workspace.unblock.report.mobile">Mobile</option>
+                  <option value="home" data-i18n="workspace.unblock.report.home">Home</option>
+                </select></label>
+              <label id="ob-report-region-field"><span data-i18n="workspace.unblock.report.region">Region, if you want to name it</span><select id="ob-report-region"></select></label>
+            </div>
+            <div class="ob-actions"><button type="submit" class="button primary" data-i18n="workspace.unblock.report.show">Show the text</button></div>
+          </form>
+          <div id="ob-report-message" role="status"></div>
+          <div id="ob-report-result" class="ob-review" hidden>
+            <p data-i18n="workspace.unblock.report.exact">This is everything that can leave the computer, letter for letter:</p>
+            <pre id="ob-report-text" tabindex="0" data-i18n-aria-label="workspace.unblock.report.title" aria-label="Tell what works with my operator"></pre>
+            <ul id="ob-report-notes"></ul>
+            <div class="ob-actions">
+              <button type="button" class="button light" id="ob-report-save" data-i18n="workspace.unblock.phone.file">Save file</button>
+              <button type="button" class="button light" id="ob-report-qr" data-i18n="workspace.unblock.phone.show">Show QR code</button>
+            </div>
+            <img id="ob-report-image" hidden alt="">
+            <div class="ob-risk" id="ob-report-risk"><p data-i18n="workspace.unblock.report.github">GitHub, a public site: the text is handed over as soon as the page opens. Everybody will see it together with your account name, and copies remain after deletion.</p>
+              <a class="button light" id="ob-report-github" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.report.open">Open the form on GitHub</a></div>
+          </div>
+        </details>
+      </details>
+
+      <details class="card ob-group" id="ob-more">
+        <summary><span><b data-i18n="workspace.unblock.group.more">More</b><small data-i18n="workspace.unblock.group.moreHint">Your own server, a Cloudflare key, what happened</small></span></summary>
+        <details class="ob-section" id="ob-own">
+          <summary><span data-i18n="workspace.unblock.own.title">Your own server</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.own.hint">Rent a server abroad with Debian or Ubuntu, and the app will set it up.</p>
+          <form id="ob-own-form" autocomplete="off">
+            <div class="ob-fields two">
+              <label><span data-i18n="workspace.unblock.own.host">Server address</span><input id="ob-own-host" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+              <label><span data-i18n="workspace.unblock.own.user">User</span><input id="ob-own-user" type="text" required maxlength="64" value="root" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+              <label><span data-i18n="workspace.unblock.own.port">SSH port</span><input id="ob-own-port" type="number" required min="1" max="65535" value="22" autocomplete="off"></label>
+              <label><span data-i18n="workspace.unblock.own.identity">SSH key file on this computer</span><input id="ob-own-identity" type="text" required maxlength="1024" placeholder="~/.ssh/id_ed25519" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+              <label><span data-i18n="workspace.unblock.own.hostKey">Server key, if you know it (ssh-ed25519 …)</span><input id="ob-own-host-key" type="text" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-host-key-hint"><small id="ob-own-host-key-hint" data-i18n="workspace.unblock.own.hostKeyHint">You can leave this empty: the app will ask the server and show its fingerprint.</small></label>
+              <label><span data-i18n="workspace.unblock.own.cover">Cover site</span><input id="ob-own-cover" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-cover-hint"><small id="ob-own-cover-hint" data-i18n="workspace.unblock.own.coverHint">A large foreign site that opens where you are. Outsiders will see it instead of your server.</small></label>
+              <label><span data-i18n="workspace.unblock.own.domain">Your domain, if you have one</span><input id="ob-own-domain" type="text" maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+            </div>
+            <label class="check-label"><input type="checkbox" id="ob-own-extra" checked><span data-i18n="workspace.unblock.own.extra">Add a second, faster way in</span></label>
+            <div class="ob-actions">
+              <button type="submit" class="button primary" data-i18n="workspace.unblock.preview">See what will change</button>
+              <button type="button" class="button light" id="ob-own-status" data-i18n="workspace.unblock.own.status">Check the server</button>
+              <button type="button" class="button light" id="ob-own-remove" data-i18n="workspace.unblock.own.remove">Remove from the server</button>
+            </div>
+          </form>
+          <div id="ob-own-review" class="ob-review" hidden>
+            <h3 data-i18n="workspace.unblock.own.changes">What will change on the server</h3>
+            <ul id="ob-own-changes"></ul>
+            <div class="ob-risk" id="ob-own-compare"></div>
+            <div class="ob-actions"><button type="button" class="button primary" id="ob-own-install" data-i18n="workspace.unblock.own.install">Set up the server</button></div>
+          </div>
+          <div class="ob-job" data-ob-job="server.install server.remove server.status server.preview server.host_key" hidden></div>
+          <div id="ob-own-message" role="status"></div>
+        </details>
+        <details class="ob-section" id="ob-warp">
+          <summary><span data-i18n="workspace.unblock.warp.title">Free Cloudflare WARP key</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.warp.hint">Cloudflare issues a key for this computer. Networks that block VPNs often block it too.</p>
+          <label class="check-label"><input type="checkbox" id="ob-warp-agree" autocomplete="off"><span data-i18n="workspace.unblock.warp.agree">I accept the Cloudflare terms</span></label>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-warp-run" disabled data-i18n="workspace.unblock.warp.get">Get a key</button>
+            <a class="button light" href="https://www.cloudflare.com/application/terms/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.warp.terms">Read the terms</a>
+          </div>
+          <div class="ob-job" data-ob-job="warp.register" hidden></div>
+          <div id="ob-warp-message" role="status"></div>
+        </details>
+        <details class="ob-section" id="ob-log">
+          <summary><span data-i18n="workspace.unblock.log.title">What happened</span></summary>
+          <p class="hint" id="ob-log-empty" data-i18n="workspace.unblock.log.empty">Nothing yet.</p>
+          <ul class="ob-log" id="ob-log-list"></ul>
+        </details>
+      </details>
+    </section>
 
     <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->
     <section class="page active" id="page-scan">
@@ -3091,6 +3528,12 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
 <footer>
       <span>PROXY WORKBENCH <b id="product-version">__PRODUCT_VERSION__</b></span>
       <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
+      <label id="start-tab-field"><span data-i18n="workspace.unblock.first.setting">Open at start</span>
+        <select id="start-tab">
+          <option value="unblock" data-i18n="nav.unblock">Open internet</option>
+          <option value="scan" data-i18n="nav.scan">Scan</option>
+        </select>
+      </label>
     </footer>
   </main>
 

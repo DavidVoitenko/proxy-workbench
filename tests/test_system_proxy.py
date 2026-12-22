@@ -138,7 +138,9 @@ class SystemProxyTests(unittest.TestCase):
                          {'fields': {'ProxyServer': 'socks=office.invalid:1080'}},
                          {'fields': {'ProxyEnable': True}}, {'fields': {'ProxyOverride': 'exclude.invalid'}}):
             self.backend.state = replace(original, **override)
-            with self.assertRaisesRegex(sp.ProxyError, 'unsupported_settings'):
+            # A configuration script has a code of its own: the owner can turn it off.
+            code = 'pac_in_use' if 'pac' in override else 'unsupported_settings'
+            with self.assertRaisesRegex(sp.ProxyError, f'^{code}$'):
                 self.start()
         self.assertFalse(self.backend.writes)
         self.assertFalse(self.switch.journal.exists())

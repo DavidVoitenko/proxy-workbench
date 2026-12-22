@@ -1,0 +1,204 @@
+name: Native checks
+
+# The scripts in packaging/native_checks change real system settings: routes, DNS, the
+# system proxy, firewall rules, services and accounts. Each one refuses to start outside a
+# disposable GitHub-hosted machine and restores the settings itself. Mock tests cannot replace
+# them, and a pull request does not wait for them: a run needs 19 more machines, six of them
+# with macOS, and contacts public servers.
+#
+# A red run is a finding about the program or about the system image, never about main as such.
+on:
+  schedule:
+    # Two hours after nightly.yml, which also needs the macOS machines.
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A manual run on a branch must not wait for the nightly one or replace it.
+concurrency:
+  group: native-checks-${{ github.event_name == 'schedule' && 'schedule' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  unix:
+    name: ${{ matrix.check }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # GitHub gives the project five macOS machines at a time. Leave three to pull requests.
+      max-parallel: 2
+      matrix:
+        include:
+          - {check: Split tunnel, os: macos-15, script: split_tun.py}
+          # The script accepts only the macOS release that the documentation names.
+          - {check: Application routes, os: macos-26, script: app_routes.py}
+          - {check: Tunnel filter, os: macos-15, script: macos_pf.py}
+          - {check: System proxy, os: macos-15, script: system_proxy_macos.py}
+          - {check: Signing keychain, os: macos-15, script: macos_keychain.py}
+          - {check: System DNS, os: macos-15, script: system_dns.py, root: true}
+          - {check: System DNS, os: ubuntu-24.04, script: system_dns.py, root: true}
+          - {check: IPv6 prefix, os: ubuntu-24.04, script: ipv6_prefix_linux.py, root: true, packages: ndppd openssl}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      - name: Install the system packages of this check
+        if: matrix.packages
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends ${{ matrix.packages }}
+
+      # sudo has a PATH of its own, so root gets the absolute path of the same Python.
+      # -E keeps GITHUB_ACTIONS and RUNNER_ENVIRONMENT, which every script requires.
+      - name: Run the check and restore the machine
+        run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B packaging/native_checks/${{ matrix.script }}
+
+  windows:
+    name: ${{ matrix.check }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {check: Split tunnel, os: windows-2025, script: split_tun.py}
+          - {check: Application routes, os: windows-2025, script: app_routes.py}
+          - {check: System proxy, os: windows-2025, script: system_proxy_windows.py}
+          - {check: System DNS, os: windows-2025, script: system_dns.py}
+          - {check: Login item and standard user, os: windows-2025, script: windows_login.py}
+          # Windows Server 2025 already has sshd. Older images install it for ten minutes.
+          - {check: OpenSSH session, os: windows-2025, script: windows_ssh.py}
+          # The image that builds the published setup, with its Inno Setup.
+          - {check: Setup and Path, os: windows-2022, script: windows_setup.py}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      - name: Run the check and restore the machine
+        run: python -B packaging/native_checks/${{ matrix.script }}
+
+  windows-tunnel:
+    name: Tunnel service and filter / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2022, arch: x64}
+          - {os: windows-11-arm, arch: arm64}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          architecture: ${{ matrix.arch }}
+
+      - name: Set up Go for the tunnel service
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          architecture: ${{ matrix.arch }}
+          cache: false
+
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      # Without administrator rights this test skips itself, and `go test` still succeeds.
+      - name: Load the filter of the service into the Windows filtering engine
+        working-directory: native/windows-tun
+        shell: pwsh
+        env:
+          GOTOOLCHAIN: local
+          CGO_ENABLED: '0'
+        run: |
+          go test -mod=readonly -count=1 -v -run '^TestEngineAcceptsGuard$' . | Tee-Object -Variable log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not ($log -match '^--- PASS: TestEngineAcceptsGuard ')) { throw 'The filtering engine was not tested' }
+
+      - name: Install, stop, kill and release the service
+        run: python -B packaging/native_checks/windows_tunnel.py
+
+  # The release builds these files only after its tag exists, so rehearse the same command here.
+  # The images must stay equal to those of linux-appimage in release.yml.
+  release-appimage:
+    name: Release AppImage / ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, arch: x86_64}
+          - {os: ubuntu-22.04-arm, arch: arm64}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the packaging tools
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
+
+      - name: Build, launch and name the AppImage
+        env:
+          NO_PROXY: 127.0.0.1,localhost
+        run: python packaging/build_appimage_release.py --dist dist
+
+  # GitHub ends a night without free machines quietly as cancelled. One job gives one answer.
+  native-ready:
+    name: Native checks ready
+    needs: [unix, windows, windows-tunnel, release-appimage]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Require every native check
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "unix, windows, windows-tunnel, release-appimage: $RESULTS"
+          test "$RESULTS" = "success success success success"

@@ -9,6 +9,7 @@ from tests import test_groupproxy214 as clients
 from tests import test_groups227 as checks
 from tests import test_teams218 as tls
 from tests import test_vaultqueue213 as saved
+from tests.test_group_network_lab import _free_port
 from tests.test_quick_start_browser import QuickStartFixture
 
 
@@ -20,12 +21,17 @@ def updated(case):
 
 @unittest.skipUnless(file_vault.supported(), 'encrypted storage required')
 class RestoreClients(unittest.TestCase):
-    setUp = saved.SavedGroup.setUp
     post = saved.SavedGroup.post
     observe = saved.SavedGroup.observe
     save = checks.ClientChecks.save
     resume = checks.ClientChecks.resume
     finish = checks.ClientChecks.finish
+
+    def setUp(self):
+        saved.SavedGroup.setUp(self)
+        # These clients close their port and open the same one much later. The
+        # system must not give it to another socket or connection meanwhile.
+        self.enterContext(patch.object(clients, 'spare_port', _free_port))
 
     def scope(self, text):
         scope = dict(ticket=self.post('preview', text=text)['ticket'], storage='file')
@@ -179,6 +185,7 @@ class Desktop(QuickStartFixture):
     def test_review_cancel_restore_recheck_and_confirm_resume(self):
         from playwright.sync_api import expect
 
+        self.enterContext(patch.object(clients, 'spare_port', _free_port))  # as in RestoreClients
         self.desk = self.app.personal
         self.desk.handle('vault-create', dict(password=saved.PHRASE, confirm=True))
         plan = tls.prepare(self)

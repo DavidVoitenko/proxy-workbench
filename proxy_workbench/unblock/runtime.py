@@ -1,0 +1,872 @@
+"""Keep one local port open through the best working node.
+
+`Session` runs one core and supervises it: a crashed core comes back, a node
+that stopped answering is replaced, and a new network or a wake-up starts a new
+test. `SystemProxy` is a separate explicit step on top of a running session.
+Lists of any length are measured by `check`.
+"""
+from __future__ import annotations
+
+from collections import deque
+from contextlib import ExitStack, suppress
+from dataclasses import dataclass, replace
+import ipaddress
+import os
+import secrets
+import threading
+import time
+
+from .. import local_network
+from .controller import (LOOPBACK, TEST_URL, Barrier, Closer, Core, Cores, Result, Traffic, check, expected_status,
+                         measure, rank, refused)
+from .model import UnblockError, port as _port, unique
+from .system_switch import SystemProxy, _Manager        # noqa: F401  (`_Manager` is a part of this module for its users)
+
+
+OPEN, AUTO, REJECT = 'Open', 'Auto', 'REJECT'
+LIVE_MAX = 200                      # More nodes than this are filtered before a session starts.
+WANT = 30                           # Working nodes a session keeps from a longer list.
+_DIRECT = frozenset({'DIRECT', 'PASS', 'COMPATIBLE'})
+#: Outbounds and groups of the core and of `profile`. A node must not be mistaken for one of them.
+_RESERVED = _DIRECT | {OPEN, AUTO, REJECT, 'Desync', 'REJECT-DROP', 'PASS-RULE', 'GLOBAL'}
+#: Documentation networks with the addresses that `local_network.route_addresses` asks the system about. Left outside
+#: a TUN they go on naming the real network, so the supervisor sees when it changes. Nothing is ever sent there.
+ROUTE_PROBES = ('192.0.2.0/24', '2001:db8::/32')
+
+
+@dataclass(frozen=True)
+class Timing:
+    """Seconds. Tests shorten them, users do not need to."""
+    tick: float = 1.0
+    probe: float = 20.0             # Control request through the current node.
+    retry: float = 1.0              # The same request after a failure.
+    timeout: float = 5.0
+    failures: int = 3               # Failures in a row that condemn the current node.
+    rescan: tuple = (5, 10, 20, 40, 60)
+    restart: tuple = (.5, 1, 2, 4, 8, 15, 30)
+    stable: float = 60.0            # A core that lived this long starts the pauses over.
+    wake: float = 15.0              # A wall clock jump between two ticks means sleep.
+
+
+# -- session ---------------------------------------------------------------
+
+def _privileged():
+    if os.name == 'nt':
+        import ctypes
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    return os.geteuid() == 0
+
+
+def _pool(nodes):
+    """Distinct nodes whose labels are also their names inside the configuration."""
+    return tuple(unique(replace(node, name=node.name + ' (node)') if node.name in _RESERVED else node
+                        for node in nodes))
+
+
+def _sealed(config):
+    """Leave no direct way out of the group that carries protected traffic, and allow refusing it."""
+    groups = {group['name']: group for group in config.get('proxy-groups') or ()}
+    if config.get('mode', 'rule') != 'rule' or OPEN not in groups:    # The group of 'global' starts at DIRECT.
+        raise UnblockError('invalid_core_config')
+    waiting, seen = [OPEN], set()
+    while waiting:
+        name = waiting.pop()
+        if name in seen or name not in groups:
+            continue
+        seen.add(name)
+        members = [item for item in groups[name].get('proxies') or () if item not in _DIRECT]
+        groups[name]['proxies'] = members
+        waiting += members
+    if not groups[OPEN]['proxies']:
+        raise UnblockError('invalid_core_config')
+    if REJECT not in groups[OPEN]['proxies']:
+        groups[OPEN]['proxies'].append(REJECT)
+    return config
+
+
+class Session:
+    """One local port that leads through the best working node.
+
+    `port` 0 or a busy port selects a free one. Without `password` the port is
+    local only, because browsers and the system proxy cannot send one. With
+    `kill_switch` the port refuses connections while no node works; otherwise
+    they fail at the node and a system proxy is handed back to the owner's
+    previous settings.
+    """
+
+    def __init__(self, data, *, port=0, password=None, kill_switch=True, on_event=None, timing=None,
+                 cores=None, profile=None, route=local_network.route_addresses):
+        self.data, self.kill_switch, self.port = data, kill_switch, _port(port) if port else 0
+        self.timing = timing or Timing()
+        self._password, self._on_event, self._route = password, on_event, route
+        self._make_cores, self._profile = cores or (lambda: Cores(data)), profile
+        self._op = threading.RLock()        # Starts, reloads, choices and the end. Never held during a test.
+        self._lock = threading.RLock()      # Short state updates.
+        self._stop, self._kick, self._first = threading.Event(), threading.Event(), threading.Event()
+        self._events = deque(maxlen=200)
+        self._system = None
+        self._reset()
+
+    def _reset(self):
+        self._state, self._code = 'off', None
+        self._thread = self._core = self._barrier = self._cores = self._stack = None
+        self._pool, self._live, self._named, self._health, self._refused = (), (), {}, {}, {}
+        self._options = self._current = self._started = None
+        self._groups, self._chosen, self._epoch, self._dns = {}, None, 0, None
+        self._traffic, self._base, self._closer = Traffic(), Traffic(), None
+        self._failed = self._restarts = self._crashes = self._scans = self._mute = 0
+        self._next, self._signal, self._sweep_now, self._seek = 0.0, None, False, False
+        self._instance = secrets.token_hex(16)
+
+    # -- public ------------------------------------------------------------
+
+    def start(self, nodes, options=None):
+        """Open the port and wait until a node works or every node failed. Returns `state()`."""
+        with self._op:
+            if self._thread is not None:
+                raise UnblockError('already_running')
+            self._reset()
+            for event in (self._stop, self._kick, self._first):
+                event.clear()
+            try:
+                options = self._accept(options)
+                self._state, self._started = 'starting', time.time()
+                self._barrier = self._hold()
+                self._stack = ExitStack()
+                self._cores = self._stack.enter_context(self._make_cores())
+                pool = _pool(nodes)
+                live = self._pick(pool, options)
+                try:
+                    self._launch(pool, live, options)
+                except UnblockError as exc:
+                    if exc.code != 'port_unavailable':
+                        raise
+                    self._barrier = self._barrier or self._hold()   # Someone took the port in the short gap.
+                    self._launch(pool, live, options)
+            except BaseException:
+                self._shutdown()
+                raise
+            self._event('started')
+            self._thread = threading.Thread(target=self._watch, name='unblock-session', daemon=True)
+            self._thread.start()
+        self._first.wait()
+        return self.state()
+
+    def stop(self):
+        """Give back the system proxy first, then stop the core and close the port."""
+        if self._system is not None:
+            self._system.disable()
+        self._stop.set()
+        self._kick.set()
+        core, thread = self._core, self._thread
+        if core is not None:
+            core.close()                    # Calls in progress fail now instead of at their timeout.
+        self._join(thread)
+        with self._op:
+            thread = self._thread           # A start that was still in progress above.
+            if self._state != 'off':
+                self._shutdown()
+                self._event('stopped')
+        self._join(thread)
+        return self.state()
+
+    @staticmethod
+    def _join(thread):
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(30)
+
+    def reload(self, nodes, options=None):
+        """Replace nodes and options on the same port. A failed reload keeps the old ones."""
+        self._running()
+        options = self._accept(options if options is not None else self._options)
+        pool = _pool(nodes)
+        self._consent(pool)
+        live = self._pick(pool, options)
+        with self._op:
+            self._running()
+            self._consent(pool)                 # The search above takes long enough to turn the proxy on.
+            self._first.clear()
+            try:
+                self._apply(pool, live, options)
+            except UnblockError:
+                with self._lock:
+                    self._forget()              # What was refused belongs to the new list only.
+                raise
+            self._event('reloaded')
+            self._sweep_now = True
+            self._kick.set()
+        self._first.wait()
+        return self.state()
+
+    def select(self, name=None):
+        """Pin a node by its name or id. None or 'auto' returns to automatic choice."""
+        with self._op:
+            self._running()
+            node = None if name in (None, 'auto', AUTO) else self._find(name)
+            if node and self._core is not None and node.name not in self._members():
+                raise UnblockError('unknown_node')      # An inner link of a chain is not an exit.
+            self._chosen = node and node.key
+            if self._state == 'on' and self._core is not None and self._core.alive():
+                self._route_to(node.name if node else (AUTO if AUTO in self._groups else self._best()))
+            self._event('selected', node)
+            self._next, self._failed = 0.0, 0
+            self._sweep_now = self._sweep_now or self._state != 'on'
+            self._kick.set()
+        return self.state()
+
+    def test(self, names=None):
+        """Measure the nodes of the session again. Returns a `Result` per node."""
+        self._running()
+        core, nodes = self._core, self._live if names is None else tuple(map(self._find, names))
+        if core is None or not nodes:
+            raise UnblockError('not_running')
+        rows = {}
+        self._test(core, {node.name: node for node in nodes}, lambda row: rows.__setitem__(row.node.key, row))
+        unclear = [row.node for row in rows.values() if row.code == 'unknown']
+        if unclear and not getattr(self._options, 'chain', ()) and not self._captured():
+            # The running core cannot tell why. Temporary cores can, unless the node needs its chain.
+            rows.update((row.node.key, row) for row in check(
+                self.data, unclear, url=self._url, timeout=self.timing.timeout, dns=self._dns,
+                cancelled=self._stop.is_set, cores=self._cores))
+        self._remember(rows.values())
+        self._kick.set()
+        return [rows.get(node.key) or Result(node, code='not_checked') for node in nodes]
+
+    def notify(self, reason):
+        """A native signal of the desktop: 'network' or 'wake'. Starts a new test."""
+        if reason not in ('network', 'wake'):
+            raise UnblockError('invalid_event')
+        self._signal = reason
+        self._kick.set()
+
+    def credentials(self):
+        """Private. The login of the local port, or None when it has no password."""
+        return None if self._password is None else ('workbench', self._password)
+
+    def state(self):
+        """Everything the interface shows. No account data and no visited addresses."""
+        with self._lock:
+            current = self._node(self._current)
+            chosen = next((node for node in self._live if node.key == self._chosen), None)
+            return dict(
+                state=self._state, code=self._code, host=LOOPBACK, port=self.port,
+                password=self._password is not None, kill_switch=self.kill_switch,
+                selected=chosen.key[:16] if chosen else 'auto',
+                current=self._row(current) if current else None,
+                nodes=[self._row(node) for node in (*self._live, *self._refused.values())], total=len(self._pool),
+                traffic=dict(up=self._traffic.up, down=self._traffic.down,
+                             up_total=self._base.up_total + self._traffic.up_total,
+                             down_total=self._base.down_total + self._traffic.down_total),
+                restarts=self._restarts, started_at=self._started,
+                core=getattr(self._cores, 'version', None), events=list(self._events),
+                system_proxy=self._system.status() if self._system else None)
+
+    @property
+    def personal(self):
+        """Whether every node of the session, spare ones included, is the owner's."""
+        return all(node.source == 'personal' for node in self._pool)
+
+    @property
+    def open_port(self):
+        """Whether programs of this computer need no password. With `lan` only other devices need it."""
+        return self._password is None or getattr(self._options, 'lan', False)
+
+    def system_proxy(self, manager=None):
+        """The separate switch of the operating system. Creating it changes nothing."""
+        if self._system is None:
+            self._system = SystemProxy(self, manager)
+        return self._system
+
+    def serving(self):
+        """Whether a system proxy may keep pointing at the port."""
+        if self._stop.is_set() or self._state == 'off':
+            return False
+        # A single quick restart is not a reason to send traffic past the node.
+        return self.kill_switch or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
+
+    # -- helpers -----------------------------------------------------------
+
+    def _running(self):
+        if self._thread is None or self._stop.is_set():
+            raise UnblockError('not_running')
+
+    def _consent(self, pool):
+        if self._system is not None and self._system.personal and any(node.source != 'personal' for node in pool):
+            raise UnblockError('public_nodes_need_consent')
+
+    def _event(self, name, node=None, **extra):
+        row = dict(at=time.time(), event=name, node=node.key[:16] if node else None,
+                   name=node.name if node else None, **extra)
+        with self._lock:
+            self._events.append(row)
+        if self._on_event:
+            with suppress(Exception):
+                self._on_event(dict(row))
+
+    def _captured(self):
+        """Whether this core takes the traffic of the whole computer, the tests of a second core included."""
+        return self._core is not None and getattr(self._options, 'tun', False)
+
+    def _enter(self, state, code=None):
+        with self._lock:
+            self._state, self._code = state, code
+
+    def _node(self, name):
+        return self._named.get(name)
+
+    def _members(self):
+        return [name for name in self._groups[OPEN].members if name != REJECT]
+
+    def _find(self, name):
+        for node in self._live:
+            if name in (node.name, node.key, node.key[:16]):
+                return node
+        known = any(name in (node.name, node.key, node.key[:16]) for node in self._refused.values())
+        raise UnblockError('invalid_node' if known else 'unknown_node')
+
+    def _row(self, node):
+        result = self._health.get(node.key) or Result(node, code='not_checked')
+        return dict(node.public(), delay=result.delay, code=result.code)
+
+    def _best(self):
+        members = self._members()
+        rows = rank(row for node in self._live if (row := self._health.get(node.key)))
+        return next((row.node.name for row in rows if row.node.name in members), members[0])
+
+    def _remember(self, rows):
+        with self._lock:
+            self._health.update((row.node.key, row) for row in rows)
+
+    def _refuse(self, nodes, silent=False):
+        """Mark nodes the core does not take. The session goes on without them and does not try them again."""
+        with self._lock:
+            self._refused = {**self._refused, **{node.key: node for node in nodes}}
+        self._remember([Result(node, code='invalid') for node in nodes])
+        for node in () if silent else nodes:
+            self._event('node_rejected', node, code='invalid')
+
+    def _forget(self):
+        keys = {node.key for node in self._pool}
+        self._health = {key: row for key, row in self._health.items() if key in keys}
+        self._refused = {key: node for key, node in self._refused.items() if key in keys}
+
+    @property
+    def _url(self):
+        return getattr(self._options, 'test_url', None) or TEST_URL
+
+    def _builder(self):
+        if self._profile is None:
+            from . import profile
+            self._profile = profile
+        return self._profile
+
+    def _accept(self, options):
+        options = self._builder().Options() if options is None else options
+        if getattr(options, 'lan', False) and self._password is None:
+            raise UnblockError('lan_needs_password')
+        if getattr(options, 'tun', False) and not _privileged():
+            raise UnblockError('administrator_required')
+        return options
+
+    def _hold(self):
+        try:
+            barrier = Barrier(self.port)
+        except UnblockError:
+            if not self.port:
+                raise
+            barrier = Barrier()
+            self._event('port_changed', port=barrier.port)
+        self.port = barrier.port
+        return barrier
+
+    def _pick(self, pool, options):
+        """A long list becomes the working nodes found first. A short one stays whole."""
+        chain = getattr(options, 'chain', ())
+        if chain:
+            return tuple(node for node in pool if node.key in chain or node.key[:16] in chain)
+        if len(pool) <= LIVE_MAX:           # Empty is valid for a local bypass without any server.
+            return pool
+        if self._captured():
+            return pool[:LIVE_MAX]          # The supervisor goes through the rest, see `_refill`.
+        rows = check(self.data, pool, url=getattr(options, 'test_url', None) or TEST_URL, want=WANT,
+                     timeout=self.timing.timeout, cancelled=self._stop.is_set, cores=self._cores,
+                     dns=self._resolver(self._builder().build(
+                         pool, options, mixed_port=self.port, control_port=9, secret='-', password=None)))
+        if self._stop.is_set():
+            raise UnblockError('interrupted')
+        working = rank(rows)
+        if not working:
+            raise UnblockError('no_working_node')
+        self._remember(rows)
+        self._refuse([row.node for row in rows if row.code == 'invalid'], silent=True)
+        return tuple(row.node for row in working)
+
+    @staticmethod
+    def _resolver(config):
+        """The part of the profile DNS that finds node servers. It does not depend on a node."""
+        dns = config.get('dns') or {}
+        servers = dns.get('proxy-server-nameserver')
+        if not dns.get('enable') or not servers or any('#' in item for item in servers):
+            return None
+        return {'enable': True, 'ipv6': bool(dns.get('ipv6')), 'use-system-hosts': True, 'nameserver': servers,
+                'proxy-server-nameserver': servers, 'default-nameserver': dns.get('default-nameserver') or servers}
+
+    # -- configuration -----------------------------------------------------
+
+    def _config(self, core, nodes, options):
+        config = dict(self._builder().build(nodes, options, mixed_port=self.port,
+                                            control_port=core.controller.port, secret=core.secret,
+                                            password=self._password))
+        config.update({'external-controller': f'{LOOPBACK}:{core.controller.port}', 'secret': core.secret,
+                       'profile': dict(config.get('profile') or {}, **{'store-selected': False})})
+        if not getattr(options, 'lan', False):
+            config.update({'allow-lan': False, 'bind-address': LOOPBACK})
+        tun = config.get('tun') or {}
+        if tun.get('enable'):
+            config['tun'] = dict(tun, **{'route-exclude-address': [*tun.get('route-exclude-address', ()), *ROUTE_PROBES]})
+        return _sealed(config)
+
+    def _load(self, core, nodes, options, *, port):
+        """Load the configuration without the nodes that the core itself refuses."""
+        nodes, chain = tuple(nodes), getattr(options, 'chain', ())
+        if not chain:                       # A chain is complete or it is another route.
+            nodes = tuple(node for node in nodes if node.key not in self._refused) or nodes
+        bypass = getattr(options, 'desync_port', None) is not None and getattr(options, 'mode', None) == 'blocked'
+        if getattr(options, 'geoip', False):
+            core.provide_geoip(self.data)
+        while True:
+            config = self._config(core, nodes, options)
+            try:
+                core.controller.load(self._builder().encode(dict(config, **{'mixed-port': port})))
+                used = {proxy.get('name') for proxy in config.get('proxies') or ()}
+                named = {node.name: node for node in nodes if node.name in used}
+                return nodes, named, self._resolver(config)
+            except UnblockError as exc:
+                bad, silent = self._culprits(exc, config, nodes), exc.code == 'controller_unavailable'
+                if not bad:
+                    raise UnblockError('invalid_core_config' if exc.code == 'invalid_node' else exc.code) from None
+            self._refuse(bad)
+            nodes = tuple(node for node in nodes if node not in bad)
+            if chain or not nodes and not bypass:
+                raise UnblockError('invalid_node')
+            if silent:
+                try:
+                    core.controller.version()
+                except UnblockError:
+                    raise UnblockError('core_crashed') from None
+
+    def _culprits(self, error, config, nodes):
+        """The nodes behind a refused configuration. Empty when the trouble is somewhere else."""
+        proxies = config.get('proxies') or ()
+        if error.code == 'invalid_node':
+            found = [error.detail] if error.detail < len(proxies) else ()
+        elif error.code in ('invalid_core_config', 'controller_failed', 'controller_unavailable') and (
+                nodes and not self._stop.is_set()):
+            found = refused(self._cores, proxies, self._builder().encode)
+        else:
+            return ()
+        names = {proxies[index].get('name') for index in found}
+        return [node for node in nodes if node.name in names]
+
+    def _launch(self, pool, live, options):
+        """A new core behind the barrier. The port moves to it only when it is ready."""
+        core = Core(self._cores)
+        try:
+            try:
+                live, named, dns = self._load(core, live, options, port=0)
+            except UnblockError as exc:
+                if exc.code != 'core_crashed':
+                    raise
+                core.close()                # The node that took it down is known now.
+                core = Core(self._cores)
+                live, named, dns = self._load(core, live, options, port=0)
+            groups = self._confirm(core, options)
+            members = groups[OPEN].members
+            known = self._current if self._current in members else None
+            if known or self.kill_switch:
+                core.controller.select(OPEN, known or REJECT)
+            self._barrier.close()
+            try:
+                core.listen(self.port)
+            except UnblockError:
+                self._keep_port()
+                raise
+        except BaseException:
+            core.close()
+            raise
+        with self._lock:
+            self._core, self._pool, self._live, self._options = core, pool, live, options
+            self._groups, self._named, self._dns = groups, named, dns
+            self._epoch += 1
+            self._forget()
+        self._closer = Closer()
+        threading.Thread(target=self._meter, args=(core, self._closer), name='unblock-traffic', daemon=True).start()
+
+    def _apply(self, pool, live, options):
+        """The same for a running core. The port stays open and unrelated connections survive."""
+        core = self._core
+        try:
+            if core is None:
+                raise UnblockError('core_crashed')
+            live, named, dns = self._load(core, live, options, port=self.port)
+        except UnblockError as exc:
+            if exc.code != 'core_crashed':
+                raise
+            with self._lock:                # Between two cores. The next one starts with these nodes.
+                live = tuple(node for node in live if node.key not in self._refused)
+                self._pool, self._live, self._options, self._epoch = pool, live, options, self._epoch + 1
+            return
+        try:
+            groups = self._confirm(core, options)
+            core.listen(self.port)          # The listener moves when the local network is allowed or refused.
+        except UnblockError:
+            self._return(core)
+            raise
+        with self._lock:
+            before = self._node(self._current)
+            keep = self._current if before is not None and named.get(self._current) == before else None
+            keep = keep if keep in groups[OPEN].members else None       # Now it may be only a link of a chain.
+            self._pool, self._live, self._options = pool, live, options
+            self._groups, self._named, self._dns, self._current = groups, named, dns, keep
+            # Without the old node the first answer must open the way, not the end of the whole test.
+            self._epoch, self._seek = self._epoch + 1, self._seek or keep is None
+            self._forget()
+            if self._chosen not in {node.key for node in live}:
+                self._chosen = None
+        if keep or self.kill_switch:
+            core.controller.select(OPEN, keep or REJECT)
+        core.controller.close_connections(OPEN, keep=keep)
+
+    def _return(self, core):
+        # The core already runs the useless new configuration.
+        try:
+            self._load(core, self._live, self._options, port=self.port)
+            core.listen(self.port)
+            if self._current or self.kill_switch:
+                core.controller.select(OPEN, self._current or REJECT)
+        except UnblockError:
+            core.close()                    # The supervisor starts another one with the same nodes.
+
+    @staticmethod
+    def _confirm(core, options):
+        """The groups of a loaded configuration. A failed adapter is only a log line for the core."""
+        if getattr(options, 'tun', False):
+            tun = core.controller.settings().get('tun')
+            if type(tun) is not dict or tun.get('enable') is not True:
+                raise UnblockError('tun_failed')
+        groups = core.controller.groups()
+        if OPEN not in groups:
+            raise UnblockError('invalid_core_config')
+        return groups
+
+    def _shutdown(self):
+        if self._closer is not None:
+            self._closer.set()
+        if self._core is not None:
+            self._core.close()
+        if self._barrier is not None:
+            self._barrier.close()
+        if self._stack is not None:
+            self._stack.close()
+        with self._lock:
+            self._core = self._barrier = self._stack = self._cores = self._thread = self._current = None
+            self._live, self._pool, self._named, self._refused = (), (), {}, {}
+            self._state, self._code = 'off', None
+        self._first.set()
+
+    def _meter(self, core, closer):
+        for row in core.controller.traffic(closer):
+            with self._lock:
+                if core is self._core:
+                    self._traffic = row
+
+    # -- supervision -------------------------------------------------------
+
+    def _network(self):
+        """Local addresses of the routes. Systems rotate temporary IPv6 addresses inside one /64."""
+        found = {ipaddress.ip_address(item) for item in self._route()}
+        return frozenset(ipaddress.ip_network((item, 64 if item.version == 6 else 32), strict=False) for item in found)
+
+    def _moved(self, network, seen):
+        """The confirmed network after a new observation. One odd observation changes nothing."""
+        now = self._network()
+        if now == network or now != seen:
+            return network, now
+        if network - now:                   # An added protocol does not break existing connections.
+            self._signal = self._signal or 'network'
+        return now, now
+
+    def _watch(self):
+        self._sweep_now, network = True, None
+        while not self._stop.is_set():
+            try:
+                if network is None:
+                    network = seen = self._network()
+                network, seen = self._moved(network, seen)
+                self._step(bool(network))
+            except Exception as exc:        # Never leave a session without supervision.
+                self._trouble(getattr(exc, 'code', type(exc).__name__))
+            before = time.time()
+            self._kick.wait(self.timing.tick)
+            self._kick.clear()
+            if time.time() - before > self.timing.tick + self.timing.wake:
+                self._signal = 'wake'
+        self._first.set()
+
+    def _trouble(self, code):
+        """A core that runs but does not answer is replaced like a crashed one. The next step notices a crash."""
+        core = self._core
+        if self._stop.is_set():
+            return
+        if code != 'controller_unavailable':
+            self._event('supervisor_error', code=code)
+            self._first.set()               # A caller must not wait for something that may never succeed.
+        elif core is not None:
+            self._mute += 1
+            if self._mute >= self.timing.failures:
+                self._mute = 0
+                core.close()
+
+    def _step(self, online):
+        core = self._core
+        if core is None or not core.alive():
+            return self._restart()
+        if time.monotonic() - core.started > self.timing.stable:
+            self._crashes = 0
+        if not online:
+            if self._state != 'offline':
+                self._enter('offline', 'offline')
+                self._event('offline')
+            self._first.set()               # Also for a reload that came while there was no network.
+            return None
+        if self._signal or self._state == 'offline':
+            reason, self._signal = self._signal, None
+            self._event({'wake': 'woke', 'network': 'network_changed'}.get(reason, 'online'))
+            # Old connections belong to the old network and would only hang.
+            core.controller.close_all()
+            core.controller.flush_dns()
+            self._sweep_now = True
+            if self._state == 'on':
+                self._seek = not self._answers(core)
+        if self._sweep_now or self._state != 'on' and time.monotonic() >= self._next:
+            self._sweep_now = False
+            return self._sweep()
+        if self._state == 'on' and time.monotonic() >= self._next:
+            self._probe(core)
+        return None
+
+    def _answers(self, core):
+        with suppress(UnblockError):
+            core.controller.delay(OPEN, self._url, self.timing.timeout, expected_status(self._url))
+            return True
+        return False
+
+    def _restart(self):
+        self._crashes += 1
+        if self._crashes > 1:
+            self._first.set()               # `start` reports the trouble instead of waiting for its end.
+        with self._op:
+            if self._stop.is_set():
+                return
+            self._enter('restarting', 'core_stopped')
+            if self._closer is not None:
+                self._closer.set()
+            core, self._core = self._core, None
+            if core is not None:
+                self._event('core_stopped')
+                core.close()
+                with self._lock:
+                    base, last, self._traffic = self._base, self._traffic, Traffic()
+                    self._base = Traffic(0, 0, base.up_total + last.up_total, base.down_total + last.down_total)
+            self._keep_port()
+        pauses = self.timing.restart
+        if self._stop.wait(pauses[min(self._crashes, len(pauses)) - 1]):
+            return
+        epoch, live = self._epoch, self._live
+        if self._crashes % 3 == 0 and len(live) > 1 and not getattr(self._options, 'chain', ()):
+            live = self._harmless(live)
+        with self._op:
+            if self._stop.is_set():
+                return
+            try:
+                if self._barrier is None:
+                    raise UnblockError('port_unavailable')
+                self._launch(self._pool, live if epoch == self._epoch else self._live, self._options)
+            except UnblockError as exc:
+                self._enter('restarting', exc.code)
+                self._event('restart_failed', code=exc.code)
+                self._first.set()
+                return
+            self._restarts += 1
+            self._event('core_restarted')
+        self._sweep()
+
+    def _harmless(self, nodes):
+        """The core keeps crashing, maybe because of one node. Test them apart from the session."""
+        with suppress(UnblockError):
+            rows = check(self.data, nodes, url=self._url, timeout=self.timing.timeout, dns=self._dns,
+                         cancelled=self._stop.is_set, cores=self._cores)
+            self._remember(rows)
+            nodes = tuple(row.node for row in rows if row.ok) or nodes
+        return nodes
+
+    def _keep_port(self):
+        """Applications know this port, so a restart never moves to another one."""
+        if self._barrier is None or self._barrier._tcp.fileno() < 0:
+            self._barrier = None
+            with suppress(UnblockError):
+                self._barrier = Barrier(self.port)
+
+    def _test(self, core, named, found, stopped=None):
+        expected = expected_status(self._url)
+
+        def work(name):
+            try:
+                delay = core.controller.delay(name, self._url, self.timing.timeout, expected)
+                return Result(named[name], delay)
+            except UnblockError as exc:
+                if exc.code == 'controller_unavailable':
+                    raise
+                return Result(named[name], code='timeout' if exc.code == 'timeout' else 'unknown')
+
+        measure(list(named), work, parallel=64, stopped=stopped or self._stop.is_set, found=found)
+
+    def _sweep(self):
+        """Test every node of the core. The first answer already opens the way."""
+        core, epoch = self._core, self._epoch
+        rows, named = [], dict(self._named)
+        if not named:                       # Only the local bypass, there is nothing to choose from.
+            with self._op:
+                core.controller.select(OPEN, self._members()[0])
+                self._enter('on')
+                self._next = float('inf')
+            self._first.set()
+            return
+
+        def found(row):
+            rows.append(row)
+            self._remember([row])
+            if row.ok and (self._state != 'on' or self._seek):
+                self._choose(rows, epoch)
+
+        self._test(core, named, found, lambda: self._stop.is_set() or epoch != self._epoch)
+        self._choose(rows, epoch)
+        if self._stop.is_set() or epoch != self._epoch:
+            self._sweep_now = True
+            return
+        self._seek = False
+        if self._state != 'on' and len(self._pool) > len(self._live) and not getattr(self._options, 'chain', ()):
+            self._refill()
+        self._first.set()
+
+    def _choose(self, rows, epoch):
+        """Point the traffic at the chosen node, the automatic group or the best node."""
+        with self._op:
+            if self._stop.is_set() or self._core is None or epoch != self._epoch:
+                return                      # A reload may have finished while this thread waited here.
+            members = self._members()
+            working = {row.node.name: row for row in rank(rows) if row.node.name in members}
+            chosen = next((node for node in self._live if node.key == self._chosen), None)
+            if chosen and chosen.name not in working:
+                if len(rows) < len(self._named):
+                    return                  # Its own answer may still come.
+                if getattr(self._options, 'strategy', 'auto') == 'manual':
+                    return self._lost()
+                self._chosen = chosen = None
+            if not working:
+                # A chain can report a working entry before its exit.
+                return self._lost() if len(rows) == len(self._named) else None
+            target = chosen.name if chosen else next(iter(working))
+            if not chosen and AUTO in self._groups:
+                self._core.controller.release(AUTO)
+                inner = self._core.controller.current(AUTO)
+                if inner is None or inner in working:
+                    target = AUTO
+            self._route_to(target, broken=self._named.keys() - working.keys())
+            self._failed, self._scans, self._mute, self._seek = 0, 0, 0, False
+            self._next = time.monotonic() + self.timing.probe
+            if self._state != 'on':
+                self._enter('on')
+                self._event('node_found', self._node(self._current))
+            self._first.set()
+
+    def _route_to(self, target, broken=()):
+        """Switch the main group and close what still uses the previous node."""
+        controller = self._core.controller
+        controller.select(OPEN, target)
+        before, after = self._current, controller.current(OPEN)
+        with self._lock:
+            self._current = after
+        if after is not None and before != after:
+            controller.close_connections(OPEN, keep=after)
+            if before is not None:
+                self._event('switched', self._node(after))
+        elif after is None and broken:
+            controller.close_connections(OPEN, only=frozenset(broken))
+
+    def _lost(self):
+        """No node answers. With the kill switch the core refuses instead of trying."""
+        if self.kill_switch:
+            self._core.controller.select(OPEN, REJECT)
+        self._core.controller.close_connections(OPEN)
+        pauses = self.timing.rescan
+        self._next = time.monotonic() + pauses[min(self._scans, len(pauses) - 1)]
+        self._scans += 1
+        if self._state != 'no_node':
+            self._event('no_node')
+        with self._lock:
+            self._current = None
+        self._enter('no_node', 'no_working_node')
+
+    def _refill(self):
+        """Every kept node died. Look for working ones in the rest of the long list."""
+        epoch, core, live = self._epoch, self._core, {node.key for node in self._live}
+        last = max((index for index, node in enumerate(self._pool) if node.key in live), default=-1)
+        rest = [node for node in (*self._pool[last + 1:], *self._pool[:last + 1])
+                if node.key not in live and node.key not in self._refused]
+        if not rest:
+            return
+        if self._captured():
+            # The tests of a second core would enter the adapter of this one, so the next part moves in here.
+            working, chosen = (), tuple(rest[:LIVE_MAX])
+            again = last + 1 < len(self._pool)      # After a full round the usual pause applies.
+        else:
+            working = rank(check(
+                self.data, rest, url=self._url, timeout=self.timing.timeout, want=WANT, dns=self._dns,
+                cancelled=lambda: self._stop.is_set() or epoch != self._epoch or self._signal or not core.alive(),
+                cores=self._cores))
+            chosen, again = tuple(row.node for row in working), True
+            self._event('refilled', count=len(working))
+        with self._op:
+            if chosen and epoch == self._epoch and core is self._core and not self._stop.is_set():
+                self._apply(self._pool, chosen, self._options)
+                self._remember(working)
+                self._sweep_now = again
+
+    def _probe(self, core):
+        """One control request on the way the traffic takes."""
+        try:
+            delay = core.controller.delay(OPEN, self._url, self.timing.timeout, expected_status(self._url))
+            after = core.controller.current(OPEN)
+        except UnblockError as exc:
+            if exc.code == 'controller_unavailable':
+                raise
+            self._failed += 1
+            self._next = time.monotonic() + self.timing.retry
+            if self._failed >= self.timing.failures:
+                self._event('node_failed', self._node(self._current))
+                self._failed, self._seek = 0, True      # The first other node that answers takes over.
+                self._sweep()
+            return
+        self._failed = self._mute = 0
+        self._next = time.monotonic() + self.timing.probe
+        with self._lock:
+            before, self._current = self._current, after
+        node = self._node(after)
+        if node:
+            self._remember([Result(node, delay)])
+        if after != before and node:
+            # The automatic group moved by itself between two requests.
+            self._event('switched', node)
+            if before and core.controller.proxy(before).get('alive') is False:
+                core.controller.close_connections(OPEN, only=frozenset({before}))

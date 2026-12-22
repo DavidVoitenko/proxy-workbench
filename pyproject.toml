@@ -58,11 +58,12 @@ packages = ["proxy_workbench", "proxy_workbench.demo", "proxy_workbench.gallery"
 package-dir = {"proxy_workbench.demo" = "docs", "proxy_workbench.gallery" = "examples/gallery"}
 
 [tool.setuptools.package-data]
+"proxy_workbench.unblock" = ["public_sources.json", "whitelist_data.json"]
 "proxy_workbench.gallery" = ["demo-public-api.json", "demo-status-page.json", "service-basic.json", "service-search.json"]
 "proxy_workbench.demo" = ["demo.html", "demo.css", "demo.js", "checksums-v3.2.0.txt", "checksums-v3.1.0.txt", "privacy.md", "privacy.ru.md", "assets/social-preview.png"]
 proxy_workbench = [
   "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json",
-  "data/exit-regions.json", "data/service_sets.json",
+  "data/dns-regions.json", "data/exit-regions.json", "data/service_sets.json",
   "ui/api-keys.js",
   "ui/country-combobox.js",
   "ui/desktop-status.js",
@@ -79,7 +80,7 @@ proxy_workbench = [
   "ui/asset-review.js", "ui/allowlist-from-usage.js", "ui/attempt-report.js", "ui/network-trust.js",
   "ui/collection-find.js", "ui/desktop-batch.js", "ui/scrapoxy-import.js", "ui/archive-panel.js",
   "ui/workspace-panel.js", "ui/outage-retry.js", "ui/renewal-panel.js",
-  "ui/phone-control.js", "ui/grants-panel.js", "ui/host-vpn.js", "ui/wireguard-panel.js", "ui/wireguard-port.js", "ui/node-port.js", "ui/ssh-port.js", "ui/dns-gateway.js", "ui/corporate-pac.js", "ui/purchase-claim.js",
+  "ui/phone-control.js", "ui/grants-panel.js", "ui/host-vpn.js", "ui/wireguard-panel.js", "ui/wireguard-port.js", "ui/node-port.js", "ui/ssh-port.js", "ui/dns-gateway.js", "ui/corporate-pac.js", "ui/purchase-claim.js", "ui/unblock.js",
   "ui/personal-ca-panel.js", "ui/observe-panel.js", "ui/device-replacement.js", "ui/tray-settings.js", "ui/blocklist-panel.js", "ui/error-help.js",
   "ui/connection-review.js", "ui/tailnet-panel.js",
   "ui/alerts.js", "ui/app.js", "ui/bootstrap.js", "ui/check-plan.js",

@@ -123,7 +123,7 @@ class Recheck(unittest.TestCase):
                 dict(detections=dict(marks, last_seen='bad')),
                 dict(detections=dict(marks, last_seen='2026-01-01T00:00:00')),
                 dict(detections=dict(marks, detections_modified_by=False)),
-                dict(detections=marks, detection_history=dict(delist_datetime=now), last_updated=now),
+                dict(detections=marks, detection_history=dict(delisted=True, delist_datetime=future)),
                 dict(detections=marks, detection_history=dict(anonymous=dict(date='invalid'))),
                 dict(detections=marks, detection_history=dict(delisted=False, anonymous=dict(delisted=True))),
             ):
@@ -131,6 +131,12 @@ class Recheck(unittest.TestCase):
                     self.report = report
                     result = self.check(self.page()[0])
                     self.assertEqual(result, dict(ok=True, finding='unknown', family=4, paused=False))
+        # A listing that is over cannot renew two positive flags. It leaves two
+        # negative ones intact and only adds the remark about the past.
+        for flag, expected in ((True, dict(finding='unknown')), (False, dict(finding='clear', seen_before=True))):
+            self.report = dict(detections=dict(proxy=flag, compromised=flag),
+                               detection_history=dict(delist_datetime=now), last_updated=now)
+            self.assertEqual(self.check(self.page()[0]), dict(ok=True, family=4, paused=False, **expected))
         self.assertFalse((self.home / '.exit-pauses').exists())
 
     def test_self_check_keeps_its_own_finding_and_does_not_change_exit_pause(self):

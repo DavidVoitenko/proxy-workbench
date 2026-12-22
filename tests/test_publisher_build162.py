@@ -16,6 +16,7 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from proxy_workbench import asset_catalog, update_preflight
+from tests.test_package_files import package_files
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILDER = runpy.run_path(str(ROOT / 'packaging/build_asset_wheel.py'))
@@ -126,6 +127,19 @@ class BuildPins(unittest.TestCase):
         self.assertEqual(list(self.home.iterdir()), [self.target])
         if os.name == 'posix':
             self.assertEqual(self.target.stat().st_mode & 0o077, 0)
+
+    def test_every_module_and_data_file_reaches_the_desktop_portable_and_wheel_sources(self):
+        from proxy_workbench.portable_verify import SOURCE, STATIC
+
+        files = {path.relative_to(ROOT).as_posix() for path in package_files.files().values()}
+        self.assertIn('proxy_workbench/unblock/formats.py', files)
+        self.assertEqual({name for name in files if not SOURCE.fullmatch(name) and name not in STATIC}, set())
+        # The launcher, its note and the requirements belong to the portable archive alone.
+        self.assertEqual(STATIC - files, {'LICENSE', 'requirements.txt', 'packaging/linux_portable.py',
+                                          'packaging/portable-source.md'})
+        staged = self.home / 'wheel'
+        BUILDER['stage'](staged, self.assets, desktop=self.desktop)
+        self.assertLessEqual(files, {path.relative_to(staged).as_posix() for path in staged.rglob('*')})
 
     def test_no_partial_output_from_incomplete_or_linked_sources(self):
         for case in (dict(omit='native/local-explanation/main.swift'), dict(extra_link='proxy_workbench/test.py')):

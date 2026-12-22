@@ -1,10 +1,19 @@
 # Workbench VPN for Android
 
 Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
-The Russian-language app is for **arm64-v8a devices running Android 10 (API 29)
-or later**. It uses your own Trojan/TLS servers and needs no desktop process,
-account, subscription service or local proxy port. A separate, optional
-[USB mode](#mobile-proxy-over-usb) serves one approved HTTPS destination.
+The app is for **arm64-v8a devices running Android 10 (API 29) or later** and
+speaks Russian and English. It needs no desktop process, account or local
+proxy port, and it has three independent parts:
+
+* [**Open internet**](#open-internet-mode) opens blocked sites. It works
+  without a server, with your own nodes (VLESS with Reality, VMess, Trojan,
+  Shadowsocks, Hysteria2, TUIC, WireGuard and AmneziaWG, AnyTLS) or with an
+  https subscription.
+* **A private pool** of one to eight Trojan/TLS servers with a strict DNS
+  check. Everything below that mentions a pool, a server number or a DNS
+  resolver describes this part.
+* [**USB mode**](#mobile-proxy-over-usb) serves one approved HTTPS destination.
+
 The source supports an unsigned local APK (`./build.sh`), a disposable
 test APK (`./build.sh --test-only`), and signed release packaging for
 stable `v3.3.3+` tags (requires the owner's keystore matching
@@ -12,7 +21,124 @@ stable `v3.3.3+` tags (requires the owner's keystore matching
 only a real tag push by the repository owner; see
 [Android APK signing and verification](../../docs/signing.md#sign-and-verify-the-android-apk)).
 
-## Quick start
+## Open internet mode
+
+Install the app, open **Открытый интернет** (**Open internet**) and tap
+**Включить** (**Turn on**). Android asks for the VPN permission once.
+
+**Without a server.** The phone divides the first TLS record inside the name
+of the site and sends the halves in separate TCP segments. If the network
+still resets the connection or does not answer for four seconds, the app
+repeats the same first bytes in the next form: ordinary records in several
+segments, then a first segment that arrives after the rest, then the
+unchanged bytes for old servers. The working form is remembered for an hour
+in memory. Names are resolved over HTTPS by 1.1.1.1, 8.8.8.8 and 9.9.9.9. The
+network's own DNS is asked only when none of them answers. Sites see your real
+IP address, and a block by IP address needs a node.
+**Проверить обход** (**Test the bypass**) tries YouTube, Discord and Instagram
+without starting the VPN. In a network that answers nothing it takes up to 20
+seconds, because every form gets its turn.
+
+This mode starts even when none of its test sites answers, and the status says
+so. Traffic leaves exactly as it did before, so a mobile network that opens
+only listed sites, or a hotel page that asks you to sign in, stays reachable.
+
+**With nodes.** Tap **Добавить ссылки или подписку** and paste any of these:
+
+* links `vless://`, `vmess://`, `trojan://`, `ss://`, `hysteria2://` (`hy2://`),
+  `tuic://`, `anytls://`, `wireguard://`, one per line, or their base64 list
+* one `https://` subscription address that returns such a list
+* the text of a WireGuard or AmneziaWG `.conf`. Each peer with an address becomes
+  a node, and the DNS servers of the file are asked inside the tunnel
+* a [pool version 2](#pool-version-2), or open `pool.pwb` with **Из файла**
+
+Links are read as on the desktop, including the names used by Xray,
+Shadowrocket and Mihomo, so the same node imported on both devices is one node.
+Review the list before saving. An arrow marks a second server that XHTTP
+downloads from. Clash and sing-box files are refused, ask the
+provider for the link format. The app keeps up to 512 nodes. Refreshing a
+subscription replaces its nodes and keeps those added by hand.
+
+* **Автоматически** tests the nodes in parallel when connecting, keeps the six
+  fastest and moves to another one when the current node stops answering. If
+  all six fail, the app tests the whole list again within a minute.
+* **Узел** uses exactly the node you choose. **Проверить узлы** measures all of
+  them without starting the VPN.
+* By default only blocked sites use the nodes. A built-in list covers the
+  services that are blocked most often and Telegram's networks. Other sites go
+  out directly. When a direct connection is reset or silent before the first
+  reply, the app repeats it through a node and remembers the site for an hour.
+  **Весь трафик через узлы** sends everything through the nodes and never
+  falls back to a direct connection.
+* If the encrypted DNS servers do not answer directly, sites are resolved
+  through a node. The network's own DNS then sees only the names of the node
+  servers and of home devices such as `router.lan`.
+* **Сайты и приложения** adds sites for the nodes and keeps up to eight apps
+  outside the VPN, for example a bank that refuses to work with one.
+* QUIC (UDP 443) is closed by default. Browsers then use TCP, where the app can
+  hide the name and notice a block.
+
+Local addresses always stay outside the tunnel. While the app looks for a
+working node or waits for a network, covered traffic is blocked. If no node
+answers, it stays blocked until one does or you turn the mode off. Turning the
+mode off restores ordinary networking.
+
+Limits of this mode:
+
+* The owner of a node sees which sites you visit. Use nodes you trust. A node
+  marked **Без проверки сертификата** can be impersonated on the way.
+* A site that answers with a page saying "blocked", or that slows down after
+  the connection opens, looks like a working site. Add it to **Сайты и
+  приложения**.
+* The pinned core drops some data packets of AmneziaWG servers whose S4 is set, or
+  whose S1 or S2 make a handshake as long as a data packet. Such a tunnel connects
+  and then stalls. Another S1 or S2 on the server helps.
+* The subscription is downloaded outside the VPN. If its address is blocked,
+  open it elsewhere and paste the text.
+* In a network that allows only listed sites the mode without a server does not
+  help. There you need a node that such a network lets through.
+
+The nodes, the subscription address and the choices are encrypted with their
+own Android Keystore key in the app's no-backup directory. **Удалить узлы**
+removes the file and the key.
+
+### Pool version 2
+
+The desktop and the phone exchange nodes as JSON in Mihomo's own spelling.
+
+```json
+{"pwbpool": 2,
+ "nodes": [{"name": "Home", "type": "vless", "server": "203.0.113.7", "port": 443,
+            "uuid": "…", "tls": true, "servername": "www.example.com",
+            "reality-opts": {"public-key": "…", "short-id": "…"}}],
+ "subscription": "https://example.com/list"}
+```
+
+Each entry is `Node.outbound()` of
+[`proxy_workbench/unblock/model.py`](../../proxy_workbench/unblock/model.py).
+The same table of accepted fields is applied in the app and again in the core
+process, so an imported file cannot name a certificate path, another
+outbound or an interface. Entries of other types are skipped and counted.
+`subscription` is optional. In an encrypted `pool.pwb` the container equals
+[version 1](#import-and-connect) with the version byte `0x02` and up to 1 MiB of
+UTF-8 text. The byte belongs to the authenticated header. Version 1 files work
+as before.
+
+### How it works
+
+The service hands the TUN to a child process of the same app, as for the
+private pool, and sends one framed request over a one-use Unix socket. The
+child builds the Mihomo configuration itself. There is no listening port or
+controller, and the core writes no files. Names resolve to placeholder
+addresses inside the core, so a node receives the name of the site and the
+local network never sees it in a DNS request. Each start of the child takes
+another block of 198.18.0.0/15. An app that still holds an address from before a
+change of the network then reaches the right site by the name in its first bytes,
+or gets an error at once, and never another site. The child reports only list
+positions and delays. A network change ends the child and starts a new one with
+the same TUN.
+
+## Private pool quick start
 
 1. **Requirements.** You need your own Trojan/TLS server(s), a public IPv4
    DNS resolver reachable from those servers over TCP and UDP port 53, and
@@ -46,7 +172,7 @@ only a real tag push by the repository owner; see
    notification. To erase the saved pool and its Android Keystore key,
    disconnect first and tap **Удалить пул**.
 
-**Limitations:**
+**Limitations of the private pool:**
 
 - Imported pools contain server credentials and drop desktop destination
   restrictions.
@@ -109,6 +235,21 @@ during a transfer. The test checks that both sockets close and the old
 listener refuses reconnection even when the network returns.
 The build verifies the APK archive, manifest, native architecture and alignment.
 These checks don't establish that Android has routed device traffic.
+
+The Go test also exercises the open mode on loopback. It starts real Mihomo
+servers for VLESS Reality, VMess, Trojan, Shadowsocks, Hysteria2, TUIC and
+AnyTLS, runs the whole socket exchange in a child process, and sends requests
+through the shipped rules behind a stand-in for a network that blocks by name.
+The stand-in inspects single segments, reassembled records and divided records.
+WireGuard and AmneziaWG connect to a server built from the same libraries.
+The JVM test of links, subscriptions, saved choices and the request text
+compares its output with the text that the Go test feeds to the core, and the
+keys of 29 links with those that the desktop computes.
+
+```sh
+javac -encoding UTF-8 -d "$OUT_DIR/open" src/Pool.java src/PoolFile.java src/OpenNodes.java tests/OpenNodesTest.java
+java -cp "$OUT_DIR/open" org.proxyworkbench.vpn.OpenNodesTest
+```
 
 For the [CLI transfer](../../docs/personal-vpn-android.md#export-an-encrypted-pool)
 test, run `python3 -m unittest tests.test_androidpool160` from the repository
@@ -256,7 +397,7 @@ digits, underscores or hyphens. Use a lowercase DNS name matching the
 TLS certificate. Optional fields are `&security=tls` and `&type=tcp`.
 No labels, percent escapes, other settings or arbitrary profiles.
 
-After importing (see [Quick start](#quick-start)):
+After importing (see [Quick start](#private-pool-quick-start)):
 
 * While disconnected, select a row and use **Сделать первым** or
   **Исключить сервер** to [edit the encrypted list](../../docs/personal-vpn-android.md#edit-the-saved-pool).
@@ -483,3 +624,13 @@ cannot resume an invalid selection. Disconnect and verify the list clears.
 Verify stopping from the notification, revocation from Android Settings,
 reopening the encrypted pool, and deleting it. Keep credentials out of
 screenshots and logs. These device checks remain outstanding.
+
+Check the open mode separately. Without a server open a blocked site in two
+browsers and compare **Проверить обход**. Add a list with a dead first node and
+verify that the automatic mode skips it, then stop the current node and verify
+the switch. With **Весь трафик через узлы** confirm at your own endpoints that
+IPv4, IPv6 and DNS leave only through the node, including during a change from
+Wi-Fi to mobile data. Without it confirm that an ordinary site sees your own
+address. Verify that an app listed in **Сайты и приложения** does not see a VPN.
+The test build starts in Russian so that the acceptance checks above find
+their labels. The switch in the header changes the language.

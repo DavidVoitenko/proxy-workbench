@@ -26,6 +26,8 @@ const messages = {
 
 // @include language-and-api.js
 
+// @include start-choice.js
+
 // @include navigation-and-targets.js
 
 // @include scan-control.js
@@ -101,6 +103,8 @@ if (initToast) {
   initToast.hidden = true;
   initToast.textContent = '';
 }
+
+setupStartChoice();
 
 (async () => {
   try {
