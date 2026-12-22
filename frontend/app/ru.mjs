@@ -9647,6 +9647,7 @@ export default {
     'workspace.unblock.undo.f.port_map_failed': "Роутер не подтвердил. Повторите дома, в своей сети.",
     'workspace.unblock.undo.f.login_other': "Вместе с компьютером запускается другая копия приложения. Выключите это в ней.",
     'workspace.unblock.undo.f.session_busy': "Настройки держит другая копия приложения. Закройте её и повторите.",
+    'workspace.unblock.undo.f.administrator_required': "DNS меняли от имени администратора. Верните его так же.",
     'workspace.unblock.undo.f.other': "Не получилось. Попробуйте ещё раз.",
     'workspace.unblock.undo.run': "Вернуть всё как было",
     'workspace.unblock.undo.again': "Проверить снова",

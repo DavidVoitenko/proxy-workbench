@@ -10,6 +10,7 @@ application still knows their names, the folders after it has ended, see `remova
 from __future__ import annotations
 
 from contextlib import closing, suppress
+import os
 import sqlite3
 import sys
 import threading
@@ -53,11 +54,19 @@ def _sharing_now(service):
     return ('on', 'port_map_failed') if service.marks.get('sharing') else ('off', None)
 
 
+def _dns_of_administrator():
+    """Whether somebody has changed the DNS with `sudo`: that record is in a folder that only it can use."""
+    from .. import system_dns_apply
+    own = system_dns_apply.default_dir()
+    return os.name == 'posix' and own != system_dns_apply.admin_dir() and (
+        system_dns_apply.admin_dir() / 'system-dns-recovery.json').exists()
+
+
 def _dns_now(service):
     from .service_network import _dns_switch
     found = _dns_switch(service).status()
     if found['state'] == 'off' and 'dns' not in service.tools:
-        return 'off', None
+        return ('on', 'administrator_required') if _dns_of_administrator() else ('off', None)
     return ('waiting', 'profile') if found['state'] == 'waiting_for_user' and found.get('removing') else ('on', None)
 
 

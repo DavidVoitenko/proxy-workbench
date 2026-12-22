@@ -9647,6 +9647,7 @@ export default {
     'workspace.unblock.undo.f.port_map_failed': "The router did not confirm it. Try again in your home network.",
     'workspace.unblock.undo.f.login_other': "Another copy of the app starts with the computer. Turn it off there.",
     'workspace.unblock.undo.f.session_busy': "Another copy of the app holds the settings. Close it and try again.",
+    'workspace.unblock.undo.f.administrator_required': "The DNS was changed as an administrator. Give it back the same way.",
     'workspace.unblock.undo.f.other': "It did not work. Try again.",
     'workspace.unblock.undo.run': "Put everything back",
     'workspace.unblock.undo.again': "Check again",

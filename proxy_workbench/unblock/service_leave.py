@@ -72,6 +72,7 @@ _STEPS = dict(connection=('интернет работает без прилож
               dns=('DNS компьютера как раньше', 'the DNS of the computer is as before'),
               login=('приложение не запускается вместе с компьютером', 'the application does not start with the computer'))
 _WHY = dict(
+    administrator_required=('DNS меняли от имени администратора, верните его так же', 'the DNS was changed as an administrator, give it back the same way'),
     profile=('удалите профиль DNS в настройках системы и повторите', 'remove the DNS profile in the settings of the system and repeat'),
     login_other=('автозапуск принадлежит другой копии приложения', 'the start with the computer belongs to another copy of the application'))
 

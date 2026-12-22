@@ -54,7 +54,7 @@
   // ---- Away from this one ---------------------------------------------------------
 
   const NAMES = ['connection', 'sharing', 'dns', 'login'];
-  const reasons = {recovery_pending: '', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy'};
+  const reasons = {recovery_pending: '', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required'};
   const why = code => reasons[code] ? text('undo.f.' + reasons[code]) : page.why(code) || text('undo.f.other');
 
   function undo(bridge) {

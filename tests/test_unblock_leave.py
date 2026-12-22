@@ -261,7 +261,8 @@ class UndoCase(Case):
 
         def off(layout):
             self.login.enabled = False
-        for name, value in (('_login', lambda layout: self.login), ('_login_off', off), ('_keychain', lambda: None)):
+        for name, value in (('_login', lambda layout: self.login), ('_login_off', off), ('_keychain', lambda: None),
+                            ('_dns_of_administrator', lambda: False)):
             patch = mock.patch.object(service_undo, name, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -298,6 +299,10 @@ class StepTests(UndoCase):
         self.assertEqual(self.steps()['dns'], ('done', None))
         self.dns = SimpleNamespace(status=lambda: dict(state='on'), restore=mock.Mock(side_effect=UnblockError('denied')))
         self.assertEqual(self.steps()['dns'], ('failed', 'denied'))
+
+    def test_a_change_with_sudo_is_not_a_tick(self):
+        with mock.patch.object(service_undo, '_dns_of_administrator', lambda: True):
+            self.assertEqual(self.steps()['dns'], ('failed', 'administrator_required'))
 
     def test_a_port_that_the_router_keeps_is_not_a_tick(self):
         self.service.marks.set(sharing=True)
