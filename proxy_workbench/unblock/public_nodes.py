@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import functools
 import importlib
 import inspect
@@ -25,7 +25,7 @@ import zlib
 import httpx
 
 from .. import pace
-from .model import MAX_NODES, Node, UnblockError, unique
+from .model import MAX_NAME, MAX_NODES, Node, UnblockError, unique
 
 
 CATALOG = Path(__file__).with_name('public_sources.json')
@@ -273,7 +273,10 @@ def parse(raw, source):
 
 @dataclass(frozen=True)
 class Source:
-    """One published list. `nodes` is the number of entries seen on the `checked` date."""
+    """One published list. `nodes` is the number of entries seen on the `checked` date.
+
+    With `places` the list is one small file for each of these countries, and `{CC}` in its addresses is the code.
+    """
 
     id: str
     url: str
@@ -284,12 +287,23 @@ class Source:
     region: str = 'any'         # the country its author tests from
     purpose: str = 'blocked'    # 'whitelist' lists target networks that allow only listed sites
     nodes: int = 0
+    late: bool = False          # read only when many servers are wanted, such as those of one country
+    places: tuple = ()
 
     def __post_init__(self):
         if (not _SOURCE_ID.fullmatch(self.id) or self.format not in FORMATS
                 or self.purpose not in ('blocked', 'whitelist')
-                or any(clean_url(url) != url for url in (self.url, self.homepage, *self.mirrors))):
+                or any(not re.fullmatch('[A-Z]{2}', code) for code in self.places)
+                or any(clean_url(url) != url for url in (*self._addresses(*self.places[:1]), self.homepage))):
             raise UnblockError('invalid_source')
+
+    def _addresses(self, place=None):
+        return [url.replace('{CC}', place) if place else url for url in (self.url, *self.mirrors)]
+
+    def of(self, place):
+        """The file of one country."""
+        url, *mirrors = self._addresses(place)
+        return replace(self, url=url, mirrors=tuple(mirrors), places=())
 
     def public(self):
         return dict(id=self.id, homepage=self.homepage, format=self.format, checked=self.checked,
@@ -299,8 +313,10 @@ class Source:
 @functools.lru_cache(maxsize=1)
 def catalog():
     """The bundled list, in the order it is offered."""
-    rows = json.loads(CATALOG.read_text(encoding='utf-8'))['sources']
-    result = tuple(Source(**dict(row, mirrors=tuple(row.get('mirrors', ())))) for row in rows)
+    data = json.loads(CATALOG.read_text(encoding='utf-8'))
+    # The lists by country have a key of their own: a reader that does not know them must not ask for `{CC}`.
+    result = tuple(Source(**{**row, **{name: tuple(row.get(name, ())) for name in ('mirrors', 'places')}})
+                   for row in (*data['sources'], *data['countries']))
     if len({item.id for item in result}) != len(result):
         raise UnblockError('invalid_source')
     return result
@@ -431,6 +447,33 @@ async def _collect_one(fetch, source, allow_plain, silent):
     return [], Report(source.id, 'failed', code, 0, skipped)
 
 
+async def _collect_places(fetch, source, allow_plain, silent):
+    """All countries of one list. A country without servers has no file or an empty one, which is no failure."""
+    gate = asyncio.Semaphore(PARALLEL)
+
+    async def one(place):
+        async with gate:
+            return await _collect_one(fetch, source.of(place), allow_plain, silent)
+
+    found = await asyncio.gather(*map(one, source.places))
+    nodes, skipped = [], {}
+    # In turn, so that every country has some within a limit. The author names the country by the file only.
+    for row in zip_longest(*([(place, node) for node in part] for place, (part, _) in zip(source.places, found))):
+        nodes += [Node(f'{_flag(place)} {node.name}'[:MAX_NAME], node.options, 'public')
+                  for place, node in filter(None, row)]
+    for _, report in found:
+        for code, count in report.skipped.items():
+            skipped[code] = skipped.get(code, 0) + count
+    if nodes:
+        return nodes, Report(source.id, 'ok', None, len(nodes), skipped, max(
+            report.mirror for _, report in found if report.state == 'ok'))
+    return [], Report(source.id, 'failed', found[0][1].code, 0, skipped)
+
+
+def _flag(place):
+    return ''.join(chr(0x1F1E6 + ord(letter) - ord('A')) for letter in place)
+
+
 def _merge(groups, limit, exclude=frozenset()):
     """Take one node from each list in turn, so a huge list cannot push out the small ones."""
     result, seen, queues = [], set(exclude), [iter(group) for group in groups]
@@ -452,8 +495,9 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
     """Download the chosen lists and return `Collected(nodes, reports)`.
 
     `consent` must be literally True, after `warning()` was shown. A list that fails
-    is reported and does not affect the others. Servers reached without encryption
-    are left out unless `allow_plain` is set. Servers whose keys are in `exclude` are only
+    is reported and does not affect the others. Without a choice of lists those marked `late`
+    are read only for a `limit` of `MAX_NODES` or more: a first press must not wait for them.
+    Servers reached without encryption are left out unless `allow_plain` is set. Servers whose keys are in `exclude` are only
     counted: others take their places within `limit`.
     """
     if consent is not True:
@@ -461,10 +505,13 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
     if type(limit) is not int or not 1 <= limit <= MAX_NODES:
         raise UnblockError('invalid_limit')
     chosen, fetch, gate, silent = _choose(sources), fetch or fetcher(), asyncio.Semaphore(PARALLEL), set()
+    if sources is None and limit < MAX_NODES:
+        chosen = tuple(source for source in chosen if not source.late)
 
     async def one(source):
         async with gate:
-            return await _collect_one(fetch, source, allow_plain, silent)
+            work = _collect_places if source.places else _collect_one
+            return await work(fetch, source, allow_plain, silent)
 
     tasks = [asyncio.create_task(one(source)) for source in chosen]
     try:
@@ -475,7 +522,9 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
         await asyncio.gather(*tasks, return_exceptions=True)
     results = [([], Report(source.id, 'failed', 'source_timeout', 0, {})) if task.cancelled() else task.result()
                for source, task in zip(chosen, tasks)]
-    groups = [found for found, _ in results]
+    # A list by country has looked where its servers come out. The title of the same server elsewhere is a guess.
+    placed = {node.key: node for source, (found, _) in zip(chosen, results) if source.places for node in found}
+    groups = [[placed.get(node.key, node) for node in found] for found, _ in results]
     nodes = await asyncio.to_thread(_merge, groups, limit, exclude)
     removed = len({node.key for group in groups for node in group} & exclude) if exclude else 0
     if not nodes and not removed:
