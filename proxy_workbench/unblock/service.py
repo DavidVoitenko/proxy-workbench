@@ -40,6 +40,8 @@ _REPORT_FRESH = 3600                # how long a diagnosis describes the network
 _MAX_REPLY = 64 * 1024 * 1024
 #: Failures of a download that a block of the host looks like.
 _BLOCKED = ('source_unreachable', 'source_timeout', 'source_tls_error', 'source_dns_error', 'source_private_address')
+#: Seconds without an answer until a download is also tried through the bypass.
+_PATIENT = 4.0
 # Names of the session's events for the interface. None hides a technical one.
 _EVENTS = dict(started=None, online=None, supervisor_error=None, node_found='connected')
 
@@ -478,7 +480,7 @@ class Service:
         """
         from . import service_countries
         if only == 'reserve':
-            return service_countries.only(self, self.reserve.nodes(), country) if public else []
+            return service_countries.only(self, self.reserve.nodes(packed=True), country) if public else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -500,7 +502,7 @@ class Service:
     def find(self, ident):
         """One node by its public id, whether it is saved or belongs to a running tool."""
         tools = [tool.node for tool in list(self.tools.values()) if tool.node]
-        reserve = self.reserve.nodes() if self.connection.settings.get('only') == 'reserve' else ()
+        reserve = self.reserve.nodes(packed=True) if self.connection.settings.get('only') == 'reserve' else ()
         for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve):
             if node.key[:16] == ident:
                 return node
@@ -555,27 +557,47 @@ class Service:
             rows.append(Attempt('telegram_ws', 1))
         return rows
 
-    def fetch(self):
+    def fetch(self, *, partial=False):
         """A download for subscriptions and lists: through the connection when there is one, else directly.
 
-        A network that blocks the host by its name gets one more try through the bypass without a server.
+        A network that blocks the host by its name gets one more try through the bypass without a server. For a list,
+        whose time is short, it begins beside a silent first one. A subscription is never asked for twice at once.
+        `partial` is for lists: it takes what came of one that was cut.
         """
         from . import desync, public_nodes
         view = self.connection.view()
 
+        async def bypass(url):                  # Its names come over encrypted DNS and never lead into this network.
+            async with desync.Proxy(self.strategy()) as proxy:
+                return await public_nodes.fetcher(proxy=f'http://127.0.0.1:{proxy.port}', partial=partial)(url)
+
         async def direct(url):
+            ear, second = public_nodes.Ear.of_this_task(), None
+            first = asyncio.ensure_future(public_nodes.fetcher(partial=partial)(url))
             try:
-                return await public_nodes.fetcher()(url)
-            except UnblockError as exc:
-                if exc.code not in _BLOCKED or not public_nodes.public_host(urlsplit(url).hostname or ''):
-                    raise
-                with suppress(UnblockError):        # Its names come over encrypted DNS and never lead into this network.
-                    async with desync.Proxy(self.strategy()) as proxy:
-                        return await public_nodes.fetcher(proxy=f'http://127.0.0.1:{proxy.port}')(url)
-                raise
+                await (public_nodes.silence({first}, _PATIENT, [ear]) if partial else asyncio.wait({first}))
+                if first.done() and first.exception() is None:
+                    return first.result()
+                blocked = not first.done() or getattr(first.exception(), 'code', None) in _BLOCKED
+                if not blocked or not public_nodes.public_host(urlsplit(url).hostname or ''):
+                    return await first
+                second = asyncio.ensure_future(bypass(url))
+                await asyncio.wait({first, second}, return_when=asyncio.FIRST_COMPLETED)
+                for one, other in ((first, second), (second, first)):
+                    if one.done() and one.exception() is None:
+                        return one.result()
+                    if one.done():
+                        with suppress(UnblockError):
+                            return await other
+                return await first                  # Both have failed. The plain one tells why.
+            finally:
+                running = [task for task in (first, second) if task is not None]
+                for task in running:
+                    task.cancel()
+                await asyncio.gather(*running, return_exceptions=True)
         if view['phase'] != 'connected':
             return direct
-        through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}')
+        through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}', partial=partial)
 
         async def fetch(url):
             try:
@@ -695,7 +717,7 @@ class Service:
                 report(exc, 'watch')
             with self._life:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
-                        and not self.auto.active):
+                        and not self.auto.active and not self.auto.hoping):
                     self._watching = False
                     pace.CURRENT.quiet_here = False
                     return
@@ -752,7 +774,8 @@ class Service:
             with suppress(OSError, ValueError, KeyError, TypeError):
                 manifest = json.loads(Path(vpn_distribution.__file__).with_name('vpn-cores.json').read_text('utf-8'))
                 target = manifest['targets'][status['platform']]
-                size, name = target['archive_size'], target['archive']
+                name = target['archive']
+                size = 0 if vpn_distribution.packed(name) else target['archive_size']
             self._core = stamp, dict(installed=status['ok'], version=status['version'], download_bytes=size,
                                      platform=status['platform'], archive=name)
         return dict(self._core[1])

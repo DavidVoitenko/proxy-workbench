@@ -196,6 +196,15 @@ TEXT = {
                      'Sites see your real address again.'),
     'no_server_there': ('В этой стране сейчас нет работающего сервера. Выберите другую страну или самую быструю.',
                         'No server works in this country now. Choose another country or the fastest one.'),
+    'sign_in_first': ('Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: '
+                      'поиск продолжится сам.',
+                      'This network wants a sign-in or a payment first. Open any site in the browser and do that: '
+                      'the search goes on by itself.'),
+    'names_only': ('Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. '
+                   'Подключитесь к другой сети, и поиск начнётся сам. Или возьмите ключ у того, у кого всё работает.',
+                   'The network answers, but lets no site through. Perhaps only approved sites open here. '
+                   'Join another network, and the search starts by itself. Or take a key from somebody whose '
+                   'connection works.'),
     'local_only': ('Этот ключ работает только на этом компьютере. Выберите другой.',
                    'This key works only on this computer. Choose another one.'),
     'nothing_to_share': ('Выберите ключи или файлы.', 'Choose keys or files.'),
