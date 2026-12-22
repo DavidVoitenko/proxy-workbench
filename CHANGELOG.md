@@ -8,6 +8,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **Открыть заблокированные сайты.** Новая вкладка **Открытый интернет**: вставьте ключ и нажмите **Подключить**. Программа сама выберет рабочий сервер и перейдёт на другой, если он перестанет отвечать. [С чего начать](docs/start/i-have-a-key.ru.md).
 - **Нет ключа?** Откройте сайт или Telegram без сервера, примите приглашение близкого человека, включите Tor или публичные серверы. [Что выбрать](docs/start/no-key.ru.md).
+- **Найти прокси и подключиться через них.** Укажите нужные сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит, что эти сайты через них открываются, и только тогда подключится. Прокси с поддельным сертификатом она отбрасывает.
 - **Свой сервер** одной командой и пошаговый помощник для сетей, где открываются только разрешённые сайты. [Поднять сервер](docs/start/own-server.ru.md).
 - **Поделиться:** подключить телефон, дать интернет близкому, передать приложение и ключи без интернета.
 - **Ротирующий шлюз:** автоматическая смена выхода, когда сайт отказывает, выгрузка в антидетект-браузеры, прокси с множеством адресов IPv6 своего сервера.
@@ -17,6 +18,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **Open blocked sites.** The new **Open internet** tab: paste a key, press **Connect**. The app picks a working server and moves to another one if it dies. [Start here](docs/start/i-have-a-key.md).
 - **No key?** Open a site or Telegram without a server, accept an invitation from someone close, use Tor or public servers. [What to choose](docs/start/no-key.md).
+- **Find proxies and connect through them.** Name the sites you need. The app finds free proxies or takes yours, checks that these sites open through them, and only then connects. It drops proxies with a forged certificate.
 - **Your own server** with one command, and a step-by-step helper for networks where only allowed sites open. [Set up a server](docs/start/own-server.md).
 - **Share it:** connect a phone, share your internet with a relative, hand over the app and keys without internet.
 - **Rotating gateway:** change the exit automatically when a site refuses, export to antidetect browsers, a proxy with many IPv6 addresses of your server.
