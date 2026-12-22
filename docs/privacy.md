@@ -570,12 +570,12 @@ server. Importing a note sends no traffic.
 
 ## Open internet
 
-Nothing here starts by itself. Each address is contacted only after you press the matching button. Your key, password and subscription address never go to the project.
+Each address is contacted only after you press the matching button. If you closed the app or turned off the computer without disconnecting, the next start connects the same way as the last time. Your key, password and subscription address never go to the project.
 
 | What you turn on | Who sees your IP address |
 | --- | --- |
 | Connect with a key | The server from the key. Its owner also sees which sites you open and can read pages without HTTPS. |
-| First connection | `github.com`, for the 20 MB component. You can take it from a file instead. |
+| First connection | `github.com`, for the 20 MB component. You can take it from a file instead. If the network blocks the site of the component or of a server list, the app tries the bypass without a server and asks encrypted DNS for the address of that site: `1.1.1.1`, `8.8.8.8` or `9.9.9.9`. |
 | Check of a connection | `www.gstatic.com` and the sites you named under “Which sites must open?”, through the connection. |
 | "Why does this site not open?" and "Open a site without a server" | The site you typed, and encrypted DNS at `1.1.1.1`, `8.8.8.8` or `9.9.9.9`. The site sees your real address. |
 | Encrypted DNS | The service you choose: `cloudflare-dns.com`, `dns.google`, `dns.quad9.net`, `dns10.quad9.net`, `dns.adguard-dns.com`, `unfiltered.adguard-dns.com`, `dns.nextdns.io`, `doh.dns.sb`, `protective.joindns4.eu`, `unfiltered.joindns4.eu`. It sees the names you look up. |

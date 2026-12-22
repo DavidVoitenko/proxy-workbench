@@ -23,14 +23,14 @@ Klucz to linijka tekstu, dzięki której Twój komputer może korzystać z serwe
 
 1. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Za pierwszym razem kliknij **Otwierać zablokowane strony**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Skopiuj cały klucz, od pierwszej do ostatniej litery. Zaczyna się od `vless://`, `ss://`, `trojan://` lub podobnie.
-3. Wklej go do dużego pola i kliknij **Dodaj klucz**. Pojawi się duży zielony przycisk.
+3. Wklej go do dużego pola i kliknij **Dodaj klucz**. Pojawi się duży zielony przycisk. Może to być też proxy, zapisane tak, jak podał je sprzedawca: `adres:port:login:hasło`, tabela albo wiersze typu „Login: …”.
 4. Kliknij go. Jest na nim napis **Połącz**. Za pierwszym razem będzie to **Pobierz i połącz**: aplikacja pobiera wtedy swój brakujący składnik, około 20 MB. To normalne.
 5. Poczekaj na napis **Połączono. Możesz otwierać strony**.
 6. Otwórz stronę, która wcześniej się nie otwierała.
 
 <!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: Napis w aplikacji: Połączono. Możesz otwierać strony -->
 
-**Gdy skończysz, zawsze kliknij Rozłącz.** Na czas połączenia aplikacja zmienia ustawienia sieci w komputerze. Jeśli po awarii lub przerwie w dostawie prądu nie masz internetu, uruchom aplikację: przywróci ustawienia. Jeśli zobaczysz **Przywróć ustawienia**, kliknij ten przycisk. Zrób zdjęcie tego akapitu: bez internetu go nie otworzysz.
+**Gdy skończysz, zawsze kliknij Rozłącz.** Na czas połączenia aplikacja zmienia ustawienia sieci w komputerze. Jeśli po awarii lub przerwie w dostawie prądu nie masz internetu, uruchom aplikację: przywróci ustawienia. Jeśli zobaczysz **Przywróć ustawienia**, kliknij ten przycisk. Zrób zdjęcie tego akapitu: bez internetu go nie otworzysz. Aplikacja została zamknięta bez rozłączenia? Przy następnym uruchomieniu połączy się sama.
 
 > Właściciel serwera może widzieć, jakie strony otwierasz. Używaj kluczy tylko od osób i usług, którym ufasz.
 >

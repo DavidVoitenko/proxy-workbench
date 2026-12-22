@@ -23,14 +23,14 @@ Anahtar, bilgisayarınızın başka bir ülkedeki bir sunucuyu kullanmasını sa
 
 1. Proxy Workbench'i açın ve solda **Açık internet** bölümünü seçin. İlk seferinde **Engellenen siteleri açmak** seçeneğine tıklayın. Uygulama sizde henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Anahtarın tamamını, ilk harfinden son harfine kadar kopyalayın. `vless://`, `ss://`, `trojan://` veya benzer bir şeyle başlar.
-3. Anahtarı büyük kutuya yapıştırın ve **Anahtar ekle** düğmesine tıklayın. Büyük, yeşil bir düğme çıkar.
+3. Anahtarı büyük kutuya yapıştırın ve **Anahtar ekle** düğmesine tıklayın. Büyük, yeşil bir düğme çıkar. Proxy de olur, satıcının yazdığı biçimde: `adres:port:kullanıcı:parola`, tablo veya “Login: …” gibi satırlar.
 4. O düğmeye tıklayın. Üzerinde **Bağlan** yazar. İlk seferinde **İndir ve bağlan** yazar: uygulama kendi eksik parçasını indirir, yaklaşık 20 MB. Bu normaldir.
 5. **Bağlandı. Siteleri açabilirsiniz** yazısını bekleyin.
 6. Daha önce açılmayan siteyi açın.
 
 <!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: Uygulamada şu yazıyor: Bağlandı. Siteleri açabilirsiniz -->
 
-**İşiniz bitti mi? Her zaman Bağlantıyı kes düğmesine tıklayın.** Siz bağlıyken uygulama bilgisayarın ağ ayarlarını değiştirir. Bir çökmeden veya elektrik kesintisinden sonra internet yoksa uygulamayı başlatın: ayarları eski hâline getirir. **Ayarları geri yükle** düğmesini görürseniz ona tıklayın. Bu paragrafın fotoğrafını çekin: internet yokken bu sayfayı açamazsınız.
+**İşiniz bitti mi? Her zaman Bağlantıyı kes düğmesine tıklayın.** Siz bağlıyken uygulama bilgisayarın ağ ayarlarını değiştirir. Bir çökmeden veya elektrik kesintisinden sonra internet yoksa uygulamayı başlatın: ayarları eski hâline getirir. **Ayarları geri yükle** düğmesini görürseniz ona tıklayın. Bu paragrafın fotoğrafını çekin: internet yokken bu sayfayı açamazsınız. Uygulamayı bağlantıyı kesmeden mi kapattınız? Bir sonraki açılışta kendiliğinden bağlanır.
 
 > Sunucunun sahibi hangi siteleri açtığınızı görebilir. Yalnızca güvendiğiniz kişilerin ve hizmetlerin anahtarlarını kullanın.
 >
