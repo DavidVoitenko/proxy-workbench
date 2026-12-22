@@ -160,9 +160,13 @@ long downloads are cut.
 | No key answers | The internet works, the keys do not |
 | The connection is not confirmed | Some addresses answered and that proves nothing |
 
+The status **On, without a server** appears with the first test site that opens. A silent one
+is still tried for a quarter of a minute.
+
 To find the reason the app greets `ya.ru`, `vk.com`, `max.ru`, `example.com`,
 `github.com`, `www.wikipedia.org`, `1.1.1.1` and `8.8.8.8` directly. It does so only
-after every node, or without a server every test site, has failed. Traffic that comes back
+after every node, or without a server every test site, has failed, or during a search that could
+use [the reserve](#the-search-for-a-way). Traffic that comes back
 through the node confirms the connection for free. A small request follows only when bytes
 leave without an answer, and once in half an hour while nobody uses the phone.
 Opening the app checks at once.
@@ -187,6 +191,33 @@ Limits of this mode:
 The nodes, the subscription address and the choices are encrypted with their
 own Android Keystore key in the app's no-backup directory. **Delete all keys**
 removes the file and the key.
+
+### The search for a way
+
+`AutoWay` is the ladder and `AutoRun` its hands. The ways are the person's own keys, the way
+without a server, public servers and the reserve. The last two need the consent to servers of
+strangers. A way counts only when `Health` says that a page came through it.
+
+* What has worked before goes first, but not before own keys that were added since. The way
+  without a server is skipped when all sites use a key.
+* A network with approved sites only puts the reserve right after the own keys. While a
+  slower step runs, the app asks once in half an hour whether it is in such a network, if the
+  reserve could help.
+* When the chosen way is silent for 15 seconds, the search goes on, with another server of
+  the same kind first. If nothing helps, the session stays, the core goes on trying, and the next
+  search follows after 1, 3 and then every 10 minutes. Only the person, a withdrawn consent
+  or Android ends the VPN.
+* A search in vain puts the old choice back, so an always-on VPN does not start its last attempt.
+  When Android ends the app, the search or the watch goes on with the restarted session, without
+  the window.
+
+**The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
+holds up to 100 live servers from the lists `igareck-ru-whitelist`, `zieng2-ru-whitelist` and
+`igareck-ru-mobile`, encrypted like the keys. Servers at approved addresses come first, then those
+that have worked. The app collects it once a day after the consent, only on a network
+without a data limit, only in a Russian or an unknown mobile network, and only while it is on
+the screen or its VPN runs. Servers of strangers from the codes of a computer, a `.pwopen` file or
+a public list join it at once. **Delete all keys** deletes it too.
 
 ### Pool version 2
 
@@ -276,7 +307,7 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `PublicLists`, `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Approved` (approved subnets), `TunnelRoutes`, `PublicLists`, `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.

@@ -11,7 +11,8 @@ release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
 ENTRIES = {'AndroidManifest.xml': b'manifest-payload-data', 'classes.dex': b'classes-dex-payload-data',
            'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
-           'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}'}
+           'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}',
+           'assets/whitelist_data.json': b'{"sources":[1]}'}
 ENV = {'PWB_ANDROID_KEYSTORE_BASE64': 'not-decoded', 'PWB_ANDROID_STORE_PASSWORD': 'not-used'}
 DEBUG = 'A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff'
 

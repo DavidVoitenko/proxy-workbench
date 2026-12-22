@@ -93,6 +93,12 @@ same place, closes the internet whenever the VPN is off, so no site sees your ow
 address in between. With it, apps that you keep outside the VPN have no internet, and
 casting to a TV may stop working. The private pool never starts this way.
 
+**When only approved sites open.** In such a network nothing can be downloaded, so the app
+prepares for that day. If you have allowed servers of strangers, it collects up to 100 live
+ones once a day over Wi-Fi without a data limit, while it is open or its VPN runs. Servers
+from the codes or a `.pwopen` file of a computer join them. The app tries them right after
+your own keys. Do not enter passwords through a stranger's server.
+
 **TV, printer and router.** Devices of your own network stay reachable directly while the
 VPN is on.
 

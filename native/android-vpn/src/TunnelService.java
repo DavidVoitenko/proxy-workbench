@@ -119,6 +119,7 @@ public final class TunnelService extends VpnService {
         active = index;
         notes = words;
         if (changed != null) changed.run();
+        AutoRun.changed();
     }
 
     private static PendingIntent screen(Context context) {
@@ -271,6 +272,7 @@ public final class TunnelService extends VpnService {
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
+            if (resumed != null) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
             main.postDelayed(() -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); }, Health.FIRST_MS);
         } catch (Exception ex) {
             end("note_not_started", request.open ? "note_check_keys" : request.split ? "note_check_apps" : "note_check_pool");
@@ -460,6 +462,7 @@ public final class TunnelService extends VpnService {
                 if (health.state == Health.State.CONNECTED) lastKey = nodes.nodes.get(report.now).key;
             }
             publish(index, words);
+            if (nodes != null) ReserveKeeper.consider(TunnelService.this);
             getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status()));
         }
 
