@@ -28,12 +28,10 @@ from .elevated_host import FOLDER, MAX_REQUEST, Channel
 from .model import UnblockError
 
 
-DEVICE = 'pwbopen0'                     # The name that `profile` gives the adapter on Windows.
 _SYSTEM32 = 0x800
 _BAD = c.c_void_p(-1).value
-_QUERY = 0x1000                         # PROCESS_QUERY_LIMITED_INFORMATION
 _ONLY_ADMINISTRATORS = 'O:BAG:BAD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)'
-_VIRTUAL = (23, 53, 131)                # PPP, a virtual adapter and a tunnel in the numbers of IANA.
+_PPP, _VIRTUAL = 23, (23, 53, 131)       # PPP, a virtual adapter and a tunnel in the numbers of IANA.
 #: Windows resolves `..` in the name of a pipe, which would lead to any file or device.
 _ENDPOINT = re.compile(r'\\\\\.\\pipe\\proxy-workbench-[0-9a-f]{16,64}')
 
@@ -80,7 +78,7 @@ _HANDLES = {
         ('DisconnectNamedPipe', w.BOOL, w.HANDLE), ('CancelIoEx', w.BOOL, w.HANDLE, c.c_void_p),
         ('SetNamedPipeHandleState', w.BOOL, w.HANDLE, c.c_void_p, c.c_void_p, c.c_void_p),
         ('GetNamedPipeClientProcessId', w.BOOL, w.HANDLE, c.c_void_p),
-        ('GetNamedPipeServerProcessId', w.BOOL, w.HANDLE, c.c_void_p),
+        ('IsWow64Process2', w.BOOL, w.HANDLE, c.c_void_p, c.c_void_p),
         ('CreateDirectoryW', w.BOOL, w.LPCWSTR, c.c_void_p), ('CloseHandle', w.BOOL, w.HANDLE),
         ('OpenProcess', w.HANDLE, w.DWORD, w.BOOL, w.DWORD), ('GetProcessId', w.DWORD, w.HANDLE),
         ('WaitForSingleObject', w.DWORD, w.HANDLE, w.DWORD), ('GetExitCodeProcess', w.BOOL, w.HANDLE, c.c_void_p),
@@ -96,6 +94,8 @@ _HANDLES = {
         ('GetFileSecurityW', w.BOOL, w.LPCWSTR, w.DWORD, c.c_void_p, w.DWORD, c.c_void_p),
         ('OpenProcessToken', w.BOOL, w.HANDLE, w.DWORD, c.c_void_p),
         ('GetTokenInformation', w.BOOL, w.HANDLE, c.c_int, c.c_void_p, w.DWORD, c.c_void_p),
+        ('GetSecurityInfo', w.DWORD, w.HANDLE, c.c_int, w.DWORD, c.c_void_p, c.c_void_p, c.c_void_p, c.c_void_p,
+         c.c_void_p),
         ('ConvertSidToStringSidW', w.BOOL, c.c_void_p, c.c_void_p)),
     'shell32': (('ShellExecuteExW', w.BOOL, c.c_void_p),
                 ('SHGetKnownFolderPath', c.c_long, c.c_void_p, w.DWORD, w.HANDLE, c.c_void_p)),
@@ -104,6 +104,7 @@ _HANDLES = {
               ('CoCreateInstance', c.c_long, c.c_void_p, c.c_void_p, w.DWORD, c.c_void_p, c.c_void_p)),
     'iphlpapi': (('GetExtendedTcpTable', w.DWORD, c.c_void_p, c.c_void_p, w.BOOL, w.ULONG, c.c_int, w.ULONG),
                  ('GetBestInterfaceEx', w.DWORD, c.c_void_p, c.c_void_p), ('GetIfEntry', w.DWORD, c.c_void_p),
+                 ('GetIpForwardTable2', w.DWORD, w.USHORT, c.c_void_p), ('FreeMibTable', None, c.c_void_p),
                  ('ConvertInterfaceAliasToLuid', w.DWORD, w.LPCWSTR, c.c_void_p)),
     'fwpuclnt': (('FwpmEngineOpen0', w.DWORD, w.LPCWSTR, w.UINT, c.c_void_p, c.c_void_p, c.c_void_p),
                  ('FwpmEngineClose0', w.DWORD, w.HANDLE), ('FwpmTransactionBegin0', w.DWORD, w.HANDLE, w.DWORD),
@@ -150,14 +151,30 @@ def _token(process, kind, size=1024):
         kernel.CloseHandle(token)
 
 
-def user(process=w.HANDLE(-1)):
-    """The user of a process as a SID in text."""
-    data, text = _token(process, 1), w.LPWSTR()
-    _check(_dll('advapi32').ConvertSidToStringSidW(c.c_void_p.from_buffer(data), c.byref(text)))
+def _sid(pointer):
+    """A SID in text."""
+    text = w.LPWSTR()
+    _check(_dll('advapi32').ConvertSidToStringSidW(pointer, c.byref(text)))
     try:
         return text.value
     finally:
         _dll('kernel32').LocalFree(text)
+
+
+def user():
+    """The user of this process."""
+    return _sid(c.c_void_p.from_buffer(_token(w.HANDLE(-1), 1)))
+
+
+def _owner(handle):
+    """The user who has made a pipe. A program can name only itself there, unless it is an administrator."""
+    owner, descriptor = c.c_void_p(), c.c_void_p()
+    if error := _dll('advapi32').GetSecurityInfo(handle, 6, 1, c.byref(owner), None, None, None, c.byref(descriptor)):
+        raise c.WinError(error)
+    try:
+        return _sid(owner)
+    finally:
+        _dll('kernel32').LocalFree(descriptor)
 
 
 def administrator():
@@ -165,15 +182,6 @@ def administrator():
     with suppress(OSError):
         return bool(struct.unpack_from('=I', _token(w.HANDLE(-1), 20, 4))[0])
     return False
-
-
-def _user_of(pid):
-    kernel = _dll('kernel32')
-    process = _check(kernel.OpenProcess(_QUERY, False, pid))
-    try:
-        return user(process)
-    finally:
-        kernel.CloseHandle(process)
 
 
 def _pipe(handle, limit, server=False):
@@ -194,7 +202,8 @@ class Listener:
 
     def __init__(self, name):
         self.endpoint = rf'\\.\pipe\{name}'
-        security = _security(f'D:P(A;;GA;;;{user()})(A;;GRGW;;;BA)(A;;GRGW;;;SY)')
+        # The owner is written down, or the pipe of a program with administrator's rights would belong to them all.
+        security = _security('O:{0}D:P(A;;GA;;;{0})(A;;GRGW;;;BA)(A;;GRGW;;;SY)'.format(user()))
         # Both ways, overlapped, the first of its name; messages, no remote clients; one instance.
         self._handle = _dll('kernel32').CreateNamedPipeW(self.endpoint, 0x40080003, 0xE, 1, 65536, 65536, 0,
                                                          c.byref(security))
@@ -231,6 +240,7 @@ class Elevation:
 
     def __init__(self, command, administrator=False):
         self.failed, self.passed, self._process, self._answered = None, False, None, threading.Event()
+        self.detail = None
         self._command, self._verb = command, 'open' if administrator else 'runas'
         threading.Thread(target=self._ask, name='unblock-uac', daemon=True).start()
 
@@ -242,7 +252,8 @@ class Elevation:
                                lpParameters=subprocess.list2cmdline(self._command[1:]), nShow=0,
                                lpDirectory=str(system()))
             if not _dll('shell32').ShellExecuteExW(c.byref(request)):
-                self.failed = 'device_refused' if c.get_last_error() == 1223 else 'device_unavailable'
+                error = c.get_last_error()
+                self.failed, self.detail = 'device_refused' if error == 1223 else 'device_unavailable', f'error {error}'
             elif not request.hProcess:
                 self.failed = 'device_unavailable'
             else:
@@ -257,6 +268,9 @@ class Elevation:
     def poll(self):
         """An error code when nothing will come any more."""
         if self._process is not None and _dll('kernel32').WaitForSingleObject(self._process, 0) == 0:
+            code = w.DWORD()
+            _dll('kernel32').GetExitCodeProcess(self._process, c.byref(code))
+            self.detail = f'exit {code.value}'
             return 'device_failed'
         return self.failed
 
@@ -313,6 +327,35 @@ def _environment():
                 PATH=str(windows / 'System32'))
 
 
+def _card(index):
+    """The kind of an adapter and its description."""
+    row = c.create_string_buffer(860)           # MIB_IFROW
+    struct.pack_into('=I', row, 512, index)
+    if _dll('iphlpapi').GetIfEntry(row):
+        return 0, b''
+    size = min(struct.unpack_from('=I', row, 600)[0], 256)
+    return struct.unpack_from('=I', row, 516)[0], row.raw[604:604 + size]
+
+
+def _default_links(family):
+    """The numbers of the adapters with a default route, those behind the first one included."""
+    api, table, size = _dll('iphlpapi'), c.c_void_p(), 104          # MIB_IPFORWARD_ROW2
+    if error := api.GetIpForwardTable2(family, c.byref(table)):
+        raise c.WinError(error)
+    try:
+        count = c.c_uint32.from_address(table.value).value
+        rows = c.string_at(table.value + 8, size * count)
+    finally:
+        api.FreeMibTable(table)
+    return {struct.unpack_from('=I', rows, place + 8)[0] for place in range(0, len(rows), size) if not rows[place + 40]}
+
+
+def _line(index, links):
+    """Whether PPP is the way to the internet itself, as in `elevated._line`."""
+    kinds = {link: _card(link)[0] for link in links if link != index}
+    return not [kind for kind in kinds.values() if kind == _PPP or kind not in _VIRTUAL]
+
+
 def tunnelled():
     """Whether a virtual adapter already carries the traffic to the internet."""
     api = _dll('iphlpapi')
@@ -320,14 +363,13 @@ def tunnelled():
         raw = ipaddress.ip_address(address).packed
         target = (struct.pack('=HH', family, 0) + (raw + bytes(8) if family == socket.AF_INET
                                                    else bytes(4) + raw + bytes(4)))
-        index, row = w.DWORD(), c.create_string_buffer(860)         # MIB_IFROW
+        index = w.DWORD()
         if api.GetBestInterfaceEx(c.create_string_buffer(target, len(target)), c.byref(index)):
             continue
-        struct.pack_into('=I', row, 512, index.value)
-        if not api.GetIfEntry(row):
-            size = min(struct.unpack_from('=I', row, 600)[0], 256)
-            if struct.unpack_from('=I', row, 516)[0] in _VIRTUAL or row.raw[604:604 + size].startswith(b'TAP-'):
-                return True
+        kind, name = _card(index.value)
+        if (kind in _VIRTUAL or name.startswith(b'TAP-')) and not (
+                kind == _PPP and _line(index.value, _default_links(family))):
+            return True
     return False
 
 
@@ -467,7 +509,7 @@ class Wall:
         if self._engine is None:
             return
         luid, deadline = c.c_uint64(), time.monotonic() + 10
-        while _dll('iphlpapi').ConvertInterfaceAliasToLuid(DEVICE, c.byref(luid)):
+        while _dll('iphlpapi').ConvertInterfaceAliasToLuid(profile.DEVICE, c.byref(luid)):
             if time.monotonic() > deadline:
                 raise UnblockError('tun_failed')
             time.sleep(.1)
@@ -476,6 +518,9 @@ class Wall:
                 self._add(_PERMIT, 13, family, self._condition(_LINK, 0, 4, c.addressof(luid)))
             self._link = luid.value
 
+    def open(self, _outside):
+        self.clear()
+
     def drop(self):
         self.clear()
 
@@ -483,6 +528,23 @@ class Wall:
         engine, self._engine, self._now, self._link = self._engine, None, None, None
         if engine is not None:
             _dll('fwpuclnt').FwpmEngineClose0(engine)
+
+
+def _native():
+    """The processor of this computer, also under emulation."""
+    process, native = w.USHORT(), w.USHORT()
+    _check(_dll('kernel32').IsWow64Process2(w.HANDLE(-1), c.byref(process), c.byref(native)))
+    return native.value
+
+
+def _machine(path):
+    """The processor that a program is made for, in the same numbers."""
+    with path.open('rb') as stream:
+        head = stream.read(4096)
+    place, = struct.unpack_from('<I', head, 60)
+    if head[place:place + 4] != b'PE\0\0':
+        raise UnblockError('binary_mismatch')
+    return struct.unpack_from('<H', head, place + 4)[0]
 
 
 class Host:
@@ -508,11 +570,12 @@ class Host:
         handle = kernel.CreateFileW(endpoint, 0xC0000000, 0, None, 3, 0x40110000, None)
         if handle in (None, _BAD):
             raise c.WinError(c.get_last_error())
-        pid, mode = w.DWORD(), w.DWORD(2)
-        _check(kernel.GetNamedPipeServerProcessId(handle, c.byref(pid)))
-        if _user_of(pid.value) != owner:
+        # An ordinary user can type the password of another person here. That one may not look at the processes of
+        # the first, but the pipe tells its owner to everybody who may open it.
+        if _owner(handle) != owner:
+            kernel.CloseHandle(handle)
             raise UnblockError('not_allowed')
-        _check(kernel.SetNamedPipeHandleState(handle, c.byref(mode), None, None))
+        _check(kernel.SetNamedPipeHandleState(handle, c.byref(w.DWORD(2)), None, None))
         return _pipe(handle, MAX_REQUEST)
 
     def _descriptor(self, path):
@@ -548,14 +611,18 @@ class Host:
             if item.name != 'lock':
                 shutil.rmtree(item, ignore_errors=True) if item.is_dir() else item.unlink()
         self._job = _check(kernel.CreateJobObjectW(None, None))
-        limits = _Limits(flags=0x2008, active=1)    # Dies with this process, and has one process at a time.
-        _check(kernel.SetInformationJobObject(self._job, 9, c.byref(limits), c.sizeof(limits)))
 
     def store(self, _size):
         return (self.folder / 'core.exe').open('xb')
 
     def stored(self):
-        """The folder admits administrators only, so the finished file needs nothing more."""
+        """The folder admits administrators only, so the finished file needs nothing but its job.
+
+        The job dies with this process and has one process at a time. A core for another processor than this one
+        has two: Wintun installs its driver with a program of the system that this processor runs itself.
+        """
+        limits = _Limits(flags=0x2008, active=1 if _machine(self.folder / 'core.exe') == _native() else 2)
+        _check(_dll('kernel32').SetInformationJobObject(self._job, 9, c.byref(limits), c.sizeof(limits)))
 
     @staticmethod
     def control(_folder):

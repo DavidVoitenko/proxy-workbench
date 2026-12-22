@@ -10,7 +10,7 @@ the session ends: a new question that nobody has asked for would teach people to
 """
 from __future__ import annotations
 
-from contextlib import ExitStack, suppress
+from contextlib import ExitStack, contextmanager, suppress
 import hashlib
 import ipaddress
 import json
@@ -35,8 +35,8 @@ from .model import UnblockError
 
 
 PLATFORM = host.PLATFORM
-#: Seconds for the person, for the start after the answer, and between two signs of life.
-ASK, MEET, PULSE = 300.0, 30.0, 10.0
+#: Seconds for the person, for the start after the answer, for the core on its way, and between two signs of life.
+ASK, MEET, HAND, PULSE = 300.0, 30.0, 90.0, 10.0
 _ADMINISTRATOR = 0
 #: OpenSSL loads libraries that its variables name, and UAC passes on the variables of the person.
 _START = ('import os, sys; [os.environ.pop(name) for name in [*os.environ] if name.upper().startswith("OPENSSL")]; '
@@ -106,18 +106,40 @@ def _linux_link(family, source):
     return None
 
 
+def _default_links(family):
+    """The cards with a default route, those behind the first one included."""
+    six = family == socket.AF_INET6
+    if sys.platform == 'darwin':
+        rows = map(str.split, host._run(['/usr/sbin/netstat', '-rn', '-f', 'inet6' if six else 'inet'])[1].splitlines())
+        return {row[3] for row in rows if len(row) > 3 and row[0] == 'default'}
+    rows = map(str.split, Path('/proc/net/ipv6_route' if six else '/proc/net/route').read_text('ascii').splitlines())
+    found = {row[9] for row in rows if row[:2] == ['0' * 32, '00'] and row[3] == '00'} if six else {
+        row[0] for row in rows if row[1] == row[7] == '0' * 8}
+    return found - {'lo', '*'}                  # These stand for a refusal.
+
+
+def _line(name, links):
+    """Whether PPP is the way to the internet itself: PPPoE or a modem.
+
+    A VPN over PPP lies on such a way, and the card beneath it keeps a default route of its own.
+    """
+    return name.lower().startswith('ppp') and not [
+        link for link in links if link != name and (link.lower().startswith('ppp') or not _TUNNEL.match(link))]
+
+
 def _tunnelled(family):
     address = _PUBLIC[family]
     if sys.platform == 'darwin':
         kind = '-inet6' if family == socket.AF_INET6 else '-inet'
         found = re.search(r'^\s*interface: (\S+)$', host._run(['/sbin/route', '-n', 'get', kind, address])[1], re.M)
-        return bool(found and _TUNNEL.match(found[1]))
+        return bool(found and _TUNNEL.match(found[1])) and not _line(found[1], _default_links(family))
     name = _linux_link(family, _source(family, (address, 9)))
     if name is None:
         return False
     card = Path('/sys/class/net') / name
     return bool(_TUNNEL.match(name) or (card / 'tun_flags').exists()
-                or 'DEVTYPE=wireguard' in (card / 'uevent').read_text(encoding='ascii', errors='replace'))
+                or 'DEVTYPE=wireguard' in (card / 'uevent').read_text(encoding='ascii', errors='replace')) and not (
+                    _line(name, _default_links(family)))
 
 
 def other_vpn():
@@ -130,6 +152,28 @@ def other_vpn():
             if _tunnelled(family):
                 return True
     return False
+
+
+def sees_programs():
+    """Whether the core learns which program has opened a connection.
+
+    macOS 27 shows everybody else only the sockets of the asking program. Whether an administrator sees more there
+    is not known, so what this program cannot see counts as unseen.
+    """
+    if sys.platform != 'darwin':
+        return True
+    import ctypes
+    ask, name, size = ctypes.CDLL(None).sysctlbyname, b'net.inet.tcp.pcblist_n', ctypes.c_size_t()
+    if ask(name, None, ctypes.byref(size), None, ctypes.c_size_t(0)):
+        return False
+    size.value += 1 << 16                       # New connections may come before the second call.
+    rows = ctypes.create_string_buffer(size.value)
+    if ask(name, rows, ctypes.byref(size), None, ctypes.c_size_t(0)):
+        return False
+    # A header of 24 bytes, then records as the core expects them. The last program of a socket is at 172.
+    record = 616 if int(os.uname().release.partition('.')[0]) >= 22 else 592
+    return any(struct.unpack_from('=I', rows, place + 172)[0] not in (0, os.getpid())
+               for place in range(24, size.value - record + 1, record))
 
 
 def metered():
@@ -228,7 +272,7 @@ class Question:
     """The window of macOS or Linux. `poll` gives an error code when nothing will come any more."""
 
     def __init__(self, how, command):
-        self.passed, self._how, self._code = False, how, None
+        self.passed, self._how, self._code, self.detail = False, how, None, None
         argv = {'osascript': _applescript, 'pkexec': lambda rest: [_pkexec(), *rest]}.get(how, list)(command)
         env = None if how != 'direct' else {'PATH': host.PATH, 'LC_ALL': 'C', 'PYINSTALLER_RESET_ENVIRONMENT': '1'}
         try:
@@ -245,6 +289,7 @@ class Question:
 
     def _reason(self, code):
         text = self._child.communicate()[1].decode('utf-8', 'replace') if self._child.stderr else ''
+        self.detail = f'exit {code}'
         if self._how == 'osascript':
             if not code:
                 self.passed = True
@@ -392,22 +437,35 @@ class Device:
                 code = 'device_timeout'
             if code:
                 question.cancel()
-                raise UnblockError(code)
+                raise UnblockError(code, getattr(question, 'detail', None))
         if not question.owns(peer):
-            raise UnblockError('device_failed')
+            raise UnblockError('device_failed', 'another process')
+
+    @contextmanager
+    def _limited(self, step):
+        """No step waits for ever: a message waits until the other side has room for it. Names the step that failed."""
+        timer = threading.Timer(HAND, self._channel.end)
+        timer.daemon = True
+        timer.start()
+        try:
+            yield
+        except (EOFError, TimeoutError, ValueError) as exc:
+            raise UnblockError('device_failed', f'{step}: {type(exc).__name__}') from None
+        finally:
+            timer.cancel()
 
     def _introduce(self, token, binary):
-        try:
+        with self._limited('greeting'):
             self._channel.send(dict(token=token))
             self._agreed('open')
-            with (controller._codes('core_missing'), vpn_distribution._read(binary) as (stream, info),
-                  suppress(EOFError)):          # A refusal can come before the last byte. It is read below.
-                self._channel.send(dict(size=info.st_size))
-                while block := stream.read(host.CHUNK):
-                    self._channel.send(block)
+        with (self._limited('core'), controller._codes('core_missing'),
+              vpn_distribution._read(binary) as (stream, info),
+              suppress(EOFError)):              # A refusal can come before the last byte. It is read below.
+            self._channel.send(dict(size=info.st_size))
+            while block := stream.read(host.CHUNK):
+                self._channel.send(block)
+        with self._limited('approval'):
             self._agreed('ready')
-        except (EOFError, TimeoutError, ValueError):
-            raise UnblockError('device_failed') from None
 
     def _agreed(self, word):
         message = self._channel.receive(60)
