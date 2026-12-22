@@ -17,10 +17,12 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.DisplayCutout;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -39,7 +41,10 @@ public final class MainActivity extends Activity {
     private static final long UNSEEN_MS = 700;
     private final List<Screen> stack = new ArrayList<>();
     private Ui ui;
+    private FrameLayout root;
     private ScrollView scroll;
+    private Screen displayed;
+    private Sheet sheet;
     private TextView banner;
     private String message = "";
     private int tone;
@@ -59,12 +64,10 @@ public final class MainActivity extends Activity {
         // Keys, server names and passwords stay out of screenshots, recordings and the list of recent apps.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ui = new Ui(this);
-        scroll = new ScrollView(this);
-        scroll.setBackgroundColor(ui.background());
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setOnApplyWindowInsetsListener(MainActivity::fit);
-        setContentView(scroll);
+        root = new FrameLayout(this);
+        root.setBackgroundColor(ui.background());
+        root.setOnApplyWindowInsetsListener(MainActivity::fit);
+        setContentView(root);
         load();
         stack.add(new HomeScreen());
         ArrayList<String> pages = state == null ? null : state.getStringArrayList("pages");
@@ -154,25 +157,48 @@ public final class MainActivity extends Activity {
     Screen top() { return stack.get(stack.size() - 1); }
 
     void show(Screen screen) {
+        boolean overlay = screen instanceof FirstScreen || screen instanceof AddScreen || screen instanceof KeysScreen;
+        boolean changed = screen != displayed;
+        // Restored sheets and sheets reached from a private page get a clean, inactive backdrop.
+        if (overlay && sheet == null && !(displayed instanceof HomeScreen || displayed instanceof MoreScreen)) {
+            show(stack.get(0));
+            stack.get(0).leave();
+        }
+        if (sheet != null) root.removeView(sheet);
+        boolean closing = sheet != null && !overlay;
+        sheet = null;
+        boolean animate = displayed != null && changed;
+        displayed = screen;
         screen.app = this;
         screen.ui = ui;
         LinearLayout page = ui.column(null);
-        page.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(24));
         screen.page = page;
-        if (stack.size() > 1) {
-            Button back = ui.button(page, "‹  " + Lang.t("back"), Ui.SECONDARY, this::onBackPressed);
-            back.setContentDescription(Lang.t("back"));
-            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            place.bottomMargin = ui.dp(8);
-            back.setLayoutParams(place);
+        if (overlay) {
+            root.getChildAt(0).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            ((ScrollView) root.getChildAt(0)).setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            sheet = new Sheet(this, ui, page);
+            root.addView(sheet);
+            scroll = sheet.scroll;
+            TextView heading = ui.heading(page, screen.title(), 26);
+            heading.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(12));
+        } else {
+            root.removeAllViews();
+            scroll = new ScrollView(this);
+            scroll.setFillViewport(true);
+            scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            root.addView(scroll);
+            scroll.addView(page);
+            if (!(screen instanceof HomeScreen)) {
+                page.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(24));
+                LinearLayout bar = ui.horizontal(page, 0);
+                ui.tool(bar, "back", Lang.t("back"), this::onBackPressed);
+                ui.heading(bar, screen.title(), 24).setLayoutParams(Ui.share());
+            }
         }
-        ui.heading(page, screen.title(), 24);
         banner = ui.message(page, "", Ui.IDLE);
         screen.build();
-        scroll.removeAllViews();
-        scroll.addView(page);
-        scroll.scrollTo(0, 0);
+        if (animate && overlay) sheet.present();
+        if (animate && !overlay && !closing) ui.enter(page, 0, true);
         page.setAccessibilityPaneTitle(screen.title());
         ui.tell(banner, message, tone); // TalkBack reads only a change of a text that is on the screen
         screen.refresh();
@@ -214,7 +240,10 @@ public final class MainActivity extends Activity {
         message = text;
         tone = color;
         ui.tell(banner, text, color);
-        if (!text.isEmpty()) scroll.smoothScrollTo(0, 0);
+        if (!text.isEmpty()) {
+            if (Ui.motion()) scroll.smoothScrollTo(0, 0);
+            else scroll.scrollTo(0, 0);
+        }
     }
 
     void notice(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
@@ -232,6 +261,7 @@ public final class MainActivity extends Activity {
     }
 
     void refresh() {
+        AutoRun.changed();
         if (TunnelService.active >= 0) {
             failure = "";
             locked = false;
