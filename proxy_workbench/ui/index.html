@@ -84,7 +84,7 @@
             <path d="M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20"/>
           </svg>
         </span>
-        <span data-i18n="nav.unblock">Open internet</span>
+        <span data-i18n="nav.unblock">Internet</span>
       </button>
 
       <button class="nav active" data-tab="scan" aria-controls="page-scan" aria-current="page">
@@ -244,7 +244,7 @@
       <div class="page-heading">
         <div>
           <div class="eyebrow" data-i18n="workspace.unblock.eyebrow">Access without blocks</div>
-          <h1 data-i18n="nav.unblock">Open internet</h1>
+          <h1 data-i18n="nav.unblock">Internet</h1>
           <p data-i18n="workspace.unblock.lead">Open news sites, messengers and other services that are blocked where you are.</p>
         </div>
       </div>
@@ -296,7 +296,7 @@
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg><span data-i18n="workspace.unblock.flow.down">Download</span></span><span class="ob-flow-value"><b id="ob-flow-down">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-down" aria-hidden="true"></canvas></div>
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
             </div>
-            <p class="ob-shield" id="ob-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state"></span></p>
+            <p class="ob-shield" id="ob-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
             <div class="ob-device-row" id="ob-device-row" hidden>
               <button type="button" class="pw-switch" id="ob-device-switch" role="switch" aria-checked="false" aria-labelledby="ob-device-label" aria-describedby="ob-device-sub"><span class="pw-switch-thumb" aria-hidden="true"></span></button>
               <span class="ob-device-text">
@@ -321,7 +321,7 @@
             <button type="button" class="ob-icon" id="ob-tip-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
           </div>
         </div>
-        <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.keys.public">Public</span>
+        <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.home.freeServer">Free server</span>
         <ul id="ob-find-steps" class="ob-tried" hidden aria-live="polite"></ul>
         <ul id="ob-must-checks" class="ob-tried" hidden aria-live="polite"></ul>
         <p class="hint" id="ob-core-note" hidden></p>
@@ -396,13 +396,14 @@
           </button>
         </div>
         <div class="ob-home-links">
+          <button type="button" class="ob-link" id="ob-home-ai" data-ob-open="ai" data-i18n="workspace.unblock.ai.tile" hidden>For AI services: ChatGPT, Claude, Gemini</button>
           <button type="button" class="ob-link" id="ob-home-own" data-ob-open="more-keys" data-i18n="workspace.unblock.own.link">My own server or proxy (optional)</button>
           <a class="ob-link" id="ob-home-ways" href="?ob=ways#unblock" data-ob-open="ways" data-i18n="workspace.unblock.home.ways">All ways and settings</a>
         </div>
       </div>
 
       <section id="ob-ways" hidden aria-labelledby="ob-ways-title">
-        <a class="ob-link" href="./#unblock" data-ob-open="" data-i18n="nav.unblock">Open internet</a>
+        <a class="ob-link" href="./#unblock" data-ob-open="" data-i18n="nav.unblock">Internet</a>
         <h2 tabindex="-1" id="ob-ways-title" data-i18n="workspace.unblock.home.ways">All ways and settings</h2>
         <button type="button" class="ob-promo" data-ob-open="others"><img id="ob-share-art" alt=""><span><b data-i18n="workspace.unblock.ways.share">Share with somebody close</b><small data-i18n="workspace.unblock.ways.shareHint">Give the app even without internet</small></span></button>
         <div class="ob-ways-group">
@@ -4074,7 +4075,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
       <label id="start-tab-field"><span data-i18n="workspace.unblock.first.setting">Open at start</span>
         <select id="start-tab">
-          <option value="unblock" data-i18n="nav.unblock">Open internet</option>
+          <option value="unblock" data-i18n="nav.unblock">Internet</option>
           <option value="scan" data-i18n="nav.scan">Scan</option>
         </select>
       </label>

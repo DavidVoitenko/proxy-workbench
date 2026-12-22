@@ -94,6 +94,18 @@ class Bundled(Case):
         self.assertEqual(list(code.values()), ['listed_sim', 'withdrawn', 'listed_sim', 'withdrawn', 'listed_sim',
                                                'unlisted'])
 
+    def test_the_modems_of_december_agree_with_the_lists(self):
+        """10 December 2026, 35 modems: services of a cloud pass, servers rented in the same cloud do not."""
+        lists = Lists()
+        code = {address: whitelist.address_evidence(address, lists).code for address in (
+            '213.180.193.243', '185.73.194.82', '51.250.33.153', '84.201.160.9', '84.201.181.9', '1.1.1.1')}
+        self.assertEqual(list(code.values()), ['listed_sim', 'listed_sim', 'withdrawn', 'withdrawn', 'withdrawn',
+                                               'unlisted'])
+        servers = whitelist.advise_hosting(lists, kind='server')
+        self.assertEqual([(item.id, item.public()['closed']) for item in servers if item.measured],
+                         [('yandex-cloud', True)])
+        self.assertEqual(servers[-1].id, 'yandex-cloud', 'the last one to pay for')
+
     def test_a_published_list_covering_most_of_the_country_is_not_bundled(self):
         blocks = sum(ipaddress.ip_network(entry).num_addresses for source in Lists().sources
                      if source.kind == 'subnets' for entry in source.entries)

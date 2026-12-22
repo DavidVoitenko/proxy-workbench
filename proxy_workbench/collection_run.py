@@ -18,7 +18,7 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
 
-from . import cli_messages, geoip, http_outcomes
+from . import cli_messages, geoip, http_outcomes, pace
 from . import db as schema
 from .i18n import tr
 from .reputation import Denylist
@@ -828,7 +828,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     # After an interruption every current list can already be committed.
     # Preserve the individual resume records without building an HTTP client.
     needs_transport = specs and (_completed_feeds is None or any(key not in _completed_feeds for key in digests))
-    transport = (httpx.AsyncClient(trust_env=False, verify=TLS, follow_redirects=False, timeout=15)
+    transport = (pace.paced(httpx.AsyncClient(trust_env=False, verify=TLS, follow_redirects=False, timeout=15))
                  if needs_transport else contextlib.nullcontext())
     async with transport as client:
         async def fetch(index, kind, url, plan=None):

@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import diagnostics, formats, socks4
+from . import diagnostics, formats, pace, socks4
 from .branding import DEFAULT_REQUEST_PROFILE
 
 
@@ -20,8 +20,8 @@ def proxy_client(proxy, config):
 
     options = dict(trust_env=False, timeout=request_timeout(config), follow_redirects=False)
     if proxy.startswith('socks4://'):
-        return httpx.AsyncClient(transport=socks4.transport(proxy, verify=TLS), **options)
-    return httpx.AsyncClient(proxy=proxy, verify=TLS, **options)
+        return pace.paced(httpx.AsyncClient(transport=socks4.transport(proxy, verify=TLS), **options))
+    return pace.paced(httpx.AsyncClient(proxy=proxy, verify=TLS, **options))
 
 
 def request_timeout(config):
@@ -121,10 +121,10 @@ class Transport:
         options = dict(trust_env=False, verify=TLS, follow_redirects=False,
                        timeout=httpx.Timeout(timeout, connect=connect or timeout))
         if self.proxy and self.proxy.startswith('socks4://'):
-            return httpx.AsyncClient(transport=socks4.transport(self.proxy, verify=TLS), **options)
+            return pace.paced(httpx.AsyncClient(transport=socks4.transport(self.proxy, verify=TLS), **options))
         if self.proxy:
             options['proxy'] = self.proxy
-        return httpx.AsyncClient(**options)
+        return pace.paced(httpx.AsyncClient(**options))
 
     # -- 1. a single bounded request -------------------------------------
 
@@ -453,19 +453,22 @@ def local_os_error(exc):
 
 
 async def reachable(proxy, timeout):
-    """Whether anything accepts a TCP connection at the proxy's address."""
-    from .proxytool import asyncio, local_os_error
+    """Whether anything accepts a TCP connection at the proxy's address, in the pace of this network. None if refused.
+
+    A stage that is over ends the wait for a turn. A router without room is no verdict.
+    """
+    from .pipeline import CURRENT_REQUEST_BUDGET, MeasurementDeferred
+    from .proxytool import local_os_error
 
     _, host, port = formats.split(proxy)
     try:
-        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout)
-    except (asyncio.TimeoutError, ValueError):
+        return await pace.reach(host, port, timeout,
+                                check=getattr(CURRENT_REQUEST_BUDGET.get(), 'before_request', None))
+    except ValueError:
         return False
+    except pace.RouterFull:
+        raise MeasurementDeferred('LOCAL_NETWORK_BUSY', 'The router had no room.') from None
     except OSError as exc:
         if local_os_error(exc) is not None:
             raise
         return False
-    writer.close()
-    with contextlib.suppress(OSError):
-        await writer.wait_closed()
-    return True

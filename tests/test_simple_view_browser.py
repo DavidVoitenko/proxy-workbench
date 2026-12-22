@@ -76,7 +76,8 @@ class InternetPageInTheFrame(unittest.TestCase):
                             return {box: box(item), icon: item.querySelector('.ob-chip') && box(item.querySelector('.ob-chip')),
                                     text: item.querySelector('.ob-tile-text') && box(item.querySelector('.ob-tile-text'))};
                         })""") for selector in ('#ob-home .ob-tiles button', '#ob-home .ob-home-links .ob-link'))
-                    self.assertEqual((len(tiles), len(links)), (3, 2))
+                    # While connected the AI services are a tile, before that a link.
+                    self.assertEqual((len(tiles), len(links)), (3, 2 if connected else 3))
                     self.assertEqual(len({round(tile['box'][1]) for tile in tiles}), 1, tiles)
                     for tile in tiles:
                         left, top, right, bottom = tile['box']

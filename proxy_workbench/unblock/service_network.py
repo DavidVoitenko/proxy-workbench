@@ -267,6 +267,8 @@ async def entry_follow(service):
     Not with a TUN: every look would go through the connection itself and find it healthy.
     """
     chain = service.connection.settings['chain']
+    if not chain:                           # Back on one server: what the entry does says nothing about it.
+        await service.drop('entry')
     if ('entry' in service.tools or not chain or service.extra.get('tun')
             or not (service.folder / 'entry.json').exists()):
         return

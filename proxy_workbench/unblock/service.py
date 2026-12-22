@@ -27,9 +27,10 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 import weakref
 
+from .. import pace
 from .model import UnblockError
 from .portmap import load_private, save_private
-from .service_connection import OPTIONS, Connection
+from .service_connection import OPTIONS, Connection, broken_promise
 from .service_jobs import Confirmations, Jobs, Loop, blocking, code_of, failure, report
 
 
@@ -109,6 +110,7 @@ class Service:
     def __init__(self, data, *, manager=None, timing=None, extra=None, control=False):
         self.data = Path(data)
         self.folder = self.data / 'unblock'
+        pace.CURRENT.share(self.data)   # One account of the home router with the process that checks proxies.
         self.manager, self._timing, self.extra = manager, timing, dict(extra or {})
         self.private, self.marks = Private(self.folder / 'service.json'), Private(self.folder / 'running.json')
         self.loop, self.confirm = Loop(), Confirmations()
@@ -307,6 +309,7 @@ class Service:
             with suppress(Exception):
                 self.loop.run(self._shut(), 210 if self.essential else 60)
         self.loop.close()
+        pace.CURRENT.quiet_here = False     # The rest of the application has the network for itself again.
         if server is not None:
             with suppress(OSError):
                 (self.folder / 'owner.json').unlink()
@@ -450,7 +453,7 @@ class Service:
     def reserve(self):
         with self._life:
             if self._reserve is None:
-                from .service_auto import Reserve
+                from .service_reserve import Reserve
                 self._reserve = Reserve(self)
             return self._reserve
 
@@ -459,15 +462,16 @@ class Service:
         return self.options()['allow_public'] and bool(
             self.private.get('auto_asked') or (self.folder / 'reserve.json').exists())
 
-    def usable(self, public, *, ordered=True, only=None):
+    def usable(self, public, *, ordered=True, only=None, country=None):
         """Enabled nodes for a session. `ordered` keeps the person's order, otherwise the best come first.
 
         `only` is one group: `found`, `own` or `public` of the store, `keys` for everything of the person,
-        `reserve`, or `tor` for the running Tor.
+        `reserve`, or `tor` for the running Tor. `country` is the choice of a search or a connection that is not
+        saved, "" for every country. By default it is the saved one.
         """
         from . import service_countries
         if only == 'reserve':
-            return service_countries.only(self, self.reserve.nodes()) if public else []
+            return service_countries.only(self, self.reserve.nodes(), country) if public else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -484,7 +488,7 @@ class Service:
         if not ordered and (found := self.recent()) is not None:
             from .diagnose import rank_nodes
             nodes = rank_nodes(nodes, found)
-        return service_countries.only(self, nodes)
+        return service_countries.only(self, nodes, country)
 
     def find(self, ident):
         """One node by its public id, whether it is saved or belongs to a running tool."""
@@ -581,6 +585,8 @@ class Service:
                        on_event=self._session_event, timing=self._timing)
 
     def _session_event(self, row):
+        if row['event'] == 'probe_failed':
+            return self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):
             # The session may end at once, and then nobody would tell which key the core refused.
             self.remember([dict(id=row['node'], code='invalid')])
@@ -671,6 +677,7 @@ class Service:
                         await blocking(tool.refresh)
             try:
                 await self.connection.tick()
+                self._yield()
                 self.sites.tick()
                 self.auto.tick()
                 await self.proxies.tick()
@@ -683,7 +690,13 @@ class Service:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
                         and not self.auto.active):
                     self._watching = False
+                    pace.CURRENT.quiet_here = False
                     return
+
+    def _yield(self):
+        """A working connection keeps its room in the home router. A dead one is what the search has to replace."""
+        session = self.connection.session
+        pace.CURRENT.quiet_here = not self.auto.running and session is not None and session.state()['state'] == 'on'
 
     async def _renew_subscriptions(self):
         """While connected, download the subscriptions whose time has come."""
@@ -876,7 +889,9 @@ class Panel:
             return service.act(dict(action='stop'))
         if service.options()['auto']:
             return service.act(dict(action='auto.start'))
-        return service.act(dict(action='start', without_server=not service.usable(True)))
+        # Without a server only when nothing that the person has asked for is lost by it.
+        alone = not service.usable(True) and broken_promise(service.options()) is None
+        return service.act(dict(action='start', without_server=alone))
 
     def close(self):
         self.closed = True

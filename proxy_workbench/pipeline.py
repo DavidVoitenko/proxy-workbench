@@ -267,6 +267,9 @@ class Pipeline:
         #: only case in which a hand-off may be abandoned.
         self._abandoned = asyncio.Event()
         self._gate: ResourceGate | None = None
+        #: The lane of the quick connects and its own adaptive limit.
+        self._cheap_gate: ResourceGate | None = None
+        self._cheap_concurrency: AdaptiveConcurrency | None = None
         self._hosts = hosts or HostLimiter(max_per_host=config.limits.max_per_host,
                                            min_interval_s=config.limits.min_host_interval_s, clock=self.clock)
         #: Items set aside because their host was busy, per host (``_park``).
@@ -526,6 +529,18 @@ class Pipeline:
         self._gate = ResourceGate(config.budgets, self.clock, limit_provider=lambda: self.concurrency.limit,
                                   deadline=self._deadline)
         workers = config.budgets.worker_ceiling()
+        connects = config.budgets.cheap_inflight if config.cheap_required else 0
+        self._cheap_gate = None
+        if connects:
+            # A dead address costs one connect timeout and nothing else. Its
+            # own lane keeps those waits from occupying the slots of checks.
+            lane = self._cheap_concurrency = type(self.concurrency)(
+                minimum=1, maximum=connects, window=min(connects, 64))
+            self._cheap_gate = ResourceGate(
+                Budgets(max_inflight=connects, max_open_fds=connects, fds_per_request=1,
+                        max_ram_bytes=connects, ram_per_inflight_bytes=1, max_requests=None, max_bytes=None),
+                self.clock, limit_provider=lambda: lane.limit, deadline=self._deadline)
+            workers += connects
         try:
             hard = self.clock.remaining_s(self._deadline) if self._deadline is not None else None
             if hard is not None and hard <= 0:
@@ -1105,13 +1120,20 @@ class Pipeline:
         remaining_s = gate.remaining_s()
         fds = self.config.budgets.fds_per_request
         ram = self.config.budgets.ram_per_inflight_bytes
+        concurrency = self.concurrency
         outcome: StageOutcome | None = None
         try:
             # One request is reserved up front, so ``max_requests`` bounds the
             # run instead of describing what it has already done.  The real cost
             # replaces the reservation on release, so a stage that reports
             # nothing is charged nothing.
-            reservation = await gate.acquire(fds=fds, ram=ram, requests=1)
+            estimate = 1
+            if stage == STAGE_CHEAP and self._cheap_gate is not None:
+                # Only the totals are shared: nothing is connected once the
+                # run has no request left to spend on what answers.
+                gate.check_totals()
+                gate, concurrency, fds, ram, estimate = self._cheap_gate, self._cheap_concurrency, 1, 0, 0
+            reservation = await gate.acquire(fds=fds, ram=ram, requests=estimate)
         except BudgetExhausted as exc:
             # A spent total ends the run; the item is reported as unmeasured
             # rather than as a measurement that failed.
@@ -1141,7 +1163,7 @@ class Pipeline:
                 # existing scan does with a transport exception.
                 code = exc.code if isinstance(exc, PipelineError) else type(exc).__name__
                 outcome = StageOutcome(stage, False, code=code, detail=str(exc)[:200])
-            self.concurrency.observe_outcome(outcome)
+            concurrency.observe_outcome(outcome)
         finally:
             target_meter['requests'] = budget.requests if budget.active else (outcome.requests if outcome else 0)
             # Entering the request meter has already returned the request

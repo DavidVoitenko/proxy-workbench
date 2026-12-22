@@ -38,7 +38,7 @@ def _minimal_plan() -> dict:
         'schema': 1,
         'name': 'Minimal Test Workspace',
         'sources': {
-            'catalog_ids': ['cur-02', 'cur-04'],
+            'catalog_ids': ['cur-06', 'cur-04'],
             'disabled_ids': ['cur-04'],
             'use_sources': True,
         },
@@ -197,7 +197,7 @@ class WorkspacePlanTests(unittest.TestCase):
         sel = settings['source_selection']
         self.assertEqual(sel['custom_sources'], [])
         self.assertIn('cur-01', sel['selected_ids'])
-        self.assertIn('cur-02', sel['selected_ids'])
+        self.assertIn('cur-06', sel['selected_ids'])
         self.assertEqual(sel['download_disabled_ids'], ['cur-01'])
         self.assertGreater(len(settings['sources']), 0)
 

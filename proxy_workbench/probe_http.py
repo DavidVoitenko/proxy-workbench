@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import anonymity, diagnostics
+from . import anonymity, diagnostics, pace
 from .branding import DEFAULT_REQUEST_PROFILE
 from .pipeline import MeasurementDeferred
 from .probe_runtime import Rate, _CheckRun
@@ -85,6 +85,8 @@ async def _http_io(proxy, config, rate, cap, factory):
             if remaining <= 0:
                 raise TimeoutError
             timer.reschedule(None)
+            if isinstance(proxy, str) and pace.proxy_outside(proxy):
+                await pace.CURRENT.turn(first=True, check=rate.check if isinstance(rate, Rate) else None)
             await stack.enter_async_context(_probe_io(cap, rate, usage=usage))
             timer.reschedule(loop.time() + remaining)
             if isinstance(rate, Rate):
@@ -233,7 +235,7 @@ def _reference_length(target, response, usage):
 
 
 async def request_once(proxy, target, config, rate, *, client_factory=None, body_observer=None,
-                       content_reference=None):
+                       content_reference=None, _repeats=pace.REPEATS):
     from .proxytool import (
         _http_io, _network_down, _read_probe_body, _reference_length, _response_profile, local_os_error,
         merge_headers, proxy_client, time,
@@ -365,6 +367,14 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                 rate.network_down()
             # This machine ran out of sockets: no verdict about the proxy.
             raise
+        attempt = pace.attempt_of(exc)
+        if attempt is not None and await pace.CURRENT.lost(*attempt):
+            # Neither did the router have room. Ask again, and leave the proxy for later when it never has.
+            if not _repeats:
+                raise MeasurementDeferred('LOCAL_NETWORK_BUSY', 'The router had no room.') from None
+            return await request_once(proxy, target, config, rate, client_factory=client_factory,
+                                      body_observer=body_observer, content_reference=content_reference,
+                                      _repeats=_repeats - 1)
         # Broken proxies raise more than httpx errors (socksio parses raw replies).
         # The stage and the stable code come from the one classifier, so the
         # funnel in a diagnostic packet can tell "the proxy died at the TCP

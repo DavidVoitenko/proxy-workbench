@@ -20,7 +20,7 @@ from . import (service_auto, service_countries, service_files, service_network, 
                service_programs, service_proxies, service_servers, service_sites)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
-from .service_connection import WITHOUT_SERVER
+from .service_connection import KEPT, WITHOUT_SERVER
 from .service_tools import Tool, agreed, given, stopper
 
 
@@ -204,13 +204,15 @@ def start(service, remember, without_server, only, **changes):
     changes = given(changes)
     if 'must_open' in changes:
         changes['must_open'] = service.sites.clean(changes['must_open'])
+    if 'country' in changes:
+        changes['country'] = service_countries.clean(changes['country'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     service.loop.run(service.auto.leave())
     asked = {**service.options(), **changes, 'once': not remember}
-    if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False)):
+    if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)
         service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')
@@ -229,10 +231,11 @@ def start(service, remember, without_server, only, **changes):
 
 @action('save_options', **_SETTINGS)
 def save_options(service, **changes):
-    before = service.options()['hide_address']
+    before = service.options()
     service.save_options(given(changes))
-    if (wish := service.options()['hide_address']) != before:
-        service.loop.submit(service.auto.change(hide_address=wish))
+    now = service.options()
+    if wishes := {name: now[name] for name in KEPT if now[name] != before[name]}:
+        service.loop.submit(service.auto.change(**wishes))
 
 
 @action('ai.services')
@@ -330,7 +333,7 @@ async def whitelist_check(service, job, country):
     if report.active is None:
         # Nothing answered at all, or too little to say either way. "No list here" would be a guess, and so
         # would "offline" in a country whose approved sites are not known: nobody has asked them.
-        unclear = report.names or report.addresses or not module.approved(country)
+        unclear = report.names or report.addresses or country is None or not module.approved(country)
         raise UnblockError('whitelist_unclear' if unclear else 'offline')
     service.found(report)
     return report.public()
