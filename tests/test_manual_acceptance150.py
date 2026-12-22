@@ -20,7 +20,7 @@ class UserGuides(unittest.TestCase):
             self.assertIn(f'(docs/{guide.name})', readme.read_text(encoding='utf-8'))
             source = guide.read_text(encoding='utf-8')
             anchors = re.findall(r'<a id="([^"]+)"></a>', source)
-            self.assertEqual(anchors, ['install', 'check', 'gateway', 'api', 'export', 'faq', 'help'])
+            self.assertEqual(anchors, ['install', 'open', 'check', 'gateway', 'api', 'export', 'faq', 'help'])
             # GitHub Pages assigns its own ID to a heading, even when it
             # immediately follows a language-independent section anchor.
             headings = re.findall(r'^#{1,6} (.*?)\s*$', source, re.M)

@@ -159,7 +159,7 @@ To [check the restored personal vault](workspace-transfer.md#check-the-restored-
 
 To [verify a restored transfer](workspace-transfer.md#verify-a-restored-workspace) before opening it, run `python -m proxy_workbench.workspace_transfer verify` with the bundle, target and expected digest. Keep the original until the transferred records and sealed vault match.
 
-To [copy a workspace](storage.md#copy-a-workspace-in-desktop), choose an empty destination in **How it works → Move the data folder**. Check the staged TXT count, then review the backup path and SHA-256 after copying. Desktop stays on the original folder. Keep personal vaults separately.
+To [copy a workspace](storage.md#copy-a-workspace-in-desktop), choose an empty destination in **How it works → Move the data folder**. Check the staged TXT count, then review the backup path and SHA-256 after copying. Desktop stays on the original folder. Keep personal vaults separately. VPN links, own servers and saved proxies are not in this copy: for a move, [copy the whole folder yourself](storage.md#move-to-another-computer).
 
 For releases 3.2.0 and 3.1.0, [check the identity of each attachment](signing.md#detect-a-replaced-release-attachment) with `verify-release inventory`. Choose saved GitHub metadata or one public request. Add `--all DIR` to check the downloaded bytes too. This does not verify a build attestation.
 
@@ -217,28 +217,29 @@ If the [first launch after an update](update-preflight.md#first-launch-after-an-
 
 ## Open blocked sites
 
-1. Choose **Open internet** on the left and press **Connect**.
+1. Choose **Internet** on the left and press **Connect**.
 2. The first time, answer about free servers: **Got it, connect** or **Only without other people’s servers**.
-3. Wait for **You are connected** and open the site. Press **Disconnect** when you finish.
+3. Wait for **You are connected** or **On, without a server** and open the site. Press **Disconnect** when you finish.
 
 [The same with every step explained](start/connect.md) · [Not sure where to begin?](start/choose.md)
 
 The app tries the ways in this order: your own servers, a way without a server, public servers, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.
 
-> Free servers belong to strangers. The owner sees which sites you open. Do not type passwords or open your bank through them.
+> Free servers belong to strangers. The owner sees which sites you open. Do not type passwords or open your bank through them. With a free proxy or without a server, your internet provider still sees which sites you open.
 
 | You want | Where |
 | --- | --- |
 | Another country | **Country**. At the start it is **The fastest one** |
-| Every program, not only the browser | The switch **Entire computer**. [Guide](start/whole-computer.md) |
+| Every program, not only the browser | The switch **Entire computer**, shown while you are connected through a server. [Guide](start/whole-computer.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
-| No site past the VPN when it breaks | The same place, **Stay offline if the connection drops** |
-| Sites that must open | **All ways and settings → Set which sites must open**, up to eight |
-| Your address always hidden | The same place, **Always hide my address** |
-| Your own server, a paid VPN or proxy | **My own server or proxy**. [Link](start/i-have-a-key.md) · [Proxy](start/own-proxy.md) · [New server](start/own-server.md) |
-| ChatGPT and other AI services | **Open AI services**. [Guide](start/ai-services.md) |
+| Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
+| Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight |
+| Your address always hidden | **All ways and settings → Choose which sites go through the connection**, then **Always hide my address** and **Save** |
+| The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself |
+| Your own server, a paid VPN or proxy | **My own server or proxy (optional)**. [Link](start/i-have-a-key.md) · [Proxy](start/own-proxy.md) · [New server](start/own-server.md) |
+| ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](start/ai-services.md) |
 | The reason why a site does not open | **A site does not open?** [Guide](start/site-does-not-open.md) |
-| Telegram | **All ways and settings → Connect without my own server → Telegram**. [Guide](start/telegram.md) |
+| Telegram | **All ways and settings → Free ways: without a server, Telegram, Tor → Telegram**. After each start of the app, turn it on again. [Guide](start/telegram.md) |
 
 ### On a phone
 
@@ -256,13 +257,13 @@ The app tries the ways in this order: your own servers, a way without a server, 
 
 Open **All ways and settings** for these.
 
-- **Tor.** Needs Tor Browser on your computer. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
-- **Cloudflare WARP.** Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
-- **Psiphon.** A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
-- **Encrypted DNS.** Protects the names of the sites you look up. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
-- **Change IP address.** Takes another server, calls the link of your mobile proxy, reconnects your own modem or phone, or asks the provider of your cloud server for a new address. The provider may charge you for that.
-- **When nothing else gets through.** Two ways for experienced people: a tunnel through name lookups (DNS), which needs a server, a domain and the program `dnstt`, and a server for calls (TURN).
-- **Only a few sites open here.** The reserve and your own entry server. [Guide](start/allowed-sites-only.md)
+- **Tor.** Under **Free ways: without a server, Telegram, Tor**. Needs Tor Browser on your computer. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
+- **Cloudflare WARP.** Under **Set up my own server or read the log → Free Cloudflare WARP key**. Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
+- **Psiphon.** In the same place as Tor. A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
+- **Encrypted DNS.** Under **Protect site addresses (encrypted DNS)**. Protects the names of the sites you look up. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
+- **Change IP address.** Under **Get another IP address**. Takes another server, calls the link of your mobile proxy, reconnects your own modem or phone, or asks the provider of your cloud server for a new address. The provider may charge you for that.
+- **When nothing else gets through.** Under **Find out why a site does not open**. Two ways for experienced people: a tunnel through name lookups (DNS), which needs a server, a domain and the program `dnstt`, and a server for calls (TURN).
+- **Only a few sites open here.** In the same place. The reserve and your own entry server. The reserve is tried in every network with limits. The check for approved sites and the entry server work so far in one country only. [Guide](start/allowed-sites-only.md)
 
 In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`.
 
@@ -271,6 +272,8 @@ The VPN was tested with a real core, a real Ubuntu server and the real Tor netwo
 <a id="check"></a>
 
 ## First check
+
+From here on the manual uses the names of **Advanced mode**: turn it on at the top. Without it the pages on the left are called **Internet**, **Check**, **Proxies**, **Gateway** and **Sources**, and the further tools are under **More settings** on each page.
 
 1. Use a list you control. In **Sources** add an address without a password. For accounts with credentials use **My proxies** in a [source checkout](personal.md).
 2. In **Scan** choose an HTTPS page you have permission to check. Pick the expected status. If the page can return an error with HTTP 200, also require a short piece of text that appears only on a successful response.
@@ -285,7 +288,7 @@ For a local, credential-free list in the CLI, replace the filename and URL with 
 proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.org/health --data ./my-run
 ```
 
-In versions newer than 4.0.0, `--service` replaces `--url` with a ready check of an AI service: `run --service chatgpt --service claude`, or `--service ai` for all nine. A page “not available in your country” does not pass. To connect through such an exit, read [AI services](start/ai-services.md).
+In version 4.0.0 and newer, `--service` replaces `--url` with a ready check of an AI service: `run --service chatgpt --service claude`, or `--service ai` for all nine. A page “not available in your country” does not pass. To connect through such an exit, read [AI services](start/ai-services.md).
 
 <details markdown="1">
 <summary>Search, private lists and diagnostics</summary>
@@ -591,7 +594,7 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 ## Connect an application
 
-Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. The copied address already contains the login `workbench` and a password. If your application has separate fields, copy the login and the password next to the address on this page: without them the gateway answers HTTP 407. The password changes at every start. To keep one, start the app with `--gateway-token` or set `PROXY_WORKBENCH_GATEWAY_TOKEN`. Keep LAN access off unless you explicitly intend to share access.
+Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. The copied address already contains the login `workbench` and a password. If your application has separate fields, copy the login and the password next to the address on this page: without them the gateway answers HTTP 407. The password stays the same after a restart, and you can renew it on purpose. To choose your own, start the app with `--gateway-token` or set `PROXY_WORKBENCH_GATEWAY_TOKEN`. Keep LAN access off unless you explicitly intend to share access.
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
