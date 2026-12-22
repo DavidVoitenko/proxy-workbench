@@ -8,7 +8,7 @@
     <string name="face_free">Kostenlos. Ohne Anmeldung oder Einrichtung.</string>
     <string name="face_tap">Ein Tipp genügt</string>
     <string name="face_auto">Automatische Serverwahl</string>
-    <string name="face_world">In jedem Land nutzbar</string>
+    <string name="face_switch">Wechselt den Server selbst, wenn einer ausfällt</string>
     <string name="face_start">Los geht’s</string>
     <string name="face_off">VPN ist aus</string>
     <string name="face_fastest">Schnellstes Land</string>

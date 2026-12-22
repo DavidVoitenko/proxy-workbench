@@ -8,7 +8,7 @@
     <string name="face_free">Free. No sign-up or setup.</string>
     <string name="face_tap">One tap</string>
     <string name="face_auto">Automatic server search</string>
-    <string name="face_world">Works in any country</string>
+    <string name="face_switch">Switches servers by itself when one dies</string>
     <string name="face_start">Get started</string>
     <string name="face_off">VPN is off</string>
     <string name="face_fastest">Fastest</string>

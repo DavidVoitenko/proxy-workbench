@@ -131,7 +131,7 @@ final class KeysScreen extends Screen {
     static LinearLayout server(Parts p, LinearLayout list, OpenNodes state, OpenNodes.Node node, Runnable action) {
         LinearLayout row = p.bare(list, action);
         boolean picked = node.key.equals(state.picked);
-        if (picked && list.getTag() == p.page) row.setBackground(new Parts.Pane(p, Parts.Pane.CHOSEN, 22, null));
+        if (picked && list.getTag() == p.page) row.setBackground(new Parts.Pane(p, Parts.Pane.CHOSEN, 24, null));
         p.flag(row, Flag.code(node.name), p.narrow() ? 40 : 46);
         p.text(row, Lang.quoted(Flag.plain(node.name)), status(state, node));
         if (picked) {

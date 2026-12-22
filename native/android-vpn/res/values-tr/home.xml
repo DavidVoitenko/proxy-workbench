@@ -8,7 +8,7 @@
     <string name="face_free">Ücretsiz. Kayıt ve ayar gerekmez.</string>
     <string name="face_tap">Tek dokunuş</string>
     <string name="face_auto">Sunucu otomatik seçilir</string>
-    <string name="face_world">Her ülkede çalışır</string>
+    <string name="face_switch">Sunucu kesilirse kendisi değiştirir</string>
     <string name="face_start">Başla</string>
     <string name="face_off">VPN kapalı</string>
     <string name="face_fastest">En hızlı</string>

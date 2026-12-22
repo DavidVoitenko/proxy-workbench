@@ -47,8 +47,8 @@ final class HomeScreen extends Screen {
         stage.addView(column,new FrameLayout.LayoutParams(-1,-1));
         int width = app.getResources().getConfiguration().screenWidthDp;
         landscape = app.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE && width >= 568 && !ui.large();
-        int pad = ui.dp(landscape ? Math.max(12,(width-940)/2) : Math.max(compact ? 14 : 18,(width-500)/2));
-        column.setPadding(pad,ui.dp(compact ? 10 : 19),pad,ui.dp(12));
+        int pad = ui.dp(landscape ? Math.max(12,(width-940)/2) : Math.max(16,(width-500)/2));
+        column.setPadding(pad,ui.top(),pad,ui.dp(12));
         column.setClipToPadding(false);
         if (landscape) {
             column.setOrientation(LinearLayout.HORIZONTAL);
@@ -247,12 +247,16 @@ final class HomeScreen extends Screen {
         String who = hidden ? code == null ? t("address_hidden") : Face.word("exit",Countries.name(code))
             : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t("address_visible");
         TextView line = ui.type(foot,who,16,500);
-        line.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
-        line.setPadding(ui.dp(8),ui.dp(16),ui.dp(8),0);
+        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
+        middle.gravity = Gravity.CENTER_HORIZONTAL;
+        middle.topMargin = ui.dp(16);
+        line.setLayoutParams(middle);
+        line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setCompoundDrawablePadding(ui.dp(10));
         line.setCompoundDrawablesRelative(ui.icon(hidden ? "shield" : "globe",28,ui.emerald()),null,null,null);
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
+        Ui.hug(line);
         if (now.reason != null) {
             ui.note(foot,now.reason.text()).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)

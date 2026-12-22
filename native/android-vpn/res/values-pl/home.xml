@@ -8,7 +8,7 @@
     <string name="face_free">Za darmo. Bez rejestracji i konfiguracji.</string>
     <string name="face_tap">Jedno dotknięcie</string>
     <string name="face_auto">Automatyczny wybór serwera</string>
-    <string name="face_world">Działa w każdym kraju</string>
+    <string name="face_switch">Sam zmienia serwer, gdy któryś zniknie</string>
     <string name="face_start">Zacznij</string>
     <string name="face_off">VPN wyłączony</string>
     <string name="face_fastest">Najszybszy</string>

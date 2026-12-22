@@ -27,19 +27,19 @@ final class CountriesScreen extends Screen {
 
     @Override void build() {
         int width = app.getResources().getConfiguration().screenWidthDp;
-        int edge = ui.dp(Math.max(ui.compact() ? 13 : 17,(width-530)/2));
-        page.setPadding(edge,ui.dp(15),edge,ui.dp(14));
+        int edge = ui.dp(Math.max(16,(width-530)/2));
+        page.setPadding(edge,ui.top(),edge,ui.dp(14));
         ui.brand(page);
         TextView title = Face.title(ui,page,title());
         title.setGravity(Gravity.START);
-        title.setPadding(0,ui.dp(18),0,ui.dp(13));
+        title.setPadding(ui.dp(4),ui.dp(18),ui.dp(4),ui.dp(10));
         search = ui.field(page,"",Face.word("find"),1);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.setCompoundDrawablesRelative(ui.icon("find",23,ui.ink()),null,null,null);
         search.setCompoundDrawablePadding(ui.dp(12));
         search.setTextSize(18);
         search.setPadding(ui.dp(16),ui.dp(12),ui.dp(16),ui.dp(12));
-        Glass.apply(ui,search,Glass.CARD,19);
+        Glass.apply(ui,search,Glass.CARD,24);
         search.setText(query);
         rows = ui.column(page);
         rows.setClipChildren(false);
@@ -125,7 +125,7 @@ final class CountriesScreen extends Screen {
             if (app.top()==this) app.home("",Ui.IDLE);
         });
         if (!appeared && rows.getChildCount()<=8) ui.enter(row,(rows.getChildCount()-1)*25,false);
-        if (selected) Glass.apply(ui,row,Glass.SELECTED,21);
+        if (selected) Glass.apply(ui,row,Glass.SELECTED,24);
         row.setSelected(selected);
         int size = ui.dp(ui.large() ? 33 : 44);
         if (auto) row.addView(ui.image("flash",34,selected ? ui.text() : ui.emerald()),new LinearLayout.LayoutParams(size,ui.dp(32)));

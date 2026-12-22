@@ -225,19 +225,10 @@ public final class MainActivity extends Activity {
                 bar.bottomMargin = ui.dp(9);
                 body.addView(new Navigation(this, ui, screen, previous),bar);
             }
-            page.setClipChildren(false);
-            page.setClipToPadding(false);
             scroll.addView(page);
-            if (screen instanceof MoreScreen) {
-                page.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(24));
-                ui.brand(page);
-                ui.heading(page, Face.word("more"), 34);
-            } else if (destination < 0 && !(screen instanceof WelcomeScreen)) {
-                page.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(24));
-                LinearLayout bar = ui.horizontal(page, 0);
-                ui.tool(bar, "back", Lang.t("back"), this::onBackPressed);
-                ui.heading(bar, screen.title(), 24).setLayoutParams(Ui.share());
-            }
+            // The pages of Parts bring the sign of the app, the way back and the headline themselves.
+            if (screen instanceof MoreScreen || destination < 0 && !(screen instanceof WelcomeScreen))
+                page.setPadding(ui.dp(16), ui.top(), ui.dp(16), ui.dp(24));
         }
         banner = ui.message(page, "", Ui.IDLE);
         screen.build();

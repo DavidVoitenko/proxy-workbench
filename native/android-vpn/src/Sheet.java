@@ -40,7 +40,7 @@ final class Sheet extends FrameLayout {
         scroll.setBackground(glass);
         scroll.setClipToOutline(true);
         scroll.addView(page);
-        page.setClipToPadding(false);
+        Ui.airy(page);
         page.setClickable(true);
         page.setFilterTouchesWhenObscured(true);
         page.setPadding(ui.dp(18), 0, ui.dp(18), ui.dp(28));

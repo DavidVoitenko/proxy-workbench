@@ -30,7 +30,6 @@ final class WelcomeScreen extends Screen {
         }
         page.addView(new Scene(ui,"welcome"),art);
         LinearLayout col = ui.column(page);
-        col.setClipToPadding(false);
         col.setPadding(edge,0,edge,ui.dp(22));
         col.setLayoutParams(new LinearLayout.LayoutParams(wide ? 0 : -1,-2,1));
         TextView title = Face.title(ui,col,title());
@@ -42,7 +41,7 @@ final class WelcomeScreen extends Screen {
         ui.space(col,small ? 6 : 12,.5f);
         line(col,"finger","tap");
         line(col,"flash","auto");
-        line(col,"globe","world");
+        line(col,"swap","switch");
         ui.space(col,small ? 11 : 17,1);
         Button start = ui.button(col,Face.word("start"),Ui.PRIMARY,() -> {
             app.getSharedPreferences("screen",MainActivity.MODE_PRIVATE).edit().putBoolean("welcome",true).apply();

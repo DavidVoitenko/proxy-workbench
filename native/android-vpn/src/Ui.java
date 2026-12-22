@@ -98,8 +98,15 @@ final class Ui {
     LinearLayout column(LinearLayout parent) {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
+        airy(box);
         if (parent != null) parent.addView(box, wide(0));
         return box;
+    }
+
+    /** The light of a button or a pane falls on what is around it, so nothing may cut it into a rectangle. */
+    static void airy(android.view.ViewGroup box) {
+        box.setClipChildren(false);
+        box.setClipToPadding(false);
     }
 
     LinearLayout card(LinearLayout parent) {
@@ -280,12 +287,24 @@ final class Ui {
         return text;
     }
 
+    /** The height of the bar with the sign of the app, and its place from the top. The sign never moves when the page changes. */
+    static final int BAR = 48;
+    int top() { return dp(compact() ? 4 : 12); }
+
     void brand(LinearLayout parent) {
         LinearLayout bar = horizontal(parent, 0);
+        bar.setMinimumHeight(dp(BAR));
         bar.setGravity(Gravity.CENTER);
+        sign(bar);
+    }
+
+    void sign(LinearLayout bar) {
         int side = dp(compact() ? 30 : 34);
         bar.addView(image("layers", 34, emerald()), new LinearLayout.LayoutParams(side, side));
         TextView name = type(bar, "Workbench", compact() ? 21 : 24, 750);
+        name.setTextSize((compact() ? 21 : 24) / Math.max(1, activity.getResources().getConfiguration().fontScale / 1.3f));
+        name.setSingleLine(true);
+        name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         name.setPaddingRelative(dp(10), 0, 0, 0);
         name.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
     }
@@ -303,7 +322,10 @@ final class Ui {
 
     LinearLayout pane(LinearLayout parent, int top, int height, Runnable action) {
         LinearLayout row = horizontal(parent,top);
-        if (action != null) touch(row,action);
+        if (action != null) {
+            touch(row,action);
+            row.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669), null, box(Color.WHITE, 0, 24)));
+        }
         int edge = dp(large() ? 10 : compact() ? 13 : 17);
         row.setPadding(edge,dp(9),edge,dp(9));
         Glass.apply(this,row,Glass.CARD,24);
@@ -313,6 +335,18 @@ final class Ui {
 
     void arrow(LinearLayout row) {
         row.addView(image("next",24,ink()),new LinearLayout.LayoutParams(dp(24),dp(24)));
+    }
+
+    /** A text of two lines is as wide as the longer one, so that its icon stands beside the words and both in the centre. */
+    static void hug(TextView view) {
+        view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            Layout lines = view.getLayout();
+            if (lines == null || lines.getLineCount() < 2) return;
+            float widest = 0;
+            for (int i = 0; i < lines.getLineCount(); i++) widest = Math.max(widest, lines.getLineWidth(i));
+            int width = (int) Math.ceil(widest) + view.getCompoundPaddingLeft() + view.getCompoundPaddingRight();
+            if (width < r - l) view.post(() -> { view.setMaxWidth(width); });
+        });
     }
 
     void space(LinearLayout parent, int min, float weight) {
@@ -374,6 +408,7 @@ final class Ui {
 
     LinearLayout horizontal(LinearLayout parent, int top) {
         LinearLayout line = new LinearLayout(activity);
+        airy(line);
         line.setGravity(Gravity.CENTER_VERTICAL);
         line.setBaselineAligned(false);
         parent.addView(line, wide(dp(top)));

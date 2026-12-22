@@ -8,7 +8,7 @@
     <string name="face_free">Бесплатно. Без регистрации и настройки.</string>
     <string name="face_tap">Одна кнопка</string>
     <string name="face_auto">Сервер найдётся сам</string>
-    <string name="face_world">Работает в любой стране</string>
+    <string name="face_switch">Сам меняет сервер, если тот пропал</string>
     <string name="face_start">Начать</string>
     <string name="face_off">VPN выключен</string>
     <string name="face_fastest">Самая быстрая</string>

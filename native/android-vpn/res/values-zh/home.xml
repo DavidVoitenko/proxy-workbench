@@ -8,7 +8,7 @@
     <string name="face_free">免费。无需注册或设置。</string>
     <string name="face_tap">一键连接</string>
     <string name="face_auto">自动查找服务器</string>
-    <string name="face_world">在各国都能使用</string>
+    <string name="face_switch">服务器失效时自动切换</string>
     <string name="face_start">开始</string>
     <string name="face_off">VPN 已关闭</string>
     <string name="face_fastest">最快</string>

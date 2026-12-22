@@ -99,20 +99,11 @@ final class Parts {
         if (!back) bar.addView(side, new LinearLayout.LayoutParams(0, dp(48)));
         LinearLayout sign = new LinearLayout(app);
         sign.setGravity(Gravity.CENTER);
-        bar.addView(sign, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        ImageView layers = new ImageView(app);
-        layers.setImageDrawable(ui.icon("layers", 30, ui.emerald()));
-        layers.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        sign.addView(layers, new LinearLayout.LayoutParams(dp(30), dp(30)));
-        TextView name = words(sign, "Workbench", 21 / Math.max(1, scale / 1.3f), 700, ui.text());
-        name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        name.setSingleLine(true);
-        LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(-2, -2);
-        beside.setMarginStart(dp(9));
-        name.setLayoutParams(beside);
+        bar.addView(sign, new LinearLayout.LayoutParams(0, dp(Ui.BAR), 1));
+        ui.sign(sign);
         if (back) bar.addView(new View(app), new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-        TextView head = headline(title, narrow() ? 28 : 32);
+        TextView head = headline(title, narrow() ? 30 : 34);
         head.setGravity(centred ? Gravity.CENTER_HORIZONTAL : Gravity.START);
         head.setPadding(dp(4), dp(18), dp(4), dp(centred ? 6 : 10));
         page.addView(head, from + 1, Ui.wide(0));
@@ -121,11 +112,11 @@ final class Parts {
 
     /** Whole words only: where the longest one is too wide for a small phone or a large font, the headline gets smaller. */
     private TextView headline(String text, float size) {
-        TextView view = plain(text, size / Math.max(1, scale / 1.35f), 700, ui.text());
+        TextView view = plain(text, size / Math.max(1, scale / 1.35f), 800, ui.text());
         float wide = app.getResources().getDisplayMetrics().widthPixels - dp(52), widest = 0;
         for (String word : text.split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
         if (widest > wide) view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, view.getTextSize() * wide / widest);
-        view.setLetterSpacing(-.018f);
+        view.setLetterSpacing(-.025f);
         view.setLineSpacing(0, 1.04f);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
@@ -316,7 +307,9 @@ final class Parts {
         return view;
     }
 
-    int[][] tints() { return dark ? DARK : LIGHT; }
+    int[][] tints() { return tints(dark); }
+
+    static int[][] tints(boolean dark) { return dark ? DARK : LIGHT; }
 
     ImageView image(String icon, int size, int color) {
         ImageView view = new ImageView(app);
@@ -362,7 +355,7 @@ final class Parts {
         boolean own = parent == page || parent.getTag() == page;
         row.setMinimumHeight(dp(own ? 60 : 70));
         row.setPadding(dp(narrow() ? 12 : 15), dp(own ? 8 : 12), dp(narrow() ? 10 : 14), dp(own ? 8 : 12));
-        if (own) row.setBackground(new Pane(this, Pane.CARD, 22, null));
+        if (own) row.setBackground(new Pane(this, Pane.CARD, 24, null));
         else if (parent.getChildCount() > 0) {
             View line = new View(app);
             line.setBackgroundColor(dark ? 0x1AD6FFF2 : 0x1A0B5A41);
@@ -371,7 +364,7 @@ final class Parts {
             place.setMarginEnd(dp(18));
             parent.addView(line, place);
         }
-        if (action != null) press(row, 22, action);
+        if (action != null) press(row, 24, action);
         parent.addView(row, Ui.wide(own ? dp(9) : 0));
         if (own) appear(row);
         return row;
@@ -448,7 +441,7 @@ final class Parts {
     Toggle toggle(LinearLayout row, boolean on, Turn turn) {
         Toggle toggle = new Toggle(this, on);
         row.addView(toggle, new LinearLayout.LayoutParams(dp(54), dp(32)));
-        press(row, 22, () -> {
+        press(row, 24, () -> {
             boolean wanted = !toggle.on;
             if (turn.to(wanted)) toggle.set(wanted);
         });
@@ -528,7 +521,7 @@ final class Parts {
     /** A second way, on glass. */
     Button second(LinearLayout parent, String text, Runnable action) {
         Button button = make(parent, text, action);
-        button.setBackground(new Pane(this, Pane.CARD, 22, null));
+        button.setBackground(new Pane(this, Pane.CARD, 24, null));
         button.setLayoutParams(Ui.wide(dp(12)));
         return button;
     }
@@ -579,7 +572,7 @@ final class Parts {
         button.setAlpha(on ? 1 : .5f);
         button.setTextColor(bright ? 0xFF03150F : style == Ui.DANGER || style == Ui.DANGER_OUTLINED ? ui.bad() : style == Ui.WARNING ? tints()[AMBER][2]
             : style == Ui.TONAL ? ui.accent() : ui.text());
-        button.setBackground(style == Ui.WARNING ? new Pane(this, Pane.TINTED, 22, tints()[AMBER]) : new Pane(this, bright ? Pane.MAIN : Pane.CARD, 22, null));
+        button.setBackground(style == Ui.WARNING ? new Pane(this, Pane.TINTED, 24, tints()[AMBER]) : new Pane(this, bright ? Pane.MAIN : Pane.CARD, 24, null));
     }
 
     ImageView square(LinearLayout row, String icon, String title, int size, Runnable action) {
@@ -588,8 +581,8 @@ final class Parts {
         view.setContentDescription(title);
         view.setTooltipText(title);
         view.setScaleType(ImageView.ScaleType.CENTER);
-        view.setBackground(new Pane(this, Pane.CARD, size > 50 ? 22 : 16, null));
-        press(view, size > 50 ? 22 : 16, action);
+        view.setBackground(new Pane(this, Pane.CARD, size > 50 ? 24 : 16, null));
+        press(view, size > 50 ? 24 : 16, action);
         row.addView(view, new LinearLayout.LayoutParams(dp(size), dp(size)));
         return view;
     }
@@ -693,7 +686,7 @@ final class Parts {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(16), dp(8), dp(10), dp(8));
             row.setMinimumHeight(dp(lines ? 96 : 68));
-            row.setBackground(new Pane(Parts.this, Pane.FIELD, 22, null));
+            row.setBackground(new Pane(Parts.this, Pane.FIELD, 24, null));
             parent.addView(row, Ui.wide(dp(12)));
             icon = image(sign, 28, tints()[GREEN][2]);
             row.addView(icon, new LinearLayout.LayoutParams(dp(32), dp(32)));
@@ -808,7 +801,7 @@ final class Parts {
 
     /** The glass, the bright button and the tiles. The light always comes from the top. */
     static final class Pane extends Drawable {
-        static final int CARD = 0, MAIN = 1, PROMO = 2, TILE = 3, CHOSEN = 4, FIELD = 5, TINTED = 6, WARM = 7, FRESH = 8, LIT = 9;
+        static final int CARD = 0, MAIN = 1, PROMO = 2, TILE = 3, CHOSEN = 4, FIELD = 5, TINTED = 6, WARM = 7, FRESH = 8, LIT = 9, SELECTED = 10;
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF box = new RectF();
         private final Path wave = new Path(), shape = new Path();
@@ -819,11 +812,13 @@ final class Parts {
         private Shader base, light, gloss, edge, tide;
         private boolean pressed;
 
-        Pane(Parts parts, int kind, float radius, int[] colours) {
+        Pane(Parts parts, int kind, float radius, int[] colours) { this(parts.ui, kind, radius, colours); }
+
+        Pane(Ui ui, int kind, float radius, int[] colours) {
             this.kind = kind;
             this.colours = colours;
-            dark = parts.dark;
-            unit = parts.dp(100) / 100f;
+            dark = ui.dark;
+            unit = ui.dp(100) / 100f;
             this.radius = radius * unit;
             line = Math.max(1, unit * .9f);
         }
@@ -856,6 +851,9 @@ final class Parts {
                 case CHOSEN:
                     top = dark ? 0xFF0E5F46 : 0xFFC4F9E0; bottom = dark ? 0xFF07382B : 0xFFE4FDF2; rim = dark ? 0xE67BFFD0 : 0xFF14B981;
                     foot = dark ? 0xB336F1B0 : 0xFF14B981; shadow = dark ? 0x5910B981 : 0x3310B981; break;
+                case SELECTED:      // the one row that is on, bright from far away
+                    top = dark ? 0xFF009863 : 0xFFA1F8D4; bottom = dark ? 0xFF005739 : 0xFF69EBB4; rim = 0xE3E3FFF6; foot = 0xB215FFC1;
+                    shadow = dark ? 0x7300E699 : 0x5900C87B; break;
                 case TILE: case TINTED:
                     top = colours[0]; bottom = colours[1]; rim = blend(colours[2], 0x00FFFFFF & colours[2], .55f); foot = blend(colours[2], 0x00FFFFFF & colours[2], .85f);
                     shadow = dark ? 0x59000000 : 0x140B5A41; blur = 6 * unit; fall = 2 * unit; break;
@@ -927,6 +925,7 @@ final class Parts {
             canvas.drawRoundRect(box, radius, radius, brush);
         }
 
+        @Override public void getOutline(android.graphics.Outline outline) { outline.setRoundRect(getBounds(), radius); }
         @Override public void setAlpha(int value) { }
         @Override public void setColorFilter(ColorFilter filter) { }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }

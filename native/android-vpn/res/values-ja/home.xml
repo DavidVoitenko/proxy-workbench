@@ -8,7 +8,7 @@
     <string name="face_free">無料。登録も設定も不要。</string>
     <string name="face_tap">ワンタップで接続</string>
     <string name="face_auto">サーバーは自動選択</string>
-    <string name="face_world">どの国でも使える</string>
+    <string name="face_switch">サーバーが切れたら自動で切り替え</string>
     <string name="face_start">始める</string>
     <string name="face_off">VPN はオフです</string>
     <string name="face_fastest">最速の国</string>
