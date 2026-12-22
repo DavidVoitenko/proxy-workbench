@@ -154,7 +154,11 @@ def offline_network():
                                        WORKBENCH_TEST_OFFLINE_LOG=str(attempts.log)))
         # Simulate a machine without a default route. The route discovery tests
         # can still supply their own UDP socket implementations on this module.
-        from proxy_workbench import local_network
+        from proxy_workbench import local_network, pace
+        # Many imitated connections to public addresses make the account of this process ask the router and other
+        # addresses how the line is, in threads that outlive the test. This home has no router and nobody to ask.
+        stack.enter_context(patch.object(pace, 'surroundings', lambda: (None, False)))
+        stack.enter_context(patch.object(pace.CURRENT, '_witnesses', lambda timeout=1.2: None))
         routes = SimpleNamespace(**vars(socket))
 
         def no_route(*args, **kwargs):

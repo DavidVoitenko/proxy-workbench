@@ -310,13 +310,7 @@ class Auto(Steps):
             finally:
                 self._climbing = None
                 self._generation += 1
-                left = {climb, *self._ready.values()}
-                self._ready = {}
-                for task in left:
-                    task.cancel()
-                await _surely(asyncio.wait(left))
-                for task in left:               # Looked at, so that nothing complains about it later.
-                    task.cancelled() or task.exception()
+                await _surely(self._end(climb))
             code, reason, signing = 'cancelled', None, False
             if self._installing is not None and self._installing.done():
                 install, self._installing = self._installing, None
@@ -346,6 +340,19 @@ class Auto(Steps):
             self._failures += 1
         else:
             self._expect()
+
+    async def _end(self, climb):
+        """Cancel a climb and all that it has begun. A step that was about to start may begin something more before."""
+        left = {climb}
+        while left:
+            left |= {*self._ready.values()}
+            self._ready = {}
+            for task in left:
+                task.cancel()
+            await asyncio.wait(left)
+            for task in left:                   # Looked at, so that nothing complains about it later.
+                task.cancelled() or task.exception()
+            left = {*self._ready.values()}
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
