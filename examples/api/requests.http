@@ -1,0 +1,41 @@
+# Proxy Workbench control API — ready-made read-only requests
+# Works in VS Code (REST Client) and JetBrains HTTP Client.
+# Set PROXY_WORKBENCH_KEY in your environment; never commit real keys.
+
+@host = http://127.0.0.1:8765
+@token = {{$processEnv PROXY_WORKBENCH_KEY}}
+@collectionId = replace-with-collection-id
+
+### Check service health
+GET {{host}}/v1/health
+
+### Check server version
+GET {{host}}/v1/version
+
+### List server capabilities
+GET {{host}}/v1/capabilities
+Authorization: Bearer {{token}}
+
+### Check worker readiness
+GET {{host}}/v1/readiness
+Authorization: Bearer {{token}}
+
+### Inspect current job queue
+GET {{host}}/v1/queue
+Authorization: Bearer {{token}}
+
+### List collections visible to this API key
+GET {{host}}/v1/collections
+Authorization: Bearer {{token}}
+
+### Read one collection (includes revision for optimistic concurrency)
+GET {{host}}/v1/collections/{{collectionId}}
+Authorization: Bearer {{token}}
+
+### Read paginated members of one collection
+GET {{host}}/v1/collections/{{collectionId}}/members?limit=50
+Authorization: Bearer {{token}}
+
+### List recent jobs
+GET {{host}}/v1/jobs?limit=20
+Authorization: Bearer {{token}}
