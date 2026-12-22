@@ -1,91 +1,141 @@
+<!-- Generated. Edit packaging/readme/uk.yml and run python packaging/readme/build.py -->
+
 # Proxy Workbench
 
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+**Безкоштовний застосунок, який знаходить проксі, що справді працюють. З наступної версії він ще й відкриватиме сайти, які у вас заблоковані.** Він працює на вашому комп’ютері: знаходить сервер або проксі, який відповідає, і підключає через нього браузер та інші програми. Код відкритий, обліковий запис не потрібен.
 
 [English](README.md) · [Русский](README.ru.md) · **Українська** · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-[Завантажити](#завантажити-333) · [Посібник](docs/manual.en.md) · [Карта функцій · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](docs/vpn-personal.md) · [Плани](docs/next.md#en)
+<table>
+<tr>
 
-*Посилання на посібник вище веде до англійської версії.*
+<td width="50%" valign="top">
 
-**Знайдіть безкоштовні проксі, які працюють із потрібними вам сервісами.**
+### Знайти робочі проксі
 
-Власний список не потрібен: Proxy Workbench збирає адреси з відкритих джерел, надсилає справжні запити до вибраних вами сервісів і залишає проксі, які повернули очікувану відповідь. Ви бачите час відповіді та причини збоїв. Відповідні адреси можна експортувати або використовувати через один локальний шлюз. Власні проксі теж можна імпортувати.
+Проксі передає ваші запити сайту з іншої адреси. Це потрібно для тестів, скриптів і домашніх серверів.
 
-**[Спробувати демо](https://davidvoitenko.github.io/proxy-workbench/demo.html)　·　[Завантажити 3.3.3](#завантажити-333)　·　[Налаштувати VPN на Android](docs/personal-vpn-android.md)**
+**1.** Відкрийте **Сканування → Швидкий старт** і виберіть мету або введіть сайт, який вам дозволено перевіряти.
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/results-dark.png" alt="Таблиця результатів Proxy Workbench із часом відповіді та підсумком перевірки кожного проксі" width="900"></a>
+**2.** Натисніть **Знайти і перевірити**. Застосунок перевіряє адреси з публічних списків, це триває до трьох хвилин.
 
-*Натисніть на знімок екрана, щоб випробувати інтерфейс на демонстраційних даних.*
+**3.** Натисніть **Скопіювати** або дайте своїй програмі одну адресу з розділу **Ротаційний шлюз**.
+
+**[Спробувати демо →](https://davidvoitenko.github.io/proxy-workbench/demo.html)**
+
+</td>
+
+<td width="50%" valign="top">
+
+### Відкрити заблоковані сайти
+
+У вашій мережі не відкриваються новини, месенджери чи інші сервіси.
+
+**У 3.3.3 цього ще немає**, тож не завантажуйте застосунок заради цього. У наступній версії:
+
+**1.** У розділі **Відкритий інтернет** вставте ключ і натисніть **Додати ключ**. Ключ — це рядок на зразок `vless://…`. Його дає VPN-сервіс, знайомий або ваш власний сервер.
+
+**2.** Натисніть **Підключити** (першого разу **Завантажити й підключити**) і зачекайте, доки з’явиться **Підключено**.
+
+**3.** Ключа немає? Натисніть **У мене немає ключа** й виберіть інший спосіб.
+
+**[Подивитися, як це працюватиме →](docs/start/i-have-a-key.md)**
+
+</td>
+
+</tr>
+</table>
+
+**[Завантажити 3.3.3](#download)** · [Посібник користувача](docs/manual.en.md) · [Усі інструкції](docs/README.md) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
+
+## Що вміє застосунок
+
+### Знайти робочі проксі
+
+- **[Зібрати](docs/start/find-free-proxies.md).** Від самого початку ввімкнено 106 публічних списків. Додайте [власний список](docs/start/check-my-list.md) і платні проксі.
+- **Перевірити.** Час відповіді, країна й причина кожної невдачі. Запити справжні, до сайтів, які вам дозволено перевіряти. Можна й за розкладом, на комп’ютері або NAS.
+- **[Користуватися](docs/start/one-address.md).** Одна адреса, `127.0.0.1:8899`, приймає HTTP і SOCKS5 та сама змінює проксі. Список можна зберегти в TXT, CSV або JSON.
+- **[Автоматизувати](docs/start/api-mcp-n8n.md).** Скрипти, ШІ-агенти й n8n.
+
+### Відкрити заблоковані сайти (наступна версія)
+
+- **[Ключі й підписки](docs/start/i-have-a-key.md).** VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, WireGuard. Застосунок бере найшвидший ключ і переходить на інший, якщо цей перестав працювати.
+- **Сайти на ваш вибір.** Ви вирішуєте, що йде через ключ: усе, лише сайти з вашого списку або все, крім них, наприклад крім вашого банку.
+- **[Без ключа](docs/start/no-key.md).** Відкрийте деякі сайти напряму, поверніть повідомлення [Telegram](docs/start/telegram.md) або скористайтеся Cloudflare WARP, публічними серверами чи Tor (якщо встановлено Tor Browser).
+- **[Чому сайт не відкривається](docs/start/site-does-not-open.md).** Імовірна причина й те, що може допомогти, зокрема там, де [відкриваються лише дозволені сайти](docs/start/allowed-sites-only.md).
+- **[Свій сервер](docs/start/own-server.md).** Орендуйте сервер із Debian або Ubuntu. Застосунок покаже кожну зміну, а потім налаштує його.
+- **Телефон і рідні.** [Android](docs/start/phone-android.md), [iPhone](docs/start/phone-iphone.md), [застосунок на флешці](docs/start/without-internet.md) і [ваш інтернет для близької людини](docs/start/help-relatives.md), якщо ваш провайдер дає іншим підключатися до вас.
+- **[Не працює?](docs/start/it-does-not-work.md)** Знайдіть своє повідомлення й дізнайтеся, що натиснути.
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/results-dark.png" alt="Таблиця результатів Proxy Workbench: час відповіді й підсумок перевірки кожного проксі" width="900"></a>
+
+*Результати перевірки проксі. Натисніть на знімок екрана, щоб роздивитися інтерфейс із даними для прикладу.*
+
+<a id="download"></a>
 
 ## Завантажити 3.3.3
 
-Збірки для Windows і Mac уже містять Python. Перед оновленням зробіть резервну копію робочих даних.
+У Windows і на Mac більше нічого встановлювати не потрібно. Оновлюєте застосунок? Спершу [збережіть копію своїх даних](docs/storage.md#copy-a-workspace-in-desktop).
 
-> **Збірки 3.3.3 для Mac і Windows не мають підпису видавця.** Перш ніж відкрити завантажений файл, порівняйте його SHA-256 зі значенням із надійного джерела для тієї самої версії та назви файлу, усі 64 символи. **Не відкривайте файл**, якщо контрольної суми немає, вона відрізняється або попередження не зникає. Збіг контрольної суми не підтверджує особу видавця. [Що робити, якщо система показує попередження](docs/download-warnings.md#if-your-system-warns-about-a-download)
+> **Збірки 3.3.3 для Mac і Windows не мають підпису видавця.** Windows і macOS вас про це попередять. Спершу переконайтеся, що файл ніхто не підмінив: його SHA-256, «відбиток» із 64 символів, має збігатися з рядком цього файлу в [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS). **Не відкривайте файл**, якщо контрольної суми немає або вона відрізняється. Збіг контрольної суми не підтверджує видавця. [Що робити, якщо система вас попереджає](docs/download-warnings.md#if-your-system-warns-about-a-download)
 
 <details>
 <summary>Як перевірити SHA-256</summary>
 
+Замість `FILE` підставте назву файлу.
+
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
-macOS · `shasum -a 256 'FILE'`
+macOS · `shasum -a 256 'FILE'`<br>
+Linux · `sha256sum 'FILE'`
 
 </details>
 
+Беріть перший файл у своєму рядку. Чип або процесор указано в меню Apple → **Про цей комп’ютер**.
+
 | Система | Завантажити |
 | --- | --- |
-| Windows x64 | [Інсталятор](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Портативний ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
-| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
-| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
-| Android 10+ · ARM64 · Workbench VPN | [APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
-| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Встановлення](docs/manual.en.md#install) |
+| Windows (x64, майже будь-який комп’ютер) | [Інсталятор](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Портативний ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
+| Mac, чип Apple (M1 і новіші) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
+| Mac, процесор Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
+| Android 10+ (ARM64, більшість телефонів). У 3.3.3: лише російською, потрібен ваш власний сервер Trojan/TLS | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
+| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Встановлення](docs/manual.en.md#install) |
 
 [Усі файли](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) · [Вихідний код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz)
 
-## Швидкий старт
+## Чого застосунок не обіцяє
 
-1. Почніть із відкритих джерел, уже вибраних у розділі **Джерела**, або додайте власні адреси HTTP, HTTPS, SOCKS4 чи SOCKS5. Записи з паролями зберігайте в розділі **Мої проксі**.
-2. Вкажіть сайт і очікувану відповідь, а потім запустіть перевірку. Відкрийте рядок у розділі **Результати → Свіжі**, щоб побачити кожну спробу.
-3. Експортуйте відповідні адреси або запустіть [локальний шлюз](docs/manual.en.md#gateway) і вкажіть його адресу у своїй програмі.
+- Жоден спосіб не працює в кожній мережі. Там, де відкриваються лише дозволені сайти, усе залежить від адреси сервера, регіону й оператора.
+- Проєкт не тримає серверів і не продає ключів. Публічні сервери й безкоштовні проксі тримають незнайомі люди: ніколи не вводьте через них паролів і не відкривайте онлайн-банк.
+- Це не анонімність. Власник сервера бачить, які сайти ви відкриваєте, а хостинг зазвичай знає, хто орендує сервер.
+- Успішна перевірка стосується лише того сайту, який ви перевіряли, і лише тієї миті.
+- Закони про VPN і заблоковані сайти в різних країнах різні й змінюються. Спершу дізнайтеся, що діє у вас.
+- Не все перевірено в справжніх мережах, а застосунок для Android ще жодного разу не перевіряли на справжніх телефонах. Результати на сьогодні, російською: [проксі](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
-## Що можна робити
+## Конфіденційність
 
-- **Знаходити й порівнювати джерела.** У новій інсталяції ввімкнено 106 підтримуваних відкритих джерел. Додавайте власні списки, дивіться, які джерела дають унікальні робочі адреси, і перевіряйте, як довго результати залишаються придатними.
-- **Перевіряти для свого завдання.** Перевіряйте один або кілька сервісів, які вам дозволено тестувати. Задайте умову успіху за статусом або вмістом відповіді, порівнюйте час відповіді й причини збоїв та повторюйте перевірку, щоб результати були свіжими. Успіх стосується лише цього сервісу й цієї перевірки.
-- **Використовувати перевірені адреси.** Фільтруйте й експортуйте результати, підключайтеся через локальний HTTP/SOCKS5-шлюз або запускайте перевірку на NAS у Docker. Для інтеграцій є локальний API, MCP і n8n. Workbench VPN для Android — окремий застосунок для ваших власних серверів; VPN-серверів він не надає.
+Немає ні облікового запису, ні статистики використання, ні автоматичних звітів про збої. Ключі й результати залишаються на вашому комп’ютері.<br>
+Сайти, сервери й проксі, до яких ви підключаєтеся, бачать ваші запити. [Докладніше](docs/privacy.md)
 
-## ШІ-агенти, n8n і скрипти
+## Для розробників
 
-- **MCP-сервер для ШІ-агентів.** 18 інструментів: стан пулу та шлюзу, перебіг завдань, а з вашого явного дозволу — приватна перевірка або один схвалений запуск. За замовчуванням доступ лише для читання, а кількість запитів кожного агента обмежена. Сервер звертається тільки до Proxy Workbench, запущеного на `127.0.0.1`.
-  Налаштування клієнта, інструменти й обмеження: [посібник з MCP](docs/mcp-status.md)
-- **Вузли спільноти для n8n.** Установіть `n8n-nodes-proxy-workbench` у власному n8n (Settings → Community nodes): монітор шлюзу, тригер, перевірки та стан запусків. [Посібник з n8n](docs/n8n.md)
-- **Будь-яка програма чи скрипт.** Вкажіть адресу ротаційного шлюзу `127.0.0.1:8899` (HTTP і SOCKS5 на одному порту) або скористайтеся [локальним API](docs/api.md) чи [образом Docker](docs/docker.md).
+- **[API](docs/api.md).** Запускайте перевірки й читайте результати через локальний HTTP.
+- **[MCP](docs/mcp-status.md).** Локальний сервер для ШІ-агентів, за замовчуванням лише для читання.
+- **[n8n](docs/n8n.md).** Вузли спільноти `n8n-nodes-proxy-workbench`.
+- **[Docker](docs/docker.md).** Перевірка проксі, API і шлюз для сервера або NAS.
+- **[Командний рядок](docs/guide.md).** `proxy-workbench --help` з пакета Python, `proxy-workbench-cli --help` у Windows, якщо під час встановлення додати застосунок до PATH.
 
-## Нове у 3.3.3
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-- **VPN для Android.** Виберіть власні сервери Trojan/TLS у настільній програмі й перенесіть їх на телефон одним файлом. За замовчуванням програма шифрує список. [Налаштувати Workbench VPN](docs/personal-vpn-android.md)
-- **Порт шлюзу не змінюється.** Перемикайте мережі у Windows, не змінюючи налаштування проксі в кожній програмі.
-- **Керування у Windows через Alt+Tab.** Якщо у Windows 11 ARM64 немає значка в області сповіщень, перейдіть до вікна Proxy Workbench. З нього можна відкрити інтерфейс, запустити чи призупинити шлюз або вийти.
+## Як допомогти проєкту
 
-## Карта функцій
-
-Зі 196 пунктів **129 перевірено**, ще **24 реалізовані й чекають на перевірку**. Натисніть на число, щоб побачити конкретні функції, середовища, у яких їх перевірено, і що залишилося зробити. Інтерактивна карта — російською.
-
-| Розділ | [Перевірено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [Чекає на перевірку](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [Розпочато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [Не розпочато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [Відкладено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [Поза планами](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Основні функції](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core) | [54](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=verified) | [7](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=review) | [2](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=partial) | 0 | 0 | [1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=limited) |
-| [Доповнення](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra) | [22](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=verified) | [4](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=review) | [4](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=partial) | [1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=open) | 0 | [3](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=limited) |
-| [VPN і пов’язані інструменти](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn) | [53](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=verified) | [13](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=review) | [8](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=partial) | 0 | [5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=deferred) | [19](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=limited) |
-| **[Усі 196 пунктів](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** | **[129](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified)** | **[24](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review)** | **[14](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)** | **[1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open)** | **[5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred)** | **[23](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited)** |
-
-**VPN і пристрої.** Workbench VPN для Android 10+ ARM64 потребує ваших власних серверів. Серверів у комплекті немає. Для загальносистемного тунелю на комп’ютері потрібні окремі служби. [Особисті підключення](docs/vpn-personal.md) · [Профілі пристроїв](docs/vpn-devices.md) · [31 пункт про VPN · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
-
-## Як долучитися
-
-Ви тут уперше? Виберіть [задачу для новачків](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). У кожній указано потрібні файли та спосіб перевірити результат. Запитання й ідеї пишіть у [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) англійською або російською. Порядок дій описано в [CONTRIBUTING.md](CONTRIBUTING.md).
+Ви тут уперше? Виберіть [завдання для початківців](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). У кожному вказано потрібні файли й те, як перевірити результат. Запитання та ідеї пишіть у [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), англійською або російською. Порядок дій описано в [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md).
 
 Дякуємо всім, хто допоміг:
 
 [![Учасники](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
 
-[Усі посібники](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Конфіденційність](docs/privacy.md) · [Історія змін](CHANGELOG.md) · [Як долучитися](CONTRIBUTING.md) · [MIT](LICENSE)
+## Ліцензія
+
+[MIT](LICENSE). Застосунок для Android має власну ліцензію, [GPL-3.0](native/android-vpn/LICENSE).
+
+[Історія змін](CHANGELOG.md) · [Плани](docs/next.md#en)

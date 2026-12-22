@@ -1,0 +1,48 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- if key == "guides" -%}
+<main>
+  {% include guides-index.html %}
+  <section class="site-wrap block" id="tutorials">
+    <h2>{{ t.guides.tutorials }}</h2>
+    <article class="prose">{{ content | split: "</h1>" | last }}</article>
+  </section>
+</main>
+{%- else -%}
+{%- assign parts = content | split: '<h2 id="' -%}
+<main class="site-wrap doc{% if parts.size > 3 %} has-contents{% endif %}">
+  {% include link.html path="guides" %}<p class="crumb"><a href="{{ url }}">{{ t.doc.back }}</a></p>
+  {%- if parts.size > 3 %}
+  <details class="contents">
+    <summary>{{ t.doc.contents }}</summary>
+    <ul>
+      {%- for part in parts offset: 1 %}
+      {%- assign anchor = part | split: '"' | first %}
+      {%- capture opening -%}{{ anchor }}">{%- endcapture %}
+      <li><a href="#{{ anchor }}">{{ part | split: "</h2>" | first | remove_first: opening | strip_html | strip }}</a></li>
+      {%- endfor %}
+    </ul>
+  </details>
+  {%- endif %}
+  {%- if page.entrance == "open" %}{% include next-note.html %}{% endif %}
+  <article class="prose">
+    {{ content }}
+  </article>
+  <p class="after"><a href="{{ repo }}/discussions">{{ t.doc.ask }}</a> <a href="{{ repo }}/blob/main/docs/{{ page.path }}">{{ t.doc.edit }}</a></p>
+</main>
+<script>
+  // Another language opens at the same section, and long pages open their contents on wide screens.
+  (() => {
+    const contents = document.querySelector('.contents');
+    if (contents && matchMedia('(min-width: 70rem)').matches) contents.open = true;
+    const links = [...document.querySelectorAll('.site-lang a')].map(link => [link, link.href]);
+    const keep = () => {
+      const passed = [...document.querySelectorAll('.prose a[id]')].filter(item => item.getBoundingClientRect().top <= 90).pop();
+      for (const [link, address] of links) link.href = address + (passed ? '#' + passed.id : location.hash);
+    };
+    document.querySelector('.site-lang').addEventListener('toggle', keep);
+  })();
+</script>
+{%- endif -%}

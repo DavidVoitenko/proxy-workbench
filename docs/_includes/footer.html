@@ -1,0 +1,15 @@
+<footer class="site-footer">
+  <div class="site-wrap">
+    <p>{% include text.html s=t.footer.about %}</p>
+    <ul>
+      {% include link.html path="try" %}<li><a href="{{ url }}">{{ t.footer.demo }}</a></li>
+      <li><a href="{{ '/roadmap.html' | relative_url }}" hreflang="ru">{{ t.footer.map }}</a></li>
+      {% include link.html path="manual" %}<li><a href="{{ url }}">{{ t.footer.manual }}</a></li>
+      {% include link.html path="privacy" %}<li><a href="{{ url }}">{{ t.footer.privacy }}</a></li>
+      <li><a href="{{ repo }}/blob/main/CHANGELOG.md">{{ t.footer.changelog }}</a></li>
+      <li><a href="{{ repo }}/discussions">{{ t.footer.ask }}</a></li>
+      <li><a href="{{ repo }}/issues">{{ t.footer.problem }}</a></li>
+      <li><a href="{{ repo }}">{{ t.footer.code }}</a></li>
+    </ul>
+  </div>
+</footer>

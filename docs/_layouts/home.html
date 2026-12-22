@@ -1,0 +1,81 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = t.home -%}
+<main>
+  <section class="opening twofold site-wrap">
+    <h1><span>{{ early.heading | default: p.heading }}</span> <span{% if early %} class="later"{% endif %}>{{ early.heading_2 | default: p.heading_2 }}</span></h1>
+    {% assign lead = early.lead | default: p.lead %}<p class="lead">{% include text.html s=lead %}</p>
+  </section>
+
+  <div class="doors site-wrap" id="workflow">
+    <section class="door is-open" aria-labelledby="door-open">
+      <h2 id="door-open">{{ t.jobs.open }}</h2>
+      <p>{% include text.html s=p.open.who %}</p>
+      {% include next-note.html %}
+      <ol>{% for step in p.open.steps %}<li>{% include text.html s=step %}</li>{% endfor %}</ol>
+      {% include link.html path="open" %}<p><a class="button" href="{{ url }}">{{ p.open.button }}</a></p>
+    </section>
+    <section class="door is-proxies" aria-labelledby="door-proxies">
+      <h2 id="door-proxies">{{ t.jobs.proxies }}</h2>
+      <p>{% include text.html s=p.proxies.who %}</p>
+      <ol>{% for step in p.proxies.steps %}<li>{% include text.html s=step %}</li>{% endfor %}</ol>
+      {% include link.html path="proxies" %}<p><a class="button" href="{{ url }}">{{ p.proxies.button }}</a></p>
+    </section>
+    <section class="door-more is-open" aria-labelledby="more-open">
+      <h3 id="more-open">{{ p.open.situations }}</h3>
+      {% include guide-list.html entrance="open" class="situations" %}
+      {% capture picture %}{% include shot.html name="open/key-connected" alt=t.open.steps.shot_alt loading="eager" %}{% endcapture %}
+      {% if picture contains "<img" %}<figure>{{ picture }}</figure>{% endif %}
+    </section>
+    <section class="door-more is-proxies" aria-labelledby="more-proxies">
+      <h3 id="more-proxies">{{ p.proxies.situations }}</h3>
+      {% include guide-list.html entrance="proxies" class="situations" %}
+      <figure>
+        {% include link.html path="try" %}<a href="{{ url }}">{% include shot.html name="results" alt=p.shot.alt loading="eager" %}</a>
+        <figcaption>{{ p.shot.caption }} <a href="{{ url }}">{{ p.shot.link }}</a></figcaption>
+      </figure>
+    </section>
+  </div>
+
+  <section class="site-wrap block" id="install" aria-labelledby="install-title">
+    <div class="get">
+      <div>
+        <h2 id="install-title">{{ p.install.heading }}</h2>
+        {% assign text = early.install | default: p.install.text %}<p>{% include text.html s=text %}</p>
+      </div>
+      {% include link.html path="download" %}
+      <ul>
+        <li><a href="{{ url }}#windows">{{ t.download.windows.heading }}</a></li>
+        <li><a href="{{ url }}#mac">{{ t.download.mac.heading }}</a></li>
+        <li><a href="{{ url }}#linux">{{ t.download.linux.heading }}</a></li>
+        <li id="vpn"><a href="{{ url }}#android">{{ t.download.android.heading }}</a></li>
+        <li><a href="{{ url }}#iphone">{{ t.download.iphone.heading }}</a></li>
+        <li><a href="{{ url }}#docker">{{ t.download.docker.heading }}</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="site-wrap block" id="workspace" aria-labelledby="facts-title">
+    <h2 id="facts-title">{{ p.facts.heading }}</h2>
+    <dl class="facts">
+      {%- for item in p.facts.items %}
+      <div><dt>{{ item.title }}</dt><dd>{% include text.html s=item.text %}
+        {%- if item.path == "ask" %} <a href="{{ repo }}/discussions">{{ item.more }}</a>
+        {%- elsif item.path %}{% include link.html path=item.path %} <a href="{{ url }}">{{ item.more }}</a>{% endif %}</dd></div>
+      {%- endfor %}
+    </dl>
+  </section>
+
+  <section class="site-wrap block" id="api" aria-labelledby="developers-title">
+    <h2 id="developers-title">{{ p.developers.heading }}</h2>
+    <ul class="rows" id="documentation">
+      {%- for item in p.developers.items %}
+      {%- include link.html path=item.path %}
+      <li><a href="{{ url }}">{{ item.name }}</a><span>{% include text.html s=item.text %}</span></li>
+      {%- endfor %}
+    </ul>
+    {% include link.html path="guides" %}<p><a href="{{ url }}#reference">{{ p.developers.more }}</a></p>
+  </section>
+</main>

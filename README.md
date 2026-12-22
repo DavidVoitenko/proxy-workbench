@@ -1,84 +1,130 @@
+<!-- Generated. Edit packaging/readme/en.yml and run python packaging/readme/build.py -->
+
 # Proxy Workbench
 
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+**A free app that finds proxies that really work. From the next version, it also opens sites that are blocked where you live.** It runs on your computer, finds a server or proxy that answers and sends your browser and other programs through it. Open source, no account.
 
 **English** · [Русский](README.ru.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-[Download](#download-333) · [User guide](docs/manual.en.md) · [Feature map · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](docs/vpn-personal.md) · [Roadmap](docs/next.md#en)
+<table>
+<tr>
 
-**Find free proxies that work for the services you need.**
+<td width="50%" valign="top">
 
-No list required: Proxy Workbench collects candidates from public feeds, then sends real requests to the services you choose and keeps the proxies that return the expected response. See response times and why checks failed. Export the matches or use them through one local gateway. You can also import your own proxies.
+### Find working proxies
 
-**[Try the demo](https://davidvoitenko.github.io/proxy-workbench/demo.html)　·　[Download 3.3.3](#download-333)　·　[Set up Android VPN](docs/personal-vpn-android.md)**
+A proxy passes your requests to a site from another address. For tests, scripts and home servers.
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/results-dark.png" alt="Proxy Workbench results table showing live response times and check outcomes" width="900"></a>
+**1.** Open **Scan → Quick start** and choose a goal, or enter a site you may test.
 
-*Select the screenshot to explore the interface with sample data.*
+**2.** Press **Find and check**. The app tests addresses from public lists for up to three minutes.
+
+**3.** Press **Copy**, or give your program one address from **Rotating Gateway**.
+
+**[Try the demo →](https://davidvoitenko.github.io/proxy-workbench/demo.html)**
+
+</td>
+
+<td width="50%" valign="top">
+
+### Open blocked sites
+
+News, messengers or other services do not open on your network.
+
+**Not in 3.3.3 yet**, so do not download it for this. In the next version:
+
+**1.** In **Open internet**, paste a key and press **Add a key**. A key is a line like `vless://…` from a VPN service, a friend or your own server.
+
+**2.** Press **Connect** (the first time, **Download and connect**) and wait for **Connected**.
+
+**3.** No key? Press **I have no key** and choose another way.
+
+**[See how it will work →](docs/start/i-have-a-key.md)**
+
+</td>
+
+</tr>
+</table>
+
+**[Download 3.3.3](#download)** · [User guide](docs/manual.en.md) · [All guides](docs/README.md) · [Website](https://davidvoitenko.github.io/proxy-workbench/)
+
+## What it can do
+
+### Find working proxies
+
+- **[Collect](docs/start/find-free-proxies.md).** 106 public lists are on from the start. Add [your own list](docs/start/check-my-list.md) and paid proxies.
+- **Check.** Response time, country and the reason for every failure, from real requests to sites you may test. On a schedule too, on a computer or a NAS.
+- **[Use](docs/start/one-address.md).** One address, `127.0.0.1:8899`, takes HTTP and SOCKS5 and changes proxies for you. Export to TXT, CSV or JSON.
+- **[Automate](docs/start/api-mcp-n8n.md).** Scripts, AI agents and n8n.
+
+### Open blocked sites (next version)
+
+- **[Keys and subscriptions](docs/start/i-have-a-key.md).** VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, WireGuard. The app takes the fastest and switches when one fails.
+- **Your choice of sites.** You decide what goes through the key: everything, only the sites you list, or everything except them, such as your bank.
+- **[No key](docs/start/no-key.md).** Open some sites directly, bring back [Telegram](docs/start/telegram.md) messages, or use Cloudflare WARP, public servers or Tor (with Tor Browser installed).
+- **[Why a site does not open](docs/start/site-does-not-open.md).** The likely reason and what can help, also where [only allowed sites open](docs/start/allowed-sites-only.md).
+- **[Your own server](docs/start/own-server.md).** Rent one with Debian or Ubuntu. The app shows every change, then sets it up.
+- **Phone and family.** [Android](docs/start/phone-android.md), [iPhone](docs/start/phone-iphone.md), [the app on a USB stick](docs/start/without-internet.md) and [your internet for a relative](docs/start/help-relatives.md), if your provider lets others connect to you.
+- **[It does not work?](docs/start/it-does-not-work.md)** Find your message and what to press.
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/results-dark.png" alt="Proxy Workbench results table with the response time and check result of every proxy" width="900"></a>
+
+*Results of a proxy check. Select the screenshot to explore the interface with sample data.*
+
+<a id="download"></a>
 
 ## Download 3.3.3
 
-Windows and Mac downloads include Python. Back up your workspace before updating.
+Nothing else to install on Windows and Mac. Updating? [Save a copy of your data](docs/storage.md#copy-a-workspace-in-desktop) first.
 
-> **The 3.3.3 Mac and Windows builds have no publisher signature.** Before opening a download, compare its SHA-256 with the value from a trusted source for the same release and filename, all 64 characters. **Do not open the file** if the checksum is missing or differs, or if a warning persists. A matching checksum does not verify the publisher. [What to do if your system warns you](docs/download-warnings.md#if-your-system-warns-about-a-download)
+> **The 3.3.3 Mac and Windows builds have no publisher signature.** Windows and macOS will warn you about that. First check that nobody replaced the file: its SHA-256, a fingerprint of 64 characters, must match its line in [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS). **Do not open the file** if the checksum is missing or differs. A matching checksum does not verify the publisher. [What to do if your system warns you](docs/download-warnings.md#if-your-system-warns-about-a-download)
 
 <details>
 <summary>How to check SHA-256</summary>
 
+Put the name of the file instead of `FILE`.
+
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
-macOS · `shasum -a 256 'FILE'`
+macOS · `shasum -a 256 'FILE'`<br>
+Linux · `sha256sum 'FILE'`
 
 </details>
 
+Take the first file in your row. **About This Mac** in the Apple menu names the chip or processor.
+
 | System | Download |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
-| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
-| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
-| Android 10+ · ARM64 · Workbench VPN | [APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
-| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Setup](docs/manual.en.md#install) |
+| Windows (x64, almost any PC) | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
+| Mac, Apple chip (M1 and newer) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
+| Mac, Intel processor | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
+| Android 10+ (ARM64, most phones). In 3.3.3: Russian only, needs your own Trojan/TLS server | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
+| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Setup](docs/manual.en.md#install) |
 
 [All downloads](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) · [Source code](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz)
 
-## Quick start
+## What it does not promise
 
-1. Start with the public feeds already selected in **Sources**, or add your own HTTP, HTTPS, SOCKS4 or SOCKS5 addresses. Store password-protected entries in **My proxies**.
-2. Set the site and expected response, then start a check. Open a row in **Results → Fresh** to see each attempt.
-3. Export the matches or start the [local gateway](docs/manual.en.md#gateway) and enter its address in your app.
+- No method opens every network. Where only allowed sites open, it depends on the server address, region and operator.
+- The project runs no servers and sells no keys. Strangers run public servers and free proxies: never enter passwords or open your bank through them.
+- This is not anonymity. A server owner sees which sites you visit, and a hosting company usually knows who rents the server.
+- A passed check covers that site at that moment.
+- Laws on VPNs and blocked sites differ between countries and change. Find out what applies to you first.
+- Not everything has been tested on real networks, and the Android app never on real phones. Results so far, in Russian: [proxies](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
-## What you can do
+## Privacy
 
-- **Discover and compare sources.** New installations enable 106 supported public feeds. Add your own lists, see which sources produce unique working addresses, and check how long results stay usable.
-- **Test for your actual use case.** Check one or several services you have permission to test. Define success by status or expected content, compare response time and failure details, and recheck results to keep them fresh. A pass applies to that service and that check.
-- **Put verified results to work.** Filter and export matches, use a local HTTP/SOCKS5 gateway, or run the checker on a NAS with Docker. The local API, MCP and n8n support integrations. Workbench VPN for Android is a separate app for your own servers; it does not supply VPN servers.
+No account, usage analytics or automatic crash reports. Keys and results stay on your computer.<br>
+The sites, servers and proxies you connect to see your requests. [Details](docs/privacy.md)
 
-## Use it from AI agents, n8n and scripts
+## For developers
 
-- **MCP server for AI agents.** 18 tools: pool and gateway status, job progress, and, with your explicit opt-in, a private check or one approved run. Read-only by default, with per-agent request budgets. It talks only to a Proxy Workbench running on `127.0.0.1`.
-  Client setup, tools and limits: [MCP guide](docs/mcp-status.md)
-- **n8n community nodes.** Install `n8n-nodes-proxy-workbench` in self-hosted n8n (Settings → Community nodes): gateway monitor, trigger, checks and run status. [n8n guide](docs/n8n.md)
-- **Any app or script.** Point it at the rotating gateway `127.0.0.1:8899` (HTTP and SOCKS5 on one port), or use the [local API](docs/api.md) and [Docker image](docs/docker.md).
+- **[API](docs/api.md).** Start checks and read results over local HTTP.
+- **[MCP](docs/mcp-status.md).** A local server for AI agents, read-only by default.
+- **[n8n](docs/n8n.md).** Community nodes `n8n-nodes-proxy-workbench`.
+- **[Docker](docs/docker.md).** Checker, API and gateway for a server or NAS.
+- **[Command line](docs/guide.md).** `proxy-workbench --help` from the Python package, `proxy-workbench-cli --help` on Windows if you add it to PATH during setup.
 
-<!-- mcp-name: io.github.DavidVoitenko/proxy-workbench -->
-
-## New in 3.3.3
-
-- **VPN for Android.** Select your own Trojan/TLS servers in Desktop and transfer them to your phone in one file. Desktop encrypts the list by default. [Set up Workbench VPN](docs/personal-vpn-android.md)
-- **Keep your gateway port.** Switch networks on Windows without changing the proxy settings in each app.
-- **Windows controls via Alt+Tab.** If the tray icon is missing on Windows 11 ARM64, switch to the Proxy Workbench window to open the interface, start or pause the gateway, or quit.
-
-## Feature map
-
-Of 196 requests, **129 have been verified** and **24 are implemented and awaiting verification**. Select a count to see the specific features, tested environments and remaining work. The interactive map is in Russian.
-
-| Area | [Verified](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [Needs testing](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [Started](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [Not started](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [Deferred](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [Out of scope](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Core features](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core) | [54](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=verified) | [7](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=review) | [2](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=partial) | 0 | 0 | [1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=limited) |
-| [Extensions](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra) | [22](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=verified) | [4](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=review) | [4](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=partial) | [1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=open) | 0 | [3](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=limited) |
-| [VPN and related tools](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn) | [53](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=verified) | [13](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=review) | [8](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=partial) | 0 | [5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=deferred) | [19](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=limited) |
-| **[All 196 requests](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** | **[129](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified)** | **[24](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review)** | **[14](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)** | **[1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open)** | **[5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred)** | **[23](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited)** |
-
-**VPN and devices.** Workbench VPN for Android 10+ ARM64 requires your own servers. No servers are included. System-wide tunnels on desktop require separate services. [Personal connections](docs/vpn-personal.md) · [Device profiles](docs/vpn-devices.md) · [31 VPN requests · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 ## Contributing
 
@@ -88,4 +134,10 @@ Thanks to everyone who has helped:
 
 [![Contributors](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
 
-[Free proxy guides](docs/guides.md) · [All guides](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Privacy](docs/privacy.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
+## License
+
+[MIT](LICENSE). The Android app has its own license, [GPL-3.0](native/android-vpn/LICENSE).
+
+[Changelog](CHANGELOG.md) · [Plans](docs/next.md#en)
+
+<!-- mcp-name: io.github.DavidVoitenko/proxy-workbench -->
