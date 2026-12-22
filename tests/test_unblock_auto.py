@@ -843,6 +843,38 @@ class ReserveTests(Case):
                 self.real_look(sites, nodes, ('a.test',), options, lambda: False, 3, in_order=in_order)
         self.assertEqual((seen[0][:2], seen[1][:2]), (['N0', 'N1'], ['N39', 'N38']))
 
+    def test_the_first_answers_of_a_long_list_do_not_wait_for_its_dead_ones(self):
+        nodes = [stranger(f'N{number}', 1000 + number) for number in range(200)]
+        asked, looked = [], []
+
+        def check(data, given, *, cancelled, on_result, **options):
+            """The third of what is left answers. All others are silent, and that takes longer than the step has."""
+            asked.append(len(given))
+            row = controller.Result(given[2], 50, None)
+            on_result(row)
+            while not cancelled():
+                time.sleep(.01)
+            done = {node.key: controller.Result(node, None, 'timeout') for node in given[:20]} | {given[2].key: row}
+            return [done.get(node.key) or controller.Result(node, None, 'not_checked') for node in given]
+
+        class Scan:
+            def __init__(self, *args, want, **options):
+                self.results, self.want = {}, want
+
+            def stopped(self):
+                return len(self.results) >= self.want
+
+            def run(self, part):
+                looked.append([node.name for node in part])
+                self.results.update({node.key: service_sites.Seen(node, {'a.test': None}) for node in part})
+        sites = service_sites.Sites(self.service)
+        with mock.patch.object(controller, 'check', check), mock.patch.object(controller, 'Cores'), \
+                mock.patch.object(service_sites, '_Scan', Scan), mock.patch.object(service_sites, 'MOMENT', .05):
+            options = self.service.connection.options(self.service.options())
+            found = self.real_look(sites, nodes, ('a.test',), options, lambda: False, 3)
+        self.assertEqual(looked, [['N2'], ['N22'], ['N42']], 'the sites are asked between the parts of the list')
+        self.assertEqual((asked, len(found)), ([200, 180, 160], 3))
+
     def test_the_known_sources_exist(self):
         rows = {item.id: item for item in public_nodes.catalog()}
         self.assertLessEqual(set(service_reserve.RESERVE_SOURCES), rows.keys())

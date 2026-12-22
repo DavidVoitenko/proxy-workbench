@@ -30,6 +30,8 @@ FRESH, PERIOD = 600.0, 300.0
 WANT, FEW = 5, 3                    # nodes that are enough to start with, and too few to go on with
 MANY = 30                           # longer lists are first reduced to the nodes that answer at all
 _ORDINARY = 60
+#: Seconds after the first answer of a long list until the sites are asked through those that have answered.
+MOMENT = 3.0
 #: Many sites stand behind this company, and it refuses many servers of strangers: 140 of 375 that opened everything
 #: else. A server through which it opens comes first.
 BEHIND = 'www.cloudflare.com'
@@ -461,22 +463,44 @@ class Sites:
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
         with controller.Cores(self._service.data) as cores:
-            if len(nodes) > MANY:
-                url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
-                rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
-                                        cores=cores, **url)
-                self._service.remember(rows)
-                # `check` keeps the order it got. For the reserve that says more than a delay.
-                nodes = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
-                self.done, self.total = 0, len(nodes)
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network)
-            for start in range(0, len(nodes), 48):
-                if scan.stopped():
+            waiting = nodes if len(nodes) > MANY else []
+            while True:
+                if waiting:
+                    nodes, waiting = self._answering(waiting, stopped, dns, cores, in_order)
+                    self.done, self.total = 0, len(nodes)
+                for start in range(0, len(nodes), 48):
+                    if scan.stopped():
+                        break
+                    scan.run(nodes[start:start + 48])
+                if not waiting or scan.stopped() or stopped():
                     break
-                scan.run(nodes[start:start + 48])
             good = [row.node for row in scan.results.values() if row.ok]
         return good
+
+    def _answering(self, nodes, stopped, dns, cores, in_order):
+        """(those of a long list that answer at all, those that nobody has asked yet).
+
+        Most of a public list is dead, and each dead server takes its whole time. So the first answers go on to the sites
+        after a moment, and the rest waits. Before, a list of 600 used up all the time of the step with its dead ones.
+        """
+        first = []
+
+        def seen(row):
+            if row.ok and not first:
+                first.append(time.monotonic())
+
+        def enough():
+            return stopped() or bool(first) and time.monotonic() - first[0] > MOMENT
+        url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
+        rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=enough, on_result=seen,
+                                cores=cores, **url)
+        self._service.remember(rows)
+        # `check` keeps the order it got. For the reserve that says more than a delay.
+        alive = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
+        left = [row.node for row in rows if row.code == 'not_checked']
+        return alive, left if len(left) < len(nodes) else []
 
     # While connected
 
