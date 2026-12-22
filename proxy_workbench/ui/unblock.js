@@ -14,6 +14,8 @@
   let view = null, failed = false, revision = 0, reading = null, timer, flow = null, stopping = false;
   let order = [], limit = PORTION, routesDirty = false, finding = null, shared = null, clients = null;
   let bypassed = '', telegramLink = '', invitation = '', invited = [], helpConfirm = '', ownConfirm = '';
+  let everConnected = false, desktopInfo = null, desktopLoading = false, desktopBusy = false;
+  let connTimer = null, connTimerSince = 0, deviceSubText = null, addConnectMode = false;
   const waiters = new Map(), rows = new Map(), notices = new Map(), working = new Set(), visited = [];
 
   // ---- Small DOM helpers ------------------------------------------------------
@@ -82,6 +84,14 @@
   const unit = (value, name, digits = 0) => new Intl.NumberFormat(lang, {
     style: 'unit', unit: name, unitDisplay: 'short', maximumFractionDigits: digits}).format(value);
   const speed = ms => Number.isFinite(ms) ? unit(Math.round(ms), 'millisecond') : '';
+  const speedPlain = ms => {
+    if (!Number.isFinite(ms)) return '';
+    const raw = speed(ms);
+    const key = ms <= 120 ? 'speed.fast' : ms <= 280 ? 'speed.normal' : 'speed.slow';
+    return label(key, {ms: raw});
+  };
+  const isOfflineNow = () => (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+    list(view?.events).findLast(event => ['offline', 'online', 'no_node', 'connected', 'switched'].includes(event.code))?.code === 'offline';
   function size(bytes) {
     const names = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
     let value = Math.max(0, Number(bytes) || 0), step = 0;
@@ -149,7 +159,7 @@
     badAnswer: 'invalid_result newer_result unknown_task invalid_task newer_task wrong_answer', taskExpired: 'task_expired',
     notSame: 'fingerprint_mismatch fingerprint_required',
     wrongPassword: 'wrong_password password_error weak_password', needPassword: 'password_required',
-    nothingWorked: 'nothing_worked', otherVpn: 'other_vpn', noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent', unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked',
+    telegramProxy: 'telegram_proxy_link', nothingWorked: 'nothing_worked', otherVpn: 'other_vpn', noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent', unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
       'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series unverified',
     noFile: 'no_file', nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
@@ -698,19 +708,674 @@
     tileEl.addEventListener('pointerleave', onPointerLeave);
   }
 
-  // Lens kit geometry, motion tracks and aurora.
+
+  function onVisibilityChange(fn) {
+    const h = () => fn(typeof document !== 'undefined' && document.hidden);
+    document.addEventListener('visibilitychange', h);
+    return () => document.removeEventListener('visibilitychange', h);
+  }
+
+  function createRollingNumber(el, opts = {}) {
+    const format = opts.format || ((v) => String(v));
+    const duration = opts.duration || DUR.base;
+    el.classList.add('pw-num');
+    let value = opts.initial ?? 0;
+    let renderedStr = '';
+    const slots = [];
+    let cancelRaf = null;
+    function makeSlot(ch) {
+      const wrap = document.createElement('span');
+      wrap.className = 'pw-num-slot';
+      if (!/\d/.test(ch)) wrap.dataset.sep = 'true';
+      const d = document.createElement('span');
+      d.className = 'pw-num-digit';
+      d.textContent = ch;
+      wrap.appendChild(d);
+      return { wrap, layers: [{ node: d, op: 1, y: 0, fromOp: 1, fromY: 0, toOp: 1, toY: 0, elapsed: 0, dur: 0, active: false }], char: ch };
+    }
+    function syncSlots(nextStr, dir) {
+      const reduced = isReducedMotion();
+      if (nextStr.length !== slots.length) {
+        el.textContent = '';
+        slots.length = 0;
+        for (const ch of nextStr) {
+          const s = makeSlot(ch);
+          slots.push(s);
+          el.appendChild(s.wrap);
+        }
+        renderedStr = nextStr;
+        return;
+      }
+      let needLoop = false;
+      for (let i = 0; i < nextStr.length; i++) {
+        const ch = nextStr[i];
+        const slot = slots[i];
+        if (ch === slot.char) continue;
+        slot.char = ch;
+        slot.wrap.dataset.sep = /\d/.test(ch) ? 'false' : 'true';
+        if (reduced) {
+          slot.layers.forEach((l, idx) => { if (idx > 0) l.node.remove(); });
+          slot.layers.length = 1;
+          slot.layers[0].node.textContent = ch;
+          slot.layers[0].node.style.opacity = '1';
+          slot.layers[0].node.style.transform = 'translate3d(0,0,0)';
+          slot.layers[0].op = 1;
+          slot.layers[0].y = 0;
+          slot.layers[0].active = false;
+          continue;
+        }
+        const dDir = dir >= 0 ? 1 : -1;
+        for (const l of slot.layers) {
+          l.fromOp = l.op; l.fromY = l.y; l.toOp = 0; l.toY = -dDir * 95;
+          l.elapsed = 0; l.dur = duration * 0.85; l.active = true;
+        }
+        const nextNode = document.createElement('span');
+        nextNode.className = 'pw-num-digit';
+        nextNode.textContent = ch;
+        nextNode.style.opacity = '0';
+        nextNode.style.transform = `translate3d(0, ${dDir * 95}%, 0)`;
+        slot.wrap.appendChild(nextNode);
+        slot.layers.push({
+          node: nextNode, op: 0, y: dDir * 95, fromOp: 0, fromY: dDir * 95,
+          toOp: 1, toY: 0, elapsed: 0, dur: duration, active: true,
+        });
+        needLoop = true;
+      }
+      renderedStr = nextStr;
+      if (needLoop && !cancelRaf) {
+        cancelRaf = scheduleTask((dt) => {
+          let running = false;
+          for (const slot of slots) {
+            for (let i = slot.layers.length - 1; i >= 0; i--) {
+              const l = slot.layers[i];
+              if (!l.active) continue;
+              l.elapsed += dt;
+              const p = Math.min(1, l.elapsed / l.dur);
+              const e = easeOut(p);
+              l.op = lerp(l.fromOp, l.toOp, e);
+              l.y = lerp(l.fromY, l.toY, e);
+              l.node.style.opacity = l.op.toFixed(4);
+              l.node.style.transform = `translate3d(0, ${l.y.toFixed(2)}%, 0)`;
+              if (p >= 1) {
+                l.active = false;
+                if (l.toOp === 0 && slot.layers.length > 1) {
+                  l.node.remove();
+                  slot.layers.splice(i, 1);
+                }
+              } else running = true;
+            }
+          }
+          if (!running) cancelRaf = null;
+          return running;
+        });
+      }
+    }
+    syncSlots(format(value), 1);
+    return {
+      set(nextVal) {
+        const dir = nextVal >= value ? 1 : -1;
+        value = nextVal;
+        const nextStr = format(value);
+        if (nextStr !== renderedStr) syncSlots(nextStr, dir);
+      },
+      get: () => value,
+      destroy() { if (cancelRaf) cancelRaf(); cancelRaf = null; },
+    };
+  }
+
+  function createTimer(el, opts = {}) {
+    el.classList.add('pw-timer');
+    const formatSeconds = (total) => {
+      const s = Math.max(0, Math.floor(total));
+      const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    };
+    const roller = createRollingNumber(el, { initial: opts.initialSeconds ?? 0, format: formatSeconds, duration: DUR.base });
+    let baseSeconds = opts.initialSeconds ?? 0, running = false, startedAt = 0, timeoutId = 0;
+    function clearTick() { if (timeoutId) { clearTimeout(timeoutId); timeoutId = 0; } }
+    function currentSeconds() { return running ? baseSeconds + (Date.now() - startedAt) / 1000 : baseSeconds; }
+    function scheduleNext() {
+      clearTick();
+      if (!running || (typeof document !== 'undefined' && document.hidden)) return;
+      const sec = currentSeconds();
+      roller.set(Math.floor(sec));
+      const wait = 1000 - ((sec * 1000) % 1000) + 12;
+      timeoutId = setTimeout(scheduleNext, wait);
+    }
+    const unVis = onVisibilityChange((hidden) => { if (hidden) clearTick(); else if (running) scheduleNext(); });
+    if (opts.autoStart) start();
+    function start() { if (running) return; running = true; startedAt = Date.now(); scheduleNext(); }
+    function pause() { if (!running) return; baseSeconds = currentSeconds(); running = false; clearTick(); }
+    function reset(sec = 0) { baseSeconds = sec; startedAt = Date.now(); roller.set(Math.floor(sec)); if (running) scheduleNext(); }
+    return { start, pause, reset, isRunning: () => running, getSeconds: () => Math.floor(currentSeconds()),
+      destroy() { clearTick(); unVis(); roller.destroy(); } };
+  }
+
+  // Parse backend share.qr_svg into exact module grid for center-outward QR assembly
+  function parseQrSvg(svgText) {
+    if (typeof svgText !== 'string') return null;
+    const vb = /viewBox="0 0 (\d+) (\d+)"/.exec(svgText);
+    if (!vb) return null;
+    const full = Number(vb[1]);
+    if (!full || full > 200) return null;
+    const quiet = 4, N = Math.max(1, full - quiet * 2);
+    const grid = Array.from({ length: N }, () => new Uint8Array(N));
+    const re = /M(\d+),(\d+)h(\d+)v1h-\d+z/g;
+    let m;
+    const body = svgText.split('fill="#000"')[1] || '';
+    while ((m = re.exec(body)) !== null) {
+      const x0 = Number(m[1]) - quiet, y = Number(m[2]) - quiet, w = Number(m[3]);
+      if (y < 0 || y >= N) continue;
+      for (let x = x0; x < x0 + w; x++) if (x >= 0 && x < N) grid[y][x] = 1;
+    }
+    return { size: N, grid };
+  }
+
+  const qrAnimMap = new WeakMap();
+  function assembleQrCanvas(canvas, svgText, pxSize = 240) {
+    const prevCancel = qrAnimMap.get(canvas);
+    if (prevCancel) prevCancel();
+    const matrix = parseQrSvg(svgText);
+    if (!matrix) { canvas.hidden = true; return; }
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(pxSize * dpr);
+    canvas.height = Math.round(pxSize * dpr);
+    canvas.style.width = `${pxSize}px`;
+    canvas.style.height = `${pxSize}px`;
+    canvas.hidden = false;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { canvas.hidden = true; return; }
+    const N = matrix.size, quiet = 2, maxDist = Math.hypot((N - 1) / 2, (N - 1) / 2) || 1;
+    const cells = [];
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (matrix.grid[r][c] !== 1) continue;
+        const d = Math.hypot(r - (N - 1) / 2, c - (N - 1) / 2) / maxDist;
+        cells.push({ r, c, delay: d * 210, cur: isReducedMotion() ? 1 : 0 });
+      }
+    }
+    function draw() {
+      const cellPx = (pxSize * dpr) / (N + quiet * 2), offset = quiet * cellPx;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#080c12';
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        if (cell.cur <= 0.02) continue;
+        const w = cellPx * cell.cur * 1.02;
+        const cx = offset + (cell.c + 0.5) * cellPx;
+        const cy = offset + (cell.r + 0.5) * cellPx;
+        ctx.globalAlpha = clamp(cell.cur * 1.15, 0, 1);
+        ctx.fillRect(cx - w / 2, cy - w / 2, w, w);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (isReducedMotion()) { draw(); return; }
+    let elapsed = 0;
+      const cancel = scheduleTask((dt) => {
+      elapsed += dt;
+      let active = false;
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        const t = clamp((elapsed - cell.delay) / 190, 0, 1);
+        cell.cur = easeOut(t);
+        if (t < 1) active = true;
+      }
+      draw();
+      if (!active) { qrAnimMap.delete(canvas); canvas.hidden = true; return false; }
+      return true;
+    });
+    qrAnimMap.set(canvas, cancel);
+    draw();
+  }
+
+  // === Kit Lens (copied 1:1 from kit-lens/lens.js, scoped to avoid collisions) ===
+  const Lens = (() => {
+  /**
+   * Proxy Workbench — Living Connect Lens (lens.js)
+   *
+   * Self-contained ES module. Single class export, zero global names,
+   * zero external libraries, zero network calls, zero images.
+   * Every constant mirrors SPEC.md 1:1 for Android Canvas parity.
+   */
+
   const TAU = Math.PI * 2;
+  const HALF_PI = Math.PI * 0.5;
+  const DEG = Math.PI / 180;
+
+  /* -------------------------------------------------------------------------- */
+  /* Exact Geometry & Timing Constants (mirrored in SPEC.md)                    */
+  /* -------------------------------------------------------------------------- */
+
+  const CANVAS_BLEED_RATIO = 1.85;
+  const GLASS_RADIUS_RATIO = 0.295;
   const ORBIT_RATIOS = [1.22, 1.44, 1.66];
+  const PROGRESS_RADIUS_RATIO = 1.075;
+  const MAX_DPR = 2;
+
+  const DUR_FAST = 120;    // ms: hover in, rim flare rise, ripple ramp
+  const DUR_MEDIUM = 220;  // ms: theme blend, hover out, progress fade, way state, drain
+  const DUR_SLOW = 400;    // ms: state transitions, connected fill, rim flare total, ripple, trouble
+  const DUR_AURORA_WAVE = 700; // ms: one-shot aurora wave on connect
+  const DUR_NODE_FAIL_FADE = 650; // ms: failed node fade out
+  const DUR_NODE_SKIP_FADE = 420; // ms: skipped node fade out
+  const DUR_CHOSEN_SPIRAL = 420;  // ms: chosen node spiral into lens
+
+  const STEADY_FRAME_MS = 34; // <= 30 fps (~29.4 fps) during steady states
+
+  const SPRING_MASS = 1.0;
+  const SPRING_K = 420.0;
+  const SPRING_C = 26.0; // zeta ≈ 0.634
+  const SPRING_PRESSED_SCALE = 0.97; // 3% sink
+  const SPRING_PRESS_IMPULSE = -0.15;
+
   const ORBIT_SPEEDS_WAIT = [0.50, 0.40, 0.32];  // rad/s clockwise
   const ORBIT_SPEEDS_TRY = [1.65, 1.40, 1.18];   // rad/s clockwise
   const NODE_SPEED_FAIL_TARGET = 0.10;           // rad/s
+  const NODE_SPEED_FAIL_DECAY = 3.2;             // 1/s exponential
   const NODE_SPEED_SKIP_TARGET = 0.06;           // rad/s
   const NODE_SPEED_CHOSEN = 2.15;                // rad/s
   const NODE_FAIL_DRIFT_SPEED = 0.36;            // R/s outward
+  const NODE_FAIL_MAX_DRIFT = 0.34;              // R beyond orbit
+
+  const NODE_RADIUS_WAIT = 0.040;
+  const NODE_RADIUS_TRY = 0.052;
+  const NODE_RADIUS_CHOSEN = 0.056;
+  const NODE_GLOW_WAIT = 0.145;
+  const NODE_GLOW_TRY = 0.27;
+  const NODE_GLOW_CHOSEN = 0.31;
+  const NODE_TRAIL_WAIT = 0.42;   // rad
+  const NODE_TRAIL_TRY = 0.98;    // rad
+  const NODE_TRAIL_SEGMENTS = 26;
+
+  const BREATH_AMP = {
+    off: 0.008,
+    searching: 0.012,
+    connected: 0.010,
+    trouble: 0.006,
+    reconnecting: 0.011,
+  };
+  const BREATH_PERIODS = [9.5, 12.5, 16.0]; // seconds
   const AURORA_PERIODS = [11.0, 15.0, 19.0]; // seconds
 
-  const auroraDark = {auroraA: [52, 211, 153, .56], auroraB: [16, 185, 129, .44], auroraC: [5, 150, 105, .34]};
-  const auroraLight = {auroraA: [5, 150, 105, .24], auroraB: [16, 185, 129, .20], auroraC: [52, 211, 153, .16]};
+  const VALID_STATES = ['off', 'searching', 'connected', 'trouble', 'reconnecting'];
+  const VALID_WAY_STATES = ['waiting', 'trying', 'failed', 'chosen', 'skipped'];
+
+  /* -------------------------------------------------------------------------- */
+  /* Exact Color Palettes (Dark & Light)                                        */
+  /* -------------------------------------------------------------------------- */
+
+  const PALETTES = {
+    dark: {
+      off: {
+        ambientA: [16, 185, 129, 0.055],
+        ambientB: [20, 184, 166, 0.025],
+        shadow: [0, 0, 0, 0.55],
+        dome0: [30, 44, 62, 1],       // upper-left refractive dome
+        dome1: [12, 20, 31, 1],       // deep obsidian core
+        dome2: [8, 14, 22, 1],        // lower cavity
+        dome3: [23, 58, 62, 1],       // bottom-right internal refraction
+        caustic: [52, 211, 153, 0.34],
+        causticCore: [167, 243, 208, 0.22],
+        innerWall: [4, 7, 12, 0.62],
+        innerRimTop: [186, 216, 232, 0.28],
+        innerRimBot: [52, 211, 153, 0.42],
+        outerRimTop: [180, 210, 226, 0.36],
+        outerRimMid: [96, 130, 148, 0.14],
+        outerRimBot: [52, 211, 153, 0.58],
+        specWash: [226, 244, 255, 0.14],
+        specArc: [236, 248, 255, 0.44],
+        orbit: [148, 184, 198, 0.13],
+        orbitCaustic: [52, 211, 153, 0.24],
+        icon: [226, 236, 244, 0.90],
+        iconGlow: [52, 211, 153, 0.0],
+        iconShadow: [0, 0, 0, 0.55],
+        ring: [52, 211, 153, 0.58],
+        hover: [216, 248, 242, 0.16],
+        fillLight: [52, 211, 153, 0.0],
+        auroraA: [52, 211, 153, 0.0],
+        auroraB: [16, 185, 129, 0.0],
+        auroraC: [5, 150, 105, 0.0],
+      },
+      searching: {
+        ambientA: [16, 185, 129, 0.16],
+        ambientB: [52, 211, 153, 0.08],
+        shadow: [0, 0, 0, 0.52],
+        dome0: [36, 74, 76, 1],
+        dome1: [12, 28, 34, 1],
+        dome2: [8, 18, 24, 1],
+        dome3: [18, 76, 68, 1],
+        caustic: [52, 211, 153, 0.56],
+        causticCore: [167, 243, 208, 0.36],
+        innerWall: [3, 9, 12, 0.58],
+        innerRimTop: [200, 240, 236, 0.36],
+        innerRimBot: [52, 211, 153, 0.62],
+        outerRimTop: [206, 244, 238, 0.44],
+        outerRimMid: [52, 190, 148, 0.22],
+        outerRimBot: [52, 211, 153, 0.78],
+        specWash: [226, 255, 246, 0.18],
+        specArc: [236, 255, 250, 0.52],
+        orbit: [110, 210, 180, 0.20],
+        orbitCaustic: [52, 211, 153, 0.42],
+        icon: [241, 248, 249, 0.96],
+        iconGlow: [52, 211, 153, 0.26],
+        iconShadow: [0, 8, 6, 0.55],
+        ring: [52, 211, 153, 0.68],
+        hover: [190, 255, 235, 0.20],
+        fillLight: [52, 211, 153, 0.20],
+        auroraA: [52, 211, 153, 0.0],
+        auroraB: [16, 185, 129, 0.0],
+        auroraC: [5, 150, 105, 0.0],
+      },
+      connected: {
+        ambientA: [16, 185, 129, 0.44],
+        ambientB: [52, 211, 153, 0.20],
+        shadow: [2, 18, 12, 0.45],
+        dome0: [167, 243, 208, 1],    // luminous mint dome refraction
+        dome1: [16, 185, 129, 1],     // vibrant emerald body
+        dome2: [4, 120, 87, 1],       // deep optical emerald center
+        dome3: [52, 211, 153, 1],     // glowing rim exit
+        caustic: [110, 231, 183, 0.88],
+        causticCore: [236, 253, 245, 0.62],
+        innerWall: [3, 62, 46, 0.52],
+        innerRimTop: [236, 253, 245, 0.72],
+        innerRimBot: [167, 243, 208, 0.92],
+        outerRimTop: [220, 252, 238, 0.78],
+        outerRimMid: [52, 211, 153, 0.58],
+        outerRimBot: [110, 231, 183, 0.96],
+        specWash: [240, 255, 248, 0.34],
+        specArc: [255, 255, 255, 0.76],
+        orbit: [52, 211, 153, 0.24],
+        orbitCaustic: [110, 231, 183, 0.46],
+        icon: [255, 255, 255, 1.0],
+        iconGlow: [167, 243, 208, 0.62],
+        iconShadow: [2, 74, 54, 0.55],
+        ring: [110, 231, 183, 0.78],
+        hover: [236, 255, 248, 0.28],
+        fillLight: [110, 231, 183, 0.55],
+        auroraA: [52, 211, 153, 0.56],
+        auroraB: [16, 185, 129, 0.44],
+        auroraC: [5, 150, 105, 0.34],
+      },
+      trouble: {
+        ambientA: [245, 158, 11, 0.22],
+        ambientB: [180, 83, 9, 0.11],
+        shadow: [12, 6, 0, 0.56],
+        dome0: [128, 76, 26, 1],      // warm smoked amber dome
+        dome1: [50, 28, 11, 1],       // deep amber-obsidian core
+        dome2: [28, 16, 7, 1],        // dark warm cavity
+        dome3: [180, 88, 14, 1],      // bottom-right amber refraction
+        caustic: [245, 158, 11, 0.66],
+        causticCore: [254, 243, 199, 0.44],
+        innerWall: [16, 8, 2, 0.60],
+        innerRimTop: [254, 232, 178, 0.46],
+        innerRimBot: [251, 191, 36, 0.76],
+        outerRimTop: [253, 224, 142, 0.56],
+        outerRimMid: [217, 119, 6, 0.30],
+        outerRimBot: [251, 191, 36, 0.88],
+        specWash: [255, 244, 214, 0.20],
+        specArc: [255, 247, 224, 0.60],
+        orbit: [245, 158, 11, 0.19],
+        orbitCaustic: [251, 191, 36, 0.38],
+        icon: [254, 243, 199, 0.98],
+        iconGlow: [245, 158, 11, 0.42],
+        iconShadow: [24, 10, 0, 0.62],
+        ring: [251, 191, 36, 0.66],
+        hover: [255, 237, 196, 0.22],
+        fillLight: [245, 158, 11, 0.16],
+        auroraA: [245, 158, 11, 0.0],
+        auroraB: [180, 83, 9, 0.0],
+        auroraC: [146, 64, 14, 0.0],
+      },
+      reconnecting: {
+        ambientA: [245, 158, 11, 0.24],
+        ambientB: [217, 119, 6, 0.12],
+        shadow: [12, 6, 0, 0.52],
+        dome0: [214, 156, 74, 1],
+        dome1: [96, 54, 16, 1],
+        dome2: [44, 24, 9, 1],
+        dome3: [217, 128, 28, 1],
+        caustic: [251, 191, 36, 0.62],
+        causticCore: [254, 243, 199, 0.42],
+        innerWall: [20, 10, 2, 0.56],
+        innerRimTop: [254, 232, 178, 0.54],
+        innerRimBot: [251, 191, 36, 0.78],
+        outerRimTop: [253, 224, 142, 0.60],
+        outerRimMid: [217, 119, 6, 0.34],
+        outerRimBot: [251, 191, 36, 0.84],
+        specWash: [255, 244, 214, 0.22],
+        specArc: [255, 247, 224, 0.62],
+        orbit: [245, 158, 11, 0.22],
+        orbitCaustic: [251, 191, 36, 0.42],
+        icon: [254, 243, 199, 0.98],
+        iconGlow: [245, 158, 11, 0.46],
+        iconShadow: [24, 10, 0, 0.58],
+        ring: [251, 191, 36, 0.64],
+        hover: [255, 237, 196, 0.24],
+        fillLight: [245, 158, 11, 0.20],
+        auroraA: [245, 158, 11, 0.0],
+        auroraB: [217, 119, 6, 0.0],
+        auroraC: [180, 83, 9, 0.0],
+      },
+    },
+    light: {
+      off: {
+        ambientA: [5, 150, 105, 0.08],
+        ambientB: [16, 185, 129, 0.04],
+        shadow: [12, 48, 38, 0.16],
+        dome0: [255, 255, 255, 1],    // frosted sea-glass highlight
+        dome1: [224, 238, 233, 1],    // cool paper-jade mid
+        dome2: [184, 212, 203, 1],    // deeper glass cavity
+        dome3: [152, 214, 192, 1],    // soft emerald exit refraction
+        caustic: [16, 185, 129, 0.34],
+        causticCore: [255, 255, 255, 0.56],
+        innerWall: [20, 68, 56, 0.16],
+        innerRimTop: [255, 255, 255, 0.88],
+        innerRimBot: [16, 185, 129, 0.42],
+        outerRimTop: [255, 255, 255, 0.90],
+        outerRimMid: [110, 160, 144, 0.34],
+        outerRimBot: [5, 150, 105, 0.42],
+        specWash: [255, 255, 255, 0.55],
+        specArc: [255, 255, 255, 0.88],
+        orbit: [15, 76, 60, 0.14],
+        orbitCaustic: [5, 150, 105, 0.28],
+        icon: [18, 42, 36, 0.88],     // deep ink emerald-slate icon
+        iconGlow: [255, 255, 255, 0.0],
+        iconShadow: [255, 255, 255, 0.72],
+        ring: [5, 150, 105, 0.46],
+        hover: [255, 255, 255, 0.42],
+        fillLight: [5, 150, 105, 0.0],
+        auroraA: [5, 150, 105, 0.0],
+        auroraB: [16, 185, 129, 0.0],
+        auroraC: [52, 211, 153, 0.0],
+      },
+      searching: {
+        // Matches approved desktop-light.png rich jade-emerald crystal!
+        ambientA: [16, 185, 129, 0.18],
+        ambientB: [5, 150, 105, 0.09],
+        shadow: [8, 56, 42, 0.22],
+        dome0: [209, 250, 229, 1],    // luminous mint dome
+        dome1: [42, 160, 120, 1],     // rich jade crystal body
+        dome2: [18, 86, 66, 1],       // deep optical emerald center
+        dome3: [96, 220, 174, 1],     // glowing mint caustic rim
+        caustic: [110, 231, 183, 0.68],
+        causticCore: [236, 253, 245, 0.62],
+        innerWall: [6, 48, 36, 0.42],
+        innerRimTop: [240, 255, 248, 0.78],
+        innerRimBot: [110, 231, 183, 0.78],
+        outerRimTop: [236, 255, 248, 0.85],
+        outerRimMid: [16, 158, 114, 0.48],
+        outerRimBot: [5, 150, 105, 0.76],
+        specWash: [246, 255, 252, 0.38],
+        specArc: [255, 255, 255, 0.84],
+        orbit: [5, 150, 105, 0.22],
+        orbitCaustic: [16, 185, 129, 0.44],
+        icon: [255, 255, 255, 0.98],
+        iconGlow: [167, 243, 208, 0.42],
+        iconShadow: [6, 52, 38, 0.48],
+        ring: [5, 150, 105, 0.56],
+        hover: [236, 255, 248, 0.32],
+        fillLight: [52, 211, 153, 0.24],
+        auroraA: [5, 150, 105, 0.0],
+        auroraB: [16, 185, 129, 0.0],
+        auroraC: [52, 211, 153, 0.0],
+      },
+      connected: {
+        ambientA: [16, 185, 129, 0.28],
+        ambientB: [5, 150, 105, 0.14],
+        shadow: [6, 70, 50, 0.24],
+        dome0: [209, 250, 229, 1],    // luminous mint dome
+        dome1: [32, 192, 138, 1],     // brighter jewel emerald body
+        dome2: [4, 128, 92, 1],       // rich emerald core
+        dome3: [110, 231, 183, 1],    // radiant mint exit rim
+        caustic: [167, 243, 208, 0.86],
+        causticCore: [255, 255, 255, 0.72],
+        innerWall: [4, 72, 52, 0.34],
+        innerRimTop: [255, 255, 255, 0.90],
+        innerRimBot: [167, 243, 208, 0.90],
+        outerRimTop: [255, 255, 255, 0.94],
+        outerRimMid: [16, 185, 129, 0.62],
+        outerRimBot: [5, 150, 105, 0.88],
+        specWash: [255, 255, 255, 0.42],
+        specArc: [255, 255, 255, 0.92],
+        orbit: [5, 150, 105, 0.26],
+        orbitCaustic: [16, 185, 129, 0.52],
+        icon: [255, 255, 255, 1.0],
+        iconGlow: [209, 250, 229, 0.58],
+        iconShadow: [4, 72, 52, 0.44],
+        ring: [5, 150, 105, 0.62],
+        hover: [255, 255, 255, 0.34],
+        fillLight: [167, 243, 208, 0.52],
+        auroraA: [5, 150, 105, 0.24],
+        auroraB: [16, 185, 129, 0.20],
+        auroraC: [52, 211, 153, 0.16],
+      },
+      trouble: {
+        ambientA: [245, 158, 11, 0.22],
+        ambientB: [217, 119, 6, 0.10],
+        shadow: [120, 58, 8, 0.22],
+        dome0: [254, 243, 199, 1],    // warm honey-amber glass dome
+        dome1: [245, 158, 11, 1],     // rich amber crystal body
+        dome2: [164, 78, 10, 1],      // deep caramel-amber center
+        dome3: [253, 230, 138, 1],    // bright gold caustic exit
+        caustic: [253, 224, 71, 0.72],
+        causticCore: [255, 251, 235, 0.68],
+        innerWall: [120, 53, 15, 0.38],
+        innerRimTop: [255, 251, 235, 0.86],
+        innerRimBot: [253, 224, 142, 0.84],
+        outerRimTop: [255, 251, 235, 0.90],
+        outerRimMid: [217, 119, 6, 0.48],
+        outerRimBot: [180, 83, 9, 0.74],
+        specWash: [255, 251, 235, 0.42],
+        specArc: [255, 255, 255, 0.86],
+        orbit: [180, 83, 9, 0.22],
+        orbitCaustic: [217, 119, 6, 0.44],
+        icon: [255, 255, 255, 1.0],
+        iconGlow: [254, 243, 199, 0.46],
+        iconShadow: [120, 53, 15, 0.50],
+        ring: [217, 119, 6, 0.56],
+        hover: [255, 251, 235, 0.36],
+        fillLight: [251, 191, 36, 0.20],
+        auroraA: [245, 158, 11, 0.0],
+        auroraB: [217, 119, 6, 0.0],
+        auroraC: [180, 83, 9, 0.0],
+      },
+      reconnecting: {
+        ambientA: [245, 158, 11, 0.20],
+        ambientB: [217, 119, 6, 0.09],
+        shadow: [120, 58, 8, 0.18],
+        dome0: [255, 247, 216, 1],
+        dome1: [245, 182, 70, 1],
+        dome2: [184, 98, 18, 1],
+        dome3: [253, 230, 138, 1],
+        caustic: [253, 224, 71, 0.68],
+        causticCore: [255, 251, 235, 0.64],
+        innerWall: [120, 53, 15, 0.30],
+        innerRimTop: [255, 251, 235, 0.86],
+        innerRimBot: [253, 224, 142, 0.82],
+        outerRimTop: [255, 251, 235, 0.90],
+        outerRimMid: [217, 119, 6, 0.44],
+        outerRimBot: [180, 83, 9, 0.72],
+        specWash: [255, 251, 235, 0.44],
+        specArc: [255, 255, 255, 0.86],
+        orbit: [180, 83, 9, 0.20],
+        orbitCaustic: [217, 119, 6, 0.42],
+        icon: [255, 255, 255, 1.0],
+        iconGlow: [254, 243, 199, 0.48],
+        iconShadow: [120, 53, 15, 0.46],
+        ring: [217, 119, 6, 0.54],
+        hover: [255, 251, 235, 0.36],
+        fillLight: [251, 191, 36, 0.20],
+        auroraA: [245, 158, 11, 0.0],
+        auroraB: [217, 119, 6, 0.0],
+        auroraC: [180, 83, 9, 0.0],
+      },
+    },
+  };
+
+  const NODE_COLORS = {
+    dark: {
+      waiting: [110, 231, 183],
+      trying: [52, 211, 153],
+      failed: [139, 155, 180], // #8b9bb4
+      skipped: [120, 138, 160],
+      chosen: [167, 243, 208],
+    },
+    light: {
+      waiting: [16, 185, 129],
+      trying: [5, 150, 105],
+      failed: [148, 163, 184], // #94a3b8
+      skipped: [132, 148, 166],
+      chosen: [52, 211, 153],
+    },
+  };
+
+  /* -------------------------------------------------------------------------- */
+  /* Exact Decelerating Curve: cubic-bezier(0.22, 1, 0.36, 1)                   */
+  /* -------------------------------------------------------------------------- */
+
+  function sampleBezier(t, p1, p2) {
+    const u = 1 - t;
+    return 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t;
+  }
+
+  function sampleBezierSlope(t, p1, p2) {
+    const u = 1 - t;
+    return 3 * u * u * p1 + 6 * u * t * (p2 - p1) + 3 * t * t * (1 - p2);
+  }
+
+  function easeOutLens(x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    // Newton-Raphson for X(t) = x on cubic-bezier(0.22, 1, 0.36, 1)
+    let t = x;
+    for (let i = 0; i < 6; i++) {
+      const err = sampleBezier(t, 0.22, 0.36) - x;
+      if (Math.abs(err) < 1e-5) break;
+      const slope = sampleBezierSlope(t, 0.22, 0.36);
+      if (Math.abs(slope) < 1e-5) break;
+      t -= err / slope;
+    }
+    if (t < 0 || t > 1 || Number.isNaN(t)) {
+      let lo = 0;
+      let hi = 1;
+      t = x;
+      for (let i = 0; i < 10; i++) {
+        const val = sampleBezier(t, 0.22, 0.36);
+        if (val < x) lo = t;
+        else hi = t;
+        t = (lo + hi) * 0.5;
+      }
+    }
+    return sampleBezier(t, 1.0, 1.0);
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Retargetable Track & Color Helpers                                         */
+  /* -------------------------------------------------------------------------- */
+
   class Track {
     constructor(initial = 0) {
       this.value = initial;
@@ -752,7 +1417,7 @@
         this.duration = 0;
         return false;
       }
-      const p = easeOut(this.elapsed / this.duration);
+      const p = easeOutLens(this.elapsed / this.duration);
       this.value = this.from + (this.to - this.from) * p;
       return true;
     }
@@ -762,186 +1427,1150 @@
     }
   }
 
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
   function rgba(c, alphaScale = 1) {
     const a = clamp(c[3] * alphaScale, 0, 1);
     return `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a.toFixed(4)})`;
   }
 
-  // SVG renderer for the Lens kit. Only the aurora uses the (low resolution)
-  // canvas. CSS interpolates the glass colours and holds the resting orbits.
+  function blendColor(out, key, weights, themeMix) {
+    const dOff = PALETTES.dark.off[key];
+    const dSea = PALETTES.dark.searching[key];
+    const dCon = PALETTES.dark.connected[key];
+    const dTrb = PALETTES.dark.trouble[key];
+    const dRec = PALETTES.dark.reconnecting[key];
+    const lOff = PALETTES.light.off[key];
+    const lSea = PALETTES.light.searching[key];
+    const lCon = PALETTES.light.connected[key];
+    const lTrb = PALETTES.light.trouble[key];
+    const lRec = PALETTES.light.reconnecting[key];
+
+    const w0 = weights.off;
+    const w1 = weights.searching;
+    const w2 = weights.connected;
+    const w3 = weights.trouble;
+    const w4 = weights.reconnecting || 0;
+    const wSum = w0 + w1 + w2 + w3 + w4 || 1;
+    const k0 = w0 / wSum;
+    const k1 = w1 / wSum;
+    const k2 = w2 / wSum;
+    const k3 = w3 / wSum;
+    const k4 = w4 / wSum;
+    const tm = themeMix;
+    const im = 1 - tm;
+
+    for (let i = 0; i < 4; i++) {
+      const dv = dOff[i] * k0 + dSea[i] * k1 + dCon[i] * k2 + dTrb[i] * k3 + dRec[i] * k4;
+      const lv = lOff[i] * k0 + lSea[i] * k1 + lCon[i] * k2 + lTrb[i] * k3 + lRec[i] * k4;
+      out[i] = dv * im + lv * tm;
+    }
+  }
+
+  const COLOR_KEYS = Object.keys(PALETTES.dark.off);
+
+  function createBlendedPalette() {
+    const p = {};
+    for (const k of COLOR_KEYS) {
+      p[k] = [0, 0, 0, 0];
+    }
+    return p;
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Lens Component                                                             */
+  /* -------------------------------------------------------------------------- */
+
   class Lens {
-    constructor(button, {theme}) {
-      this._host = button;
-      this._time = 0;
-      this._auroraWaveElapsed = -1;
-      this.light = new Track(0);
-      this.dots = new Map();
-      this._stateName = button.dataset.state = 'off';
-      this.abort = new AbortController();
-      const options = {signal: this.abort.signal};
-      button.classList.add('pw-lens');
-      button.append(el('art').content.cloneNode(true));
-      this.canvas = button.querySelector('canvas');
-      el('hero').prepend(this.canvas);
-      this.svg = button.querySelector('svg');
-      this.ctx = this.canvas.getContext('2d');
-      this.thread = this.svg.querySelector('.ob-travel');
-      const point = e => {
-        const box = button.getBoundingClientRect();
-        return {x: clamp((e.clientX - box.left) / box.width - .5, -.25, .25) * 340,
-          y: clamp((e.clientY - box.top) / box.height - .5, -.25, .25) * 340};
-      };
-      button.addEventListener('pointermove', e => {
-        if (isReducedMotion()) return;
-        const {x, y} = point(e);
-        this.svg.querySelector('.ob-hotspot').style.transform = 'translate(' + x * .58 + 'px,' + y * .58 + 'px)';
-      }, options);
-      button.addEventListener('pointerdown', e => { if (!e.button) this.press(point(e)); }, options);
-      button.addEventListener('keydown', e => { if (!e.repeat && [' ', 'Enter'].includes(e.key)) this.press(); }, options);
-      for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur']) {
-        button.addEventListener(type, () => this.release(), options);
+    constructor(button, options = {}) {
+      if (!button || typeof button.appendChild !== 'function') {
+        throw new TypeError('Lens requires a host button element.');
       }
-      motionMQ.addEventListener('change', () => {
-        this.stop();
-        this._auroraWaveElapsed = -1;
-        this.light.snap(this._stateName === 'connected' ? 1 : 0);
-        this.paint(0);
-        this.start();
-      }, options);
-      this.theme(theme);
+
+      this._host = button;
+      this._destroyed = false;
+
+      const initialTheme = options.theme === 'light' ? 'light' : 'dark';
+      const initialState = VALID_STATES.includes(options.state) ? options.state : 'off';
+
+      this._themeName = initialTheme;
+      this._stateName = initialState;
+      this._themeMix = new Track(initialTheme === 'light' ? 1 : 0);
+
+      // State weights: always sum smoothly, never jump on mid-motion switch
+      this._weights = {
+        off: new Track(initialState === 'off' ? 1 : 0),
+        searching: new Track(initialState === 'searching' ? 1 : 0),
+        connected: new Track(initialState === 'connected' ? 1 : 0),
+        trouble: new Track(initialState === 'trouble' ? 1 : 0),
+        reconnecting: new Track(initialState === 'reconnecting' ? 1 : 0),
+      };
+
+      // Host attributes (keep button ordinary & focusable)
+      this._hadLensClass = button.classList.contains('pw-lens');
+      this._prevThemeAttr = button.getAttribute('data-theme');
+      this._prevStateAttr = button.getAttribute('data-state');
+      button.classList.add('pw-lens');
+      button.setAttribute('data-theme', initialTheme);
+      button.setAttribute('data-state', initialState);
+
+      // Decorative aria-hidden canvas
+      const canvas = document.createElement('canvas');
+      canvas.className = 'pw-lens-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.setAttribute('role', 'presentation');
+      button.appendChild(canvas);
+      this._canvas = canvas;
+      this._ctx = canvas.getContext('2d', { alpha: true });
+
+      // Cached sizing (never read layout in rAF)
+      this._size = Math.max(48, button.clientWidth || 200);
+      this._dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+
+      // Motion state
+      this._time = 0; // accumulated animation seconds
+      this._rafId = 0;
+      this._lastTs = 0;
+      this._lastDrawTs = 0;
+
+      // Visibility & reduced motion
+      this._docVisible = document.visibilityState !== 'hidden';
+      this._hostVisible = true;
+      this._inView = true;
+      this._reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      this._reduced = Boolean((this._reducedMq && this._reducedMq.matches) || document.documentElement.dataset.reducedMotion === 'true');
+
+      // Press spring (only for finger/pointer/keyboard push)
+      this._isPressed = false;
+      this._scale = 1;
+      this._scaleVel = 0;
+      this._scaleTarget = 1;
+
+      // Outward ripple rings (max 4 concurrent)
+      this._ripples = [];
+
+      // Pointer hover light
+      this._hoverAlpha = new Track(0);
+      this._hoverX = 0;
+      this._hoverY = 0;
+      this._hoverTargetX = 0;
+      this._hoverTargetY = 0;
+
+      // Progress arc
+      this._progressValue = new Track(0);
+      this._progressAlpha = new Track(0);
+      this._progressTarget = null;
+
+      // Connected fill wave, rim flare, aurora wave & disconnect downward drain
+      this._entryPoint = { x: 0, y: 0 };
+      this._fillWave = new Track(initialState === 'connected' ? 1 : 0);
+      this._fillActive = false;
+      this._rimFlare = 0;
+      this._rimFlareElapsed = -1; // -1 inactive
+      this._auroraWave = 0;
+      this._auroraWaveElapsed = -1;
+      this._drainActive = false;
+      this._drainElapsed = 0;
+      this._drainOriginPower = 0;
+
+      // Way nodes map keyed by id
+      this._nodes = new Map();
+      this._hasCustomWays = false;
+      if (initialState === 'searching') {
+        this._ensureDefaultWays();
+      }
+
+      // Pre-allocated color blend scratch palette (zero GC in rAF)
+      this._palette = createBlendedPalette();
+      this._weightSnapshot = { off: 0, searching: 0, connected: 0, trouble: 0, reconnecting: 0 };
+
+      // Bind handlers
+      this._onResize = this._handleResize.bind(this);
+      this._onVisibility = this._handleVisibility.bind(this);
+      this._onReducedChange = this._handleReducedChange.bind(this);
+      this._onPointerEnter = this._handlePointerEnter.bind(this);
+      this._onPointerMove = this._handlePointerMove.bind(this);
+      this._onPointerLeave = this._handlePointerLeave.bind(this);
+      this._onPointerDown = this._handlePointerDown.bind(this);
+      this._onPointerUp = this._handlePointerUp.bind(this);
+      this._onKeyDown = this._handleKeyDown.bind(this);
+      this._onKeyUp = this._handleKeyUp.bind(this);
+      this._onBlur = this._handleBlur.bind(this);
+      this._tick = this._loop.bind(this);
+
+      // Attach observers & listeners
+      this._resizeCanvas();
+      if (typeof ResizeObserver !== 'undefined') {
+        this._ro = new ResizeObserver(this._onResize);
+        this._ro.observe(button);
+      }
+      if (typeof IntersectionObserver !== 'undefined') {
+        this._io = new IntersectionObserver(
+          (entries) => {
+            const entry = entries[0];
+            this._inView = entry ? entry.isIntersecting : true;
+            this._syncLoop();
+          },
+          { rootMargin: '64px' }
+        );
+        this._io.observe(button);
+      }
+      document.addEventListener('visibilitychange', this._onVisibility);
+      if (this._reducedMq) {
+        if (this._reducedMq.addEventListener) {
+          this._reducedMq.addEventListener('change', this._onReducedChange);
+        } else if (this._reducedMq.addListener) {
+          this._reducedMq.addListener(this._onReducedChange);
+        }
+      }
+
+      button.addEventListener('pointerenter', this._onPointerEnter);
+      button.addEventListener('pointermove', this._onPointerMove);
+      button.addEventListener('pointerleave', this._onPointerLeave);
+      button.addEventListener('pointerdown', this._onPointerDown);
+      button.addEventListener('pointerup', this._onPointerUp);
+      button.addEventListener('pointercancel', this._onPointerUp);
+      button.addEventListener('keydown', this._onKeyDown);
+      button.addEventListener('keyup', this._onKeyUp);
+      button.addEventListener('blur', this._onBlur);
+
+      this._render();
+      this._syncLoop();
     }
 
-    theme(next) {
-      if (this._themeName === next) return;
-      this._themeName = next;
-      this._host.dataset.theme = next;
-      if (isReducedMotion()) this.paint(0);
-    }
+    /* ------------------------------------------------------------------------ */
+    /* Public API                                                               */
+    /* ------------------------------------------------------------------------ */
 
     state(next) {
       if (next === undefined) return this._stateName;
-    if (next === this._stateName) return;
+      if (this._destroyed || !VALID_STATES.includes(next)) return this;
+      const prev = this._stateName;
+      if (prev === next) return this;
+
+      const prevConn = this._weights.connected.value;
+      const prevLit = Math.max(prevConn, this._weights.trouble.value * 0.65);
+
       this._stateName = next;
-      this._host.dataset.state = next;
-      const on = next === 'connected';
-      this.light.toTarget(on ? 1 : 0, on ? DUR.slow : DUR.base, isReducedMotion());
-      this._auroraWaveElapsed = on && !isReducedMotion() ? 0 : -1;
-      if (next !== 'searching') {
-        for (const dot of this.dots.values()) {
-          dot.alpha.toTarget(0, dot.state === 'chosen' ? DUR.slow : DUR.base, isReducedMotion());
+      this._host.setAttribute('data-state', next);
+
+      const instant = this._reduced;
+
+      // Retarget state weights smoothly from wherever they currently are
+      for (const s of VALID_STATES) {
+        this._weights[s].toTarget(s === next ? 1 : 0, DUR_SLOW, instant);
+      }
+
+      if (next === 'reconnecting') {
+        this._drainActive = false;
+        this._fillActive = false;
+        this._rimFlareElapsed = -1;
+        this._rimFlare = 0;
+        this._auroraWaveElapsed = -1;
+        this._auroraWave = 0;
+        for (const node of this._nodes.values()) {
+          node.alpha.toTarget(0, DUR_MEDIUM, instant);
+        }
+      } else if (next === 'searching') {
+        if (!this._hasCustomWays) {
+          this._ensureDefaultWays();
+        }
+        this._drainActive = false;
+        this._fillActive = false;
+        // Clear fade-finished stale nodes if re-entering search
+        for (const [id, node] of this._nodes) {
+          if (node.isAmbient && !this._hasCustomWays) {
+            node.alpha.toTarget(1, DUR_MEDIUM, instant);
+          } else if (node.alpha.value < 0.02 && (node.state === 'failed' || node.state === 'skipped')) {
+            this._nodes.delete(id);
+          }
+        }
+      } else if (next === 'connected') {
+        this._drainActive = false;
+        // Check if any node is marked chosen to anchor fill entry point
+        let chosen = null;
+        for (const node of this._nodes.values()) {
+          if (node.state === 'chosen') {
+            chosen = node;
+            break;
+          }
+        }
+        if (chosen) {
+          const len = Math.hypot(chosen.x, chosen.y) || 1;
+          this._entryPoint.x = clamp(chosen.x / len, -1, 1);
+          this._entryPoint.y = clamp(chosen.y / len, -1, 1);
+        } else if (prev !== 'connected') {
+          this._entryPoint.x = 0;
+          this._entryPoint.y = 0;
+        }
+
+        if (instant) {
+          this._fillWave.snap(1);
+          this._fillActive = false;
+          this._rimFlare = 0;
+          this._rimFlareElapsed = -1;
+          this._auroraWave = 0;
+          this._auroraWaveElapsed = -1;
+        } else {
+          // Start fill wave from current visible illumination so interruptions never jump
+          const startFill = prevConn > 0.05 ? clamp(prevConn * 0.65, 0, 0.9) : 0;
+          this._fillWave.snap(startFill);
+          this._fillWave.toTarget(1, DUR_SLOW, false);
+          this._fillActive = true;
+          this._rimFlareElapsed = 0;
+          this._auroraWaveElapsed = 0;
+        }
+
+        // Quietly fade remaining non-chosen nodes when connected
+        for (const node of this._nodes.values()) {
+          if (node.state === 'chosen') {
+            node.spiralActive = true;
+            node.alpha.toTarget(0, DUR_SLOW, instant);
+          } else {
+            node.alpha.toTarget(0, DUR_MEDIUM, instant);
+          }
+        }
+      } else if (next === 'trouble') {
+        this._drainActive = false;
+        this._fillActive = false;
+        this._rimFlareElapsed = -1;
+        this._rimFlare = 0;
+        this._auroraWaveElapsed = -1;
+        this._auroraWave = 0;
+        // Quietly dissolve searching nodes without shaking
+        for (const node of this._nodes.values()) {
+          node.alpha.toTarget(0, DUR_MEDIUM, instant);
+        }
+      } else if (next === 'off') {
+        this._fillActive = false;
+        this._rimFlareElapsed = -1;
+        this._rimFlare = 0;
+        this._auroraWaveElapsed = -1;
+        this._auroraWave = 0;
+
+        // Disconnecting: downward drain faster (220ms) than the fill-in (400ms)
+        if (!instant && prevLit > 0.15) {
+          this._drainActive = true;
+          this._drainElapsed = 0;
+          this._drainOriginPower = clamp(prevConn > 0.1 ? prevConn : prevLit, 0, 1);
+          // Speed up connected weight decay slightly while draining so glass empties cleanly
+          this._weights.connected.toTarget(0, DUR_MEDIUM, false);
+          this._weights.off.toTarget(1, DUR_MEDIUM, false);
+        } else {
+          this._drainActive = false;
+        }
+
+        for (const node of this._nodes.values()) {
+          node.alpha.toTarget(0, DUR_MEDIUM, instant);
         }
       }
-      this.paint(0);
-      this.start();
+
+      if (instant) {
+        this._render();
+      }
+      this._syncLoop();
+      return this;
     }
 
-    ways(items) {
-      const seen = new Set();
-      items.forEach(({id, state}, index) => {
-        seen.add(id);
-        const orbit = index % 3, radius = ORBIT_RATIOS[orbit] * 100;
-        let dot = this.dots.get(id);
-        if (!dot) {
-          const group = elSvg('g');
-          group.append(elSvg('circle', {r: 4.5, fill: 'currentColor'}));
-          this.thread.append(group);
-          dot = {group, alpha: new Track(0), speed: ORBIT_SPEEDS_WAIT[orbit], radius,
-            angle: -Math.PI / 2 + index * TAU / items.length + orbit * .42};
-          this.dots.set(id, dot);
+    ways(list) {
+      if (this._destroyed || !Array.isArray(list)) return this;
+      this._hasCustomWays = true;
+
+      // Remove ambient default nodes smoothly
+      for (const [id, node] of this._nodes) {
+        if (node.isAmbient) {
+          this._nodes.delete(id);
         }
-        if (dot.state === state) return;
-        dot.state = dot.group.dataset.status = state;
-        dot.orbit = orbit;
-        dot.elapsed = 0;
-        const failed = state === 'failed' || state === 'skipped';
-        dot.alpha.toTarget(failed ? 0 : 1, failed ? DUR.slow : DUR.base, isReducedMotion());
-      });
-      for (const [id, dot] of this.dots) {
-        if (!seen.has(id)) dot.alpha.toTarget(0, DUR.base, isReducedMotion());
       }
-      this.paint(0);
-      this.start();
+
+      const instant = this._reduced;
+      const count = Math.max(list.length, 1);
+      const seen = new Set();
+
+      list.forEach((item, idx) => {
+        if (!item || item.id === undefined || item.id === null) return;
+        const id = String(item.id);
+        const wState = VALID_WAY_STATES.includes(item.state) ? item.state : 'waiting';
+        seen.add(id);
+
+        let node = this._nodes.get(id);
+        if (!node) {
+          const orbitIdx = idx % 3;
+          const baseAngle = -HALF_PI + (idx * TAU) / count + orbitIdx * 0.42;
+          const orbitR = ORBIT_RATIOS[orbitIdx];
+          const pal = NODE_COLORS[this._themeName][wState];
+          node = {
+            id,
+            isAmbient: false,
+            state: wState,
+            orbitIdx,
+            angle: baseAngle,
+            radius: orbitR,
+            speed: wState === 'trying' ? ORBIT_SPEEDS_TRY[orbitIdx] : ORBIT_SPEEDS_WAIT[orbitIdx],
+            targetSpeed: wState === 'trying' ? ORBIT_SPEEDS_TRY[orbitIdx] : ORBIT_SPEEDS_WAIT[orbitIdx],
+            alpha: new Track(instant ? 1 : 0),
+            glow: new Track(wState === 'trying' ? 1 : wState === 'chosen' ? 1.15 : 0.42),
+            dotRadius: new Track(
+              wState === 'chosen' ? NODE_RADIUS_CHOSEN : wState === 'trying' ? NODE_RADIUS_TRY : NODE_RADIUS_WAIT
+            ),
+            trailLen: new Track(wState === 'trying' ? NODE_TRAIL_TRY : wState === 'waiting' ? NODE_TRAIL_WAIT : 0),
+            cr: new Track(pal[0]),
+            cg: new Track(pal[1]),
+            cb: new Track(pal[2]),
+            drift: 0,
+            spiralProgress: 0,
+            spiralStartR: orbitR,
+            spiralActive: false,
+            entryRecorded: false,
+            x: Math.cos(baseAngle) * orbitR,
+            y: Math.sin(baseAngle) * orbitR,
+            history: [],
+          };
+          if (wState === 'waiting' || wState === 'trying' || wState === 'chosen') {
+            node.alpha.toTarget(1, DUR_MEDIUM, instant);
+          } else if (wState === 'skipped') {
+            node.alpha.toTarget(0.16, DUR_MEDIUM, instant);
+          } else if (wState === 'failed') {
+            node.alpha.toTarget(0.55, DUR_FAST, instant);
+          }
+          this._nodes.set(id, node);
+        } else {
+          const changed = node.state !== wState;
+          node.state = wState;
+          node.orbitIdx = idx % 3;
+          const pal = NODE_COLORS[this._themeName][wState];
+          node.cr.toTarget(pal[0], DUR_MEDIUM, instant);
+          node.cg.toTarget(pal[1], DUR_MEDIUM, instant);
+          node.cb.toTarget(pal[2], DUR_MEDIUM, instant);
+
+          if (wState === 'waiting') {
+            node.spiralActive = false;
+            node.drift = 0;
+            node.targetSpeed = ORBIT_SPEEDS_WAIT[node.orbitIdx];
+            node.alpha.toTarget(1, DUR_MEDIUM, instant);
+            node.glow.toTarget(0.42, DUR_MEDIUM, instant);
+            node.dotRadius.toTarget(NODE_RADIUS_WAIT, DUR_MEDIUM, instant);
+            node.trailLen.toTarget(NODE_TRAIL_WAIT, DUR_MEDIUM, instant);
+          } else if (wState === 'trying') {
+            node.spiralActive = false;
+            node.drift = 0;
+            node.targetSpeed = ORBIT_SPEEDS_TRY[node.orbitIdx];
+            node.alpha.toTarget(1, DUR_FAST, instant);
+            node.glow.toTarget(1.0, DUR_FAST, instant);
+            node.dotRadius.toTarget(NODE_RADIUS_TRY, DUR_MEDIUM, instant);
+            node.trailLen.toTarget(NODE_TRAIL_TRY, DUR_MEDIUM, instant);
+          } else if (wState === 'failed') {
+            node.spiralActive = false;
+            node.targetSpeed = NODE_SPEED_FAIL_TARGET;
+            node.glow.toTarget(0.08, DUR_MEDIUM, instant);
+            node.dotRadius.toTarget(NODE_RADIUS_WAIT * 0.82, DUR_MEDIUM, instant);
+            node.trailLen.toTarget(0, DUR_FAST, instant);
+            if (changed || node.alpha.to > 0) {
+              node.alpha.toTarget(0, DUR_NODE_FAIL_FADE, instant);
+            }
+          } else if (wState === 'skipped') {
+            node.spiralActive = false;
+            node.targetSpeed = NODE_SPEED_SKIP_TARGET;
+            node.glow.toTarget(0.0, DUR_MEDIUM, instant);
+            node.dotRadius.toTarget(NODE_RADIUS_WAIT * 0.72, DUR_MEDIUM, instant);
+            node.trailLen.toTarget(0, DUR_FAST, instant);
+            if (changed || node.alpha.to > 0) {
+              node.alpha.toTarget(0, DUR_NODE_SKIP_FADE, instant);
+            }
+          } else if (wState === 'chosen') {
+            node.targetSpeed = NODE_SPEED_CHOSEN;
+            node.alpha.toTarget(1, DUR_FAST, instant);
+            node.glow.toTarget(1.22, DUR_FAST, instant);
+            node.dotRadius.toTarget(NODE_RADIUS_CHOSEN, DUR_FAST, instant);
+            node.trailLen.toTarget(NODE_TRAIL_TRY * 1.15, DUR_FAST, instant);
+            if (changed || !node.spiralActive) {
+              node.spiralActive = true;
+              node.spiralProgress = 0;
+              node.spiralStartR = node.radius;
+              node.entryRecorded = false;
+              node.history = [];
+            }
+            // Precompute approximate entry point on glass rim for immediate connect handoff
+            const predictedAngle = node.angle + NODE_SPEED_CHOSEN * 0.24;
+            this._entryPoint.x = Math.cos(predictedAngle);
+            this._entryPoint.y = Math.sin(predictedAngle);
+          }
+        }
+      });
+
+      // Fade out removed ways smoothly
+      for (const [id, node] of this._nodes) {
+        if (!seen.has(id)) {
+          node.alpha.toTarget(0, DUR_MEDIUM, instant);
+          if (instant) this._nodes.delete(id);
+        }
+      }
+
+      if (instant) {
+        this._render();
+      }
+      this._syncLoop();
+      return this;
     }
 
     progress(value) {
-      const arc = this.svg.querySelector('.ob-arc');
-      arc.style.opacity = value === null ? 0 : 1;
-      arc.style.strokeDasharray = clamp(value || 0, 0, 1) + ' 1';
+      if (this._destroyed) return this;
+      const instant = this._reduced;
+      if (value === null || value === undefined || Number.isNaN(Number(value))) {
+        this._progressTarget = null;
+        this._progressAlpha.toTarget(0, DUR_MEDIUM, instant);
+      } else {
+        const clamped = clamp(Number(value), 0, 1);
+        if (this._progressTarget === null && this._progressAlpha.value < 0.05) {
+          this._progressValue.snap(clamped);
+        } else {
+          this._progressValue.toTarget(clamped, DUR_MEDIUM, instant);
+        }
+        this._progressTarget = clamped;
+        this._progressAlpha.toTarget(1, DUR_MEDIUM, instant);
+      }
+      if (instant) this._render();
+      this._syncLoop();
+      return this;
     }
 
-    press({x = 0, y = 0} = {}) {
-      if (isReducedMotion()) return;
-      this._host.classList.add('ob-pressed');
-      const ring = elSvg('circle', {cx: x, cy: y, r: 12, stroke: 'currentColor', 'vector-effect': 'non-scaling-stroke'});
-      ring.style.transformOrigin = x + 'px ' + y + 'px';
-      this.svg.append(ring);
-      const pulse = ring.animate([{transform: 'scale(.5)', opacity: .8}, {transform: 'scale(12)', opacity: 0}],
-        {duration: DUR.slow, easing: 'cubic-bezier(.22,1,.36,1)'});
-      pulse.onfinish = () => ring.remove();
-    }
-    release() { this._host.classList.remove('ob-pressed'); }
-    stop() { this.cancel?.(); this.cancel = null; }
-    start() {
-      if (this.cancel || isReducedMotion() || !present() || inWays) return;
-      if (!this.light.active && !this.light.value && !this.dots.size) return;
-      let elapsed = 0;
-      this.cancel = scheduleTask(dt => {
-        elapsed += dt;
-        if (elapsed < 1000 / 30 && !this.light.active && this._auroraWaveElapsed < 0) return true;
-        this.paint(elapsed);
-        elapsed = 0;
-        const active = this.dots.size || this.light.active || this.light.value;
-        if (!active) this.cancel = null;
-        return active;
+    press(point) {
+      if (this._destroyed) return this;
+      this._isPressed = true;
+      this._scaleTarget = SPRING_PRESSED_SCALE;
+
+      let px = 0;
+      let py = 0;
+      if (point && typeof point.x === 'number' && typeof point.y === 'number') {
+        const dist = Math.hypot(point.x, point.y);
+        if (dist > 0.85) {
+          px = (point.x / dist) * 0.85;
+          py = (point.y / dist) * 0.85;
+        } else {
+          px = point.x;
+          py = point.y;
+        }
+      }
+
+      if (this._reduced) {
+        this._scale = 1;
+        this._scaleVel = 0;
+        this._render();
+        return this;
+      }
+
+      this._scaleVel += SPRING_PRESS_IMPULSE;
+
+      // Outward light ring from press point (max 4 concurrent)
+      if (this._ripples.length >= 4) {
+        this._ripples.shift();
+      }
+      this._ripples.push({
+        x: px,
+        y: py,
+        elapsed: 0,
+        duration: DUR_SLOW,
       });
-    }
-    destroy() {
-      this.stop();
-      this.abort.abort();
-      this.canvas.remove();
-      this.svg.remove();
-      this.release();
+
+      this._syncLoop();
+      return this;
     }
 
-    paint(dtMs) {
-      const dt = dtMs / 1000;
-      this._time += dt;
-      for (const [id, dot] of this.dots) {
-        dot.elapsed += dtMs;
-        dot.alpha.step(dtMs);
-        if (!dot.alpha.active && !dot.alpha.value) {
-          dot.group.remove();
-          this.dots.delete(id);
+    release() {
+      if (this._destroyed) return this;
+      this._isPressed = false;
+      this._scaleTarget = 1.0;
+      if (this._reduced) {
+        this._scale = 1;
+        this._scaleVel = 0;
+        this._render();
+        return this;
+      }
+      this._syncLoop();
+      return this;
+    }
+
+    theme(next) {
+      if (next === undefined) return this._themeName;
+      if (this._destroyed || (next !== 'dark' && next !== 'light')) return this;
+      if (this._themeName === next) return this;
+      this._themeName = next;
+      this._host.setAttribute('data-theme', next);
+      const instant = this._reduced;
+      this._themeMix.toTarget(next === 'light' ? 1 : 0, DUR_MEDIUM, instant);
+
+      // Retarget active node colors smoothly
+      for (const node of this._nodes.values()) {
+        const pal = NODE_COLORS[next][node.state] || NODE_COLORS[next].waiting;
+        node.cr.toTarget(pal[0], DUR_MEDIUM, instant);
+        node.cg.toTarget(pal[1], DUR_MEDIUM, instant);
+        node.cb.toTarget(pal[2], DUR_MEDIUM, instant);
+      }
+
+      if (instant) this._render();
+      this._syncLoop();
+      return this;
+    }
+
+    setVisible(visible) {
+      this._hostVisible = Boolean(visible);
+      if (this._hostVisible) {
+        this._resizeCanvas();
+        this._render();
+      }
+      this._syncLoop();
+      return this;
+    }
+
+    destroy() {
+      if (this._destroyed) return;
+      this._destroyed = true;
+
+      if (this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = 0;
+      }
+      if (this._ro) {
+        this._ro.disconnect();
+        this._ro = null;
+      }
+      if (this._io) {
+        this._io.disconnect();
+        this._io = null;
+      }
+      document.removeEventListener('visibilitychange', this._onVisibility);
+      if (this._reducedMq) {
+        if (this._reducedMq.removeEventListener) {
+          this._reducedMq.removeEventListener('change', this._onReducedChange);
+        } else if (this._reducedMq.removeListener) {
+          this._reducedMq.removeListener(this._onReducedChange);
+        }
+        this._reducedMq = null;
+      }
+
+      const b = this._host;
+      b.removeEventListener('pointerenter', this._onPointerEnter);
+      b.removeEventListener('pointermove', this._onPointerMove);
+      b.removeEventListener('pointerleave', this._onPointerLeave);
+      b.removeEventListener('pointerdown', this._onPointerDown);
+      b.removeEventListener('pointerup', this._onPointerUp);
+      b.removeEventListener('pointercancel', this._onPointerUp);
+      b.removeEventListener('keydown', this._onKeyDown);
+      b.removeEventListener('keyup', this._onKeyUp);
+      b.removeEventListener('blur', this._onBlur);
+
+      if (this._canvas && this._canvas.parentNode === b) {
+        b.removeChild(this._canvas);
+      }
+      if (!this._hadLensClass) {
+        b.classList.remove('pw-lens');
+      }
+      if (this._prevThemeAttr === null) b.removeAttribute('data-theme');
+      else b.setAttribute('data-theme', this._prevThemeAttr);
+      if (this._prevStateAttr === null) b.removeAttribute('data-state');
+      else b.setAttribute('data-state', this._prevStateAttr);
+
+      this._nodes.clear();
+      this._ripples.length = 0;
+      this._ctx = null;
+    }
+
+    /* ------------------------------------------------------------------------ */
+    /* Internal Ways & Event Handlers                                           */
+    /* ------------------------------------------------------------------------ */
+
+    _ensureDefaultWays() {
+      const instant = this._reduced;
+      const defaults = [
+        { id: '__pw_default_0', orbitIdx: 0, state: 'waiting', angle: -HALF_PI - 0.65 },
+        { id: '__pw_default_1', orbitIdx: 1, state: 'trying', angle: Math.PI * 0.18 },
+        { id: '__pw_default_2', orbitIdx: 2, state: 'waiting', angle: Math.PI * 0.92 },
+      ];
+      for (const d of defaults) {
+        const existing = this._nodes.get(d.id);
+        if (existing) {
+          existing.alpha.toTarget(1, DUR_MEDIUM, instant);
           continue;
         }
-        const {orbit, state} = dot;
-        const speed = state === 'trying' ? ORBIT_SPEEDS_TRY[orbit] : state === 'chosen' ? NODE_SPEED_CHOSEN :
-          state === 'failed' ? NODE_SPEED_FAIL_TARGET : state === 'skipped' ? NODE_SPEED_SKIP_TARGET : ORBIT_SPEEDS_WAIT[orbit];
-        dot.speed += (speed - dot.speed) * (1 - Math.exp(-6 * dt));
-        dot.angle += dot.speed * dt;
-        const radius = ORBIT_RATIOS[orbit] * 100;
-        if (state === 'chosen') dot.radius = lerp(radius, 68, easeOut(Math.min(dot.elapsed / DUR.slow, 1)));
-        else if (state === 'failed') dot.radius += NODE_FAIL_DRIFT_SPEED * dt * 100;
-        else dot.radius += (radius - dot.radius) * (1 - Math.exp(-6 * dt));
-        dot.group.style.opacity = dot.alpha.value;
-        dot.group.style.transform = 'rotate(' + dot.angle + 'rad) translateX(' + dot.radius + 'px)';
+        const pal = NODE_COLORS[this._themeName][d.state];
+        const orbitR = ORBIT_RATIOS[d.orbitIdx];
+        const node = {
+          id: d.id,
+          isAmbient: true,
+          state: d.state,
+          orbitIdx: d.orbitIdx,
+          angle: d.angle,
+          radius: orbitR,
+          speed: d.state === 'trying' ? ORBIT_SPEEDS_TRY[d.orbitIdx] : ORBIT_SPEEDS_WAIT[d.orbitIdx],
+          targetSpeed: d.state === 'trying' ? ORBIT_SPEEDS_TRY[d.orbitIdx] : ORBIT_SPEEDS_WAIT[d.orbitIdx],
+          alpha: new Track(instant ? 1 : 0),
+          glow: new Track(d.state === 'trying' ? 1.0 : 0.48),
+          dotRadius: new Track(d.state === 'trying' ? NODE_RADIUS_TRY : NODE_RADIUS_WAIT),
+          trailLen: new Track(d.state === 'trying' ? NODE_TRAIL_TRY : NODE_TRAIL_WAIT),
+          cr: new Track(pal[0]),
+          cg: new Track(pal[1]),
+          cb: new Track(pal[2]),
+          drift: 0,
+          spiralProgress: 0,
+          spiralStartR: orbitR,
+          spiralActive: false,
+          entryRecorded: false,
+          x: Math.cos(d.angle) * orbitR,
+          y: Math.sin(d.angle) * orbitR,
+          history: [],
+        };
+        node.alpha.toTarget(1, DUR_MEDIUM, instant);
+        this._nodes.set(d.id, node);
       }
-      if (!this.ctx || (!this.light.value && !this.light.active && !this.lit)) return;
-      this.light.step(dtMs);
-      this.lit = this.light.value > 0;
+    }
+
+    _pointFromEvent(e) {
+      const rect = this._host.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const r = Math.max(1, Math.min(rect.width, rect.height) * GLASS_RADIUS_RATIO);
+      return {
+        x: (e.clientX - cx) / r,
+        y: (e.clientY - cy) / r,
+      };
+    }
+
+    _handleResize() {
+      if (this._destroyed) return;
+      this._resizeCanvas();
+      this._render();
+    }
+
+    _resizeCanvas() {
+      const w = this._host.clientWidth || 200;
+      const h = this._host.clientHeight || w;
+      this._size = Math.max(48, Math.min(w, h));
+      this._dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      const logical = this._size * CANVAS_BLEED_RATIO;
+      const px = Math.round(logical * this._dpr);
+      if (this._canvas.width !== px || this._canvas.height !== px) {
+        this._canvas.width = px;
+        this._canvas.height = px;
+      }
+    }
+
+    _handleVisibility() {
+      this._docVisible = document.visibilityState !== 'hidden';
+      if (!this._docVisible && this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = 0;
+        this._lastTs = 0;
+      } else if (this._docVisible) {
+        this._lastTs = 0;
+        this._syncLoop();
+      }
+    }
+
+    _handleReducedChange(e) {
+      this._reduced = Boolean(e && e.matches);
+      if (this._reduced) {
+        this._snapAll();
+        this._render();
+      }
+      this._syncLoop();
+    }
+
+    _handlePointerEnter(e) {
+      if (this._destroyed) return;
+      const pt = this._pointFromEvent(e);
+      this._hoverTargetX = clamp(pt.x, -1, 1);
+      this._hoverTargetY = clamp(pt.y, -1, 1);
+      if (this._hoverAlpha.value < 0.02) {
+        this._hoverX = this._hoverTargetX;
+        this._hoverY = this._hoverTargetY;
+      }
+      this._hoverAlpha.toTarget(1, DUR_FAST, this._reduced);
+      if (this._reduced) this._render();
+      this._syncLoop();
+    }
+
+    _handlePointerMove(e) {
+      if (this._destroyed) return;
+      const pt = this._pointFromEvent(e);
+      this._hoverTargetX = clamp(pt.x, -1, 1);
+      this._hoverTargetY = clamp(pt.y, -1, 1);
+      if (this._hoverAlpha.to < 1) {
+        this._hoverAlpha.toTarget(1, DUR_FAST, this._reduced);
+      }
+      if (this._reduced) this._render();
+      this._syncLoop();
+    }
+
+    _handlePointerLeave() {
+      if (this._destroyed) return;
+      this._hoverAlpha.toTarget(0, DUR_MEDIUM, this._reduced);
+      if (this._isPressed) {
+        this.release();
+      } else {
+        if (this._reduced) this._render();
+        this._syncLoop();
+      }
+    }
+
+    _handlePointerDown(e) {
+      if (this._destroyed || e.button > 0) return;
+      const pt = this._pointFromEvent(e);
+      this._hoverTargetX = clamp(pt.x, -1, 1);
+      this._hoverTargetY = clamp(pt.y, -1, 1);
+      this.press(pt);
+    }
+
+    _handlePointerUp() {
+      if (this._destroyed) return;
+      if (this._isPressed) this.release();
+    }
+
+    _handleKeyDown(e) {
+      if (this._destroyed || e.repeat) return;
+      if (e.key === ' ' || e.key === 'Enter') {
+        this.press({ x: 0, y: 0 });
+      }
+    }
+
+    _handleKeyUp(e) {
+      if (this._destroyed) return;
+      if (e.key === ' ' || e.key === 'Enter') {
+        this.release();
+      }
+    }
+
+    _handleBlur() {
+      if (this._destroyed) return;
+      if (this._isPressed) this.release();
+    }
+
+    _snapAll() {
+      this._themeMix.snap(this._themeName === 'light' ? 1 : 0);
+      for (const s of VALID_STATES) {
+        this._weights[s].snap(s === this._stateName ? 1 : 0);
+      }
+      this._fillWave.snap(this._stateName === 'connected' ? 1 : 0);
+      this._fillActive = false;
+      this._drainActive = false;
+      this._rimFlare = 0;
+      this._rimFlareElapsed = -1;
+      this._auroraWave = 0;
+      this._auroraWaveElapsed = -1;
+      this._scale = 1;
+      this._scaleVel = 0;
+      this._ripples.length = 0;
+      this._hoverAlpha.snap(0);
+      this._progressAlpha.snap(this._progressTarget === null ? 0 : 1);
+      if (this._progressTarget !== null) this._progressValue.snap(this._progressTarget);
+    }
+
+    /* ------------------------------------------------------------------------ */
+    /* Animation Loop & Frame Rate Budget                                       */
+    /* ------------------------------------------------------------------------ */
+
+    _hasActiveTransient() {
+      if (this._themeMix.active) return true;
+      for (const s of VALID_STATES) {
+        if (this._weights[s].active) return true;
+      }
+      if (this._fillActive || this._drainActive) return true;
+      if (this._rimFlareElapsed >= 0 || this._auroraWaveElapsed >= 0) return true;
+      if (this._ripples.length > 0) return true;
+      if (Math.abs(this._scale - this._scaleTarget) > 0.0004 || Math.abs(this._scaleVel) > 0.002) {
+        return true;
+      }
+      if (this._hoverAlpha.active) return true;
+      if (this._hoverAlpha.value > 0.01 &&
+        (Math.abs(this._hoverX - this._hoverTargetX) > 0.004 ||
+          Math.abs(this._hoverY - this._hoverTargetY) > 0.004)) {
+        return true;
+      }
+      if (this._progressValue.active || this._progressAlpha.active) return true;
+      if (this._stateName === 'searching') return true;
+      if (this._nodes.size > 0) return true;
+      return false;
+    }
+
+    _syncLoop() {
+      if (this._destroyed || !this._docVisible || !this._hostVisible || !this._inView || this._reduced) {
+        if (this._rafId) {
+          cancelAnimationFrame(this._rafId);
+          this._rafId = 0;
+        }
+        return;
+      }
+      if (!this._rafId) {
+        this._lastTs = 0;
+        this._rafId = requestAnimationFrame(this._tick);
+      }
+    }
+
+    _loop(ts) {
+      this._rafId = 0;
+      if (this._destroyed || !this._docVisible || !this._hostVisible || !this._inView || this._reduced) return;
+
+      const highFps = this._hasActiveTransient();
+      if (!highFps && this._lastDrawTs > 0 && ts - this._lastDrawTs < STEADY_FRAME_MS) {
+        this._rafId = requestAnimationFrame(this._tick);
+        return;
+      }
+
+      const rawDt = this._lastTs > 0 ? ts - this._lastTs : 16.67;
+      const dtMs = clamp(rawDt, 0, 50); // clamp tab-resume spikes
+      this._lastTs = ts;
+      this._lastDrawTs = ts;
+
+      this._step(dtMs);
+      this._render();
+
+      this._rafId = requestAnimationFrame(this._tick);
+    }
+
+    _step(dtMs) {
+      const dt = dtMs * 0.001;
+      this._time += dt;
+
+      this._themeMix.step(dtMs);
+      for (const s of VALID_STATES) {
+        this._weights[s].step(dtMs);
+      }
+
+      // Progress tracks
+      this._progressValue.step(dtMs);
+      this._progressAlpha.step(dtMs);
+
+      // Connected fill wave
+      if (this._fillActive) {
+        if (!this._fillWave.step(dtMs)) {
+          this._fillActive = false;
+        }
+      }
+
+      // One-shot rim flare (rise 120ms, decay 280ms = 400ms total)
+      if (this._rimFlareElapsed >= 0) {
+        this._rimFlareElapsed += dtMs;
+        if (this._rimFlareElapsed <= DUR_FAST) {
+          this._rimFlare = easeOutLens(this._rimFlareElapsed / DUR_FAST);
+        } else if (this._rimFlareElapsed <= DUR_SLOW) {
+          const p = (this._rimFlareElapsed - DUR_FAST) / (DUR_SLOW - DUR_FAST);
+          this._rimFlare = 1 - easeOutLens(p);
+        } else {
+          this._rimFlare = 0;
+          this._rimFlareElapsed = -1;
+        }
+      }
+
+      // One-shot expanding aurora wave (700ms)
       if (this._auroraWaveElapsed >= 0) {
         this._auroraWaveElapsed += dtMs;
-        this._auroraWave = this._auroraWaveElapsed / DUR.slow;
-        if (this._auroraWave >= 1) this._auroraWaveElapsed = -1;
+        if (this._auroraWaveElapsed >= DUR_AURORA_WAVE) {
+          this._auroraWave = 0;
+          this._auroraWaveElapsed = -1;
+        } else {
+          this._auroraWave = this._auroraWaveElapsed / DUR_AURORA_WAVE;
+        }
       }
-      const ctx = this.ctx, half = this.canvas.width / 2;
-      ctx.setTransform(1, 0, 0, 1, half, half);
-      ctx.clearRect(-half, -half, half * 2, half * 2);
-      const light = this._themeName === 'light';
-      this._drawAurora(ctx, 123, half, light ? auroraLight : auroraDark, this.light.value, light ? 1 : 0);
+
+      // Disconnecting downward drain (220ms)
+      if (this._drainActive) {
+        this._drainElapsed += dtMs;
+        if (this._drainElapsed >= DUR_MEDIUM) {
+          this._drainActive = false;
+          this._drainElapsed = 0;
+        }
+      }
+
+      // Press spring (sub-stepped semi-implicit Euler for unconditional stability)
+      const subSteps = 2;
+      const sdt = dt / subSteps;
+      for (let i = 0; i < subSteps; i++) {
+        const disp = this._scale - this._scaleTarget;
+        const acc = (-SPRING_K * disp - SPRING_C * this._scaleVel) / SPRING_MASS;
+        this._scaleVel += acc * sdt;
+        this._scale += this._scaleVel * sdt;
+      }
+      if (!this._isPressed && Math.abs(this._scale - this._scaleTarget) < 0.0002 && Math.abs(this._scaleVel) < 0.001) {
+        this._scale = this._scaleTarget;
+        this._scaleVel = 0;
+      }
+
+      // Press ripples
+      for (let i = this._ripples.length - 1; i >= 0; i--) {
+        this._ripples[i].elapsed += dtMs;
+        if (this._ripples[i].elapsed >= this._ripples[i].duration) {
+          this._ripples.splice(i, 1);
+        }
+      }
+
+      // Hover light smooth follow (120ms exponential time constant)
+      this._hoverAlpha.step(dtMs);
+      const follow = 1 - Math.exp(-dt / 0.055);
+      this._hoverX += (this._hoverTargetX - this._hoverX) * follow;
+      this._hoverY += (this._hoverTargetY - this._hoverY) * follow;
+
+      // Update way nodes
+      const wSearch = this._weights.searching.value;
+      for (const [id, node] of this._nodes) {
+        node.alpha.step(dtMs);
+        node.glow.step(dtMs);
+        node.dotRadius.step(dtMs);
+        node.trailLen.step(dtMs);
+        node.cr.step(dtMs);
+        node.cg.step(dtMs);
+        node.cb.step(dtMs);
+
+        const baseOrbitR = ORBIT_RATIOS[node.orbitIdx] + this._orbitBreathOffset(node.orbitIdx);
+
+        if (node.state === 'failed') {
+          node.speed += (NODE_SPEED_FAIL_TARGET - node.speed) * (1 - Math.exp(-NODE_SPEED_FAIL_DECAY * dt));
+          node.drift = Math.min(NODE_FAIL_MAX_DRIFT, node.drift + NODE_FAIL_DRIFT_SPEED * dt);
+          node.angle += node.speed * dt;
+          node.radius = baseOrbitR + node.drift;
+        } else if (node.state === 'skipped') {
+          node.speed += (NODE_SPEED_SKIP_TARGET - node.speed) * (1 - Math.exp(-4.0 * dt));
+          node.angle += node.speed * dt;
+          node.radius = baseOrbitR;
+        } else if (node.state === 'chosen' && node.spiralActive) {
+          node.spiralProgress = Math.min(1, node.spiralProgress + dtMs / DUR_CHOSEN_SPIRAL);
+          const eased = easeOutLens(node.spiralProgress);
+          node.speed = lerp(node.speed, NODE_SPEED_CHOSEN, 1 - Math.exp(-8 * dt));
+          node.angle += node.speed * dt;
+          node.radius = lerp(node.spiralStartR, 0.68, eased);
+          if (!node.entryRecorded && node.radius <= 1.0) {
+            node.entryRecorded = true;
+            this._entryPoint.x = Math.cos(node.angle);
+            this._entryPoint.y = Math.sin(node.angle);
+          }
+        } else {
+          const accelRate = node.state === 'trying' ? 6.5 : 4.2;
+          node.speed += (node.targetSpeed - node.speed) * (1 - Math.exp(-accelRate * dt));
+          node.angle += node.speed * dt;
+          node.radius += (baseOrbitR - node.radius) * (1 - Math.exp(-6.0 * dt));
+        }
+
+        node.x = Math.cos(node.angle) * node.radius;
+        node.y = Math.sin(node.angle) * node.radius;
+
+        // Record spiral trail points for chosen nodes
+        if (node.spiralActive) {
+          node.history.push({ x: node.x, y: node.y });
+          if (node.history.length > 18) node.history.shift();
+        } else if (node.history.length > 0) {
+          node.history.shift();
+        }
+
+        // Remove completely faded nodes when not active
+        if (!node.alpha.active && node.alpha.value <= 0.004 &&
+          (node.state === 'failed' || node.state === 'skipped' || node.spiralProgress >= 1 || wSearch < 0.01)) {
+          this._nodes.delete(id);
+        }
+      }
     }
+
+    _orbitBreathOffset(idx) {
+      if (this._reduced) return 0;
+      const amp =
+        this._weights.off.value * BREATH_AMP.off +
+        this._weights.searching.value * BREATH_AMP.searching +
+        this._weights.connected.value * BREATH_AMP.connected +
+        this._weights.trouble.value * BREATH_AMP.trouble +
+        this._weights.reconnecting.value * BREATH_AMP.reconnecting;
+      const phase = (this._time / BREATH_PERIODS[idx]) * TAU + idx * 1.3;
+      return Math.sin(phase) * amp;
+    }
+
+    /* ------------------------------------------------------------------------ */
+    /* Multi-Layer Optical Glass Renderer                                       */
+    /* ------------------------------------------------------------------------ */
+
+    _render() {
+      const ctx = this._ctx;
+      if (!ctx) return;
+
+      const S = this._size;
+      const logical = S * CANVAS_BLEED_RATIO;
+      const half = logical * 0.5;
+      const R = S * GLASS_RADIUS_RATIO;
+      const tm = this._themeMix.value;
+
+      // Blend current palette from live weights + theme
+      const ws = this._weightSnapshot;
+      ws.off = this._weights.off.value;
+      ws.searching = this._weights.searching.value;
+      ws.connected = this._weights.connected.value;
+      ws.trouble = this._weights.trouble.value;
+      ws.reconnecting = this._weights.reconnecting.value;
+
+      const pal = this._palette;
+      for (const k of COLOR_KEYS) {
+        blendColor(pal[k], k, ws, tm);
+      }
+
+      ctx.save();
+      ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
+      ctx.clearRect(0, 0, logical, logical);
+      ctx.translate(half, half);
+
+      const wConn = ws.connected;
+      const wTrouble = ws.trouble;
+
+      // 1. Aurora silk ribbons behind lens & orbits (active in connected or during wave)
+      if (wConn > 0.008 || this._auroraWaveElapsed >= 0) {
+        this._drawAurora(ctx, R, half, pal, wConn, tm);
+      }
+
+      // 2. Ambient glow & light-theme grounded refraction shadow
+      this._drawAmbient(ctx, R, pal, tm);
+
+      // 3. Three thin breathing concentric orbits
+      this._drawOrbits(ctx, R, pal, ws, tm);
+
+      // 4. Way nodes orbiting on/behind rim
+      if (this._nodes.size > 0) {
+        this._drawNodes(ctx, R, tm, false);
+      }
+
+      // 5. Press outer expanding rings (outside glass rim)
+      if (this._ripples.length > 0) {
+        this._drawRipples(ctx, R, pal, tm, false);
+      }
+
+      // Apply finger press spring scale around lens center for sphere + bezel + glyph
+      ctx.save();
+      ctx.scale(this._scale, this._scale);
+
+      // 6. Clipped optical glass sphere (thick double-walled refraction stack)
+      this._drawGlassSphere(ctx, R, pal, ws, tm, wConn, wTrouble);
+
+      // 7. Outer rim bezel + one-shot connect rim flare
+      this._drawOuterBezel(ctx, R, pal, tm);
+
+      // 8. Center power glyph
+      this._drawPowerIcon(ctx, R, pal, tm, wConn, wTrouble);
+
+      ctx.restore();
+
+      // 9. Progress arc hugging just outside the bezel
+      if (this._progressAlpha.value > 0.008) {
+        this._drawProgressArc(ctx, R, pal, tm);
+      }
+
+      // 10. Chosen spiraling nodes rendered above bezel as they dive into the glass
+      if (this._nodes.size > 0) {
+        this._drawNodes(ctx, R, tm, true);
+      }
+
+      ctx.restore();
+    }
+
     _drawAurora(ctx, R, maxHalf, pal, wConn, tm) {
-      const maskEdge = maxHalf * 0.97;
+      const maskEdge = maxHalf * 0.93;
       const t = this._time;
       const intensity = clamp(wConn, 0, 1);
 
@@ -950,7 +2579,7 @@
 
       // One-shot expanding emerald wave on connect
       if (this._auroraWaveElapsed >= 0) {
-        const p = easeOut(this._auroraWave);
+        const p = easeOutLens(this._auroraWave);
         const waveR = lerp(0.88 * R, Math.min(2.68 * R, maskEdge * 0.92), p);
         const waveAlpha = (1 - p) * (1 - p * 0.35) * (tm < 0.5 ? 0.58 : 0.30);
         const waveW = lerp(0.55 * R, 0.22 * R, p);
@@ -967,9 +2596,9 @@
 
       // 3 sweeping diagonal silk aurora curtains (lower-left -> upper-right)
       const ribbons = [
-        { period: AURORA_PERIODS[0], angle: -0.56, offsetY: -1.32, span: 4.35, width: 0.78, color: pal.auroraA, weight: 1.0, blobs: 13 },
-        { period: AURORA_PERIODS[1], angle: -0.46, offsetY: 1.20, span: 4.65, width: 0.92, color: pal.auroraB, weight: 0.88, blobs: 14 },
-        { period: AURORA_PERIODS[2], angle: -0.72, offsetY: -0.6, span: 4.15, width: 0.62, color: pal.auroraC, weight: 0.76, blobs: 12 },
+        { period: AURORA_PERIODS[0], angle: -0.60, offsetY: -0.58, span: 4.35, width: 0.78, color: pal.auroraA, weight: 1.0, blobs: 13 },
+        { period: AURORA_PERIODS[1], angle: -0.46, offsetY: 0.42, span: 4.65, width: 0.92, color: pal.auroraB, weight: 0.88, blobs: 14 },
+        { period: AURORA_PERIODS[2], angle: -0.72, offsetY: -0.06, span: 3.95, width: 0.62, color: pal.auroraC, weight: 0.76, blobs: 12 },
       ];
 
       for (let rIdx = 0; rIdx < ribbons.length; rIdx++) {
@@ -986,7 +2615,7 @@
           const arch = Math.sin(u * Math.PI);
           const x = lerp(-rb.span * 0.5, rb.span * 0.5, u) * R;
           const waveY =
-            Math.sin(u * Math.PI * 2.4 + (t / rb.period) * TAU * 0.85 + rIdx * 1.1) * 0.34 * R +
+            Math.sin(u * Math.PI * 2.4 + (t / rb.period) * TAU * 0.85 + rIdx * 1.1) * 0.24 * R +
             (rb.offsetY + drift * 0.42) * R;
 
           const rad = rb.width * R * (0.64 + 0.44 * arch);
@@ -1015,7 +2644,7 @@
             const arch = Math.sin(u * Math.PI);
             const x = lerp(-rb.span * 0.44, rb.span * 0.44, u) * R;
             const y =
-              Math.sin(u * Math.PI * 2.4 + (t / rb.period) * TAU * 0.85 + rIdx * 1.1) * 0.34 * R +
+              Math.sin(u * Math.PI * 2.4 + (t / rb.period) * TAU * 0.85 + rIdx * 1.1) * 0.24 * R +
               (rb.offsetY + drift * 0.42 - 0.03) * R;
             const cRad = rb.width * R * 0.34 * (0.6 + 0.5 * arch);
             const ca = intensity * breathe * arch * (tm < 0.5 ? 0.22 : 0.09);
@@ -1053,7 +2682,569 @@
       ctx.restore();
     }
 
+    _drawAmbient(ctx, R, pal, tm) {
+      // Grounded subtle shadow below glass (stronger optical presence on light paper)
+      const shY = lerp(0.10, 0.14, tm) * R;
+      const shR = lerp(1.38, 1.32, tm) * R;
+      const shGrad = ctx.createRadialGradient(0, shY, R * 0.42, 0, shY, shR);
+      shGrad.addColorStop(0, rgba(pal.shadow, 1));
+      shGrad.addColorStop(0.55, rgba(pal.shadow, 0.42));
+      shGrad.addColorStop(1, rgba(pal.shadow, 0));
+      ctx.fillStyle = shGrad;
+      ctx.beginPath();
+      ctx.arc(0, shY, shR, 0, TAU);
+      ctx.fill();
+
+      // Soft ambient radial aura
+      const auraR = 2.25 * R;
+      const auraGrad = ctx.createRadialGradient(0.12 * R, 0.16 * R, R * 0.4, 0, 0, auraR);
+      auraGrad.addColorStop(0, rgba(pal.ambientA, 1));
+      auraGrad.addColorStop(0.45, rgba(pal.ambientB, 1));
+      auraGrad.addColorStop(1, rgba(pal.ambientB, 0));
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, TAU);
+      ctx.fill();
+
+      // Directional bottom-right ambient spill matching glass caustic
+      const caustX = 0.52 * R;
+      const caustY = 0.56 * R;
+      const caustR = 1.18 * R;
+      const cg = ctx.createRadialGradient(caustX, caustY, 0, caustX, caustY, caustR);
+      cg.addColorStop(0, rgba(pal.caustic, tm < 0.5 ? 0.24 : 0.16));
+      cg.addColorStop(0.5, rgba(pal.caustic, tm < 0.5 ? 0.08 : 0.05));
+      cg.addColorStop(1, rgba(pal.caustic, 0));
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(caustX, caustY, caustR, 0, TAU);
+      ctx.fill();
+    }
+
+    _drawOrbits(ctx, R, pal, ws, tm) {
+      const strokeW = Math.max(0.85, 0.0115 * R);
+      const orbitWeights = [1.0, 0.78, 0.56];
+
+      for (let i = 0; i < 3; i++) {
+        const r = (ORBIT_RATIOS[i] + this._orbitBreathOffset(i)) * R;
+        const wScale = orbitWeights[i];
+
+        const g = ctx.createLinearGradient(-r, -r, r, r);
+        g.addColorStop(0, rgba(pal.orbit, wScale * 0.85));
+        g.addColorStop(0.45, rgba(pal.orbit, wScale * 0.65));
+        g.addColorStop(0.82, rgba(pal.orbitCaustic, wScale * 0.92));
+        g.addColorStop(1, rgba(pal.orbitCaustic, wScale * 1.18));
+
+        ctx.strokeStyle = g;
+        ctx.lineWidth = strokeW;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, TAU);
+        ctx.stroke();
+
+        // Local orbit brightening arc under active "trying" nodes
+        if (ws.searching > 0.05) {
+          for (const node of this._nodes.values()) {
+            if (node.orbitIdx !== i || node.alpha.value < 0.05) continue;
+            if (node.state !== 'trying' && node.state !== 'chosen') continue;
+            const a = node.alpha.value * ws.searching * (tm < 0.5 ? 0.48 : 0.34);
+            ctx.strokeStyle = `rgba(${Math.round(node.cr.value)},${Math.round(node.cg.value)},${Math.round(node.cb.value)},${a.toFixed(4)})`;
+            ctx.lineWidth = strokeW * 1.85;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, node.angle - 0.58, node.angle + 0.14);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    _drawGlassSphere(ctx, R, pal, ws, tm, wConn, wTrouble) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, TAU);
+      ctx.clip();
+
+      // 4a. Off-center deep optical dome gradient (real curved refraction)
+      const fx = -0.26 * R;
+      const fy = -0.28 * R;
+      const domeGrad = ctx.createRadialGradient(fx, fy, R * 0.05, 0, 0, R * 1.04);
+      domeGrad.addColorStop(0.0, rgba(pal.dome0, 1));
+      domeGrad.addColorStop(0.36, rgba(pal.dome1, 1));
+      domeGrad.addColorStop(0.76, rgba(pal.dome2, 1));
+      domeGrad.addColorStop(1.0, rgba(pal.dome3, 1));
+      ctx.fillStyle = domeGrad;
+      ctx.fillRect(-R, -R, R * 2, R * 2);
+
+      // 4b. Connected optical fill wave originating from entry point
+      if (this._fillActive && this._fillWave.value < 0.999) {
+        const p = this._fillWave.value;
+        const ex = this._entryPoint.x * R * 0.92;
+        const ey = this._entryPoint.y * R * 0.92;
+        const waveR = lerp(0.12 * R, 2.25 * R, p);
+        const fg = ctx.createRadialGradient(ex, ey, Math.max(0.01, waveR * 0.15), ex, ey, waveR);
+        fg.addColorStop(0, rgba([209, 250, 229, 1], (1 - p * 0.55) * 0.72));
+        fg.addColorStop(0.55, rgba([52, 211, 153, 1], (1 - p * 0.45) * 0.58));
+        fg.addColorStop(0.88, rgba([167, 243, 208, 1], (1 - p) * 0.80));
+        fg.addColorStop(1, rgba([52, 211, 153, 0], 0));
+        ctx.fillStyle = fg;
+        ctx.fillRect(-R, -R, R * 2, R * 2);
+      }
+
+      // 4b-alt. Disconnecting downward drain meniscus (220ms, faster than fill)
+      if (this._drainActive) {
+        const p = easeOutLens(this._drainElapsed / DUR_MEDIUM);
+        const menY = lerp(-1.12 * R, 1.32 * R, p);
+        const power = this._drainOriginPower * (1 - p * 0.35);
+
+        ctx.save();
+        ctx.beginPath();
+        // Luminous pool remaining below the falling curved meniscus
+        ctx.moveTo(-R * 1.1, menY);
+        ctx.quadraticCurveTo(0, menY + 0.22 * R * (1 - p * 0.5), R * 1.1, menY);
+        ctx.lineTo(R * 1.1, R * 1.1);
+        ctx.lineTo(-R * 1.1, R * 1.1);
+        ctx.closePath();
+
+        const dg = ctx.createLinearGradient(0, menY, 0, R);
+        dg.addColorStop(0, rgba([110, 231, 183, 1], power * (tm < 0.5 ? 0.65 : 0.48)));
+        dg.addColorStop(0.18, rgba([16, 185, 129, 1], power * (tm < 0.5 ? 0.50 : 0.36)));
+        dg.addColorStop(1, rgba([4, 120, 87, 1], power * (tm < 0.5 ? 0.25 : 0.16)));
+        ctx.fillStyle = dg;
+        ctx.fill();
+
+        // Bright falling meniscus line
+        ctx.strokeStyle = rgba([209, 250, 229, 1], power * (1 - p * 0.4) * 0.85);
+        ctx.lineWidth = Math.max(1.5, 0.032 * R);
+        ctx.beginPath();
+        ctx.moveTo(-R, menY);
+        ctx.quadraticCurveTo(0, menY + 0.22 * R * (1 - p * 0.5), R, menY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4c. Deep interior lens concavity & gentle breathing core glow (connected/trouble)
+      if (wConn > 0.02 || wTrouble > 0.02 || ws.reconnecting > 0.02) {
+        const pulse = this._reduced ? 1 : 0.90 + 0.10 * Math.sin(this._time * (TAU / 5.6));
+        const coreR = R * 0.78;
+        const cg = ctx.createRadialGradient(0.08 * R, 0.12 * R, 0, 0.08 * R, 0.12 * R, coreR);
+        if (wConn > 0.02) {
+          cg.addColorStop(0, rgba([110, 231, 183, 1], wConn * pulse * (tm < 0.5 ? 0.24 : 0.16)));
+          cg.addColorStop(1, rgba([16, 185, 129, 0], 0));
+          ctx.fillStyle = cg;
+          ctx.fillRect(-R, -R, R * 2, R * 2);
+        }
+        if (wTrouble > 0.02 || ws.reconnecting > 0.02) {
+          const tw = Math.max(wTrouble, ws.reconnecting * (this._reduced ? 0.9 : 0.72 + 0.28 * Math.sin(this._time * (TAU / 2.8))));
+          const tg = ctx.createRadialGradient(0.06 * R, 0.10 * R, 0, 0.06 * R, 0.10 * R, coreR);
+          tg.addColorStop(0, rgba([251, 191, 36, 1], tw * (tm < 0.5 ? 0.18 : 0.22)));
+          tg.addColorStop(1, rgba([245, 158, 11, 0], 0));
+          ctx.fillStyle = tg;
+          ctx.fillRect(-R, -R, R * 2, R * 2);
+        }
+      }
+
+      // 4d. Signature Bottom-Right Internal Caustic (crescent hugging curved inner wall)
+      const oppX = -this._hoverX * this._hoverAlpha.value * 0.14 * R;
+      const oppY = -this._hoverY * this._hoverAlpha.value * 0.14 * R;
+      ctx.save();
+      ctx.translate(0.56 * R + oppX, 0.58 * R + oppY);
+      ctx.rotate(-45 * DEG);
+      ctx.scale(1.42, 0.68);
+      const caustGrad = ctx.createRadialGradient(0, 0, R * 0.02, 0, 0, R * 0.72);
+      caustGrad.addColorStop(0.0, rgba(pal.causticCore, 0.92));
+      caustGrad.addColorStop(0.32, rgba(pal.caustic, 0.86));
+      caustGrad.addColorStop(0.72, rgba(pal.caustic, 0.16));
+      caustGrad.addColorStop(1.0, rgba(pal.caustic, 0));
+      ctx.fillStyle = caustGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.72, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      // Focused crescent caustic hugging bottom-right inner wall
+      ctx.save();
+      ctx.lineCap = 'round';
+      const cArcGrad = ctx.createLinearGradient(0, 0, R, R);
+      cArcGrad.addColorStop(0, rgba(pal.caustic, 0));
+      cArcGrad.addColorStop(0.45, rgba(pal.caustic, 0.68));
+      cArcGrad.addColorStop(0.85, rgba(pal.causticCore, 0.92));
+      cArcGrad.addColorStop(1, rgba(pal.caustic, 0.25));
+      ctx.strokeStyle = cArcGrad;
+      ctx.lineWidth = Math.max(2.2, 0.072 * R);
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.925, 2 * DEG, 102 * DEG);
+      ctx.stroke();
+
+      // Secondary razor-fine caustic gleam right inside inner bevel
+      ctx.strokeStyle = rgba(pal.causticCore, 0.72);
+      ctx.lineWidth = Math.max(1.0, 0.018 * R);
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.895, 18 * DEG, 86 * DEG);
+      ctx.stroke();
+      ctx.restore();
+
+      // 4e. Double-Walled Glass Thickness (dark refractive channel + inner secondary rim)
+      const wallGrad = ctx.createRadialGradient(0, 0, R * 0.74, 0, 0, R);
+      wallGrad.addColorStop(0.0, rgba(pal.innerWall, 0));
+      wallGrad.addColorStop(0.70, rgba(pal.innerWall, 0.12));
+      wallGrad.addColorStop(0.88, rgba(pal.innerWall, 0.72));
+      wallGrad.addColorStop(0.95, rgba(pal.innerWall, 0.30));
+      wallGrad.addColorStop(1.0, rgba(pal.innerWall, 0.0));
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(-R, -R, R * 2, R * 2);
+
+      // Crisp secondary inner bevel ring (creates unmistakable thick curved glass edge)
+      const innerRimGrad = ctx.createLinearGradient(-R * 0.85, -R * 0.85, R * 0.85, R * 0.85);
+      innerRimGrad.addColorStop(0.0, rgba(pal.innerRimTop, 1));
+      innerRimGrad.addColorStop(0.32, rgba(pal.innerRimTop, 0.16));
+      innerRimGrad.addColorStop(0.62, rgba(pal.innerRimBot, 0.12));
+      innerRimGrad.addColorStop(1.0, rgba(pal.innerRimBot, 1));
+      ctx.strokeStyle = innerRimGrad;
+      ctx.lineWidth = Math.max(1.0, 0.018 * R);
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.905, 0, TAU);
+      ctx.stroke();
+
+      // 4f. Upper-Left Specular Window Reflection (curved broad dome sheen)
+      ctx.save();
+      ctx.translate(-0.34 * R, -0.44 * R);
+      ctx.rotate(-38 * DEG);
+      ctx.scale(1.62, 0.54);
+      const swGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.42);
+      swGrad.addColorStop(0.0, rgba(pal.specWash, 0.88));
+      swGrad.addColorStop(0.52, rgba(pal.specWash, 0.28));
+      swGrad.addColorStop(1.0, rgba(pal.specWash, 0));
+      ctx.fillStyle = swGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.42, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      // Crisp feathered specular crescent arc at upper-left (r = 0.84 R)
+      ctx.save();
+      ctx.lineCap = 'round';
+      const specArcPasses = [
+        { r: 0.835, start: -154, end: -84, w: 0.044, a: 0.24 },
+        { r: 0.842, start: -146, end: -94, w: 0.024, a: 0.56 },
+        { r: 0.846, start: -136, end: -108, w: 0.013, a: 0.85 },
+      ];
+      for (const sp of specArcPasses) {
+        const sg = ctx.createLinearGradient(
+          Math.cos(sp.start * DEG) * R,
+          Math.sin(sp.start * DEG) * R,
+          Math.cos(sp.end * DEG) * R,
+          Math.sin(sp.end * DEG) * R
+        );
+        sg.addColorStop(0, rgba(pal.specArc, 0));
+        sg.addColorStop(0.45, rgba(pal.specArc, sp.a));
+        sg.addColorStop(1, rgba(pal.specArc, 0));
+        ctx.strokeStyle = sg;
+        ctx.lineWidth = Math.max(0.8, sp.w * R);
+        ctx.beginPath();
+        ctx.arc(0, 0, R * sp.r, sp.start * DEG, sp.end * DEG);
+        ctx.stroke();
+      }
+
+      // Small crisp exit-refraction glint at bottom-right
+      ctx.strokeStyle = rgba(pal.specArc, tm < 0.5 ? 0.42 : 0.65);
+      ctx.lineWidth = Math.max(1.0, 0.014 * R);
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.875, 34 * DEG, 56 * DEG);
+      ctx.stroke();
+      ctx.restore();
+
+      // 4g. Pointer hover light inside the glass dome
+      const hA = this._hoverAlpha.value;
+      if (hA > 0.01) {
+        const hx = this._hoverX * R * 0.68;
+        const hy = this._hoverY * R * 0.68;
+        const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, R * 0.88);
+        hg.addColorStop(0, rgba(pal.hover, hA * 1.1));
+        hg.addColorStop(0.42, rgba(pal.hover, hA * 0.36));
+        hg.addColorStop(1, rgba(pal.hover, 0));
+        ctx.fillStyle = hg;
+        ctx.fillRect(-R, -R, R * 2, R * 2);
+      }
+
+      // 4h. Inner press light ripple (refraction travelling inside glass)
+      if (this._ripples.length > 0) {
+        this._drawRipples(ctx, R, pal, tm, true);
+      }
+
+      // Subtle glass top-right shadow lip for roundness on light theme
+      if (tm > 0.05) {
+        ctx.strokeStyle = rgba([6, 55, 42, 0.14], tm * (1 - ws.off * 0.45));
+        ctx.lineWidth = Math.max(1.5, 0.032 * R);
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 0.985, 0, TAU);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    _drawOuterBezel(ctx, R, pal, tm) {
+      const bezelW = Math.max(1.2, 0.018 * R);
+      const rg = ctx.createLinearGradient(-R, -R, R, R);
+      rg.addColorStop(0.0, rgba(pal.outerRimTop, 1));
+      rg.addColorStop(0.35, rgba(pal.outerRimMid, 1));
+      rg.addColorStop(0.68, rgba(pal.outerRimMid, 0.85));
+      rg.addColorStop(1.0, rgba(pal.outerRimBot, 1));
+
+      ctx.strokeStyle = rg;
+      ctx.lineWidth = bezelW;
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, TAU);
+      ctx.stroke();
+
+      // Subtle fine outer optical hairline separating glass from background
+      ctx.strokeStyle = rgba(tm < 0.5 ? [255, 255, 255, 0.08] : [6, 55, 42, 0.14], 1);
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.arc(0, 0, R + bezelW * 0.55, 0, TAU);
+      ctx.stroke();
+
+      // One-shot rim flare on connect (soft luminous emerald bloom + razor bright rim)
+      if (this._rimFlare > 0.005) {
+        const f = this._rimFlare;
+        ctx.save();
+        ctx.globalCompositeOperation = tm < 0.5 ? 'screen' : 'source-over';
+        ctx.strokeStyle = rgba([52, 211, 153, 1], f * (tm < 0.5 ? 0.34 : 0.26));
+        ctx.lineWidth = bezelW * (5.2 + f * 4.5);
+        ctx.beginPath();
+        ctx.arc(0, 0, R + (1 - f) * 0.035 * R, 0, TAU);
+        ctx.stroke();
+
+        ctx.strokeStyle = rgba([167, 243, 208, 1], f * (tm < 0.5 ? 0.58 : 0.48));
+        ctx.lineWidth = bezelW * (2.2 + f * 1.4);
+        ctx.beginPath();
+        ctx.arc(0, 0, R + (1 - f) * 0.015 * R, 0, TAU);
+        ctx.stroke();
+
+        ctx.strokeStyle = rgba([255, 255, 255, 1], f * 0.85);
+        ctx.lineWidth = bezelW * 1.25;
+        ctx.beginPath();
+        ctx.arc(0, 0, R, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    _drawPowerIcon(ctx, R, pal, tm, wConn, wTrouble) {
+      const iconR = R * 0.255;
+      const strokeW = Math.max(2.0, R * 0.056);
+      const gapHalf = 32 * DEG;
+      const startA = -HALF_PI + gapHalf;
+      const endA = HALF_PI * 3 - gapHalf;
+      const stemTop = -R * 0.32;
+      const stemBot = -R * 0.02;
+
+      const strokeGlyph = () => {
+        ctx.beginPath();
+        ctx.arc(0, 0, iconR, startA, endA);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, stemTop);
+        ctx.lineTo(0, stemBot);
+        ctx.stroke();
+      };
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Subtle embossed shadow below glyph (gives glass thickness feel)
+      const shOff = Math.max(0.8, R * 0.018);
+      ctx.save();
+      ctx.translate(0, shOff);
+      ctx.strokeStyle = rgba(pal.iconShadow, 1);
+      ctx.lineWidth = strokeW * 1.08;
+      strokeGlyph();
+      ctx.restore();
+
+      // Soft halo bloom when illuminated (connected / searching / trouble)
+      if (pal.iconGlow[3] > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = tm < 0.5 ? 'screen' : 'source-over';
+        const gScale = 1 + (wConn * 0.12 + wTrouble * 0.06);
+        ctx.strokeStyle = rgba(pal.iconGlow, 0.26 * gScale);
+        ctx.lineWidth = strokeW * 3.1;
+        strokeGlyph();
+        ctx.strokeStyle = rgba(pal.iconGlow, 0.45 * gScale);
+        ctx.lineWidth = strokeW * 1.85;
+        strokeGlyph();
+        ctx.restore();
+      }
+
+      // Crisp primary glyph
+      ctx.strokeStyle = rgba(pal.icon, 1);
+      ctx.lineWidth = strokeW;
+      strokeGlyph();
+      ctx.restore();
+    }
+
+    _drawProgressArc(ctx, R, pal, tm) {
+      const pAlpha = this._progressAlpha.value;
+      const val = clamp(this._progressValue.value, 0, 1);
+      const pr = R * PROGRESS_RADIUS_RATIO;
+      const pw = Math.max(1.8, 0.026 * R);
+      const startA = -HALF_PI;
+      const endA = startA + val * TAU;
+
+      ctx.save();
+      // Subtle track groove
+      ctx.strokeStyle = rgba(pal.orbit, pAlpha * 0.85);
+      ctx.lineWidth = pw * 0.72;
+      ctx.beginPath();
+      ctx.arc(0, 0, pr, 0, TAU);
+      ctx.stroke();
+
+      if (val > 0.004) {
+        const arcColor = tm < 0.5 ? [52, 211, 153, 1] : [5, 150, 105, 1];
+        const tipColor = tm < 0.5 ? [209, 250, 229, 1] : [16, 185, 129, 1];
+
+        // Soft under-glow
+        ctx.strokeStyle = rgba(arcColor, pAlpha * (tm < 0.5 ? 0.34 : 0.22));
+        ctx.lineWidth = pw * 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, pr, startA, endA);
+        ctx.stroke();
+
+        // Crisp arc
+        ctx.strokeStyle = rgba(arcColor, pAlpha * 0.96);
+        ctx.lineWidth = pw;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr, startA, endA);
+        ctx.stroke();
+
+        // Bright leading tip dot
+        const tx = Math.cos(endA) * pr;
+        const ty = Math.sin(endA) * pr;
+        const tg = ctx.createRadialGradient(tx, ty, 0, tx, ty, pw * 2.5);
+        tg.addColorStop(0, rgba([255, 255, 255, 1], pAlpha * 0.95));
+        tg.addColorStop(0.45, rgba(tipColor, pAlpha * 0.75));
+        tg.addColorStop(1, rgba(arcColor, 0));
+        ctx.fillStyle = tg;
+        ctx.beginPath();
+        ctx.arc(tx, ty, pw * 2.5, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawNodes(ctx, R, tm, chosenPass) {
+      ctx.save();
+      ctx.globalCompositeOperation = tm < 0.5 ? 'screen' : 'source-over';
+
+      for (const node of this._nodes.values()) {
+        const isChosen = node.state === 'chosen' && node.spiralActive;
+        if (chosenPass !== isChosen) continue;
+
+        const a = node.alpha.value;
+        if (a <= 0.008) continue;
+
+        const rCol = Math.round(node.cr.value);
+        const gCol = Math.round(node.cg.value);
+        const bCol = Math.round(node.cb.value);
+        const nx = node.x * R;
+        const ny = node.y * R;
+        const dotR = node.dotRadius.value * R;
+        const glowFactor = node.glow.value;
+        const glowR = lerp(NODE_GLOW_WAIT, NODE_GLOW_TRY, clamp(glowFactor, 0, 1)) * R * (glowFactor > 1 ? 1.15 : 1);
+
+        // Tapered light trail
+        const tLen = node.trailLen.value;
+        if (isChosen && node.history.length >= 2) {
+          const len = node.history.length;
+          ctx.lineCap = 'round';
+          for (let i = 1; i < len; i++) {
+            const u = i / (len - 1);
+            const p0 = node.history[i - 1];
+            const p1 = node.history[i];
+            ctx.strokeStyle = `rgba(${rCol},${gCol},${bCol},${(a * u * u * 0.78).toFixed(4)})`;
+            ctx.lineWidth = Math.max(1.0, dotR * 1.45 * u);
+            ctx.beginPath();
+            ctx.moveTo(p0.x * R, p0.y * R);
+            ctx.lineTo(p1.x * R, p1.y * R);
+            ctx.stroke();
+          }
+        } else if (tLen > 0.02 && node.speed > 0.05) {
+          const orbR = node.radius * R;
+          ctx.lineCap = 'butt';
+          for (let s = 0; s < NODE_TRAIL_SEGMENTS; s++) {
+            const u0 = s / NODE_TRAIL_SEGMENTS;
+            const u1 = (s + 1) / NODE_TRAIL_SEGMENTS;
+            const a0 = node.angle - tLen * (1 - u0);
+            const a1 = node.angle - tLen * (1 - u1) + 0.004; // tiny overlap eliminates hair gaps
+            const segAlpha = a * Math.pow(u1, 2.2) * (node.state === 'trying' ? 0.82 : 0.46);
+            if (segAlpha <= 0.005) continue;
+            ctx.strokeStyle = `rgba(${rCol},${gCol},${bCol},${segAlpha.toFixed(4)})`;
+            ctx.lineWidth = Math.max(0.8, dotR * (node.state === 'trying' ? 1.32 : 0.88) * (0.20 + 0.80 * u1));
+            ctx.beginPath();
+            ctx.arc(0, 0, orbR, a0, a1);
+            ctx.stroke();
+          }
+        }
+
+        // Soft colored halo
+        if (glowFactor > 0.05) {
+          const hg = ctx.createRadialGradient(nx, ny, 0, nx, ny, glowR);
+          const haloA = a * clamp(glowFactor, 0, 1.2) * (tm < 0.5 ? 0.76 : 0.52);
+          hg.addColorStop(0.0, `rgba(${rCol},${gCol},${bCol},${haloA.toFixed(4)})`);
+          hg.addColorStop(0.38, `rgba(${rCol},${gCol},${bCol},${(haloA * 0.34).toFixed(4)})`);
+          hg.addColorStop(1.0, `rgba(${rCol},${gCol},${bCol},0)`);
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(nx, ny, glowR, 0, TAU);
+          ctx.fill();
+        }
+
+        // Node core (bright white-mint center when active, muted slate when failed/skipped)
+        const isActive = node.state === 'trying' || node.state === 'chosen' || node.state === 'waiting';
+        const coreCol = isActive
+          ? `rgba(248,255,252,${a.toFixed(4)})`
+          : `rgba(${rCol},${gCol},${bCol},${a.toFixed(4)})`;
+        ctx.fillStyle = coreCol;
+        ctx.beginPath();
+        ctx.arc(nx, ny, dotR, 0, TAU);
+        ctx.fill();
+
+        // Thin emerald rim around active core for crisp light-theme contrast
+        if (isActive && tm > 0.25) {
+          ctx.strokeStyle = `rgba(${rCol},${gCol},${bCol},${(a * tm * 0.85).toFixed(4)})`;
+          ctx.lineWidth = Math.max(0.8, dotR * 0.35);
+          ctx.beginPath();
+          ctx.arc(nx, ny, dotR * 1.12, 0, TAU);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    _drawRipples(ctx, R, pal, tm, innerPass) {
+      ctx.save();
+      for (const rp of this._ripples) {
+        const t = clamp(rp.elapsed / rp.duration, 0, 1);
+        const p = easeOutLens(t);
+        const cx = rp.x * R;
+        const cy = rp.y * R;
+        const radius = lerp(innerPass ? 0.06 * R : 0.42 * R, innerPass ? 1.32 * R : 1.72 * R, p);
+        const alpha = (1 - t) * (1 - t * 0.2) * (innerPass ? (tm < 0.5 ? 0.46 : 0.38) : pal.ring[3]);
+        const lw = lerp(Math.max(2.0, 0.030 * R), 0.65, p);
+
+        ctx.strokeStyle = rgba(innerPass ? [236, 253, 245, 1] : pal.ring, alpha);
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
+
+  return Lens;
+  })();
+  // === End Kit Lens ===
 
   // A service without automatic search still needs the original key-first workflow.
   // With search available, each existing group becomes a separate panel page.
@@ -1078,6 +3269,7 @@
 
     const body = el('panel-body'), connection = el('connection');
     sheets.set('connection', {title: () => label('home.connection')});
+    el('next').prepend(el('hide-address'));
     connection.append(el('recover'), el('core-file'), el('main-actions'), el('must'), el('must-checks'), el('facts'));
     el('alerts').append(el('main-message'));
     el('core-note').classList.add('ob-sr');
@@ -1086,9 +3278,9 @@
     el('add').querySelector('label').textContent = label('home.field');
     el('text-hint').dataset.i18n = 'workspace.unblock.home.paste';
     write(el('text-hint'), label('home.paste'));
-    el('add-run').dataset.i18n = 'workspace.unblock.add';
-    write(el('add-run'), label('add'));
-    el('ways').querySelector('[data-ob-open="mine"]').append(el('key-count'));
+    el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
+    deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
+    connTimer = createTimer(el('timer'), {initialSeconds: 0, autoStart: false});
 
     // Keep references and form state intact. Navigation rows replace only the
     // outer disclosures, leaving one optional fold for e.g. technical details.
@@ -1183,8 +3375,7 @@
       if (previous && returnTo?.isConnected && returnTo.checkVisibility()) returnTo.focus({preventScroll: true});
       else if (switched || previous) (ways ? el('ways-title') : el('connect')).focus({preventScroll: true});
     }
-    const host = id === 'more-keys' ? el(id) : el('alerts');
-    if (!host.contains(el('main-message'))) host.append(el('main-message'));
+    placeMainMessage();
     if (id === 'more-keys' && !focus) el('text').focus({preventScroll: true});
     if (id === 'why' && !focus) el('host').focus({preventScroll: true});
     syncLens();
@@ -1201,6 +3392,14 @@
     exitMotion = panel.animate([{transform: getComputedStyle(panel).transform}, {transform: 'translateX(100%)'}],
       {duration: DUR.base, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards'});
     exitMotion.onfinish = dismissPanel;
+  }
+  function placeMainMessage() {
+    const msg = el('main-message');
+    const trouble = !sheet && !inWays && Boolean(notices.get('main')) && !el('hero').hidden;
+    const host = sheet === 'more-keys' ? el('more-keys') : trouble ? el('hero').querySelector('.ob-hero-text') : el('alerts');
+    if (!host || host.contains(msg)) return;
+    if (trouble) el('next').before(msg);
+    else host.append(msg);
   }
   function closeConsent() {
     hiding = false;
@@ -1262,25 +3461,25 @@
   let lens, stateText, stepList, stepOrder = '', lensWays = '', lensMode = 'off';
   function syncLens() {
     if (!homeReady) return;
-    const visible = present() && !inWays && !page.hasAttribute('data-ob-disabled');
-    if (!visible) {
-      lens?.stop();
-      return;
+    const visible = present() && !inWays && !page.hasAttribute('data-ob-disabled') && !el('hero').hidden;
+    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    if (!lens) {
+      if (!visible) return;
+      lens = new Lens(el('connect'), {theme, state: lensMode});
     }
-    const theme = document.documentElement.dataset.theme;
-    lens ??= new Lens(el('connect'), {theme});
+    lens.setVisible(visible);
+    if (!visible) return;
     const rows = list(auto().steps), active = rows.find(row => row.state === 'trying');
-    const ways = lensMode === 'searching' || lensMode === 'connected' && lens.state() === 'searching' ?
-      rows.map(({way, state}) => ({id: way, state})) : [];
+    const showWays = lensMode === 'searching' || (lensMode === 'connected' && lens.state() === 'searching');
+    const ways = showWays ? rows.map(({way, state}) => ({id: way, state})) : [];
     const signature = JSON.stringify(ways);
-    if (signature !== lensWays && (ways.length || lensMode !== 'connected')) {
+    if (signature !== lensWays) {
       lens.ways(ways);
       lensWays = signature;
     }
     lens.theme(theme);
     lens.state(lensMode);
     lens.progress(lensMode === 'searching' && active?.total > 0 ? (active.done || 0) / active.total : null);
-    lens.start();
   }
   window.addEventListener('pagehide', event => {
     if (!event.persisted) lens?.destroy();
@@ -1288,13 +3487,19 @@
   new MutationObserver(syncLens).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
-    const problem = failed || phase === 'blocked' || view?.recovery || view?.dns_recovery ||
-      (!on && (notices.get('main')?.tone === 'bad' || auto().code && auto().code !== 'cancelled'));
-    const searching = !failed && (busy || ['starting', 'checking', 'reconnecting'].includes(phase));
-    lensMode = searching ? 'searching' : problem ? 'trouble' : on ? 'connected' : 'off';
+    const offline = isOfflineNow();
+    const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
+    const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery ||
+      (!on && !reconnecting && (notices.get('main')?.tone === 'bad' || (auto().code && auto().code !== 'cancelled')));
+    const searching = !failed && !reconnecting && !offline && (busy || ['starting', 'checking'].includes(phase) || (auto().running && !on));
+    lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
     if (el('hero').dataset.lens !== lensMode) el('hero').dataset.lens = lensMode;
-    const headline = title === 'auto' || (busy && title === 'stopped' && findsWay()) ? label('home.search') :
-      busy && title === 'stopped' ? label('phase.starting') : title === 'connected' ? label('home.on') :
+    el('home').dataset.searching = String(searching);
+    const headline = offline && !on ? label('home.offline') :
+      reconnecting ? label('home.reconnecting') :
+      title === 'auto' || (busy && title === 'stopped' && findsWay()) ? label('home.search') :
+      busy && title === 'stopped' ? label('phase.starting') :
+      title === 'connected' ? label('home.on') :
       problem && phase === 'stopped' ? label('home.trouble') : label('phase.' + title);
     stateText.set(headline);
     el('headline').classList.toggle('ob-long', headline.length > 18);
@@ -1302,24 +3507,30 @@
     write(el('summary'), full || label('phase.' + title));
     const message = el('main-message').querySelector('p')?.textContent;
     const download = downloadSize();
-    const available = !el('hide-address').hidden || !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
-    const details = problem || message && notices.get('main')?.tone !== 'good' || available ||
+    const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
+    const details = (problem && !offline) || (message && notices.get('main')?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available ||
       !el('core-file').hidden || !el('must-checks').hidden;
     let text = full;
     let flag = '';
-    if (problem && !searching) {
+    if (offline && !on) {
+      text = label('home.offlineHint');
+    } else if (reconnecting) {
+      text = nowText || label('note.reconnecting');
+    } else if (problem && !searching) {
       text = view?.recovery || view?.dns_recovery ? label('recover') :
-        notices.get('main')?.key === 'err.nothingWorked' ? label('home.retry') : message || full;
-    }
-    else if (searching && (title === 'auto' || title === 'stopped')) text = nowText || '';
-    else if (on && title === 'bypass' && !session().code && !list(auto().steps).some(item => item.code === 'already_open')) {
+        notices.get('main')?.key === 'err.nothingWorked' ? '' : message || full;
+    } else if (searching && (title === 'auto' || title === 'stopped')) {
+      text = nowText || '';
+    } else if (on && auto().address_hidden === false) {
+      const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
+      text = [nothingClosed ? label('auto.open') : (title === 'bypass' ? label('note.bypass', {sites: siteNames(listedSites())}) : ''), label('auto.ownAddress')].filter(Boolean).join('. ');
+    } else if (on && title === 'bypass' && !session().code && !list(auto().steps).some(item => item.code === 'already_open')) {
       text = label('note.bypass', {sites: siteNames(listedSites())});
-    }
-    else if (on && stranger && !fewProxies() && !session().code && title === 'connected' && auto().address_hidden !== false) {
-      text = [speed(current?.latency_ms), label('note.public')].filter(Boolean).join(' · ');
-    }
-    else if (phase === 'stopped' && !searching) text = download ? withSize('connect')() : message || (findsWay() ? label('home.tap') : full);
-    else if (on && current && title === 'connected' && !stranger && !fewProxies() && !session().code &&
+    } else if (on && stranger && !fewProxies() && !session().code && title === 'connected' && auto().address_hidden !== false) {
+      text = [speedPlain(current?.latency_ms), label('note.public')].filter(Boolean).join(' · ');
+    } else if (phase === 'stopped' && !searching) {
+      text = download ? withSize('connect')() : (findsWay() ? label('home.tap') : full);
+    } else if (on && current && title === 'connected' && !stranger && !fewProxies() && !session().code &&
       session().mode !== 'except' && auto().address_hidden !== false) {
       const country = current.country || nodes().find(item => item.id === current.id)?.country;
       let place = quoted(routeName(current));
@@ -1328,25 +3539,62 @@
         place = new Intl.DisplayNames([lang], {type: 'region'}).of(code);
         flag = String.fromCodePoint(...[...code].map(c => c.charCodeAt(0) + 127397));
       }
-      text = [place, speed(current.latency_ms), auto().address_hidden === true && label('home.hidden')].filter(Boolean).join(' · ');
+      text = [place, speedPlain(current.latency_ms), auto().address_hidden === true && label('home.hidden')].filter(Boolean).join(' · ');
     }
-    // Keep failed steps for review without crowding the next attempt.
+    // Keep steps visible right on the hero both while searching and after a failed search.
     const steps = el('find-steps');
-    if (!searching && !steps.hidden) {
-      if (steps.parentElement !== el('connection')) el('alerts').after(steps);
-    } else if (steps.parentElement === el('connection')) el('core-note').before(steps);
+    const stepsOnHero = searching || (problem && !on && !steps.hidden);
+    if (stepsOnHero) {
+      if (steps.parentElement !== el('hero').querySelector('.ob-hero-text')) el('next').before(steps);
+    } else if (!steps.hidden && steps.parentElement !== el('connection')) {
+      el('alerts').after(steps);
+    }
+    placeMainMessage();
+    // Rolling timer when connected
+    if (connTimer) {
+      const since = Number(session().since) || 0;
+      const elapsedSec = since ? Math.floor(Date.now() / 1000 - since) : 0;
+      const showTimer = on && since > 0 && elapsedSec >= 0 && elapsedSec < 86400 * 30;
+      el('timer').hidden = !showTimer;
+      if (showTimer) {
+        if (connTimerSince !== since || !connTimer.isRunning()) {
+          connTimerSince = since;
+          connTimer.reset(elapsedSec);
+          connTimer.start();
+        }
+      } else {
+        connTimer.pause();
+        connTimerSince = 0;
+      }
+    }
+    // Clear action cue under idle / connected state
+    const cue = el('cue');
+    if (on && !busy) { cue.hidden = false; write(cue, label('home.disconnectCue')); }
+    else if (!on && !busy && !problem && !reconnecting) { cue.hidden = false; write(cue, label('connect')); }
+    else { cue.hidden = true; write(cue, ''); }
+    // Device-wide toggle row
+    const devOk = on && view?.capabilities?.device === true && !bypassing() && !busy;
+    el('device-row').hidden = !devOk;
+    if (devOk) {
+      const devOn = Boolean(session().device ?? options().device);
+      el('device-switch').setAttribute('aria-checked', String(devOn));
+      el('device-switch').disabled = working.has('main');
+      deviceSubText?.set(label(devOn ? 'home.deviceOn' : 'home.deviceOff'));
+    }
     write(note, text);
     write(el('flag'), flag);
     el('cancel').hidden = !busy;
-    el('review').hidden = busy || !details;
+    el('switch-server').hidden = !(on && !busy && Boolean(nextAddress()));
+    el('review').hidden = busy || !details || (problem && Boolean(el('main-message').closest('#ob-hero')));
     if (!busy && !problem && !message && available) {
-      const action = ['hide-address', 'whole', 'all-sites', 'more-proxies'].find(id => !el(id).hidden);
+      const action = ['whole', 'all-sites', 'more-proxies'].find(id => !el(id).hidden);
       write(el('review'), el(action).textContent);
       el('review').dataset.action = action;
     } else {
       delete el('review').dataset.action;
       write(el('review'), label('details'));
     }
+    renderDesktopBits(on);
     syncLens();
   }
 
@@ -1389,6 +3637,44 @@
   const jobs = () => list(view?.jobs);
   const running = () => Boolean(session().running || (session().phase && session().phase !== 'stopped'));
   const present = () => document.visibilityState === 'visible' && currentTab === 'unblock';
+  async function loadDesktopInfo() {
+    if (desktopInfo || desktopLoading) return;
+    desktopLoading = true;
+    try {
+      const info = await api('/api/desktop', undefined, {timeoutMs: 8000});
+      if (info && typeof info === 'object') desktopInfo = info;
+    } catch {
+      desktopInfo = {autostart: {supported: false, enabled: false}, instance: null};
+    } finally {
+      desktopLoading = false;
+      if (view) renderDesktopBits(session().phase === 'connected');
+    }
+  }
+  function renderDesktopBits(on) {
+    const autoCfg = desktopInfo?.autostart;
+    const showAuto = everConnected && Boolean(autoCfg?.supported);
+    el('autostart-box').hidden = !showAuto;
+    if (showAuto && !desktopBusy) el('autostart').checked = Boolean(autoCfg.enabled);
+    el('autostart').disabled = desktopBusy;
+    const hasTray = Boolean(desktopInfo?.instance?.tray_pid);
+    el('tray-note').hidden = !(on && hasTray);
+  }
+  async function toggleAutostart() {
+    if (desktopBusy || !desktopInfo?.autostart?.supported) return;
+    const box = el('autostart'), wanted = box.checked;
+    desktopBusy = true;
+    box.disabled = true;
+    try {
+      const res = await api('/api/desktop/action', {action: wanted ? 'autostart-on' : 'autostart-off'});
+      if (res?.autostart) desktopInfo.autostart = res.autostart;
+    } catch (error) {
+      box.checked = !wanted;
+      report('main', error);
+    } finally {
+      desktopBusy = false;
+      renderDesktopBits(session().phase === 'connected');
+    }
+  }
   const active = () => running() || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
     ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
 
@@ -1438,6 +3724,10 @@
     if (session().phase === 'stopped' && !stopping && (before ? before !== 'stopped' : session().code)) {
       const last = session().code ? session() : list(view.events).filter(event => errorKeys.has(event.code) && !old.has(JSON.stringify(event))).at(-1);
       if (last || ['starting', 'checking'].includes(before)) report('main', fault(last?.code || 'no_working_node', last?.reason));
+    }
+    if (session().phase === 'connected' || list(view.events).some(event => event.code === 'connected')) {
+      everConnected = true;
+      loadDesktopInfo();
     }
     if (session().phase === 'stopped') stopping = false;
     // A search that ended while no page was open still tells its result once.
@@ -1644,7 +3934,8 @@
       if (reply.detecting) {
         const found = await follow(reply.detecting), rest = list(found.unknown);
         added += found.added || 0;
-        unclear = rest.filter(item => item.code === 'proxy_kind_needed').map(item => lines[item.line - 1]).filter(Boolean);
+        unclear = rest.filter(item => item.code === 'proxy_kind_needed')
+          .map(item => lines.slice(item.line - 1, item.last || item.line).join('\n')).filter(Boolean);
         skipped.push(...rest.filter(item => item.code !== 'proxy_kind_needed'));
       }
       // An import link of another application may carry a subscription.
@@ -1652,15 +3943,20 @@
     }
     for (const url of addresses) await task('subscribe', {url});
     added = Math.max(added, nodes().length - known);
-    if (!added && !duplicates && !addresses.length && !unclear.length) throw fault(skipped[0]?.code || 'invalid_link');
+    const isTgProxy = item => item.code === 'unsupported_type' && Number.isInteger(item.line) &&
+      /(?:(?:t|telegram)\.me\/proxy\?|tg:\/\/proxy)/i.test(lines[item.line - 1] || '');
+    const hasTgProxy = skipped.some(isTgProxy);
+    for (const item of skipped) if (isTgProxy(item)) item.code = 'telegram_proxy_link';
+    if (!added && !duplicates && !addresses.length && !unclear.length) throw fault(hasTgProxy ? 'telegram_proxy_link' : skipped[0]?.code || 'invalid_link');
     field.value = '';
-    if (unclear.length) return askKind(area, unclear, added);
+    updatePasteBadge();
+    if (unclear.length) { askKind(area, unclear, added); return 'ask'; }
     const lost = skipped.map(item => [Number.isInteger(item.line) ? 'line' : 'code',
       [item.line, codeText(item.code)].filter(value => value || value === 0).join(' · ')]);
     // A key that most sites go past would not be used, whatever the message says.
     const some = options().mode === 'blocked' && (bypassing() || limited()) || limited(), next = {buttons: [...(some ? [['allSites', allSites]] : []), ...(area === 'main' || running() ? [] : [connectButton()])],
       also: some ? () => ['addedSome', {sites: siteNames(listedSites())}] : null};
-    if (skipped.length) notice(area, {key: 'addedPart', values: {count: added, skipped: skipped.length}, rows: lost.slice(0, 50), ...(added || duplicates ? next : {})});
+    if (skipped.length) notice(area, {key: 'addedPart', values: {count: added, skipped: skipped.length}, rows: lost.slice(0, 50), ...(hasTgProxy && {also: ['err.telegramProxy']}), ...(added || duplicates ? next : {})});
     else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', ...next} : {key: 'addedDuplicate', ...next});
     renderHero();
     if (area === 'main') {
@@ -1804,12 +4100,11 @@
   }
   function askStrangers() {
     if (panel.open) goTo('', false, true);
-    el('find-agree').checked = options().allow_public;
-    el('find-private').checked = !el('find-agree').checked;
+    el('find-private').hidden = hiding && !enabledKeys().some(item => item.source !== 'public');
     consent.hidden = false;
     consent.showModal();
     render();
-    consent.querySelector('input:checked').focus({preventScroll: true});
+    el('find-agree').focus({preventScroll: true});
   }
   async function findWay(strangers) {
     if (flow || mustDirty && !await saveMust()) return;
@@ -1840,7 +4135,7 @@
     // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
     el('better').hidden = homeReady || !first || !el('find').hidden || Boolean(auto().code);
     el('connect').hidden = !homeReady && !el('find').hidden && !running();
-    write(el('find-run'), withSize('auto.run')());
+    // Choice cards trigger search immediately; no third submit button.
     // What was tried stays in sight only until something works.
     const show = rows.length && (looking || Boolean(auto().code) && session().phase !== 'connected');
     el('find-steps').hidden = !show;
@@ -2008,12 +4303,16 @@
     // On the first screen a button opens the form, so its closed line would only repeat that button.
     el('more-keys').hidden = el('hero').hidden || !el('better').hidden && !el('more-keys').open;
     write(el('more-keys-summary'), label(nodes().length ? 'addMore' : 'addKey'));
-    el('no-key').hidden = el('have-file').hidden = nodes().length > 0 || !el('hero').hidden;
+    el('no-key').hidden = nodes().length > 0 || !el('hero').hidden;
+    el('have-file').hidden = false;
+    const useAddAndConnect = !running() && (homeReady || Boolean(view?.core?.installed));
+    el('add-only').hidden = !useAddAndConnect;
+    write(el('add-run'), useAddAndConnect ? (downloadSize() ? label('addAndConnect') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('addAndConnect')) : label('add'));
     if (homeReady) {
       if (page.hasAttribute('data-ob-disabled')) {
         if (sheet || inWays) goTo('', false, true);
         el('main').append(el('main-message'));
-      } else if (el('main-message').parentElement === el('main')) el('alerts').append(el('main-message'));
+      } else placeMainMessage();
       el('have-file').hidden = false;
       el('more-keys').hidden = false;
       updateHome(phase, title, busy, on, stranger, current, nowText, fullNote);
@@ -2681,15 +4980,36 @@
     el('phone-result').hidden = true;
     el('phone-qr').hidden = true;
     el('phone-qr').removeAttribute('src');
+    const c = el('phone-qr-canvas');
+    const prev = qrAnimMap.get(c);
+    if (prev) prev();
+    c.hidden = true;
   }
   const chosenClient = () => list(clients).find(item => item.id === el('phone-app').value);
+  function syncPhoneOsCards() {
+    const plat = chosenClient()?.platform || 'android';
+    el('phone-os-android').setAttribute('aria-pressed', String(plat === 'android'));
+    el('phone-os-ios').setAttribute('aria-pressed', String(plat === 'ios'));
+  }
   function clientChanged() {
     hideCode();
     const app = chosenClient(), url = app?.install_url, link = el('phone-install');
     link.hidden = typeof url !== 'string' || !url.startsWith('https://');
     if (link.hidden) link.removeAttribute('href');
     else link.href = url;
-    el('phone-store').hidden = app?.platform !== 'ios' || isKaring(app);
+    el('phone-store').hidden = app?.platform !== 'ios';
+    syncPhoneOsCards();
+  }
+  function pickPhonePlatform(platform) {
+    const match = list(clients)
+      .filter(item => item.platform === platform)
+      .sort((a, b) => isOwnApp(b) - isOwnApp(a) || (platform === 'ios' ? isKaring(b) - isKaring(a) : 0))[0];
+    if (!match) return;
+    el('phone-app').value = match.id;
+    clientChanged();
+    if (homeReady) fillPhone();
+    const hasKey = Boolean(el('phone-key').value || (isOwnApp(match) && view?.reserve?.count && options().allow_public));
+    if (hasKey) showCode();
   }
   async function loadClients() {
     if (clients || working.has('phone')) return;
@@ -2738,10 +5058,14 @@
       if (!shared.text && !shared.file && !reply.qr_svg && !codes.length) throw fault(skipped[0]?.code || 'unsupported_node');
       const isSvg = svg => typeof svg === 'string' && /^\s*<(svg|\?xml)/.test(svg);
       const drawing = isSvg(codes[0] ?? reply.qr_svg), get = !desk && isSvg(app.install_qr), image = el('phone-qr');
-      const draw = svg => { image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); };
+      const draw = svg => {
+        image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        assembleQrCanvas(el('phone-qr-canvas'), svg, 240);
+      };
       image.hidden = !drawing || desk;
       image.alt = label('phone.alt');
       if (drawing && !desk) draw(codes[0] ?? reply.qr_svg);
+      else el('phone-qr-canvas').hidden = true;
       // Many keys need several codes. They change by hand, so that a slow camera keeps up.
       let at = 0;
       const turn = step => {
@@ -2754,7 +5078,14 @@
       el('phone-next').onclick = () => turn(1);
       if (codes.length > 1) turn(0);
       el('phone-get').hidden = !get;
-      el('phone-get').replaceChildren(...(get ? [node('p', '', '1. ' + label('phone.get', {app: quoted(app.name)})), picture(app.install_qr, label('phone.getAlt', {app: quoted(app.name)}))] : []));
+      if (get) {
+        const getImg = picture(app.install_qr, label('phone.getAlt', {app: quoted(app.name)}));
+        const getStage = node('div', 'ob-qr-stage'), getCanvas = node('canvas', 'pw-qr-canvas');
+        getCanvas.setAttribute('aria-hidden', 'true');
+        getStage.append(getImg, getCanvas);
+        el('phone-get').replaceChildren(node('p', '', '1. ' + label('phone.get', {app: quoted(app.name)})), getStage);
+        assembleQrCanvas(getCanvas, app.install_qr, 180);
+      } else el('phone-get').replaceChildren();
       write(el('phone-last'), get && drawing ? '3. ' + label(own ? 'phone.press' : 'phone.s.connect', {app: quoted(app.name)}) : '');
       write(el('phone-step'), desk ? label('phone.desk', {app: quoted(app.name)}) : (get ? '2. ' : '') + (drawing ? label('phone.scan', {app: quoted(app.name)}) : label('phone.noQr')));
       const steps = desk ? [label('phone.s.deskCopy'), label('phone.s.' + (links.length || reply.deeplink ? 'paste' : 'any'), {app: quoted(app.name)})] : drawing ? [] : phoneSteps(app, links.length > 0 || Boolean(reply.deeplink));
@@ -3206,7 +5537,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       // With the component inside, the receiver connects for the first time without any download.
       const components = [...el('handoff-apps').querySelectorAll('input:checked')].map(box => box.dataset.component).filter(Boolean);
       const made = await task('handoff.create', {ids, files, ...(components.length && {components}), ...(givesReserve() && {reserve: true})});
+      const skippedCount = Array.isArray(made.skipped) ? made.skipped.length : Number(made.skipped) || 0;
       showHandoff(node('p', '', label('handoff.fileReady', {size: size(made.size)})), copyPath(made.path, true),
+        ...(skippedCount > 0 ? [node('p', 'hint', label('handoff.skipped', {count: skippedCount}))] : []),
         ...(made.password ? secretLine(made.password) : []));
     });
   }
@@ -3228,7 +5561,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
         forgetHandoff();
         handed = page;
         const code = node('p', 'ob-secret', page.code), warnings = list(page.warnings).filter(item => ['network_unknown', 'unverified_file'].includes(item));
+        const pageSkipped = Array.isArray(page.skipped) ? page.skipped.length : Number(page.skipped) || 0;
         showHandoff(node('p', '', label('handoff.wifiStep')), picture(page.qr_svg, label('handoff.wifiAlt')), copyPath(page.address),
+          ...(pageSkipped > 0 ? [node('p', 'hint', label('handoff.skipped', {count: pageSkipped}))] : []),
           node('p', '', label('handoff.code')), code, node('p', 'hint', label('handoff.browserWarning')),
           ...(page.password ? [node('p', 'hint', label('handoff.pagePassword')), secretLine(page.password)[0]] : []),
           ...warnings.map(item => node('div', 'ob-risk', label('handoff.' + item))), node('p', 'hint ob-page-state'),
@@ -3270,7 +5605,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       controls.append(button('handoff.previous', () => turn(-1)), button('handoff.next', () => turn(1), 'button primary'),
         button('phone.hide', () => { forgetHandoff(); el('handoff-codes').focus({preventScroll: true}); }));
       controls.children[0].hidden = controls.children[1].hidden = series.codes.length < 2;
-      showHandoff(node('p', '', label('handoff.codesStep')), place, holder, controls, ...(made.password ? secretLine(made.password) : []));
+      const codesSkipped = Array.isArray(made.skipped) ? made.skipped.length : Number(made.skipped) || 0;
+      showHandoff(node('p', '', label('handoff.codesStep')), place, holder, controls,
+        ...(codesSkipped > 0 ? [node('p', 'hint', label('handoff.skipped', {count: codesSkipped}))] : []),
+        ...(made.password ? secretLine(made.password) : []));
       turn(0);
     });
   }
@@ -3288,7 +5626,17 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
         throw error;
       }
       el('receive-password').value = '';
-      const files = node('ul'), odd = list(found.files).filter(item => !item.verified);
+      const fileList = list(found.files), hasWarnings = list(found.warnings).length > 0;
+      if (!fileList.length && !found.expired && !hasWarnings) {
+        const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true});
+        received = null;
+        el('receive-result').hidden = true;
+        el('receive-file').value = '';
+        notice('receive', {key: 'keysReady', values: {count: kept.added || 0}, also: kept.reserve ? () => ['receive.reserve', {count: kept.reserve}] : null, tone: 'good',
+          buttons: kept.added ? [connectButton()] : []});
+        return;
+      }
+      const files = node('ul'), odd = fileList.filter(item => !item.verified);
       files.append(...list(found.files).map(item => node('li', '', item.name + ' · ' + size(item.size) + ' · ' +
         label(item.verified ? 'receive.genuine' : 'receive.unknown'))));
       const save = button('receive.save', () => keepReceived(odd.length > 0), 'button primary'), parts = [];
@@ -3743,7 +6091,27 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     event.preventDefault();
     run();
   });
-  submit('add', () => work('main', () => submitKeys()));
+  function updatePasteBadge() {
+    const raw = el('text').value.trim(), badge = el('paste-found');
+    if (!raw) { badge.hidden = true; write(badge, ''); return; }
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    let kind = '';
+    if (lines.some(l => /^(vless|vmess|trojan|ss|ssr|hysteria2?|tuic|wireguard|snell|ssh|mieru):\/\//i.test(l))) kind = 'paste.key';
+    else if (lines.some(isSubscription)) kind = 'paste.sub';
+    else if (lines.some(l => /:\d{2,5}\b/.test(l))) kind = 'paste.proxy';
+    badge.hidden = !kind;
+    write(badge, kind ? label(kind) : '');
+  }
+  el('text').addEventListener('input', updatePasteBadge);
+  click('add-only', () => { addConnectMode = false; work('main', () => submitKeys()); });
+  submit('add', () => {
+    const shouldConnect = !running() && (homeReady || Boolean(view?.core?.installed)) && !addConnectMode;
+    addConnectMode = false;
+    work('main', async () => {
+      const ok = await submitKeys();
+      if (shouldConnect && ok === true && enabledKeys().length) await connect({}, true);
+    });
+  });
   submit('core-file-form', installFromFile);
   submit('invite-form', () => work('invite', () => submitKeys('invite-text', 'invite')));
   click('mine-use', useOwnProxies);
@@ -3751,8 +6119,27 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('no-key', () => openSection('free'));
   for (const id of ['have-file', 'invite-file']) click(id, () => openSection('receive', 'receive-file'));
   click('connect', mainButton);
-  submit('find-form', () => findWay(el('find-agree').checked));
+  click('find-agree', () => findWay(true));
+  click('find-private', () => findWay(false));
   click('find-cancel', closeConsent);
+  click('device-switch', () => {
+    const nextDev = !(session().device ?? options().device);
+    work('main', () => apply({device: nextDev}));
+  });
+  click('switch-server', () => {
+    const next = nextAddress();
+    if (!next) return;
+    work('main', async () => {
+      if (session().current?.id) visited.push(session().current.id);
+      await act('select', {id: next.id});
+      visited.push(next.id);
+    });
+  });
+  el('autostart').addEventListener('change', toggleAutostart);
+  click('phone-os-android', () => pickPhonePlatform('android'));
+  click('phone-os-ios', () => pickPhonePlatform('ios'));
+  window.addEventListener('online', () => { if (view) render(); });
+  window.addEventListener('offline', () => { if (view) render(); });
   click('cancel', mainButton);
   click('review', event => {
     const action = el('review').dataset.action;
@@ -4035,6 +6422,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     }
     syncLens();
     clearTimeout(timer);
+    connTimer?.pause();
     hideCode();
     forgetHandoff();
     forgetReport();
@@ -4059,6 +6447,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     render();
     if (sheet) write(el('panel-title'), sheets.get(sheet).title());
     if (sheet === 'more-keys') loadOwnProxies();
+    updatePasteBadge();
     if (opened('phone')) loadClients();
   });
   // The results page leads here with the proxies that the application has found.
