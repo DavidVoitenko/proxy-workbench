@@ -66,6 +66,7 @@ final class Tor {
         String own = bridges(context);
         task.put("Own", own.isEmpty() ? Collections.emptyList() : new ArrayList<Object>(java.util.Arrays.asList(own.split("\n"))));
         task.put("Ask", true);
+        task.put("Android", (long) android.os.Build.VERSION.SDK_INT);
         return Collections.singletonMap("Tor", task);
     }
 

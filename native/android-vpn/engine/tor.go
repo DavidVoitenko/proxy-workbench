@@ -32,6 +32,7 @@ import (
 
 	"github.com/metacubex/mihomo/adapter/outbound"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/wlynxg/anet"
 	pt "gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/goptlib"
 )
 
@@ -41,6 +42,7 @@ type torTask struct {
 	Folder  string   // private, kept between two runs: the directory of the network is slow to load
 	Own     []string // bridges of the person. They go first
 	Ask     bool     // the Tor Project may be asked for bridges that pass in this country
+	Android int      // the API level of the phone. Since 30 an app must read the network interfaces in another way
 }
 
 const (
@@ -568,6 +570,9 @@ func (w *torWay) follow(control net.Conn, ended <-chan struct{}, kind string) st
 // enter opens the way for a request. Its progress goes to the app, which ends a core that is silent.
 func (r openRequest) enter(conn io.Writer, names *ordered) (*torWay, string) {
 	ownNames(names)
+	if r.Tor.Android >= 30 { // without cgo the library cannot find that out, and a call to a volunteer would find no interface
+		anet.SetAndroidVersion(11)
+	}
 	bypass := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: append([]step{{}}, serverless[:3]...)}
 	way, why := r.Tor.open(r.Country, via(bypass), func(percent int, kind string) { report{Now: -1, Tor: percent, By: kind}.send(conn) })
 	if why == torNoBridge {
