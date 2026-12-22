@@ -279,13 +279,33 @@
           <div id="ob-must-message" role="status"></div>
         </details>
         <div class="ob-hero" id="ob-hero" data-phase="loading" hidden>
+          <div class="ob-sky" aria-hidden="true">
+            <svg viewBox="0 0 1240 640" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="ob-sky-a" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset=".55" stop-color="currentColor" stop-opacity=".95"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+                <linearGradient id="ob-sky-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset=".5" stop-color="currentColor" stop-opacity=".8"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+                <filter id="ob-sky-soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
+                <filter id="ob-sky-far" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="26"/></filter>
+              </defs>
+              <g class="ob-sky-one">
+                <path fill="url(#ob-sky-a)" filter="url(#ob-sky-soft)" d="M392 214C500 206 590 176 668 112 712 76 742 40 772 6 768 70 734 132 668 172 588 220 486 236 392 214z"/>
+                <path fill="url(#ob-sky-b)" filter="url(#ob-sky-soft)" d="M206 60C120 150 66 246 84 336 98 402 146 444 214 470 158 424 128 372 128 318 130 232 164 142 206 60z"/>
+                <path fill="url(#ob-sky-a)" filter="url(#ob-sky-far)" d="M760 250C880 238 986 196 1096 96 1072 176 996 252 896 276 846 288 800 278 760 250z" opacity=".5"/>
+              </g>
+              <g class="ob-sky-two">
+                <path fill="url(#ob-sky-a)" filter="url(#ob-sky-soft)" d="M452 590C574 584 690 548 820 470 768 552 664 616 560 618 520 618 484 610 452 590z"/>
+                <path fill="url(#ob-sky-a)" filter="url(#ob-sky-far)" d="M804 566C942 550 1066 490 1200 386 1146 486 1032 574 912 590 872 594 834 586 804 566z" opacity=".7"/>
+                <path fill="url(#ob-sky-b)" filter="url(#ob-sky-far)" d="M60 452C120 520 200 566 312 590 250 604 178 594 126 556 92 530 70 492 60 452z" opacity=".75"/>
+              </g>
+            </svg>
+          </div>
           <span class="ob-light" aria-hidden="true"></span>
           <div class="ob-hero-text">
             <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state" role="status" aria-live="polite"></span> <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.keys.public">Public</span></h2>
             <div class="ob-caption"><span id="ob-flag" aria-hidden="true"></span><p id="ob-note"></p></div>
             <div class="ob-meta-row" id="ob-meta-row">
+              <span class="ob-shield" id="ob-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state"></span></span>
               <span class="ob-timer" id="ob-timer" hidden aria-live="off"></span>
-              <span class="ob-cue" id="ob-cue" hidden></span>
             </div>
             <div class="ob-device-row" id="ob-device-row" hidden>
               <button type="button" class="pw-switch" id="ob-device-switch" role="switch" aria-checked="false" aria-labelledby="ob-device-label" aria-describedby="ob-device-sub"><span class="pw-switch-thumb" aria-hidden="true"></span></button>
@@ -294,16 +314,17 @@
                 <small id="ob-device-sub"></small>
               </span>
             </div>
-            <label class="check-label ob-autostart" id="ob-autostart-box" hidden>
-              <input type="checkbox" id="ob-autostart" autocomplete="off">
-              <span data-i18n="workspace.unblock.autostart">Connect when the computer starts</span>
-            </label>
-            <p class="hint ob-tray-note" id="ob-tray-note" hidden data-i18n="workspace.unblock.trayNote">You can close this page, the connection stays. Disconnect in the menu next to the clock.</p>
+            <p class="ob-stranger" id="ob-stranger" hidden data-i18n="workspace.unblock.home.stranger">Strangers run this server. Do not enter passwords or open your bank.</p>
             <div id="ob-next" hidden>
               <button type="button" id="ob-cancel" class="button light" data-i18n="workspace.unblock.home.cancelSearch" hidden>Cancel search</button>
-              <button type="button" id="ob-switch-server" class="button light" data-i18n="workspace.unblock.home.tryAnother" hidden>Try another server</button>
+              <button type="button" id="ob-switch-server" class="ob-link" data-i18n="workspace.unblock.home.tryAnother" hidden>Another server</button>
               <button type="button" id="ob-review" class="button light" data-ob-open="connection" data-i18n="workspace.unblock.details" hidden>Details</button>
             </div>
+          </div>
+          <span class="ob-cue" id="ob-cue" hidden aria-hidden="true"></span>
+          <div class="ob-tip" id="ob-tip" hidden role="status">
+            <p><span id="ob-tray-note" data-i18n="workspace.unblock.trayNote">You can close this page, the connection stays. Disconnect in the menu next to the clock.</span> <button type="button" class="ob-link" id="ob-tip-autostart" data-i18n="workspace.unblock.autostart">Connect when the computer starts</button></p>
+            <button type="button" class="ob-icon" id="ob-tip-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
           </div>
           <button type="button" class="button primary large" id="ob-connect"><span id="ob-connect-label" data-i18n="workspace.unblock.connect">Connect</span></button>
         </div>
@@ -450,7 +471,7 @@
 
       <dialog id="ob-find" aria-labelledby="ob-find-hint" hidden>
         <div class="ob-bar">
-          <h2 id="ob-find-hint" data-i18n="workspace.unblock.home.choose">How should we connect?</h2>
+          <h2 id="ob-find-hint" tabindex="-1" data-i18n="workspace.unblock.home.choose">How should we connect?</h2>
           <button type="button" id="ob-find-cancel" class="ob-icon" aria-label="Cancel" data-i18n-aria-label="common.cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
         </div>
         <div id="ob-find-form">
@@ -596,7 +617,8 @@
             <label><span data-i18n="workspace.unblock.mine.list">Or take them from “My proxies”</span><select id="ob-mine-rows"></select></label>
             <button type="button" class="button light" id="ob-mine-use" data-i18n="workspace.unblock.mine.use">Check and connect</button>
           </div>
-          <div class="ob-job" data-ob-job="proxies.detect" hidden></div>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-mine-copy" hidden data-i18n="workspace.unblock.proxy.copyAll">Copy the addresses</button></div>
+          <div class="ob-job" data-ob-job="proxies.detect proxies.check" hidden></div>
           <div id="ob-mine-proxy-message" role="status"></div>
         </details>
         <details class="ob-section" id="ob-proxies">
@@ -609,6 +631,7 @@
             <div class="ob-actions">
               <button type="submit" class="button primary" id="ob-proxies-run" disabled data-i18n="workspace.unblock.proxies.run">Find and connect</button>
               <button type="button" class="button light" id="ob-proxies-reuse" hidden disabled data-i18n="workspace.unblock.proxies.reuseShort">Connect through the checked ones</button>
+              <button type="button" class="button light" id="ob-proxies-copy" hidden data-i18n="workspace.unblock.proxy.copyAll">Copy the addresses</button>
               <button type="button" class="button light" id="ob-proxies-clear" hidden data-i18n="workspace.unblock.proxies.clear">Delete the found proxies</button>
             </div>
           </form>
@@ -752,6 +775,7 @@
                 <label><span data-i18n="workspace.unblock.chain.second">Second server (sites see it)</span><select id="ob-chain-second"></select></label>
               </fieldset>
             </details>
+            <label class="check-label ob-autostart" id="ob-autostart-box" hidden><input type="checkbox" id="ob-autostart" autocomplete="off"><span data-i18n="workspace.unblock.autostart">Connect when the computer starts</span></label>
             <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>
             <div id="ob-routes-message" role="status"></div>
           </form>
@@ -859,15 +883,9 @@
         <details class="ob-section" id="ob-phone">
           <summary><span data-i18n="workspace.unblock.phone.title">Connect a phone</span></summary>
           <div class="ob-phone-flow">
-            <div class="ob-phone-step" id="ob-phone-step1">
-              <div class="ob-phone-step-head">
-                <span class="ob-step-num" aria-hidden="true">1</span>
-                <h3 data-i18n="workspace.unblock.phone.step1">Choose your phone</h3>
-              </div>
-              <div class="ob-phone-os-grid" id="ob-phone-os" role="group" aria-labelledby="ob-phone-os-label">
-                <span id="ob-phone-os-label" class="ob-sr" data-i18n="workspace.unblock.phone.step1">Choose your phone</span>
-                <button type="button" class="ob-phone-os-card" id="ob-phone-os-android" aria-pressed="true">
-                  <svg class="ob-phone-art" viewBox="0 0 64 64" aria-hidden="true">
+            <p class="ob-lead" id="ob-phone-os-label" data-i18n="workspace.unblock.phone.which">Which phone do you have?</p>
+            <div class="ob-phone-os-grid" id="ob-phone-os" role="group" aria-labelledby="ob-phone-os-label">
+              <button type="button" class="ob-phone-os-card" id="ob-phone-os-android" aria-pressed="false"><svg class="ob-phone-art" viewBox="0 0 64 64" aria-hidden="true">
                     <rect x="19" y="8" width="26" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/>
                     <line x1="27" y1="50" x2="37" y2="50" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
                     <path d="M24 30a8 8 0 0 1 16 0v3H24z" fill="currentColor" opacity=".2"/>
@@ -876,22 +894,64 @@
                     <line x1="37" y1="22" x2="39.5" y2="18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                     <circle cx="29" cy="27.5" r="1.2" fill="currentColor"/>
                     <circle cx="35" cy="27.5" r="1.2" fill="currentColor"/>
-                  </svg>
-                  <b>Android</b>
-                  <small data-i18n="workspace.unblock.phone.androidHint">Our own app — fastest setup</small>
-                </button>
-                <button type="button" class="ob-phone-os-card" id="ob-phone-os-ios" aria-pressed="false">
-                  <svg class="ob-phone-art" viewBox="0 0 64 64" aria-hidden="true">
+                  </svg><b>Android</b></button>
+              <button type="button" class="ob-phone-os-card" id="ob-phone-os-ios" aria-pressed="false"><svg class="ob-phone-art" viewBox="0 0 64 64" aria-hidden="true">
                     <rect x="19" y="8" width="26" height="48" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/>
                     <rect x="27" y="11.5" width="10" height="3" rx="1.5" fill="currentColor" opacity=".55"/>
                     <circle cx="32" cy="34" r="10" fill="currentColor" opacity=".14"/>
                     <path d="M32 27v7m-4-3.5a6.2 6.2 0 1 0 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     <line x1="27" y1="50" x2="37" y2="50" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                  </svg>
-                  <b>iPhone</b>
-                  <small data-i18n="workspace.unblock.phone.iosHint">Recommended app; store availability depends on country</small>
-                </button>
+                  </svg><b>iPhone</b></button>
+            </div>
+            <div id="ob-phone-message" role="status"></div>
+            <div class="ob-road" id="ob-road-android" hidden>
+              <section class="ob-step" id="ob-android-1">
+                <h3><span class="ob-step-num" aria-hidden="true">1</span> <span data-i18n="workspace.unblock.phone.a1">Download the app</span></h3>
+                <p data-i18n="workspace.unblock.phone.a1Hint">Point the camera of the phone at the code. When the app is installed, go on.</p>
+                <div class="ob-qr-stage" id="ob-android-get"></div>
+                <a class="ob-link" id="ob-android-link" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.phone.page">Open the download page here</a>
+                <div class="ob-actions"><button type="button" class="button primary" id="ob-android-next" data-i18n="workspace.unblock.phone.installed">The app is installed</button></div>
+              </section>
+              <section class="ob-step" id="ob-android-2">
+                <h3><span class="ob-step-num" aria-hidden="true">2</span> <span data-i18n="workspace.unblock.phone.a2">Pass the keys</span></h3>
+                <p id="ob-android-how"></p>
+                <div class="ob-qr-stage" id="ob-android-code"></div>
+                <div class="ob-actions" id="ob-android-turn" hidden><button type="button" class="button light" id="ob-android-back" data-i18n="workspace.unblock.handoff.previous">Previous</button><button type="button" class="button light" id="ob-android-forth" data-i18n="workspace.unblock.handoff.next">Next</button><span class="hint" id="ob-android-place" role="status"></span></div>
+                <p class="ob-stranger" id="ob-android-secret" data-i18n="workspace.unblock.phone.secret">This code is your key. Do not show it to strangers.</p>
+                <div class="ob-actions"><button type="button" class="button primary" id="ob-android-done" data-i18n="workspace.unblock.phone.scanned">Scanned</button></div>
+              </section>
+              <section class="ob-step" id="ob-android-3">
+                <h3><span class="ob-step-num" aria-hidden="true">3</span> <span data-i18n="workspace.unblock.phone.step3">Press Connect</span></h3>
+                <p data-i18n="workspace.unblock.phone.step3Hint">Allow VPN when the phone asks, then open any site.</p>
+              </section>
+            </div>
+            <div class="ob-road" id="ob-road-ios" hidden>
+              <button type="button" class="ob-choice-card" id="ob-ios-key" aria-pressed="false">
+                <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 2.5 2.5M14 9l2 2"/></svg></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.phone.i1">With my key</b><small data-i18n="workspace.unblock.phone.i1Hint">One page for the phone: install the app, add the key</small></span>
+              </button>
+              <button type="button" class="ob-choice-card" id="ob-ios-free" aria-pressed="false">
+                <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.phone.i2">Without a key</b><small data-i18n="workspace.unblock.phone.i2Hint">Free servers of strangers, the list renews itself</small></span>
+              </button>
+              <button type="button" class="ob-choice-card" id="ob-ios-wifi" aria-pressed="false">
+                <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0m-8.6 3.4a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.6" r=".7"/></svg></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.phone.i3">Without apps, over this Wi-Fi</b><small data-i18n="workspace.unblock.phone.i3Hint">While this computer is on and connected</small></span>
+              </button>
+              <button type="button" class="ob-link" id="ob-ios-other" hidden data-i18n="workspace.unblock.auto.w.other">Another way</button>
+              <div class="ob-step" id="ob-ios-step" hidden>
+                <p class="ob-stranger" id="ob-ios-risk" hidden data-i18n="workspace.unblock.phone.freeRisk">Strangers run these servers and see which sites you open. Do not enter passwords or open your bank through them.</p>
+                <div class="ob-actions" id="ob-ios-ask" hidden><button type="button" class="button primary" id="ob-ios-find">Find servers and show the code</button></div>
+                <div class="ob-job" data-ob-job="share.find" hidden></div>
+                <p id="ob-ios-how"></p>
+                <div class="ob-qr-stage" id="ob-ios-code" hidden></div>
+                <p class="hint" id="ob-ios-place"></p>
+                <p class="hint" id="ob-ios-state" role="status"></p>
+                <div class="ob-actions"><button type="button" class="button light" id="ob-ios-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button></div>
               </div>
+            </div>
+            <details id="ob-phone-other">
+              <summary data-i18n="workspace.unblock.phone.other">Choose another app</summary>
               <div class="ob-actions" id="ob-phone-empty" hidden>
                 <span class="hint" data-i18n="workspace.unblock.keys.empty">No keys yet.</span>
                 <button type="button" class="button light" data-ob-open="more-keys" data-i18n="workspace.unblock.home.key">I have a key or a proxy</button>
@@ -907,33 +967,15 @@
                 </div>
               </form>
               <p class="hint" id="ob-phone-store" hidden data-i18n="workspace.unblock.phone.store">Whether an app is in the App Store depends on the country. If yours has none of them, choose another one from the list.</p>
-              <div id="ob-phone-message" role="status"></div>
-            </div>
-
-            <div class="ob-phone-step" id="ob-phone-step2">
-              <div class="ob-phone-step-head">
-                <span class="ob-step-num" aria-hidden="true">2</span>
-                <h3 data-i18n="workspace.unblock.phone.step2">Scan the code</h3>
-                <svg class="ob-phone-step-pic" viewBox="0 0 64 48" aria-hidden="true">
-                  <rect x="6" y="6" width="24" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
-                  <path d="M12 15v-3h3m6 0h3v3m0 18v3h-3m-6 0h-3v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                  <path d="M32 24h8m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".65"/>
-                  <rect x="44" y="13" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
-                  <rect x="47" y="16" width="4" height="4" fill="currentColor"/>
-                  <rect x="53" y="16" width="4" height="4" fill="currentColor"/>
-                  <rect x="47" y="22" width="4" height="4" fill="currentColor"/>
-                  <rect x="53" y="22" width="3" height="3" fill="currentColor" opacity=".5"/>
-                </svg>
-              </div>
               <div id="ob-phone-result" class="ob-review" hidden>
                 <div id="ob-phone-get" hidden></div>
                 <p id="ob-phone-step"></p>
                 <ol id="ob-phone-steps"></ol>
                 <div class="ob-qr-stage" id="ob-phone-qr-stage">
                   <img id="ob-phone-qr" hidden alt="">
-                  <canvas class="pw-qr-canvas" id="ob-phone-qr-canvas" aria-hidden="true" hidden></canvas>
                 </div>
                 <div class="ob-actions" id="ob-phone-turn" hidden><button type="button" class="button light" id="ob-phone-previous" data-i18n="workspace.unblock.handoff.previous">Previous</button><button type="button" class="button primary" id="ob-phone-next" data-i18n="workspace.unblock.handoff.next">Next</button><span class="hint" id="ob-phone-place" role="status"></span></div>
+                <p id="ob-phone-last"></p>
                 <div class="ob-risk" data-i18n="workspace.unblock.phone.secret">This code is your key. Do not show it to strangers.</div>
                 <div class="ob-actions">
                   <button type="button" class="button light" id="ob-phone-copy" data-i18n="workspace.unblock.copyLink">Copy link</button>
@@ -941,23 +983,7 @@
                   <button type="button" class="button light" id="ob-phone-hide" data-i18n="workspace.unblock.phone.hide">Hide</button>
                 </div>
               </div>
-            </div>
-
-            <div class="ob-phone-step" id="ob-phone-step3">
-              <div class="ob-phone-step-head">
-                <span class="ob-step-num" aria-hidden="true">3</span>
-                <h3 data-i18n="workspace.unblock.phone.step3">Press Connect</h3>
-                <svg class="ob-phone-step-pic" viewBox="0 0 64 48" aria-hidden="true">
-                  <rect x="20" y="4" width="24" height="40" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/>
-                  <circle cx="32" cy="24" r="8" fill="currentColor" opacity=".2"/>
-                  <circle cx="32" cy="24" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>
-                  <path d="M32 19v5m-3-2.6a4.4 4.4 0 1 0 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                  <line x1="27" y1="39" x2="37" y2="39" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <p id="ob-phone-last"></p>
-              <p class="hint" data-i18n="workspace.unblock.phone.step3Hint">Allow VPN when the phone asks, then open any site.</p>
-            </div>
+            </details>
           </div>
         </details>
         <details class="ob-section" id="ob-help">
