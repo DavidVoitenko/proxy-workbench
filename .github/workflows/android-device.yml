@@ -77,7 +77,7 @@ jobs:
           sed -i -E '/^(hw.lcd.(width|height|density|depth)|skin.name|skin.path|showDeviceFrame) *=/d' "$ANDROID_AVD_HOME/phone.avd/config.ini"
           printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.lcd.depth=32\n' ${{ matrix.width }} ${{ matrix.height }} ${{ matrix.density }} >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -camera-back emulated -memory 3072 -cores 4 > "$OUT_DIR/emulator.log" 2>&1 &
+            -gpu swiftshader_indirect -dns-server 8.8.8.8,1.1.1.1 -camera-back emulated -memory 3072 -cores 4 > "$OUT_DIR/emulator.log" 2>&1 &
           timeout 240 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
       - name: Open every page and connect

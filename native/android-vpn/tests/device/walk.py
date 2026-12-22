@@ -475,7 +475,7 @@ class Walk:
             self.tap(*field.middle)
             time.sleep(.8)
             self.sh("input text '" + line.replace('%', '%%') + "'")
-            self.step(f'own proxy {name}: typed')
+            self.step(f'own proxy {name}: typed', wait=2.5)  # Android 10 types slowly
             if 'mInputShown=true' in self.sh('dumpsys input_method | grep mInputShown'):
                 self.back()  # puts the keyboard away, as a person does to see the button
                 time.sleep(.8)
