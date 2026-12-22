@@ -133,7 +133,7 @@ class Manifest(unittest.TestCase):
         page = source[source.index('private void trouble()'):]
         self.assertIn('if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);', page)
         self.assertLess(page.index('bright.text()'), page.index('home_turn_off'))
-        self.assertIn('+ now.on + ":" + shut();', source)     # part of what makes the page draw itself again
+        self.assertIn('+ now.on + ":" + shut() + ":"', source)     # part of what makes the page draw itself again
         # The reason is said only where it is true: ordinary sites may go past the VPN, or there is no network at all.
         self.assertRegex(source, r'now\.on && !TunnelService\.health\.ordinary && now\.reason != Trouble\.Reason\.NO_NETWORK && now\.reason != Trouble\.Reason\.NO_INTERNET')
 
@@ -180,8 +180,8 @@ class Manifest(unittest.TestCase):
     def test_notifications_have_the_sign_of_the_app(self):
         source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         self.assertNotIn('android.R.drawable', source)
-        self.assertEqual(source.count('setSmallIcon(icon('), 3)     # it runs, it has ended, and it shows the address
-        self.assertEqual(source.count('new Notification.Builder('), 3)
+        self.assertEqual(source.count('setSmallIcon(icon('), 4)     # it runs, it has ended, it shows the address, and nothing opens
+        self.assertEqual(source.count('new Notification.Builder('), 4)
         self.assertIn('.setSmallIcon(TunnelService.icon(context))', (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8'))
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
@@ -234,6 +234,13 @@ class Texts(unittest.TestCase):
             source = path.read_text(encoding='utf-8')
             for here, there in {'theme': 'themeLabel', 'theme_dark': 'themeDark', 'theme_light': 'themeLight'}.items():
                 self.assertEqual(texts(language)[here], re.search(rf"'shell\.{there}': \"([^\"]*)\"", source)[1], f'{language} {here}')
+
+    def test_the_ai_services_have_the_words_of_the_desktop(self):
+        for language in self.languages():
+            phone, computer = texts(language), desktop(language)
+            for here, there in {'ai_title': 'title', 'ai_few': 'few', 'service_works': 'c.works', 'service_country': 'c.country', 'service_refused': 'c.refused',
+                                'service_human': 'c.human', 'service_silent': 'c.silent'}.items():
+                self.assertEqual(phone[here], computer['ai.' + there], f'{language} {here}')
 
 
 if __name__ == '__main__':
