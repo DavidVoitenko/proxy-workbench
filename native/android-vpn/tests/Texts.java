@@ -12,7 +12,10 @@ import org.w3c.dom.NodeList;
 
 /** The texts of res/values* for tests on the JVM, read as Android reads them. */
 final class Texts {
-    static final List<String> LANGUAGES = Arrays.asList("en", "ru", "de", "es", "fr", "it", "ja", "pl", "pt", "tr", "uk", "zh");
+    static final List<String> LANGUAGES = Arrays.asList("en", "ru", "de", "es", "fr", "it", "ja", "pl", "pt", "tr", "uk", "zh",
+        "ar", "fa", "hi", "in", "ko", "vi");
+    /** Those that the computer speaks as well. */
+    static final List<String> DESKTOP = LANGUAGES.subList(0, 12);
 
     private Texts() { }
 
@@ -22,13 +25,15 @@ final class Texts {
     }
 
     static Map<String, String> load(String language) throws Exception {
-        File file = new File("res/values" + (language.equals("en") ? "" : "-" + language), "strings.xml");
-        NodeList rows = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string");
         Map<String, String> result = new LinkedHashMap<>();
-        for (int i = 0; i < rows.getLength(); i++) {
-            Element row = (Element) rows.item(i);
-            if (result.put(row.getAttribute("name"), plain(row.getTextContent())) != null)
-                throw new AssertionError("Twice in " + file + ": " + row.getAttribute("name"));
+        for (String name : new String[]{"home.xml", "strings.xml"}) { // the main page has a file of its own
+            File file = new File("res/values" + (language.equals("en") ? "" : "-" + language), name);
+            NodeList rows = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string");
+            for (int i = 0; i < rows.getLength(); i++) {
+                Element row = (Element) rows.item(i);
+                if (result.put(row.getAttribute("name"), plain(row.getTextContent())) != null)
+                    throw new AssertionError("Twice in " + file + ": " + row.getAttribute("name"));
+            }
         }
         return result;
     }

@@ -11,7 +11,8 @@ without a computer. [Коротко по-русски](#коротко-по-ру
 has only the private pool and the USB mode, and its labels are in Russian.
 
 The app speaks the language of the phone: English, Russian, German, Spanish,
-French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
+French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian, Chinese,
+Arabic, Persian, Hindi, Indonesian, Korean or Vietnamese.
 **More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
 **Light** and **As on the phone**.
 

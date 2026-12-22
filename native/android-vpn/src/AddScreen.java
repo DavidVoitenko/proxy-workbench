@@ -37,7 +37,7 @@ final class AddScreen extends Screen {
             LinearLayout mine = p.group(page);
             for (OpenNodes.Node node : own.subList(0, Math.min(SHOWN, own.size())))
                 KeysScreen.server(p, mine, state, node, () -> app.open(new KeyScreen(node.key)));
-            p.row(mine, "list", Parts.AZURE, t("own_all"), "", String.valueOf(own.size()), () -> app.open(new KeysScreen()));
+            p.row(mine, "list", Parts.AZURE, t("own_all"), "", Lang.number(own.size()), () -> app.open(new KeysScreen()));
         }
         p.section(page, t("own_line"));
         Parts.Field line = p.new Field(page, "link", t("own_line"), "203.0.113.7:8000:user:pass", true);
