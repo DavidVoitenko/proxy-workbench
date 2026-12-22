@@ -30,7 +30,7 @@ from .service_tools import agreed, given
 WAYS = ('own', 'without_server', 'public', 'proxies', 'reserve', 'tor')
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
 BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=45.0, tor=60.0)
-RESERVE_SOURCES = ('igareck-ru-whitelist', 'zieng2-ru-whitelist', 'igareck-ru-mobile')
+RESERVE_SOURCES = ('igareck-ru-whitelist', 'zieng2-ru-whitelist', 'myappvpn-mobile', 'linspisok-lte', 'igareck-ru-mobile')
 RESERVE_SIZE, DAY = 200, 86400
 #: Seconds of a search for proxies. What has been found by then is used.
 SEARCH = 45

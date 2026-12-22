@@ -2,34 +2,226 @@
   "schema": 1,
   "sources": [
     {
-      "id": "igareck-ru-whitelist",
-      "url": "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt",
+      "id": "shatak-hysteria2",
+      "url": "https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/hysteria2.txt",
       "format": "links",
-      "homepage": "https://github.com/igareck/vpn-configs-for-russia",
+      "homepage": "https://github.com/ShatakVPN/ConfigForge-V2Ray",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://gitlab.com/igareck/vpn-configs-for-russia/-/raw/main/WHITE-CIDR-RU-all.txt",
-        "https://codeberg.org/igareck/vpn-configs-for-russia/raw/branch/main/WHITE-CIDR-RU-all.txt",
-        "https://raw.githack.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt",
-        "https://cdn.jsdelivr.net/gh/igareck/vpn-configs-for-russia@main/WHITE-CIDR-RU-all.txt"
+        "https://raw.githack.com/ShatakVPN/ConfigForge-V2Ray/main/configs/hysteria2.txt",
+        "https://cdn.jsdelivr.net/gh/ShatakVPN/ConfigForge-V2Ray@main/configs/hysteria2.txt"
       ],
-      "region": "ru",
-      "purpose": "whitelist",
-      "nodes": 7
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 109
     },
     {
-      "id": "zieng2-ru-whitelist",
-      "url": "https://raw.githubusercontent.com/zieng2/wl/main/vless_universal.txt",
-      "format": "links",
-      "homepage": "https://github.com/zieng2/wl",
+      "id": "tgparse-hysteria2",
+      "url": "https://raw.githubusercontent.com/Surfboardv2ray/TGParse/main/splitted/hysteria2",
+      "format": "base64",
+      "homepage": "https://github.com/Surfboardv2ray/TGParse",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/zieng2/wl/main/vless_universal.txt",
-        "https://cdn.jsdelivr.net/gh/zieng2/wl@main/vless_universal.txt"
+        "https://cdn.jsdelivr.net/gh/Surfboardv2ray/TGParse@main/splitted/hysteria2"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 40
+    },
+    {
+      "id": "vlessforu",
+      "url": "https://raw.githubusercontent.com/bobrinaw/vlessforu/main/working_configs.txt",
+      "format": "links",
+      "homepage": "https://github.com/bobrinaw/vlessforu",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/bobrinaw/vlessforu/main/working_configs.txt",
+        "https://cdn.jsdelivr.net/gh/bobrinaw/vlessforu@main/working_configs.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 175
+    },
+    {
+      "id": "f0rc3run",
+      "url": "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt",
+      "format": "links",
+      "homepage": "https://github.com/F0rc3Run/F0rc3Run",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt",
+        "https://cdn.jsdelivr.net/gh/F0rc3Run/F0rc3Run@main/Best-Results/proxies.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 840
+    },
+    {
+      "id": "fastnodes-hysteria2",
+      "url": "https://raw.githubusercontent.com/rtwo2/FastNodes/outputs/sub/protocols/hysteria2.txt",
+      "format": "links",
+      "homepage": "https://github.com/rtwo2/FastNodes",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/rtwo2/FastNodes/outputs/sub/protocols/hysteria2.txt",
+        "https://cdn.jsdelivr.net/gh/rtwo2/FastNodes@outputs/sub/protocols/hysteria2.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 998
+    },
+    {
+      "id": "mahsa-mci",
+      "url": "https://raw.githubusercontent.com/mahsanet/MahsaFreeConfig/main/mci/sub_1.txt",
+      "format": "base64",
+      "homepage": "https://github.com/mahsanet/MahsaFreeConfig",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/mahsanet/MahsaFreeConfig/main/mci/sub_1.txt",
+        "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mci/sub_1.txt"
+      ],
+      "region": "ir",
+      "purpose": "blocked",
+      "nodes": 29
+    },
+    {
+      "id": "kneta",
+      "url": "https://raw.githubusercontent.com/koffecito/KnetaProxy/main/sub/working.txt",
+      "format": "links",
+      "homepage": "https://github.com/koffecito/KnetaProxy",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/koffecito/KnetaProxy/main/sub/working.txt",
+        "https://cdn.jsdelivr.net/gh/koffecito/KnetaProxy@main/sub/working.txt"
       ],
       "region": "ru",
-      "purpose": "whitelist",
-      "nodes": 66
+      "purpose": "blocked",
+      "nodes": 100
+    },
+    {
+      "id": "barabama",
+      "url": "https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.txt",
+      "format": "links",
+      "homepage": "https://github.com/Barabama/FreeNodes",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/Barabama/FreeNodes/main/nodes/merged.txt",
+        "https://cdn.jsdelivr.net/gh/Barabama/FreeNodes@main/nodes/merged.txt"
+      ],
+      "region": "cn",
+      "purpose": "blocked",
+      "nodes": 4337
+    },
+    {
+      "id": "ariston",
+      "url": "https://raw.githubusercontent.com/EPODONIOSz/ARISTON/data/validated.txt",
+      "format": "links",
+      "homepage": "https://github.com/EPODONIOSz/ARISTON",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/EPODONIOSz/ARISTON/data/validated.txt",
+        "https://cdn.jsdelivr.net/gh/EPODONIOSz/ARISTON@data/validated.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 2551
+    },
+    {
+      "id": "mahsa-mtn",
+      "url": "https://raw.githubusercontent.com/mahsanet/MahsaFreeConfig/main/mtn/sub_1.txt",
+      "format": "base64",
+      "homepage": "https://github.com/mahsanet/MahsaFreeConfig",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/mahsanet/MahsaFreeConfig/main/mtn/sub_1.txt",
+        "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mtn/sub_1.txt"
+      ],
+      "region": "ir",
+      "purpose": "blocked",
+      "nodes": 29
+    },
+    {
+      "id": "myappvpn-ru",
+      "url": "https://raw.githubusercontent.com/indelingDanil/MyAppVPN-subs/output/vless.txt",
+      "format": "links",
+      "homepage": "https://github.com/indelingDanil/MyAppVPN-subs",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/indelingDanil/MyAppVPN-subs/output/vless.txt",
+        "https://cdn.jsdelivr.net/gh/indelingDanil/MyAppVPN-subs@output/vless.txt"
+      ],
+      "region": "ru",
+      "purpose": "blocked",
+      "nodes": 500
+    },
+    {
+      "id": "ss-collector",
+      "url": "https://raw.githubusercontent.com/lagzian/SS-Collector/main/configs/subscription-all.b64",
+      "format": "base64",
+      "homepage": "https://github.com/lagzian/SS-Collector",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://cdn.jsdelivr.net/gh/lagzian/SS-Collector@main/configs/subscription-all.b64"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 193
+    },
+    {
+      "id": "v2go",
+      "url": "https://raw.githubusercontent.com/Danialsamadi/v2go/main/AllConfigsSub.txt",
+      "format": "links",
+      "homepage": "https://github.com/Danialsamadi/v2go",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/Danialsamadi/v2go/main/AllConfigsSub.txt",
+        "https://cdn.jsdelivr.net/gh/Danialsamadi/v2go@main/AllConfigsSub.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 1383
+    },
+    {
+      "id": "nomorewalls",
+      "url": "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.meta.yml",
+      "format": "clash",
+      "homepage": "https://github.com/peasoft/NoMoreWalls",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/peasoft/NoMoreWalls/master/list.meta.yml",
+        "https://cdn.jsdelivr.net/gh/peasoft/NoMoreWalls@master/list.meta.yml"
+      ],
+      "region": "cn",
+      "purpose": "blocked",
+      "nodes": 380
+    },
+    {
+      "id": "openproxylist",
+      "url": "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_BASE64.txt",
+      "format": "base64",
+      "homepage": "https://github.com/roosterkid/openproxylist",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/roosterkid/openproxylist/main/V2RAY_BASE64.txt",
+        "https://cdn.jsdelivr.net/gh/roosterkid/openproxylist@main/V2RAY_BASE64.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 149
+    },
+    {
+      "id": "openray-iran",
+      "url": "https://raw.githubusercontent.com/sakha1370/OpenRay/main/output/site_access/aistudio_iran_verified.txt",
+      "format": "links",
+      "homepage": "https://github.com/sakha1370/OpenRay",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/sakha1370/OpenRay/main/output/site_access/aistudio_iran_verified.txt",
+        "https://cdn.jsdelivr.net/gh/sakha1370/OpenRay@main/output/site_access/aistudio_iran_verified.txt"
+      ],
+      "region": "ir",
+      "purpose": "blocked",
+      "nodes": 719
     },
     {
       "id": "igareck-ru-mobile",
@@ -45,189 +237,65 @@
       ],
       "region": "ru",
       "purpose": "blocked",
-      "nodes": 75
+      "nodes": 145
     },
     {
-      "id": "igareck-ru-vless",
-      "url": "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS.txt",
+      "id": "zieng2-ru-whitelist",
+      "url": "https://raw.githubusercontent.com/zieng2/wl/main/vless_universal.txt",
+      "format": "links",
+      "homepage": "https://github.com/zieng2/wl",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/zieng2/wl/main/vless_universal.txt",
+        "https://cdn.jsdelivr.net/gh/zieng2/wl@main/vless_universal.txt"
+      ],
+      "region": "ru",
+      "purpose": "whitelist",
+      "nodes": 33
+    },
+    {
+      "id": "igareck-ru-whitelist",
+      "url": "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt",
       "format": "links",
       "homepage": "https://github.com/igareck/vpn-configs-for-russia",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://gitlab.com/igareck/vpn-configs-for-russia/-/raw/main/BLACK_VLESS_RUS.txt",
-        "https://codeberg.org/igareck/vpn-configs-for-russia/raw/branch/main/BLACK_VLESS_RUS.txt",
-        "https://raw.githack.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS.txt",
-        "https://cdn.jsdelivr.net/gh/igareck/vpn-configs-for-russia@main/BLACK_VLESS_RUS.txt"
+        "https://gitlab.com/igareck/vpn-configs-for-russia/-/raw/main/WHITE-CIDR-RU-all.txt",
+        "https://codeberg.org/igareck/vpn-configs-for-russia/raw/branch/main/WHITE-CIDR-RU-all.txt",
+        "https://raw.githack.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt",
+        "https://cdn.jsdelivr.net/gh/igareck/vpn-configs-for-russia@main/WHITE-CIDR-RU-all.txt"
       ],
       "region": "ru",
-      "purpose": "blocked",
-      "nodes": 586
+      "purpose": "whitelist",
+      "nodes": 20
     },
     {
-      "id": "mahsa-mci",
-      "url": "https://raw.githubusercontent.com/mahsanet/MahsaFreeConfig/main/mci/sub_1.txt",
-      "format": "base64",
-      "homepage": "https://github.com/mahsanet/MahsaFreeConfig",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/mahsanet/MahsaFreeConfig/main/mci/sub_1.txt",
-        "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mci/sub_1.txt"
-      ],
-      "region": "ir",
-      "purpose": "blocked",
-      "nodes": 30
-    },
-    {
-      "id": "mahsa-mtn",
-      "url": "https://raw.githubusercontent.com/mahsanet/MahsaFreeConfig/main/mtn/sub_1.txt",
-      "format": "base64",
-      "homepage": "https://github.com/mahsanet/MahsaFreeConfig",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/mahsanet/MahsaFreeConfig/main/mtn/sub_1.txt",
-        "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mtn/sub_1.txt"
-      ],
-      "region": "ir",
-      "purpose": "blocked",
-      "nodes": 30
-    },
-    {
-      "id": "openray-iran",
-      "url": "https://raw.githubusercontent.com/sakha1370/OpenRay/main/output_iran/iran_top100_checked.txt",
+      "id": "myappvpn-mobile",
+      "url": "https://raw.githubusercontent.com/indelingDanil/MyAppVPN-subs/output/mobile.txt",
       "format": "links",
-      "homepage": "https://github.com/sakha1370/OpenRay",
+      "homepage": "https://github.com/indelingDanil/MyAppVPN-subs",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/sakha1370/OpenRay/main/output_iran/iran_top100_checked.txt",
-        "https://cdn.jsdelivr.net/gh/sakha1370/OpenRay@main/output_iran/iran_top100_checked.txt"
+        "https://raw.githack.com/indelingDanil/MyAppVPN-subs/output/mobile.txt",
+        "https://cdn.jsdelivr.net/gh/indelingDanil/MyAppVPN-subs@output/mobile.txt"
       ],
-      "region": "ir",
-      "purpose": "blocked",
-      "nodes": 100
+      "region": "ru",
+      "purpose": "whitelist",
+      "nodes": 41
     },
     {
-      "id": "v2go",
-      "url": "https://raw.githubusercontent.com/Danialsamadi/v2go/main/AllConfigsSub.txt",
+      "id": "linspisok-lte",
+      "url": "https://raw.githubusercontent.com/linspisokobhod/linspisokobhod.github.io/main/sub/LTE.txt",
       "format": "links",
-      "homepage": "https://github.com/Danialsamadi/v2go",
+      "homepage": "https://github.com/linspisokobhod/linspisokobhod.github.io",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/Danialsamadi/v2go/main/AllConfigsSub.txt",
-        "https://cdn.jsdelivr.net/gh/Danialsamadi/v2go@main/AllConfigsSub.txt"
+        "https://raw.githack.com/linspisokobhod/linspisokobhod.github.io/main/sub/LTE.txt",
+        "https://cdn.jsdelivr.net/gh/linspisokobhod/linspisokobhod.github.io@main/sub/LTE.txt"
       ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 1461
-    },
-    {
-      "id": "f0rc3run",
-      "url": "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt",
-      "format": "links",
-      "homepage": "https://github.com/F0rc3Run/F0rc3Run",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt",
-        "https://cdn.jsdelivr.net/gh/F0rc3Run/F0rc3Run@main/Best-Results/proxies.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 963
-    },
-    {
-      "id": "shatak-hysteria2",
-      "url": "https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/hysteria2.txt",
-      "format": "links",
-      "homepage": "https://github.com/ShatakVPN/ConfigForge-V2Ray",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/ShatakVPN/ConfigForge-V2Ray/main/configs/hysteria2.txt",
-        "https://cdn.jsdelivr.net/gh/ShatakVPN/ConfigForge-V2Ray@main/configs/hysteria2.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 193
-    },
-    {
-      "id": "tgparse-hysteria2",
-      "url": "https://raw.githubusercontent.com/Surfboardv2ray/TGParse/main/splitted/hysteria2",
-      "format": "base64",
-      "homepage": "https://github.com/Surfboardv2ray/TGParse",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://cdn.jsdelivr.net/gh/Surfboardv2ray/TGParse@main/splitted/hysteria2"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 46
-    },
-    {
-      "id": "ss-collector",
-      "url": "https://raw.githubusercontent.com/lagzian/SS-Collector/main/configs/subscription-all.b64",
-      "format": "base64",
-      "homepage": "https://github.com/lagzian/SS-Collector",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://cdn.jsdelivr.net/gh/lagzian/SS-Collector@main/configs/subscription-all.b64"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 208
-    },
-    {
-      "id": "openproxylist",
-      "url": "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_BASE64.txt",
-      "format": "base64",
-      "homepage": "https://github.com/roosterkid/openproxylist",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/roosterkid/openproxylist/main/V2RAY_BASE64.txt",
-        "https://cdn.jsdelivr.net/gh/roosterkid/openproxylist@main/V2RAY_BASE64.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 150
-    },
-    {
-      "id": "matin-super",
-      "url": "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/super-sub.txt",
-      "format": "base64",
-      "homepage": "https://github.com/MatinGhanbari/v2ray-configs",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/super-sub.txt",
-        "https://cdn.jsdelivr.net/gh/MatinGhanbari/v2ray-configs@main/subscriptions/v2ray/super-sub.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 200
-    },
-    {
-      "id": "barry-vless",
-      "url": "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Splitted-By-Protocol/vless.txt",
-      "format": "links",
-      "homepage": "https://github.com/barry-far/V2ray-Config",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/barry-far/V2ray-Config/main/Splitted-By-Protocol/vless.txt",
-        "https://cdn.jsdelivr.net/gh/barry-far/V2ray-Config@main/Splitted-By-Protocol/vless.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 4940
-    },
-    {
-      "id": "nomorewalls",
-      "url": "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.meta.yml",
-      "format": "clash",
-      "homepage": "https://github.com/peasoft/NoMoreWalls",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/peasoft/NoMoreWalls/master/list.meta.yml",
-        "https://cdn.jsdelivr.net/gh/peasoft/NoMoreWalls@master/list.meta.yml"
-      ],
-      "region": "cn",
-      "purpose": "blocked",
-      "nodes": 403
+      "region": "ru",
+      "purpose": "whitelist",
+      "nodes": 68
     }
   ]
 }

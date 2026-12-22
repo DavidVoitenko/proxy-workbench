@@ -5,6 +5,11 @@ import asyncio
 import time
 
 
+#: Lists are read at once and most answer within half a second. A search for a few proxies waits that long after the
+#: first one: a check of the first list alone would hold up the addresses that several lists agree on.
+GATHER = .5
+
+
 class CheckBatches:
     """Share check limits across arrivals. CLI jobs are separate, API runs append."""
 
@@ -214,6 +219,8 @@ class CheckBatches:
                     wait = None if self.deadline is None else self.deadline - time.monotonic()
                     async with asyncio.timeout(wait):
                         await self.ready.wait()
+                        if want and not self.batches:
+                            await asyncio.wait((producer,), timeout=GATHER)
                 except TimeoutError:
                     self.stop_readers('DEADLINE_EXCEEDED')
                     if not self.batches:

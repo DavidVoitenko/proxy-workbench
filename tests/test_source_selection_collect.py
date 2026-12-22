@@ -23,6 +23,10 @@ def args_for(data, **overrides):
     return argparse.Namespace(**values)
 
 
+#: The 106 lists that every version up to 4.0 switched on.
+FORMER_DEFAULT = {f'cur-{n:02d}' for n in range(1, 56)} | {f'new-{n:03d}' for n in range(8, 87)} - {
+    f'new-{n:03d}' for n in (12, 13, 15, 17, 18, 19, 20, 27, 28, 30, 37, 46, 47, 49, 50, 53, 62, 64, 65, 68, 69, 70, 71, 72, 73, 82, 83, 84)}
+
 class SelectionDrivesCollectionTest(unittest.TestCase):
     """What the user chose is what the collector fetches.
 
@@ -46,12 +50,12 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
         settings = source_management.read_settings(self.data) or {'settings_version': 3}
         source_management.write_settings(self.data, source_management.apply_set(settings, 'quick'))
 
-    def test_a_fresh_install_collects_all_supported_sources(self):
+    def test_a_fresh_install_collects_the_sources_that_are_on(self):
         values = p.resolve_collect_sources(args_for(self.data))
         self.assertEqual({value['id'] for value in values},
                          {source['id'] for source in self.catalog['sources']
-                          if source_catalog.collectable_source(source)})
-        self.assertGreater(len(values), 100)
+                          if source_catalog.collectable_source(source) and source['enabled_by_default']})
+        self.assertGreater(len(values), 60)
         for value in values:
             self.assertTrue(value['endpoints'])
             self.assertNotEqual(value['adapter']['kind'], 'unsupported')
@@ -61,11 +65,28 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
         cli = p.source_catalog_for(self.data)
         self.assertEqual(cli['source_selection'], settings['source_selection'])
         view = source_management.build_view(self.catalog, cli, {}, {'limit': 200})
-        self.assertEqual(len(view['sources']), 150)
+        self.assertEqual(len(view['sources']), len(self.catalog['sources']))
         self.assertEqual(next(group['count'] for group in view['access_groups']
-                              if group['id'] == 'public_free'), 117)
+                              if group['id'] == 'public_free'), 129)
         all_set = next(item for item in view['sets'] if item['id'] == 'all-supported')
-        self.assertEqual(all_set['members'], len(settings['source_selection']['selected_ids']))
+        off = sum(source_catalog.collectable_source(source) and not source['enabled_by_default']
+                  for source in self.catalog['sources'])
+        self.assertEqual(all_set['members'], len(settings['source_selection']['selected_ids']) + off)
+
+    def test_the_former_default_becomes_the_new_one_only_if_nobody_changed_it(self):
+        gone = {'cur-01', 'new-021', 'new-045'}
+        former = [source['id'] for source in self.catalog['sources']
+                  if source['id'] in FORMER_DEFAULT]
+        new = gui.defaults()['source_selection']['selected_ids']
+        for paused, selected, upgraded in (([], former, True), (['cur-02'], former, False), ([], former[1:], False)):
+            with self.subTest(paused=paused, selected=len(selected)):
+                settings = gui.defaults()
+                settings['source_selection'] = dict(
+                    selected_ids=list(selected), download_disabled_ids=paused, custom_sources=[],
+                    sets=[dict(id='all-supported', members=list(former))], catalog_revision=2026092701)
+                read = source_catalog.migrate_settings(settings, self.catalog)['source_selection']['selected_ids']
+                self.assertEqual(read, new if upgraded else selected)
+        self.assertEqual((len(former), gone & set(new)), (106, set()))
 
     def test_unchanged_legacy_default_upgrades_once_and_keeps_pauses(self):
         settings = gui.defaults()
@@ -84,23 +105,34 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
         self.assertNotIn('cur-02', [item['id'] for item in plans])
 
     def test_text_edits_reach_collection_without_losing_adapter_or_pauses(self):
-        settings = source_catalog.set_disabled(gui.defaults(), ['cur-01'])
-        removed = source_catalog.source_by_id(self.catalog, 'cur-02')['legacy_specs'][0]
+        settings = source_catalog.set_disabled(gui.defaults(), ['cur-03'])
+        removed = source_catalog.source_by_id(self.catalog, 'cur-04')['legacy_specs'][0]
         settings['sources'].remove(removed)
         settings['sources'].append('socks5 https://mine.example/list.txt')
         settings['sources_edited'] = True
         saved = source_management.write_settings(self.data, settings)
         plans = p.resolve_collect_sources(args_for(self.data))
         by_id = {item['id']: item for item in plans}
-        self.assertNotIn('cur-01', by_id)
-        self.assertNotIn('cur-02', by_id)
-        self.assertIn('cur-01', saved['source_selection']['selected_ids'])
-        self.assertEqual(saved['source_selection']['download_disabled_ids'], ['cur-01'])
-        self.assertEqual(by_id['new-051']['adapter'],
-                         source_catalog.source_by_id(self.catalog, 'new-051')['adapter'])
+        self.assertNotIn('cur-03', by_id)
+        self.assertNotIn('cur-04', by_id)
+        self.assertIn('cur-03', saved['source_selection']['selected_ids'])
+        self.assertEqual(saved['source_selection']['download_disabled_ids'], ['cur-03'])
+        self.assertEqual(by_id['new-055']['adapter'],
+                         source_catalog.source_by_id(self.catalog, 'new-055')['adapter'])
         own = [item for item in plans if item['id'].startswith('custom-')]
         self.assertEqual(len(own), 1)
         self.assertEqual(own[0]['endpoints'][0]['url'], 'https://mine.example/list.txt')
+
+    def test_the_page_and_the_catalog_read_a_list_the_same_way(self):
+        # The page hands the worker one line of text per list. Seven lists lost their reader on the way
+        # and silently gave nothing.
+        saved = source_management.write_settings(self.data, gui.defaults())
+        plans = p._collection_specs(saved['sources'], None)
+        catalog = {source['id']: source for source in self.catalog['sources']}
+        self.assertEqual({plan.source_id for _, _, plan in plans}, set(saved['source_selection']['selected_ids']))
+        for _, url, plan in plans:
+            with self.subTest(plan.source_id):
+                self.assertEqual(url, catalog[plan.source_id]['data_urls'][0])
 
     def test_an_older_cached_catalog_does_not_hide_new_bundled_sources(self):
         old = json.loads(source_catalog.bundled_path().read_text(encoding='utf-8'))
@@ -175,7 +207,10 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
             seen.append(source['id'])
             kind = source['adapter']['kind']
             rows = [{'ip': '11.1.1.1', 'port': 8080, 'protocol': 'http', 'protocols': ['http']}]
-            body = (b'11.1.1.1:8080\n' if kind == 'line' else
+            if source['adapter']['config'].get('map_url_keys'):
+                rows = {'http': ['11.1.1.1:8080']}
+            body = (b'11.1.1.1:8080:Country\n' if source['adapter'].get('legacy_kind') == 'http-fields' else
+                    b'11.1.1.1:8080\n' if kind == 'line' else
                     json.dumps({'data': rows, 'page': 1, 'total': 1} if kind == 'page-json' else rows).encode())
             yield httpx.Response(200, content=body, request=httpx.Request('GET', url))
 
@@ -183,7 +218,7 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
         try:
             with mock.patch.object(p, '_source_stream', source_response):
                 report = asyncio.run(p.collect(db, values, [], on_progress=None, quiet=True))
-            self.assertTrue(all(row['accepted'] for row in report['sources']))
+            self.assertEqual([row['source_id'] for row in report['sources'] if not row['accepted']], [])
             self.assertEqual({row[0] for row in db.execute('SELECT DISTINCT source FROM candidate_seen')},
                              self.quick)
         finally:
