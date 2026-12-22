@@ -13,7 +13,7 @@ independent parts:
   https subscription.
 * **A private pool** of one to eight Trojan/TLS servers with a strict DNS
   check. Everything below that mentions a pool, a server number or a DNS
-  resolver describes this part. It is behind **More → For experienced users**.
+  resolver describes this part. It is behind **More → For experienced people**.
 * [**USB mode**](#mobile-proxy-over-usb), on the same page, serves one approved HTTPS destination.
 
 The source supports an unsigned local APK (`./build.sh`), a disposable
@@ -461,7 +461,7 @@ Russian where that is understood more often. `resources.arsc` holds all of it.
 4. **Transfer privately.** Copy only `pool.pwb` to the phone over a private
    local channel and keep the transfer passphrase separate. After import,
    Desktop is not needed.
-5. **Import and check on the phone.** Open **More → For experienced users → Your own
+5. **Import and check on the phone.** Open **More → For experienced people → Your own
    server pool**. Tap **Open a file** (or
    **Replace the pool**), enter the passphrase and tap **Unlock** (cancel
    if **The open TXT…** appears unexpectedly). Review the servers, enter the
@@ -659,7 +659,7 @@ existing installs of `org.proxyworkbench.vpn.test` or
 the following checks inside the test app's process.
 
 1. Check the first page of a new installation, then open **More → For experienced
-   users → Your own server pool**. Supply a temporary pending Downloads document
+   people → Your own server pool**. Supply a temporary pending Downloads document
    with two dummy entries and a random password as the result of **Open a file**. Confirm the
    review dialog and check both server rows. The system picker UI is skipped.
 2. Verify the non-exportable Android Keystore AES key, decrypt the no-backup
@@ -852,7 +852,7 @@ network again around each socket bind.
 
 Follow the [phone and ADB steps](../../docs/personal-vpn-android.md#mobile-proxy-over-usb)
 for **Mobile proxy over USB**. This is a separate, manually confirmed
-mode on the page **For experienced users**. Keep the panel visible, VPN disconnected and your
+mode on the page **For experienced people**. Keep the panel visible, VPN disconnected and your
 own validated cellular connection as the default. No pool is required.
 `ACCESS_NETWORK_STATE` allows the app to inspect the active network and
 monitor changes. The listener waits up to ten seconds for Android to report

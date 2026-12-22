@@ -93,7 +93,7 @@
     <string name="error_too_many">Too many servers at once. Add them in parts or delete some.</string>
     <string name="error_unverified">The file is not from the developers of this app. It has been deleted.</string>
     <string name="error_vpn_on">A VPN is on and gets in the way. Turn it off and try again.</string>
-    <string name="expert_title">For experienced users</string>
+    <string name="expert_title">For experienced people</string>
     <string name="field_clear">Clear</string>
     <string name="field_empty">Fill in this field first.</string>
     <string name="friend_step_install">Your friend installs Proxy Workbench on a computer</string>

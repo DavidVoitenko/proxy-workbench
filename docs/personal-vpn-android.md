@@ -63,15 +63,15 @@ The big button needs nothing from you. Two more ways are behind other pages:
 
 * **An invitation from someone close.** A relative who lives where sites open
   freely shares their internet from Proxy Workbench on a computer and sends you a link or a code.
-  **More → For experienced users → Ask somebody close to share** shows the three steps and takes the invitation.
+  **More → For experienced people → Ask somebody close to share** shows the three steps and takes the invitation.
 * **Without a server.** The phone hides the name of a site from a simple
   filter. It is free and needs nobody. Sites still see your own address, and a
-  block by address stays. **More → For experienced users → Check sites without a server** opens YouTube, Discord
+  block by address stays. **More → For experienced people → Check sites without a server** opens YouTube, Discord
   and Instagram, tells what works here and can turn this way on.
 
 Servers of other people are free, and strangers run them. The owner sees which sites you open.
 Never enter passwords or open your bank through them. You decide about them at the first press of the
-big button and can change it under **More → For experienced users**.
+big button and can change it under **More → For experienced people**.
 
 ### What the main page says
 
@@ -245,7 +245,7 @@ phone, and every control has a name for TalkBack.
 ## Private pool: scope and checks
 
 The rest of this page is about the older mode for your own Trojan/TLS servers.
-Open it with **More → For experienced users → Your own server pool**. It has a strict
+Open it with **More → For experienced people → Your own server pool**. It has a strict
 DNS check and blocks all covered traffic when that check fails. In Russian the
 same path is **Ещё → Для опытных → Пул своих серверов**.
 
@@ -301,7 +301,7 @@ run on a phone or an emulator yet.** Their logic was tested on a computer. See t
    private local channel. Keep the 16–128 character transfer passphrase
    separate from the file and server passwords. After import, the phone
    uses its own embedded core and needs no connection to Desktop.
-5. **Import and check on the phone.** Open **More → For experienced users →
+5. **Import and check on the phone.** Open **More → For experienced people →
    Your own server pool**. While disconnected, tap
    **Open a file** (or **Replace the pool**), select `pool.pwb`, enter the
    passphrase and tap **Unlock** (cancel if **The open TXT…**
@@ -408,7 +408,7 @@ local file yourself.
 
 ## On the phone
 
-1. Open **More → For experienced users → Your own server pool**. While
+1. Open **More → For experienced people → Your own server pool**. While
    disconnected, tap **Open a file** or **Replace the pool** and choose
    the local file. For `pool.pwb`, enter the transfer phrase and tap
    **Unlock**. If the review shows **The open TXT…** when you expected
@@ -580,7 +580,7 @@ before changing it.
 ## Mobile proxy over USB
 
 **Mobile proxy over USB** is an independent foreground-only mode in
-**More → For experienced users**. It lets
+**More → For experienced people**. It lets
 one client on your trusted computer reach a single HTTPS service you operate
 via your phone's current mobile network. You do not need a Trojan pool.
 Mobile data charges can apply. No IP rotation, tethering or root is involved.
