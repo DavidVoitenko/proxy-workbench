@@ -28,7 +28,7 @@ final class ProjectScreen extends Screen {
         door(p, account, "check", Parts.GREEN, "project_vote", "project_vote_hint", Project.IDEAS);
         door(p, account, "language", Parts.PINK, "project_words", "project_words_hint", Project.WORDS);
         door(p, account, "list", Parts.AZURE, "project_list", "project_list_hint", Project.LIST);
-        door(p, account, "help", Parts.RED, "project_bug", "", Project.BUG);
+        door(p, account, "help", Parts.RED, "project_bug", "", Project.bugOf(app.version()));
 
         TextView about = p.note(page, "Workbench VPN " + app.version() + "\n" + t("license"));
         about.setTextSize(15);

@@ -33,7 +33,7 @@ public final class ProjectTest {
     }
 
     private static void links() throws Exception {
-        for (String link : new String[]{Project.PAGE, Project.VERSIONS, Project.IDEAS, Project.WORKS, Project.WORDS, Project.LIST, Project.BUG}) {
+        for (String link : new String[]{Project.PAGE, Project.VERSIONS, Project.IDEAS, Project.WORKS, Project.WORDS, Project.LIST, Project.bugOf("4.0.0")}) {
             expect(link.equals(Project.PAGE) || link.startsWith(Project.PAGE + "/"), link);
             expect(URI.create(link).getHost().equals("github.com"), link);
         }
@@ -48,16 +48,17 @@ public final class ProjectTest {
     private static void bug() throws Exception {
         String trace = "Workbench VPN 4.0.0\nAndroid 14 (34), Maker Phone & Co\nthread main\njava.lang.NullPointerException: null reference\n"
             + "  android.view.View.measure:10\n  MoreScreen.build:20\ncaused by java.lang.IllegalStateException\n  HomeScreen.press:3\n";
-        Map<String, String> form = query(Project.bug("4.0.0", trace));
+        Map<String, String> form = query(Project.bug(trace));
         expect(form.get("logs").equals(trace.trim()), "The same letters as on the screen");
         expect(form.get("title").equals("Workbench VPN 4.0.0: NullPointerException, android.view.View.measure:10"), form.get("title"));
+        expect(query(Project.bugOf("4.0.0")).get("version").equals("4.0.0"), "The empty form");
         expect(form.get("version").equals("4.0.0") && form.get("template").equals("bug_report.yml"), "The form");
-        expect(query(Project.bug("4.0.0", "Workbench VPN 4.0.0\nAndroid 14\nthe app did not answer\n  a.b:1\n")).get("title").equals("Workbench VPN 4.0.0: the app did not answer, a.b:1"), "No answer");
-        expect(query(Project.bug("4.0.0", "Workbench VPN 4.0.0\nAndroid 14\ncore, exit 2\npanic: x\n")).get("title").equals("Workbench VPN 4.0.0: core, exit 2"), "The core");
-        expect(query(Project.bug("", "x")).get("logs").equals("x"), "Almost nothing");
+        expect(query(Project.bug("Workbench VPN 4.0.0\nAndroid 14\nthe app did not answer\n  a.b:1\n")).get("title").equals("Workbench VPN 4.0.0: the app did not answer, a.b:1"), "No answer");
+        expect(query(Project.bug("Workbench VPN 4.0.0\nAndroid 14\ncore, exit 2\npanic: x\n")).get("title").equals("Workbench VPN 4.0.0: core, exit 2"), "The core");
+        expect(query(Project.bug("x")).get("logs").equals("x") && query(Project.bug("x")).get("title").equals("Workbench VPN: x"), "Almost nothing");
         StringBuilder all = new StringBuilder(trace);
         for (int i = 0; i < 400; i++) all.append("  org.example.Some.method").append(i).append(':').append(i).append('\n');
-        String link = Project.bug("4.0.0", all.toString());
+        String link = Project.bug(all.toString());
         String logs = query(link).get("logs");
         expect(link.length() <= Project.MAX_LINK && link.length() > Project.MAX_LINK - 100, "Length " + link.length());
         expect(logs.endsWith("\n\u2026") && all.toString().startsWith(logs.substring(0, logs.length() - 1)), "Whole lines, and a sign of the rest");

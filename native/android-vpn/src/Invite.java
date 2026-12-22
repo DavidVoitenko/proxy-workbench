@@ -30,7 +30,7 @@ final class Invite {
     private static final int ENOUGH = 3;
     private static final long LOOK_MS = 4_000;
     private static boolean counted;     // the connection of now
-    private static boolean seen;        // the invitation, in the connection of now. It stays until that one ends
+    private static boolean placed;      // the invitation, in the connection of now. It stays until that one ends
     private static Runnable later;
 
     private Invite() { }
@@ -48,28 +48,25 @@ final class Invite {
         later = null;
         if (now.state == Moment.State.WEAK) return; // the same connection is being brought back
         if (now.state != Moment.State.CONNECTED || now.since == 0) {
-            counted = seen = false;
+            counted = placed = false;
             return;
         }
         SharedPreferences memory = memory(app);
-        if (memory.getBoolean("over", false) && !seen || (app.getApplicationInfo().flags & ApplicationInfo.FLAG_TEST_ONLY) != 0) return;
+        if (memory.getBoolean("over", false) && !placed || (app.getApplicationInfo().flags & ApplicationInfo.FLAG_TEST_ONLY) != 0) return;
         int worked = memory.getInt("worked", 0);
         if (worked + (counted ? 0 : 1) == 1 && handed(app)) line(app, ui, foot);
         long today = java.time.LocalDate.now().toEpochDay(), rest = Project.HELD_MS - (SystemClock.elapsedRealtime() - now.since);
-        if (!counted && rest > 0) {
-            foot.postDelayed(later = () -> {
-                Moment.Now then = Model.now(app);
-                if (then.since == now.since && foot.isAttachedToWindow()) offer(app, ui, foot, then, today);
-            }, rest);
-            return;
-        }
-        offer(app, ui, foot, now, today);
+        if (counted || rest <= 0) offer(app, ui, foot, now, today);
+        else foot.postDelayed(later = () -> {
+            Moment.Now then = Model.now(app);
+            if (then.since == now.since && foot.isAttachedToWindow()) offer(app, ui, foot, then, today);
+        }, rest);
     }
 
     private static void offer(MainActivity app, Ui ui, LinearLayout foot, Moment.Now now, long today) {
         SharedPreferences memory = memory(app);
         int worked = memory.getInt("worked", 0);
-        if (!counted && !seen) {
+        if (!counted) {
             counted = true;
             SharedPreferences.Editor change = memory.edit();
             if (worked == 0) change.putLong("first", today);
@@ -77,13 +74,38 @@ final class Invite {
             change.apply();
         }
         if (now.reason != null || now.cut) return; // something is wrong, so this is no moment for a request
-        if (seen || Project.due(worked, memory.getLong("first", today), today, false)) card(app, ui, foot);
+        if (!placed && !Project.due(worked, memory.getLong("first", today), today, false)) return;
+        if (placed || !foot.isLaidOut()) card(app, ui, foot);
+        else away(foot, () -> {
+            Moment.Now then = Model.now(app);
+            if (then.since == now.since && then.reason == null && !then.cut && foot.isAttachedToWindow() && !memory.getBoolean("over", false)) card(app, ui, foot);
+        });
+    }
+
+    /** The card moves what is above it. Nothing may move under a finger, so a page that somebody looks at gets it when that person looks away. */
+    private static void away(View page, Runnable action) {
+        if (!page.hasWindowFocus()) {
+            action.run();
+            return;
+        }
+        ViewTreeObserver window = page.getViewTreeObserver();
+        window.addOnWindowFocusChangeListener(new ViewTreeObserver.OnWindowFocusChangeListener() {
+            @Override public void onWindowFocusChanged(boolean focus) {
+                if (focus) return;
+                if (window.isAlive()) window.removeOnWindowFocusChangeListener(this);
+                action.run();
+            }
+        });
     }
 
     private static void over(Context context) { memory(context).edit().clear().putBoolean("over", true).apply(); }
 
     private static void card(MainActivity app, Ui ui, LinearLayout foot) {
+        if (foot.findViewWithTag("invite") != null) return;
+        placed = true;
         LinearLayout card = ui.card(foot);
+        card.setTag("invite");
+        card.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(4));
         card.setLayoutParams(Ui.wide(ui.dp(16)));
         LinearLayout row = ui.horizontal(card, 0);
         row.setGravity(Gravity.TOP);
@@ -105,10 +127,7 @@ final class Invite {
         if (ui.large()) pair.setOrientation(LinearLayout.VERTICAL);
         quiet(ui, pair, "project_tell", () -> answer(app, card, () -> app.open(new LinkScreen())));
         quiet(ui, pair, "invite_later", () -> answer(app, card, () -> { }));
-        look(card, () -> {
-            seen = true;
-            over(app);
-        });
+        look(card, () -> over(app));
     }
 
     private static void quiet(Ui ui, LinearLayout pair, String name, Runnable action) {
@@ -119,7 +138,7 @@ final class Invite {
 
     /** Any answer is the last one. */
     private static void answer(MainActivity app, View card, Runnable action) {
-        seen = false;
+        placed = false;
         over(app);
         if (card.getParent() != null) ((ViewGroup) card.getParent()).removeView(card);
         action.run();

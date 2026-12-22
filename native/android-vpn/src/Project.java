@@ -15,15 +15,15 @@ final class Project {
         IDEAS = PAGE + "/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop";
     /** The forms of .github/ISSUE_TEMPLATE. An unknown name leads to the page on which a person chooses one. */
     private static final String FORM = PAGE + "/issues/new?template=";
-    static final String WORKS = FORM + "where-it-works.yml", WORDS = FORM + "translation.yml", LIST = FORM + "list.yml",
-        BUG = FORM + "bug_report.yml&system=Android";
+    static final String WORKS = FORM + "where-it-works.yml", WORDS = FORM + "translation.yml", LIST = FORM + "list.yml";
     /** Without a protocol, for somebody who types it from the screen. */
     static final String ADDRESS = PAGE.substring("https://".length());
     /** GitHub refuses a longer address, and asks for the account with the whole of it inside of another one. */
     static final int MAX_LINK = 5000;
     /** PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE of Android 13. Zero: Android does not say. */
     static final int LOCAL_FILE = 3;
-    private static final Pattern KIND = Pattern.compile("(?m)^(?:[\\w.$]*\\.)?([\\w$]+)(?=:|$)"), PLACE = Pattern.compile("(?m)^  (\\S{1,80})$");
+    private static final Pattern KIND = Pattern.compile("(?m)^(?:[\\w.$]*\\.)?([\\w$]+)(?=:|$)"), PLACE = Pattern.compile("(?m)^  (\\S{1,80})$"),
+        VERSION = Pattern.compile("Workbench VPN ([0-9.]{1,12})\n");
 
     private Project() { }
 
@@ -49,10 +49,12 @@ final class Project {
 
     /**
      * The form for an error with the text of Crash in it. What the person did before, only that person can write. The first
-     * lines say most, so a text that is too long loses its end.
+     * lines say most, so a text that is too long loses its end. The version is the one that has failed, and not a later one.
      */
-    static String bug(String version, String trace) {
-        String start = BUG + "&version=" + quote(version) + "&title=" + quote(title(version, trace)) + "&logs=";
+    static String bug(String trace) {
+        Matcher failed = VERSION.matcher(trace);
+        String version = failed.lookingAt() ? failed.group(1) : "";
+        String start = bugOf(version) + "&title=" + quote(title(version, trace)) + "&logs=";
         StringBuilder logs = new StringBuilder();
         int room = MAX_LINK - start.length() - quote("\n\u2026").length();
         for (String line : trace.trim().split("\n")) {
@@ -68,8 +70,11 @@ final class Project {
     private static String title(String version, String trace) {
         String body = trace.replaceFirst("\\A(?:Workbench VPN [^\n]*\n)?(?:Android [^\n]*\n)?(?:thread [^\n]*\n)?", "");
         Matcher kind = KIND.matcher(body), place = PLACE.matcher(body);
-        return "Workbench VPN " + version + ": " + (kind.lookingAt() ? kind.group(1) : body.split("\n")[0]) + (place.find() ? ", " + place.group(1) : "");
+        return ("Workbench VPN " + version).trim() + ": " + (kind.lookingAt() ? kind.group(1) : body.split("\n")[0]) + (place.find() ? ", " + place.group(1) : "");
     }
+
+    /** The empty form for a problem with this version. */
+    static String bugOf(String version) { return FORM + "bug_report.yml&system=Android&version=" + quote(version); }
 
     private static String quote(String text) {
         try { return URLEncoder.encode(text, "UTF-8").replace("+", "%20"); }
