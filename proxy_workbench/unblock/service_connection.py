@@ -25,6 +25,8 @@ OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
                       without_server=True)
+#: What a person has asked for and the way without a server cannot keep: the setting -> why the way is left out.
+KEPT = dict(hide_address='address_visible', kill_switch='kill_switch_needs_server', device='device_needs_server')
 _PLATFORMS = {'darwin': 'macos', 'win32': 'windows'}
 _LIVE = 200                         # the longest list that a session keeps whole, see `runtime.LIVE_MAX`
 _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline='reconnecting')
@@ -42,6 +44,11 @@ def _warp(node):
             address in ipaddress.ip_network(f'{four}/24') or address in ipaddress.ip_network(f'{six}/48')
             for four, six in NETWORKS)
     return node.server.endswith('.cloudflareclient.com')
+
+
+def broken_promise(settings):
+    """Why the way without a server must not be chosen for these settings, or None. Only the person can take them back."""
+    return next((code for name, code in KEPT.items() if settings.get(name)), None)
 
 
 class Connection:

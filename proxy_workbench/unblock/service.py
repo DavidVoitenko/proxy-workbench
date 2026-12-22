@@ -30,7 +30,7 @@ import weakref
 from .. import pace
 from .model import UnblockError
 from .portmap import load_private, save_private
-from .service_connection import OPTIONS, Connection
+from .service_connection import OPTIONS, Connection, broken_promise
 from .service_jobs import Confirmations, Jobs, Loop, blocking, code_of, failure, report
 
 
@@ -890,7 +890,9 @@ class Panel:
             return service.act(dict(action='stop'))
         if service.options()['auto']:
             return service.act(dict(action='auto.start'))
-        return service.act(dict(action='start', without_server=not service.usable(True)))
+        # Without a server only when nothing that the person has asked for is lost by it.
+        alone = not service.usable(True) and broken_promise(service.options()) is None
+        return service.act(dict(action='start', without_server=alone))
 
     def close(self):
         self.closed = True

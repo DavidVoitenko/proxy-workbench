@@ -424,6 +424,48 @@ class Hiding(Case):
             until(lambda: self.steps()['reserve'][0] == 'chosen', 10)
         self.assertEqual(self.view()['current']['name'], 'Kept')
 
+    def unknown_country(self, limits=True):
+        """Only approved sites open, and the app does not know which: every site that it asks stays silent."""
+        async def whitelist(network=None):
+            self.asked.append('network')
+            return diagnose.WhitelistReport(None if limits else False, 'low', names=())
+        patch = mock.patch.object(diagnose, 'whitelist', whitelist)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return patch
+
+    def test_the_reserve_is_tried_where_the_approved_sites_are_not_known(self):
+        patch = self.unknown_country()
+        self.reserve('Kept')
+        self.opens.add('Kept')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='reserve'))
+        names = [item for item in self.asked if type(item) is list]
+        self.assertEqual(names, [['Kept']], 'before the ways that need an open network')
+        patch.stop()
+        self.active = False                                     # The limits end, and the way back is the same.
+        self.opens.add('Public')
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Public', 10)
+        until(lambda: 'whitelist_off' in self.codes())
+
+    def test_a_dead_network_still_says_so(self):
+        self.unknown_country()
+        self.reserve('Kept')
+        row = self.start(allow_public=True)
+        self.assertEqual((row['code'], row['reason']), ('nothing_worked', 'offline'))
+        self.assertEqual(self.steps()['reserve'][0], 'failed')
+        self.stop()
+        self.service.reserve.path.unlink()
+        row = self.start(allow_public=True)
+        self.assertEqual((row['reason'], self.steps()['reserve']), ('offline', ('failed', 'reserve_empty')))
+
+    def test_the_check_does_not_call_an_unknown_country_offline(self):
+        self.unknown_country()
+        for country, code in ((None, 'whitelist_unclear'), ('IR', 'whitelist_unclear'), ('RU', 'offline')):
+            with mock.patch.object(diagnose, 'whitelist', mock.AsyncMock(
+                    return_value=diagnose.WhitelistReport(None, 'low', names=()))):
+                self.assertEqual(self.job('whitelist.check', **({} if country is None else dict(country=country)))['code'],
+                                 code, country)
+
     def test_a_dead_way_without_a_server_is_replaced_in_the_ordinary_order(self):
         self.bypass.add(desync.DEFAULTS[0].name)
         self.start()

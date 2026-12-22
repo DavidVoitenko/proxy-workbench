@@ -10,7 +10,7 @@ from contextlib import suppress
 
 from .blocked_sites import BLOCKED, SITES, domains
 from .model import UnblockError
-from .service_connection import WITHOUT_SERVER
+from .service_connection import WITHOUT_SERVER, broken_promise
 from .service_jobs import blocking, report
 
 
@@ -109,8 +109,8 @@ class Steps:
 
     async def _step_without_server(self):
         """The bypass, if it opens every needed site. A site that opens as it is needs nothing more."""
-        if self._settings['hide_address']:
-            raise _Skip('address_visible')      # However well it opens the sites, they see who asks.
+        if reason := broken_promise(self._settings):
+            raise _Skip(reason)                 # However well it opens the sites: they see who asks, or nothing guards.
         if self.network == 'limited':
             raise _Skip('whitelist_only')
         needed, sites = self._settings['needed'], self._service.sites
@@ -232,11 +232,13 @@ class Steps:
 
     async def _step_reserve(self):
         self._agreed()
-        if self.network not in ('limited', 'unknown'):
+        if self.network == 'open':
             raise _Skip('not_needed')
         if not self._service.reserve.nodes():
             raise UnblockError('reserve_empty')
-        return await self._test('reserve', BUDGET['reserve'], allow_public=True)
+        # The app knows the approved sites of one country. Elsewhere such a network looks as if there were none.
+        return await self._test('reserve', LIMITED if self.network == 'offline' else BUDGET['reserve'],
+                                allow_public=True)
 
     async def _step_tor(self):
         """The installed Tor. It is not started in advance: a connection to Tor can be noticed."""

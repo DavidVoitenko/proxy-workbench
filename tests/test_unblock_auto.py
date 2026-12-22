@@ -14,7 +14,7 @@ from unittest import mock
 
 from proxy_workbench.unblock import (blocked_sites, controller, desync, diagnose, handoff, public_nodes, service,
                                      service_auto, service_files, service_proxies, service_programs,
-                                     service_reserve, service_sites, share, whitelist)
+                                     service_reserve, service_sites, service_texts, share, whitelist)
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_tools import Tool
@@ -531,6 +531,86 @@ class WatchTests(Case):
         self.ok('add', text=link('Mine'))
         until(lambda: self.view()['way'] == 'key')
         until(lambda: self.steps()['own'] == ('chosen', None))
+
+
+class PromiseTests(Case):
+    """"Stay offline if the connection drops" and "Entire computer" need a server. Nobody loses them in silence."""
+
+    REASONS = dict(kill_switch='kill_switch_needs_server', device='device_needs_server', hide_address='address_visible')
+
+    def test_the_button_leaves_out_the_way_that_cannot_keep_them(self):
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        for name, reason in self.REASONS.items():
+            for consent in (False, True):
+                for given in (True, False):                     # In the press itself, or saved before.
+                    with self.subTest(name, consent=consent, given=given):
+                        self.ok('save_options', **{**dict.fromkeys(self.REASONS, False), name: not given})
+                        row = self.start(allow_public=consent, **({name: True} if given else {}))
+                        self.assertEqual((row['code'], self.steps()['without_server']), ('nothing_worked', ('skipped', reason)))
+                        self.assertFalse(self.view()['running'])
+                        self.assertNotIn(desync.DEFAULTS[0].name, self.asked)
+                        self.assertNotIn('already_open', json.dumps(self.ok('state')['auto']))
+                        self.assertIn(reason, service_texts.TEXT)
+
+    def test_a_server_keeps_them(self):
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        self.opens.add('Public')
+        self.assertEqual(self.start(allow_public=True, kill_switch=True)['result'], dict(way='public'))
+        self.assertTrue(self.view()['kill_switch'] and self.sessions[-1].kill_switch)
+
+    def test_when_the_server_dies_they_are_not_given_up(self):
+        for name in ('kill_switch', 'device'):
+            with self.subTest(name):
+                self.bypass |= {None, desync.DEFAULTS[0].name}
+                self.opens.add('Public')
+                self.service.sites.clear()
+                self.assertEqual(self.start(allow_public=True, **{name: True})['result'], dict(way='public'))
+                before = self.codes().count('nothing_worked')
+                self.opens.clear()
+                self.sessions[-1].phase = 'no_node'
+                until(lambda before=before: self.codes().count('nothing_worked') > before, 20)
+                self.assertNotEqual(self.view()['way'], 'without_server')
+                self.assertNotIn('address_open', self.codes())
+                self.ok('stop')
+                self.phase('stopped')
+                self.ok('save_options', **{name: False})
+
+    def test_beside_a_vpn_for_the_whole_computer_the_next_servers_are_tried(self):
+        """Nothing can be tested outside of it, so every server is tried in it, and a dead one is not chosen again."""
+        self.lists = [stranger(name, 440 + index) for index, name in enumerate(('Public', *(f'Dead {n}' for n in range(30)), 'Last'))]
+        self.opens.add('Public')
+        self.assertEqual(self.start(allow_public=True, device=True)['result'], dict(way='public'))
+        self.assertTrue(self.service.connection.captured())
+        self.opens.clear()
+        self.opens.add('Last')
+        self.sessions[-1].phase = 'no_node'
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Last', 20)
+        until(lambda: not self.ok('state')['auto']['running'])
+        self.assertEqual((self.view()['phase'], self.view()['device'], self.codes().count('looking_for_another_way')),
+                         ('connected', True, 1))
+
+    def test_a_tick_while_the_way_without_a_server_is_on_looks_for_one(self):
+        self.bypass.add(desync.DEFAULTS[0].name)
+        self.start(allow_public=True)
+        self.assertEqual(self.view()['way'], 'without_server')
+        self.opens.add('Public')
+        self.service.sites.clear()
+        self.ok('save_options', kill_switch=True)
+        until(lambda: self.view()['way'] == 'public' and not self.ok('state')['auto']['running'])
+        self.assertTrue(self.view()['kill_switch'])
+        self.asked.clear()
+        self.ok('save_options', kill_switch=False)              # The server stays, whatever is ticked now.
+        time.sleep(.3)
+        self.assertEqual((self.view()['way'], self.asked), ('public', []))
+
+    def test_one_click_in_the_tray_keeps_them_too(self):
+        sent = []
+        fake = SimpleNamespace(options=lambda: self.service.options(), usable=self.service.usable, act=sent.append)
+        switch = next(value.switch for value in vars(service).values() if hasattr(value, 'switch') and hasattr(value, 'brief'))
+        for wish, alone in ((False, True), (True, False)):
+            self.ok('save_options', auto=False, kill_switch=wish)
+            switch(SimpleNamespace(service=fake), True)
+            self.assertEqual(sent[-1], dict(action='start', without_server=alone))
 
 
 class CountryTests(Case):

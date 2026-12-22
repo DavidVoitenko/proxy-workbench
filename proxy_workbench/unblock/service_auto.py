@@ -30,6 +30,7 @@ from types import SimpleNamespace
 
 from .blocked_sites import SITES
 from .model import UnblockError
+from .service_connection import broken_promise
 from .service_countries import clean
 from .service_jobs import Reported, blocking, code_of, job, report
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
@@ -232,8 +233,12 @@ class Auto(Steps):
             self._waiting.update(changes)
         if self._base is None or not self.active and not self._again:
             return
-        self._base = {**self._base, **changes}
+        before, self._base = self._base, {**self._base, **changes}
         self._settings = _tuned(self._base)
+        if not self.running and self.way != 'without_server' and changes.keys() <= {'kill_switch', 'device'}:
+            return                              # A server can keep both, and the next start will.
+        if self._base == before:
+            return
         if self.running:
             self._changed = True                # `_search` begins anew, and a job goes on with it.
             if self._climbing is not None:
@@ -298,7 +303,7 @@ class Auto(Steps):
                 break
             first = None
         self.running = False
-        self._detour, self._peek = code is None and self.network == 'limited', time.monotonic() + LOOK_AGAIN
+        self._detour, self._peek = code is None and self._limits, time.monotonic() + LOOK_AGAIN
         if code is None:
             self._failures = 0
             return
@@ -334,8 +339,9 @@ class Auto(Steps):
             # The reserve is for some states of the network only, so it always waits for the look.
             if self.network is None and (look.done() or left[0] == 'reserve' or left[0] not in ('own', remembered)):
                 self.network = await look
-                if self.network == 'limited':
+                if self._limits:
                     left = self._under_limits(left)
+                if self.network == 'limited':
                     if (bypass := self._ready.pop('without_server', None)) is not None:
                         bypass.cancel()
             way = left.pop(0)
@@ -394,6 +400,11 @@ class Auto(Steps):
         return (*(way for way in order if way != 'without_server'), 'without_server') if self._hid else order
 
     @property
+    def _limits(self):
+        """Whether only approved sites seem to open here. Where they are not known, nothing seems to."""
+        return self.network in ('limited', 'offline')
+
+    @property
     def _hides(self):
         """Whether the sites see another address than that of the person now."""
         return self.way not in (None, 'without_server') and self._exit[1] is not False
@@ -447,6 +458,13 @@ class Auto(Steps):
                 if exc.code in _ONE:                    # Only this one, the others may be well.
                     nodes = [node for node in nodes if node.key[:16] == exc.detail]
                 self._service.sites.drop(nodes, exc.code if exc.code in _ONE else 'site_unreachable')
+                connection = self._service.connection
+                if connection.captured() and exc.code not in _ONE:
+                    # Beside a VPN for the whole computer nothing is tested first. What has failed in it is known now.
+                    tried = {row['id'] for row in connection.session.state()['nodes']}
+                    for node in nodes:
+                        if node.key[:16] in tried:
+                            self._service.sites.keep(node, {})
 
     def _usable(self, public, **options):
         """The servers of the country that this search looks for, saved or not."""
@@ -463,7 +481,7 @@ class Auto(Steps):
     def _prepare(self, ways):
         """Get the coming steps ready, if the person has agreed to them and the network is not known to forbid it."""
         jobs = dict(public=self._collect, proxies=self._find_proxies)
-        if not self._settings['hide_address']:
+        if broken_promise(self._settings) is None:
             jobs['without_server'] = self._bypass       # Its look needs no server and takes a while.
         # A search for proxies is work for others too, so it begins only when it is the very next step.
         for way in ways[:1] + [way for way in ways[1:2] if way == 'public']:
@@ -539,6 +557,8 @@ class Auto(Steps):
         if connection.code or connection.session is None:
             code, connection.code = connection.code or 'no_working_node', None
             raise UnblockError(code)
+        if way != 'without_server' and connection.session.state()['state'] == 'no_node':
+            raise UnblockError('no_working_node')       # A running session takes the new servers also when none answers.
         if switched and settings['chain'] and any(
                 (await self._service.sites.live(settings['needed'], connection.session.port)).values()):
             raise UnblockError('sites_not_open')    # Two servers can only be tried together. A start does it itself.
@@ -608,7 +628,7 @@ class Auto(Steps):
         # Without a server is a fine way only while the address may be seen, so each wish has its own memory.
         wish = ' hidden' if self._settings and self._settings['hide_address'] else ''
         # What opens under limits is a detour without them, and what opens without them is closed then.
-        wish += ' limited' if self.network == 'limited' else ''
+        wish += ' limited' if self._limits else ''
         return hmac.new(salt.encode(), (self._service.network() + wish).encode(), hashlib.sha256).hexdigest()[:32]
 
     def _memory(self):
