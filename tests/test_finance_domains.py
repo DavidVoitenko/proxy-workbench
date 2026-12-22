@@ -17,12 +17,12 @@ yookassa.ru pay.google.com applepay.apple.com visa.com mastercard.com
 
 
 ADDITIONS = """
-commerzbank.de deutsche-bank.de hypovereinsbank.de ing.de targobank.de
-abanca.com bancosantander.es bankinter.com bbva.es unicajabanco.es
-mabanque.bnpparibas credit-agricole.fr creditmutuel.fr labanquepostale.fr sg.fr
-bancobpm.it bancamediolanum.it bmedonline.it credit-agricole.it finecobank.com intesasanpaolo.com
-jp-bank.japanpost.jp mizuhobank.co.jp bk.mufg.jp rakuten-bank.co.jp smbc.co.jp
-aliorbank.pl bankmillennium.pl ing.pl login.ingbank.pl mbank.pl pkobp.pl www.ipko.pl
+comdirect.de commerzbank.de deutsche-bank.de dkb.de hypovereinsbank.de ing.de n26.com postbank.de sparkasse.de berliner-sparkasse.de targobank.de
+abanca.com bancsabadell.com bancosantander.es bankinter.com bbva.es caixabank.es unicajabanco.es
+banquepopulaire.fr mabanque.bnpparibas boursobank.com caisse-epargne.fr cic.fr credit-agricole.fr creditmutuel.fr labanquepostale.fr lcl.fr sg.fr
+bancamediolanum.it bmedonline.it bancobpm.it bper.it credit-agricole.it finecobank.com intesasanpaolo.com bancoposta.poste.it unicredit.it
+netbk.co.jp jp-bank.japanpost.jp mizuhobank.co.jp bk.mufg.jp rakuten-bank.co.jp resonabank.co.jp smbc.co.jp
+aliorbank.pl bankmillennium.pl pekao.com.pl pekao24.pl erste.pl centrum24.pl ing.pl ingbank.pl mbank.pl pkobp.pl ipko.pl
 """.split()
 
 
@@ -45,6 +45,13 @@ class FinanceDomains(unittest.TestCase):
 
     def test_shared_parents_and_unselected_siblings_are_not_protected(self):
         for name in ('mufg.jp', 'example.mufg.jp', 'japanpost.jp', 'example.japanpost.jp',
-                     'example.bnpparibas', 'example.ingbank.pl', 'example.ipko.pl'):
+                     'example.bnpparibas', 'poste.it', 'www.poste.it', 'id.poste.it',
+                     'unrelated-sparkasse.example.test'):
             with self.subTest(name=name):
                 self.assertFalse(route_policy.requires_personal_exit(name))
+
+    def test_verified_polish_login_names_and_bancoposta(self):
+        for name in ('ipko.pl', 'www.ipko.pl', 'm.ipko.pl', 'ingbank.pl',
+                     'login.ingbank.pl', 'bancoposta.poste.it'):
+            with self.subTest(name=name):
+                self.assertTrue(route_policy.requires_personal_exit(name))
