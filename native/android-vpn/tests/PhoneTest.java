@@ -518,6 +518,18 @@ public final class PhoneTest {
             {new Updates.Apk(name, 9, "9", Collections.emptySet(), false), "DAMAGED"},
             {new Updates.Apk(name, 9_000_000, "9.0.0", installed.signers, true), "OTHER_PUBLISHER"}};
         for (Object[] row : cases) same(Updates.judge(installed, (Updates.Apk) row[0]), row[1]);
+
+        // A phone may understand the package of another processor too. An update is always of the kind that is installed.
+        java.util.Set<String> wide = Collections.singleton("arm64-v8a"), narrow = Collections.singleton("armeabi-v7a");
+        Updates.Apk here = new Updates.Apk(name, 1, "1", installed.signers, false, narrow);
+        same(Updates.judge(here, new Updates.Apk(name, 2, "2", installed.signers, false, narrow)), Updates.Verdict.NEWER);
+        same(Updates.judge(here, new Updates.Apk(name, 2, "2", installed.signers, false, wide)), Updates.Verdict.OTHER_DEVICE);
+        same(Updates.judge(here, new Updates.Apk(name, 2, "2", Collections.singleton("theirs"), false, wide)), Updates.Verdict.OTHER_PUBLISHER);
+        for (String[] row : new String[][]{{"arm", "armv7"}, {"x86_64", "x86_64"}, {"arm64", "arm64"}}) {
+            Updates.installed("/data/app/~~a==/" + name + "-b==/lib/" + row[0]);
+            same(Updates.fileName("4.0.0"), "workbench-vpn-4.0.0-android-" + row[1] + ".apk");
+            expect(Updates.GITHUB.file("4.0.0").endsWith("/v4.0.0/workbench-vpn-4.0.0-android-" + row[1] + ".apk"));
+        }
         System.out.println("Updates OK");
     }
 

@@ -53,6 +53,8 @@ final class ConnectView extends FrameLayout {
         this.ui = ui;
         setWillNotDraw(false);
         setFocusable(true);
+        setFocusedByDefault(true);
+        setDefaultFocusHighlightEnabled(false); // Remote draws a ring around the lens, not a box
         setFilterTouchesWhenObscured(true);
         setOnClickListener(v -> press.run());
         words = ui.column(null);

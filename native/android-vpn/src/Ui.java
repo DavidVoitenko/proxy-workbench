@@ -209,6 +209,7 @@ final class Ui {
         Object tag = b.getTag();
         if (tag instanceof Integer && (Integer) tag == key) return;
         b.setTag(key);
+        b.setFocusedByDefault(style == PRIMARY); // of a remote control, see Remote
         int fill, stroke, text, ripple;
         if (!enabled) {
             fill = dark ? 0xFF232933 : 0xFFE8ECF1;

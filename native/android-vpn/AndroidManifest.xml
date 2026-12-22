@@ -13,6 +13,10 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <!-- Televisions and their boxes have neither a camera nor a screen to touch. Remote.java is for them. -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.hardware.faketouch" android:required="false"/>
+    <uses-feature android:name="android.software.leanback" android:required="false"/>
     <!-- Hands a checked update to the installer of Android. It asks the person, except where the next permission counts. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- Since Android 12 an app with it may replace itself, and only itself, without a question. See AutoUpdate. -->
@@ -23,10 +27,14 @@
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent>
     </queries>
     <application android:allowBackup="false" android:extractNativeLibs="true"
         android:usesCleartextTraffic="false" android:label="Workbench VPN"
-        android:icon="@mipmap/workbench" android:roundIcon="@mipmap/workbench"
+        android:icon="@mipmap/workbench" android:roundIcon="@mipmap/workbench" android:banner="@drawable/banner"
         android:supportsRtl="true" android:theme="@style/App">
         <!-- Everything below fills a page that asks the person first, see MainActivity.handle. Without an
              affinity another app cannot put its own window, such as a false field for a key, into this task on Android 10. -->
@@ -36,6 +44,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
             <!-- A task of the desktop wizard "Entry". -->
             <intent-filter>

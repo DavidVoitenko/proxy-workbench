@@ -64,7 +64,19 @@ final class Updates {
         return text.replaceFirst("/+$", "") + "/";
     }
 
-    static String fileName(String version) { return "workbench-vpn-" + version + "-android-arm64.apk"; }
+    /** The processor in the name of a file, as in release.py. There is one package for each. */
+    private static volatile String kind = "arm64";
+
+    /**
+     * Which package is installed here, from the folder of its core. The phone may understand more than one kind, and an update must
+     * be of the same kind as the app that it replaces. ShareFiles says it before anything else of the app runs.
+     */
+    static void installed(String libraries) {
+        String folder = libraries == null ? "" : libraries.substring(libraries.lastIndexOf('/') + 1);
+        kind = folder.equals("arm") ? "armv7" : folder.equals("x86_64") ? "x86_64" : "arm64";
+    }
+
+    static String fileName(String version) { return "workbench-vpn-" + version + "-android-" + kind + ".apk"; }
 
     /** versionCode of release.py, or -1. */
     static long code(String version) {
@@ -139,7 +151,10 @@ final class Updates {
         final String version;
         final Set<String> signers;      // SHA-256 of the certificates
         final boolean test;
-        Apk(String name, long code, String version, Set<String> signers, boolean test) {
+        final Set<String> processors;   // the folders of lib/ in the file
+        Apk(String name, long code, String version, Set<String> signers, boolean test) { this(name, code, version, signers, test, Collections.emptySet()); }
+        Apk(String name, long code, String version, Set<String> signers, boolean test, Set<String> processors) {
+            this.processors = processors;
             this.name = name;
             this.code = code;
             this.version = version;
@@ -156,6 +171,7 @@ final class Updates {
     enum Verdict {
         NEWER,              // of the same publisher: Android will offer to update
         SAME, OLDER,        // of the same publisher, nothing to install
+        OTHER_DEVICE,       // of the same publisher, for another processor
         OTHER_PUBLISHER,    // the name of this app and another certificate: never install it
         OTHER_APP,          // some other app, nothing is known about it
         DAMAGED             // not an APK, or changed after it was signed
@@ -166,6 +182,7 @@ final class Updates {
         // The disposable test build looks like this app and has another name and key.
         if (!file.name.equals(own.name)) return file.name.startsWith(PACKAGE) ? Verdict.OTHER_PUBLISHER : Verdict.OTHER_APP;
         if (own.signers.isEmpty() || !file.signers.equals(own.signers) || file.test != own.test) return Verdict.OTHER_PUBLISHER;
+        if (!file.processors.equals(own.processors)) return Verdict.OTHER_DEVICE;
         return file.code > own.code ? Verdict.NEWER : file.code == own.code ? Verdict.SAME : Verdict.OLDER;
     }
 

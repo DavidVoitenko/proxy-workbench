@@ -30,8 +30,17 @@ def packed(folder):
 #: The pictures of the source tree under the names that aapt2 gives them. Texts and colours are in resources.arsc.
 PICTURES = {f'res/{packed(path.parent.name)}/{path.name}': path for path in (HERE.parent / 'res').glob('*/*')
             if not path.parent.name.startswith('values') and not path.name.startswith('.')}
-PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'resources.arsc', 'assets/LICENSE',
-           'assets/public_sources.json', 'assets/whitelist_data.json', 'assets/seed_servers.json'} | set(PICTURES)
+#: One package for each processor: the part of its file name, and how Android calls the processor.
+ABIS = {'arm64': 'arm64-v8a', 'armv7': 'armeabi-v7a', 'x86_64': 'x86_64'}
+
+
+def contents(kind):
+    """Exactly these files are in a package, so the core of another processor cannot come along."""
+    return {'AndroidManifest.xml', 'classes.dex', f'lib/{ABIS[kind]}/libowned.so', 'resources.arsc', 'assets/LICENSE',
+            'assets/public_sources.json', 'assets/whitelist_data.json', 'assets/seed_servers.json'} | set(PICTURES)
+
+
+PAYLOAD = contents('arm64')
 
 
 def version(tag):
@@ -56,22 +65,30 @@ def manifest(tag, target):
     doc.write(target, encoding='utf-8', xml_declaration=True)
 
 
-def inspect(apk, aapt, tag):
+def inspect(apk, aapt, tag, kind='arm64'):
     name, code = version(tag)
+    payload = contents(kind)
     badging = subprocess.check_output([aapt, 'dump', 'badging', apk], text=True)
     tree = subprocess.check_output([aapt, 'dump', 'xmltree', apk, '--file', 'AndroidManifest.xml'], text=True)
     if (f"package: name='{PACKAGE}' versionCode='{code}' versionName='{name}'" not in badging or
             f"launchable-activity: name='{PACKAGE}.MainActivity'" not in badging or
-            "native-code: 'arm64-v8a'" not in badging or "minSdkVersion:'29'" not in badging or
+            f"native-code: '{ABIS[kind]}'\n" not in badging + '\n' or "minSdkVersion:'29'" not in badging or
             "targetSdkVersion:'35'" not in badging or 'android:testOnly' in tree or
             'android:debuggable' in tree or 'android.permission.BIND_VPN_SERVICE' not in tree):
         raise ValueError('Unexpected Android manifest')
     with zipfile.ZipFile(apk) as z:
-        if (set(z.namelist()) != PAYLOAD or len(z.namelist()) != len(PAYLOAD) or z.testzip() or
+        if (set(z.namelist()) != payload or len(z.namelist()) != len(payload) or z.testzip() or
                 any(not z.read(name).startswith(COMPILED) if name.endswith('.xml') else z.read(name) != source.read_bytes()
                     for name, source in PICTURES.items())):
             raise ValueError('Unexpected release APK contents')
-        return {key: hashlib.sha256(z.read(key)).digest() for key in PAYLOAD}
+        return {key: hashlib.sha256(z.read(key)).digest() for key in payload}
+
+
+def inputs(build):
+    """What build.sh has made: always the package for arm64, and the others when they were asked for."""
+    found = {'arm64': build / 'release-input.apk'}
+    found.update((kind, path) for kind in ABIS if (path := build / f'release-input-{kind}.apk').exists())
+    return found
 
 
 def sign(tag, build, destination):
@@ -81,15 +98,14 @@ def sign(tag, build, destination):
     pin = (HERE / 'certificate.sha256').read_text(encoding='ascii').strip()
     if not re.fullmatch('[a-f0-9]{64}', pin):
         raise ValueError('Missing certificate pin')
-    source = build / 'release-input.apk'
     library = build.parent / 'apksig.jar'
     if hashlib.sha256(library.read_bytes()).hexdigest() != APKSIG:
         raise ValueError('Untrusted apksig.jar')
-    payload = inspect(source, build / 'aapt2', tag)
+    sources = inputs(build)
+    payloads = {kind: inspect(source, build / 'aapt2', tag, kind) for kind, source in sources.items()}
     destination.mkdir(parents=True, exist_ok=True)
-    target = destination / f'workbench-vpn-{name}-android-arm64.apk'
-    checksum = target.with_suffix('.apk.sha256')
-    if target.exists() or checksum.exists():
+    targets = {kind: destination / f'workbench-vpn-{name}-android-{kind}.apk' for kind in sources}
+    if any(target.exists() or target.with_suffix('.apk.sha256').exists() for target in targets.values()):
         raise FileExistsError('Use a new delivery directory')
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
@@ -102,18 +118,22 @@ def sign(tag, build, destination):
         else:
             store = Path(os.environ['PWB_ANDROID_KEYSTORE_FILE'])
             phrase = Path(os.environ['PWB_ANDROID_PASSWORD_FILE']).read_bytes().rstrip(b'\r\n')
-        signed = folder / target.name
         subprocess.run(['javac', '-proc:none', '-cp', library, '-d', folder, HERE / 'SignApk.java'], check=True)
-        subprocess.run(['java', '-cp', os.pathsep.join(map(str, (library, folder))),
-                        'SignApk', source, signed, store, pin], input=phrase, check=True)
-        if inspect(signed, build / 'aapt2', tag) != payload:
-            raise ValueError('Signed APK content differs from input')
-        digest = hashlib.sha256(signed.read_bytes()).hexdigest()
-        with target.open('xb') as stream, signed.open('rb') as original:
-            shutil.copyfileobj(original, stream)
-        with checksum.open('x', encoding='ascii', newline='\n') as stream:
-            stream.write(f'{digest}  {target.name}\n')
-    print(digest, target)
+        for kind, target in targets.items():
+            signed = folder / target.name
+            subprocess.run(['java', '-cp', os.pathsep.join(map(str, (library, folder))),
+                            'SignApk', sources[kind], signed, store, pin], input=phrase, check=True)
+            if inspect(signed, build / 'aapt2', tag, kind) != payloads[kind]:
+                raise ValueError('Signed APK content differs from input')
+        # Nothing is delivered before all of them are good.
+        for target in targets.values():
+            signed = folder / target.name
+            digest = hashlib.sha256(signed.read_bytes()).hexdigest()
+            with target.open('xb') as stream, signed.open('rb') as original:
+                shutil.copyfileobj(original, stream)
+            with target.with_suffix('.apk.sha256').open('x', encoding='ascii', newline='\n') as stream:
+                stream.write(f'{digest}  {target.name}\n')
+            print(digest, target)
 
 
 if __name__ == '__main__':

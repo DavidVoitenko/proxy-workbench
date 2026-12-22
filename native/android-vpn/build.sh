@@ -1,6 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Standalone ARM64 build. Test and release signing use separate identities.
+# Standalone build. Test and release signing use separate identities.
+#
+# ABIS names the processors, one package for each: arm64-v8a (the default, nearly every phone), armeabi-v7a (older and small
+# phones, many TV boxes), x86_64 (Chromebooks, emulators, some boxes). For arm64-v8a Go is enough. It links the other two only
+# with the C compiler of the Android NDK, whose folder is NDK or ANDROID_NDK_HOME.
 set -eu
 case "$#:$*" in
   0:) mode=unsigned ;;
@@ -12,6 +16,25 @@ esac
 cd "$(dirname "$0")"
 : "${OUT_DIR:?Set OUT_DIR to a private absolute build directory}"
 case "$OUT_DIR" in /*) ;; *) echo 'OUT_DIR must be absolute' >&2; exit 1 ;; esac
+ABIS=${ABIS:-arm64-v8a}
+api=29
+ndk=
+for abi in $ABIS; do
+  case "$abi" in
+    arm64-v8a) ;;
+    armeabi-v7a|x86_64)
+      if [ -z "$ndk" ]; then
+        ndk=${NDK:-${ANDROID_NDK_HOME:-}}
+        for ndk in "$ndk"/toolchains/llvm/prebuilt/*/bin; do break; done
+        if [ ! -x "$ndk/x86_64-linux-android$api-clang" ]; then
+          echo "$abi needs the Android NDK: set NDK to its folder" >&2; exit 1
+        fi
+      fi ;;
+    *) echo "Unknown processor in ABIS: $abi" >&2; exit 2 ;;
+  esac
+done
+if [ "$mode" = release ]; then case " $ABIS " in *' arm64-v8a '*) ;; *) echo 'A release has the package for arm64-v8a' >&2; exit 2 ;; esac; fi
+if [ -n "$ndk" ]; then echo "Android NDK $(sed -n 's/^Pkg.Revision *= *//p' "$ndk/../../../../../source.properties")"; fi
 umask 077
 mkdir -p "$OUT_DIR"
 out=$(mktemp -d "$OUT_DIR/build.XXXXXXXX")
@@ -23,9 +46,21 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   cd engine
   go mod download
   go mod verify
-  go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 180s .
-  GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
-    -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
+  tags=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier
+  go test -count=1 -mod=readonly -tags $tags -timeout 180s .
+  for abi in $ABIS; do
+    mkdir "$out/$abi"
+    set -- build -mod=readonly -buildvcs=false -trimpath -o "$out/$abi/libowned.so"
+    # Only the start of a thread comes from C then. Names and users stay in Go, as in the package for arm64.
+    c="-s -w -buildid= -linkmode=external -extldflags '-Wl,-z,max-page-size=16384 -Wl,--build-id=none'"
+    case "$abi" in
+      arm64-v8a) GOOS=android GOARCH=arm64 go "$@" -tags $tags -ldflags '-s -w -buildid=' . ;;
+      armeabi-v7a) GOOS=android GOARCH=arm GOARM=7 CGO_ENABLED=1 CC="$ndk/armv7a-linux-androideabi$api-clang" \
+        go "$@" -tags $tags,netgo,osusergo -ldflags "$c" . ;;
+      x86_64) GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC="$ndk/x86_64-linux-android$api-clang" \
+        go "$@" -tags $tags,netgo,osusergo -ldflags "$c" . ;;
+    esac
+  done
 )
 # Servers for the first press where no list can be downloaded, chosen by release/seeds.py on the day of a release, or
 # else those that the desktop has in its package.
@@ -119,33 +154,41 @@ mkdir "$out/levels"
 javac -cp "$OUT_DIR/r8.jar" -d "$out/levels" tests/levels/Levels.java
 java -cp "$OUT_DIR/r8.jar:$out/levels" Levels "$out/android.jar" "$out/classes.jar" "$out/levels"
 python3 -I -B tests/levels/check.py "$out/classes" "$out/levels/classes.dex"
-apk="$out/workbench-vpn-arm64-unsigned.apk"
 manifest=AndroidManifest.xml
-if [ "$mode" = test ]; then
-  manifest="$out/AndroidManifest.xml"
-  apk="$out/test-input.apk"
-elif [ "$mode" = release ]; then
-  manifest="$out/AndroidManifest.xml"
-  apk="$out/release-input.apk"
-fi
+if [ "$mode" != unsigned ]; then manifest="$out/AndroidManifest.xml"; fi
 # Texts and colours end in resources.arsc. The pictures stay files, and release.py accepts exactly those of res/.
 "$out/aapt2" compile --dir res -o "$out/res.zip"
-"$out/aapt2" link -I "$out/android.jar" --manifest "$manifest" -o "$apk" "$out/res.zip"
-python3 - "$apk" <<'PY'
+"$out/aapt2" link -I "$out/android.jar" --manifest "$manifest" -o "$out/base.apk" "$out/res.zip"
+for abi in $ABIS; do
+  # The names of the files that people get, the ones of Updates.java and release.py.
+  case "$abi" in
+    arm64-v8a) short=arm64 input=input ;;
+    armeabi-v7a) short=armv7 input=input-armv7 ;;
+    *) short=$abi input=input-$abi ;;
+  esac
+  case "$mode" in
+    test) apk="$out/test-$input.apk" ;;
+    release) apk="$out/release-$input.apk" ;;
+    *) apk="$out/workbench-vpn-$short-unsigned.apk" ;;
+  esac
+  cp "$out/base.apk" "$apk"
+python3 - "$apk" "$abi" <<'PY'
 import hashlib, pathlib, struct, sys, zipfile
-apk = pathlib.Path(sys.argv[1])
-core = apk.parent / "libowned.so"
+apk, abi = pathlib.Path(sys.argv[1]), sys.argv[2]
+core = apk.parent / abi / "libowned.so"
+wide = abi != "armeabi-v7a"
+machine = {"arm64-v8a": 183, "armeabi-v7a": 40, "x86_64": 62}[abi]
 with core.open("rb") as f:
     h = f.read(64)
-    if h[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<HH", h, 16) != (3, 183):
-        raise SystemExit("Expected an arm64 Android PIE")
-    f.seek(struct.unpack_from("<Q", h, 32)[0])
-    for _ in range(struct.unpack_from("<H", h, 56)[0]):
-        fields = struct.unpack("<IIQQQQQQ", f.read(56))
+    if h[:6] != (b"\x7fELF\x02\x01" if wide else b"\x7fELF\x01\x01") or struct.unpack_from("<HH", h, 16) != (3, machine):
+        raise SystemExit("Expected an Android PIE for " + abi)
+    f.seek(struct.unpack_from("<Q", h, 32)[0] if wide else struct.unpack_from("<I", h, 28)[0])
+    for _ in range(struct.unpack_from("<H", h, 56 if wide else 44)[0]):
+        fields = struct.unpack("<IIQQQQQQ", f.read(56)) if wide else struct.unpack("<8I", f.read(32))
         if fields[0] == 1 and fields[-1] < 16384:
             raise SystemExit("ELF segment lacks 16 KiB alignment")
 with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
-    z.write(core, "lib/arm64-v8a/libowned.so")
+    z.write(core, f"lib/{abi}/libowned.so")
     z.write(apk.parent / "classes.dex", "classes.dex")
     z.write("LICENSE", "assets/LICENSE")
     # The same catalog of open lists and the same approved subnets as on the desktop, one source for both.
@@ -160,13 +203,13 @@ with zipfile.ZipFile(apk) as z:
     lengths = struct.unpack("<HH", z.fp.read(4))
     if table.compress_type != zipfile.ZIP_STORED or (z.fp.tell()+sum(lengths)) % 4:
         raise SystemExit("Invalid resources alignment")
-if apk.name != "test-input.apk": print(hashlib.sha256(apk.read_bytes()).hexdigest(), apk)
+if not apk.name.startswith("test-input"): print(hashlib.sha256(apk.read_bytes()).hexdigest(), apk)
 PY
 if [ "$mode" = test ]; then
   javac -cp "$OUT_DIR/apksig.jar" -d "$out/jvm" tests/TestApk.java
-  python3 - "$OUT_DIR" "$out" "$apk" <<'PY'
+  python3 - "$OUT_DIR" "$out" "$apk" "$short" <<'PY'
 import hashlib, os, pathlib, secrets, subprocess, sys, tempfile
-cache, build, source = map(pathlib.Path, sys.argv[1:])
+cache, build, source = map(pathlib.Path, sys.argv[1:4])
 def inspect(*args):
     return subprocess.check_output([build/"aapt2", "dump", *args], text=True)
 manifest = inspect("xmltree", source, "--file", "AndroidManifest.xml")
@@ -181,14 +224,15 @@ with tempfile.TemporaryDirectory(dir=build) as temp:
                     "-dname", "CN=Workbench local test only", "-validity", "30",
                     "-keyalg", "RSA", "-keysize", "3072"], check=True, stdin=subprocess.DEVNULL,
                    env={**os.environ, "PWB_EPHEMERAL_PASSWORD": password})
-    target = build/"workbench-vpn-arm64-test.apk"
+    target = build/f"workbench-vpn-{sys.argv[4]}-test.apk"
     subprocess.run(["java", "-cp", str(cache/"apksig.jar") + os.pathsep + str(build/"jvm"),
                     "TestApk", source, target, file], input=password.encode("ascii"), check=True)
     print(hashlib.sha256(target.read_bytes()).hexdigest(), target)
 PY
-  apk="$out/workbench-vpn-arm64-test.apk"
+  apk="$out/workbench-vpn-$short-test.apk"
 fi
-"$out/aapt2" dump badging "$apk" | grep -E '^(package:|launchable-activity:|native-code:)'
+"$out/aapt2" dump badging "$apk" | grep -E '^(package:|launchable-activity:|leanback-launchable-activity:|native-code:)'
+done
 
 if [ "$mode" = release ]; then
   if [ "$1" = --release ]; then

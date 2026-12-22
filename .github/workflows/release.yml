@@ -867,7 +867,7 @@ jobs:
           path: ${{ runner.temp }}/seed_servers.json
 
   android-apk:
-    name: Android / signed ARM64 package
+    name: Android / signed packages
     needs: [source-archive, android-seeds]
     if: >-
       !cancelled() && needs.source-archive.result == 'success' &&
@@ -918,6 +918,8 @@ jobs:
         env:
           OUT_DIR: ${{ runner.temp }}/android
           SEEDS: ${{ runner.temp }}/seeds/seed_servers.json
+          # The runner has the Android NDK and names its folder in ANDROID_NDK_HOME.
+          ABIS: arm64-v8a armeabi-v7a x86_64
         run: native/android-vpn/build.sh --prepare-release "$TAG"
       - name: Sign, verify both schemes and compare APK entries
         env:
@@ -927,6 +929,8 @@ jobs:
           set -eu
           build=$(cat "$RUNNER_TEMP/android/release-build-path")
           python3 -I -B native/android-vpn/release/release.py sign "$TAG" "$build" --dest dist
+          # The patterns below are content with one package.
+          for kind in arm64 armv7 x86_64; do test -s "dist/workbench-vpn-${TAG#v}-android-$kind.apk"; done
       - name: Review existing VirusTotal reports by digest
         id: review
         if: vars.PWB_VT_REVIEW == 'enabled'
@@ -937,8 +941,8 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:
           subject-path: |
-            dist/workbench-vpn-*-android-arm64.apk
-            dist/workbench-vpn-*-android-arm64.apk.sha256
+            dist/workbench-vpn-*-android-*.apk
+            dist/workbench-vpn-*-android-*.apk.sha256
       - name: Stage reviewed files for the common release
         if: vars.PWB_VT_REVIEW == 'enabled'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -948,8 +952,8 @@ jobs:
           if-no-files-found: error
           overwrite: true
           path: |
-            dist/workbench-vpn-*-android-arm64.apk
-            dist/workbench-vpn-*-android-arm64.apk.sha256
+            dist/workbench-vpn-*-android-*.apk
+            dist/workbench-vpn-*-android-*.apk.sha256
       - name: Attach the signed APK and checksum
         if: vars.PWB_VT_REVIEW != 'enabled'
         uses: softprops/action-gh-release@v3
@@ -958,8 +962,8 @@ jobs:
           make_latest: 'false'
           fail_on_unmatched_files: true
           files: |
-            dist/workbench-vpn-*-android-arm64.apk
-            dist/workbench-vpn-*-android-arm64.apk.sha256
+            dist/workbench-vpn-*-android-*.apk
+            dist/workbench-vpn-*-android-*.apk.sha256
 
   # No release API lookup here. Manual dispatch may not have a tag yet.
   # Without review the build jobs attach directly and this is just a join.
