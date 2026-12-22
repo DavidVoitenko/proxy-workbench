@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- Merged "Keep private access current" links into a single row on docs/README.md.
+- Merged "Verify local data" links into a single row on docs/README.md.
 - A contributing section with Discussions and contributors in both READMEs, and a default pull request template. Раздел для участников в обоих README и шаблон pull request.
 - Issue forms for bugs, feature requests and questions, a Russian contributing guide and first-pull-request steps. Формы для ошибок, предложений и вопросов, руководство для участников на русском.
 
