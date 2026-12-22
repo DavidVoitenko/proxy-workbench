@@ -176,7 +176,7 @@ final class HomeScreen extends Screen {
         }
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
-            (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
+            (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
             Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
         if (!key.equals(content)) {
             content = key;
@@ -249,7 +249,7 @@ final class HomeScreen extends Screen {
         if (vertical) pair.setOrientation(LinearLayout.VERTICAL);
         down = new Traffic(ui,pair,false,vertical);
         up = new Traffic(ui,pair,true,vertical);
-        boolean all = Model.everything(app) && Model.apart(app)==0 && !now.serverless;
+        boolean all = Model.everything(app) && Model.apart(app)==0 && TunnelService.apart()==0 && !now.serverless;
         boolean hidden = now.hidden && all;
         String who = hidden ? code == null ? t("address_hidden") : Face.word("exit",Countries.name(code))
             : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t("address_visible");
