@@ -125,6 +125,8 @@ Die App ist immer kostenlos. Sie entscheiden, wessen Server sie nutzt, und könn
 - **[Cloudflare WARP](docs/start/connect.md).** Wenn Sie die Bedingungen von Cloudflare annehmen, besorgt die App einen kostenlosen Link.
 - **[Psiphon](docs/manual.en.md#open).** Nutzen Sie das Psiphon-Programm, das Sie schon haben, als zusätzlichen Weg.
 - **[Verschlüsseltes DNS](docs/manual.en.md#open).** Das Netz kann die Adressen gesuchter Webseiten weder lesen noch verfälschen.
+- **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
+- **[When nothing else gets through](docs/manual.en.md#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.
 - **[Warum sich eine Website nicht öffnet](docs/start/site-does-not-open.de.md).** Geben Sie die Adresse ein. Die App erklärt den wahrscheinlichen Grund und zeigt einen passenden Knopf.
 
 ### Android

@@ -125,6 +125,8 @@ L’app è sempre gratuita. Scegli di chi usare i server e puoi cambiare idea qu
 - **[Cloudflare WARP](docs/start/connect.md).** L’app ti procura un link gratuito dopo che accetti le condizioni di Cloudflare.
 - **[Psiphon](docs/manual.en.md#open).** Usa il programma Psiphon che hai già come un altro modo per connetterti.
 - **[DNS cifrato](docs/manual.en.md#open).** La rete non può leggere né falsificare gli indirizzi dei siti che cerchi.
+- **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
+- **[When nothing else gets through](docs/manual.en.md#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.
 - **[Perché un sito non si apre](docs/start/site-does-not-open.it.md).** Scrivi l’indirizzo: ricevi una spiegazione semplice e un pulsante che può aiutare.
 
 ### Android

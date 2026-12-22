@@ -125,6 +125,8 @@ Linux · `sha256sum 'FILE'`
 - **[Cloudflare WARP](docs/start/connect.md)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。
 - **[Psiphon](docs/manual.en.md#open)。** すでに使っている Psiphon アプリを、接続方法のひとつとして使えます。
 - **[暗号化 DNS](docs/manual.en.md#open)。** ネットワークから、調べたサイトのアドレスを読まれたり偽られたりしないようにします。
+- **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
+- **[When nothing else gets through](docs/manual.en.md#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.
 - **[サイトが開かない理由](docs/start/site-does-not-open.ja.md)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
 
 ### Android

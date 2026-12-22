@@ -125,6 +125,8 @@ O aplicativo é grátis de qualquer jeito. Você escolhe de quem são os servido
 - **[Cloudflare WARP](docs/start/connect.md).** O aplicativo consegue um link grátis para você depois que aceitar os termos da Cloudflare.
 - **[Psiphon](docs/manual.en.md#open).** Use o programa Psiphon que já tem como mais uma opção.
 - **[DNS criptografado](docs/manual.en.md#open).** A rede não consegue ler nem falsificar os endereços dos sites que você procura.
+- **[Outro endereço](docs/manual.en.md#open).** Use outro servidor ou peça um endereço novo para seu modem, proxy móvel ou servidor na nuvem.
+- **[Quando nada mais conecta](docs/manual.en.md#open).** Um túnel por DNS ou um servidor para chamadas (TURN), para quem já tem experiência.
 - **[Por que um site não abre](docs/start/site-does-not-open.pt.md).** Digite o endereço para saber o motivo em palavras simples e ver um botão que pode ajudar.
 
 ### Android

@@ -125,6 +125,8 @@ Uygulama her durumda ücretsizdir. Hangi sunucuları kullanacağını siz seçer
 - **[Cloudflare WARP](docs/start/connect.md).** Cloudflare koşullarını kabul edince uygulama sizin için ücretsiz bir bağlantı alır.
 - **[Psiphon](docs/manual.en.md#open).** Zaten kullandığınız Psiphon programını ek bir yol olarak kullanın.
 - **[Şifreli DNS](docs/manual.en.md#open).** Ağ, aradığınız sitelerin adreslerini okuyamaz veya değiştiremez.
+- **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
+- **[When nothing else gets through](docs/manual.en.md#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.
 - **[Bir site neden açılmıyor?](docs/start/site-does-not-open.tr.md).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.
 
 ### Android

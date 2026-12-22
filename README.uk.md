@@ -125,6 +125,8 @@ Linux · `sha256sum 'FILE'`
 - **[Cloudflare WARP](docs/start/connect.md).** Застосунок отримає для вас безкоштовне посилання, коли ви приймете умови Cloudflare.
 - **[Psiphon](docs/manual.en.md#open).** Використовуйте вже встановлений Psiphon як ще один спосіб підключення.
 - **[Зашифрований DNS](docs/manual.en.md#open).** Мережа не зможе прочитати чи підмінити адреси сайтів, які ви шукаєте.
+- **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
+- **[When nothing else gets through](docs/manual.en.md#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.
 - **[Чому сайт не відкривається](docs/start/site-does-not-open.uk.md).** Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.
 
 ### Android

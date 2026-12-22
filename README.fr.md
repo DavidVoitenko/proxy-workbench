@@ -125,6 +125,8 @@ L’application est gratuite dans tous les cas. Vous choisissez les serveurs uti
 - **[Cloudflare WARP](docs/start/connect.md).** L’application obtient un lien gratuit après votre acceptation des conditions de Cloudflare.
 - **[Psiphon](docs/manual.en.md#open).** Utilisez le programme Psiphon déjà installé comme solution supplémentaire.
 - **[DNS chiffré](docs/manual.en.md#open).** Le réseau ne peut ni lire ni falsifier les adresses des sites que vous recherchez.
+- **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
+- **[When nothing else gets through](docs/manual.en.md#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.
 - **[Pourquoi un site ne s’ouvre pas](docs/start/site-does-not-open.fr.md).** Saisissez son adresse pour obtenir une explication simple et un bouton qui peut aider.
 
 ### Android
