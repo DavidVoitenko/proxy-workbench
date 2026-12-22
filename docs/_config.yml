@@ -6,13 +6,10 @@ repo_url: "https://github.com/DavidVoitenko/proxy-workbench"
 plugins:
   - jekyll-sitemap
 
-# The pages for downloads and the notes about the next version follow these values.
+# The pages for downloads follow these values.
 # `version` equals proxy_workbench/branding.py, `sources` the lists enabled by default.
-# `next_since` is the first release with the "Open internet" section and the Linux AppImage:
-# once `version` reaches it, the notes disappear and the new files appear.
 release:
   version: "4.0.0"
-  next_since: "4.0.0"
   sources: 106
   # Lines of the SHA256SUMS file of the release, for the check on the download page.
   # Copy them after publishing. While they belong to another version, the page

@@ -8,6 +8,7 @@ layout: base
     <h1>{{ p.heading }}</h1>
     <p class="lead">{% include text.html s=p.lead %}</p>
     {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.demo }}</a></p>
+    {% include link.html path="open" %}<p class="small"><a href="{{ url }}">{{ p.vpn }}</a></p>
   </section>
 
   <figure class="site-wrap wide">

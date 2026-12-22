@@ -155,7 +155,7 @@ These ways were tested without a real iPhone.
 
 ### Networks where only approved sites open
 
-- **[Find out](docs/start/allowed-sites-only.md)** whether your network is one of them.
+- **[A check](docs/start/allowed-sites-only.md).** Find out whether your network is one of them.
 - **[Reserve](docs/start/allowed-sites-only.md).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.
 - **[Your own entry server](docs/start/own-entry-server.md).** Seven steps, and the address is tested before you pay for more.
 

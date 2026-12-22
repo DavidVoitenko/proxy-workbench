@@ -9,7 +9,7 @@ layout: base
 <main>
   <section class="opening site-wrap">
     <h1>{% include text.html s=p.heading %}</h1>
-    {% assign lead = early.lead | default: p.lead %}<p class="lead">{% include text.html s=lead %}</p>
+    <p class="lead">{% include text.html s=p.lead %}</p>
     <div class="caution" role="note"><p>{% include text.html s=p.notice %} <a href="#check">{{ p.notice_link }}</a></p></div>
   </section>
 
@@ -34,31 +34,28 @@ layout: base
     <section id="linux">
       <h2>{{ p.linux.heading }}</h2>
       <div>
-        {%- if next_out %}
         <p>{{ p.linux.appimage_text }}</p>
         <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-linux-x86_64.AppImage">{{ p.linux.appimage }}</a>
           <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-linux-arm64.AppImage">{{ p.linux.appimage_arm }}</a></p>
-        {%- endif %}
         <p>{% include text.html s=p.linux.wheel_text %}</p>
-        <p class="actions"><a class="button{% if next_out %} quiet{% endif %}" href="{{ files }}proxy_workbench-{{ version }}-py3-none-any.whl">{{ p.linux.wheel }} <small>.whl</small></a>
+        <p class="actions"><a class="button quiet" href="{{ files }}proxy_workbench-{{ version }}-py3-none-any.whl">{{ p.linux.wheel }} <small>.whl</small></a>
           {% include link.html path=p.linux.setup_path %}<a href="{{ url }}#{{ p.linux.setup_anchor }}">{{ p.linux.setup }}</a></p>
       </div>
     </section>
     <section id="android">
       <h2>{{ p.android.heading }}</h2>
       <div>
-        {% assign text = early.android | default: p.android.text %}<p>{% include text.html s=text %}</p>
+        <p>{% include text.html s=p.android.text %}</p>
         <p>{{ p.android.permission }}</p>
         <p class="actions"><a class="button" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }}</a>
           <a href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk.sha256">{{ p.android.sum }}</a>
-          {% assign path = early.android_path | default: p.android.setup_path %}{% include link.html path=path %}<a href="{{ url }}">{{ p.android.setup }}</a></p>
+          {% include link.html path=p.android.setup_path %}<a href="{{ url }}">{{ p.android.setup }}</a></p>
       </div>
     </section>
     <section id="iphone">
       <h2>{{ p.iphone.heading }}</h2>
       <div>
         <p>{{ p.iphone.text }}</p>
-        {% include next-note.html %}
         {% include link.html path=p.iphone.setup_path %}{% unless url == "" %}<p><a href="{{ url }}">{{ p.iphone.setup }}</a></p>{% endunless %}
       </div>
     </section>

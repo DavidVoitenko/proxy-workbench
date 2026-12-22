@@ -2,11 +2,11 @@
 <section class="opening site-wrap">
   <h1>{{ p.heading }}</h1>
   <p class="lead">{{ p.lead }}</p>
+  <p class="choose">{% include line.html key="guides.text" %}</p>
 </section>
 <div class="site-wrap pair">
   <section class="is-open" id="open" aria-labelledby="open-title">
     <h2 id="open-title">{{ t.jobs.open }}</h2>
-    {% include next-note.html %}
     {% include guide-list.html entrance="open" promise=true class="tasks" %}
   </section>
   <div>

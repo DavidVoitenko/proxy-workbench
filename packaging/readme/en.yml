@@ -122,7 +122,7 @@ ai.check: "**[A real check](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok
 ai.connect: "**[Find a way and connect](@start_ai).** Tick the services you need, and the app looks for an address that all of them accept."
 
 allowed.title: "Networks where only approved sites open"
-allowed.check: "**[Find out](@start_allowed)** whether your network is one of them."
+allowed.check: "**[A check](@start_allowed).** Find out whether your network is one of them."
 allowed.reserve: "**[Reserve](@start_allowed).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded."
 allowed.entry: "**[Your own entry server](@start_entry).** Seven steps, and the address is tested before you pay for more."
 allowed.note: "Nobody can promise a way out of such a network. It depends on the operator and the region and changes from day to day."

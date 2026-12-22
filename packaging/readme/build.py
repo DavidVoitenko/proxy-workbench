@@ -5,6 +5,9 @@
     python packaging/readme/build.py --check --strict   also fail when a translation is incomplete
     python packaging/readme/build.py --missing          list the strings each language still needs
 
+The same strings are the front page and the page of all functions of the website: they are
+written to docs/_data/front.json with links that work there.
+
 Each fact has one place: the version is in proxy_workbench/branding.py, links,
 languages and downloads are in common.yml, text is in <language>.yml with en.yml
 as the reference. A string that a language does not have yet appears in English.
@@ -24,6 +27,9 @@ from proxy_workbench.workspace_yaml import loads_yaml
 
 HERE = Path(__file__).resolve().parent
 REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
+SITE = 'docs/_data/front.json'
+#: Strings of the README that the website has no place for or says in its own words.
+README_ONLY = ('table', 'system', 'asset', 'unsigned', 'download', 'developers', 'contributing', 'license')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
 # The parts of "Everything it can do" in their order. The lines of a part and their order come from en.yml.
@@ -84,9 +90,8 @@ def translated(path, code):
     return own + mark + anchor if name.endswith('.md') and '://' not in name and (ROOT / own).is_file() else path
 
 
-def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
-    assets = asset_names('v' + version) if assets is None else assets
-    download = f'{REPOSITORY}/releases/download/v{version}/'
+def reader(code, own, english, common, version=PRODUCT_VERSION):
+    """Two functions for one language: the address of a link and a finished string."""
     values = dict(version=version, sources=default_sources())
 
     def link(name):
@@ -97,10 +102,58 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
         text = LINK.sub(lambda match: f']({link(match[1])})', own.get(key, english[key]))
         return FIELD.sub(lambda match: str(values[match[1]]), text)
 
+    return link, t
+
+
+def lines(part, english):
+    """The keys of a part of the page in the order of en.yml, without its title and its closing note."""
+    return [key for key in english if key.startswith(part + '.') and key not in (f'{part}.title', f'{part}.note')]
+
+
+def site_address(path, code):
+    """Where a link of the README leads on the website. A file outside docs/ stays on GitHub."""
+    name, mark, anchor = path.partition('#')
+    if '://' in name:
+        return path
+    if name == 'docs/README.md':
+        return 'guides.html' if code == 'en' else f'guides.{code}.html'
+    if name.startswith('docs/') and name.endswith('.md'):
+        return name[5:-3] + '.html' + mark + anchor
+    return f'{REPOSITORY}/blob/main/{path}'
+
+
+def function_name(text):
+    """[name, address or empty] of a line such as **[Country](start/connect.html).** The fastest one."""
+    bold = re.search(r'\*\*(.+?)\*\*', text)[1]
+    link = re.match(r'\[([^\]]+)\]\(([^)]+)\)', bold)
+    return [link[1], link[2]] if link else [bold.rstrip(' ,.:。、，'), '']
+
+
+def front(common, texts, version=PRODUCT_VERSION):
+    """Everything the website takes from the README, as one JSON file for all languages."""
+    english = texts['en']
+    keys = [key for key in english if key.partition('.')[0] not in README_ONLY]
+    pages = {}
+    for code, own in texts.items():
+        _, t = reader(code, own, english, common, version)
+        pages[code] = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key))
+                       for key in keys}
+    # The front page names every function in a word or two: the bold words of its line.
+    names = {code: {key: function_name(page[key]) for part in FEATURES for key in lines(part, english)}
+             for code, page in pages.items()}
+    parts = [{'id': part, 'lines': lines(part, english), 'note': f'{part}.note' in english} for part in FEATURES]
+    data = {'parts': parts, 'limits': lines('limits', english), 'choices': CHOICES, 'rows': CHOICE_ROWS, 'names': names, 'texts': pages}
+    return json.dumps(data, ensure_ascii=False, indent=1) + '\n'
+
+
+def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
+    assets = asset_names('v' + version) if assets is None else assets
+    download = f'{REPOSITORY}/releases/download/v{version}/'
+    link, t = reader(code, own, english, common, version)
+
     def items(part):
-        names = [key for key in english if key.startswith(part + '.') and key not in (f'{part}.title', f'{part}.note')]
         note = [t(f'{part}.note')] if f'{part}.note' in english else []
-        return ['\n'.join(f'- {t(name)}' for name in names), *note]
+        return ['\n'.join(f'- {t(name)}' for name in lines(part, english)), *note]
 
     def entrance(name, target):
         steps = [f'**{number}.** {t(f"{name}.step{number}")}' for number in (1, 2, 3)]
@@ -187,6 +240,7 @@ def main(argv=None):
     try:
         common, texts = catalog()
         pages = {readme_name(code): render(code, own, texts['en'], common) for code, own in texts.items()}
+        pages[SITE] = front(common, texts)
     except (OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 1

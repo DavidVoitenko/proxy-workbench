@@ -2,15 +2,14 @@
 # どのテキストでも **太字** と `コード` が使えます。太字のボタン名はアプリの表示と同じです：proxy_workbench/ui/i18n/ja.js。
 locale: ja_JP
 
-# アプリの 2 つの部分。メニュー、見出し、絞り込みはここの名前を使います。
 jobs:
-  open: "ブロックされたサイトを開く"
-  proxies: "使えるプロキシを見つける"
+  open: "無料VPN"
+  proxies: "無料プロキシ"
 
 nav:
   skip: "本文へ移動"
   main: "メインメニュー"
-  features: "機能"
+  features: "All functions"
   guides: "使い方ガイド"
   download: "ダウンロード"
   language: "言語"
@@ -28,60 +27,20 @@ footer:
   code: "GitHub のコード"
 
 common:
-  next_note: "**{version} では、まだ使えません。** 次のバージョンで加わります。この機能が目的なら、アプリをダウンロードするのはまだ早いです。"
-  next_link: "もう公開されたか確認する"
   foreign: "英語"
   guide: "くわしい手順"
   see: "画面の表示"
 
 home:
-  title: "ブロックされたサイトを開く、使えるプロキシを見つける · Proxy Workbench"
-  description: "Windows、Mac、Linux 用の無料オープンソースアプリです。お住まいの場所でブロックされているニュースサイトやメッセージアプリを開いたり、プロキシを見つけてチェックしたりできます。"
-  heading: "ブロックされたサイトを開く。"
-  heading_2: "使えるプロキシを見つける。"
-  lead: "Proxy Workbench は、この両方ができる 1 つの無料アプリです。どちらの場合も、今つながる通り道を探し、使えなくなったら別の道に切り替えます。すべてお使いのパソコンの中で行われます。コードは公開されていて、アカウントは要りません。"
-  open:
-    who: "ニュースやメッセージアプリなどのサービスが、お使いのネットワークで開けないときに使います。"
-    steps:
-      - "**自由なインターネット**にキーを貼り付けて、**キーを追加**を押します。キーとは、VPN サービスや知人、自分のサーバーから受け取る 1 行の文字列です。"
-      - "**接続**を押して、**接続しました**と表示されるまで待ちます。初回は、ボタンの表示が**ダウンロードして接続**になっています。"
-      - "キーがないときは、**キーを持っていません**を押します。キーなしで開けるサイトもあります。"
-    button: "サイトを開く方法"
-    situations: "サイトが開かないとき"
-  proxies:
-    who: "プロキシとは、あなたの通信を代わりに送ってくれる、ほかの人のコンピューターです。動作テスト、公開データの収集、自宅サーバーなどでは、たくさんのプロキシが必要になります。ブロックされたニュースを読む目的には向いていません。"
-    steps:
-      - "**スキャン → クイックスタート**を開き、プロキシの用途を選ぶか、自分のサイトを入力します。"
-      - "**検索してチェック**を押します。アプリは公開リストのアドレスを試し、使えるものが 20 件見つかるまで続けます。長くても 3 分で終わります。"
-      - "**コピー**を押すか、お使いのプログラムにアドレスを 1 つだけ設定します：`127.0.0.1:8899`。その先のプロキシは、アプリが入れ替えます。"
-    button: "プロキシを見つける方法"
-    situations: "プロキシが必要なとき"
+  title: "Free VPN and free proxies in one app · Proxy Workbench"
+  description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
+  try: "Try the demo"
+  more: "Search all functions"
+  phones:
+    heading: "On your phone"
   shot:
     alt: "結果の表：プロキシごとの応答時間、成功率、国"
     caption: "チェックに合格したプロキシです。表示されているのはサンプルデータです。"
-    link: "ブラウザーで試す"
-  facts:
-    heading: "インストールの前に知っておきたいこと"
-    items:
-      - title: "データは手元に残ります"
-        text: "アカウントも、利用状況の収集も、自動のエラー報告もありません。キーと結果は、お使いのパソコンに保存されます。"
-        more: "プライバシーについてくわしく"
-        path: privacy
-      - title: "私たちはサーバーを運営せず、キーも売りません"
-        text: "接続には、ご自分のキーか、ほかの人のサーバーを使います。サーバーの持ち主には、あなたがどのサイトを開いたかが見えます。"
-      - title: "どこでも使える方法はありません"
-        text: "ブロックのしかたは、国、地域、通信会社によって違います。アプリは、お使いのネットワークで使える方法を探し、見つからなければそのことをお知らせします。"
-      - title: "パソコンに警告が表示されます"
-        text: "Windows 版と Mac 版には、発行元の署名がありません。ダウンロードのページでは、まずファイルを確認し、そのあとで開き方をご案内します。"
-      - title: "法律は場所によって違います"
-        text: "お住まいの場所で何が認められているか、ご自分で確認してください。私たちは法律家ではないので、お答えできません。"
-      - title: "質問できます"
-        text: "質問は GitHub で、英語かロシア語で受け付けています。GitHub の無料アカウントが必要です。"
-        more: "質問する"
-        path: ask
-  install:
-    heading: "ダウンロード"
-    text: "バージョン {version} です。お使いのシステムを選んでください。次のページで、必要なファイルとその開き方をご案内します。"
   developers:
     heading: "開発者の方へ"
     items:
@@ -103,49 +62,51 @@ home:
     more: "すべてのドキュメント"
 
 open:
-  title: "ブロックされたサイトをパソコンとスマホで開く方法 · Proxy Workbench"
-  description: "キーを貼り付けて「接続」を押します。キーがなければ、一部のサイトを直接開いたり、Telegram のメッセージを使えるようにしたりできます。自分のサーバー、スマホ、身近な人を助ける方法も。"
-  heading: "お住まいの場所でブロックされているサイトを開く"
-  lead: "キーを貼り付け、「接続」を押して、サイトを開きます。キーなしで開けるサイトもあります。サイトが開かない理由を、アプリで調べることもできます。"
+  title: "Free VPN: open blocked websites on a computer and a phone · Proxy Workbench"
+  description: "Press one button and the app looks for a way that works. No account. Also for your own server or proxy, a phone, Telegram, AI services and a relative."
+  heading: "A free VPN with one button"
+  lead: "Press **Connect**, and the app looks for a way that opens your sites. It moves to the next one when this one stops. You need no account and no server of your own."
   download: "アプリをダウンロード"
   steps:
-    heading: "キーを持っているとき"
-    items:
-      - title: "キーを貼り付ける"
-        text: "キーとは、VPN サービスや知人、自分のサーバーから受け取る 1 行の文字列です。`vless://…` や `ss://…` のような形をしています。キーとして `https://` で始まるアドレスを渡されましたか？それはサブスクリプションといい、複数のキーをまとめて追加できます。貼り付けたら、**キーを追加**を押します。"
-        see: "追加したキー：1。"
-      - title: "「接続」を押す"
-        text: "初回は、ボタンの表示が**ダウンロードして接続**になっています。アプリが GitHub から部品を 1 つ、約 20 MB ダウンロードします。そのあと手持ちのキーを試し、いちばん速いものを使います。"
-        see: "接続しました。サイトを開けます"
-      - title: "サイトを開く"
-        text: "使っているキーが応答しなくなると、アプリは手持ちの別のキーに切り替えます。使い終わったら、**切断**を押します。"
+    heading: "How it goes"
     notes:
-      - "私たちはキーを売ったり配ったりしていません。キーと引き換えに、SMS で届いたコードや銀行のパスワードを求められたら、それは詐欺です。"
+      - "Free servers belong to strangers, and the owner sees which sites you open. Sites and video are fine. Passwords and the bank are better without them."
       - "アプリの異常終了や停電のあと、何も開けなくなりましたか？アプリをもう一度起動して、**設定を元に戻す**を押してください。"
     more: "1 クリックずつの手順と、うまくいかないときの対処"
-    shot_alt: "接続したあとの「自由なインターネット」の画面"
   ways:
-    heading: "キー以外のものがあるとき、何もないとき"
+    heading: "For your case"
     items:
-      - id: no-key
-        title: "キーもサーバーもない"
-        text: "サイトを直接開く方法をアプリがいくつか試し、どれもうまくいかなければそのことをお知らせします。無料で、ほかの人のサーバーも要りません。あなたの IP アドレスは隠れません。また、すべてのサイトで役立つわけではありません。"
-        path: start/no-key
+      - id: own
+        title: "You have a VPN or a proxy of your own"
+        text: "Paste the link from your VPN service or a friend, or what the seller of a proxy sent you. The app checks it and connects. Several at once are fine: it takes the fastest."
+        path: start/i-have-a-key
+      - id: ai
+        title: "An AI service does not let you in"
+        text: "Tick ChatGPT, Claude, Gemini or another one. The app asks each service whether it accepts your address and looks for one that it does."
+        path: start/ai-services
       - id: telegram
         title: "ブロックされているのは Telegram だけ"
-        text: "アプリを起動している間、このパソコンで Telegram のメッセージがまた使えるようになります。キーもサーバーも要りません。通話にはキーが必要です。お使いのネットワークで Telegram のウェブサイトもブロックされている場合は、この方法が使えないことがあります。"
+        text: "The app brings Telegram messages back on this computer while it is running, without a server. If your network blocks the Telegram website too, this way may not work: then press **Connect**."
         path: start/telegram
+      - id: whole
+        title: "Every program, not only the browser"
+        text: "One switch, **Entire computer**. You can also choose only some sites, or leave your bank outside."
+        path: start/whole-computer
       - id: own-server
         title: "小さなサーバーの料金を払える"
-        text: "Debian か Ubuntu の入ったサーバーを海外で借ります。その会社でお持ちのカードが使えるか、先に確認してください。アプリは変更する内容をすべて表示し、サーバーを設定して、キーを作ります。見知らぬ人と共用することはありません。キーファイルを作るために、1 回だけターミナルを使います。"
+        text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
         path: start/own-server
+      - id: free-proxies
+        title: "You want free proxies as a VPN"
+        text: "The app finds them, checks that your sites open through them and only then connects."
+        path: start/free-proxies-vpn
       - id: allowlist
         title: "許可された一部のサイトしか開けない"
-        text: "まず、本当にそうなのかを確かめてください。そのためのボタンがあります。別のネットワークに替えると開けることがよくあります。それができなければ、お使いのネットワークが通すアドレスのサーバーが必要です。ただし、そのようなサーバーが手に入るとは、誰にも約束できません。"
+        text: "First check that this is really so: there is a button for it. Another network often helps. The app also keeps a reserve of servers for such a day, but nobody can promise that they get through."
         path: start/allowed-sites-only
       - id: phone
         title: "スマホで使いたい"
-        text: "Android には専用のアプリがあります。実際のスマホでは、まだ試していません。iPhone ではキーが必要です。パソコンに表示されたコードを、App Store で入手したアプリで読み取ります。"
+        text: "Android has its own app with the same button. For an iPhone there are three ways: with your own server, without one, and without any app over the same Wi-Fi. Nobody has tried them on real phones yet."
         path: start/phone-android
         also: start/phone-iphone
       - id: help
@@ -154,7 +115,7 @@ open:
         path: start/help-relatives
       - id: offline
         title: "相手が何もダウンロードできない"
-        text: "アプリとキーを USB メモリーに入れて渡します。"
+        text: "Give them the app over Wi-Fi without internet, or carry it on a USB stick. Working servers can go along under a password."
         path: start/without-internet
   why:
     heading: "サイトが開かない理由を調べる"
@@ -165,11 +126,11 @@ open:
       - found: "ネットワークがサイトの偽のアドレスを返している"
         helps: "保護された通信でアドレスを問い合わせる方法。ボタン 1 つでオンにできます。"
       - found: "ネットワークがサイトを名前で見分けて、接続を切っている"
-        helps: "サーバーを使わずに開く方法、または使えるキー（どれでもかまいません）"
+        helps: "Opening it without a server, or any working server"
       - found: "ネットワークがサイトのアドレスをブロックしている"
-        helps: "別の国にあるサーバーのキー"
+        helps: "A server in another country"
       - found: "ここでは許可されたサイトしか開けない"
-        helps: "別のネットワーク、またはこうした制限に合わせて作られたキー"
+        helps: "Another network or the saved reserve"
       - found: "ネットワークに問題はなく、サイトの側があなたを拒否している"
         helps: "別の IP アドレス"
     more: "この確認のやり方"
@@ -182,10 +143,14 @@ open:
     hides: "サイトにあなたの IP アドレスは見えますか？"
     price: "料金"
     items:
-      - way: "VPN サービスのキー"
-        sees: "そのサービス"
+      - way: "Free servers and proxies"
+        sees: "見知らぬ人。パスワードを入力したり、銀行のサイトを開いたりしないでください。"
         hides: "いいえ。見えるのはサーバーのアドレスです"
-        price: "たいてい有料"
+        price: "無料"
+      - way: "A VPN or proxy you pay for"
+        sees: "The seller"
+        hides: "いいえ。見えるのはサーバーのアドレスです"
+        price: "What the seller asks"
       - way: "自分のサーバー"
         sees: "あなた自身。サーバーを貸している会社にも、誰が借りているかと、サーバーの通信先がわかります。"
         hides: "いいえ。見えるのはサーバーのアドレスです"
@@ -206,19 +171,7 @@ open:
         sees: "これまでどおり、あなたのプロバイダー"
         hides: "はい"
         price: "無料"
-      - way: "公開サーバー"
-        sees: "見知らぬ人。パスワードを入力したり、銀行のサイトを開いたりしないでください。"
-        hides: "いいえ。見えるのはサーバーのアドレスです"
-        price: "無料"
-    note: "IP アドレスとは、あなたのインターネット接続の番号です。プロバイダーとおおよその都市はわかりますが、番地やご自宅まではわかりません。"
-  limits:
-    heading: "誰にも約束できないこと"
-    items:
-      - "許可されたサイトしか開けない場所では、結果はサーバーのアドレス、地域、通信会社によって変わります。1 日のうちに変わることもあります。"
-      - "匿名になるわけではありません。サイトを開けるようにはなりますが、あなたの姿が見えなくなるわけではありません。"
-      - "**接続しました**という表示は、ブラウザーと大半のプログラムについてのものです。パソコンの設定に従わず、これまでどおりキーを通さずに通信するプログラムもあります。その場合は**詳細**を開き、**ローカルアドレス**をそのプログラム自身の設定に入力してください。Linux では、パソコン全体で使うためのスイッチは GNOME で動作します。"
-      - "すべての国のすべての通信会社を、私たちが試すことはできません。使えなくなった方法があれば、お知らせください。"
-      - "法律は国によって違います。お住まいの国の法律を確認してください。"
+    note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
   stuck:
     heading: "うまくいきませんか？"
     text: "アプリに表示されたメッセージを探して、何を押せばよいかを確認してください。"
@@ -226,9 +179,9 @@ open:
     path: start/it-does-not-work
 
 proxies:
-  title: "無料プロキシを探してチェック、HTTP と SOCKS5 対応 · Proxy Workbench"
+  title: "Free proxies: find and check HTTP and SOCKS5 · Proxy Workbench"
   description: "{sources} 件の公開リストから無料プロキシを集めるか、手持ちのリストを貼り付けます。使いたいサイトでチェックして、リストを書き出すか、1 つのローカルアドレスで使います。"
-  heading: "使いたいサイトで動くプロキシを見つける"
+  heading: "Free proxies that work with the site you need"
   lead: "{sources} 件の公開リストから無料プロキシを集めるか、手持ちのプロキシを貼り付けます。アプリはプロキシを通してあなたのサイトに実際のリクエストを送り、正しいページを返したものだけを残します。"
   download: "アプリをダウンロード"
   demo: "デモを試す"
@@ -283,41 +236,17 @@ proxies:
       - "チェックするのは、自分のサイトか、テストを許可されているサイトだけにしてください。"
       - "プロキシを使っても、匿名にはなりません。"
   guides: "くわしい手順"
+  vpn: "You only want blocked sites to open? Take the free VPN: it is one button."
 
 features:
-  title: "機能：ブロックされたサイト、プロキシのチェック、API · Proxy Workbench"
-  description: "Proxy Workbench でできること：キーを使って、または使わずに、ブロックされたサイトを開く。プロキシを見つけてチェックし、アドレス、API、ファイルでプログラムに渡す。"
-  heading: "アプリでできること"
-  lead: "できることは 2 つあります。ブロックされたサイトを開くことと、使えるプロキシを見つけることです。"
+  title: "All functions: free VPN, free proxies, automation · Proxy Workbench"
+  description: "Everything Proxy Workbench can do, line by line: VPN on a computer and a phone, AI services, free and own proxies, one local address, export, API, MCP, n8n."
+  lead: "Every line is one function and leads to its guide."
   filter: "表示"
   all: "すべて"
-  released: "{version} にある機能だけ"
   search: "機能を検索"
   found: "見つかった機能："
   none: "当てはまる機能はありません。"
-  needs: "必要なもの"
-  works_on: "対応環境"
-  since: "提供開始"
-  status:
-    released: "利用できます"
-    next: "次のバージョン"
-    simulated_only: "模擬環境でのみテスト済み"
-  need:
-    nothing: "ほかには何も要りません"
-    key: "キー"
-    own_server: "自分のサーバー"
-  short_open:
-    - "**キーとサブスクリプション。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、WireGuard に対応しています。アプリがいちばん速いものを使い、使えなくなったら切り替えます。"
-    - "**選んだものだけ。** 接続に通すものは、3 つの中から選べます：すべて、一覧に入れたサイトだけ、一覧に入れたサイト（銀行など）以外のすべて。"
-    - "**自分のキーが要らない方法。** 一部のサイトを直接開く、Telegram のメッセージ、Tor（Tor Browser がインストールされている場合）、Cloudflare WARP、公開サーバー。"
-    - "**サイトが開かない理由。** 考えられる理由と、役に立つ可能性がある方法を示します。"
-    - "**自分のサーバー。** アプリがサーバーに加える変更をすべて示してから、設定します。"
-    - "**スマホと家族。** スマホ用のコードを表示したり、あなたのインターネットを身近な人に使ってもらったりできます。"
-  short_proxies:
-    - "**集める。** {sources} 件の公開リストが最初からオンになっています。自分のリストや有料プロキシも追加できます。"
-    - "**チェックする。** 選んだサイトに実際のリクエストを送り、応答時間、国、失敗の理由を表示します。"
-    - "**使う。** HTTP と SOCKS5 に使える 1 つのローカルアドレス、ほかのプログラム用のファイル、ローカル API。"
-    - "**繰り返す。** パソコンや NAS で、スケジュールに沿ってチェックします。"
   map_heading: "何を、どこでテストしたか"
   map_text: "機能マップには、計画中の機能と完成した機能、それぞれをどこでテストしたかが載っています。今のところ、プロキシの部分と、これまでの VPN 関連の開発が対象です。ロシア語で書かれています。"
   map: "機能マップを開く"
@@ -326,7 +255,7 @@ download:
   title: "Proxy Workbench をダウンロード：Windows、Mac、Linux、Android"
   description: "Proxy Workbench {version} の無料ダウンロード：Windows 用インストーラー、Apple シリコンと Intel の Mac 用 DMG、Linux、Android、Docker。ファイルの確認方法も。"
   heading: "Proxy Workbench {version} をダウンロード"
-  lead: "無料です。Windows と Mac では、ファイルを 1 つインストールします。ブロックされたサイトを開くには部品がもう 1 つ必要で、初めて接続するときにアプリが GitHub からダウンロードします（約 20 MB）。"
+  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app takes one more part of its own from GitHub, about 20 MB."
   recommended: "お使いの端末用"
   notice: "**{version} の Windows 版と Mac 版には、発行元の署名がありません。** そのため、システムが警告を表示します。これは想定どおりの表示です。先にファイルを確認し、それから開いてください。このページで両方の方法をご案内します。"
   notice_link: "ファイルを確認する"
@@ -353,15 +282,15 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Workbench VPN という別のアプリです。Android 10 以降の ARM64 端末用で、ほとんどのスマホが当てはまります。実際のスマホでは、まだ試していません。ファイルは、このプロジェクトの鍵で署名されています。"
+    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. Nobody has tried it on a real phone yet. The file is signed with the key of this project."
     permission: "ブラウザーからのアプリのインストールを許可するかどうか、Android が聞いてきます。許可して、インストールが終わったら、その許可を取り消してください。"
     apk: "APK"
     sum: "SHA-256"
-    setup: "設定のしかた"
+    setup: "How to install it, step by step"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone と iPad"
-    text: "私たちが作った iPhone や iPad 用のアプリはありません。接続にはキーが必要です。パソコンに表示されたコードを、App Store で入手したアプリで読み取ります。"
+    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with your own server, without one, and without any app over the same Wi-Fi."
     setup: "iPhone を接続する方法"
     setup_path: start/phone-iphone
   docker:
@@ -393,11 +322,11 @@ download:
       mac: "ダウンロードしたディスクイメージを開き、Proxy Workbench を**アプリケーション**にドラッグして、そこから開きます。警告が出たら、**ゴミ箱に入れる**ではなく、**完了**を押してください。次に**システム設定 → プライバシーとセキュリティ**を開き、下へスクロールして**このまま開く**を選びます。パスワードを求めるのは Mac です。アプリにパスワードは見えません。"
       more: "すべての手順のくわしい説明と、それでもシステムが開かせてくれないときの対処"
       path: download-warnings
-      anchor: "if-your-system-warns-about-a-download"
+      anchor: if-your-system-warns-about-a-download
   update: "初めてインストールする方は、ここを読み飛ばしてください。更新する方は、先にデータのコピーを保存してください："
   update_more: "保存のしかた"
   update_path: storage
-  update_anchor: "copy-a-workspace-in-desktop"
+  update_anchor: copy-a-workspace-in-desktop
   other: "その他のファイル"
   all: "{version} のすべてのファイル"
   source: "ソースコード"
@@ -408,10 +337,10 @@ try:
   description: "Proxy Workbench の結果画面を、何もインストールせずに試せます。サンプルのチェック結果を絞り込み、並べ替え、比べてみてください。デモはネットワークに一切アクセスしません。"
 
 guides:
-  title: "使い方ガイド：サイトを開く、スマホを接続する、プロキシを探す · Proxy Workbench"
-  description: "順を追って説明する短いガイドです。1 ページに 1 つの用件：サイトが開かない、キーがある、スマホ、Telegram、自分のサーバー、無料プロキシ、API と n8n。"
+  title: "Guides: free VPN, phone, own server, free proxies · Proxy Workbench"
+  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own server or proxy, Telegram, AI services, free proxies."
   heading: "使い方ガイド"
-  lead: "どのガイドも、1 つの問題を数ステップで解決します。"
+  lead: "One wish per page, at most seven steps."
   both: "うまくいかないとき"
   reference: "リファレンス"
   reference_text: "すでにアプリを使っている方のための、長めの資料です。"
@@ -441,22 +370,3 @@ doc:
   back: "すべてのガイド"
   edit: "GitHub でこのページを見る"
   ask: "わからないことがありますか？質問してください"
-
-# _config.yml の next_since にあるバージョンが出るまで、上のテキストの代わりに表示されます。
-# 公開後はどこからも読まれないので、このブロックは削除できます。
-before:
-  home:
-    title: "プロキシを見つけて、使えるかチェック。無料 · Proxy Workbench"
-    description: "プロキシを見つけて、使いたいサイトで動くかチェックする、Windows、Mac、Linux 用の無料オープンソースアプリです。次のバージョンでは、ブロックされたサイトも開けるようになります。"
-    heading: "使えるプロキシを見つける。"
-    heading_2: "次のバージョンから：お住まいの場所でブロックされているサイトを開く。"
-    lead: "Proxy Workbench は、お使いのパソコンで動く無料アプリです。無料プロキシを集め、使いたいサイトでチェックし、1 つのアドレスでお使いのプログラムから利用できるようにします。コードは公開されていて、アカウントは要りません。"
-    install: "バージョン {version} は、プロキシを見つけてチェックします。ブロックされたサイトを開く機能は、次のバージョンで加わります。お使いのシステムを選んでください。次のページで、必要なファイルとその開き方をご案内します。"
-  open:
-    description: "次のバージョンの Proxy Workbench は、ブロックされたサイトを開きます。キーを貼り付けて「接続」を押すか、キーなしの方法を選びます。どのように動くかをご覧ください。"
-  features:
-    description: "Proxy Workbench でできること：プロキシを見つけてチェックし、アドレス、API、ファイルでプログラムに渡す。次のバージョンでは、ブロックされたサイトも開けるようになります。"
-  download:
-    lead: "無料です。Windows と Mac では、ほかに何もインストールする必要はありません。**{version} は、プロキシを見つけてチェックします。** ブロックされたサイトを開く機能は、次のバージョンで加わります。"
-    android: "Workbench VPN という別のアプリです。Android 10 以降の ARM64 端末用で、ほとんどのスマホが当てはまります。**{version} では、ご自分の Trojan/TLS サーバーが必要です。** 画面の表示はロシア語です。実際のスマホでは、まだ試していません。ファイルは、このプロジェクトの鍵で署名されています。"
-    android_path: personal-vpn-android

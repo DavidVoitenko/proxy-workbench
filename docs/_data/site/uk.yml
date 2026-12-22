@@ -2,15 +2,14 @@
 # У всіх текстах працюють **жирний** і `код`. Назви кнопок ті самі, що в застосунку: proxy_workbench/ui/i18n/uk.js.
 locale: uk_UA
 
-# Дві частини застосунку. Меню, заголовки й фільтри беруть назви звідси.
 jobs:
-  open: "Відкрити заблоковані сайти"
-  proxies: "Знайти робочі проксі"
+  open: "Безкоштовний VPN"
+  proxies: "Безкоштовні проксі"
 
 nav:
   skip: "Перейти до змісту"
   main: "Головне меню"
-  features: "Функції"
+  features: "All functions"
   guides: "Інструкції"
   download: "Завантажити"
   language: "Мова"
@@ -28,60 +27,20 @@ footer:
   code: "Код на GitHub"
 
 common:
-  next_note: "**У {version} цього ще немає.** Завантажувати застосунок заради цього поки що зарано: розділ з’явиться в наступній версії."
-  next_link: "Подивитися, чи вона вже вийшла"
   foreign: "англійською"
   guide: "Крок за кроком"
   see: "Ви побачите"
 
 home:
-  title: "Відкрити заблоковані сайти, знайти робочі проксі · Proxy Workbench"
-  description: "Безкоштовний застосунок із відкритим кодом для Windows, Mac і Linux. Відкрийте новини й месенджери, які у вас заблоковані, або знайдіть і перевірте проксі."
-  heading: "Відкрийте заблоковані сайти."
-  heading_2: "Знайдіть робочі проксі."
-  lead: "Proxy Workbench — один безкоштовний застосунок для обох справ. Щоразу він шукає шлях, який працює просто зараз, і переходить на інший, коли цей перестає працювати. Усе відбувається на вашому комп’ютері. Код відкритий, обліковий запис не потрібен."
-  open:
-    who: "У вашій мережі не відкриваються новини, месенджери чи інші сервіси."
-    steps:
-      - "У розділі **Відкритий інтернет** вставте ключ і натисніть **Додати ключ**. Ключ — це рядок тексту. Його дає VPN-сервіс, знайомий або ваш власний сервер."
-      - "Натисніть **Підключити** й зачекайте, доки з’явиться **Підключено**. Першого разу кнопка називається **Завантажити й підключити**."
-      - "Ключа немає? Натисніть **У мене немає ключа**. Деякі сайти відкриваються і без нього."
-    button: "Як відкрити сайт"
-    situations: "Коли сайт не відкривається"
-  proxies:
-    who: "Проксі — це чужий комп’ютер, який передає ваші запити далі. Багато проксі потрібно тим, хто проводить тести, збирає відкриті дані або має домашній сервер. А от для читання заблокованих новин вони підходять погано."
-    steps:
-      - "Відкрийте **Сканування → Швидкий старт** і виберіть, для чого вам проксі, або введіть свій сайт."
-      - "Натисніть **Знайти і перевірити**. Застосунок перевіряє адреси з публічних списків, доки не знайде 20 робочих, але не довше трьох хвилин."
-      - "Натисніть **Скопіювати** або дайте своїй програмі одну адресу: `127.0.0.1:8899`. Далі застосунок міняє проксі сам."
-    button: "Як знайти проксі"
-    situations: "Коли потрібні проксі"
+  title: "Free VPN and free proxies in one app · Proxy Workbench"
+  description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
+  try: "Try the demo"
+  more: "Search all functions"
+  phones:
+    heading: "On your phone"
   shot:
     alt: "Таблиця результатів: для кожного проксі вказано час відповіді, частку успішних спроб і країну"
     caption: "Проксі, які пройшли перевірку. Дані наведено для прикладу."
-    link: "Спробувати в браузері"
-  facts:
-    heading: "Що варто знати перед встановленням"
-    items:
-      - title: "Ваші дані залишаються у вас"
-        text: "Немає ні облікового запису, ні статистики використання, ні автоматичних звітів про збої. Ключі й результати зберігаються на вашому комп’ютері."
-        more: "Докладніше про ваші дані"
-        path: privacy
-      - title: "Ми не тримаємо серверів і не продаємо ключів"
-        text: "Ви підключаєтеся через власний ключ або через чужий сервер. Його власник бачить, які сайти ви відкриваєте."
-      - title: "Жоден спосіб не працює всюди"
-        text: "У різних країнах, регіонах і в різних операторів блокують по-різному. Застосунок шукає те, що працює у вашій мережі, і прямо каже, якщо нічого не працює."
-      - title: "Система покаже попередження"
-        text: "Збірки для Windows і Mac не мають підпису видавця. Сторінка завантаження перевірить ваш файл, а потім покаже, як його відкрити."
-      - title: "Закони різні"
-        text: "Дізнайтеся, що дозволено там, де ви живете. Ми не юристи й підказати цього не можемо."
-      - title: "Можна запитати"
-        text: "Пишіть запитання на GitHub, англійською або російською. Там потрібен безкоштовний обліковий запис."
-        more: "Поставити запитання"
-        path: ask
-  install:
-    heading: "Завантажити"
-    text: "Версія {version}. Виберіть свою систему: на наступній сторінці ви знайдете потрібний файл і пояснення, як його відкрити."
   developers:
     heading: "Для розробників"
     items:
@@ -103,49 +62,51 @@ home:
     more: "Уся документація"
 
 open:
-  title: "Як відкрити заблоковані сайти на комп’ютері й телефоні · Proxy Workbench"
-  description: "Вставте ключ і натисніть «Підключити». Немає ключа? Відкрийте деякі сайти напряму або поверніть повідомлення Telegram. Також: свій сервер, телефон, допомога рідним."
-  heading: "Відкрийте сайти, які у вас заблоковані"
-  lead: "Вставте ключ, натисніть «Підключити», відкрийте сайт. Ключа немає? Деякі сайти відкриваються і без нього. А ще застосунок підкаже, чому сайт не відкривається."
+  title: "Free VPN: open blocked websites on a computer and a phone · Proxy Workbench"
+  description: "Press one button and the app looks for a way that works. No account. Also for your own server or proxy, a phone, Telegram, AI services and a relative."
+  heading: "A free VPN with one button"
+  lead: "Press **Connect**, and the app looks for a way that opens your sites. It moves to the next one when this one stops. You need no account and no server of your own."
   download: "Завантажити застосунок"
   steps:
-    heading: "Якщо у вас є ключ"
-    items:
-      - title: "Вставте ключ"
-        text: "Ключ — це рядок тексту. Його дає VPN-сервіс, знайомий або ваш власний сервер. Він схожий на `vless://…` або `ss://…`. Замість ключа вам дали адресу, що починається з `https://`? Це підписка: у ній одразу кілька ключів. Натисніть **Додати ключ**."
-        see: "Додано ключів: 1."
-      - title: "Натисніть «Підключити»"
-        text: "Першого разу кнопка називається **Завантажити й підключити**: застосунок бере з GitHub один компонент, близько 20 МБ. Потім він пробує ваші ключі й залишає найшвидший."
-        see: "Підключено. Можна відкривати сайти"
-      - title: "Відкрийте сайт"
-        text: "Якщо ключ перестане відповідати, застосунок перейде на інший ваш ключ. Коли закінчите, натисніть **Відключити**."
+    heading: "How it goes"
     notes:
-      - "Ми не продаємо й не розсилаємо ключів. Якщо за ключ у вас просять код із SMS або пароль від банку, це шахраї."
+      - "Free servers belong to strangers, and the owner sees which sites you open. Sites and video are fine. Passwords and the bank are better without them."
       - "Після збою або вимкнення світла нічого не відкривається? Запустіть застосунок знову й натисніть **Повернути налаштування**."
     more: "Те саме докладно, клік за кліком, і що робити, якщо не вийшло"
-    shot_alt: "Розділ «Відкритий інтернет» після підключення"
   ways:
-    heading: "Якщо у вас є щось інше або немає нічого"
+    heading: "For your case"
     items:
-      - id: no-key
-        title: "Немає ні ключа, ні сервера"
-        text: "Застосунок спробує кілька способів відкрити сайт напряму й повідомить, якщо жоден не спрацює. Це безкоштовно, і чужі сервери не потрібні. Вашої IP-адреси це не приховує, та й допомагає не з кожним сайтом."
-        path: start/no-key
+      - id: own
+        title: "You have a VPN or a proxy of your own"
+        text: "Paste the link from your VPN service or a friend, or what the seller of a proxy sent you. The app checks it and connects. Several at once are fine: it takes the fastest."
+        path: start/i-have-a-key
+      - id: ai
+        title: "An AI service does not let you in"
+        text: "Tick ChatGPT, Claude, Gemini or another one. The app asks each service whether it accepts your address and looks for one that it does."
+        path: start/ai-services
       - id: telegram
         title: "Заблоковано лише Telegram"
-        text: "Поки застосунок запущений, повідомлення Telegram на цьому комп’ютері знову працюють. Ні ключ, ні сервер не потрібні. Для дзвінків ключ потрібен. Якщо у вашій мережі заблоковано й сайт Telegram, цей спосіб може не спрацювати."
+        text: "The app brings Telegram messages back on this computer while it is running, without a server. If your network blocks the Telegram website too, this way may not work: then press **Connect**."
         path: start/telegram
+      - id: whole
+        title: "Every program, not only the browser"
+        text: "One switch, **Entire computer**. You can also choose only some sites, or leave your bank outside."
+        path: start/whole-computer
       - id: own-server
         title: "Ви можете платити за невеликий сервер"
-        text: "Орендуйте його за кордоном, із Debian або Ubuntu. Спершу дізнайтеся, чи приймає хостинг вашу картку. Застосунок покаже кожну зміну, налаштує сервер і створить ключі. Сторонні ним не користуються. Один раз знадобиться термінал, щоб створити файл ключа."
+        text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
         path: start/own-server
+      - id: free-proxies
+        title: "You want free proxies as a VPN"
+        text: "The app finds them, checks that your sites open through them and only then connects."
+        path: start/free-proxies-vpn
       - id: allowlist
         title: "Відкриваються лише кілька дозволених сайтів"
-        text: "Спершу переконайтеся, що це справді так: для цього є кнопка. Часто допомагає інша мережа. Інакше потрібен сервер з адресою, яку ваша мережа пропускає, а пообіцяти вам такий сервер не може ніхто."
+        text: "First check that this is really so: there is a button for it. Another network often helps. The app also keeps a reserve of servers for such a day, but nobody can promise that they get through."
         path: start/allowed-sites-only
       - id: phone
         title: "Потрібно на телефоні"
-        text: "Для Android є окремий застосунок. На справжніх телефонах його ще не перевіряли. Для iPhone потрібен ключ: комп’ютер покаже код, а застосунок із App Store його зчитає."
+        text: "Android has its own app with the same button. For an iPhone there are three ways: with your own server, without one, and without any app over the same Wi-Fi. Nobody has tried them on real phones yet."
         path: start/phone-android
         also: start/phone-iphone
       - id: help
@@ -154,7 +115,7 @@ open:
         path: start/help-relatives
       - id: offline
         title: "Людина не може нічого завантажити"
-        text: "Передайте їй застосунок і ключі на флешці."
+        text: "Give them the app over Wi-Fi without internet, or carry it on a USB stick. Working servers can go along under a password."
         path: start/without-internet
   why:
     heading: "Дізнайтеся, чому сайт не відкривається"
@@ -165,11 +126,11 @@ open:
       - found: "Мережа дає хибну адресу сайту"
         helps: "Дізнаватися адресу захищеним каналом. Він вмикається однією кнопкою."
       - found: "Мережа впізнає сайт за іменем і обриває з’єднання"
-        helps: "Відкрити його без сервера або через будь-який робочий ключ"
+        helps: "Opening it without a server, or any working server"
       - found: "Мережа блокує адресу сайту"
-        helps: "Ключ до сервера в іншій країні"
+        helps: "A server in another country"
       - found: "Тут відкриваються лише дозволені сайти"
-        helps: "Інша мережа або ключ, зроблений саме для таких обмежень"
+        helps: "Another network or the saved reserve"
       - found: "З мережею все гаразд, вас не пускає сам сайт"
         helps: "Інша IP-адреса"
     more: "Як запустити цю перевірку"
@@ -182,10 +143,14 @@ open:
     hides: "Чи бачать сайти вашу IP-адресу?"
     price: "Ціна"
     items:
-      - way: "Ключ від VPN-сервісу"
-        sees: "Цей сервіс"
+      - way: "Free servers and proxies"
+        sees: "Незнайома людина. Не вводьте паролів і не відкривайте онлайн-банк."
         hides: "Ні, вони бачать адресу сервера"
-        price: "Зазвичай платно"
+        price: "Безкоштовно"
+      - way: "A VPN or proxy you pay for"
+        sees: "The seller"
+        hides: "Ні, вони бачать адресу сервера"
+        price: "What the seller asks"
       - way: "Ваш власний сервер"
         sees: "Ви. Хостинг знає, хто орендує сервер, і бачить, куди йде його трафік."
         hides: "Ні, вони бачать адресу сервера"
@@ -206,19 +171,7 @@ open:
         sees: "Ваш провайдер, як і раніше"
         hides: "Так"
         price: "Безкоштовно"
-      - way: "Публічні сервери"
-        sees: "Незнайома людина. Не вводьте паролів і не відкривайте онлайн-банк."
-        hides: "Ні, вони бачать адресу сервера"
-        price: "Безкоштовно"
-    note: "IP-адреса — це номер вашого підключення. За нею видно провайдера й приблизно місто, але не вулицю і не будинок."
-  limits:
-    heading: "Чого не може обіцяти ніхто"
-    items:
-      - "Там, де відкриваються лише дозволені сайти, усе залежить від адреси сервера, регіону й оператора. Це може змінитися за один день."
-      - "Це не анонімність. Застосунок допомагає потрапити на сайт, але не робить вас невидимими."
-      - "**Підключено** стосується браузера й більшості програм. Деякі не зважають на налаштування комп’ютера й виходять в інтернет повз ключ, як і раніше. Для них відкрийте **Подробиці** і впишіть те, що стоїть у рядку **Локальна адреса**, у їхні власні налаштування. У Linux перемикач для всього комп’ютера працює в GNOME."
-      - "Ми не можемо перевірити кожного оператора в кожній країні. Якщо спосіб перестав у вас працювати, напишіть нам."
-      - "Закони в різних країнах різні. Перевірте, які діють у вас."
+    note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
   stuck:
     heading: "Не працює?"
     text: "Знайдіть повідомлення, яке показує застосунок, і подивіться, що натиснути."
@@ -226,9 +179,9 @@ open:
     path: start/it-does-not-work
 
 proxies:
-  title: "Безкоштовні проксі: пошук і перевірка, HTTP і SOCKS5 · Proxy Workbench"
+  title: "Free proxies: find and check HTTP and SOCKS5 · Proxy Workbench"
   description: "Зберіть безкоштовні проксі з {sources} публічних списків або вставте свої. Перевірте їх на потрібному сайті, збережіть список або візьміть одну локальну адресу."
-  heading: "Знайдіть проксі, які працюють із потрібним сайтом"
+  heading: "Free proxies that work with the site you need"
   lead: "Зберіть безкоштовні проксі з {sources} публічних списків або вставте свої. Застосунок надсилає через них справжні запити до вашого сайту й залишає ті, що повертають правильну сторінку."
   download: "Завантажити застосунок"
   demo: "Спробувати демо"
@@ -283,41 +236,17 @@ proxies:
       - "Перевіряйте лише ті сайти, які належать вам або які вам дозволено перевіряти."
       - "Проксі не робить вас анонімними."
   guides: "Крок за кроком"
+  vpn: "You only want blocked sites to open? Take the free VPN: it is one button."
 
 features:
-  title: "Функції: заблоковані сайти, перевірка проксі, API · Proxy Workbench"
-  description: "Що вміє Proxy Workbench: відкриває заблоковані сайти з ключем або без нього, знаходить і перевіряє проксі, передає їх програмам через адресу, API або файл."
-  heading: "Що вміє застосунок"
-  lead: "Дві справи: відкривати заблоковані сайти й знаходити робочі проксі."
+  title: "All functions: free VPN, free proxies, automation · Proxy Workbench"
+  description: "Everything Proxy Workbench can do, line by line: VPN on a computer and a phone, AI services, free and own proxies, one local address, export, API, MCP, n8n."
+  lead: "Every line is one function and leads to its guide."
   filter: "Показати"
   all: "Усе"
-  released: "Лише те, що є в {version}"
   search: "Знайти функцію"
   found: "Знайдено функцій:"
   none: "Нічого не знайдено."
-  needs: "Потрібно"
-  works_on: "Працює на"
-  since: "з версії"
-  status:
-    released: "Уже є"
-    next: "Наступна версія"
-    simulated_only: "Перевірено лише на імітації"
-  need:
-    nothing: "більше нічого"
-    key: "ключ"
-    own_server: "свій сервер"
-  short_open:
-    - "**Ключі й підписки.** VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC і WireGuard. Застосунок бере найшвидший ключ і переходить на інший, якщо цей перестав працювати."
-    - "**Лише те, що ви виберете.** Через підключення йде або все, або лише сайти з вашого списку, або все, крім сайтів зі списку, наприклад крім вашого банку."
-    - "**Способи без свого ключа.** Деякі сайти напряму, повідомлення Telegram, Tor, якщо встановлено Tor Browser, Cloudflare WARP, публічні сервери."
-    - "**Чому сайт не відкривається.** Імовірна причина й те, що може допомогти."
-    - "**Свій сервер.** Застосунок показує список усіх змін на ньому, а потім налаштовує його."
-    - "**Телефон і рідні.** Код для телефона, ваш інтернет для близької людини."
-  short_proxies:
-    - "**Зібрати.** Від самого початку ввімкнено {sources} публічних списків. Додайте власні списки й платні проксі."
-    - "**Перевірити.** Справжні запити до вибраних сайтів, а також час відповіді, країна й причина невдачі."
-    - "**Користуватися.** Одна локальна адреса для HTTP і SOCKS5, файли для інших програм, локальний API."
-    - "**Повторювати.** Перевірки за розкладом на комп’ютері або NAS."
   map_heading: "Що й де перевірено"
   map_text: "У карті можливостей зібрано заплановані й готові функції та вказано, де перевіряли кожну. Поки що вона охоплює роботу з проксі та попередні напрацювання щодо VPN. Карта російською."
   map: "Відкрити карту можливостей"
@@ -326,7 +255,7 @@ download:
   title: "Завантажити Proxy Workbench для Windows, Mac, Linux і Android"
   description: "Завантажте безкоштовно Proxy Workbench {version}: інсталятор для Windows, DMG для Mac з Apple Silicon та Intel, Linux, Android, Docker. Як перевірити файл."
   heading: "Завантажити Proxy Workbench {version}"
-  lead: "Безкоштовно. У Windows і на Mac ви встановлюєте один файл. Щоб відкривати заблоковані сайти, застосунок під час першого підключення візьме з GitHub ще один компонент, близько 20 МБ."
+  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app takes one more part of its own from GitHub, about 20 MB."
   recommended: "Для цього пристрою"
   notice: "**Збірки {version} для Windows і Mac не мають підпису видавця**, тому система покаже попередження. Так і має бути. Спершу перевірте файл, а потім відкривайте: ця сторінка допоможе з обома кроками."
   notice_link: "Перевірити файл"
@@ -353,15 +282,15 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Окремий застосунок Workbench VPN для Android 10 і новіших версій на ARM64, тобто для більшості телефонів. На справжніх телефонах його ще не перевіряли. Файл підписано ключем цього проєкту."
+    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. Nobody has tried it on a real phone yet. The file is signed with the key of this project."
     permission: "Android запитає, чи можна браузеру встановлювати застосунки. Дозвольте, а після встановлення заберіть цей дозвіл."
     apk: "APK"
     sum: "SHA-256"
-    setup: "Як його налаштувати"
+    setup: "How to install it, step by step"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone та iPad"
-    text: "Нашого застосунку для них немає, і вам потрібен ключ. Комп’ютер покаже код, а застосунок із App Store його зчитає."
+    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with your own server, without one, and without any app over the same Wi-Fi."
     setup: "Як підключити iPhone"
     setup_path: start/phone-iphone
   docker:
@@ -393,11 +322,11 @@ download:
       mac: "Відкрийте завантажений образ і перетягніть Proxy Workbench у папку **Програми**. Запустіть його звідти. У попередженні натисніть **Готово**, а не **Перемістити в Смітник**. Потім відкрийте **Системні параметри → Приватність і безпека**, прокрутіть униз і виберіть **Все одно відкрити**. Пароль запитує сам Mac. Застосунок його не бачить."
       more: "Кожен крок докладно, і що робити, якщо система все-таки не пускає"
       path: download-warnings
-      anchor: "if-your-system-warns-about-a-download"
+      anchor: if-your-system-warns-about-a-download
   update: "Встановлюєте вперше? Пропустіть це. Оновлюєте? Спершу збережіть копію своїх даних:"
   update_more: "як це зробити"
   update_path: storage
-  update_anchor: "copy-a-workspace-in-desktop"
+  update_anchor: copy-a-workspace-in-desktop
   other: "Інші файли"
   all: "Усі файли {version}"
   source: "Вихідний код"
@@ -408,10 +337,10 @@ try:
   description: "Спробуйте сторінку результатів Proxy Workbench, нічого не встановлюючи. Фільтруйте, сортуйте й порівнюйте приклади перевірок проксі. Демо не надсилає запитів у мережу."
 
 guides:
-  title: "Інструкції: відкрити сайт, підключити телефон, знайти проксі · Proxy Workbench"
-  description: "Короткі покрокові інструкції, одна справа на сторінку: сайт не відкривається, у вас є ключ, телефон, Telegram, власний сервер, безкоштовні проксі, API і n8n."
+  title: "Guides: free VPN, phone, own server, free proxies · Proxy Workbench"
+  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own server or proxy, Telegram, AI services, free proxies."
   heading: "Інструкції"
-  lead: "Кожна інструкція розв’язує одну проблему за кілька кроків."
+  lead: "One wish per page, at most seven steps."
   both: "Коли щось пішло не так"
   reference: "Довідка"
   reference_text: "Довші документи для тих, хто вже користується застосунком."
@@ -441,22 +370,3 @@ doc:
   back: "Усі інструкції"
   edit: "Ця сторінка на GitHub"
   ask: "Щось незрозуміло? Поставте запитання"
-
-# Замінює тексти вище, доки не вийде версія next_since з _config.yml.
-# Після її виходу цей блок ніхто не читає, тож його можна видалити.
-before:
-  home:
-    title: "Знайти проксі й перевірити, чи вони працюють, безкоштовно · Proxy Workbench"
-    description: "Безкоштовний застосунок із відкритим кодом для Windows, Mac і Linux: знаходить проксі й перевіряє їх на потрібному сайті. Наступна версія відкриє й заблоковані сайти."
-    heading: "Знайдіть робочі проксі."
-    heading_2: "З наступної версії: відкрийте сайти, які у вас заблоковані."
-    lead: "Proxy Workbench — безкоштовний застосунок для вашого комп’ютера. Він збирає безкоштовні проксі, перевіряє їх на потрібному вам сайті й дає вашим програмам користуватися ними через одну адресу. Код відкритий, обліковий запис не потрібен."
-    install: "Версія {version} знаходить і перевіряє проксі. Відкривати заблоковані сайти можна буде з наступної версії. Виберіть свою систему: на наступній сторінці ви знайдете потрібний файл і пояснення, як його відкрити."
-  open:
-    description: "Наступна версія Proxy Workbench відкриває заблоковані сайти: вставте ключ і натисніть «Підключити» або виберіть спосіб без ключа. Подивіться, як це працюватиме."
-  features:
-    description: "Що вміє Proxy Workbench: знаходить і перевіряє проксі, передає їх програмам через адресу, API або файл. Наступна версія відкриє й заблоковані сайти."
-  download:
-    lead: "Безкоштовно. У Windows і на Mac більше нічого встановлювати не потрібно. **{version} знаходить і перевіряє проксі.** Частина, яка відкриває заблоковані сайти, з’явиться в наступній версії."
-    android: "Окремий застосунок Workbench VPN для Android 10 і новіших версій на ARM64, тобто для більшості телефонів. **У {version} йому потрібен ваш власний сервер Trojan/TLS**, а його інтерфейс російською. На справжніх телефонах його ще не перевіряли. Файл підписано ключем цього проєкту."
-    android_path: personal-vpn-android

@@ -27,8 +27,8 @@ PAGES = {'index': 'home', 'open': 'open', 'proxies': 'proxies', 'features': 'fea
 FIXED = {'id', 'path', 'also', 'shot', 'update_path', 'update_anchor'}
 OUTSIDE = re.compile(r'''(?:src|srcset|action)=["']\s*(?:https?:)?//|@import|url\(|'''
                      r'''<link[^>]+rel=["'](?:stylesheet|preload|preconnect)[^>]+href=["']\s*(?:https?:)?//''', re.I)
-TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png'}
-FEATURE_STATES = {'released', 'next', 'simulated_only'}
+TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png',
+         '.webp': 'image/webp'}
 
 
 def load(path):
@@ -110,38 +110,14 @@ class SiteSources(unittest.TestCase):
                     self.assertLessEqual(len(title), 85)
                     self.assertTrue(20 <= len(about) <= 175, len(about))
                     seen.update({(code, title), (code, about)})
-            for page, early in data.get('before', {}).items():
-                with self.subTest(code=code, before=page):
-                    self.assertLessEqual(len(early.get('title', '')), 85)
-                    self.assertLessEqual(len(early.get('description', '')), 175)
         self.assertEqual(len(seen), 2 * len(PAGES) * len(self.languages))
-
-    def test_nothing_is_promised_before_its_release(self):
-        """Until next_since is out, the pages say first what the published version does."""
-        note = (DOCS / '_includes/next-note.html').read_text(encoding='utf-8')
-        self.assertIn('{%- unless next_out -%}', note)
-        self.assertIn('{{ repo }}/releases', note)
-        now, coming = (tuple(map(int, self.config['release'][name].split('.'))) for name in ('version', 'next_since'))
-        if now >= coming:
-            self.skipTest('that version is out, the texts may be deleted')
-        for code, data in self.languages.items():
-            before = data['before']
-            with self.subTest(code=code):
-                self.assertTrue({'title', 'description', 'heading', 'heading_2', 'lead', 'install'} <= set(before['home']))
-                for text in (before['home']['install'], before['download']['lead'], before['download']['android'],
-                             data['common']['next_note']):
-                    self.assertIn('{version}', text)
-                self.assertIn('Trojan/TLS', before['download']['android'])
-        page = (DOCS / '_layouts/open.html').read_text(encoding='utf-8')
-        button = page.index('path="download"')
-        self.assertIn('{% if next_out %}', page[:button])
-        self.assertIn('next-note.html', page[button:page.index('</section>')])
 
     def test_the_two_parts_have_one_name_each(self):
         for code, data in self.languages.items():
             with self.subTest(code=code):
                 self.assertEqual(set(data['jobs']), {'open', 'proxies'})
-        for name in ('_includes/header.html', '_includes/guides-index.html', '_layouts/home.html', '_layouts/features.html'):
+        self.assertIn('t.jobs[job]', (DOCS / '_layouts/home.html').read_text(encoding='utf-8'))
+        for name in ('_includes/header.html', '_includes/guides-index.html', '_layouts/features.html'):
             text = (DOCS / name).read_text(encoding='utf-8')
             self.assertIn('t.jobs.open', text, name)
             self.assertIn('t.jobs.proxies', text, name)
@@ -181,8 +157,9 @@ class SiteSources(unittest.TestCase):
 
     def test_old_sections_of_the_home_page_stay(self):
         home = (DOCS / '_layouts/home.html').read_text(encoding='utf-8')
-        for anchor in ('install', 'vpn', 'api', 'workflow', 'workspace', 'documentation'):
+        for anchor in ('install', 'api', 'workflow', 'workspace', 'documentation'):
             self.assertEqual(home.count(f'id="{anchor}"'), 1, anchor)
+        self.assertIn('assign anchor = "vpn"', home)
 
     def test_download_page_warns_first_and_names_real_files(self):
         page = (DOCS / '_layouts/download.html').read_text(encoding='utf-8')
@@ -194,14 +171,10 @@ class SiteSources(unittest.TestCase):
                         "sha256sum 'FILE'"):
             self.assertIn(command, page)
         published = asset_names(f'v{PRODUCT_VERSION}') | {'SHA256SUMS'}
-        # The files of the next release appear only together with it.
-        coming = ''.join(re.findall(r'\{%-? if next_out -?%\}(.*?)\{%', page, re.S))
         names = re.findall(r'\{\{ files \}\}([^"]+)"', page)
         self.assertGreater(len(names), 8)
         for name in names:
             with self.subTest(name=name):
-                if 'AppImage' in name and f'}}}}{name}"' in coming:
-                    continue
                 self.assertIn(name.replace('{{ version }}', PRODUCT_VERSION), published)
 
     def test_checksums_belong_to_the_published_files(self):
@@ -216,7 +189,6 @@ class SiteSources(unittest.TestCase):
         if f'-{PRODUCT_VERSION}-' not in rows[0][1]:
             self.skipTest(f'the checksums of {PRODUCT_VERSION} are not in docs/_config.yml yet')
         self.assertLessEqual(names, asset_names(f'v{PRODUCT_VERSION}'))
-        page = re.sub(r'\{%-? if next_out -?%\}.*?\{%-? endif -?%\}', '', page, flags=re.S)
         linked = {name.replace('{{ version }}', PRODUCT_VERSION) for name in re.findall(r'\{\{ files \}\}([^"]+)"', page)}
         self.assertLessEqual({name for name in linked if not name.endswith(('.sha256', 'SHA256SUMS'))}, names)
 
@@ -236,22 +208,21 @@ class SiteSources(unittest.TestCase):
         for part in ('id="items"', 'id="search"', 'id="rows"', '"roadmap-data.js"', '"roadmap.js"'):
             self.assertIn(part, page)
 
-    def test_functions_follow_the_contract_of_the_page(self):
-        path = DOCS / '_data/features.yml'
-        if not path.is_file():
-            self.skipTest('docs/_data/features.yml is not written yet, the page shows its short lists')
-        data = load(path)
-        groups = [group['id'] for group in data['groups']]
-        self.assertEqual(len(groups), len(set(groups)))
-        ids = [item['id'] for item in data['functions']]
-        self.assertEqual(len(ids), len(set(ids)))
-        for item in data['functions']:
-            with self.subTest(id=item['id']):
-                self.assertIn(item['entrance'], {'open', 'proxies', 'both'})
-                self.assertIn(item['group'], groups)
-                self.assertIn(item['status'], FEATURE_STATES)
-                for code in self.languages:
-                    self.assertTrue(item['title'][code].strip() and item['benefit'][code].strip())
+    def test_the_front_page_tells_the_story_of_the_readme_in_its_order(self):
+        front = json.loads((DOCS / '_data/front.json').read_text(encoding='utf-8'))
+        self.assertEqual(set(front['texts']), set(self.languages))
+        english = front['texts']['en']
+        for code, own in front['texts'].items():
+            self.assertEqual(set(own), set(english), code)
+            self.assertEqual(set(front['names'][code]), {key for part in front['parts'] for key in part['lines']}, code)
+            for key, text in own.items():
+                self.assertNotRegex(text, r'\]\(@|\]\(docs/|\.md[)#]|\{\w+\}', f'{code} {key}')
+        home = (DOCS / '_layouts/home.html').read_text(encoding='utf-8')
+        order = [home.index(part) for part in ('intro.line', 'hero-light', 'id="workflow"', 'id="choice"', 'id="functions"',
+                                               'id="phones"', 'id="limits"')]
+        self.assertEqual(order, sorted(order))
+        for name in ('home', 'features'):
+            self.assertIn('front.parts', (DOCS / f'_layouts/{name}.html').read_text(encoding='utf-8'), name)
 
 
 class Page(HTMLParser):

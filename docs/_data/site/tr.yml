@@ -2,15 +2,14 @@
 # Her metinde **kalın** ve `kod` çalışır. Düğme adları uygulamadakilerle aynıdır: proxy_workbench/ui/i18n/tr.js.
 locale: tr_TR
 
-# Uygulamanın iki bölümü. Menü, başlıklar ve filtreler adları buradan alır.
 jobs:
-  open: "Engellenen siteleri açın"
-  proxies: "Çalışan proxy bulun"
+  open: "Ücretsiz VPN"
+  proxies: "Ücretsiz proxy"
 
 nav:
   skip: "İçeriğe geçin"
   main: "Ana menü"
-  features: "Özellikler"
+  features: "All functions"
   guides: "Kılavuzlar"
   download: "İndir"
   language: "Dil"
@@ -28,60 +27,20 @@ footer:
   code: "GitHub’daki kod"
 
 common:
-  next_note: "**{version} sürümünde henüz yok.** Uygulamayı bu amaçla indirmek için henüz erken: bu bölüm sonraki sürümle gelecek."
-  next_link: "Yeni sürüm çıktı mı, bakın"
   foreign: "İngilizce"
   guide: "Adım adım"
   see: "Şunu görürsünüz"
 
 home:
-  title: "Engellenen siteleri açın, çalışan proxy bulun · Proxy Workbench"
-  description: "Windows, Mac ve Linux için ücretsiz, açık kaynaklı uygulama. Yaşadığınız yerde engellenen haber sitelerini ve mesajlaşma uygulamalarını açın ya da proxy bulup kontrol edin."
-  heading: "Engellenen siteleri açın."
-  heading_2: "Çalışan proxy bulun."
-  lead: "Proxy Workbench, iki işi de yapan tek bir ücretsiz uygulamadır. İkisinde de şu anda çalışan bir yol bulur, o yol çalışmaz olunca başkasına geçer. Her şey kendi bilgisayarınızda olur. Kodu herkese açıktır, hesap açmanız gerekmez."
-  open:
-    who: "Ağınızda haber siteleri, mesajlaşma uygulamaları veya başka hizmetler açılmıyor."
-    steps:
-      - "**Açık internet** bölümüne bir anahtar yapıştırın ve **Anahtar ekle** düğmesine basın. Anahtar, bir VPN hizmetinden, bir tanıdığınızdan veya kendi sunucunuzdan aldığınız bir metin satırıdır."
-      - "**Bağlan** düğmesine basın ve **Bağlandı** yazısını bekleyin. İlk seferinde düğmede **İndir ve bağlan** yazar."
-      - "Anahtarınız yok mu? **Anahtarım yok** düğmesine basın. Bazı siteler anahtarsız da açılır."
-    button: "Bir site nasıl açılır"
-    situations: "Bir site açılmıyorsa"
-  proxies:
-    who: "Proxy, isteklerinizi ileten, başka birine ait bir bilgisayardır. Test yapmak, herkese açık verileri toplamak veya evdeki bir sunucu için çok sayıda proxy gerekir. Engellenen haberleri okumak için ise kötü bir seçimdir."
-    steps:
-      - "**Tarama → Hızlı başlangıç** bölümünü açın ve proxy’lerin ne için gerektiğini seçin ya da kendi sitenizi yazın."
-      - "**Bul ve kontrol et** düğmesine basın. Uygulama, çalışan 20 proxy bulana kadar herkese açık listelerdeki adresleri dener. Bu en fazla üç dakika sürer."
-      - "**Kopyala** düğmesine basın ya da programınıza tek bir adres verin: `127.0.0.1:8899`. Bu adresin arkasındaki proxy’leri uygulama değiştirir."
-    button: "Proxy nasıl bulunur"
-    situations: "Proxy gerekiyorsa"
+  title: "Free VPN and free proxies in one app · Proxy Workbench"
+  description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
+  try: "Try the demo"
+  more: "Search all functions"
+  phones:
+    heading: "On your phone"
   shot:
     alt: "Sonuç tablosu: her proxy’nin yanıt süresi, başarı oranı ve ülkesi"
     caption: "Kontrolden geçen proxy’ler. Veriler örnektir."
-    link: "Tarayıcıda deneyin"
-  facts:
-    heading: "Kurmadan önce bilmeniz gerekenler"
-    items:
-      - title: "Verileriniz sizde kalır"
-        text: "Hesap yok, kullanım istatistiği yok, otomatik çökme raporu yok. Anahtarlar ve sonuçlar bilgisayarınızda saklanır."
-        more: "Gizlilik hakkında ayrıntılar"
-        path: privacy
-      - title: "Sunucu işletmiyoruz, anahtar satmıyoruz"
-        text: "Kendi anahtarınızla veya başka birinin sunucusu üzerinden bağlanırsınız. Sunucunun sahibi hangi sitelere girdiğinizi görebilir."
-      - title: "Her yerde çalışan bir yol yok"
-        text: "Engellemeler ülkeye, bölgeye ve operatöre göre değişir. Uygulama sizin ağınızda çalışan yolu arar, hiçbiri çalışmıyorsa bunu size söyler."
-      - title: "Sisteminiz bir uyarı gösterecek"
-        text: "Windows ve Mac sürümlerinde yayıncı imzası yoktur. İndirme sayfası dosyanızı kontrol eder, sonra nasıl açacağınızı gösterir."
-      - title: "Yasalar her yerde aynı değil"
-        text: "Yaşadığınız yerde neye izin verildiğini öğrenin. Biz avukat değiliz, bunu size söyleyemeyiz."
-      - title: "Bize sorabilirsiniz"
-        text: "Sorularınızı GitHub’da İngilizce veya Rusça yazabilirsiniz. Bunun için orada ücretsiz bir hesap gerekir."
-        more: "Soru sorun"
-        path: ask
-  install:
-    heading: "İndirin"
-    text: "Sürüm {version}. Sisteminizi seçin: sonraki sayfa doğru dosyayı ve nasıl açılacağını gösterir."
   developers:
     heading: "Geliştiriciler için"
     items:
@@ -103,49 +62,51 @@ home:
     more: "Tüm belgeler"
 
 open:
-  title: "Engellenen siteler bilgisayarda ve telefonda nasıl açılır · Proxy Workbench"
-  description: "Anahtarı yapıştırıp Bağlan’a basın. Anahtar yok mu? Bazı siteleri doğrudan açın, Telegram mesajlarını geri getirin. Ayrıca: kendi sunucunuz, telefon, yakınınıza yardım."
-  heading: "Yaşadığınız yerde engellenen siteleri açın"
-  lead: "Anahtarı yapıştırın, Bağlan’a basın, siteyi açın. Anahtarınız yok mu? Bazı siteler anahtarsız da açılır. Uygulama bir sitenin neden açılmadığını da söyleyebilir."
+  title: "Free VPN: open blocked websites on a computer and a phone · Proxy Workbench"
+  description: "Press one button and the app looks for a way that works. No account. Also for your own server or proxy, a phone, Telegram, AI services and a relative."
+  heading: "A free VPN with one button"
+  lead: "Press **Connect**, and the app looks for a way that opens your sites. It moves to the next one when this one stops. You need no account and no server of your own."
   download: "Uygulamayı indirin"
   steps:
-    heading: "Anahtarınız varsa"
-    items:
-      - title: "Anahtarı yapıştırın"
-        text: "Anahtar, bir VPN hizmetinden, bir tanıdığınızdan veya kendi sunucunuzdan aldığınız bir metin satırıdır. `vless://…` veya `ss://…` gibi görünür. Size anahtar olarak bir `https://` adresi mi verildi? Bu bir aboneliktir: tek seferde birkaç anahtar getirir. **Anahtar ekle** düğmesine basın."
-        see: "Eklenen anahtar: 1."
-      - title: "Bağlan’a basın"
-        text: "İlk seferinde düğmede **İndir ve bağlan** yazar: uygulama GitHub’dan yaklaşık 20 MB’lık bir bileşen indirir. Sonra anahtarlarınızı dener ve en hızlısını kullanır."
-        see: "Bağlandı. Siteleri açabilirsiniz"
-      - title: "Siteyi açın"
-        text: "Anahtar yanıt vermez olursa uygulama başka bir anahtarınıza geçer. İşiniz bitince **Bağlantıyı kes** düğmesine basın."
+    heading: "How it goes"
     notes:
-      - "Anahtar satmıyoruz, kimseye anahtar göndermiyoruz. Biri anahtar karşılığında SMS ile gelen kodu veya bankanızın parolasını istiyorsa bu dolandırıcılıktır."
+      - "Free servers belong to strangers, and the owner sees which sites you open. Sites and video are fine. Passwords and the bank are better without them."
       - "Uygulama çöktükten veya elektrik kesildikten sonra hiçbir şey açılmıyor mu? Uygulamayı yeniden başlatın ve **Ayarları geri yükle** düğmesine basın."
     more: "Her adım ayrıntılı olarak ve işe yaramazsa ne yapmalı"
-    shot_alt: "Bağlandıktan sonra Açık internet sayfası"
   ways:
-    heading: "Elinizde başka bir şey varsa veya hiçbir şey yoksa"
+    heading: "For your case"
     items:
-      - id: no-key
-        title: "Anahtarınız da sunucunuz da yok"
-        text: "Uygulama siteyi doğrudan açmak için birkaç yol dener ve hiçbiri işe yaramazsa bunu size söyler. Ücretsizdir, kimsenin sunucusu gerekmez. IP adresinizi gizlemez ve her sitede işe yaramaz."
-        path: start/no-key
+      - id: own
+        title: "You have a VPN or a proxy of your own"
+        text: "Paste the link from your VPN service or a friend, or what the seller of a proxy sent you. The app checks it and connects. Several at once are fine: it takes the fastest."
+        path: start/i-have-a-key
+      - id: ai
+        title: "An AI service does not let you in"
+        text: "Tick ChatGPT, Claude, Gemini or another one. The app asks each service whether it accepts your address and looks for one that it does."
+        path: start/ai-services
       - id: telegram
         title: "Yalnızca Telegram engelli"
-        text: "Uygulama açık olduğu sürece Telegram mesajları bu bilgisayarda yeniden çalışır. Anahtar da sunucu da gerekmez. Aramalar için anahtar gerekir. Ağınız Telegram’ın sitesini de engelliyorsa bu yol işe yaramayabilir."
+        text: "The app brings Telegram messages back on this computer while it is running, without a server. If your network blocks the Telegram website too, this way may not work: then press **Connect**."
         path: start/telegram
+      - id: whole
+        title: "Every program, not only the browser"
+        text: "One switch, **Entire computer**. You can also choose only some sites, or leave your bank outside."
+        path: start/whole-computer
       - id: own-server
         title: "Küçük bir sunucunun ücretini ödeyebiliyorsunuz"
-        text: "Yurt dışında, Debian veya Ubuntu yüklü bir sunucu kiralayın. Önce sunucu şirketinin kartınızı kabul edip etmediğini öğrenin. Uygulama her değişikliği gösterir, sunucuyu ayarlar ve anahtarları oluşturur. Sunucuyu tanımadığınız kişilerle paylaşmazsınız. Anahtar dosyası oluşturmak için bir kez terminali kullanmanız gerekir."
+        text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
         path: start/own-server
+      - id: free-proxies
+        title: "You want free proxies as a VPN"
+        text: "The app finds them, checks that your sites open through them and only then connects."
+        path: start/free-proxies-vpn
       - id: allowlist
         title: "Yalnızca izin verilen birkaç site açılıyor"
-        text: "Önce gerçekten öyle olup olmadığını kontrol edin: bunun için bir düğme var. Çoğu zaman başka bir ağ işe yarar. Yaramazsa, adresine ağınızın izin verdiği bir sunucu gerekir ve böyle bir sunucu için kimse size söz veremez."
+        text: "First check that this is really so: there is a button for it. Another network often helps. The app also keeps a reserve of servers for such a day, but nobody can promise that they get through."
         path: start/allowed-sites-only
       - id: phone
         title: "Telefonda kullanmak istiyorsunuz"
-        text: "Android için ayrı bir uygulama var. Gerçek telefonlarda henüz denenmedi. iPhone için bir anahtar gerekir: bilgisayar bir kod gösterir, App Store’dan indireceğiniz bir uygulama bu kodu okur."
+        text: "Android has its own app with the same button. For an iPhone there are three ways: with your own server, without one, and without any app over the same Wi-Fi. Nobody has tried them on real phones yet."
         path: start/phone-android
         also: start/phone-iphone
       - id: help
@@ -154,7 +115,7 @@ open:
         path: start/help-relatives
       - id: offline
         title: "Karşınızdaki kişi hiçbir şey indiremiyor"
-        text: "Uygulamayı ve anahtarları ona bir USB bellekle götürün."
+        text: "Give them the app over Wi-Fi without internet, or carry it on a USB stick. Working servers can go along under a password."
         path: start/without-internet
   why:
     heading: "Bir sitenin neden açılmadığını öğrenin"
@@ -165,11 +126,11 @@ open:
       - found: "Ağ, site için sahte bir adres veriyor"
         helps: "Adresi korumalı bir kanaldan sormak. Bu, tek bir düğmeyle açılır."
       - found: "Ağ siteyi adından tanıyor ve bağlantıyı kesiyor"
-        helps: "Siteyi sunucusuz açmak veya çalışan herhangi bir anahtar"
+        helps: "Opening it without a server, or any working server"
       - found: "Ağ sitenin adresini engelliyor"
-        helps: "Başka bir ülkedeki sunucunun anahtarı"
+        helps: "A server in another country"
       - found: "Burada yalnızca izin verilen siteler açılıyor"
-        helps: "Başka bir ağ veya bu tür kısıtlamalar için hazırlanmış bir anahtar"
+        helps: "Another network or the saved reserve"
       - found: "Sorun ağda değil, site sizi kabul etmiyor"
         helps: "Başka bir IP adresi"
     more: "Bu kontrol nasıl yapılır"
@@ -182,10 +143,14 @@ open:
     hides: "Siteler IP adresinizi görür mü?"
     price: "Ücret"
     items:
-      - way: "VPN hizmetinden alınan anahtar"
-        sees: "VPN hizmeti"
+      - way: "Free servers and proxies"
+        sees: "Tanımadığınız biri. Parola girmeyin, bankanızı açmayın."
         hides: "Hayır, sunucunun adresini görürler"
-        price: "Genellikle ücretli"
+        price: "Ücretsiz"
+      - way: "A VPN or proxy you pay for"
+        sees: "The seller"
+        hides: "Hayır, sunucunun adresini görürler"
+        price: "What the seller asks"
       - way: "Kendi sunucunuz"
         sees: "Siz. Sunucuyu kiraladığınız şirket, kiracının kim olduğunu bilir ve sunucu trafiğinin nereye gittiğini görür."
         hides: "Hayır, sunucunun adresini görürler"
@@ -206,19 +171,7 @@ open:
         sees: "Eskisi gibi internet sağlayıcınız"
         hides: "Evet"
         price: "Ücretsiz"
-      - way: "Herkese açık sunucular"
-        sees: "Tanımadığınız biri. Parola girmeyin, bankanızı açmayın."
-        hides: "Hayır, sunucunun adresini görürler"
-        price: "Ücretsiz"
-    note: "IP adresi, internet bağlantınızın numarasıdır. İnternet sağlayıcınızı ve yaklaşık olarak şehrinizi gösterir, sokağınızı veya evinizi göstermez."
-  limits:
-    heading: "Kimsenin vaat edemeyeceği şeyler"
-    items:
-      - "Yalnızca izin verilen sitelerin açıldığı yerlerde sonuç, sunucunun adresine, bölgeye ve operatöre bağlıdır. Bir gün içinde değişebilir."
-      - "Bu, anonimlik değildir. Sizi bir siteye ulaştırır, görünmez yapmaz."
-      - "**Bağlandı** yazısı tarayıcı ve çoğu program için geçerlidir. Bazı programlar bilgisayarın ayarlarını dikkate almaz ve eskisi gibi, anahtarı kullanmadan internete çıkar. Bunlar için **Ayrıntılar** bölümünü açın ve oradaki **Yerel adres** bilgisini programın kendi ayarlarına yazın. Linux’ta bağlantıyı tüm bilgisayar için açan düğme GNOME’da çalışır."
-      - "Her ülkedeki her operatörü deneyemeyiz. Bir yol sizde çalışmaz olduysa bize yazın."
-      - "Yasalar ülkeden ülkeye değişir. Kendi ülkenizdekilere bakın."
+    note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
   stuck:
     heading: "Çalışmıyor mu?"
     text: "Uygulamanın gösterdiği mesajı bulun ve hangi düğmeye basacağınıza bakın."
@@ -226,9 +179,9 @@ open:
     path: start/it-does-not-work
 
 proxies:
-  title: "Ücretsiz proxy bulma ve kontrol etme, HTTP ve SOCKS5 · Proxy Workbench"
+  title: "Free proxies: find and check HTTP and SOCKS5 · Proxy Workbench"
   description: "Herkese açık {sources} listeden ücretsiz proxy toplayın veya kendi listenizi ekleyin. İstediğiniz sitede kontrol edin, listeyi dışa aktarın ya da tek bir yerel adres kullanın."
-  heading: "İhtiyacınız olan sitede çalışan proxy’ler bulun"
+  heading: "Free proxies that work with the site you need"
   lead: "Herkese açık {sources} listeden ücretsiz proxy toplayın veya kendi proxy’lerinizi yapıştırın. Uygulama bunlar üzerinden sitenize gerçek istekler gönderir ve doğru sayfayı getirenleri ayırır."
   download: "Uygulamayı indirin"
   demo: "Demoyu deneyin"
@@ -283,41 +236,17 @@ proxies:
       - "Yalnızca size ait olan veya test etme izniniz olan siteleri kontrol edin."
       - "Proxy sizi anonim yapmaz."
   guides: "Adım adım"
+  vpn: "You only want blocked sites to open? Take the free VPN: it is one button."
 
 features:
-  title: "Özellikler: engellenen siteler, proxy kontrolü, API · Proxy Workbench"
-  description: "Proxy Workbench neler yapabilir: engellenen siteleri anahtarla veya anahtarsız açar, proxy bulup kontrol eder, bunları programlarınıza adres, API veya dosya olarak verir."
-  heading: "Uygulama neler yapabilir"
-  lead: "İki iş yapar: engellenen siteleri açar ve çalışan proxy bulur."
+  title: "All functions: free VPN, free proxies, automation · Proxy Workbench"
+  description: "Everything Proxy Workbench can do, line by line: VPN on a computer and a phone, AI services, free and own proxies, one local address, export, API, MCP, n8n."
+  lead: "Every line is one function and leads to its guide."
   filter: "Göster"
   all: "Hepsi"
-  released: "Yalnızca {version} sürümünde olanlar"
   search: "Özelliklerde arayın"
   found: "Bulunan özellik:"
   none: "Eşleşen bir şey yok."
-  needs: "Gereken"
-  works_on: "Çalıştığı yerler"
-  since: "ilk sürüm:"
-  status:
-    released: "Kullanılabilir"
-    next: "Sonraki sürüm"
-    simulated_only: "Yalnızca taklit bir ortamda denendi"
-  need:
-    nothing: "başka hiçbir şey"
-    key: "bir anahtar"
-    own_server: "kendi sunucunuz"
-  short_open:
-    - "**Anahtarlar ve abonelikler.** VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC ve WireGuard. Uygulama en hızlısını seçer, biri çalışmaz olunca başkasına geçer."
-    - "**Yalnızca seçtikleriniz.** Bağlantıdan neyin geçeceğini siz seçersiniz: her şey, yalnızca listenizdeki siteler ya da listenizdekiler (örneğin bankanız) hariç her şey."
-    - "**Kendi anahtarınız olmadan.** Bazı siteler doğrudan, Telegram mesajları, Tor Browser kuruluysa Tor, Cloudflare WARP, herkese açık sunucular."
-    - "**Bir site neden açılmıyor.** Olası neden ve işe yarayabilecek çözümler."
-    - "**Kendi sunucunuz.** Uygulama sunucuda yapacağı her değişikliği listeler, sonra sunucuyu ayarlar."
-    - "**Telefon ve aile.** Telefon için bir kod, yakınınız için sizin internetiniz."
-  short_proxies:
-    - "**Toplayın.** Herkese açık {sources} liste baştan seçilidir. Kendi listelerinizi ve ücretli proxy’leri ekleyin."
-    - "**Kontrol edin.** Seçtiğiniz sitelere gerçek istekler gönderilir. Yanıt süresini, ülkeyi ve başarısızlığın nedenini görürsünüz."
-    - "**Kullanın.** HTTP ve SOCKS5 için tek bir yerel adres, diğer programlar için dosyalar, yerel API."
-    - "**Tekrarlayın.** Bilgisayarda veya NAS’ta zamanlanmış kontroller."
   map_heading: "Ne, nerede test edildi"
   map_text: "Özellik haritası, planlanan ve tamamlanan özellikleri ve her birinin nerede test edildiğini gösterir. Şimdilik proxy bölümünü ve önceki VPN çalışmalarını kapsar. Rusçadır."
   map: "Özellik haritasını açın"
@@ -326,7 +255,7 @@ download:
   title: "Windows, Mac, Linux ve Android için Proxy Workbench indirin"
   description: "Proxy Workbench {version} sürümünü ücretsiz indirin: Windows yükleyicisi, Apple Silicon ve Intel Mac’ler için DMG, Linux, Android, Docker. Dosya nasıl kontrol edilir."
   heading: "Proxy Workbench {version} sürümünü indirin"
-  lead: "Ücretsizdir. Windows ve Mac’te tek bir dosya kurarsınız. Engellenen siteleri açmak için uygulama ilk bağlantıda GitHub’dan bir bileşen daha indirir, yaklaşık 20 MB."
+  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app takes one more part of its own from GitHub, about 20 MB."
   recommended: "Bu cihaz için"
   notice: "**{version} sürümünün Windows ve Mac dosyalarında yayıncı imzası yoktur**, bu yüzden sisteminiz bir uyarı gösterir. Bu beklenen bir durumdur. Önce dosyayı kontrol edin, sonra açın: bu sayfa ikisinde de yardımcı olur."
   notice_link: "Dosyayı kontrol edin"
@@ -353,15 +282,15 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Workbench VPN adlı ayrı bir uygulamadır. Android 10 veya daha yenisi yüklü, ARM64 işlemcili cihazlar içindir. Telefonların çoğu böyledir. Uygulama gerçek telefonlarda henüz denenmedi. Dosya bu projenin anahtarıyla imzalıdır."
+    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. Nobody has tried it on a real phone yet. The file is signed with the key of this project."
     permission: "Android, tarayıcının uygulama yüklemesine izin verip vermediğinizi sorar. İzin verin, kurulumdan sonra bu izni geri alın."
     apk: "APK"
     sum: "SHA-256"
-    setup: "Nasıl ayarlanır"
+    setup: "How to install it, step by step"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone ve iPad"
-    text: "Bunlar için kendi uygulamamız yok, size bir anahtar gerekir. Bilgisayar bir kod gösterir, App Store’dan indireceğiniz bir uygulama bu kodu okur."
+    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with your own server, without one, and without any app over the same Wi-Fi."
     setup: "iPhone nasıl bağlanır"
     setup_path: start/phone-iphone
   docker:
@@ -393,11 +322,11 @@ download:
       mac: "İndirdiğiniz disk görüntüsünü açın ve Proxy Workbench’i **Uygulamalar** klasörüne sürükleyin. Uygulamayı oradan açın. Uyarıda **Bitti** düğmesine basın, **Çöp Sepeti’ne Taşı** düğmesine basmayın. Sonra **Sistem Ayarları → Gizlilik ve Güvenlik** bölümünü açın, aşağı kaydırın ve **Yine de Aç** düğmesine basın. Parolanızı isteyen Mac’in kendisidir. Uygulama parolayı görmez."
       more: "Her adım ayrıntılı olarak ve sistem yine de izin vermezse ne yapmalı"
       path: download-warnings
-      anchor: "if-your-system-warns-about-a-download"
+      anchor: if-your-system-warns-about-a-download
   update: "İlk kez mi kuruyorsunuz? Bu satırı atlayın. Güncelliyor musunuz? Önce verilerinizin bir kopyasını kaydedin:"
   update_more: "nasıl yapılır"
   update_path: storage
-  update_anchor: "copy-a-workspace-in-desktop"
+  update_anchor: copy-a-workspace-in-desktop
   other: "Diğer dosyalar"
   all: "{version} sürümünün tüm dosyaları"
   source: "Kaynak kodu"
@@ -408,10 +337,10 @@ try:
   description: "Proxy Workbench’in sonuç ekranını hiçbir şey kurmadan deneyin. Örnek proxy kontrollerini filtreleyin, sıralayın ve karşılaştırın. Demo ağa hiçbir istek göndermez."
 
 guides:
-  title: "Kılavuzlar: engellenen siteyi açın, telefon bağlayın, proxy bulun · Proxy Workbench"
-  description: "Kısa, adım adım kılavuzlar. Her sayfada tek bir iş: site açılmıyor, anahtarınız var, telefon, Telegram, kendi sunucunuz, ücretsiz proxy’ler, API ve n8n."
+  title: "Guides: free VPN, phone, own server, free proxies · Proxy Workbench"
+  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own server or proxy, Telegram, AI services, free proxies."
   heading: "Kılavuzlar"
-  lead: "Her kılavuz tek bir sorunu birkaç adımda çözer."
+  lead: "One wish per page, at most seven steps."
   both: "Bir şey ters gittiğinde"
   reference: "Başvuru belgeleri"
   reference_text: "Uygulamayı zaten kullananlar için daha uzun belgeler."
@@ -441,22 +370,3 @@ doc:
   back: "Tüm kılavuzlar"
   edit: "Bu sayfa GitHub’da"
   ask: "Anlaşılmayan bir şey mi var? Soru sorun"
-
-# _config.yml dosyasındaki next_since sürümü çıkana kadar yukarıdaki metinlerin yerine gösterilir.
-# O sürümden sonra bu bölümü hiçbir şey okumaz, silinebilir.
-before:
-  home:
-    title: "Ücretsiz proxy bulun ve çalıştığını kontrol edin · Proxy Workbench"
-    description: "Windows, Mac ve Linux için ücretsiz, açık kaynaklı uygulama: proxy bulur ve istediğiniz sitede kontrol eder. Sonraki sürüm engellenen siteleri de açacak."
-    heading: "Çalışan proxy bulun."
-    heading_2: "Sonraki sürümden itibaren: yaşadığınız yerde engellenen siteleri açın."
-    lead: "Proxy Workbench, kendi bilgisayarınız için ücretsiz bir uygulamadır. Ücretsiz proxy’leri toplar, ihtiyacınız olan sitede kontrol eder ve programlarınızın bunları tek bir adres üzerinden kullanmasını sağlar. Kodu herkese açıktır, hesap açmanız gerekmez."
-    install: "{version} sürümü proxy bulur ve kontrol eder. Engellenen siteleri açma özelliği sonraki sürümle gelecek. Sisteminizi seçin: sonraki sayfa doğru dosyayı ve nasıl açılacağını gösterir."
-  open:
-    description: "Proxy Workbench’in sonraki sürümü engellenen siteleri açar: anahtarı yapıştırıp Bağlan’a basın ya da anahtarsız bir yol kullanın. Nasıl çalışacağını görün."
-  features:
-    description: "Proxy Workbench neler yapabilir: proxy bulup kontrol eder, programlarınıza adres, API veya dosya olarak verir. Sonraki sürüm engellenen siteleri de açar."
-  download:
-    lead: "Ücretsizdir. Windows ve Mac’te başka bir şey kurmanız gerekmez. **{version} sürümü proxy bulur ve kontrol eder.** Engellenen siteleri açan bölüm sonraki sürümle gelecek."
-    android: "Workbench VPN adlı ayrı bir uygulamadır. Android 10 veya daha yenisi yüklü, ARM64 işlemcili cihazlar içindir. Telefonların çoğu böyledir. **{version} sürümünde kendi Trojan/TLS sunucunuz gerekir** ve uygulamanın arayüzü Rusçadır. Uygulama gerçek telefonlarda henüz denenmedi. Dosya bu projenin anahtarıyla imzalıdır."
-    android_path: personal-vpn-android
