@@ -426,6 +426,31 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   }
   goal.addEventListener('change', showGoal);
 
+  // The country is asked before the search. The field with several codes under "More settings" keeps the same value.
+  const countryCodes = $('quick-countries'), countrySelect = $('shell-country-select');
+  function showCountries() {
+    const value = countryCodes.value.trim().toUpperCase();
+    if (countrySelect.dataset.lang !== lang) {
+      countrySelect.dataset.lang = lang;
+      const rows = COUNTRIES_LIST.map(c => [getCountryName(c.code), c.code]).sort((a, b) => a[0].localeCompare(b[0], lang));
+      countrySelect.replaceChildren(new Option(t('shell.anyCountry'), ''), ...rows.map(([name, code]) => new Option(name, code)));
+    }
+    countrySelect.querySelector('[data-several]')?.remove();
+    if (value && ![...countrySelect.options].some(option => option.value === value)) {
+      const several = new Option(value, value);
+      several.dataset.several = '';
+      countrySelect.add(several, 1);
+    }
+    countrySelect.value = value;
+  }
+  countrySelect.addEventListener('change', () => {
+    countryCodes.value = countrySelect.value;
+    countryCodes.dispatchEvent(new Event('change'));
+  });
+  countryCodes.addEventListener('change', showCountries);
+  document.addEventListener('pwb:language', showCountries);
+  showCountries();
+
   function completeHost() {
     const value = address.value.trim();
     if (activeMode !== 'advanced' && /^[^\s/:?#]+(?::[0-9]+)?(?:[/?#]\S*)?$/.test(value)) {

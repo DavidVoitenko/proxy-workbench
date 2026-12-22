@@ -732,6 +732,10 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 [data-theme="light"] #page-unblock .ob-star[aria-pressed="true"] svg { fill: #d99200; stroke: #d99200; }
 #page-unblock #ob-country-hint { margin: 0 0 12px; font-size: 16px; }
 #ob-country-hint:empty { display: none; }
+#page-unblock #ob-country-lists .ob-nameless { margin: 18px 0 0; font-size: 16px; }
+#page-unblock #ob-country-lists .ob-actions { margin-top: 12px; }
+#ob-country-lists .ob-actions:empty { display: none; }
+#page-unblock #ob-country-lists .ob-actions .button { width: 100%; min-height: 56px; border-radius: 18px; font-size: 17px; }
 .ob-bars { flex: none; width: 34px; height: 25px; }
 .ob-bars rect { fill: var(--pw-muted); opacity: .32; }
 .ob-bars .ob-lit { fill: var(--pw-accent); opacity: 1; }

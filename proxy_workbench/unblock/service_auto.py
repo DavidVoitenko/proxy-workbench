@@ -336,7 +336,7 @@ class Auto(Steps):
             self._changed = False
             self.running, self.way, self.code, self.steps, self.network = True, None, None, _rows(self._order()), None
             self._plain, country = None, self._settings['country']
-            self.looked = dict(country=country, known=None, left=None) if country else None
+            self.looked = dict(country=country, known=None, left=None, more=False) if country else None
             self._again = self._dead = 0.0
             climb = self._climbing = asyncio.ensure_future(self._climb(first))
             try:
@@ -384,8 +384,9 @@ class Auto(Steps):
     def _tell_country(self):
         """How much of the chosen country was looked at. The page says it, and offers the rest."""
         if self._settings['country']:
-            known, left = self._service.lists.left(self._settings['country'])
-            self.looked = dict(country=self._settings['country'], known=known, left=left)
+            lists, country = self._service.lists, self._settings['country']
+            known, left = lists.left(country)
+            self.looked = dict(country=country, known=known, left=left, more=bool(lists.portion(country, 1)))
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""

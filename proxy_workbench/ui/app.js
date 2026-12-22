@@ -9521,6 +9521,8 @@ const messages = {
     'workspace.unblock.reserve.both': "Saved: {count} servers, {approved} of them at approved addresses. Checked on {date}.",
     'workspace.unblock.reserve.note': "A reserve for the day when only approved sites open. Nothing can be downloaded then, so the app collects working public servers in advance and tries those at approved addresses first.",
     'shell.moreSettings': "More settings",
+    'shell.country': "Country",
+    'shell.anyCountry': "Any country",
     'shell.foundMinute': "Found this minute",
     'shell.checkedOf': "Checked {done} of {total}",
     'shell.openList': "Open the list",
@@ -9752,7 +9754,7 @@ const messages = {
     'workspace.unblock.countries.stayed': "No working server was found there now: {country}. Your previous connection is still on.",
     'workspace.unblock.countries.changed': "Now you use another server.",
     'workspace.unblock.countries.noOther': "No other working server was found now. The present one is still on.",
-    'workspace.unblock.countries.works': "Works there now: {speed}",
+    'workspace.unblock.countries.works': "A server works there · {speed}",
     'workspace.unblock.speed.w.fast': "fast",
     'workspace.unblock.speed.w.normal': "good",
     'workspace.unblock.speed.w.slow': "slow",
@@ -19352,6 +19354,8 @@ const messages = {
     'workspace.unblock.reserve.both': "Сохранено серверов: {count}, из них с одобренными адресами: {approved}. Проверены {date}.",
     'workspace.unblock.reserve.note': "Запас на день, когда открываются только одобренные сайты. Тогда уже ничего не скачать, поэтому приложение заранее собирает рабочие публичные серверы и сначала пробует те, у которых одобренный адрес.",
     'shell.moreSettings': "Ещё настройки",
+    'shell.country': "Страна",
+    'shell.anyCountry': "Любая страна",
     'shell.foundMinute': "Найдено за минуту",
     'shell.checkedOf': "Проверено {done} из {total}",
     'shell.openList': "Открыть список",
@@ -19583,7 +19587,7 @@ const messages = {
     'workspace.unblock.countries.stayed': "Рабочего сервера там сейчас не нашлось: {country}. Прежнее соединение осталось.",
     'workspace.unblock.countries.changed': "Теперь вы подключены через другой сервер.",
     'workspace.unblock.countries.noOther': "Другого рабочего сервера сейчас не нашлось. Прежний остался.",
-    'workspace.unblock.countries.works': "Там сейчас работает: {speed}",
+    'workspace.unblock.countries.works': "Есть рабочий сервер · {speed}",
     'workspace.unblock.speed.w.fast': "быстро",
     'workspace.unblock.speed.w.normal': "нормально",
     'workspace.unblock.speed.w.slow': "медленно",
@@ -34304,6 +34308,31 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     address.required = false;
   }
   goal.addEventListener('change', showGoal);
+
+  // The country is asked before the search. The field with several codes under "More settings" keeps the same value.
+  const countryCodes = $('quick-countries'), countrySelect = $('shell-country-select');
+  function showCountries() {
+    const value = countryCodes.value.trim().toUpperCase();
+    if (countrySelect.dataset.lang !== lang) {
+      countrySelect.dataset.lang = lang;
+      const rows = COUNTRIES_LIST.map(c => [getCountryName(c.code), c.code]).sort((a, b) => a[0].localeCompare(b[0], lang));
+      countrySelect.replaceChildren(new Option(t('shell.anyCountry'), ''), ...rows.map(([name, code]) => new Option(name, code)));
+    }
+    countrySelect.querySelector('[data-several]')?.remove();
+    if (value && ![...countrySelect.options].some(option => option.value === value)) {
+      const several = new Option(value, value);
+      several.dataset.several = '';
+      countrySelect.add(several, 1);
+    }
+    countrySelect.value = value;
+  }
+  countrySelect.addEventListener('change', () => {
+    countryCodes.value = countrySelect.value;
+    countryCodes.dispatchEvent(new Event('change'));
+  });
+  countryCodes.addEventListener('change', showCountries);
+  document.addEventListener('pwb:language', showCountries);
+  showCountries();
 
   function completeHost() {
     const value = address.value.trim();

@@ -3698,7 +3698,7 @@
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('again').hidden = !pictured;
-    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label(looked?.left > 0 && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -4320,7 +4320,7 @@
       if (error.code === 'nothing_worked' && session().phase === 'connected') {
         const tried = auto().country?.country;
         notice('main', {key: tried && tried !== wantedCountry() ? 'countries.stayed' : 'countries.noOther', values: () => tried ? {country: countryName(tried)} : {}, tone: 'bad',
-          buttons: [...(auto().country?.left > 0 ? [['countries.searchMore', () => { nextCountry = tried; return findWay(true); }]] : []), ['home.changeCountry', () => openSection('countries')]]});
+          buttons: [...(auto().country?.more ? [['countries.searchMore', () => { nextCountry = tried; return findWay(true); }]] : []), ['home.changeCountry', () => openSection('countries')]]});
       } else report('main', error);
     } finally { mine.end(); }
   }
@@ -4651,7 +4651,8 @@
       ...list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, title: countryName(code), small: label('countries.search')}))].sort((a, b) => a.title.localeCompare(b.title, lang));
     block(checked.length || own.length ? 'countries.more' : 'countries.all', rest.map(item => ({...item, ms: NaN, chosen: wanted === item.code, run: () => chooseCountry(item.code, false)})));
     if (places && !checked.length && !rest.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
-    write(el('country-hint'), readingLists ? label('countries.reading') : places && !options().allow_public ? label('countries.ask') : places?.unnamed ? label('countries.nameless', {count: amount(places.unnamed)}) : '');
+    write(el('country-hint'), readingLists ? label('countries.reading') : places && !options().allow_public ? label('countries.ask') : '');
+    if (places?.unnamed && !typed) groups.push(node('p', 'hint ob-nameless', label('countries.nameless', {count: amount(places.unnamed)})));
     const signature = JSON.stringify([lang, typed, wanted, busy, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;

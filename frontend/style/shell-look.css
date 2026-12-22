@@ -212,9 +212,17 @@
   #shell-scan .shell-hero { gap: 16px; padding-top: clamp(26px, 9vh, 92px); }
   #shell-scan .shell-hero h1 { font-size: clamp(40px, 5.6vw, 68px) !important; margin: 0 !important; }
   .shell-lead { margin: -6px 0 14px !important; text-align: center; font: 500 clamp(18px, 1.9vw, 23px)/1.35 var(--font) !important; color: var(--ink-secondary) !important; text-wrap: balance; }
-  :is(#shell-site, #shell-submit, #shell-progress, #shell-feedback) { max-width: 620px !important; }
+  :is(#shell-site, #shell-country, #shell-submit, #shell-progress, #shell-feedback) { max-width: 620px !important; }
   #shell-check-options:not([open]) { max-width: 620px; width: 100%; margin-inline: auto; }
   #shell-site svg { left: 23px !important; width: 24px; height: 24px; color: var(--shell-accent) !important; }
+  #shell-country { position: relative; display: block; width: 100%; margin: 0 auto !important; }
+  #shell-country svg { position: absolute; z-index: 1; left: 23px; top: 50%; width: 24px; height: 24px; margin-top: -12px; color: var(--shell-accent); pointer-events: none; }
+  #shell-country::after { content: ""; position: absolute; right: 27px; top: 50%; width: 9px; height: 9px; margin-top: -8px; border: solid var(--ink-secondary); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg); pointer-events: none; }
+  #shell-country select {
+    width: 100% !important; height: 62px !important; padding: 0 52px 0 62px !important; border-radius: 22px !important; font: 500 19px/1.2 var(--font) !important; appearance: none; cursor: pointer; text-overflow: ellipsis;
+    border: 1px solid var(--shell-edge-strong) !important; color: var(--ink) !important; background: linear-gradient(168deg, rgb(26 50 48 / 86%), rgb(10 21 26 / 90%)) !important;
+  }
+  [data-theme="light"] #shell-country select { background: var(--shell-glass) !important; }
   #shell-scan #quick-url, #shell-preset:not([hidden]) {
     height: 72px !important; padding: 0 22px 0 62px !important; border-radius: 22px !important; font-size: 20px !important;
     border: 1px solid var(--shell-edge-strong) !important; box-shadow: var(--shell-shade) !important;
@@ -463,7 +471,7 @@
     #shell-scan .shell-hero { gap: 13px; padding-top: clamp(20px, 7.4svh, 64px); }
     #shell-scan :is(#quick-url, #shell-preset:not([hidden])), #shell-scan :is(#quick-run, #stop) { height: auto !important; min-height: 64px !important; border-radius: 20px !important; }
     #shell-scan #quick-url { font-size: 18px !important; padding-left: 56px !important; }
-    #shell-site svg { left: 20px !important; }
+    :is(#shell-site, #shell-country) svg { left: 20px !important; }
     #shell-scan :is(#quick-run, #stop) { font-size: 21px !important; }
     #shell-working { padding: 17px 14px 17px 20px !important; gap: 10px !important; }
     #shell-working b { font-size: 38px !important; }
