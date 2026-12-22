@@ -59,6 +59,11 @@ def seen(text):
     return (address and address[1], country and country[1])
 
 
+def at_home(pair):
+    """The machines of GitHub leave through several addresses of one network."""
+    return bool(pair[0]) and pair[0].rpartition('.')[0] == HOME[0].rpartition('.')[0]
+
+
 def shown(pair):
     address, country = pair
     return f'{country} {re.sub(r"[.:][^.:]*$", ".x", address)}' if address else 'no answer'
@@ -122,7 +127,8 @@ gate.wait()
         say('CFNetwork client', 'built' if not code else error[-300:])
 
     def read(self):
-        found = {'scutil': run('scutil', '--proxy')[1]}
+        # A proxy that is switched off and one that never was mean the same: the second has no line.
+        found = {'scutil': re.sub(r'\n\s*HTTPS?Enable : 0(?=\n)', '', run('scutil', '--proxy')[1])}
         for service in run('networksetup', '-listallnetworkservices')[1].splitlines()[1:]:
             name = service.lstrip('*')
             found[name] = [run('networksetup', what, name)[1] for what in (
@@ -455,7 +461,7 @@ def public(page, name, country=None):
     port = system.port(state)
     session = page.state.get('session', {})
     check(f'{name}: the system proxy points to the application', port and port == session.get('port'), f'system {port}, application {session.get("port")}, {session.get("system_proxy")}')
-    found = programs(lambda pair: pair[0] and pair[0] != HOME[0] and (country is None or pair[1] == country), name)
+    found = programs(lambda pair: pair[0] and not at_home(pair) and (country is None or pair[1] == country), name)
     say('       the card says', page.text('#ob-place'), '|', page.text('#ob-shield'), '| programs see', sorted({pair[1] for pair in found.values() if pair[1]}))
 
 
@@ -475,7 +481,7 @@ def disconnect(app, page):
     page.off()
     page.shot('off-again')
     restored('after "Disconnect" the settings are as before', 15)
-    programs(lambda pair: pair[0] == HOME[0], 'after "Disconnect"')
+    programs(at_home, 'after "Disconnect"')
 
 
 def paste(page, line):
@@ -500,7 +506,7 @@ def own(app, page):
     if page.connected('own-good', 150, 1):
         check('the corrected proxy has replaced the wrong one', len([node for node in page.state['nodes'] if node['source'] != 'public']) == 1, [node['name'] for node in page.state['nodes'] if node['source'] != 'public'])
         served = SELLER.served
-        programs(lambda pair: pair[0] == HOME[0], 'own proxy')
+        programs(at_home, 'own proxy')
         check('the programs went through the own proxy', SELLER.served > served, f'{SELLER.served - served} connections')
 
 
@@ -520,7 +526,7 @@ def killed(app, page):
     time.sleep(6)
     left = [name for name in family(app, 'six seconds after the kill')]
     check('killed: nothing of the application stays behind', not left, left)
-    programs(lambda pair: pair[0] == HOME[0], 'after the kill')
+    programs(at_home, 'after the kill')
 
 
 @stage('Started again after the kill')
@@ -531,7 +537,7 @@ def again(app, page):
     say('       at once:', page.card()[:300])
     if page.connected('after-kill', 90, 1):
         check('after the restart the system proxy is on again', system.port(system.read()) == page.state['session'].get('port'))
-        programs(lambda pair: pair[0] == HOME[0], 'connected again after the kill')
+        programs(at_home, 'connected again after the kill')
 
 
 @stage('A second copy')
@@ -566,7 +572,7 @@ def cut(app, page):
     say('       at once:', page.card()[:300])
     # For five seconds the application waits for its watcher, then it restores the settings itself and connects again.
     if page.connected('after-power-cut', 90, 1, ('connected',)):
-        programs(lambda pair: pair[0] == HOME[0], 'connected again after the power cut')
+        programs(at_home, 'connected again after the power cut')
     page.off()
     restored('after the power cut and "Disconnect" the settings are as before', 15)
 
@@ -625,7 +631,7 @@ def installed(setup):
             time.sleep(.5)
         check('the uninstaller removes the program', code == 0 and not program.exists(), f'{code}, {time.time() - begun:.1f} s, left: {sorted(path.name for path in target.glob("*")) if target.exists() else []}')
         restored('after the uninstaller the settings are as before', 20)
-        programs(lambda pair: pair[0] == HOME[0], 'after the uninstaller')
+        programs(at_home, 'after the uninstaller')
     finally:
         page.chrome.close()
 
@@ -646,7 +652,7 @@ if __name__ == '__main__':
     with sync_playwright() as playwright:
         HOME = direct()
         say('without the application', shown(HOME))
-        programs(lambda pair: pair[0] == HOME[0], 'before the application')
+        programs(at_home, 'before the application')
         if args.setup:
             installed(args.setup)
         else:
