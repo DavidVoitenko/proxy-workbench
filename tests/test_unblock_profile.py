@@ -914,6 +914,18 @@ def ask(port, name, kind):
     return str(ipaddress.ip_address(answer[-4:])) if answer[7] and kind == 1 else answer[7]
 
 
+def program_file():
+    """The file that the system names for this process. A program that was started through a link has another name."""
+    if sys.platform == 'linux':
+        return os.readlink('/proc/self/exe')
+    if sys.platform == 'win32':
+        import ctypes
+        name = ctypes.create_unicode_buffer(32768)
+        ctypes.windll.kernel32.GetModuleFileNameW(None, name, len(name))
+        return name.value
+    return subprocess.run(['ps', '-o', 'comm=', '-p', str(os.getpid())], capture_output=True, text=True, check=True).stdout.strip()
+
+
 def client_hello(name):
     context, inner, outer = ssl.create_default_context(), ssl.MemoryBIO(), ssl.MemoryBIO()
     with suppress(ssl.SSLWantReadError):
@@ -1098,12 +1110,14 @@ class LiveTest(Live):
     @unittest.skipIf(sys.platform == 'darwin' and int(platform.release().partition('.')[0]) >= 27,
                      'macOS 27 does not tell the core which program opened a connection')
     def test_exceptions_by_program(self):
-        program = subprocess.run(['ps', '-o', 'comm=', '-p', str(os.getpid())], capture_output=True, text=True,
-                                 check=True).stdout.strip()
+        program = program_file()
         tunnel, origin, names = self.add(Socks('tunnel')), self.add(Server('origin')), self.add(Names())
-        self.start([tunnel.node()], Options(mode='except', direct_apps=(os.path.basename(program),),
-                                            strategy='manual', direct_dns=(names.url,)))
-        self.assertEqual(self.get('site.example', origin.port), 'origin ')
+        for app in (os.path.basename(program), program):
+            for mode, apps, answer in (('except', dict(direct_apps=(app,)), 'origin '), ('blocked', dict(apps=(app,)), 'tunnel site.example'),
+                                       ('except', dict(direct_apps=(app + '2',)), 'tunnel site.example')):
+                with self.subTest(app=app, mode=mode, **apps):
+                    self.start([tunnel.node()], Options(mode=mode, strategy='manual', direct_dns=(names.url,), **apps))
+                    self.assertEqual(self.get('site.example', origin.port), answer)
 
     def test_ads_are_refused_by_the_core(self):
         tunnel = self.add(Socks('tunnel'))

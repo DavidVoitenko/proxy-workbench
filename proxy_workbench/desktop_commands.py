@@ -90,14 +90,22 @@ def main(argv=None):
             host.announce_migration()
         host.start_platform()
         passed = host.gui_arguments()
-        with host.gui_handle():
-            from . import gui
-            result = gui.main(['--data', str(layout.data), *passed])
+        broken = False
+        try:
+            with host.gui_handle():
+                from . import gui
+                result = gui.main(['--data', str(layout.data), *passed])
+        except Exception as exc:
+            if not (broken := updater.broken(exc)):
+                raise
+            result = 1
         if (result in (None, 0) and host.quit_reason in ('menu', 'command', 'update')
                 and getattr(host, '_finish_update', None) is None):     # The signed way installs by itself.
             updater.hold()
     finally:
         host.release()
+    if broken:
+        return self_update.start_again(given, environment, updater.place)
     # Only the normal return path reaches this point, after both listeners,
     # worker shutdown and release of the instance locks.
     if host.farewell is not None:

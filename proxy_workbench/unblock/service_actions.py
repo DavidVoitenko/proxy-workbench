@@ -271,7 +271,7 @@ def stop(service):
 
 
 async def _stopped(service):
-    service.returning = None
+    service.returning, service.coming = None, False
     await service.auto.leave()
     await service.connection.stop()
     service.private.set(resume=None)        # Also when the application is being closed at the same moment.

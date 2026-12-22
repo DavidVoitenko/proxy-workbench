@@ -24576,6 +24576,10 @@ function setupStartChoice() {
   const root = document.documentElement;
   root.classList.add('start-pending');
   const timeout = setTimeout(() => root.classList.remove('start-pending'), 4000);
+  // On a slow computer the answers come later than that. The question is still right, unless the person has begun.
+  let begun = false;
+  const begin = () => { begun = true; };
+  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, begin, {once: true, capture: true});
   document.addEventListener('pwb:mode', async () => {
     try {
       if (state.running || state.job?.id || state.export?.profile ||
@@ -24585,8 +24589,7 @@ function setupStartChoice() {
         const [plans, keys] = await Promise.all([api('/api/schedules'), api('/api/api-keys')]);
         if (plans.pools?.length || plans.schedules?.length || keys.bootstrapped || keys.keys?.length) return;
       } else if ($('workspace-mode').getAttribute('aria-pressed') === 'true') return;
-      if (await hasOwnSettings() || savedStartTab() || window.location.hash ||
-          !root.classList.contains('start-pending')) return;
+      if (await hasOwnSettings() || savedStartTab() || window.location.hash || begun) return;
       question.hidden = false;
     } catch { /* Keep existing tools available if the local service is unavailable. */ }
     finally {

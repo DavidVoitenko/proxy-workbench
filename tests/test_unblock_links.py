@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 import hashlib
 import http.client
 import http.server
+import itertools
 import json
 import os
 from pathlib import Path
+import random
 import shutil
 import socket
 import ssl
@@ -647,11 +650,14 @@ class Live(unittest.TestCase):
         return dict((name.strip(), value.strip(' "')) for name, _, value in
                     (line.partition(':') for line in text.splitlines()))
 
-    @staticmethod
-    def port():
-        with socket.socket() as sock:
-            sock.bind(('127.0.0.1', 0))
-            return sock.getsockname()[1]
+    numbers = itertools.count(random.randrange(15000, 31000))
+
+    def port(self):
+        """A free port that no outgoing connection gets meanwhile: every system takes those from higher numbers."""
+        for number in self.numbers:
+            with socket.socket() as sock, suppress(OSError):
+                sock.bind(('127.0.0.1', number))
+                return number
 
     def stun_server(self):
         """Tells everyone the address it sees, as RFC 8489 asks."""
