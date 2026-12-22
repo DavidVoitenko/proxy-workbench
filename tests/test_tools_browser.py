@@ -102,6 +102,31 @@ class Tools(unittest.TestCase):
                 self.page.locator('#catalog-sets strong').first.wait_for()
                 self.assertIn(name, self.page.locator('#catalog-sets strong').all_inner_texts())
 
+    def test_the_catalogue_shows_apart_what_the_application_never_reads(self):
+        from playwright.sync_api import expect
+        self.show('sources', 1440)
+        rows = self.server.client.get('/api/source-catalog?limit=500').json()['sources']
+        names = {row['name'] for row in rows if not row['collectable']}
+        self.assertTrue(names)
+        self.page.locator('#catalog-state').select_option(label='Other services the app does not read')
+        expect(self.page.locator('#catalog-list .catalog-link')).to_have_count(len(names))
+        self.assertEqual(set(self.page.locator('#catalog-list .catalog-link').all_inner_texts()), names)
+        reasons = self.page.locator('#catalog-list .catalog-cell-state .text-muted-warn').all_inner_texts()
+        self.assertEqual(len(reasons), len(names))
+        self.assertFalse([text for text in reasons if not text.isascii()])       # The words of the page, not of the service.
+
+    def test_a_refused_clash_file_says_why_in_the_language_of_the_page(self):
+        from playwright.sync_api import expect
+        self.show('results', 1440, lang='ru')
+        self.page.evaluate("""() => {
+            delete window.showSaveFilePicker;                            // The answer is put in here: the fixture allows no refusal on the wire.
+            const real = window.fetch;
+            window.fetch = (url, ...rest) => String(url?.url ?? url).includes('clash.yaml')
+                ? Promise.resolve(new Response(JSON.stringify({code: 'clash_unsupported', error: 'x'}), {status: 409})) : real(url, ...rest);
+            return downloadFile('clash.yaml', null);
+        }""")
+        expect(self.page.locator('.pw-toast')).to_contain_text('Clash понимает только HTTP и SOCKS5')
+
 
 if __name__ == '__main__':
     unittest.main()

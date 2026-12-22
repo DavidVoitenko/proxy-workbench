@@ -77,7 +77,9 @@ function renderCatalogFacets(view) {
       option.textContent = `${t(`cat.state.${value}`)} (${states[value]})`;
       node.appendChild(option);
     }
-    node.value = wanted.includes(current) ? current : '';
+    // Not a state of its own: everything in the catalogue that the application only names and never collects.
+    node.append(new Option(t('cat.state.unreadable'), 'unreadable'));
+    node.value = [...wanted, 'unreadable'].includes(current) ? current : '';
     node.dataset.filled = String(wanted.join(','));
   }
 }

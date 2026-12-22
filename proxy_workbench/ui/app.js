@@ -9528,8 +9528,23 @@ const messages = {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'cat.reason.catalog_not_enabled': "The catalogue does not allow collecting from this source.",
+    'cat.reason.own_infrastructure': "Your own infrastructure.",
+    'cat.reason.free_with_api_key': "It needs an API key, and the app keeps no keys.",
+    'cat.reason.temporary_trial': "A trial for a limited time, not a lasting free plan.",
+    'cat.reason.paid': "Paid access.",
+    'cat.reason.account_required': "It needs an account of its own, which the app does not have.",
+    'cat.reason.unknown_payload': "It is not known what this address delivers.",
+    'cat.reason.no_adapter': "The app cannot read this format.",
+    'cat.reason.snapshot_unavailable': "There was nothing to read when the catalogue was checked.",
+    'cat.reason.documentation': "Documentation, not a file with a list.",
+    'cat.reason.commercial_page': "A page of a paid service, not a file with a list.",
+    'cat.reason.self_hosted': "Your own server, not a public list.",
+    'cat.reason.subscription_config': "A configuration or subscription for a client, not a list of proxy addresses.",
+    'error.clashUnsupported': "Clash understands only HTTP and SOCKS5, and none of the found proxies is of these kinds. Choose the protocol HTTP or SOCKS5 and search again.",
+    'cat.state.unreadable': "Other services the app does not read",
     'cat.setName.custom': "Added by you",
-    'cat.setName.experimental': "Experimental",
+    'cat.setName.experimental': "Read last",
     'cat.setName.extended': "Extended",
     'cat.setName.all-supported': "All supported lists",
     'cat.setName.quick': "Quick start",
@@ -19362,8 +19377,23 @@ const messages = {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'cat.reason.catalog_not_enabled': "Каталог не разрешает сбор из этого источника.",
+    'cat.reason.own_infrastructure': "Собственная инфраструктура.",
+    'cat.reason.free_with_api_key': "Нужен API-ключ, а приложение не хранит ключи.",
+    'cat.reason.temporary_trial': "Пробный доступ на время, а не постоянный бесплатный тариф.",
+    'cat.reason.paid': "Платный доступ.",
+    'cat.reason.account_required': "Нужна отдельная учётная запись, которой у приложения нет.",
+    'cat.reason.unknown_payload': "Неизвестно, что отдаёт этот адрес.",
+    'cat.reason.no_adapter': "Приложение не умеет читать этот формат.",
+    'cat.reason.snapshot_unavailable': "При проверке каталога прочитать было нечего.",
+    'cat.reason.documentation': "Документация, а не файл со списком.",
+    'cat.reason.commercial_page': "Страница платного сервиса, а не файл со списком.",
+    'cat.reason.self_hosted': "Собственный сервер, а не публичный список.",
+    'cat.reason.subscription_config': "Конфигурация или подписка для клиента, а не список адресов прокси.",
+    'error.clashUnsupported': "Clash понимает только HTTP и SOCKS5, а среди найденных таких прокси нет. Выберите протокол HTTP или SOCKS5 и повторите поиск.",
+    'cat.state.unreadable': "Другие сервисы, которые программа не читает",
     'cat.setName.custom': "Добавленные вами",
-    'cat.setName.experimental': "Экспериментальные",
+    'cat.setName.experimental': "Читаются последними",
     'cat.setName.extended': "Расширенный",
     'cat.setName.all-supported': "Все поддерживаемые",
     'cat.setName.quick': "Быстрый старт",
@@ -19897,6 +19927,7 @@ const serverMessagesEn = {
 // Only known codes and typed counters may contribute text to an error.
 // The original code stays available to dialogs that handle their own recovery.
 const serverErrorKeys = {
+  clash_unsupported: 'error.clashUnsupported',
   session_required: 'error.session', invalid_request: 'error.input', invalid_plan: 'plan.incomplete',
   invalid_source: 'error.sourceRead', invalid_address: 'workspace.personal.invalidAddress',
   invalid_target: 'workspace.personal.enterAnHttpOrHttpsAddress', invalid_selection: 'error.input',
@@ -31107,6 +31138,12 @@ function catalogSetName(set) {
   return t(key) === key ? set?.name || set?.id || '' : t(key);
 }
 
+// The service names the reason with a code. Its own sentence stands in only for a code this page does not know.
+function catalogReason(code, text) {
+  const key = 'cat.reason.' + code;
+  return code && t(key) !== key ? t(key) : text || '';
+}
+
 function catalogRowHtml(row) {
   const runtime = row.runtime || {};
   const stateLabel = t(`cat.state.${row.state}`);
@@ -31114,7 +31151,9 @@ function catalogRowHtml(row) {
     : ['stale'].includes(row.state) ? 'warn'
     : ['last_good', 'has_data'].includes(row.state) ? 'pass' : 'subtle';
   const choiceClass = row.selection_state === 'selected' ? 'pass' : row.selection_state === 'disabled' ? 'warn' : 'subtle';
-  const accessNote = row.access_blocked_reason || row.not_proxy_source_reason || row.access_note;
+  const closed = catalogReason(row.access_blocked_code, row.access_blocked_reason);
+  const unreadable = catalogReason(row.not_proxy_source, row.not_proxy_source_reason);
+  const accessNote = closed || unreadable || row.access_note;
   const age = runtime.last_good_age_seconds;
   return `<div class="catalog-row" data-source-id="${esc(row.id)}">
     <div class="catalog-cell catalog-cell-source">
@@ -31141,7 +31180,7 @@ function catalogRowHtml(row) {
       <span class="badge status-badge ${stateClass}" title="${esc(accessNote || '')}">${esc(stateLabel)}</span>
       <div>${supportBadge(row)}</div>
       <div class="text-muted">${esc(t('cat.age'))}: ${esc(age === null || age === undefined ? t('cat.ageNone') : relativeAge(age))}</div>
-      ${!row.collectable ? `<div class="text-muted-warn">${esc(row.not_proxy_source_reason || row.access_blocked_reason || '')}</div>` : ''}
+      ${!row.collectable ? `<div class="text-muted-warn">${esc(unreadable || closed)}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-data">${runtimeCell(runtime)}<div class="text-muted">${transportCell(runtime)}</div></div>
     <div class="catalog-cell catalog-cell-choice">
