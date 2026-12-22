@@ -54,6 +54,9 @@
     <string name="connect">Connetti</string>
     <string name="copied">Copiato.</string>
     <string name="copy">Copia</string>
+    <string name="crash_title">L’app si è chiusa per un errore</string>
+    <string name="crash_show">Mostra che cosa è successo</string>
+    <string name="crash_more">Il testo non contiene siti, server o indirizzi. L’app non lo invia a nessuno. Copialo se vuoi segnalare l’errore.</string>
     <string name="delete">Elimina</string>
     <string name="details">Maggiori dettagli</string>
     <string name="details_hide">Nascondi</string>
@@ -237,12 +240,16 @@
     <string name="step_sites">Apertura dei siti</string>
     <string name="note_visible">I siti vedono di nuovo il tuo indirizzo</string>
     <string name="note_visible_more">Nessun server risponde ora, quindi i siti si aprono senza.</string>
+    <string name="note_visible_home">Il server che funziona ora ha lo stesso indirizzo di questo telefono.</string>
     <string name="error_socks4">È SOCKS4 e qui non funziona. Chiedi al venditore SOCKS5 o HTTP.</string>
     <string name="error_telegram">Questo proxy funziona solo dentro Telegram. Apri il link lì.</string>
     <string name="error_brackets">Metti l’indirizzo IPv6 tra parentesi quadre: [2001:db8::1]:1080.</string>
     <string name="proxy_open">Un proxy non cifra: il tuo provider vede ancora quali siti apri</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Come nel telefono</string>
+    <string name="theme">Tema</string>
+    <string name="theme_dark">Scuro</string>
+    <string name="theme_light">Chiaro</string>
     <string name="license">Software libero con licenza GPL-3.0. Nucleo: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Altro</string>
@@ -575,6 +582,7 @@
     <string name="why_whitelist_only">In questa rete ora si aprono solo i siti autorizzati. I server normali potrebbero non funzionare.</string>
     <string name="home_change">Cambia server</string>
     <string name="home_alone">Prova senza server</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Verifica dei server di altre persone</string>
     <string name="home_progress">Verifica dei server, %1$s di %2$s</string>
     <string name="address_hidden">Il tuo indirizzo è nascosto</string>
@@ -593,6 +601,7 @@
     <string name="home_weak_more">Riconnessione in corso</string>
     <string name="home_reserve">Verifica dei server di riserva</string>
     <string name="home_reserve_progress">Verifica dei server di riserva, %1$s di %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">veloce</string>
     <string name="speed_normal">normale</string>
     <string name="speed_slow">lento</string>

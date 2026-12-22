@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Fails when the app calls a method that Android 10 does not have, unless it is one of ALLOWED.
+
+    check.py CLASSES DEX        CLASSES: the compiled classes, DEX: the output of Levels.java
+
+Such a call ends the app at its first use, and neither javac nor a test on the JVM notices it. A method that one of our own
+classes inherits from Android and calls on itself is not seen here: D8 leaves those calls alone.
+"""
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+#: Who may call what, because the code around it asks for the version first.
+ALLOWED = {
+    ('MainActivity.fit', 'android/view/WindowInsets.getInsets'),
+    ('MainActivity.fit', 'android/view/WindowInsets$Type.systemBars'),
+    ('MainActivity.fit', 'android/view/WindowInsets$Type.displayCutout'),
+    ('MainActivity.fit', 'android/view/WindowInsets$Type.ime'),
+    ('Ui.secret', 'android/widget/TextView.setImportantForContentCapture'),
+    ('Theme.apply', 'android/app/Activity.getSplashScreen'),
+    ('Theme.apply', 'android/window/SplashScreen.setSplashScreenTheme'),
+    ('Crash$Ended.look', 'android/app/ActivityManager.getHistoricalProcessExitReasons'),
+    ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getReason'),
+    ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getStatus'),
+    ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getTimestamp'),
+    ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getTraceInputStream'),
+}
+MOVED = 'ExternalSyntheticApiModelOutline'
+
+
+class Dex:
+    def __init__(self, data):
+        self.data = data
+
+    def word(self, at):
+        return struct.unpack_from('<I', self.data, at)[0]
+
+    def half(self, at):
+        return struct.unpack_from('<H', self.data, at)[0]
+
+    def leb(self, at):
+        value = shift = 0
+        while True:
+            byte = self.data[at]
+            at += 1
+            value |= (byte & 127) << shift
+            shift += 7
+            if byte < 128:
+                return value, at
+
+    def string(self, index):
+        _, at = self.leb(self.word(self.word(60) + 4 * index))
+        return self.data[at:self.data.index(b'\0', at)].decode('utf-8', 'replace')
+
+    def type(self, index):
+        return self.string(self.word(self.word(68) + 4 * index))
+
+    def method(self, index):
+        at = self.word(92) + 8 * index
+        proto = self.word(76) + 12 * self.half(at + 2)
+        listed = self.word(proto + 8)
+        arguments = ''.join(self.type(self.half(listed + 4 + 2 * k)) for k in range(self.word(listed))) if listed else ''
+        return self.type(self.half(at))[1:-1], self.string(self.word(at + 4)), f'({arguments}){self.type(self.word(proto + 4))}'
+
+    def moved(self):
+        """The calls inside of the classes that D8 has made for them."""
+        found = set()
+        for index in range(self.word(96)):
+            row = self.word(100) + 32 * index
+            if MOVED not in self.type(self.word(row)):
+                continue
+            sizes, at = [], self.word(row + 24)
+            for _ in range(4):
+                size, at = self.leb(at)
+                sizes.append(size)
+            for _ in range(sizes[0] + sizes[1]):
+                _, at = self.leb(at)
+                _, at = self.leb(at)
+            for _ in range(sizes[2] + sizes[3]):
+                _, at = self.leb(at)
+                _, at = self.leb(at)
+                code, at = self.leb(at)
+                # One call with its arguments, so the first instruction that is one is the only one.
+                first = code + 16
+                for unit in range(self.word(code + 12)):
+                    operation = self.data[first + 2 * unit]
+                    if 0x6e <= operation <= 0x72 or 0x74 <= operation <= 0x78:
+                        found.add(self.method(self.half(first + 2 * unit + 2)))
+                        break
+        return found
+
+
+def callers(folder):
+    """(our class and method, holder, name, descriptor) of every call."""
+    files = sorted(map(str, Path(folder).rglob('*.class')))
+    text = subprocess.run(['javap', '-p', '-c', *files], capture_output=True, text=True, check=True).stdout
+    owner = method = ''
+    for line in text.splitlines():
+        if found := re.match(r'(?:\w+ )*(?:class|interface|enum) ([\w.$]+)', line):
+            owner = found[1].rpartition('.')[2]
+        elif found := re.match(r'  \S.*?([\w$]+)\(.*\)(?: throws .*)?;$', line):
+            method = found[1]
+        elif found := re.search(r'// (?:Interface)?Method ([\w/$]+)\."?([<>\w$]+)"?:(\S+)', line):
+            yield f'{owner}.{method}', found[1], found[2], found[3]
+
+
+def main(classes, dex):
+    newer = Dex(Path(dex).read_bytes()).moved()
+    if not newer:
+        sys.exit('No newer call was found, not even the allowed ones, so this check does not work any more')
+    calls = {(place, f'{holder}.{name}') for place, holder, name, descriptor in callers(classes) if (holder, name, descriptor) in newer}
+    missed = {f'{holder}.{name}' for holder, name, _ in newer} - {call for _, call in calls}
+    wrong = sorted(calls - ALLOWED)
+    for place, call in wrong:
+        print(f'{place} calls {call}, which Android 10 does not have', file=sys.stderr)
+    for call in sorted(missed):
+        print(f'{call} is newer than Android 10, and nobody was found who calls it', file=sys.stderr)
+    if wrong or missed:
+        sys.exit(1)
+    print(f'Calls newer than Android 10, all behind a question for the version: {len(calls)}')
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])

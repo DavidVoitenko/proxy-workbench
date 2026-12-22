@@ -330,8 +330,7 @@ final class UsbPanel {
                 finish(Lang.t("usb_not_started"));
                 return;
             }
-            status.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-            status.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
+            Ui.secret(status);
             // Only announce the non-secret status when the user requests it.
             status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE);
             status.setAccessibilityDelegate(new View.AccessibilityDelegate() {

@@ -54,6 +54,9 @@
     <string name="connect">连接</string>
     <string name="copied">已复制。</string>
     <string name="copy">复制</string>
+    <string name="crash_title">应用因错误而关闭</string>
+    <string name="crash_show">查看发生了什么</string>
+    <string name="crash_more">以下内容不包含网站、服务器或地址，应用也不会发送给任何人。如需反馈错误，请复制文本。</string>
     <string name="delete">删除</string>
     <string name="details">详细信息</string>
     <string name="details_hide">收起</string>
@@ -237,12 +240,16 @@
     <string name="step_sites">打开网站</string>
     <string name="note_visible">网站又能看到你的地址了</string>
     <string name="note_visible_more">目前没有服务器响应，因此网站在没有服务器的情况下打开。</string>
+    <string name="note_visible_home">当前可用的服务器与此手机的地址相同。</string>
     <string name="error_socks4">这是 SOCKS4，在此无法使用。请向卖家索取 SOCKS5 或 HTTP。</string>
     <string name="error_telegram">此代理仅在 Telegram 内有效。请在那里打开该链接。</string>
     <string name="error_brackets">请将 IPv6 地址放在方括号中：[2001:db8::1]:1080。</string>
     <string name="proxy_open">代理不加密：您的网络提供商仍能看到您打开了哪些网站</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">与手机相同</string>
+    <string name="theme">主题</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_light">浅色</string>
     <string name="license">自由软件，GPL-3.0 许可。核心：Mihomo 1.19.35。</string>
     <string name="minutes">%1$s 分钟</string>
     <string name="more">更多</string>
@@ -575,6 +582,7 @@
     <string name="why_whitelist_only">此网络目前只能打开获准的网站。普通服务器可能无法使用。</string>
     <string name="home_change">更换服务器</string>
     <string name="home_alone">正在尝试不使用服务器连接</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">正在检查他人的服务器</string>
     <string name="home_progress">正在检查服务器，已检查 %1$s 个，共 %2$s 个</string>
     <string name="address_hidden">你的地址已隐藏</string>
@@ -593,6 +601,7 @@
     <string name="home_weak_more">正在重新连接</string>
     <string name="home_reserve">正在检查备用服务器</string>
     <string name="home_reserve_progress">正在检查备用服务器，已检查 %1$s 个，共 %2$s 个</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">快</string>
     <string name="speed_normal">正常</string>
     <string name="speed_slow">慢</string>
