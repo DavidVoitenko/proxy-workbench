@@ -36,7 +36,7 @@ def systems(script):
 class Workflow(unittest.TestCase):
     def test_every_check_runs_on_every_system_it_supports(self):
         expected = {'split_tun': {'macos', 'windows'}, 'app_routes': {'macos', 'windows'},
-                    'system_dns': {'macos', 'windows', 'ubuntu'}}
+                    'system_dns': {'macos', 'windows', 'ubuntu'}, 'device_vpn': {'macos', 'windows', 'ubuntu'}}
         scripts = {path.stem for path in FOLDER.glob('*.py')}
         self.assertGreaterEqual(len(scripts), 12)
         for name in scripts:
@@ -47,7 +47,15 @@ class Workflow(unittest.TestCase):
 
     def test_it_runs_only_by_hand_or_at_night_without_secrets_or_write_access(self):
         triggers = WORKFLOW.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
-        self.assertEqual(re.findall(r'^  (\w+):', triggers, re.M), ['schedule', 'workflow_dispatch'])
+        self.assertEqual(re.findall(r'^  (\w+):', triggers, re.M), ['schedule', 'workflow_dispatch', 'pull_request'])
+        # A pull request that changes the program with administrator rights starts its check and nothing else.
+        paths = re.findall(r'^      - (\S+)$', triggers.split('  pull_request:\n    paths:\n', 1)[1], re.M)
+        self.assertIn('packaging/native_checks/device_vpn.py', paths)
+        for path in paths:
+            self.assertTrue(list(ROOT.glob(path)), path)
+        for name, body in JOBS.items():
+            self.assertEqual("    if: github.event_name != 'pull_request'\n" in body,
+                             name not in ('device-vpn', 'native-ready'), name)
         self.assertNotIn('secrets.', WORKFLOW)
         self.assertNotIn('write', re.sub(r'#.*', '', WORKFLOW))
         self.assertIn('\npermissions:\n  contents: read\n', WORKFLOW)
@@ -61,7 +69,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(rows['app_routes.py', 'macos']['os'], 'macos-' + app_routes.MACOS_RELEASE)
         self.assertEqual({key for key, row in rows.items() if row.get('root')},
                          {('system_dns.py', 'macos'), ('system_dns.py', 'ubuntu'), ('ipv6_prefix_linux.py', 'ubuntu'),
-                          ('friend_router_linux.py', 'ubuntu')})
+                          ('friend_router_linux.py', 'ubuntu'), ('device_vpn.py', 'macos'), ('device_vpn.py', 'ubuntu')})
         for (script, _), row in rows.items():  # the core has to belong to the user who runs it
             wants_core = "'--core'" in (FOLDER / script).read_text(encoding='utf-8')
             self.assertEqual((row.get('core'), row.get('root')) == ('true', 'true'), wants_core, script)
@@ -112,6 +120,10 @@ class Workflow(unittest.TestCase):
             done = subprocess.run(['bash', '-ec', script], env=dict(os.environ, RESULTS=' '.join(results)),
                                   capture_output=True, timeout=10)
             self.assertEqual(done.returncode == 0, bad is None, bad)
+        for only in ('success', 'failure', 'cancelled'):    # A pull request, where every other job is skipped.
+            done = subprocess.run(['bash', '-ec', script], env=dict(os.environ, RESULTS='skipped ' * 6 + only, ONLY=only),
+                                  capture_output=True, timeout=10)
+            self.assertEqual(done.returncode == 0, only == 'success', only)
 
 
 class SystemDNS(unittest.TestCase):

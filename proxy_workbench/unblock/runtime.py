@@ -11,8 +11,8 @@ from collections import deque
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass, replace
 import ipaddress
-import os
 import secrets
+import sys
 import threading
 import time
 
@@ -20,18 +20,15 @@ from .. import local_network
 from .controller import (LOOPBACK, TEST_URL, Barrier, Closer, Core, Cores, Result, Traffic, check, expected_status,
                          measure, rank, refused)
 from .model import UnblockError, port as _port, unique
+from .profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, sealed as _sealed
 from .system_switch import SystemProxy, _Manager        # noqa: F401  (`_Manager` is a part of this module for its users)
 
 
 OPEN, AUTO, REJECT = 'Open', 'Auto', 'REJECT'
 LIVE_MAX = 200                      # More nodes than this are filtered before a session starts.
 WANT = 30                           # Working nodes a session keeps from a longer list.
-_DIRECT = frozenset({'DIRECT', 'PASS', 'COMPATIBLE'})
 #: Outbounds and groups of the core and of `profile`. A node must not be mistaken for one of them.
 _RESERVED = _DIRECT | {OPEN, AUTO, REJECT, 'Desync', 'REJECT-DROP', 'PASS-RULE', 'GLOBAL'}
-#: Documentation networks with the addresses that `local_network.route_addresses` asks the system about. Left outside
-#: a TUN they go on naming the real network, so the supervisor sees when it changes. Nothing is ever sent there.
-ROUTE_PROBES = ('192.0.2.0/24', '2001:db8::/32')
 
 
 @dataclass(frozen=True)
@@ -51,37 +48,36 @@ class Timing:
 # -- session ---------------------------------------------------------------
 
 def _privileged():
-    if os.name == 'nt':
-        import ctypes
-        return bool(ctypes.windll.shell32.IsUserAnAdmin())
-    return os.geteuid() == 0
+    from . import elevated
+    return elevated.administrator()
+
+
+def _device(data, cancelled):
+    from . import elevated
+    return elevated.Device(data, cancelled=cancelled)
+
+
+def _past_the_adapter(on):
+    """The local bypass leaves the adapter aside while there is one, or its own connections would return to it."""
+    from . import desync_strategy
+    if on:
+        from .elevated import outside
+    desync_strategy.outside = outside if on else None
+
+
+def _near_dns():
+    """The resolvers that this network gave out. One on this computer would only ask the adapter again."""
+    from .dns_tunnel import system_resolvers
+    ours = [ipaddress.ip_network(item) for item in (*LOOPBACK_NETWORKS, *TUN_NETWORKS)]
+    found = [item.endpoint for item in system_resolvers()]
+    return tuple(host for host, number in found
+                 if number == 53 and not any(ipaddress.ip_address(host) in item for item in ours))
 
 
 def _pool(nodes):
     """Distinct nodes whose labels are also their names inside the configuration."""
     return tuple(unique(replace(node, name=node.name + ' (node)') if node.name in _RESERVED else node
                         for node in nodes))
-
-
-def _sealed(config):
-    """Leave no direct way out of the group that carries protected traffic, and allow refusing it."""
-    groups = {group['name']: group for group in config.get('proxy-groups') or ()}
-    if config.get('mode', 'rule') != 'rule' or OPEN not in groups:    # The group of 'global' starts at DIRECT.
-        raise UnblockError('invalid_core_config')
-    waiting, seen = [OPEN], set()
-    while waiting:
-        name = waiting.pop()
-        if name in seen or name not in groups:
-            continue
-        seen.add(name)
-        members = [item for item in groups[name].get('proxies') or () if item not in _DIRECT]
-        groups[name]['proxies'] = members
-        waiting += members
-    if not groups[OPEN]['proxies']:
-        raise UnblockError('invalid_core_config')
-    if REJECT not in groups[OPEN]['proxies']:
-        groups[OPEN]['proxies'].append(REJECT)
-    return config
 
 
 class Session:
@@ -92,14 +88,21 @@ class Session:
     `kill_switch` the port refuses connections while no node works; otherwise
     they fail at the node and a system proxy is handed back to the owner's
     previous settings.
+
+    With `tun` in the options the core takes the traffic of the whole computer.
+    It then belongs to an administrator's process, for which the system asks the
+    person once per start, see `elevated`. The kill switch covers a core that
+    crashed as well. When that process is gone the session ends with 'device_lost'.
     """
 
     def __init__(self, data, *, port=0, password=None, kill_switch=True, on_event=None, timing=None,
-                 cores=None, profile=None, route=local_network.route_addresses):
+                 cores=None, profile=None, route=local_network.route_addresses, device=None):
         self.data, self.kill_switch, self.port = data, kill_switch, _port(port) if port else 0
         self.timing = timing or Timing()
         self._password, self._on_event, self._route = password, on_event, route
         self._make_cores, self._profile = cores or (lambda: Cores(data)), profile
+        # Tests bring cores of their own. Those need no administrator's process unless the test brings that too.
+        self._make_device = device or (None if cores else _device)
         self._op = threading.RLock()        # Starts, reloads, choices and the end. Never held during a test.
         self._lock = threading.RLock()      # Short state updates.
         self._stop, self._kick, self._first = threading.Event(), threading.Event(), threading.Event()
@@ -109,7 +112,8 @@ class Session:
 
     def _reset(self):
         self._state, self._code = 'off', None
-        self._thread = self._core = self._barrier = self._cores = self._stack = None
+        self._thread = self._core = self._barrier = self._cores = self._stack = self._device = None
+        self._asking, self._metered = False, None
         self._pool, self._live, self._named, self._health, self._refused = (), (), {}, {}, {}
         self._options = self._current = self._started = None
         self._groups, self._chosen, self._epoch, self._dns = {}, None, 0, None
@@ -136,6 +140,7 @@ class Session:
                 self._cores = self._stack.enter_context(self._make_cores())
                 pool = _pool(nodes)
                 live = self._pick(pool, options)
+                self._device = self._question(options)      # The last step before the first change.
                 try:
                     self._launch(pool, live, options)
                 except UnblockError as exc:
@@ -182,13 +187,19 @@ class Session:
         pool = _pool(nodes)
         self._consent(pool)
         live = self._pick(pool, options)
+        device = self._question(options) if self._device is None else None
         with self._op:
-            self._running()
-            self._consent(pool)                 # The search above takes long enough to turn the proxy on.
-            self._first.clear()
             try:
-                self._apply(pool, live, options)
+                self._running()
+                self._consent(pool)             # The search above takes long enough to turn the proxy on.
+                self._first.clear()
+                if self._make_device and getattr(options, 'tun', False) != getattr(self._options, 'tun', False):
+                    self._exchange(pool, live, options, device)
+                else:
+                    self._apply(pool, live, options)
             except UnblockError:
+                if device is not None and device is not self._device:
+                    device.close()
                 with self._lock:
                     self._forget()              # What was refused belongs to the new list only.
                 raise
@@ -259,6 +270,8 @@ class Session:
                              down_total=self._base.down_total + self._traffic.down_total),
                 restarts=self._restarts, started_at=self._started,
                 core=getattr(self._cores, 'version', None), events=list(self._events),
+                device='asking' if self._asking else 'on' if self._device is not None or self._captured() else None,
+                metered=self._metered,
                 system_proxy=self._system.status() if self._system else None)
 
     @property
@@ -364,9 +377,33 @@ class Session:
         options = self._builder().Options() if options is None else options
         if getattr(options, 'lan', False) and self._password is None:
             raise UnblockError('lan_needs_password')
-        if getattr(options, 'tun', False) and not _privileged():
-            raise UnblockError('administrator_required')
+        if getattr(options, 'tun', False):
+            if self._make_device is None and not _privileged():
+                raise UnblockError('administrator_required')
+            if self._make_device and getattr(options, 'geoip', False):
+                raise UnblockError('device_without_geoip')      # No file of the person reaches that process.
+            if getattr(options, 'platform', '') is None:
+                options = replace(options, platform={'darwin': 'macos', 'win32': 'windows'}.get(sys.platform, 'linux'))
+            if hasattr(options, 'near_dns'):
+                options = replace(options, near_dns=_near_dns())
         return options
+
+    def _question(self, options):
+        """The administrator's process for a TUN. The system asks the person, and nothing has changed until then."""
+        if self._make_device is None or not getattr(options, 'tun', False):
+            return None
+        self._asking = True
+        self._event('device_asked')
+        try:
+            device = self._make_device(self.data, self._stop.is_set)
+            device.__enter__()
+        finally:
+            self._asking = False
+        self._event('device_allowed')
+        if sys.platform == 'win32':
+            from . import elevated
+            self._metered = elevated.metered()      # Asked before the adapter hides it.
+        return device
 
     def _hold(self):
         try:
@@ -421,11 +458,7 @@ class Session:
                        'profile': dict(config.get('profile') or {}, **{'store-selected': False})})
         if not getattr(options, 'lan', False):
             config.update({'allow-lan': False, 'bind-address': LOOPBACK})
-        tun = config.get('tun') or {}
-        if tun.get('enable'):
-            outside = [*tun.get('route-exclude-address', ()), *ROUTE_PROBES]
-            config['tun'] = dict(tun, **{'route-exclude-address': outside})
-        return _sealed(config)
+        return _sealed(captured(config))
 
     def _load(self, core, nodes, options, *, port):
         """Load the configuration without the nodes that the core itself refuses."""
@@ -438,7 +471,11 @@ class Session:
         while True:
             config = self._config(core, nodes, options)
             try:
-                core.controller.load(self._builder().encode(dict(config, **{'mixed-port': port})))
+                if hasattr(core, 'load'):   # The administrator's process builds the same document itself.
+                    core.load(nodes, options, port=self.port, listen=port, password=self._password,
+                              kill_switch=self.kill_switch)
+                else:
+                    core.controller.load(self._builder().encode(dict(config, **{'mixed-port': port})))
                 used = {proxy.get('name') for proxy in config.get('proxies') or ()}
                 named = {node.name: node for node in nodes if node.name in used}
                 return nodes, named, self._resolver(config)
@@ -471,7 +508,7 @@ class Session:
 
     def _launch(self, pool, live, options):
         """A new core behind the barrier. The port moves to it only when it is ready."""
-        core = Core(self._cores)
+        core = self._new_core(options)
         try:
             try:
                 live, named, dns = self._load(core, live, options, port=0)
@@ -479,7 +516,7 @@ class Session:
                 if exc.code != 'core_crashed':
                     raise
                 core.close()                # The node that took it down is known now.
-                core = Core(self._cores)
+                core = self._new_core(options)
                 live, named, dns = self._load(core, live, options, port=0)
             groups = self._confirm(core, options)
             members = groups[OPEN].members
@@ -502,6 +539,44 @@ class Session:
             self._forget()
         self._closer = Closer()
         threading.Thread(target=self._meter, args=(core, self._closer), name='unblock-traffic', daemon=True).start()
+
+    def _new_core(self, options):
+        captures = getattr(options, 'tun', False)
+        _past_the_adapter(captures)
+        return self._device.core() if self._device is not None and captures else Core(self._cores)
+
+    def _exchange(self, pool, live, options, device):
+        """Between a core of the person and one of the administrator. The port waits closed for the moment between."""
+        before = self._options
+        with self._lock:
+            self._epoch += 1
+        self._drop_core()
+        old, self._device = self._device, device
+        try:
+            self._launch(pool, live, options)
+        except UnblockError:
+            self._device = old
+            with suppress(UnblockError):        # Otherwise the supervisor goes on trying with the old settings.
+                self._keep_port()
+                self._launch(self._pool, self._live, before)
+            raise
+        with self._lock:
+            self._seek = True
+        if old is not None:
+            old.close()
+
+    def _drop_core(self):
+        if self._closer is not None:
+            self._closer.set()
+        core, self._core = self._core, None
+        if core is not None:
+            core.close()
+            with self._lock:
+                base, last, self._traffic = self._base, self._traffic, Traffic()
+                self._base = Traffic(0, 0, base.up_total + last.up_total, base.down_total + last.down_total)
+        self._keep_port()
+        if self._barrier is None:
+            raise UnblockError('port_unavailable')
 
     def _apply(self, pool, live, options):
         """The same for a running core. The port stays open and unrelated connections survive."""
@@ -569,12 +644,16 @@ class Session:
             self._closer.set()
         if self._core is not None:
             self._core.close()
+        if self._device is not None:
+            self._device.close()            # Returns when the network is as it was.
+        _past_the_adapter(False)
         if self._barrier is not None:
             self._barrier.close()
         if self._stack is not None:
             self._stack.close()
         with self._lock:
             self._core = self._barrier = self._stack = self._cores = self._thread = self._current = None
+            self._device = None
             self._live, self._pool, self._named, self._refused = (), (), {}, {}
             self._state, self._code = 'off', None
         self._first.set()
@@ -602,8 +681,8 @@ class Session:
         return now, now
 
     def _watch(self):
-        self._sweep_now, network = True, None
-        while not self._stop.is_set():
+        self._sweep_now, network, me = True, None, threading.current_thread()
+        while not self._stop.is_set() and self._thread is me:       # After `_fall` a new session may start at once.
             try:
                 if network is None:
                     network = seen = self._network()
@@ -616,7 +695,8 @@ class Session:
             self._kick.clear()
             if time.time() - before > self.timing.tick + self.timing.wake:
                 self._signal = 'wake'
-        self._first.set()
+        if self._thread is me:
+            self._first.set()
 
     def _trouble(self, code):
         """A core that runs but does not answer is replaced like a crashed one. The next step notices a crash."""
@@ -635,7 +715,7 @@ class Session:
     def _step(self, online):
         core = self._core
         if core is None or not core.alive():
-            return self._restart()
+            return self._restart(core)
         if time.monotonic() - core.started > self.timing.stable:
             self._crashes = 0
         if not online:
@@ -651,6 +731,7 @@ class Session:
             core.controller.close_all()
             core.controller.flush_dns()
             self._sweep_now = True
+            self._renew_dns(core)
             if self._state == 'on':
                 self._seek = not self._answers(core)
         if self._sweep_now or self._state != 'on' and time.monotonic() >= self._next:
@@ -660,18 +741,42 @@ class Session:
             self._probe(core)
         return None
 
+    def _renew_dns(self, core):
+        """Another network has other resolvers, and the core of a TUN was given those of the old one."""
+        with self._op:
+            if self._stop.is_set() or core is not self._core or not self._captured():
+                return
+            options = self._accept(self._options)
+            if options != self._options:
+                self._apply(self._pool, self._live, options)
+
     def _answers(self, core):
         with suppress(UnblockError):
             core.controller.delay(OPEN, self._url, self.timing.timeout, expected_status(self._url))
             return True
         return False
 
-    def _restart(self):
+    def _fall(self, code):
+        """The session is over without a request. Only the person can start another one with a new question."""
+        with self._op:
+            if self._stop.is_set():
+                return
+            self._stop.set()
+            self._shutdown()
+            self._enter('off', code)
+            self._event(code)
+
+    def _restart(self, seen):
+        if self._device is not None and self._device.lost:
+            return self._fall('device_lost')
         self._crashes += 1
         if self._crashes > 1:
             self._first.set()               # `start` reports the trouble instead of waiting for its end.
         with self._op:
             if self._stop.is_set():
+                return
+            if self._core is not seen:      # A reload put another one in its place while this thread waited here.
+                self._crashes -= 1
                 return
             self._enter('restarting', 'core_stopped')
             if self._closer is not None:
