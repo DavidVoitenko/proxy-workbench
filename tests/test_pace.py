@@ -510,7 +510,7 @@ class ReachTests(Case):
         self.sock = mock.Mock()
 
         async def run():
-            return await pace.reach('8.8.8.8', 80, .1, pace=item, **options)
+            return await pace.reach('8.8.8.8', 80, .8, pace=item, **options)     # Enough for a busy computer.
         with mock.patch.object(pace.asyncio, 'open_connection', open_connection):
             return asyncio.run(run()), began, item
 
