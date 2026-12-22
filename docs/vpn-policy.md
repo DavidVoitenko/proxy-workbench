@@ -36,6 +36,8 @@ Status 0 means the validation or simulation completed, including a refusal. Stat
 
 Every policy uses the [built-in domain list](../proxy_workbench/vpn_sensitive.py). It covers selected banks and payment services (`finance`), mail providers (`mail`), sign-in services (`accounts`), password managers (`passwords`), government services (`government`), healthcare (`health`), exchanges and wallets (`crypto`) and corporate sign-in (`organization`). The list ships with the application and needs no download.
 
+[Bank-domain sources](finance-domain-sources.md) document the additions for France, Germany, Italy, Japan, Poland and Spain. A match also covers subdomains; unrelated services on a shared parent domain are not selected by these additions.
+
 Inspect an address against the example policy, even before selecting an exit.
 
 ```sh

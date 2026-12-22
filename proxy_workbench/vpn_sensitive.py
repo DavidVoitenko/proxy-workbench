@@ -17,6 +17,25 @@ _GROUPS = MappingProxyType({
         'chase.com', 'bankofamerica.com', 'wellsfargo.com', 'hsbc.com', 'barclays.co.uk',
         'revolut.com', 'wise.com', 'paypal.com', 'stripe.com', 'yoomoney.ru',
         'yookassa.ru', 'pay.google.com', 'applepay.apple.com', 'visa.com', 'mastercard.com',
+        # DE.
+        'commerzbank.de', 'deutsche-bank.de', 'hypovereinsbank.de',
+        'ing.de', 'targobank.de',
+        # ES.
+        'abanca.com', 'bancosantander.es', 'bankinter.com',
+        'bbva.es', 'unicajabanco.es',
+        # FR.
+        'mabanque.bnpparibas', 'credit-agricole.fr', 'creditmutuel.fr',
+        'labanquepostale.fr', 'sg.fr',
+        # IT.
+        'bancobpm.it', 'bancamediolanum.it', 'bmedonline.it',
+        'credit-agricole.it', 'finecobank.com', 'intesasanpaolo.com',
+        # JP.
+        'jp-bank.japanpost.jp', 'mizuhobank.co.jp', 'bk.mufg.jp',
+        'rakuten-bank.co.jp', 'smbc.co.jp',
+        # PL.
+        'aliorbank.pl', 'bankmillennium.pl', 'ing.pl',
+        'login.ingbank.pl', 'mbank.pl', 'pkobp.pl',
+        'www.ipko.pl',
     ),
     'mail': (
         'mail.google.com', 'gmail.com', 'googlemail.com', 'mail.ru', 'mail.yandex.ru',
