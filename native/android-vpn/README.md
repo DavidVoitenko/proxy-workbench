@@ -98,7 +98,14 @@ subscription replaces its nodes and keeps those added by hand.
   hide the name and notice a block. When you allow it, the core reads the name in the first
   packet, so a listed site goes through the node also from a browser with its own DNS.
 
-Local addresses always stay outside the tunnel. While the app looks for a
+Devices of the same network, such as a TV or a printer, stay outside this VPN: the
+routes of the interface leave out the private addresses, and Android sends each packet to
+them itself. Everything else enters the tunnel, NAT64 and 6to4 included. The core also
+refuses UDP to private addresses while **Everything** is chosen. It sends all datagrams of one
+socket the way of the first, so a web page could otherwise lead the later ones past the VPN.
+An app that asks the router itself for a name does so in the open, as without a VPN.
+
+While the app looks for a
 working node or waits for a network, covered traffic is blocked. What happens
 when no node answers depends on the rules. With **Everything** all
 traffic stays blocked until a node answers or you turn the mode off. Without it
@@ -112,8 +119,21 @@ The service of this mode is therefore sticky: Android starts it again, and it op
 choice, unless the person has disconnected, the permission is gone or another VPN is on.
 The private pool is never started this way, because each of its sessions needs a review.
 When a session of either mode ends without the person and the app is not on the screen, a
-second notification tells it. Always-on VPN is not declared, so Android cannot block
-traffic in the seconds before the restart.
+second notification tells it. After a restart of the phone or an update of the app a
+notification tells that the VPN is off and offers to connect. It appears once and only if
+a session was on.
+
+**Always-on VPN** in the settings of Android starts this mode with the saved keys and rules
+after a restart of the phone, without the window of the app. Without keys it starts only if the
+last session ran without a server by choice, otherwise a notification tells what is missing.
+**Block connections without VPN** closes the gaps between two starts. It also closes devices
+of the same network for everything outside the interface, so then the interface takes
+all addresses and the core passes TCP to such devices. With **Everything** their UDP stays
+closed, and casting to a TV may not work. Apps that you keep outside the VPN have no
+internet under that setting. After changing it, disconnect and connect again.
+
+A running session never goes on without its key. If the last key is deleted, or the way
+without a server is chosen while **Everything** is on, the session ends and says so.
 
 ### What "connected" means
 
@@ -325,7 +345,7 @@ the APK has no other new file.
 
 - Imported pools contain server credentials and drop desktop destination
   restrictions.
-- Always-on VPN and a device-wide kill switch are unsupported; stopping,
+- The private pool never starts by itself, also not as an always-on VPN; stopping,
   revoking permission or killing the app can restore ordinary networking.
 - DNS on port 53 exits unencrypted between your server and resolver; other
   apps may use their own DNS.
@@ -638,7 +658,7 @@ signal. By default Android validation is optional. The VPN always checks DNS.
 Stopping the VPN cancels all retries and unregisters the network callback.
 
 Stopping the service, losing permission or killing the app can restore ordinary networking.
-Always-on VPN and a device-wide kill switch are unsupported.
+Android starts an always-on VPN only in the open mode.
 
 ### App selection
 
@@ -806,6 +826,11 @@ The pages have not run on a phone or an emulator yet, so check each of them by h
   files with another phone. Leave the app and verify that the page stops answering.
 * Install an update from the page **Update the app** and from a bundle. Verify that a file with
   another signature is refused.
+* Turn on **Always-on VPN** and restart the phone: the VPN must come back after the first
+  unlock. Repeat with **Block connections without VPN**, then without any key.
+* Restart the phone and update the app while connected without that setting. A notification must
+  tell that the VPN is off, and its button must connect.
+* Cast to a TV and open the page of the router while connected with **Everything**.
 * Change the key, the sites and the rules while connected. Verify with a capture that
   nothing leaves directly while **Everything** is chosen.
 * Use TalkBack, the largest font, the dark theme, a turned phone and a screen of 320 dp.

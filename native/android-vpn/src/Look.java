@@ -153,8 +153,8 @@ final class Look {
             look.progress = progress;
             running = look;
             if (cancelled) throw new IOException();
+            // no_network and vpn_is_on keep their codes: another address would not help, and the person can do something.
             try { return look.ask(limitMs); }
-            catch (OpenNodes.Failure failure) { throw new IOException(failure.code); }
             finally { running = null; }
         }
 

@@ -83,6 +83,19 @@ and cannot come back, a separate notification says so. No app can close this gap
 completely. If it matters to you, allow the app to work in the background in the battery
 settings of the phone, and look for the notification of the VPN before you open a site.
 
+**After a restart of the phone or an update of the app** the VPN is off. If it was on
+before, a notification says so. Tap **Connect** in it.
+
+**Let Android start the VPN.** Open the VPN settings of Android, tap the gear next to
+Workbench VPN and turn on **Always-on VPN**. The VPN then starts after the phone is unlocked
+for the first time, with your saved keys and rules. **Block connections without VPN**, in the
+same place, closes the internet whenever the VPN is off, so no site sees your own
+address in between. With it, apps that you keep outside the VPN have no internet, and
+casting to a TV may stop working. The private pool never starts this way.
+
+**TV, printer and router.** Devices of your own network stay reachable directly while the
+VPN is on.
+
 ### Why does this site not open?
 
 Open **Why does this site not open?**, type the address and tap **Find out**. The
@@ -136,7 +149,8 @@ the developers of this app signed it.
 | --- | --- |
 | VPN | Android asks once before the first connection |
 | Camera | Only on the page that scans codes. No pictures are saved. A picture with a code works without it |
-| Notifications | The state and the button **Disconnect** |
+| Notifications | The state, the button **Disconnect** and a word when the VPN is off without you |
+| Start after a restart | Only to tell that the VPN is off. Android gives it without a question |
 | Installing apps | Only for an update that you have asked for. Android asks every time |
 
 Keys are encrypted with a key of Android Keystore that never leaves the phone.
@@ -271,7 +285,7 @@ run on a phone or an emulator yet.** Their logic was tested on a computer. See t
 - Exported pools contain server credentials and omit desktop destination
   restrictions: covered apps can send traffic to any destination through
   your server.
-- Always-on VPN and a device-wide kill switch are unsupported; stopping,
+- The private pool never starts by itself, also not as an always-on VPN; stopping,
   revoking permission or killing the app can restore ordinary networking.
 - Ordinary DNS exits unencrypted on port 53 between your server and
   resolver, and other apps may use their own DNS.

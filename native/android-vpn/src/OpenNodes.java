@@ -474,6 +474,14 @@ final class OpenNodes {
         return new OpenNodes(nodes, own, subscription, mode, picked, everything, quic, clean, packages, strangers);
     }
 
+    /**
+     * Whether a session with this choice would show the person's address by going on with the next one. The key
+     * is gone, or every site was promised to see the key. Only the choice to do without a server is a consent.
+     */
+    boolean exposed(OpenNodes next) {
+        return mode != Mode.ALONE && next.mode == Mode.ALONE && (next.nodes.isEmpty() || everything);
+    }
+
     OpenNodes withoutNodes() {
         return new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null, everything, quic,
             sites, outside, Collections.emptySet());

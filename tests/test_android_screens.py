@@ -35,7 +35,7 @@ class Manifest(unittest.TestCase):
         # A new permission needs a reason in the manifest and in docs/personal-vpn-android.md.
         self.assertEqual({row.get(NS + 'name').rsplit('.', 1)[1] for row in self.root.findall('uses-permission')},
                          {'INTERNET', 'ACCESS_NETWORK_STATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
-                          'POST_NOTIFICATIONS', 'CAMERA', 'REQUEST_INSTALL_PACKAGES'})
+                          'POST_NOTIFICATIONS', 'CAMERA', 'REQUEST_INSTALL_PACKAGES', 'RECEIVE_BOOT_COMPLETED'})
         for feature in self.root.findall('uses-feature'):
             self.assertEqual(feature.get(NS + 'required'), 'false', 'A phone without a camera must be able to install the app')
 

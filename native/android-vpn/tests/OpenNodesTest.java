@@ -578,7 +578,20 @@ public final class OpenNodesTest {
 
     private static String repeat(String text, int times) { return String.join("", java.util.Collections.nCopies(times, text)); }
 
+    /** A session that uses a key never goes on without one, unless the person has chosen exactly that. */
+    private static void keyLost() {
+        OpenNodes one = OpenNodes.EMPTY.add(OpenNodes.parse(REALITY)), all = one.rules(true, false);
+        String key = one.nodes.get(0).key;
+        expect(one.exposed(one.remove(key)) && one.exposed(one.withoutNodes()) && one.exposed(OpenNodes.EMPTY));
+        // With every site through the key even the chosen change would show the address to all of them.
+        expect(all.exposed(all.choose(OpenNodes.Mode.ALONE, null)) && !one.exposed(one.choose(OpenNodes.Mode.ALONE, null)));
+        expect(!one.exposed(all) && !all.exposed(one) && !one.exposed(one.choose(OpenNodes.Mode.PICKED, key)));
+        // Nothing was hidden before, so nothing is lost.
+        expect(!OpenNodes.EMPTY.exposed(OpenNodes.EMPTY.rules(true, true)) && !one.choose(OpenNodes.Mode.ALONE, null).exposed(OpenNodes.EMPTY));
+    }
+
     public static void main(String[] args) throws Exception {
+        keyLost();
         hostile();
         links();
         desktop();
