@@ -23,11 +23,11 @@ import aiohttp
 async def main() -> None:
     token = os.environ["PROXY_WORKBENCH_GATEWAY_TOKEN"]
     timeout = aiohttp.ClientTimeout(total=30)
-    auth = aiohttp.BasicAuth("gateway", token)
-    async with aiohttp.ClientSession(timeout=timeout, auth=auth) as session:
+    proxy_auth = aiohttp.BasicAuth("gateway", token)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
         for i in range(5):
             async with session.get(
-                "http://127.0.0.1:18080/http://example.com/",
+                "http://example.com/", proxy="http://127.0.0.1:8899", proxy_auth=proxy_auth,
             ) as response:
                 print(i, response.status)
                 await response.read()
@@ -38,4 +38,4 @@ asyncio.run(main())
 
 Expected output: five lines, `0 200` through `4 200`.
 
-If it fails, check that the gateway is running on port 18080, that `PROXY_WORKBENCH_GATEWAY_TOKEN` is set in the same shell, and that the request goes to the gateway address (not directly to the target site).
+If it fails, check that the gateway is running on port 8899, that `PROXY_WORKBENCH_GATEWAY_TOKEN` is set in the same shell, and that the request goes to the gateway address (not directly to the target site).
