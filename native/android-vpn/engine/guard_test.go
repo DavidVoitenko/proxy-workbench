@@ -188,7 +188,9 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 	if !first.Proof.Closed || !first.Proof.First || !slices.Equal(first.Proof.Opened, []int{0, 1}) || len(first.Proof.Sites) != 1 {
 		t.Fatal("wrong proof", *first.Proof)
 	}
-	page := func(host string) string { return "GET /a?b=1 HTTP/1.1\r\nHost: " + host + "\r\n" + secret + "\r\n\r\n" }
+	page := func(host string) string {
+		return "GET /a?b=1 HTTP/1.1\r\nHost: " + host + "\r\nAccept: text/html,*/*\r\n" + secret + "\r\n\r\n"
+	}
 	if reply := say(t, "shop.example", 80, page("shop.example")); !strings.Contains(reply, "Location: https://shop.example/a?b=1\r\n") {
 		t.Fatal("the encrypted page was not offered", reply)
 	}
@@ -220,11 +222,19 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 			t.Fatal("a page came through", port, reply)
 		}
 	}
+	// A messenger with its own encryption learns at once that port 80 is closed, and an app in the background is no page.
+	began := time.Now()
+	if reply := say(t, "talk.example", 80, "WA\x06\x03"+strings.Repeat("\x17", 60)); reply != "" || time.Since(began) > 3*time.Second {
+		t.Fatal("a messenger waits", reply, time.Since(began))
+	}
+	if reply := say(t, "old.example", 80, "GET /ping HTTP/1.1\r\nHost: old.example\r\n\r\n"); !strings.HasPrefix(reply, "HTTP/1.1 403") {
+		t.Fatal("an app came through", reply)
+	}
 	if seen := robbers[0].seen(); seen != "" {
 		t.Fatalf("the stranger has read %q", seen)
 	}
-	// Three pages, the circle, the form, nine ports and two unusual ones.
-	if r := s.until("the count", func(event any) bool { r, ok := event.(report); return ok && r.Plain != nil && r.Plain[0] >= 15 }).(report); *r.Plain != [2]int32{15, 3} {
+	// Two pages, the circle, the form, nine ports, two unusual ones, the messenger and an app. Five of them were in a browser.
+	if r := s.until("the count", func(event any) bool { r, ok := event.(report); return ok && r.Plain != nil && r.Plain[0] >= 17 }).(report); *r.Plain != [3]int32{17, 3, 5} {
 		t.Fatal("wrong count", *r.Plain)
 	}
 	// Other protocols go on.

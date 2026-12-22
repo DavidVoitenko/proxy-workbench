@@ -106,6 +106,28 @@ public final class MomentTest {
         expect(now(f -> { f.ended = true; f.search = vain; }).reason == Trouble.of(vain.reason()), "A search after that end has a reason of its own");
     }
 
+    /** A person with a server is asked before one of a stranger is taken, so the page neither blames the others nor hides the question. */
+    private static void asks() {
+        AutoWay vain = new AutoWay(new Phone());
+        vain.start();
+        if (vain.running()) vain.finish("no_key");
+        for (Consumer<Facts> silent : Arrays.<Consumer<Facts>>asList(f -> f.search = vain, f -> { f.on = true; f.health = works(MINE, "\"why\":\"keys\""); },
+                f -> { f.on = true; f.health = works(MINE, "\"why\":\"unclear\""); f.wanted = "DE"; })) {
+            Now now = now(f -> { f.nodes = MINE; f.asks = true; silent.accept(f); });
+            expect(now.state == State.FAILED && now.reason == Reason.OWN_SILENT && now.help.equals(Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OWN_SERVER)), "Only the own server was tried");
+            expect(now(f -> { f.nodes = MINE; f.others = true; silent.accept(f); }).reason != Reason.OWN_SILENT, "All of them were tried");
+        }
+        Health own = works(MINE, "\"real\":120");
+        Now now = now(f -> { f.on = f.asks = f.unmet = true; f.health = own; f.nodes = MINE; });
+        expect(now.reason == Reason.SERVICES_SILENT && now.help.equals(Arrays.asList(Help.ALLOW_OTHERS, Help.ANY_SERVER, Help.RETRY)), "Another person's server may serve them");
+        now = now(f -> { f.on = f.asks = true; f.health = own; f.nodes = MINE; f.missed = "NL"; });
+        expect(now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.ALLOW_OTHERS, Help.FASTEST, Help.RETRY)), "Or be in that country");
+        Health offline = works(MINE, "\"why\":\"offline\"");
+        now = now(f -> { f.on = f.asks = true; f.health = offline; f.nodes = MINE; });
+        expect(now.reason == Reason.NO_INTERNET && !now.help.contains(Help.ALLOW_OTHERS), "Nobody's server helps without the internet");
+        expect(now(f -> f.asks = f.refused = true).help.equals(Arrays.asList(Help.RETRY, Help.SETTINGS)), "Nor without the permission");
+    }
+
     private static void searches() {
         Phone phone = new Phone();
         phone.others = phone.own = true;
@@ -146,7 +168,7 @@ public final class MomentTest {
             boolean country = (bits & 1) > 0, others = (bits & 2) > 0;
             List<Help> help = Trouble.help(reason, country, others, (bits & 4) > 0);
             expect(!help.isEmpty() && help.size() <= 3 && new java.util.HashSet<>(help).size() == help.size(), "Buttons of " + reason);
-            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
+            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SERVERS_SILENT, Reason.OWN_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
             expect(server == (help.get(help.size() - 1) == Help.OWN_SERVER) && server == help.contains(Help.OWN_SERVER), "Where a server can help, one's own is the last way: " + reason);
             expect(!others || !help.contains(Help.ALLOW_OTHERS), "The consent is there already");
             expect(country || reason == Reason.COUNTRY_SILENT || !help.contains(Help.FASTEST), "No country to give up");
@@ -212,6 +234,7 @@ public final class MomentTest {
     public static void main(String[] args) throws Exception {
         signIn();
         states();
+        asks();
         searches();
         troubles();
         countries();

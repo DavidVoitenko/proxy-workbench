@@ -230,7 +230,7 @@ type pilot struct {
 	loaded  int64 // bytes that had come before it
 	proofs  chan finding
 	leave   bool                  // the node in use has just shown false certificates
-	plain   [2]int32              // as the parent knows it
+	plain   [3]int32              // as the parent knows it
 	test    func(sample bool) int // one request through the node in use
 }
 
@@ -258,8 +258,8 @@ func (p *pilot) send() bool {
 	if p.now.Exit = nil; p.chosen >= 0 && p.asked == p.chosen {
 		p.now.Exit = p.exit
 	}
-	if p.plain = ward.Load().counted(); p.plain != [2]int32{} {
-		p.now.Plain = &[2]int32{p.plain[0], p.plain[1]}
+	if p.plain = ward.Load().counted(); p.plain != [3]int32{} {
+		p.now.Plain = &[3]int32{p.plain[0], p.plain[1], p.plain[2]}
 	}
 	err := p.now.send(p.conn)
 	p.now.Proof = nil // told once

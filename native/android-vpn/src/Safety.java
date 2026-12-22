@@ -22,6 +22,7 @@ import java.util.Set;
 final class Safety {
     private static final int KEPT = 400; // servers with false certificates
     private static final String FILE = "safety", BAD = "bad", ASK = "ask_own";
+    private static final int LEFT = 6, SILENT = 7; // notifications. TunnelService has 1 to 3, AutoUpdate 4
 
     // ---- What was measured in this connection. Main thread, never written to a file ----
 
@@ -39,7 +40,8 @@ final class Safety {
     private static Fact<Boolean> plainClosed; // the core has stopped a page without encryption, as a trial
     private static Fact<Boolean> left;        // a server has shown false certificates. True when that is certain
     private static int stopped, raised, before, beforeRaised; // of this core, and of those before it in the same connection
-    private static long stoppedAt;            // SystemClock.elapsedRealtime() of the last one
+    private static int pages;                 // of this core: those of `stopped` that a browser was opening
+    private static long stoppedAt;            // SystemClock.elapsedRealtime() of the last page, or 0
     private static Boolean lockdown;          // "Block connections without VPN", as Android says it. Null before the first connection
 
     private static volatile boolean open;     // pages without encryption, until the end of the connection
@@ -94,7 +96,7 @@ final class Safety {
     static void begins() {
         before += stopped;
         beforeRaised += raised;
-        stopped = raised = 0;
+        stopped = raised = pages = 0;
     }
 
     private static void about(String key) {
@@ -105,25 +107,29 @@ final class Safety {
         address = plainClosed = null;
     }
 
-    static void state(Health health, boolean locked) {
+    static void state(Context context, Health health, boolean locked) {
         lockdown = locked;
         if (health.state != Health.State.CONNECTED) return;
-        agreed = health.stranger; // the next loss of the own server is asked about again
-        told = false;
+        // The next loss of the own server is asked about again. While a search with strangers runs beside it, the answer counts.
+        if (health.stranger || !AutoRun.view().running()) agreed = health.stranger;
+        untell(context);
     }
 
-    static void ended(boolean locked) {
+    static void ended(Context context, boolean locked) {
         lockdown = locked;
+        untell(context);
         server = null;
         about("");
         left = null;
-        open = agreed = told = false;
-        stopped = raised = before = beforeRaised = 0;
+        open = agreed = false;
+        stopped = raised = pages = before = beforeRaised = 0;
+        stoppedAt = 0;
     }
 
     static void heard(Context context, OpenNodes nodes, OpenNodes.Report report) {
-        if (report.stopped > stopped) stoppedAt = SystemClock.elapsedRealtime();
+        if (report.pages > pages) stoppedAt = SystemClock.elapsedRealtime();
         stopped = report.stopped;
+        pages = report.pages;
         raised = report.raised;
         if (report.now >= 0 && report.now < nodes.nodes.size()) {
             about(nodes.nodes.get(report.now).key);
@@ -146,7 +152,7 @@ final class Safety {
         left = new Fact<>(proof.forged());
         if (proof.forged()) {
             condemn(context, key);
-            tell(context, Lang.t("safe_left"), Lang.t("safe_left_more"));
+            tell(context, LEFT, Lang.t("safe_left"), Lang.t("safe_left_more"));
         } else {
             doubts++;
             doubtful.add(Proof.brief(key));
@@ -155,12 +161,18 @@ final class Safety {
     }
 
     /** Nobody may be looking at the page when it happens. */
-    private static void tell(Context context, String title, String text) {
+    private static void tell(Context context, int id, String title, String text) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(FILE, Lang.t("safe_title"), NotificationManager.IMPORTANCE_DEFAULT));
-        manager.notify(4, new Notification.Builder(context, FILE).setSmallIcon(TunnelService.icon(context)).setAutoCancel(true)
+        manager.notify(id, new Notification.Builder(context, FILE).setSmallIcon(TunnelService.icon(context)).setAutoCancel(true)
             .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
             .setContentIntent(PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
+    }
+
+    /** The own server answers again, or nobody waits for it any more. */
+    private static void untell(Context context) {
+        if (told) context.getSystemService(NotificationManager.class).cancel(SILENT);
+        told = false;
     }
 
     // ---- Choices of the person ----
@@ -178,14 +190,14 @@ final class Safety {
     /** For this connection. */
     static void agree() { agreed = true; }
 
-    /** The search has ended without a connection, so the next one asks again. */
+    /** The search has ended without a connection or on the own server, so the next one asks again. */
     static void over() { agreed = false; }
 
     /** The own server is silent, and everything stays closed until the person answers. */
     static void silent(Context context) {
         boolean first = !told;
         told = true;
-        if (first && TunnelService.changed == null) tell(context, Lang.t("safe_own_silent"), Lang.t("safe_own_silent_more"));
+        if (first && TunnelService.changed == null) tell(context, SILENT, Lang.t("safe_own_silent"), Lang.t("safe_own_silent_more"));
     }
 
     /** Pages without encryption through a stranger's server, until the end of the connection. */
@@ -200,8 +212,8 @@ final class Safety {
     static boolean plain() { return open; }
     static Boolean lockdown() { return lockdown; }
     static int stopped() { return before + stopped; }
-    /** Somebody may be looking for the reason now. Apps in the background ask as well, so this is only for a moment. */
-    static boolean recent() { return stopped > 0 && SystemClock.elapsedRealtime() - stoppedAt < 120_000; }
+    /** Somebody may be looking for the reason now. Only pages of a browser count, not what apps ask in the background. */
+    static boolean recent() { return stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt < 120_000; }
     static int raised() { return beforeRaised + raised; }
     static int condemned(Context context) { return bad(context).size(); }
 

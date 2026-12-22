@@ -22,6 +22,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -49,7 +50,8 @@ type sentry struct {
 	strangers       map[int]bool
 	notice          []string // two lines for the browser in the language of the person
 	stopped, raised atomic.Int32
-	mark            string // proves that an answer comes from here
+	pages           atomic.Int32 // of `stopped`: a person was going to read them in a browser
+	mark            string       // proves that an answer comes from here
 	mu              sync.Mutex
 	bad             map[int]bool
 	secure          map[string]trial // hosts that were asked for an encrypted page
@@ -167,6 +169,9 @@ type listened struct {
 var spoken = [][]byte{[]byte("GET "), []byte("POST "), []byte("HEAD "), []byte("PUT "), []byte("DELETE "), []byte("OPTIONS "),
 	[]byte("PATCH "), []byte("PRI * HTTP/2")}
 
+// readable stands in the request of a browser for a page, and hardly ever in that of an app in the background.
+const readable = "text/html"
+
 func (h *listened) allows(first []byte) bool {
 	if h.begun || len(first) == 0 {
 		return true
@@ -178,6 +183,9 @@ func (h *listened) allows(first []byte) bool {
 	for _, word := range spoken {
 		if rest, found := bytes.CutPrefix(first, word); found && (len(rest) == 0 || bytes.IndexByte([]byte("/*h\r"), rest[0]) >= 0) {
 			h.guard.stopped.Add(1)
+			if bytes.Contains(first, []byte(readable)) {
+				h.guard.pages.Add(1)
+			}
 			h.Close()
 			return false
 		}
@@ -223,7 +231,16 @@ const selfTest = "stop.invalid" // no such name can exist, and the request never
 func (g *sentry) serve(conn net.Conn, dial dialing, usual bool) {
 	defer conn.Close()
 	conn.SetDeadline(time.Now().Add(20 * time.Second))
-	ask, err := http.ReadRequest(bufio.NewReader(io.LimitReader(conn, maxHeader)))
+	input := bufio.NewReader(io.LimitReader(conn, maxHeader))
+	// Messengers try port 80 as well, with an encryption of their own. They hear at once that they need another port.
+	first, err := input.Peek(4)
+	if err == nil && !slices.ContainsFunc(spoken, func(word []byte) bool { return bytes.HasPrefix(word, first) }) {
+		err = errPlain
+	}
+	var ask *http.Request
+	if err == nil {
+		ask, err = http.ReadRequest(input)
+	}
 	if err != nil {
 		g.stopped.Add(1)
 		return
@@ -243,6 +260,9 @@ func (g *sentry) serve(conn net.Conn, dial dialing, usual bool) {
 		return
 	} else if !own {
 		g.stopped.Add(1)
+		if strings.Contains(ask.Header.Get("Accept"), readable) {
+			g.pages.Add(1)
+		}
 	}
 	page := g.page()
 	fmt.Fprintf(conn, "HTTP/1.1 403 Forbidden\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nX-Workbench: %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n",
@@ -520,10 +540,11 @@ type shown struct {
 	Closed bool   `json:"closed,omitempty"`
 }
 
-// counted are connections without encryption that ended here, and those that were sent to the encrypted page.
-func (g *sentry) counted() (row [2]int32) {
+// counted are connections without encryption that ended here, those that were sent to the encrypted page, and how many of
+// the first ones were pages in a browser.
+func (g *sentry) counted() (row [3]int32) {
 	if g != nil {
-		row = [2]int32{g.stopped.Load(), g.raised.Load()}
+		row = [3]int32{g.stopped.Load(), g.raised.Load(), g.pages.Load()}
 	}
 	return
 }

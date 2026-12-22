@@ -69,8 +69,9 @@ class Moment {
             cut = on && health.cut;
             services = on ? facts.services : Collections.emptyList();
             this.reason = reason;
-            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? reason == Trouble.Reason.SERVICES_SILENT ? Trouble.UNMET : Trouble.MISSED
+            List<Trouble.Help> help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? reason == Trouble.Reason.SERVICES_SILENT ? Trouble.UNMET : Trouble.MISSED
                 : Trouble.help(reason, facts.wanted != null, facts.others, facts.locked);
+            this.help = facts.asks ? Trouble.asking(reason, help) : help;
         }
     }
 
@@ -86,6 +87,7 @@ class Moment {
         List<Services.Row> services = Collections.emptyList(); // the ticked ones with their last answers
         String missed;          // a country that was chosen in vain while another connection goes on, or null
         boolean others;         // servers of other people are allowed
+        boolean asks;           // but only after a question, because the person has a server, and so none of them was tried
         boolean readable = true; // the saved servers
         boolean starting;       // Android asks for its permission or starts the service
         boolean on;             // the VPN of this app runs
@@ -99,7 +101,10 @@ class Moment {
 
     Moment() { }
 
-    private static Now failed(Facts facts, String code) { return new Now(State.FAILED, facts, null, Trouble.of(code)); }
+    private static Now failed(Facts facts, String code) {
+        Trouble.Reason reason = Trouble.of(code);
+        return new Now(State.FAILED, facts, null, facts.asks ? reason.own() : reason);
+    }
 
     static Now at(Facts facts) {
         AutoWay search = facts.search;

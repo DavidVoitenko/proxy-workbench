@@ -827,7 +827,8 @@ final class OpenNodes {
         final boolean slow;                                  // of a check: this line needs more time
         final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
         final Proof proof;                                   // a look at the certificates, or null. Told once
-        final int stopped, raised;                           // pages without encryption: ended here, or sent to the encrypted one
+        final int stopped, raised;                           // connections without encryption: ended here, or sent to the encrypted page
+        final int pages;                                     // of the stopped ones: a browser was opening them
 
         Report(String text) {
             Map<String, Object> document = Json.read(text);
@@ -838,6 +839,7 @@ final class OpenNodes {
             List<?> plain = Json.list(document, "plain");
             stopped = plain.size() < 2 ? 0 : ((Long) plain.get(0)).intValue();
             raised = plain.size() < 2 ? 0 : ((Long) plain.get(1)).intValue();
+            pages = plain.size() < 3 ? 0 : ((Long) plain.get(2)).intValue();
             silentDns = Json.flag(document, "silent");
             exit = document.get("exit") == null ? null : exit(Json.object(document.get("exit")));
             why = document.get("why") == null ? "" : Json.string(document, "why");

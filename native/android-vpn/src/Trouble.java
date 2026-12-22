@@ -16,6 +16,7 @@ final class Trouble {
         COUNTRY_SILENT,     // no server of the chosen country works now. Another country is never taken silently
         SERVICES_SILENT,    // no server was found with which all chosen AI services work
         SERVERS_SILENT,     // the internet works, no server answers
+        OWN_SILENT,         // the person's own server does not answer, and nobody has allowed one of a stranger instead
         BLOCKED,            // the internet works, this network closes every way that was tried
         OTHER_VPN,          // another VPN is on
         NOT_ALLOWED,        // Android did not get the permission, or gave no window for it
@@ -26,6 +27,9 @@ final class Trouble {
 
         /** One sentence about what has happened. */
         String text() { return Lang.t("trouble_" + name().toLowerCase(Locale.ROOT)); }
+
+        /** The same when only servers of the person were tried. */
+        Reason own() { return this == SERVERS_SILENT || this == COUNTRY_SILENT || this == BLOCKED || this == UNKNOWN ? OWN_SILENT : this; }
     }
 
     /** A button. Model.take() does what it says. */
@@ -69,6 +73,15 @@ final class Trouble {
     static final List<Help> MISSED = Arrays.asList(Help.FASTEST, Help.RETRY);
     /** The same after a search for a server with which the chosen services work. */
     static final List<Help> UNMET = Arrays.asList(Help.ANY_SERVER, Help.RETRY);
+
+    /** The person wants to be asked before a server of a stranger. Where such a one can help, this is the first button. */
+    static List<Help> asking(Reason reason, List<Help> help) {
+        if (reason != Reason.OWN_SILENT && reason != Reason.COUNTRY_SILENT && reason != Reason.SERVICES_SILENT && reason != Reason.ONLY_APPROVED) return help;
+        List<Help> all = new java.util.ArrayList<>(help);
+        all.remove(Help.ALLOW_OTHERS);
+        all.add(0, Help.ALLOW_OTHERS);
+        return Collections.unmodifiableList(all.subList(0, Math.min(3, all.size())));
+    }
 
     /**
      * `country`: the person wants one country. `others`: servers of other people are allowed. `locked`: Android has refused

@@ -44,7 +44,9 @@ final class Model extends Moment {
             facts.services = new java.util.ArrayList<>(services(app));
             facts.services.removeIf(row -> !row.needed);
         }
-        facts.others = others(app) && !AutoRun.asks(app, facts.nodes);
+        // The question comes back after a search in which they were allowed, but the page must not say that they were not tried.
+        facts.asks = AutoRun.asks(app, facts.nodes, facts.missed == null ? facts.wanted : facts.missed) && facts.search.mark(AutoWay.Way.PUBLIC) != AutoWay.Mark.FAILED;
+        facts.others = others(app) && !facts.asks;
         facts.readable = app.store != null;
         facts.starting = app.starting();
         facts.on = TunnelService.active >= 0;
@@ -93,10 +95,10 @@ final class Model extends Moment {
             case SETTINGS: app.vpnSettings(); break;
             case OWN_SERVER: app.open(new AddScreen()); break;
             case ALLOW_OTHERS:
-                app.confirm(Lang.t(AutoRun.asks(app, app.state()) ? "safe_ask" : "safe_risk"), Lang.t("allow_public"), () -> {
+                app.confirm(Lang.t(now(app).reason == Trouble.Reason.OWN_SILENT ? "safe_ask" : "safe_risk"), Lang.t("allow_public"), () -> {
                     Safety.agree();
                     AutoRun.strangers(app, true);
-                    connect(app);
+                    take(app, Trouble.Help.RETRY); // the same search, now with them
                 });
                 break;
             case RESET: app.confirm(Lang.t("keys_delete_all_ask"), Lang.t("delete"), () -> KeysScreen.clear(app));

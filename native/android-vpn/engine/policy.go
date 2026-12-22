@@ -223,9 +223,9 @@ type report struct {
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
 	// Of a session through a stranger: a look at the certificates, once, and how many connections without encryption
-	// have been stopped here and sent to the encrypted page so far.
+	// have been stopped here and sent to the encrypted page so far, and how many of the stopped ones were pages in a browser.
 	Proof *shown    `json:"proof,omitempty"`
-	Plain *[2]int32 `json:"plain,omitempty"`
+	Plain *[3]int32 `json:"plain,omitempty"`
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool `json:"silent,omitempty"`
 	// Of a check with AI services: the nodes through which all of them work, and how many have been asked.

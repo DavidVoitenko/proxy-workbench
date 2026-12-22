@@ -221,6 +221,7 @@
     <string name="trouble_only_approved">Only approved sites open in this network now. With mobile data it may help to switch airplane mode on and off once.</string>
     <string name="trouble_country_silent">No server in this country answers now.</string>
     <string name="trouble_servers_silent">No server answers now.</string>
+    <string name="trouble_own_silent">Your server does not answer.</string>
     <string name="trouble_blocked">The internet works, but this network blocks everything we tried.</string>
     <string name="trouble_other_vpn">Another VPN is on. Turn it off first.</string>
     <string name="trouble_not_allowed">Android needs your permission to connect.</string>

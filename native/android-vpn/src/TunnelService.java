@@ -378,7 +378,7 @@ public final class TunnelService extends VpnService {
             stopped[stopped.length - 1] = "note_blocked";
         }
         usesBackup = usesCellularOnly = false;
-        Safety.ended(isLockdownEnabled());
+        Safety.ended(this, isLockdownEnabled());
         exit = null;
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
@@ -524,7 +524,7 @@ public final class TunnelService extends VpnService {
                 health = Health.of(nodes, phase(), report, health, now());
                 if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
             }
-            Safety.state(health, isLockdownEnabled());
+            Safety.state(TunnelService.this, health, isLockdownEnabled());
             publish(index, words);
             if (nodes != null) {
                 ReserveKeeper.consider(TunnelService.this);

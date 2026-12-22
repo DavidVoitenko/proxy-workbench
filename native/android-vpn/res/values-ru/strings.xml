@@ -221,6 +221,7 @@
     <string name="trouble_only_approved">В этой сети сейчас открываются только разрешённые сайты. В мобильной сети иногда помогает один раз включить и выключить режим полёта.</string>
     <string name="trouble_country_silent">Ни один сервер этой страны сейчас не отвечает.</string>
     <string name="trouble_servers_silent">Ни один сервер сейчас не отвечает.</string>
+    <string name="trouble_own_silent">Ваш сервер не отвечает.</string>
     <string name="trouble_blocked">Интернет работает, но эта сеть блокирует всё, что мы попробовали.</string>
     <string name="trouble_other_vpn">Включён другой VPN. Сначала выключите его.</string>
     <string name="trouble_not_allowed">Android ждёт вашего разрешения на подключение.</string>

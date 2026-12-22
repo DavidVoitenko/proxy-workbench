@@ -24,7 +24,7 @@ final class SafetyScreen extends Screen {
     static void rows(MainActivity app, Ui ui, LinearLayout page) {
         Screen screen = app.top();
         Parts p = new Parts(screen);
-        boolean stranger = TunnelService.health.state == Health.State.CONNECTED && TunnelService.health.stranger;
+        boolean stranger = stranger();
         p.section(page, Lang.t("safe_now"));
         java.util.List<Safety.Line> lines = Safety.lines(app, Model.everything(app));
         if (lines.isEmpty()) p.note(page, Lang.t(app.idle() ? "safe_now_off" : "safe_now_none"));
@@ -49,7 +49,7 @@ final class SafetyScreen extends Screen {
                 Safety.plain(false);
                 again(app, screen);
             } else app.confirm(Lang.t("safe_plain_ask"), Lang.t("safe_plain_open_now"), () -> {
-                Safety.plain(true);
+                if (stranger()) Safety.plain(true); // the connection may have ended meanwhile, and the next one begins closed
                 again(app, screen);
             });
             return on;
@@ -81,6 +81,8 @@ final class SafetyScreen extends Screen {
         p.section(page, Lang.t("safe_limits"));
         p.note(page, Lang.t("safe_limits_hint"));
     }
+
+    private static boolean stranger() { return TunnelService.health.state == Health.State.CONNECTED && TunnelService.health.stranger; }
 
     private static void again(MainActivity app, Screen screen) { if (app.top() == screen) screen.redrawHere(); }
 }

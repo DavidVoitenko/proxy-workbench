@@ -51,11 +51,11 @@ public final class ProofTest {
 
         expect(Proof.proven("0:19990 2:19000", Arrays.asList(4, 0), 20_000).equals("0:20000 4:20000") && Proof.proven("", Collections.emptyList(), 1).isEmpty());
 
-        OpenNodes.Report report = new OpenNodes.Report("{\"now\":1,\"rows\":null,\"real\":9,\"proof\":{\"at\":1,\"word\":\"genuine\",\"sites\":[2],\"opened\":[0,1],\"first\":true,\"closed\":true},\"plain\":[3,1]}");
+        OpenNodes.Report report = new OpenNodes.Report("{\"now\":1,\"rows\":null,\"real\":9,\"proof\":{\"at\":1,\"word\":\"genuine\",\"sites\":[2],\"opened\":[0,1],\"first\":true,\"closed\":true},\"plain\":[3,1,2]}");
         expect(report.proof.at == 1 && !report.proof.over() && report.proof.sites.equals(Arrays.asList(2)) && report.proof.opened.size() == 2 && report.proof.first
-            && report.proof.closed && report.stopped == 3 && report.raised == 1);
+            && report.proof.closed && report.stopped == 3 && report.raised == 1 && report.pages == 2);
         report = new OpenNodes.Report("{\"now\":-1,\"rows\":null,\"proof\":{\"at\":0,\"word\":\"forged\"}}");
-        expect(report.proof.forged() && report.proof.over() && !report.proof.closed && report.stopped == 0);
+        expect(report.proof.forged() && report.proof.over() && !report.proof.closed && report.stopped == 0 && report.pages == 0);
         expect(new OpenNodes.Report("{\"now\":-1,\"rows\":null,\"proof\":{\"at\":0,\"word\":\"doubt\"}}").proof.over());
         expect(new OpenNodes.Report("{\"now\":-1,\"rows\":null}").proof == null);
         System.out.println("Servers of strangers OK");

@@ -104,6 +104,28 @@ class Service(unittest.TestCase):
         self.assertIn('public boolean strangersAllowed() { return strangers(context) && !asks(); }', run)
         self.assertIn('if (asks()) return true;', run)
         self.assertIn('if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails");', run)
+        # The answer counts for one search and its connection. In the next one the own server is the first again.
+        self.assertIn('public boolean freshKeys() { return Safety.asking(context) ||', run)
+        self.assertIn('if (search.chosen() == Way.OWN) Safety.over();', run)
+        back = run[run.index('@Override public Way back()'):run.index('@Override public void stop()')]
+        self.assertIn('if (applied == Way.OWN) Safety.over();', back)
+        # A server that the person has added is never thrown out because a stranger's list had it as well.
+        self.assertIn('!(list.strangers.contains(node.key) && Safety.bad(context, node.key))', run)
+
+    def test_notifications_do_not_replace_each_other(self):
+        numbers = []
+        for name in ('TunnelService', 'AutoUpdate', 'Safety'):
+            source = (PHONE / f'src/{name}.java').read_text(encoding='utf-8')
+            words = dict(re.findall(r'\b([A-Z]+) = (\d+)', source))
+            used = set(re.findall(r'\b(?:notify|tell)\((?:context, )?(\d+|[A-Z]+),', source))
+            self.assertTrue(used, name)
+            numbers += sorted(words.get(item, item) for item in used)
+        self.assertEqual(len(numbers), len(set(numbers)), numbers)
+        safety = (PHONE / 'src/Safety.java').read_text(encoding='utf-8')
+        # "Your server does not answer" goes when it answers again and when the connection ends.
+        for method in ('static void state(', 'static void ended('):
+            body = safety[safety.index(method):]
+            self.assertIn('untell(context);', body[:body.index('\n    }\n')])
 
     def test_every_connection_through_a_server_is_watched(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
