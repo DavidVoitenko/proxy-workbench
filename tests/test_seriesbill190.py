@@ -251,7 +251,7 @@ class SeriesBillBrowser(unittest.TestCase):
                 self.assertEqual([row[table[0].index(title)] for row in table[1:]], ['1', '1'])
         self.assertNotRegex(json.dumps(self.download()), 'exit_|cost_usd|duration_ms')
         downloads = []
-        self.page.on('download', downloads.append)
+        self.page.on('download', lambda item: downloads.append(item))
         report['rows'][0]['exit_quality']['network']['address'] = 'private-leak.invalid'
         self.page.route(fixture.chrome.TRIAL, lambda route: route.fulfill(json=payload), times=1)
         self.control('Save anonymized HTML').click()
@@ -276,14 +276,14 @@ class SeriesBillBrowser(unittest.TestCase):
         self.assertEqual(by_service[2][-4:], ['—'] * 4)
         self.assertIsNone(reply['report']['summary']['cost_usd'])
         downloads = []
-        self.page.on('download', downloads.append)
+        self.page.on('download', lambda item: downloads.append(item))
         save = self.control('Save anonymized HTML')
         reply['sample_digest'] = 'stale'
         self.page.route(fixture.chrome.TRIAL, lambda route: route.fulfill(json=reply), times=1)
         save.click()
         expect(self.area).to_contain_text('Could not complete the operation')
         pending = []
-        self.page.route(fixture.chrome.TRIAL, pending.append, times=1)
+        self.page.route(fixture.chrome.TRIAL, lambda item: pending.append(item), times=1)
         with self.page.expect_request(fixture.chrome.TRIAL):
             save.click()
         self.rates('3000', '4000')

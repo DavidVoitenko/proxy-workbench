@@ -83,7 +83,7 @@ class LocalClientCSV(unittest.TestCase):
         first = self.groups.status()['groups'][0]
         self.groups.action(dict(action='save', id=first['id'], country='PL'))
         downloads = []
-        self.page.on('download', downloads.append)
+        self.page.on('download', lambda item: downloads.append(item))
         self.opener.click()
         self.choose(first['port'])
         self.column(4, 'country')

@@ -30792,7 +30792,7 @@ function catalogRowHtml(row) {
       <div class="catalog-publisher">${esc(row.publisher.name || row.publisher.id || '—')} · ${esc(row.category)}</div>
       ${row.custom ? `<span class="badge subtle">${esc(t('cat.state.custom'))}</span>` : ''}
       ${row.retired ? `<div class="text-muted-warn">${esc(t('cat.retiredNote'))}</div>` : ''}
-      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(set => `<span class="badge subtle">${esc(set)}</span>`).join('')}</div>` : ''}
+      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(id => `<span class="badge subtle">${esc(catalogData?.sets?.find(set => set.id === id)?.name || id)}</span>`).join('')}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-format">
       <span class="badge subtle">${esc(row.adapter)}</span>
@@ -34090,7 +34090,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (activeMode === 'advanced' || !activeMode || currentTab !== 'sources') return;
     const request = ++catalogRequest;
     try {
-      const view = await api('/api/source-catalog?limit=500');
+      const view = await api('/api/source-catalog?limit=500&state=collectable');
       if (request !== catalogRequest) return;
       shellCatalog = Array.isArray(view?.sources) ? view.sources : [];
     } catch {

@@ -92,7 +92,7 @@ class Browser(unittest.TestCase):
         expect(page.locator('#gateway-password')).not_to_contain_text(token)
         self.assertIn('workbench:PASSWORD@', page.locator('#gw-curl-code').text_content())
         self.assertIn(f'workbench:{token}@{address}', page.locator('#gw-copy-curl').get_attribute('data-copy-text'))
-        page.locator('#shell-gateway-switch-row button').click()
+        page.locator('#shell-gateway-switch-row button:visible, #connect-disconnect:visible').click()
         expect(page.locator('.gateway-status-badge')).to_have_text('Offline')
         expect(page.locator('#gw-pool-size')).to_have_text('0')
         expect(access).to_be_hidden()

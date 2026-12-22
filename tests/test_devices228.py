@@ -83,7 +83,7 @@ class MobileCheck(unittest.TestCase):
         self.ports.pop()
         self.open_check()
         held = []
-        self.phone.route(self.finish, held.append, times=1)
+        self.phone.route(self.finish, lambda item: held.append(item), times=1)
         with self.phone.expect_request(self.finish):
             self.button.tap()
         self.expect(self.status).to_have_text('Sending the report. Keep this tab open.')
@@ -113,7 +113,7 @@ class MobileCheck(unittest.TestCase):
     def test_hidden_tab_holds_report_and_distinguishes_timeout_from_bad_reply(self):
         self.open_check()
         held = []
-        self.phone.route(self.urls[0], held.append)
+        self.phone.route(self.urls[0], lambda item: held.append(item))
         self.phone.route(self.urls[1], lambda r: r.fulfill(json={'proof': 'bad'}))
         with self.phone.expect_request(self.urls[0]), self.phone.expect_response(self.urls[1]):
             self.button.tap()
@@ -145,7 +145,7 @@ class MobileCheck(unittest.TestCase):
         self.open_check()
         held = []
         self.phone.route(self.urls[1], lambda r: r.abort())
-        self.phone.route(self.finish, held.append)
+        self.phone.route(self.finish, lambda item: held.append(item))
         with self.phone.expect_request(self.finish):
             self.button.tap()
         self.visibility(True)
