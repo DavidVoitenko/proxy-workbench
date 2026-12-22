@@ -11,7 +11,7 @@ order: 30
 
 [Русский](it-does-not-work.ru.md)
 
-Look at the big line at the top of **Open internet**. It says what is going on. There is no **Open internet** on the left? Download version 4.0.0 or later from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html).
+Choose **Internet** on the left and look at the big line. It says what is going on. There is no **Internet** on the left? Download version 4.0.0 or later from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html).
 
 **The button you need: Try again**
 
@@ -21,14 +21,14 @@ Look at the big line at the top of **Open internet**. It says what is going on. 
 | --- | --- |
 | **Not connected** | Press the large round button. |
 | **Looking for a server** for more than three minutes | Press the button to stop, then press it again. |
-| **You are connected**, but a site stays closed | Reload the page. Still closed? Press **A site does not open?** and [type its address](site-does-not-open.md). |
+| **You are connected** or **On, without a server**, but a site stays closed | Reload the page. Still closed? Press **A site does not open?** and [type its address](site-does-not-open.md). |
 | **Weak connection** | Wait a minute. The app is choosing another server. |
 | **Not yet** | Press **Try again**, then try another Wi-Fi or the hotspot of a phone. |
 | **No internet** | Check the Wi-Fi or the cable. The app cannot help without any internet. |
 
 ## Your own server does not answer
 
-1. Press **All ways and settings**, then **Choose or check my keys**.
+1. Press **All ways and settings**, then **My servers**.
 2. Press **Check all**. A server that works shows a number, for example **84 ms**.
 3. All of them say **Does not work**? Ask for a new link, or remove them and press **Connect**: the app looks for free servers.
 
@@ -38,7 +38,7 @@ Look at the big line at the top of **Open internet**. It says what is going on. 
 
 Take a photo of this part now: without the internet you cannot open it.
 
-1. Start Proxy Workbench. If you see **Restore the settings**, press it. If not, press **Disconnect**.
+1. Start Proxy Workbench and choose **Internet**. Does it say that the network settings of the computer are not back? Press **Details**, then **Restore the settings**. If the large button says **Disconnect**, press it.
 2. The app does not start? Turn the proxy off by hand.
    - **Windows:** open **Settings → Network & internet → Proxy**. Under **Manual proxy setup**, turn off **Use a proxy server**. On Windows 11, first press the button next to it and finish with **Save**.
    - **Mac:** open **System Settings → Network**, choose your connection, then **Details → Proxies**. Turn off **Web proxy (HTTP)** and **Secure web proxy (HTTPS)** and press **OK**.

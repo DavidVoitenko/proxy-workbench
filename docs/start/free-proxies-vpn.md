@@ -17,11 +17,11 @@ The button **Connect** already tries free proxies when nothing better is found. 
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **All ways and settings**, then **Connect without my own server**.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Press **All ways and settings**, then **Free ways: without a server, Telegram, Tor**.
 3. Open **Free proxies found and checked by the app**.
 4. Type the site you need, or leave the field empty.
-5. Press **Find and connect**. The app reads open lists and counts: **Checking which ones work**.
+5. Tick **I understand the risk and will not enter passwords** and press **Find and connect**. The app reads open lists and counts: **Checking which ones work**.
 6. When you see **You are connected**, open the site.
 
 <!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: The app counts free proxies that have been checked -->
@@ -34,7 +34,7 @@ The button **Connect** already tries free proxies when nothing better is found. 
 
 ## What the owner of a proxy sees
 
-Strangers run these proxies. The owner sees your address and which sites you open. What you read and write on a site with `https://` stays closed to them.
+Strangers run these proxies. The owner sees your address and which sites you open. What you read and write on a site with `https://` stays closed to them. Your internet provider still sees which sites you open.
 
 **When not to use it:** for the bank, mail, work and anything with a password. Take [your own server or proxy](i-have-a-key.md) for that.
 

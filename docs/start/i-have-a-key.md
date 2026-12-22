@@ -20,8 +20,8 @@ You get a line of text from a VPN service, from a friend or from [your own serve
 ## What to do
 
 1. Copy the whole line, from the first letter to the last.
-2. Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-3. Press **My own server or proxy**. A large field opens.
+2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Press **My own server or proxy (optional)**, then choose where the line came from, for example **Bought a VPN?** A large field opens.
 4. Paste the line. The app says what it recognized.
 5. Press **Add and connect**. The first time, the app also downloads a missing part of its own, about 20 MB.
 6. When you see **You are connected**, open the site that did not open before.
@@ -40,7 +40,7 @@ You get a line of text from a VPN service, from a friend or from [your own serve
 ## If it did not work
 
 - **The app does not recognize the line.** A part is missing. Copy it again.
-- **It is a file or a picture with a square code.** On a phone, use the button with the scan sign. On a computer, ask for the link as text.
+- **It is a file or a picture with a square code.** On an Android phone, scan it with **Scan a QR code**. On a computer, ask for the link as text. A file whose name ends with `.pwopen` opens in the same place: press **Got it from a friend?**, then **Open the file**.
 - **No server answered.** The server is off or blocked here. Ask the seller or your friend for another link.
 - **The server refused you.** The link is out of date or not paid. Ask for a new one.
 - **You have a proxy with a login and password.** See [My own proxy](own-proxy.md).

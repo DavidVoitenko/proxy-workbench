@@ -17,8 +17,8 @@ You need no server. The app carries Telegram through the address that its own we
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **All ways and settings**, then **Connect without my own server** and **Telegram**.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Press **All ways and settings**, then **Free ways: without a server, Telegram, Tor** and **Telegram**.
 3. Press **Turn on for Telegram**. The button changes to **Open in Telegram**.
 4. Press **Open in Telegram**. If the browser asks whether to open Telegram, agree.
 5. Telegram shows a small window about a proxy server with the address `127.0.0.1`. That is your own computer. Press **Connect Proxy**.
@@ -28,7 +28,7 @@ You need no server. The app carries Telegram through the address that its own we
 
 **One thing to know.** Proxy Workbench never asks for a code or a password of your Telegram account.
 
-Keep the app running while you use Telegram. You may close its page in the browser: it works until you choose **Quit** in its menu next to the clock. This is for Telegram on this computer only. For a phone, see [Android](phone-android.md) or [iPhone](phone-iphone.md).
+Keep the app running while you use Telegram. You may close its page in the browser: it works until you quit the app (on a Mac in the menu next to the clock, on Windows with **Quit Proxy Workbench** in the Start menu). After each start of the app, turn it on here once more. This is for Telegram on this computer only. For a phone, see [Android](phone-android.md) or [iPhone](phone-iphone.md).
 
 ## When you no longer need it
 
@@ -37,5 +37,5 @@ In Telegram, open **Settings → Advanced → Connection type** and choose **Dis
 ## If it did not work
 
 - **Telegram keeps connecting.** In the app, press **Turn off**, then **Turn on for Telegram** and **Open in Telegram** again.
-- **Telegram stopped after you closed the app.** Start the app again, or turn the proxy off as described above.
+- **Telegram stopped after you closed the app or restarted the computer.** Start the app, open the same place and press **Turn on for Telegram** again. Telegram reconnects by itself. Or turn the proxy off as described above.
 - **Nothing helps.** Your network may block the Telegram website too. Then [connect with one button](connect.md).

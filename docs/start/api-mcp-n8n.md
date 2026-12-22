@@ -19,8 +19,8 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Rotating Gateway** on the left.
-2. At the bottom of the page, find the line **API for your programs:** and click **Copy**.
+1. Open Proxy Workbench and choose **Gateway** on the left.
+2. Open **More settings**. At the bottom of the page, find the line **API for your programs:** and click **Copy**.
 3. Paste the copied address into your browser. You see one proxy that works. Reload the page to get another one.
 4. Use the same address in your script:
 
@@ -42,3 +42,4 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 - **The browser cannot open the address.** Proxy Workbench must be running on the same computer. Compare the port with the one in the app.
 - **The API answers 403.** The key does not have the right it needs. Issue another one with that right.
 - **You use Docker.** Inside a container, `127.0.0.1` is the container itself. See the [Docker guide](../docker.md).
+- **The names on the left are different.** **Advanced mode** is on. Press it at the top to go back to the simple view that this page describes.

@@ -17,9 +17,9 @@ At the start the VPN serves the browser and most programs. Some programs ignore 
 
 ## The whole computer
 
-1. Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **Connect** and wait for **You are connected**.
-3. Turn on **Entire computer**.
+3. Turn on **Entire computer**. You see **On, without a server** and no such switch? The app has opened the sites without a server, so there is no VPN to extend. Press **Connect through a server**. Or press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address**, press **Save** and connect again.
 4. The system asks for permission. Enter your password on a Mac or Linux, or press **Yes** on Windows. The window belongs to the system, and the app does not see the password.
 5. Wait for the words **All browsers and apps** under the switch.
 
@@ -39,14 +39,14 @@ Turn the switch off, and the VPN again serves only the browser and most programs
 
 Sites that open directly always see your own address.
 
-## Nothing past the VPN
+## If the VPN breaks
 
-In the same place, tick **Stay offline if the connection drops**. If the VPN breaks, sites wait until it is back. To go online without it, press **Disconnect**.
+In the same place, tick **Stay offline if the connection drops** and press **Save**. Sites in the browser then wait until the VPN is back, and the app uses only ways through a server. Programs that ignore the VPN still go past it: for them turn on **Entire computer** as well. Quitting the app or pressing **Disconnect** ends this protection.
 
 ## If it did not work
 
 - **You closed the window of the system.** Turn the switch on again and agree.
 - **You use a computer of your company or school.** It may not let you. Leave the switch off: the browser works without it.
 - **Another VPN is on.** Turn the other one off first.
-- **Linux shows no window for the password.** The desktop needs `pkexec`. Install the package `polkit`, then try again.
+- **Linux does not show the switch.** The desktop needs `pkexec`. Install the package `polkit` (on some systems `pkexec`) and start the app again.
 - **A site refuses to open.** Add it to **Everything except**.

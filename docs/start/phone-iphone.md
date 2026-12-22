@@ -13,7 +13,7 @@ order: 3
 
 We have no iPhone app of our own. Your computer prepares everything, and the iPhone scans one code. The computer and the phone must be in the same Wi-Fi.
 
-**First on the computer:** open Proxy Workbench, choose **Open internet**, press **Connect a phone**, then **iPhone**. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+**First on the computer:** open Proxy Workbench, choose **Internet**, press **Connect a phone**, then **iPhone**. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
 
 | | What you need | Works away from home |
 | --- | --- | --- |
@@ -23,21 +23,21 @@ We have no iPhone app of our own. Your computer prepares everything, and the iPh
 
 ## 1. With my own server
 
-1. On the computer, [add the link](i-have-a-key.md), then choose **With my own server**. You see a code.
-2. Point the camera of the iPhone at the code and open the page.
-3. Type the number that the computer shows and tap **Receive**.
-4. Tap **Install** and get the application from the App Store.
-5. Come back to the page and tap **Add to** with the name of the application.
+1. On the computer, [add the link](i-have-a-key.md), then choose **With my server**. You see a code.
+2. Point the camera of the iPhone at the code and open the page. Safari warns that the connection is not private. That is expected, because the page is on your own computer: tap **Show Details**, then **visit this website**.
+3. The page fills itself in. Only if it asks for a code, type the one that the computer shows and tap **Receive**.
+4. Tap **Install** with the name of the application and get it from the App Store.
+5. Come back to the page and tap **Add to** with the same name.
 6. In that application, turn the connection on. The iPhone asks about a VPN configuration: tap **Allow**.
 7. Open the site that did not open before.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: The computer shows a code for the iPhone and a number to type -->
+<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: The computer shows a code for the iPhone -->
 
 After that the phone works without the computer. The code opens your server, so do not show it to strangers.
 
 ## 2. Without my own server
 
-1. On the computer, choose **Without my own server**.
+1. On the computer, choose **With free servers**.
 2. Press **Find servers and show the code**. The computer looks for free servers and checks them.
 3. On the iPhone, do steps 2 to 7 from above.
 
@@ -54,7 +54,7 @@ Strangers run these servers and see which sites you open. Do not type passwords 
 5. At the very bottom, open **Configure Proxy**, choose **Automatic**, paste the address into **URL** and tap **Save**.
 6. Go back to the page and tap **Check**.
 
-This works for Safari and most apps. Calls, games, mail and some messengers go past the computer. Telegram has its own button on the same page. The code is for one phone and closes after two hours.
+This works for Safari and most apps. Calls, games, mail and some messengers go past the computer. Telegram has its own button on the same page. This works for one phone and ends after two hours, or about a minute and a half after the computer loses its connection. The iPhone does not tell you: it then goes online directly, and sites see your own address. To go on, show a new code and enter the new address.
 
 **When you are done,** choose **Off** in the same place. Otherwise sites open very slowly or not at all once the computer is off.
 

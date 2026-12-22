@@ -17,20 +17,20 @@ Type the address. The app finds out what gets in the way and offers one button t
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). On a phone, open [Workbench VPN](phone-android.md).
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). On an Android phone, open [Workbench VPN](phone-android.md) and tap **A site does not open?**
 2. Press **A site does not open?**
 3. Type the site, for example `example.org`. For a messenger, type its website: `whatsapp.com`, `signal.org` or `discord.com`. Telegram has [its own button](telegram.md).
-4. Press **Find out**. After a short wait you see the reason in plain words, for example **Your provider blocks this site**.
-5. Press the large green button under it, for example **Open through Workbench**.
+4. Press **Find out**. After a short wait you see the reason in plain words, for example **Your network blocks this site**.
+5. Press the large green button under it, for example **Open through a server**.
 6. Reload the page of the site.
 
 <!-- screenshot: ../assets/screenshots/open/why-result.png | alt: The reason why a site does not open and a green button that can help -->
 
 ## Which button you may see
 
-- **Open through Workbench.** The site is blocked here. The app connects and opens it.
-- **Open a site without a server.** The app looks for a free way around the block, without a server in between. The site then sees your own address.
-- **Change IP address.** The network is fine. The site itself refuses you, and another address may help.
+- **Open through a server.** The site is blocked here. The app connects and opens it.
+- **Open a site without a server**, under **Other ways**. The app looks for a free way around the block, without a server in between. The site then sees your own address.
+- **Change IP address**, or **Ways without my own server** if you have none. The network is fine. The site itself refuses you, and another address may help.
 
 **One thing to know.** To check a site, the app asks it from your computer, so your network sees this question like any other visit.
 

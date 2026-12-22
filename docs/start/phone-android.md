@@ -21,31 +21,31 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 1. On the phone, open the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html) and tap the Android file. Its name ends with `.apk`. Take it only from there, never from a chat.
 2. Open the downloaded file. Android asks whether your browser may install apps. Allow it and tap **Install**.
-3. Open **Workbench VPN** and tap **Start**, then **Connect**.
-4. The app asks about free servers. Tap **Got it, connect**, or **Only without other people’s servers**.
+3. Open **Workbench VPN** and tap **Get started**, then **Connect**.
+4. The app asks about free servers. Tap **Got it, connect**, or **Skip shared servers**.
 5. Android warns that the app can monitor your traffic. It says so about every VPN. Agree.
-6. When you see **You are connected**, open the site that did not open before.
+6. When you see **Connected**, open the site that did not open before.
 7. Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN on a phone: You are connected, the country and the speed -->
+<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN on a phone: Connected, the country and the speed -->
 
-**One thing to know.** Free servers belong to strangers, and the owner can see which sites you open. Sites and video are fine, passwords and the bank are better without them.
+**One thing to know.** Free servers belong to strangers, and the owner can see which sites you open. Sites and video are fine, passwords and the bank are better without them. When the app uses a way without a server, your internet provider still sees which sites you open.
 
 ## What else the app can do
 
-- **Another country.** Tap **Countries** at the bottom and choose. At the start it is **The fastest one**.
+- **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**.
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**.
 - **Your own server or proxy.** Tap **More**, then **My own server**, and paste the link, scan a code or open a file. [More about it](i-have-a-key.md)
-- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and scan the two codes one after the other: the first brings the app, the second your servers.
+- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own server → Got it from a friend?**
 - **Turn on by itself.** Tap **More**, then **Turn on automatically**.
-- **Give the app to someone near you.** Tap **More**, then **Share with someone close**. It works without internet.
+- **Give the app to someone near you.** Tap **More**, then **Share with somebody close**. It works without internet.
 
 ## If it did not work
 
 - **The phone warns about the file.** “Unknown developer” is usual for an app from outside the store. If the phone names a virus or calls the app harmful, stop and do not turn the protection off.
 - **The file does not install.** In the settings, under **About phone**, look for Android 10 or later.
-- **“Not yet”.** Tap **Try again**, or tap **Connect to another Wi-Fi**.
-- **One site does not open.** Tap **A site does not open?** and type its address.
+- **“Couldn’t connect yet”.** Tap **Try again**, or tap **Choose another network**.
+- **One site does not open.** Tap **More**, then **Help** and **A site does not open?** Type its address.
 - **Another VPN is on.** Android allows only one. Turn the other one off.
 - **Only a few sites open, such as banks.** Read [Only approved sites open](allowed-sites-only.md).
 - **The app behaves strangely.** Please [tell us](it-does-not-work.md#ask-people). It helps to fix the app for others.

@@ -13,13 +13,15 @@ order: 13
 
 First read [Only approved sites open](allowed-sites-only.md): it says what this costs, who will know you and why nobody can promise the result.
 
+So far the app knows the approved sites of one country only, and this way needs them. Elsewhere the first check gives no clear answer.
+
 You need [your own server abroad](own-server.md) and money for a second server inside the country, the entry server. The app checks whether the network lets its address through before you go on.
 
 **The button you need: Check from this computer**
 
 ## What to do
 
-Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). Press **A site does not open?**, then **Only a few sites open here**. The app leads you through seven steps.
+Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). Press **A site does not open?**, then **Only a few sites open here**. The app leads you through seven steps.
 
 1. **Check the network.** Turn off any VPN and connect the computer to the [hotspot of your phone](allowed-sites-only.md#what-to-do). Press **Check from this computer**.
 2. **A server abroad.** Choose your server abroad and press **Continue**.

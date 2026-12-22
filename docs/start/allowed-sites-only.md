@@ -20,11 +20,12 @@ Some networks open only sites from an approved list, for example banks, governme
 ## What to do
 
 1. On the phone, turn off Wi-Fi and any VPN, then turn on the hotspot (on an iPhone, **Personal Hotspot**). Connect the computer to it: now it uses the mobile internet.
-2. Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Press **A site does not open?**
 4. Press **Check whether only allowed sites open here** and read the answer.
    - **“This network has no allowed list.”** [One button](connect.md) is enough.
-   - **“Only sites from an allowed list open.”** Go on with step 5.
+   - **“Only sites from an allowed list open on this network now.”** Go on with step 5.
+   - **No clear answer.** So far the app knows the approved sites of one country only. Elsewhere, test by hand: if your bank opens, but `wikipedia.org` and `github.com` do not, go on with step 5.
 5. Connect to another network, for example home Wi-Fi, and press **Connect**. Home internet often has no such list.
 6. No other network? Press **Connect** right here. The app tries the servers it saved in advance.
 
@@ -48,6 +49,6 @@ You rent two servers, one abroad and one inside the country. It costs money, and
 
 ## If it did not work
 
-- **The check gives no clear answer.** Wait a few minutes and try again. The limits come and go.
+- **The check gives no clear answer.** In most countries that is usual so far: test by hand as in step 4. Otherwise wait a few minutes and try again, the limits come and go.
 - **It worked yesterday.** The list changes. Try the other network once more.
 - **You only need to call or write.** Ordinary phone calls and SMS do not need the internet.

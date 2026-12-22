@@ -17,12 +17,12 @@ An AI service may show its page and still refuse your country or your address. T
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **Open AI services**.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Press **All ways and settings**, then **For AI services: ChatGPT, Claude, Gemini**.
 3. Tick the services you need. Tick only those: the more you choose, the harder it is to find one address for all of them.
-4. Press **Check from here**. If everything says **Works**, the problem is not the network, and you need nothing else.
+4. Press **Check from here**. If everything says **works**, the problem is not the network, and you need nothing else.
 5. Press **Find a way and connect**. The app tries your own servers first and asks before it uses servers of strangers.
-6. Wait until every service you chose says **Works**, then open it and sign in as usual.
+6. Wait until every service you chose says **works**, then open it and sign in as usual.
 
 <!-- screenshot: ../assets/screenshots/open/ai-services.png | alt: The list of AI services with the result of the check -->
 
@@ -38,8 +38,8 @@ An AI service may show its page and still refuse your country or your address. T
 
 ## If it did not work
 
-- **“No server opened all the sites you need.”** Tick fewer services and try again. The list shows which one refused.
-- **The app says “Works”, but the browser asks whether you are human.** Confirm it yourself in the browser. The app never does that for you.
+- **“These sites did not open through anything the app has.”** Tick fewer services and try again. The list shows which one refused.
+- **The app says “works”, but the browser asks whether you are human.** Confirm it yourself in the browser. The app never does that for you.
 - **It worked and stopped.** The service has blocked the address. Press **Find a way and connect** again.
 - **It happens often.** These services block many free addresses. [Your own server or proxy](i-have-a-key.md) is steadier, and the address stays the same.
-- **You prefer a terminal.** `proxy-workbench unblock check` looks from here, and `proxy-workbench unblock up --auto --for chatgpt` finds a way. For all services, write `ai`.
+- **You prefer a terminal.** With the Python package, `proxy-workbench unblock check` looks from here, and `proxy-workbench unblock up --auto --for chatgpt --system-proxy` finds a way and connects the browser. For all services, write `ai`. With the Windows installer the command is `proxy-workbench-cli`.

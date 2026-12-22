@@ -15,12 +15,12 @@ The other person cannot open the download page. Give them the app and working se
 
 > **Somebody gives the app to you?** Take it only from a person you know. A program from a stranger can do anything on your device.
 
-**The button you need: Give the app and keys without internet**
+**The button you need: Give the app to somebody without internet**
 
 ## You are in one room: over Wi-Fi
 
-1. Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **All ways and settings**, then **Share internet or hand over the app** and **Give the app and keys without internet**.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Press **All ways and settings**, then **Share with somebody close** and **Give the app to somebody without internet**.
 3. In **Add the app for**, choose the system of the other device.
 4. Press **Share over Wi-Fi**. You see a code and a number.
 5. The other person connects to the same Wi-Fi, points the camera at the code and types the number.
@@ -28,17 +28,17 @@ The other person cannot open the download page. Give them the app and working se
 
 <!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: A code and a number for the other device -->
 
-From an Android phone it is shorter: tap **More**, then **Share with someone close**. The Wi-Fi does not need internet, the hotspot of a phone is enough.
+From an Android phone it is shorter: tap **More**, then **Share with somebody close** and **Share over Wi-Fi**. The Wi-Fi does not need internet, the hotspot of a phone is enough.
 
 ## You carry it on a USB stick
 
 1. Download the app for the other computer from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html). [Compare its checksum](../download-warnings.md#step-2-compare-the-checksum) and copy the file to the stick.
-2. In the same place of the app, choose the servers in **Which keys to give**.
+2. In the same place of the app, choose the servers in **Which servers to give**.
 3. Press **Make a file**. You see a file whose name ends with `.pwopen`, and a password.
 4. Copy that file to the stick. Write the password on paper and keep it apart.
 5. On the other computer, copy both files from the stick and [open the app safely](../download-warnings.md#step-3-open-the-file).
 6. In the same place of the app, press **I was given a file**, choose the file and type the password.
-7. Press **Check the file**, then **Add the keys and save the files**. Now press **Connect**.
+7. Press **Check the file**, then **Add the servers and save the files**. Now press **Connect**.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: The file is saved and the app shows its password -->
 
