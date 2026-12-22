@@ -83,7 +83,7 @@ language of the app or in English, its two letters, and short names such as `UK`
 
 Tap a country. The app reads the lists when they are older than a day, asks up to 200 servers that say they stand there,
 and shows how far it is, for example **Checking servers: 12 of 200**. A list can be wrong, so a server counts only after
-sites have seen that country through it. Your present connection stays on until then. A search ends after at most two minutes.
+sites have seen that country through it. Your present connection stays on until then. A search usually ends within two minutes.
 
 * **Another server** takes the next one in the same country. The page keeps up to six servers with their speed. Tap one to use it.
 * The **star** makes a server the first one to try there.
@@ -277,7 +277,7 @@ phone, and every control has a name for TalkBack.
 
 * Приложение читает списки, если им больше суток, и проверяет до 200 серверов. Видно, сколько уже проверено: **Проверяем серверы: 12 из 200**.
 * Список может ошибаться, поэтому сервер подходит, только если сайты увидели через него именно эту страну. Прежнее
-  подключение работает, пока не найдётся новое. Поиск длится не дольше двух минут.
+  подключение работает, пока не найдётся новое. Поиск обычно занимает не больше двух минут.
 * **Другой сервер** берёт следующий в той же стране, звёздочка ставит сервер первым в очереди. Найденное запоминается,
   и в следующий раз подключение обычно занимает несколько секунд.
 * Никто не ответил — **Искать ещё** проверит следующие серверы, а ниже видны страны, которые работают сейчас.
