@@ -25,6 +25,7 @@ final class MoreScreen extends Screen {
         slim(p, p.row(way, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen())));
         int own = Model.ownServers(app);
         slim(p, p.row(way, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen())));
+        slim(p, p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen())));
         slim(p, p.row(way, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen())));
         slim(p, p.row(way, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen())));
 
@@ -109,6 +110,7 @@ final class MoreScreen extends Screen {
             case "ExpertScreen": return new ExpertScreen();
             case "ConnectionScreen": return new ConnectionScreen();
             case "PoolScreen": return new PoolScreen();
+            case "ProxiesScreen": return new ProxiesScreen();
             default: return null;
         }
     }

@@ -46,6 +46,8 @@ final class PublicLists {
         void gather(List<List<String>> lists, int limit, BiPredicate<Integer, byte[]> taken) throws IOException;
     }
 
+    static final int LINES = 400;
+
     private PublicLists() { }
 
     static List<Source> read(String catalog) {
@@ -80,7 +82,7 @@ final class PublicLists {
     static void load(List<Source> lists, boolean consent, Network network, BiPredicate<Source, OpenNodes.Import> taken) throws IOException {
         texts(lists, consent, network, OpenNodes.MAX_BYTES, (source, text) -> {
             OpenNodes.Import nodes;
-            try { nodes = OpenNodes.parse(text).ofStrangers(); }
+            try { nodes = OpenNodes.parse(some(text)).ofStrangers(); }
             catch (OpenNodes.Failure broken) { return true; } // a page about a block, for example
             return taken.test(source, nodes);
         });
@@ -98,6 +100,18 @@ final class PublicLists {
             catch (OpenNodes.Failure broken) { return true; }
             return taken.test(lists.get(at), text);
         });
+    }
+
+    /**
+     * Not more lines than a search can use, from all over the list. Some lists have thousands, and a phone would read them
+     * for many seconds, while the core waits with the next ones and the person with a server that may be among them.
+     */
+    static String some(String text) {
+        String[] lines = text.split("[\r\n]+");
+        if (lines.length <= LINES || !text.contains("://") || text.trim().startsWith("{")) return text;
+        StringBuilder rest = new StringBuilder();
+        for (int i = 0; i < LINES; i++) rest.append(lines[(int) ((long) i * lines.length / LINES)]).append('\n');
+        return rest.toString();
     }
 
     /** The whole lines of a list that may end anywhere, also inside a letter. */

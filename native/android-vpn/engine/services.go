@@ -328,7 +328,7 @@ func (r openRequest) serves(ask counter) bool {
 
 // meet tests the nodes and opens the wanted sites and services through everyone that answers, the fast ones first. The
 // parent takes the first node that serves them all and ends this process then.
-func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, speed pace, view func(int, []tested) report) {
+func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map[int]C.Proxy, int, func([]tested)) []tested, view func(int, []tested) report) {
 	var mu sync.Mutex
 	var rows []tested
 	begun, passed, asked, over := map[int]bool{}, []int{}, 0, false
@@ -371,12 +371,12 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, speed pace, v
 			}
 		})
 	}
-	done := surveyed(context.Background(), speed, proxies, func(int) string { return testURL }, 0, func(now []tested) {
+	done := test(proxies, 0, func(now []tested) {
 		mu.Lock()
 		defer mu.Unlock()
 		rows = slices.Clone(now)
 		tell()
-	}, r.Prefer-1)
+	})
 	mu.Lock()
 	rows, over = done, true
 	mu.Unlock()

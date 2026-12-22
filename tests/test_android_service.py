@@ -125,6 +125,11 @@ class Service(unittest.TestCase):
         desk = (PHONE / 'src/ServiceDesk.java').read_text(encoding='utf-8')
         self.assertIn('if (shows(app)) app.confirm(', desk)
         self.assertIn('return app.state().hide && server(app) == null;', desk)
+        # Lists and strangers with a proxy see the server in use, or the person was told that they see the phone.
+        page = (PHONE / 'src/ProxiesScreen.java').read_text(encoding='utf-8')
+        self.assertIn('private OpenNodes.Node carrier() { return ServiceDesk.server(app); }', page)
+        self.assertIn('if (carrier() == null) news.put("proxies_seen", t("proxies_seen"));', page)
+        self.assertEqual((page.count('Look.proxies('), page.count('OpenNodes.Node carrier = carrier();')), (2, 2))
         page = (PHONE / 'src/ConnectionScreen.java').read_text(encoding='utf-8')
         self.assertIn('if (app.state().hide) app.confirm(t("shows_address"), t("check_start"), this::data);', page)
         self.assertEqual((page.count('Checkup.start('), page.count('this::start'), page.count('start();')), (1, 1, 1))
