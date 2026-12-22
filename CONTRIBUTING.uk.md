@@ -47,7 +47,7 @@ python -m pip install -r requirements.txt
 python -m proxy_workbench --version
 ```
 
-У Windows активуйте середовище в PowerShell командою `.venv\\Scripts\\Activate.ps1`. Запустіть `python -m proxy_workbench`, щоб відкрити настільний інтерфейс.
+У Windows активуйте середовище в PowerShell командою `.venv\Scripts\Activate.ps1`. Запустіть `python -m proxy_workbench`, щоб відкрити настільний інтерфейс.
 
 ## Код браузера
 
