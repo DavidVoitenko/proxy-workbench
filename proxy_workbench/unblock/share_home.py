@@ -142,7 +142,7 @@ class _Port:
 
 
 def _answer(status, body=b'', mime='text/plain; charset=utf-8', extra=()):
-    reason = {200: 'OK', 204: 'No Content', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found',
+    reason = {200: 'OK', 204: 'No Content', 302: 'Found', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found',
               411: 'Length Required', 502: 'Bad Gateway', 503: 'Service Unavailable'}[status]
     rows = [f'HTTP/1.1 {status} {reason}', f'Content-Type: {mime}', f'Content-Length: {len(body)}',
             'Cache-Control: no-store', 'Referrer-Policy: no-referrer', 'X-Content-Type-Options: nosniff',
@@ -432,8 +432,16 @@ class WifiProxy(_Port):
         self._ours(method, headers)
         _, token, rest = [*target.split('/', 2), ''][:3]
         name, _, suffix = token.partition('.')
-        status, policy = 200, share_page._POLICY
-        if target in ('/page.css', '/wifi.js'):
+        status, policy, extra = 200, share_page._POLICY, ()
+        if target == '/':
+            # Typed by hand, because the camera did not open the code. Nobody types a code of 24 signs, so the person
+            # at the computer says yes instead, and the page asks again until then.
+            mime, body = 'text/html; charset=utf-8', _PAGE
+            if peer in self.devices:
+                status, extra = 302, (('Location', '/' + self._own_code(peer)),)
+            else:
+                self._asks(peer, headers)
+        elif target in ('/page.css', '/wifi.js'):
             mime, body = _ASSETS[target]
         elif not rest and suffix in ('', 'json', 'pac') and (code := self._code(name)) is not None:
             if self._codes[code] is None and not suffix and method == 'GET':
@@ -454,7 +462,8 @@ class WifiProxy(_Port):
                     telegram=f'tg://socks?server={self.host}&port={self.port}')).encode())}[suffix]
         else:
             raise _Refused(404)
-        writer.write(_answer(status, body if method == 'GET' else b'', mime, (('Content-Security-Policy', policy),)))
+        writer.write(_answer(status, body if method == 'GET' else b'', mime, (
+            ('Content-Security-Policy', policy), *extra)))
         await writer.drain()
 
     def _code(self, name):
@@ -463,6 +472,15 @@ class WifiProxy(_Port):
         if not found or self._codes[found[0]] is None and self._clock() - self._made > INVITE:
             return None
         return found[0]
+
+    def _own_code(self, peer):
+        """The code of a phone that is already in, a new one if a person let it in without any."""
+        found = next((code for code, owner in self._codes.items() if owner == peer), None)
+        if found is None:
+            found = secrets.token_urlsafe(18)
+            self._codes[found] = peer
+            self._changed()
+        return found
 
     def _admit(self, code, peer, headers):
         if peer not in self.devices and len(self.devices) >= DEVICES:
@@ -656,6 +674,11 @@ function show(data) {
 }
 
 async function receive() {
+  if (location.pathname === '/') {
+    at('title').textContent = say.w_title;
+    status(say.w_allow);
+    return setTimeout(() => location.reload(), 3000);
+  }
   try {
     const answer = await fetch(location.pathname + '.json', {cache: 'no-store'});
     if (answer.status === 403) status(say.already_used);

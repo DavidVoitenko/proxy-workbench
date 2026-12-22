@@ -958,6 +958,7 @@
                   </svg><b data-i18n="workspace.unblock.devices.router">Router</b></button>
             </div>
             <div id="ob-phone-message" role="status"></div>
+            <div id="ob-home-asks" role="status"></div>
             <div class="ob-road" id="ob-road-android" hidden>
               <section class="ob-step" id="ob-android-1">
                 <h3><span class="ob-step-num" aria-hidden="true">1</span> <span data-i18n="workspace.unblock.phone.a1">Download the app</span></h3>
@@ -1032,6 +1033,7 @@
                   </ol>
                 </div>
                 <p id="ob-tv-state" role="status"></p>
+                <p class="hint" id="ob-tv-silent" hidden data-i18n="workspace.unblock.devices.noQuestion">No question? Check that it is in the same home network. If this computer asks about incoming connections, allow them.</p>
                 <p class="hint" data-i18n="workspace.unblock.devices.goes">The store, video and downloads go through the computer. Online play usually goes past it: for that you need a router.</p>
                 <p class="hint" data-i18n="workspace.unblock.devices.offLater">When the computer is off, the console has no internet. Then turn the proxy off in its settings.</p>
                 <button type="button" class="ob-link" id="ob-tv-router" data-i18n="workspace.unblock.devices.viaRouter">Connect everything through the router</button>
@@ -1042,7 +1044,7 @@
                   <li data-i18n="workspace.unblock.devices.a2">Plug the stick into the TV, open the file and allow the installation.</li>
                   <li data-i18n="workspace.unblock.devices.a3">Open Workbench VPN on the TV and press “Connect”.</li>
                 </ol>
-                <a class="button light" id="ob-tv-page" target="_blank" rel="noopener noreferrer" hidden data-i18n="workspace.unblock.devices.files">Open the download page</a>
+                <a class="button primary" id="ob-tv-page" target="_blank" rel="noopener noreferrer" hidden data-i18n="workspace.unblock.devices.files">Open the download page</a>
                 <p class="hint" data-i18n="workspace.unblock.devices.armv7">Take the file with the word android-arm64. If the TV refuses it, take android-armv7.</p>
               </div>
               <div class="ob-step" id="ob-tv-screen-step" hidden>
@@ -1086,7 +1088,6 @@
               </div>
             </div>
             <section class="ob-road" id="ob-home-list" aria-labelledby="ob-home-count" hidden>
-              <div id="ob-home-asks" role="status"></div>
               <b id="ob-home-count"></b>
               <ul class="ob-members" id="ob-home-members" data-tool-exclude></ul>
               <div class="ob-actions"><button type="button" class="button light" id="ob-home-stop" data-i18n="workspace.unblock.devices.stopAll">Turn off for all</button></div>

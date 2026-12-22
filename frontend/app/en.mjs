@@ -9687,6 +9687,7 @@ export default {
     'workspace.unblock.devices.first': "First connect this computer. The console or the TV goes through its connection.",
     'workspace.unblock.devices.paused': "The computer is not connected or is in another network. As soon as it is back, everything works under the same address.",
     'workspace.unblock.devices.tvWait': "Waiting for the console or the TV…",
+    'workspace.unblock.devices.noQuestion': "No question? Check that it is in the same home network. If this computer asks about incoming connections, allow them.",
     'workspace.unblock.devices.tvAgain': "Allowed. Start the internet check on it once more.",
     'workspace.unblock.devices.tvWorks': "It works through this computer.",
     'workspace.unblock.devices.asks': "The device {address} wants to connect.",

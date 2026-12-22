@@ -48,6 +48,7 @@
       write(el('tv-host'), on ? String(address ?? '') : '');
       write(el('tv-port'), on ? String(port ?? '') : '');
       const mine = list(devices).filter(item => item.by === 'hand');
+      el('tv-silent').hidden = !on || mine.length > 0 || list(wifi().asking).length > 0;
       write(el('tv-state'), moved ? label('devices.paused') : !on ? '' :
         mine.some(item => item.state === 'working') ? label('devices.tvWorks') : mine.length ? label('devices.tvAgain') : label('devices.tvWait'));
     }
@@ -123,12 +124,14 @@
       const {running, asking, devices} = wifi(), road = host.road();
       const known = running ? list(devices) : [], asks = open() ? list(asking) : [];
       const here = !road || road === 'tv' && tvWay === 'address' || road === 'ios' && host.iosWay() === 'wifi';
-      el('home-list').hidden = !running || !here || !road && !known.length && !asks.length;
+      el('home-list').hidden = !running || !here || !road && !known.length;
       // The rows are built again only after a change, so that a poll never takes a button from under the finger.
       const mark = JSON.stringify([asks, known, road, lang]);
       if (mark === listed) return;
       listed = mark;
+      const before = el('home-asks').childElementCount;
       el('home-asks').replaceChildren(...asks.map(question));
+      if (asks.length > before) el('home-asks').scrollIntoView({block: 'nearest', behavior: 'instant'});
       el('home-members').replaceChildren(...known.map(member));
       write(el('home-count'), known.length ? label('devices.count', {count: known.length}) : '');
     }

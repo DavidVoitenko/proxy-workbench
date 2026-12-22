@@ -95,7 +95,7 @@ class WifiTests(Case):
     async def test_the_first_phone_that_opens_the_code_is_the_only_one(self):
         port, tunnel = self.proxy.port, b'CONNECT example.org:443 HTTP/1.1\r\nHost: x\r\n\r\n'
         self.assertIn(b' 403 ', await self.say(port, tunnel))
-        for path in ('/', '/x', '/' + self.proxy.token[:-1], '/' + self.proxy.token + '/x'):
+        for path in ('/x', '/' + self.proxy.token[:-1], '/' + self.proxy.token + '/x'):
             self.assertEqual(404, (await self.get(port, path))[0])
         self.assertEqual(404, (await self.get(port, '/' + self.proxy.token, host='evil.example'))[0])
         self.assertEqual(403, (await self.get(port, '/' + self.proxy.token + '.pac'))[0])   # not before the page
@@ -165,6 +165,20 @@ class WifiTests(Case):
         await self.proxy.remove('127.0.0.1')
         self.assertIn(b' 403 ', await self.say(port, tunnel))
         self.assertEqual([], self.proxy.view()['asking'])
+
+    async def test_a_phone_without_a_camera_types_the_address(self):
+        port = self.proxy.port
+        status, _, body = await self.get(port, '/')
+        self.assertEqual((200, share_home._PAGE, [], ['127.0.0.1']), (
+            status, body, list(self.proxy.devices), list(self.proxy.asking)))
+        self.assertEqual(404, (await self.get(port, '/', host='evil.example'))[0])
+        self.proxy.allow('127.0.0.1')
+        status, head, _ = await self.get(port, '/')
+        path = head.partition('Location: ')[2].partition('\r\n')[0]
+        self.assertEqual((302, 200), (status, (await self.get(port, path))[0]))
+        self.assertIn(path + '.pac', (await self.get(port, path + '.json'))[2].decode())
+        self.assertEqual(path, '/' + self.proxy._own_code('127.0.0.1'))
+        self.assertNotEqual(path, '/' + self.proxy.token)       # The code on the screen still waits for its phone.
 
     async def test_it_stays_on_and_opens_again_under_the_same_number(self):
         saved, tunnel = [], b'CONNECT example.org:443 HTTP/1.1\r\n\r\n'
@@ -355,6 +369,7 @@ class PageTests(unittest.TestCase):
                 with self.subTest(language=language, name=name):
                     self.assertTrue(text.strip())
                     self.assertEqual('{app}' in WORDS['en'][name], '{app}' in text)
+        self.assertIn('w_allow', WORDS['ru'])
 
     def test_karing_is_told_to_ask_every_hour(self):
         export = share.export([stranger()], 'karing', allow_public=True)

@@ -345,4 +345,11 @@ _TEXTS = dict(
         '不会提示：它会直接上网，网站会看到您自己的地址。要继续使用，请在电脑上显示新的二维码。',
         '用完后，在同一位置选择“关闭”。否则电脑关机时，网站会打开得很慢或打不开。'),
 )
-WORDS = {language: dict(zip(_KEYS, texts, strict=True)) for language, texts in _TEXTS.items()}
+#: Lines that came later. Until somebody has translated one, the phone shows it in English.
+_LATER = dict(
+    w_allow=dict(en='Now look at the computer and press “Yes, allow”. This page then goes on by itself.',
+                 ru='Теперь посмотрите на компьютер и нажмите «Да, разрешить». Эта страница откроется дальше сама.'),
+)
+WORDS = {language: {**dict(zip(_KEYS, texts, strict=True)),
+                    **{key: words[language] for key, words in _LATER.items() if language in words}}
+         for language, texts in _TEXTS.items()}

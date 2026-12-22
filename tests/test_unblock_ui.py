@@ -489,6 +489,20 @@ class Source(unittest.TestCase):
                 self.assertEqual(missing, [])
                 self.assertTrue(words['nav.unblock'].strip())
 
+    def test_other_devices_have_words(self):
+        source = (UI / 'home-devices.js').read_text(encoding='utf-8')
+        keys = set(re.findall(r"'(devices\.[\w.]+\w)'", source + SCRIPT.read_text(encoding='utf-8')))
+        keys |= {f'devices.{step}.{kind}' for step in ('r2', 'r3') for kind in ('wireguard', 'openclash')}
+        keys |= {f'devices.w.{state}' for state in ('waiting', 'opened', 'working')}
+        self.assertGreater(len(keys), 25)
+        for sink in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'localStorage'):
+            self.assertNotIn(sink, source)
+        page = (UI / 'index.html').read_text(encoding='utf-8')
+        self.assertLess(page.index('src="/home-devices.js"'), page.index('src="/unblock.js"'))
+        everything = self.dictionaries()
+        for code in ('en', 'ru'):
+            self.assertEqual([key for key in keys if not everything[code].get('workspace.unblock.' + key)], [])
+
     def test_every_button_of_the_entry_wizard_has_words(self):
         module = (web_support.ROOT / 'proxy_workbench' / 'unblock' / 'entry_wizard.py').read_text(encoding='utf-8')
         labels = set(re.findall(r"_button\('(\w+)'", module)) | set(re.findall(r"label='(\w+)'", module))
@@ -1699,7 +1713,7 @@ class Desktop(unittest.TestCase):
         expect(button).to_have_text('Connect')
         expect(button).to_have_attribute('title', 'Connect')
         expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
-        self.assertEqual(home.locator('.ob-tiles button:visible b').evaluate_all('rows => rows.map(row => row.textContent)'), ['Country', 'Connect a phone', 'A site does not open?'])
+        self.assertEqual(home.locator('.ob-tiles button:visible b').evaluate_all('rows => rows.map(row => row.textContent)'), ['Country', 'Other devices', 'A site does not open?'])
         self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), r'(?i)\bkeys?\b')
         button.click()
         expect(sheet).to_contain_text('Passwords and the bank are better without them')
@@ -2197,7 +2211,7 @@ class Desktop(unittest.TestCase):
         self.stub.replies['share.page'] = page
         self.stub.replies['share.wifi'] = dict(ok=False, code='not_running')
         self.home()
-        self.page.get_by_role('button', name='Connect a phone').click()
+        self.page.get_by_role('button', name='Other devices').click()
         area = self.page.locator('#ob-phone')
         area.get_by_role('button', name='Android').click()
         # One code at a time: two at once would confuse a camera.
@@ -2223,6 +2237,131 @@ class Desktop(unittest.TestCase):
         self.page.locator('#ob-close').click()
         self.until("!document.querySelector('#ob-panel').open")
         self.assertEqual(area.locator('.ob-qr-stage img[src]').count(), 0)
+
+    def lend(self, **changes):
+        """The connection of this computer as `share_home.WifiProxy` shows it."""
+        row = dict(running=True, state='waiting', seconds=None, host='192.168.1.2', port=8888, devices=[], asking=[])
+        self.stub.state['tools']['wifi'] = row | changes
+        self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+    def test_a_console_is_let_in_with_one_press(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.home()
+        self.page.get_by_role('button', name='Other devices').click()
+        area = self.page.locator('#ob-phone')
+        expect(area.locator('.ob-phone-os-card:visible b')).to_have_text(['Android phone', 'iPhone', 'TV and console', 'Router'])
+        area.get_by_role('button', name='TV and console').click()
+        expect(area.locator('#ob-phone-other')).to_be_hidden()
+        area.locator('#ob-tv-address').click()
+        area.get_by_role('button', name='Show the address').click()
+        expect(area.locator('#ob-phone-message')).to_contain_text('First connect this computer')
+        self.assertNotIn('share.home', self.stub.actions())
+        self.stub.connected()
+        self.stub.state['session'].update(way='key', mode='all', port=1234)
+
+        def start(body):
+            if not body.get('accept_public'):
+                return dict(ok=False, code='public_network', reason='open_wifi')
+            self.lend()
+            return dict(ok=True, host='192.168.1.2', port=8888)
+        self.stub.replies['share.home'] = start
+        self.lend(running=False)
+        self.until("document.querySelector('#ob-hero').dataset.phase === 'connected'")
+        area.get_by_role('button', name='Show the address').click()
+        area.locator('#ob-phone-message').get_by_role('button', name='Share here anyway').click()
+        expect(area.locator('#ob-tv-host')).to_have_text('192.168.1.2')
+        expect(area.locator('#ob-tv-port')).to_have_text('8888')
+        expect(area.locator('#ob-tv-state')).to_contain_text('Waiting')
+        expect(area.locator('#ob-tv-address-step')).to_contain_text('Online play usually goes past it')
+        self.lend(asking=[dict(address='192.168.1.23', says='PlayStation')])
+        asks = area.locator('#ob-home-asks')
+        expect(asks).to_contain_text('192.168.1.23')
+        expect(asks).to_contain_text('Is it your console or TV?')
+
+        def allow(body):
+            self.lend(devices=[dict(address=body['address'], state='opened', by='hand', says='PlayStation')])
+            return dict(ok=True)
+        self.stub.replies['share.allow'] = allow
+        asks.get_by_role('button', name='Yes, allow').click()
+        self.until("!document.querySelector('#ob-home-asks').childElementCount")
+        self.assertEqual('192.168.1.23', self.last('share.allow')['address'])
+        expect(area.locator('#ob-tv-state')).to_contain_text('Start the internet check')
+        expect(area.locator('#ob-home-members')).to_contain_text('PlayStation')
+        self.stub.replies['share.forget'] = dict(ok=True)
+        area.locator('#ob-home-members').get_by_role('button', name='Remove').click()
+        self.until("!document.querySelector('#ob-phone').hasAttribute('data-ob-busy')")
+        self.assertEqual('192.168.1.23', self.last('share.forget')['address'])
+        # What cannot take a proxy is told so, and led to the router.
+        area.get_by_role('button', name='Another way').click()
+        area.locator('#ob-tv-screen').click()
+        expect(area.locator('#ob-tv-screen-step')).to_contain_text('An Xbox has no proxy setting')
+        area.locator('#ob-tv-router-too').click()
+        expect(area.locator('#ob-road-router')).to_be_visible()
+
+    def test_several_phones_go_through_this_computer(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.connected()
+        self.stub.state['session'].update(way='key', mode='all', port=1234)
+        count = []
+
+        def wifi(body):
+            count.append(1)
+            self.lend(state='waiting', devices=[dict(address=f'192.168.1.{20 + at}', state='working', by='code', says='iPhone')
+                                                for at in range(len(count) - 1)])
+            return dict(ok=True, url='http://192.168.1.2:8888/x', qr_svg=QR, minutes=0, address='192.168.1.2:8888')
+        self.stub.replies['share.wifi'] = wifi
+        self.stub.replies['share.wifi_stop'] = lambda body: self.stub.state['tools'].pop('wifi') and dict(ok=True)
+        self.home()
+        self.page.get_by_role('button', name='Other devices').click()
+        area = self.page.locator('#ob-phone')
+        area.get_by_role('button', name='iPhone').click()
+        area.locator('#ob-ios-wifi').click()
+        expect(area.locator('#ob-ios-state')).to_contain_text('Waiting for the phone')
+        expect(area.locator('#ob-ios-state')).to_contain_text('sites see your address')
+        expect(area.locator('#ob-ios-more')).to_be_hidden()
+        self.lend(state='working', devices=[dict(address='192.168.1.20', state='working', by='code', says='iPhone')])
+        area.get_by_role('button', name='One more phone').click()
+        expect(area.locator('#ob-ios-state')).to_contain_text('Waiting for the phone')
+        expect(area.locator('#ob-home-count')).to_have_text('Devices allowed: 1')
+        self.assertEqual(2, len(count))
+        area.get_by_role('button', name='Turn off for all').click()
+        expect(area.locator('#ob-home-list')).to_be_hidden()
+        self.assertIn('share.wifi_stop', self.stub.actions())
+
+    def test_a_router_gets_a_file_and_three_steps(self):
+        from playwright.sync_api import expect
+        self.home()
+        self.page.get_by_role('button', name='Other devices').click()
+        area = self.page.locator('#ob-phone')
+        area.get_by_role('button', name='Router').click()
+        area.locator('#ob-router-openclash').click()
+        expect(area.locator('#ob-router-empty')).to_contain_text('A router needs a server of your own')
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20)), node(2, name='Old', last=dict(passed(0), ok=False)),
+                                    node(3, name='Tunnel', kind='wireguard'), node(4, name='Second', kind='wireguard'),
+                                    node(5, name='Free', source='public', last=passed(9))]
+        self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        self.stub.replies['share'] = lambda body: dict(ok=True, links=None, qr_svg=None, deeplink=None, skipped=[], file=dict(
+            name='profile.yaml' if body['client'].endswith('openclash') else 'Second-1.conf', content='x', encoding='text'))
+        with self.page.expect_download() as download:
+            area.locator('#ob-router-save').click()
+        self.assertEqual('profile.yaml', download.value.suggested_filename)
+        self.assertEqual((['n1'], 'router-openclash'), (self.last('share')['ids'], self.last('share')['client']))
+        expect(area.locator('#ob-phone-message')).to_contain_text('step 2')
+        area.get_by_role('button', name='Another way').click()
+        area.locator('#ob-router-wireguard').click()
+        area.locator('#ob-router-key').select_option('n4')
+        with self.page.expect_download():
+            area.locator('#ob-router-save').click()
+        self.assertEqual((['n4'], 'router-wireguard'), (self.last('share')['ids'], self.last('share')['client']))
+        self.stub.replies['share'] = dict(ok=True, links=None, qr_svg=None, deeplink=None, file=None, skipped=[dict(id='n4', code='unsupported_amnezia')])
+        area.locator('#ob-router-save').click()
+        expect(area.locator('#ob-phone-message')).to_contain_text('masked kind of WireGuard')
+        # Without either of them the computer is the way.
+        area.get_by_role('button', name='Another way').click()
+        area.locator('#ob-router-none').click()
+        expect(area.locator('#ob-road-tv')).to_be_visible()
 
     def test_the_moment_before_the_system_is_switched_is_no_refusal(self):
         from playwright.sync_api import expect

@@ -9687,6 +9687,7 @@ export default {
     'workspace.unblock.devices.first': "Сначала подключите этот компьютер. Приставка или телевизор пойдут через его подключение.",
     'workspace.unblock.devices.paused': "Компьютер сейчас не подключён или находится в другой сети. Когда он вернётся, всё заработает по тому же адресу.",
     'workspace.unblock.devices.tvWait': "Ждём приставку или телевизор…",
+    'workspace.unblock.devices.noQuestion': "Вопроса нет? Проверьте, что она в той же домашней сети. Если этот компьютер спросит о входящих подключениях, разрешите их.",
     'workspace.unblock.devices.tvAgain': "Разрешено. Запустите на ней проверку интернета ещё раз.",
     'workspace.unblock.devices.tvWorks': "Работает через этот компьютер.",
     'workspace.unblock.devices.asks': "Устройство {address} хочет подключиться.",
