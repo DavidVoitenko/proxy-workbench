@@ -9764,6 +9764,7 @@ export default {
     'workspace.unblock.ways.w.tunnel': "Tunnels for strictly closed networks",
     'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
     'workspace.unblock.home.allowFree': "Allow free servers",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
     'tray.unreadable': "background: the state could not be read",
     'tray.stopping': "stopping…",
     'tray.scanning': "checking proxies",

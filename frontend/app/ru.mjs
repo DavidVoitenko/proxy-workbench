@@ -9764,6 +9764,7 @@ export default {
     'workspace.unblock.ways.w.tunnel': "Туннели для сильно закрытых сетей",
     'workspace.unblock.home.strangersOff': "Бесплатные серверы вы не разрешили, а без них сайты здесь не открылись.",
     'workspace.unblock.home.allowFree': "Разрешить бесплатные серверы",
+    'workspace.unblock.err.siteRefusesAll': "Этот сайт отказывает всем серверам: {sites}. Сеть в порядке, дело в самом сайте.",
     'tray.unreadable': "фон: ошибка чтения состояния",
     'tray.stopping': "останавливается…",
     'tray.scanning': "проверка прокси",
