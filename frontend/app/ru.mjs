@@ -9900,7 +9900,7 @@ export default {
     'workspace.unblock.check.whoText': "Скорость: Cloudflare. Адрес и списки: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de и Tor Project. Имена сайтов: bash.ws. Они видят адрес, который проверяется. Какие сайты вы открываете, они не узнают.",
     'shell.checkRun': "Проверить скорость и чистоту",
     'shell.checking': "Проверяем…",
-    'shell.checkCost': "До {size} МБ: не больше 1 МБ на каждый прокси",
+    'shell.checkCost': "До 1 МБ на каждый",
     'shell.onlyClean': "Только чистые",
     'shell.onlyFast': "Только быстрые",
     'shell.fastFirst': "Сначала быстрые",

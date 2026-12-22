@@ -354,7 +354,7 @@
     const start = $('shell-check-run'), end = $('shell-check-stop');
     start.hidden = Boolean(run);
     end.hidden = !run;
-    write($('shell-check-state'), run ? shell('checkedOf', {done: fmt(run.done), total: fmt(run.total)}) : shell('checkCost', {size: fmt(Math.min(shown.length, 200))}));
+    write($('shell-check-state'), run ? shell('checkedOf', {done: fmt(run.done), total: fmt(run.total)}) : shell('checkCost'));
     $('shell-check-bar').hidden = !run;
     $('shell-check-bar').max = run?.total || 1;
     $('shell-check-bar').value = run?.done || 0;
