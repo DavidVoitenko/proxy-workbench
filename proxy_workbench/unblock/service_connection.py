@@ -517,6 +517,8 @@ class Connection:
                 self._service.event('system_proxy_failed', reason='recovery_pending')
             self._late = asyncio.ensure_future(self._answered(system))
             return
+        if self._earlier(system):
+            return                          # The note belongs to it, and nothing has changed since.
         if system.status()['state'] == 'recovery':
             code = system.status()['code']
             with suppress(ProxyError, OSError):
@@ -529,10 +531,16 @@ class Connection:
 
     async def _answered(self, system):
         """Forget the note when the settings come back after all. A new switch has a note of its own."""
-        while system.status()['state'] == 'stopping':
+        while (state := system.status()['state']) == 'stopping':
             await asyncio.sleep(self._service.tick)
-        if system.status()['state'] == 'off' and self._system in (None, system):
+        # After a refusal at the start there is an error, and nothing was changed.
+        if state in ('off', 'error') and not self._earlier(system) and self._system in (None, system):
             self._service.marks.forget('system_proxy')
+
+    @staticmethod
+    def _earlier(system):
+        """Whether another switch of ours still waits for a password."""
+        return system.status().get('holder') == system._manager.owner
 
     def unsettled(self):
         """Whether no live switch owns the note about the system settings."""
@@ -657,9 +665,9 @@ class Connection:
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
         captured = ours or running and self.captured(settings)
-        if not ours and captured and row['state'] == 'restarting':
+        if not ours and captured and row and row['state'] == 'restarting':
             # Between two cores only the kill switch holds the computer, and it lets the bypass through.
-            captured = session.kill_switch and not (self._helper and settings['mode'] == 'blocked')
+            captured = session.kill_switch and not (settings['use_desync'] and settings['mode'] == 'blocked')
         sites = 'direct' if not captured else 'connection' if on else 'closed'
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],

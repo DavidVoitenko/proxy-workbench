@@ -166,6 +166,12 @@ class TruthTests(Case):
                 self.assertEqual(self.see('sites'), ('closed',))
                 self.ok('stop')
                 self.phase('stopped')
+        self.ok('start', device=True, kill_switch=True, mode='blocked', use_desync=True, domains=['blocked.test'])
+        self.phase('connected')
+        self.ok('start', use_desync=False)              # The helper lives on, but nothing goes through it any more.
+        until(lambda: self.sessions[-1].options.desync_port is None)
+        self.sessions[-1].phase = 'restarting'
+        self.assertEqual(self.see('phase', 'sites'), ('reconnecting', 'closed'))
 
     def test_a_key_revoked_during_a_connection(self):
         self.connect('One')

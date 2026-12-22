@@ -854,6 +854,45 @@ class SystemProxyTests(Case):
         self.assertEqual(self.job('recover')['result']['state'], 'restored')
         self.assertEqual((self.adapter.fields, self.ok('state')['recovery']), ({}, False))
 
+    def test_a_password_window_that_outlives_the_connection(self):
+        """One of the start that is closed after the end, and one of the end that a new connection finds open."""
+        asked, answer, write = threading.Event(), threading.Event(), self.adapter.compare_exchange
+
+        def refused(*_):
+            asked.set()
+            self.assertTrue(answer.wait(20))
+            raise OSError
+        self.enterContext(mock.patch.object(runtime.SystemProxy, 'disable', functools.partialmethod(
+            runtime.SystemProxy.disable, .1)))
+        self.addCleanup(answer.set)
+        self.adapter.compare_exchange = refused
+        self.connect('One', system_proxy=True)
+        self.assertTrue(asked.wait(20))
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertTrue(self.ok('state')['recovery'])
+        answer.set()
+        until(lambda: not self.ok('state')['recovery'])     # Nothing was changed, so nothing is left to restore.
+        self.assertEqual(self.adapter.fields, {})
+
+        answer.clear()
+        self.adapter.compare_exchange = write
+        self.service.manager = self.manager()
+        self.ok('start', system_proxy=True)
+        until(lambda: self.view()['system_proxy'])
+        self.adapter.compare_exchange = refused
+        self.ok('stop')
+        self.phase('stopped')
+        self.service.manager = self.manager()
+        self.ok('start', system_proxy=True)
+        until(lambda: self.ok('state')['events'][-1].get('reason') == 'session_busy')
+        answer.set()
+        self.ok('stop')
+        self.phase('stopped')
+        until(lambda: self.service.connection.session is None)
+        self.assertEqual(self.adapter.fields, system_proxy.MacOS.target(41234))
+        self.assertTrue(self.ok('state')['recovery'])
+
     def test_a_desktop_without_a_proxy_switch(self):
         self.service.manager = runtime._Manager(None, self.data / 'system-proxy', None, None)
         self.connect('One', system_proxy=True)
