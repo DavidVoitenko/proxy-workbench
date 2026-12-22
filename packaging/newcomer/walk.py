@@ -267,7 +267,7 @@ class App:
                 line = ' '.join(item.info['cmdline'] or [])
                 if item.pid != os.getpid() and item.info['create_time'] > START and 'walk.py' not in line and (
                         str(self.data) in line or 'proxy_workbench' in line or 'proxy-workbench' in (item.info['name'] or '') or (item.info['name'] or '').lower() in ('core', 'core.exe')
-                        or any(parent.pid == self.process.pid for parent in item.parents())):
+                        or self.process is not None and any(parent.pid == self.process.pid for parent in item.parents())):
                     own.append(item)
         return own
 
