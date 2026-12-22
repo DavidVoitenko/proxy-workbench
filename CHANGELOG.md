@@ -11,11 +11,12 @@ The format follows Keep a Changelog and semantic versioning.
 - **Прерванная первая загрузка продолжается с того же места:** после отмены, обрыва связи и перезапуска программы.
 - **Исправленная строка прокси заменяет неудачную.** Раньше рядом с рабочим прокси оставался нерабочий с пометкой «(2)». Прокси, который когда-либо работал, не удаляется.
 - **Исправлено:** `gemini.google.com` в списке нужных сайтов никогда не считался открытым из-за длинных заголовков ответа.
-- **Бесплатные прокси находятся намного быстрее.** Быстрый поиск читает 13 списков, где чаще всего есть рабочие прокси, и начинает с адресов, которые назвали сразу несколько списков. В четырёх пробах из пяти 50 рабочих прокси нашлись за 4–10 секунд, в пятой — за 67. Раньше уходило больше минуты.
-- **Проверка почти не теряет рабочие прокси**, когда роутер или провайдер отклоняет слишком частые подключения: она замедляется и пробует ещё раз. Из 191 живого адреса она сохранила 187, а раньше — 89.
-- **Списки прокси проверены заново.** Включены 80, добавлены 12 новых, закрыты 6 мёртвых, 32 без собственных находок ждут в экспериментальных. Ваш выбор не меняется, если вы его правили.
-- **Поиск прокси находит живые и не отключает интернет.** Программа подбирает темп новых соединений под вашу сеть. Раньше быстрая проверка забивала роутер: живые прокси считались мёртвыми, а сайты на компьютере переставали открываться. На одном и том же списке прежняя версия нашла 8 прокси из 20 за 181 секунду, новая — 20 за 42 секунды.
-- **`run --want N` сразу проверяет первые списки** и не ждёт загрузки всех. Найденный прокси спрашивается ещё раз через десять секунд. В каждой партии адресов SOCKS4 идёт последним.
+- **Бесплатные прокси находятся быстрее.** Быстрый поиск читает 13 списков, где чаще всего есть рабочие прокси, и начинает с адресов, которые назвали сразу несколько списков.
+- **Поиск прокси подбирает темп под вашу сеть.** Раньше долгая проверка могла забить роутер: живые прокси считались мёртвыми, а сайты на компьютере открывались через раз. Теперь она не гонит соединения, а при перегрузке останавливается, ждёт и заново пробует потерянное.
+- **Списки прокси проверены заново.** Включены все 112, которые программа умеет читать: 12 новых добавлены, 6 мёртвых закрыты. 32 списка без собственных находок читаются последними и не задерживают первые результаты. Ваш выбор не меняется, если вы его правили.
+- **`run --want N` сразу проверяет первые списки** и не ждёт загрузки всех. Длинные списки больше не останавливают проверку, пока записываются.
+- **Найденный прокси спрашивается ещё раз через десять секунд**, а SOCKS4 в каждой партии адресов идёт последним, потому что Clash его не поддерживает. Короткий поиск от этого может длиться дольше.
+- **Шлюз реже отвечает ошибкой, когда бесплатные прокси умирают:** на один запрос он пробует до 8 прокси, а ошибившийся минуту ждёт за остальными.
 - **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора.
 
 - **A new, simple face.** One question at the first start, one main button on every page, large type and pictures in a dark and a light theme. Found proxies stand in rows with flag, speed and a copy button. Everything else is one step away under **More settings**; the advanced mode shows all of it at once. [First check](docs/manual.en.md#check).
@@ -25,11 +26,12 @@ The format follows Keep a Changelog and semantic versioning.
 - **An interrupted first download goes on from the same place:** after a cancel, a lost connection and a restart of the application.
 - **A corrected proxy line replaces the failed one.** The dead one used to stay beside the good one, named “(2)”. A proxy that has ever worked is not removed.
 - **Fixed:** `gemini.google.com` among the sites that must open never counted as open because of its long response headers.
-- **Free proxies are found much faster.** The quick search reads the 13 lists that most often have working proxies and starts with the addresses that several lists name. In four trials of five 50 working proxies took 4 to 10 seconds, in the fifth 67. Before it was more than a minute.
-- **The check hardly loses working proxies** when a router or provider refuses too many connections: it slows down and tries again. Of 191 live addresses it kept 187, before it was 89.
-- **The lists of proxies were checked again.** 80 are on, 12 are new, 6 dead ones are closed, 32 without finds of their own wait among the experimental ones. Your own selection stays as it is.
-- **The proxy search finds live proxies and leaves your internet alone.** It fits the pace of new connections to your network. A fast check used to jam the router: live proxies counted as dead, and sites stopped opening on the computer. On the same list the previous version found 8 of 20 proxies in 181 seconds, the new one 20 in 42 seconds.
-- **`run --want N` checks the first lists at once** and does not wait for all of them. A found proxy is asked again ten seconds later. SOCKS4 comes last in every batch of addresses.
+- **Free proxies are found faster.** The quick search reads the 13 lists that most often have working proxies and starts with the addresses that several lists name.
+- **The proxy search fits its pace to your network.** A long check could jam the router: live proxies counted as dead, and sites opened only now and then. Now it does not rush connections, and in a jam it stops, waits and tries again what was lost.
+- **The lists of proxies were checked again.** All 112 that the app can read are on: 12 are new, 6 dead ones are closed. 32 lists without finds of their own are read last and do not delay the first results. Your own selection stays as it is.
+- **`run --want N` checks the first lists at once** and does not wait for all of them. Long lists no longer stop the checks while they are being written.
+- **A found proxy is asked again ten seconds later**, and SOCKS4 comes last in every batch of addresses, because Clash does not support it. A short search can take longer for it.
+- **The gateway fails less often while free proxies die:** it tries up to 8 proxies for one request, and one that has just failed waits a minute behind the others.
 - **Mobile internet that opens only approved sites now and then.** The application on a computer notices it and moves to your own entry of two servers or to the reserve. For about a minute pages usually do not open. When the limits end, it returns to the ordinary way within a few minutes. The internet stays on meanwhile, but a download may be cut at the very moment of the change. Whether the network lets your entry or the reserve through depends on the operator.
 
 ## [4.0.0] — 2026-12-22

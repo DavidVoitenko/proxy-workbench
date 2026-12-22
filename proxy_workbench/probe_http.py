@@ -368,7 +368,8 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
             # This machine ran out of sockets: no verdict about the proxy.
             raise
         attempt = pace.attempt_of(exc)
-        if attempt is not None and await pace.CURRENT.lost(*attempt):
+        if attempt is not None and await pace.CURRENT.lost(
+                *attempt, check=rate.check if isinstance(rate, Rate) else None):
             # Neither did the router have room. Ask again, and leave the proxy for later when it never has.
             if not _repeats:
                 raise MeasurementDeferred('LOCAL_NETWORK_BUSY', 'The router had no room.') from None

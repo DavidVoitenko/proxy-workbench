@@ -34,6 +34,7 @@ import httpx as httpx
 from .branding import (PRODUCT_ID, PRODUCT_NAME, PRODUCT_VERSION, REQUEST_PROFILES as REQUEST_PROFILES,
                         SOURCE_CATALOG_URL as SOURCE_CATALOG_URL, SOURCES_URL as SOURCES_URL)
 from . import proxytool as core
+from .formats import CLASH_TYPES
 from .maintenance import clear_runtime as clear_runtime, exclusive_lock as exclusive_lock
 from .reputation import normalize_zones as normalize_zones
 from . import anonymity as anonymity
@@ -940,6 +941,12 @@ class Handler(
                 empty_at_publish = (status.get('empty_export') is True and status.get('exported') == 0)
                 if status.get('stale') and not (empty_at_publish and name in EMPTY_SAFE_DOWNLOADS):
                     return self.respond(410, dict(error='Снимок экспорта устарел; выполните перепроверку.'))
+                kinds = (status.get('breakdown') or {}).get('protocols') or {}
+                if name == 'clash.yaml' and kinds and not kinds.keys() & CLASH_TYPES.keys():
+                    # Such a file would block everything in Clash.
+                    return self.respond(409, dict(code='clash_unsupported', error=(
+                        'Clash понимает только HTTP и SOCKS5, а среди найденных таких прокси нет. '
+                        'Выберите протокол SOCKS5 или HTTP и повторите поиск.')))
                 try:
                     target = core.export_file(self.app.data/'exports', name, generation=snapshot.generation)
                     with target.open('rb') as handle:

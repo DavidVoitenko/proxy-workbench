@@ -469,7 +469,7 @@ def render_clash(rows: Sequence[Mapping[str, Any]], options: ExportOptions | Non
 
 
 def _render_clash(rows, options, report):
-    return formats.clash(_limit_rows(rows, report.supported, options.limit('clash')))
+    return formats.clash(_limit_rows(rows, report.supported, options.limit('clash')), left=formats.without_clash(rows))
 
 
 def render_singbox(rows: Sequence[Mapping[str, Any]], *, options: ExportOptions | None = None,
