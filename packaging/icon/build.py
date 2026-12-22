@@ -2,8 +2,8 @@
 
     python packaging/icon/build.py          # on a Mac, with Pillow, NumPy, PyYAML, playwright and Google Chrome
 
-workbench.webp is the icon that the owner chose: a glass sphere with a power symbol, drawn by an image
-generator. Every picture of 64 pixels and more is cut from it. workbench-small.svg is the same sphere
+workbench.webp is the icon itself: a glowing glass sphere with a power symbol. Every picture of
+64 pixels and more is cut from it. workbench-small.svg is the same sphere
 in a few shapes for smaller sizes and for the pages, and workbench-mono.svg has one colour. The
 pictures are kept in Git, so a package build needs none of the tools above. The Android vectors in
 native/android-vpn/res, the menu bar sign in proxy_workbench/desktop_tray.py and the drawings inside
