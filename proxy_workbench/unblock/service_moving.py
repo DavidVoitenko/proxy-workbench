@@ -48,7 +48,7 @@ def _take_accounts(service, lines):
         if desk.listing()['system_available']:
             shown = desk.handle('preview', dict(text='\n'.join(lines)))
             if shown.get('ticket'):
-                done = desk.handle('add', dict(ticket=shown['ticket'], storage='system'))
+                done = desk.handle('import', dict(ticket=shown['ticket'], storage='system'))
                 return dict(proxies=done.get('added', 0), proxies_in_list=0)
     nodes = []
     for line in lines:
