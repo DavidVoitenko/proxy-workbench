@@ -110,6 +110,7 @@ class Options:
     direct_apps: tuple = ()
     local_apps: tuple = ()              # our own helpers, whose connections must not re-enter a TUN
     bypass_addresses: tuple = ()        # servers of those helpers; the TUN does not take them at all
+    answer_ports: tuple = ()            # TCP ports of this computer that answer the internet past a kill switch (Linux)
     direct_countries: tuple = ()        # ISO codes
     geoip: bool = False                 # the core folder holds a GeoIP database
     fragment: str | None = None         # hide the TLS handshake with the nodes themselves
@@ -146,6 +147,9 @@ class Options:
         targets(self.domains), targets(self.direct_domains), country_names(self.direct_countries)
         if targets(self.bypass_addresses)[0]:
             raise UnblockError('invalid_address')
+        if len(self.answer_ports) > 16 or any(
+                not (re.fullmatch('[1-9][0-9]{0,4}', value) and int(value) < 65536) for value in self.answer_ports):
+            raise UnblockError('invalid_port')
         for value in (*self.apps, *self.direct_apps, *self.local_apps):
             if not value.strip() or ',' in value or not value.isprintable():
                 raise UnblockError('invalid_app')

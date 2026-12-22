@@ -1249,7 +1249,9 @@ Choose a local DB-IP Country Lite CSV or its gzip file in the country database s
 
 ### Can I run this on a NAS without a desktop?
 
-Yes. The [Docker guide](docker.md) covers the source checkout. Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet. [Issue 4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
+Yes. For a VPN address that the devices of your home can use, take [compose.vpn.yml](docker.md#a-vpn-for-your-home): a password, your key and the address of the NAS. For checked proxies take [compose.yml](docker.md#checked-proxies-for-programs). Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet. [Issue 4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
+
+For a Linux server that you reach over SSH, see [a server without a screen](linux-server.md): the kill switch keeps your SSH session, and `proxy-workbench unblock service` prints a systemd unit.
 
 ### How do I suggest a source?
 

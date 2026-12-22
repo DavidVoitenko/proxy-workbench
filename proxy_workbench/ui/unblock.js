@@ -164,6 +164,7 @@
     proxyOtherKind: 'proxy_other_kind', proxyCertificate: 'proxy_certificate', socks4: 'socks4_unsupported', brackets: 'ipv6_brackets', intercepted: 'tls_intercepted',
     deviceLost: 'device_lost device_failed tun_failed', deviceTimeout: 'device_timeout', deviceBusy: 'device_busy',
     devicePkexec: 'pkexec_missing', deviceUnavailable: 'device_unavailable device_folder_unavailable device_without_geoip kill_switch_unavailable',
+    wayIn: 'remote_login_lost remote_login_tunnel remote_port_unknown',
     localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
     telegramProxy: 'telegram_proxy_link telegram_proxy', nothingWorked: 'nothing_worked', otherVpn: 'other_vpn', noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent', unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
@@ -218,7 +219,7 @@
     connected: 'connected started', stopped: 'stopped disconnected', switched: 'switched selected',
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
-    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open'
+    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open', wayIn: 'way_in_open'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -6942,6 +6943,17 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   });
   submit('own-form', previewOwn);
   el('own-form').addEventListener('input', forgetOwn);
+  click('server-key', () => work('own', async () => {
+    const made = await act('server.create_key');
+    forgetOwn();
+    el('own-identity').value = made.path;
+    el('server-key-line').textContent = made.public;
+    el('server-key-command').textContent = made.command;
+    el('server-key-lines').hidden = false;
+    el('server-key-copy').focus();
+  }));
+  click('server-key-copy', () => copy('own', el('server-key-line').textContent));
+  click('server-command-copy', () => copy('own', el('server-key-command').textContent));
   click('own-install', () => work('own', async () => {
     const result = await task('server.install', {confirm: ownConfirm});
     forgetOwn();

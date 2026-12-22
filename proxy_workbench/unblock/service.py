@@ -620,7 +620,9 @@ class Service:
 
     def session(self, settings):
         from .runtime import Session
-        return Session(self.data, port=self.private.get('port', 0), kill_switch=settings['kill_switch'],
+        listen = settings.get('listen') or {}       # Other devices use the port, with a password.
+        return Session(self.data, port=listen.get('port') or self.private.get('port', 0),
+                       password=listen.get('password'), kill_switch=settings['kill_switch'],
                        on_event=self._session_event, timing=self._timing)
 
     def _session_event(self, row):
