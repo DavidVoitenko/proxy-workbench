@@ -35,7 +35,7 @@ final class Gauge extends FrameLayout {
         setClipChildren(false);
         LinearLayout words = ui.column(null);
         words.setGravity(Gravity.CENTER_HORIZONTAL);
-        number = ui.type(words, "", ui.large() ? 34 : 50, 750);
+        number = ui.type(words, "", ui.large() ? 34 : side < 200 ? 42 : 50, 750);
         number.setFontFeatureSettings("tnum");
         unit = ui.type(words, "", 17, 500);
         stage = ui.type(words, "", 15, 500);

@@ -64,7 +64,9 @@ final class ConnectionScreen extends Screen {
         drawn = null;
         Checkup.changed = this::refresh;
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        TextView head = p.head(title(), true, true);
+        // One line, or the button below three answers would leave the screen of a small phone.
+        if (!p.large()) head.setTextSize(p.narrow() ? 24 : 27);
         Checkup.Result result = Checkup.result(app);
         boolean on = Checkup.possible(), runs = Checkup.stage() != null;
         if (!on && result == null) {
@@ -74,11 +76,11 @@ final class ConnectionScreen extends Screen {
             p.calm();
             return;
         }
-        gauge = new Gauge(ui, p.flat() || p.large() ? 190 : 214);
+        gauge = new Gauge(ui, app.getResources().getConfiguration().screenHeightDp < 830 ? 176 : 214);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
         place.topMargin = p.dp(4);
         page.addView(gauge, place);
-        numbers = p.words(page, "", 17, 500, ui.ink());
+        numbers = p.words(page, "", 16, 500, ui.ink());
         numbers.setGravity(Gravity.CENTER);
         numbers.setLineSpacing(0, 1.15f);
         numbers.setFontFeatureSettings("tnum");
@@ -170,7 +172,7 @@ final class ConnectionScreen extends Screen {
         SpeedTest row = measuring ? live : speed;
         String text = "";
         if (row != null && row.up > 0) text = t("check_up", SpeedTest.text(row.up));
-        if (row != null && row.delay > 0) text += (text.isEmpty() ? "" : "  ·  ") + t("check_delay", t("ms", row.delay).replace(' ', '\u00A0'));
+        if (row != null && row.delay > 0) text += (text.isEmpty() ? "" : " · ") + t("check_delay", t("ms", row.delay).replace(' ', '\u00A0'));
         if (stage == null && result != null) text += (text.isEmpty() ? "" : "\n") + when(result);
         Ui.put(numbers, text);
         numbers.setVisibility(text.isEmpty() && stage == null ? View.GONE : View.VISIBLE);
@@ -210,9 +212,9 @@ final class ConnectionScreen extends Screen {
 
     /** The time, the country, and whether it was another server than the one in use. */
     private String when(Checkup.Result result) {
-        int parts = DateUtils.FORMAT_SHOW_TIME | (DateUtils.isToday(result.at) ? 0 : DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
+        int parts = DateUtils.FORMAT_SHOW_TIME | (DateUtils.isToday(result.at) ? 0 : DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_NO_YEAR | DateUtils.FORMAT_ABBREV_MONTH);
         String text = t("check_when", DateUtils.formatDateTime(app, result.at, parts));
-        if (result.country != null) text += "  ·  " + Countries.name(result.country);
+        if (result.country != null) text += " · " + Countries.name(result.country);
         return Checkup.possible() && !result.here() ? text + "\n" + t("check_other_was") : text;
     }
 
