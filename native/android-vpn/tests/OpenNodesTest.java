@@ -513,8 +513,9 @@ public final class OpenNodesTest {
         same(both.strangers, Collections.singleton(c)); // the person already trusts b
         expect(body(both.request(false, Collections.emptyList())).contains("\"Spare\":[2]"));
         expect(!body(both.choose(OpenNodes.Mode.PICKED, c).request(false, Collections.emptyList())).contains("Spare"));
-        expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key, "IR")).contains("\"Prefer\":2"));
-        expect(!body(both.request(false, Collections.emptyList(), "gone", "IR")).contains("Prefer"));
+        expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key, "IR", true)).matches("(?s).*\"Prefer\":2,.*\"SilentDNS\":true,.*"));
+        expect(!body(both.request(false, Collections.emptyList(), "gone", "IR", false)).matches("(?s).*(Prefer|SilentDNS).*"));
+        expect(new OpenNodes.Report("{\"now\":0,\"rows\":null,\"silent\":true}").silentDns && !new OpenNodes.Report("{\"now\":0,\"rows\":null}").silentDns);
         expect(both.add(OpenNodes.parse("trojan://x@c.example:1#c")).strangers.isEmpty()); // now it is their own
         // Whoever gets the key of a stranger from this phone is warned as well.
         same(OpenNodes.parse(both.export(new java.util.HashSet<>(Arrays.asList(both.nodes.get(1).key, c)))).strangers, Collections.singleton(c));

@@ -94,7 +94,8 @@ subscription replaces its nodes and keeps those added by hand.
   falls back to a direct connection.
 * If the encrypted DNS servers do not answer directly, sites are resolved
   through a node. The network's own DNS then sees only the names of the node
-  servers and of home devices such as `router.lan`.
+  servers and of home devices such as `router.lan`. The app remembers until it is closed or
+  the network changes that they were silent, so the next connection does not wait 2.5 seconds for them.
 * The same page adds sites for the nodes and keeps up to eight apps
   outside the VPN, for example a bank that refuses to work with one.
 * QUIC (UDP 443) is closed by default. Browsers then use TCP, where the app can
@@ -234,7 +235,7 @@ tags:
 | Tag | Content |
 | --- | --- |
 | `B` | One unconnected socket to bind to the network. The app answers `B` |
-| `S` | uint16 length and a report: `now`, `rows`, `denied`, `forms`, and for a session `real`, `cut`, `sites`, `why` |
+| `S` | uint16 length and a report: `now`, `rows`, `denied`, `forms`, and for a session `real`, `cut`, `sites`, `why`, `silent` |
 | `+` | The session works or the check passed. Repeated every ten minutes |
 | `!` | Nothing answers, or it is time to choose again. The child ends |
 | `D` | uint32 length and `{"id", "name"}`: a name for Android's resolver. The app answers `D` with `{"id", "outcome", "addresses"}` |

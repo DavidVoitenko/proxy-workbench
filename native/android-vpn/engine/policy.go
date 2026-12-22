@@ -185,6 +185,7 @@ type openRequest struct {
 	BlockQUIC    bool
 	Domains      []string // more sites for the nodes
 	Resolvers    []string // DNS of the physical network, asked only when DoH is unreachable
+	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
 }
@@ -201,6 +202,8 @@ type report struct {
 	Cut   bool     `json:"cut,omitempty"`   // connections stop after the first kilobytes
 	Sites [][2]int `json:"sites,omitempty"` // test sites without a node: milliseconds, 0 silent, -2 stopped halfway
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
+	// The parent returns it as SilentDNS with the next request in the same network.
+	Silent bool `json:"silent,omitempty"`
 }
 
 func (r report) send(conn io.Writer) error {

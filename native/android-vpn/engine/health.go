@@ -166,6 +166,7 @@ type pilot struct {
 	used    bool      // bytes left since then
 	quiet   int       // glances in a row that saw only outgoing bytes
 	traffic map[string][2]int64
+	names   *ordered
 	running bool                  // the app has been told that the session works
 	test    func(sample bool) int // one request through the node in use
 }
@@ -188,7 +189,10 @@ func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, vi
 	return p
 }
 
-func (p *pilot) send() bool { return p.now.send(p.conn) == nil }
+func (p *pilot) send() bool {
+	p.now.Silent = p.names.down.Load()
+	return p.now.send(p.conn) == nil
+}
 
 func (p *pilot) say(tag byte) bool {
 	_, err := p.conn.Write([]byte{tag})
@@ -343,6 +347,7 @@ func (p *pilot) tour(names *ordered) {
 
 // fly runs until the parent closes the connection or a new selection is due.
 func (p *pilot) fly(names *ordered) {
+	p.names = names
 	pause, beat := retry, time.Now()
 	if p.group == nil {
 		if !p.say('+') || !p.send() {

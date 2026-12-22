@@ -39,6 +39,7 @@ final class CoreSession implements Runnable {
     private final Context context;
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
+    private boolean silentDns;
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
 
@@ -81,8 +82,10 @@ final class CoreSession implements Runnable {
         this.finished = finished;
     }
 
-    CoreSession prefer(String key) {
+    /** What the last session learned: the node that worked, and that this network closes the encrypted resolvers. */
+    CoreSession remember(String key, boolean silent) {
         prefer = key;
+        silentDns = silent;
         return this;
     }
 
@@ -130,7 +133,7 @@ final class CoreSession implements Runnable {
     }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context));
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns);
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);

@@ -114,6 +114,7 @@ func (r openRequest) resolvers() (names, sites *ordered) {
 		return mdns.NewResolver(mdns.Config{Main: servers, IPv6: true}).Resolver
 	}
 	names = &ordered{Resolver: client(secureDNS, "https", ""), gate: new(gate)}
+	names.down.Store(r.SilentDNS) // the first question looks at them again, but does not wait
 	if local := r.local(); len(local) > 0 {
 		names.home = client(local, "", "")
 		names.second = names.home

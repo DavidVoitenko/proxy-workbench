@@ -45,6 +45,7 @@ public final class TunnelService extends VpnService {
     /** What the screen may say about an open session. Read on main, after `changed` ran. */
     static Health health = Health.OFF;
     private static String lastKey; // of the node that worked last, never written to a file
+    private static Network silentDns; // where the encrypted resolvers do not answer, or null
     static boolean usesBackup, usesCellularOnly;
     // MainActivity and the service share one main looper. Never send a
     // switch as a start intent that could outlive or recreate its session.
@@ -345,6 +346,7 @@ public final class TunnelService extends VpnService {
         final VpnRequest request;
         private OpenNodes.Report report; // of the current attempt
         private boolean worked; // since the last wait
+        private Network asked;  // of the current attempt
         final AndroidApps apps = new AndroidApps(TunnelService.this);
         private boolean watchingApps;
         private final BroadcastReceiver changedApp = new BroadcastReceiver() {
@@ -476,6 +478,8 @@ public final class TunnelService extends VpnService {
 
         private void reported(OpenNodes.Report fresh) {
             report = fresh;
+            if (fresh.silentDns) silentDns = asked;
+            else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;
             if (live == this && phase() == Phase.WORKS) status(0, "note_dns_works");
         }
 
@@ -495,11 +499,12 @@ public final class TunnelService extends VpnService {
         @Override void probe(Pool.Selection choice, Network network) {
             if (revoked) return;
             report = null; // it described another network or another choice
+            asked = network;
             // One executor. CoreSession kills and waits for the previous
             // child before the next child can receive this same TUN.
             session = nodes != null
                 ? new CoreSession(TunnelService.this, nodes, tun.getFileDescriptor(), network, Long.MAX_VALUE,
-                    this::reported, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED)).prefer(lastKey)
+                    this::reported, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED)).remember(lastKey, network.equals(silentDns))
                 : new CoreSession(TunnelService.this, account, choice.index, tun.getFileDescriptor(),
                     network, cellularOnly, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED));
             status(choice.index, "note_checking_dns", "note_blocked");
