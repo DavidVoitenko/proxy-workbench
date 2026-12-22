@@ -3724,7 +3724,7 @@
     syncLens();
   }
   /** The country of the search that runs. While connected it is not the saved choice yet. */
-  const searchCountry = () => auto().running && auto().country?.country || nextCountry || wantedCountry();
+  const searchCountry = () => auto().running && auto().country?.country || (nextCountry ?? wantedCountry());
   /** The country that the person has chosen, or nothing for the fastest one. */
   const wantedCountry = () => /^[A-Z]{2}$/.test(options().country || '') ? options().country : '';
 
@@ -4311,8 +4311,8 @@
     try {
       const country = nextCountry;
       nextCountry = null;
-      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true}), ...(country && {country})});
-      if (mine.stopped && !country) await act('stop');
+      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true}), ...(country !== null && {country})});
+      if (mine.stopped && country === null) await act('stop');
     } catch (error) {
       if (error.code !== 'cancelled' && !view?.core?.installed) el('core-file').hidden = false;
       if (mine.replaced) return;
@@ -4572,7 +4572,8 @@
     readingLists = true;
     renderCountries();
     // Without the lists the page still has every country, so a failure here is no news.
-    await task('countries.read').then(reply => { places = reply; }, () => {});
+    // A search may run meanwhile. Its button has to cancel the search and not this reading.
+    await act('countries.read').then(reply => reply.job ? follow(reply.job) : reply).then(reply => { places = reply; }, () => {});
     readingLists = false;
     renderCountries();
   }
@@ -4662,7 +4663,7 @@
   async function chooseCountry(code, own) {
     let saved = false;
     // A connection that works stays as it is until a server there is proven, so its choice is not changed before that.
-    const stays = Boolean(code) && !own && session().phase === 'connected' && !bypassing();
+    const stays = !own && findsWay() && session().phase === 'connected' && !bypassing();
     await work('countries', async () => {
       await act('save_options', {...options(), ...(!stays && {country: code}), strategy: 'auto', chain: []});
       saved = true;

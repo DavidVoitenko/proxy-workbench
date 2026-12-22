@@ -158,7 +158,7 @@ class Auto(Steps):
                 self._waiting = None
             if job.stopped():                   # Pressed while the last search was still tidying up.
                 raise asyncio.CancelledError
-            before = self._before = self._present(base['country'])
+            before = self._before = self._present(base['country'] or country)
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
             self._last, self._failures, self.running, self.way = job, 0, True, None
             self._hid = self.exposed = False    # A press is the wish of the person, whatever was on before.
@@ -200,7 +200,7 @@ class Auto(Steps):
             self._service.private.forget('selected')
 
     def _present(self, country):
-        """What has to go on when no server of `country` works, or None when nothing would be lost."""
+        """What has to go on when the search for another `country` fails, or None when nothing would be lost."""
         connection = self._service.connection
         if not (country or self._service.lists.skip) or not connection.steady() or connection.view()['way'] == 'without_server':
             return None                         # Whoever asks for a country wants another address than now.

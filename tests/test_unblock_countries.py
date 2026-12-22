@@ -240,6 +240,12 @@ class AnotherCountryTests(auto.Case):
         self.assertEqual((self.sessions, self.service.auto.way), ([self.session], 'public'))
         self.assertNotIn('stop', self.session.log)
 
+    def test_the_fastest_one_does_not_end_it_either(self):
+        self.lists, self.opens = [], self.opens - {'🇳🇱 One', '🇳🇱 Two'}
+        self.assertEqual(self.start(allow_public=True, country='')['state'], 'failed')
+        self.assertEqual((self.ok('state')['options']['country'], self.sessions), ('NL', [self.session]))
+        self.assertNotIn('stop', self.session.log)
+
     def test_a_cancelled_search_leaves_it_on_too(self):
         self.slow, self.service.lists.at = 5, 0
         job = self.service.jobs.get(self.ok('auto.start', system_proxy=False, allow_public=True, country='FI')['job'])

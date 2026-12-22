@@ -30,4 +30,4 @@ In the list of countries, the checked servers of the present country stand under
 
 On the **Check** page you choose the country before the search, under the field for the site. For an exact choice download the country database in **Sources**: without it the country is known only for some addresses. Several countries can be entered as two-letter codes under **More settings**.
 
-[Who owns the free servers and what not to do through them](start/choose.md).
+[Who owns the free servers and what not to do through them](start/no-key.md).
