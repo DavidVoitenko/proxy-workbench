@@ -147,6 +147,10 @@ class ResultCard(unittest.TestCase):
         self.page.locator('#pic-found').click()
         self.drawn()
         self.assertEqual(self.page.locator('#pic-text').input_value().split('\n')[0], 'Working proxies found: 50 in 6 seconds · free')
+        self.page.evaluate("localStorage.setItem('proxy-workbench-advanced-v1', 'yes')")
+        self.show('scan')
+        expect(self.page.locator('html')).to_have_attribute('data-shell-layout', 'advanced')
+        expect(self.page.locator('#page-scan > #pic-found')).to_be_visible()
 
     def test_an_old_or_a_stopped_search_offers_nothing(self):
         from playwright.sync_api import expect
