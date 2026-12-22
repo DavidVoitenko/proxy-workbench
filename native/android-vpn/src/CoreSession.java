@@ -40,6 +40,7 @@ final class CoreSession implements Runnable {
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
     private boolean silentDns, whole;
+    private Pairs.Quest quest; // a check that looks for two servers in a row
     private static final long SLOW_MS = 10 * 60_000L;
     private static volatile Network slow; // where a check has needed more time for every answer
     private static volatile long slowAt;
@@ -98,6 +99,12 @@ final class CoreSession implements Runnable {
         return this;
     }
 
+    /** The same for two servers in a row, whose list is that of the check. */
+    CoreSession pairs(Pairs.Quest search) {
+        quest = search;
+        return this;
+    }
+
     void cancel() {
         cancelled = true;
         core.kill();
@@ -145,7 +152,8 @@ final class CoreSession implements Runnable {
     private boolean patient() { return network.equals(slow) && SystemClock.elapsedRealtime() - slowAt < SLOW_MS; }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient());
+        if (open != null) return Pairs.mark(open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient()),
+            quest, descriptor == null ? null : open, Guard.doubled(context));
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);

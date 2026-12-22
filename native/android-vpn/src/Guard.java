@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/**
+ * The level of protection that the person has chosen. It holds until the person changes it: when two servers in a row
+ * cannot be found, nothing falls back to one by itself.
+ */
+final class Guard {
+    enum Level { ONE, TWO }
+
+    /** The person has agreed to one server until the next press of the big button. Never saved. */
+    private static volatile boolean once;
+
+    private Guard() { }
+
+    private static SharedPreferences memory(Context context) { return context.getSharedPreferences("guard", Context.MODE_PRIVATE); }
+
+    static Level level(Context context) { return "TWO".equals(memory(context).getString("level", null)) ? Level.TWO : Level.ONE; }
+
+    /** Nothing but a pair may carry the traffic now. Any thread. */
+    static boolean doubled(Context context) { return level(context) == Level.TWO && !once; }
+
+    /** Two servers are wanted, and the person has agreed to one for this connection. */
+    static boolean lowered(Context context) { return level(context) == Level.TWO && once; }
+
+    static void again() { once = false; }
+
+    /** A connection that works goes on until the new way has opened a page. */
+    static void choose(MainActivity app, Level level) {
+        if (level == level(app)) return;
+        // Two servers for some sites and none for the others would not be what the page promises.
+        if (level == Level.TWO && !app.state().everything && !Model.everything(app, true)) return;
+        memory(app).edit().putString("level", level.name()).apply();
+        once = false;
+        renew(app);
+    }
+
+    /** "Connect through one server", the answer to the question of the main page. */
+    static void lower(MainActivity app) {
+        once = true;
+        AutoRun.start(app, Model.others(app));
+    }
+
+    /** Looks for a new way beside a running connection. Without one the next press does. */
+    static void renew(MainActivity app) {
+        if (TunnelService.openSession() || AutoRun.view().running()) AutoRun.start(app, Model.others(app));
+        else if (TunnelService.changed != null) TunnelService.changed.run();
+    }
+
+    // ---- Details ----
+
+    /** The wanted country of the first server, or null for any. That of the second one is the country of the main page. */
+    static String first(Context context) { return memory(context).getString("first", null); }
+
+    static void first(MainActivity app, String code) {
+        memory(app).edit().putString("first", code).apply();
+        if (doubled(app)) renew(app);
+    }
+
+    /** The person's own server is the second one, which sites see. Else it is the first one. */
+    static boolean ownLater(Context context) { return memory(context).getBoolean("own_later", true); }
+
+    static void ownLater(MainActivity app, boolean later) {
+        memory(app).edit().putBoolean("own_later", later).apply();
+        if (doubled(app)) renew(app);
+    }
+
+    /**
+     * The countries of the pair that carries the connection now, or null. Both were seen from outside in the search, and
+     * the second one again through the present connection.
+     */
+    static String[] route() {
+        Health health = TunnelService.health;
+        String[] codes = health.state == Health.State.CONNECTED ? Pairs.codes(health.server) : null;
+        if (codes != null && TunnelService.exit != null && TunnelService.exit.country != null) codes[1] = TunnelService.exit.country;
+        return codes;
+    }
+
+    /** Changes with everything that a page says about the level. */
+    static String version(Context context) {
+        String[] route = route();
+        return level(context) + ":" + once + ":" + (route == null ? "" : route[0] + route[1]);
+    }
+}

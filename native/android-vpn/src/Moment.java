@@ -79,6 +79,7 @@ class Moment {
         Exit exit;
         Progress progress = new Progress();
         String wanted;          // the chosen country, or null
+        boolean doubled;        // two servers in a row are wanted, and one never takes their place
         String missed;          // a country that was chosen in vain while another connection goes on, or null
         boolean others;         // servers of other people are allowed
         boolean readable = true; // the saved servers
@@ -94,7 +95,12 @@ class Moment {
 
     Moment() { }
 
-    private static Now failed(Facts facts, String code) { return new Now(State.FAILED, facts, null, Trouble.of(code)); }
+    private static Now failed(Facts facts, String code) {
+        Trouble.Reason reason = Trouble.of(code);
+        if (facts.doubled && facts.pool == null && (reason == Trouble.Reason.SERVERS_SILENT || reason == Trouble.Reason.COUNTRY_SILENT || reason == Trouble.Reason.BLOCKED
+            || reason == Trouble.Reason.UNKNOWN || reason == Trouble.Reason.NO_PAIR)) reason = facts.nodes.hide ? Trouble.Reason.NO_PAIR_CLOSED : Trouble.Reason.NO_PAIR;
+        return new Now(State.FAILED, facts, null, reason);
+    }
 
     static Now at(Facts facts) {
         AutoWay search = facts.search;

@@ -112,7 +112,7 @@ final class ReserveKeeper {
     /** Called often on the main thread, for example with every message of the core. */
     static void consider(Context context) {
         long now = SystemClock.elapsedRealtime();
-        if (now < next || turn != null) return;
+        if (now < next || turn != null || Guard.doubled(context)) return; // the test would tell second servers who is here
         next = now + 60_000;
         SharedPreferences memory = memory(context);
         if (!AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context)

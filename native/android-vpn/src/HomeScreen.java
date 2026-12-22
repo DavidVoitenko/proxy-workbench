@@ -177,7 +177,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
+            Countries.Speed.of(now.ms) + ":" + Guard.version(app) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -203,6 +203,7 @@ final class HomeScreen extends Screen {
                 LinearLayout site = ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new WhyScreen()));
                 Face.action(ui,site,"link",t("site_title"),false);
             }
+            if (!pool && !trouble && !weak) ShieldScreen.line(app,ui,foot);
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
         }
@@ -238,7 +239,7 @@ final class HomeScreen extends Screen {
     private void connected(String code,boolean weak) {
         String name = code != null ? Countries.name(code) : now.serverless ? t("without_server") :
             now.server != null ? Lang.quoted(Flag.plain(now.server)) : Face.word("country");
-        country(code,name,weak ? t("home_weak_more") : Countries.Speed.of(now.ms).word());
+        if (weak || !ShieldScreen.route(app,ui,foot)) country(code,name,weak ? t("home_weak_more") : Countries.Speed.of(now.ms).word());
         if (weak) {
             steps();
             return;

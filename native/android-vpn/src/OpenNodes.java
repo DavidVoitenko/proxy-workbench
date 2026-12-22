@@ -207,6 +207,12 @@ final class OpenNodes {
             Map<String, Object> options = new LinkedHashMap<>();
             for (Map.Entry<String, ?> entry : raw.entrySet()) {
                 if (entry.getValue() == null || entry.getKey().equals("name")) continue;
+                if (entry.getKey().equals(Pairs.BEFORE)) { // the server in front of this one, which has none itself
+                    Node first = build(Json.object(entry.getValue()), "");
+                    require(!first.options.containsKey(Pairs.BEFORE), "invalid_field");
+                    options.put(Pairs.BEFORE, first.options);
+                    continue;
+                }
                 require(FIELDS.get(kind).contains(entry.getKey()), "unsupported_field");
                 options.put(entry.getKey(), plain(entry.getValue(), 0));
             }
@@ -526,6 +532,9 @@ final class OpenNodes {
         return nodes.isEmpty() ? EMPTY : EMPTY.add(unique(nodes, 0, null).ofStrangers());
     }
 
+    /** Any servers in this order, also proxies of the person. */
+    static OpenNodes of(List<Node> nodes) { return nodes.isEmpty() ? EMPTY : EMPTY.add(unique(nodes, 0, null)); }
+
     final List<Node> nodes;
     private final Set<String> own; // keys of the nodes that a refreshed subscription must not remove
     final String subscription;     // https address of the other nodes, or null
@@ -780,6 +789,7 @@ final class OpenNodes {
         final Set<Integer> denied = new HashSet<>();         // the server answered and refused
         final Set<Integer> cuts = new HashSet<>();           // of a check: it answers and stops after the first kilobytes
         final boolean slow;                                  // of a check: this line needs more time
+        final List<Pairs.Found> couples;                     // of a search for two servers in a row, the best first
 
         Report(String text) {
             Map<String, Object> document = Json.read(text);
@@ -795,6 +805,7 @@ final class OpenNodes {
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
             for (Object position : Json.list(document, "cuts")) cuts.add(((Long) position).intValue());
             slow = Json.flag(document, "slow");
+            couples = Pairs.found(Json.list(document, "pairs"));
         }
 
         private static Exit exit(Map<String, Object> seen) {

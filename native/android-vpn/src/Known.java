@@ -240,7 +240,7 @@ final class Known {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
         long now = SystemClock.elapsedRealtime();
-        if (AutoRun.view().running() || tested != 0 && now - tested < TEST_AGAIN_MS || !CoreSession.current(networks, network, false)
+        if (Guard.doubled(context) || AutoRun.view().running() || tested != 0 && now - tested < TEST_AGAIN_MS || !CoreSession.current(networks, network, false)
             || !networks.getNetworkCapabilities(network).hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return;
         tested = now;
         Object mine = turn = new Object();

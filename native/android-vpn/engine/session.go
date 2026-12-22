@@ -234,6 +234,12 @@ func (r openRequest) install() (names, sites *ordered) {
 // the parent ends it or asks for a new selection with '!'.
 func (r openRequest) serve(conn io.Writer, fd int) {
 	names, sites := r.install()
+	if r.Double != nil && len(r.Nodes) == 0 { // the person has chosen two servers, so there is no way without any
+		if (report{Now: -1, Why: "keys"}).send(conn) == nil {
+			_, _ = conn.Write([]byte{'!'})
+		}
+		return
+	}
 	if len(r.Nodes) == 0 {
 		if fd == checkOnly {
 			r.checkSites(conn)

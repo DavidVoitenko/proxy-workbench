@@ -39,6 +39,7 @@ final class Model extends Moment {
         }
         facts.wanted = country(app);
         facts.missed = AutoRun.missed();
+        facts.doubled = Guard.doubled(app);
         facts.others = others(app);
         facts.readable = app.store != null;
         facts.starting = app.starting();
@@ -63,6 +64,7 @@ final class Model extends Moment {
 
     private static void connect(MainActivity app) {
         app.say("", Ui.IDLE);
+        Guard.again();
         AutoRun.start(app, others(app));
     }
 
@@ -77,6 +79,7 @@ final class Model extends Moment {
                 choose(app, null);
                 if (app.idle()) connect(app);
                 break;
+            case ONE_SERVER: Guard.lower(app); break;
             case SIGN_IN: app.signIn(); break;
             case OTHER_NETWORK: app.networks(); break;
             case SETTINGS: app.vpnSettings(); break;

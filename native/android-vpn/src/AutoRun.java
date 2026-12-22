@@ -43,6 +43,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private long paused, waited;
     private OpenNodes origin;       // the choice before a search that has found nothing yet
     private final Set<String> tried = new HashSet<>(); // strangers' servers of this search, so that a dead one is not taken again
+    private final Set<String> worn = new HashSet<>(); // halves of pairs that the person did not want to keep
     private final Set<String> silent = new HashSet<>(); // and those that have not answered in a test of this round
     private String previous, previousPick, missed; // the country and the pin before a move, and the country of a move in vain
     private final Progress progress = new Progress();
@@ -138,9 +139,16 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
-        String wanted = wanted(context, saved.state);
+        String wanted = Guard.doubled(context) ? null : wanted(context, saved.state); // a pair has a first server elsewhere
         return wanted == null && bare.isEmpty() ? list
             : list.only(node -> !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node))));
+    }
+
+    /** Two other servers in the place of the pair in use, which goes on until they have opened a page. */
+    static void otherPair(MainActivity app) {
+        for (OpenNodes.Node node : app.state().nodes) if (Pairs.pair(node) && node.key.equals(TunnelService.lastKey()))
+            for (OpenNodes.Node half : Pairs.halves(node)) if (app.state().strangers.contains(half.key) || app.state().nodes.stream().noneMatch(own -> own.key.equals(half.key))) RUN.worn.add(half.key);
+        start(app, strangers(app));
     }
 
     static void start(MainActivity app, boolean strangers) {
@@ -218,7 +226,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         // moment is gone with the restart.
         if (state.mode == OpenNodes.Mode.ALONE && prefs(owner).getBoolean("shown", false)) TunnelService.visible(owner);
         String wanted = wanted(owner, state);
-        boolean elsewhere = wanted != null && (state.index() < 0 || !wanted.equals(Known.place(owner, state.nodes.get(state.index()))));
+        boolean elsewhere = wanted != null && (state.index() < 0 || !wanted.equals(Known.place(owner, state.nodes.get(state.index()))))
+            || Guard.doubled(owner) && !Pairs.chosen(state);
         if (mode == null && !elsewhere) return;
         RUN.prepare(owner, store);
         if (!RUN.ownsSession) return;
@@ -308,6 +317,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
 
     @Override public boolean ownKeys() {
+        // Two servers in a row: with strangers allowed a pair of both kinds is looked for among the public ones.
+        if (Guard.doubled(context)) return !strangers(context) && own().size() > 1;
         String wanted = wanted(context, saved.state);
         for (OpenNodes.Node node : saved.state.nodes)
             if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
@@ -317,7 +328,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     @Override public boolean strangersAllowed() { return strangers(context); }
     @Override public boolean limited() { return limited(context); }
     /** Without a server sites see this phone. Where nobody would learn that such a way has begun, it stays closed as well. */
-    @Override public boolean hide() { return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context); }
+    @Override public boolean hide() { return saved.state.hide || Guard.doubled(context) || hid && TunnelService.changed == null && !TunnelService.tells(context); }
     @Override public boolean hides() { return hid; }
     @Override public boolean reserve() { return !ReserveKeeper.empty(context); }
     @Override public boolean freshKeys() { return prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
@@ -703,8 +714,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         else if (way == Way.WITHOUT_SERVER) {
             judge();
             apply(state.choose(OpenNodes.Mode.ALONE, null));
-        } else if (way == Way.OWN && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
-        else if (way == Way.OWN && state.strangers.isEmpty() && bare.isEmpty() && country(context) == null && !search.quiet()) apply(state.choose(OpenNodes.Mode.AUTO, null));
+        } else if (way == Way.OWN && !Guard.doubled(context) && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
+        else if (way == Way.OWN && !Guard.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && country(context) == null && !search.quiet()) apply(state.choose(OpenNodes.Mode.AUTO, null));
         else if (way == Way.PUBLIC) check(untried(there(candidates)), true);
         else if (way == Way.RESERVE) {
             AutoWay run = search;
@@ -739,8 +750,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** The found server in place of the previous one that a search had added, or the list would grow with every loss. */
     private OpenNodes pinned(OpenNodes list, int index) {
         String key = list.nodes.get(index).key, before = prefs(context).getString("auto_pick", null);
-        OpenNodes state = saved.state;
-        for (OpenNodes.Node node : saved.state.nodes)
+        OpenNodes state = Pairs.without(saved.state);
+        for (OpenNodes.Node node : state.nodes)
             if (saved.state.strangers.contains(node.key) && !node.key.equals(key) && brief(node.key).equals(before)) state = state.remove(node.key);
         if (list.strangers.contains(key)) tried.add(key);
         prefs(context).edit().putString("auto_pick", brief(key)).apply();
@@ -951,6 +962,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         }
         Way way = search.current();
         AutoWay run = search;
+        if (Guard.doubled(context)) {
+            pairs(all, way, network, more);
+            return;
+        }
         if (way != Way.PUBLIC) {
             check(all, way, network, more);
             return;
@@ -962,6 +977,72 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             OpenNodes wave = some.nodes.size() <= WAVE ? some : OpenNodes.strangers(some.nodes.subList(0, WAVE));
             main.post(() -> { if (run == search && run.current() == way && checking == null) check(wave, way, network, more); });
         }, "test-keys").start();
+    }
+
+    private java.util.List<OpenNodes.Node> own() {
+        java.util.List<OpenNodes.Node> own = new java.util.ArrayList<>();
+        for (OpenNodes.Node node : saved.state.nodes)
+            if (!saved.state.strangers.contains(node.key) && !Pairs.pair(node) && !bare.contains(node.key)) own.add(node);
+        return own;
+    }
+
+    /** Looks for two servers in a row among these and those that are known besides. Only first ones are contacted directly. */
+    private void pairs(OpenNodes some, Way way, Network network, boolean more) {
+        AutoWay run = search;
+        run.patient(); // every page has twice the way
+        java.util.List<OpenNodes.Node> own = own();
+        String wanted = wanted(context, saved.state), first = Guard.first(context);
+        boolean strange = AutoWay.strange(way), later = Guard.ownLater(context);
+        Set<String> skip = new HashSet<>(silent);
+        skip.addAll(worn);
+        Queue.Sight now = sight;
+        Set<String> mine = new HashSet<>();
+        for (OpenNodes.Node node : own) mine.add(node.key);
+        new Thread(() -> {
+            // Behind the reserve of a closed network any server may stand, because only the first one has to be reached here.
+            OpenNodes others = !strange ? OpenNodes.EMPTY : way == Way.RESERVE ? Known.merge(some, Known.all(context)) : Known.ordered(context, Known.merge(some, Known.all(context)), now);
+            java.util.List<OpenNodes.Node> strangers = new java.util.ArrayList<>(others.nodes);
+            strangers.removeIf(node -> mine.contains(node.key));
+            Pairs.Quest quest = Pairs.quest(own, strangers, later, first, wanted, node -> Known.place(context, node), node -> skip.contains(node.key));
+            main.post(() -> { if (run == search && run.current() == way && checking == null) seek(quest, way, network, more); });
+        }, "pairs").start();
+    }
+
+    private void seek(Pairs.Quest quest, Way way, Network network, boolean more) {
+        if (!quest.possible) {
+            worn.clear();
+            search.fail("no_pair");
+            refresh();
+            return;
+        }
+        total = quest.list.nodes.size();
+        java.util.List<Pairs.Found> found = new java.util.ArrayList<>();
+        CoreSession[] mine = {null};
+        CoreSession run = mine[0] = checking = new CoreSession(context, quest.list, null, network, SystemClock.elapsedRealtime() + 80_000, report -> {
+            search.tick();
+            if (search.current() == way && checking == mine[0]) {
+                done = report.delays.size();
+                found.clear();
+                found.addAll(report.couples);
+            }
+            refresh();
+        }, null, result -> {
+            if (checking != mine[0]) return;
+            checking = null;
+            if (!found.isEmpty() && search.current() == way) {
+                try {
+                    OpenNodes choice = Pairs.choice(saved.state, quest, found, AutoWay.strange(way));
+                    prefs(context).edit().putString("auto_pick", brief(choice.picked)).apply();
+                    apply(choice);
+                } catch (OpenNodes.Failure invalid) { search.fail(invalid.code); }
+            } else {
+                for (OpenNodes.Node node : quest.list.nodes) silent.add(node.key);
+                if (more && way == Way.PUBLIC && search.current() == way) further();
+                else search.fail("no_pair");
+            }
+            refresh();
+        }).pairs(quest);
+        new Thread(run, "test-pairs").start();
     }
 
     private void check(OpenNodes list, Way way, Network network, boolean more) {

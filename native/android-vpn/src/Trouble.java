@@ -15,6 +15,8 @@ final class Trouble {
         ONLY_APPROVED,      // the network opens only sites from a list
         COUNTRY_SILENT,     // no server of the chosen country works now. Another country is never taken silently
         SERVERS_SILENT,     // the internet works, no server answers
+        NO_PAIR,            // two servers in a row are wanted and none were found. The person decides about one
+        NO_PAIR_CLOSED,     // the same for somebody who always hides the address, so nobody asks
         BLOCKED,            // the internet works, this network closes every way that was tried
         OTHER_VPN,          // another VPN is on
         NOT_ALLOWED,        // Android did not get the permission, or gave no window for it
@@ -32,6 +34,7 @@ final class Trouble {
         RETRY,              // try again
         SIGN_IN,            // opens that page in the browser. The search goes on by itself afterwards
         OTHER_NETWORK,      // Wi-Fi and mobile data, in the small window of Android
+        ONE_SERVER,         // for this connection one server is enough
         FASTEST,            // give up the chosen country and take the fastest server of any
         OWN_SERVER,         // opens the page "own server"
         ALLOW_OTHERS,       // asks for the consent to servers of other people
@@ -53,6 +56,7 @@ final class Trouble {
             case "country_silent": return Reason.COUNTRY_SILENT;
             case "no_key": case "subscription_unreachable": return Reason.SERVERS_SILENT;
             case "bypass_fails": return Reason.BLOCKED;
+            case "no_pair": return Reason.NO_PAIR;
             case "vpn_is_on": return Reason.OTHER_VPN;
             case "refused": return Reason.NOT_ALLOWED;
             case "stopped": case "consent_required": return Reason.ENDED;
@@ -76,6 +80,8 @@ final class Trouble {
             case ONLY_APPROVED: return country || !others ? Arrays.asList(country ? Help.FASTEST : Help.ALLOW_OTHERS, Help.OTHER_NETWORK, Help.OWN_SERVER)
                 : Arrays.asList(Help.OTHER_NETWORK, Help.OWN_SERVER);
             case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER);
+            case NO_PAIR: return others ? Arrays.asList(Help.ONE_SERVER, Help.RETRY, Help.OTHER_NETWORK) : Arrays.asList(Help.ALLOW_OTHERS, Help.ONE_SERVER, Help.RETRY);
+            case NO_PAIR_CLOSED: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
             case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
