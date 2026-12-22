@@ -306,6 +306,34 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   When Android ends the app, the search or the watch goes on with the restarted session, without
   the window.
 
+**Two servers in a row** (`Guard`, `Pairs`, `engine/double.go`). `Guard` keeps the level that the person has chosen, and
+`Guard.doubled` decides everywhere whether only a pair may carry traffic.
+
+* A pair is one node of the list whose field `via` holds the first server, so the search, the watch, the reserve of the
+  running core and the saved choice need no second kind of entry. The core gets both as outbounds, with `dialer-proxy` on
+  the second one, and only pairs are in the group.
+* A check with `Double` in its request (`quest`) tests `Entries` directly and `Exits` only through a living first server. A
+  stranger's server keeps its place in every search (`Pairs.later` takes it from its hash), or a second one would have
+  heard from this phone in an earlier test. Up to four first servers carry eight tests each. The first pair ends the search
+  within three seconds, and up to three pairs go to the session, with different first servers where possible.
+* `sealed` says what may be the second one: TLS or Reality inside of TCP, with its certificate always checked. An
+  encryption that rests on a password from a public list protects nobody from a first server that knows the same list.
+  `Pairs.sealed` is the same rule, and both tests have the same table.
+* `apart` refuses a common address, /16 or /32 network, domain, account or list sign, two addresses of one large front
+  company, and one country. The countries and the addresses come from `1.1.1.1/cdn-cgi/trace` through the first server and
+  through both. The name of a second server is asked at `secureDNS` through the first one. The phone has no database of
+  provider numbers, so two networks of one provider can pass.
+* `enclose` closes the direct way: `DefaultSocketHook` refuses a socket to the address of a second server, and `ordered` a
+  question about its name. `TestNoServerSeesBothEnds` runs real servers on loopback whose owners write down what they
+  see, and reads the connection list of the core.
+* A session with `Double` refuses every node without `via`. `Pairs.mark` sets it whenever the level is chosen, also when
+  Android starts the VPN with a choice saved before. Without a pair the search ends with `no_pair`. Then `NO_PAIR` asks for
+  one server, which counts until the next press of the big button (`Guard.lower`), and with **Always hide my address**
+  `NO_PAIR_CLOSED` does not ask.
+* `ReserveKeeper` and the measurements of the page Countries rest while the level is chosen: they contact servers directly.
+
+`PWB_PAIRS=list.json PWB_PAIRS_STEP=search go test -run TestRealPairs -v .` tries it with real servers.
+
 **The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
 holds up to 100 live servers, encrypted like the keys. Names of servers become addresses while the
 network is open, because later nobody may answer for them. Servers at approved addresses come first,

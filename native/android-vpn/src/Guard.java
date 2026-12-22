@@ -23,8 +23,10 @@ final class Guard {
     /** Nothing but a pair may carry the traffic now. Any thread. */
     static boolean doubled(Context context) { return level(context) == Level.TWO && !once; }
 
-    /** Two servers are wanted, and the person has agreed to one for this connection. */
-    static boolean lowered(Context context) { return level(context) == Level.TWO && once; }
+    /** Two servers are wanted, and one carries the connection: by consent, or because the search for a pair beside it was in vain. */
+    static boolean single(Context context) {
+        return level(context) == Level.TWO && (once ? TunnelService.active >= 0 : TunnelService.openSession() && TunnelService.health.good() && route() == null);
+    }
 
     static void again() { once = false; }
 
@@ -82,6 +84,6 @@ final class Guard {
     /** Changes with everything that a page says about the level. */
     static String version(Context context) {
         String[] route = route();
-        return level(context) + ":" + once + ":" + (route == null ? "" : route[0] + route[1]);
+        return level(context) + ":" + single(context) + ":" + (route == null ? "" : route[0] + route[1]);
     }
 }

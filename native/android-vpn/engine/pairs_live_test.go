@@ -13,8 +13,11 @@ import (
 	"os"
 	"slices"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
+
+	C "github.com/metacubex/mihomo/constant"
 )
 
 // Two servers in a row with real ones of public lists. Only with PWB_PAIRS, a file {"Nodes":[...],"Sealed":[...]} with
@@ -71,7 +74,7 @@ func TestRealPairs(t *testing.T) {
 		}
 		t.Logf("%d of %d servers answer", len(living), len(nodes))
 		load := func(dial dialing) float64 {
-			client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DialContext: throughDial(dial)}}
+			client := &http.Client{Timeout: 4 * time.Second, Transport: &http.Transport{DialContext: throughDial(dial)}}
 			began := time.Now()
 			reply, err := client.Get("https://speed.cloudflare.com/__down?bytes=500000")
 			if err != nil {
@@ -81,36 +84,45 @@ func TestRealPairs(t *testing.T) {
 			n, _ := io.Copy(io.Discard, reply.Body)
 			return float64(n) * 8 / 1e6 / time.Since(began).Seconds()
 		}
-		tried, works := 0, 0
-		for i := 0; i < len(living) && tried < 20; i++ {
+		type trial struct {
+			first, second, delay int
+			pair                 C.Proxy
+		}
+		var trials []*trial
+		for i := 0; i < len(living) && len(trials) < 20; i++ {
 			second := living[len(living)-1-i]
-			if !sealed(nodes[second], false) {
+			first := living[len(trials)%min(5, len(living))]
+			if first == second || !sealed(nodes[second], false) ||
+				!apart(&half{at: first, marks: marksOf(nodes[first], "")}, &half{at: second, marks: marksOf(nodes[second], "")}) {
 				continue
 			}
-			first := living[i%min(5, len(living))]
-			a := &half{at: first, item: nodes[first], marks: marksOf(nodes[first], ""), proxy: proxies[first]}
-			b := &half{at: second, item: strict(nodes[second]), marks: marksOf(nodes[second], "")}
-			if !apart(a, b) {
-				continue
+			if pair, err := behind(proxies[first], strict(nodes[second])); err == nil {
+				trials = append(trials, &trial{first: first, second: second, pair: pair})
 			}
-			tried++
-			pair, err := behind(a.proxy, b.item)
-			if err != nil {
-				t.Log(err)
-				continue
-			}
-			delay, _ := measure(context.Background(), pairTime, pair, testURL)
-			line := fmt.Sprintf("%d %v -> %v: alone %d and %d ms, together %d ms", tried, nodes[first]["type"], nodes[second]["type"], single[first], single[second], delay)
-			if delay > 0 {
-				works++
-				if works <= 4 {
-					line += fmt.Sprintf(", %.1f Mbit/s, the second one alone %.1f", load(via(pair)), load(via(proxies[second])))
+		}
+		var lanes sync.WaitGroup
+		places := make(chan struct{}, 5)
+		for _, one := range trials {
+			lanes.Go(func() {
+				places <- struct{}{}
+				one.delay, _ = measure(context.Background(), pairTime, one.pair, testURL)
+				<-places
+			})
+		}
+		lanes.Wait()
+		works := 0
+		for number, one := range trials {
+			line := fmt.Sprintf("%d %v -> %v: alone %d and %d ms, together %d ms", number+1, nodes[one.first]["type"], nodes[one.second]["type"],
+				single[one.first], single[one.second], one.delay)
+			if one.delay > 0 {
+				if works++; works <= 4 {
+					line += fmt.Sprintf(", %.1f Mbit/s, the first one alone %.1f, the second one alone %.1f", load(via(one.pair)), load(via(proxies[one.first])), load(via(proxies[one.second])))
 				}
 			}
 			t.Log(line)
-			pair.Close()
+			one.pair.Close()
 		}
-		t.Logf("%d of %d pairs work", works, tried)
+		t.Logf("%d of %d pairs work", works, len(trials))
 	}
 }
 

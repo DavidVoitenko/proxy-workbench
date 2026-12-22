@@ -30,7 +30,7 @@ final class ShieldScreen extends Screen {
         boolean two = level == Guard.Level.TWO;
         shown = version();
         String[] route = Guard.route();
-        if (two && Guard.lowered(app) && !app.idle()) {
+        if (Guard.single(app)) {
             p.hint(page, "help", t("guard_lowered_hint"), Parts.AMBER);
             p.second(page, t("guard_search_again"), () -> {
                 Guard.again();
@@ -75,7 +75,6 @@ final class ShieldScreen extends Screen {
         }
         p.section(more, t("guard_limits"));
         p.note(more, t(two ? "guard_two_limits" : "guard_one_limits"));
-        p.calm();
     }
 
     private void again() {
@@ -100,7 +99,7 @@ final class ShieldScreen extends Screen {
         if (app.top() == this) redrawHere();
     }
 
-    private String version() { return Guard.version(app) + app.idle(); }
+    private String version() { return Guard.version(app) + Guard.single(app); }
 
     @Override void refresh() {
         if (shown != null && !shown.equals(version()) && app.top() == this) page.post(() -> { if (!version().equals(shown)) redrawHere(); });
@@ -136,17 +135,18 @@ final class ShieldScreen extends Screen {
 
     /** The present level in one quiet line below the big button. A pair in use has a card of its own. */
     static void line(MainActivity app, Ui ui, LinearLayout foot) {
-        if (Guard.doubled(app) && Guard.route() != null) return;
-        boolean two = Guard.level(app) == Guard.Level.TWO, lowered = Guard.lowered(app), other = two && !lowered && !app.idle() && TunnelService.health.good();
-        TextView line = ui.type(foot, Lang.t(lowered || other ? "guard_line_lowered" : two ? "guard_line_two" : "guard_line_one"), 16, 500);
-        line.setTextColor(lowered || other ? ui.warn() : ui.ink());
+        if (Guard.route() != null) return;
+        boolean two = Guard.level(app) == Guard.Level.TWO, single = Guard.single(app);
+        TextView line = ui.type(foot, Lang.t(single ? "guard_line_lowered" : two ? "guard_line_two" : "guard_line_one"), 16, 500);
+        line.setTextColor(single ? ui.warn() : ui.ink());
         line.setGravity(Gravity.CENTER);
         line.setMinHeight(ui.dp(48));
         line.setPadding(ui.dp(14), 0, ui.dp(14), 0);
         line.setCompoundDrawablePadding(ui.dp(8));
-        line.setCompoundDrawablesRelative(ui.icon("shield", 22, lowered || other ? ui.warn() : ui.emerald()), null, null, null);
+        line.setCompoundDrawablesRelative(ui.icon("shield", 22, single ? ui.warn() : ui.emerald()), null, null, null);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-2, -2);
         place.gravity = Gravity.CENTER_HORIZONTAL;
+        place.bottomMargin = ui.dp(4);
         line.setLayoutParams(place);
         ui.touch(line, () -> app.open(new ShieldScreen()));
         foot.removeView(line);
