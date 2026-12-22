@@ -17,7 +17,7 @@ import threading
 import time
 import zipfile
 
-from .model import UnblockError
+from .model import UnblockError, unique
 from .service_jobs import action, blocking, job
 from .service_tools import Tool, agreed, local_path, stopper, through
 
@@ -151,7 +151,7 @@ def _group(service, group):
         nodes += service.reserve.nodes()
     if not nodes:
         raise UnblockError({'proxies': 'no_free_proxies', 'reserve': 'reserve_empty'}.get(group, 'no_working_node'))
-    return nodes
+    return unique(nodes)                        # A server that has worked is in the reserve too.
 
 
 def _advice(nodes, system='ios', country=None):
