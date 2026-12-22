@@ -361,11 +361,13 @@ class Auto:
         if self._downloading:
             return
         self._halt = halt = threading.Event()
-        self._installing = asyncio.ensure_future(
-            blocking(install_core, self._service, SimpleNamespace(stopped=halt.is_set)))
+        # Its bytes are shown on the job of the search, but it ends only by a signal of its own.
+        self._installing = asyncio.ensure_future(blocking(install_core, self._service, SimpleNamespace(
+            stopped=halt.is_set, progress=self._last.progress, action='auto.start')))
         self._installing.add_done_callback(self._installed)
 
     def _installed(self, task):
+        self._last.done, self._last.total = 0, None     # The bytes are not the progress of what comes after them.
         if not task.cancelled() and task.exception() and self._climbing is not None:
             self._climbing.cancel()             # No way works without it. `_search` tells why.
 
