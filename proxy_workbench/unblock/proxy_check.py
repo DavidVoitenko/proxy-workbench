@@ -13,7 +13,6 @@ from dataclasses import dataclass
 import ipaddress
 import re
 import selectors
-import socket
 import ssl
 import threading
 import time
