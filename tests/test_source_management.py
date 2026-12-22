@@ -313,6 +313,20 @@ class SourceGuiTests(unittest.TestCase):
         (self.home / 'source-catalog.json').write_text(json.dumps(catalog), encoding='utf-8')
         return catalog
 
+    def test_every_closed_source_names_a_reason_the_page_has_words_for(self):
+        codes = {*sm.NOT_PROXY_REASONS, *sm.ACCESS_REASONS}
+        for name in ('en', 'ru'):
+            words = (Path(__file__).parents[1] / f'frontend/app/{name}.mjs').read_text(encoding='utf-8')
+            self.assertEqual({code for code in codes if f"'cat.reason.{code}':" not in words}, set(), name)
+        rows = self.client.get('/api/source-catalog?limit=500').json()['sources']
+        closed = [row for row in rows if not row['collectable']]
+        self.assertTrue(closed)
+        for row in closed:
+            self.assertLessEqual({row['not_proxy_source'], row['access_blocked_code']} - {None}, codes, row['id'])
+            self.assertTrue(row['access_blocked_code'] or row['not_proxy_source'], row['id'])
+        self.assertLessEqual({'account_required', 'own_infrastructure', 'paid', 'snapshot_unavailable'},
+                             {row['access_blocked_code'] for row in closed})
+
     def test_a_group_is_switched_with_one_call(self):
         def group(ids, disabled):
             return self.client.post('/api/sources/toggle', json={'ids': ids, 'disabled': disabled})

@@ -556,6 +556,17 @@
               <b id="percent">0.0%</b>
             </div>
 
+            <!-- Main Big Action Button -->
+            <button class="button primary full mission-btn-start" id="start">
+              <span data-i18n="monitor.start">Find and check</span> <span class="arrow-icon">↗</span>
+            </button>
+
+            <!-- Secondary Actions Row -->
+            <div class="button-row secondary-btn-row">
+              <button class="button light ghost-btn" id="resume" title="Check the remaining database addresses with current settings" data-i18n="monitor.resume" data-i18n-title="monitor.resumeTitle">Continue</button>
+              <button class="button danger mission-btn-stop" id="stop" disabled data-i18n="monitor.stop">Stop</button>
+            </div>
+
             <div class="metrics metrics-grid">
               <div class="metric-card">
                 <div class="metric-header">
@@ -595,17 +606,6 @@
               <span data-i18n="workspace.overlap.start">Check addresses while collecting</span>
             </label>
             <p id="check-as-collected-hint" class="hint" data-i18n="workspace.overlap.hint">Find and check can start with saved addresses while the selected lists are still loading. To continue after a stop, run it again with the same settings. Continue checks only the database.</p>
-
-            <!-- Main Big Action Button -->
-            <button class="button primary full mission-btn-start" id="start">
-              <span data-i18n="monitor.start">Find and check</span> <span class="arrow-icon">↗</span>
-            </button>
-
-            <!-- Secondary Actions Row -->
-            <div class="button-row secondary-btn-row">
-              <button class="button light ghost-btn" id="resume" title="Check the remaining database addresses with current settings" data-i18n="monitor.resume" data-i18n-title="monitor.resumeTitle">Continue</button>
-              <button class="button danger mission-btn-stop" id="stop" disabled data-i18n="monitor.stop">Stop</button>
-            </div>
 
             <!-- Balanced 2-Button Recheck Row (Never Blows Out) -->
             <div class="recheck-actions-row">
