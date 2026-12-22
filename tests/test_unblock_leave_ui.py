@@ -53,10 +53,20 @@ class LeaveTests(unittest.TestCase):
         self.shot('move-2')
         # The password exists only on this page, so a change of language must not take it away.
         self.page.evaluate("document.dispatchEvent(new Event('pwb:language'))")
-        self.until(lambda: self.stub.actions().count('moving.look') == 2)
+        self.page.wait_for_timeout(600)
+        self.assertEqual(self.stub.actions().count('moving.look'), 2)
         expect(area.locator('#ob-move-result')).to_contain_text('AAAAA-BBBBB-CCCCC-DDDDD')
         area.locator('#ob-move-open').click()
-        expect(self.page.locator('#ob-receive > summary')).to_be_focused()
+        # Only the form for the file, not the page for giving the app to somebody.
+        expect(self.page.locator('#ob-receive-file')).to_be_focused()
+        expect(self.page.locator('#ob-panel-title')).to_have_text('Open a file from the old computer')
+        expect(self.page.locator('#ob-handoff-form')).to_be_hidden()
+        self.shot('move-3')
+        self.page.locator('#ob-back').click()
+        expect(self.page.locator('#ob-panel-title')).to_have_text('Move to another computer')
+        self.page.keyboard.press('Escape')
+        self.page.locator('#ob-ways .ob-promo').click()
+        expect(self.page.locator('#ob-handoff-form')).to_be_visible()
 
     def test_whose_computer_is_asked_before_settings_are_taken(self):
         from playwright.sync_api import expect

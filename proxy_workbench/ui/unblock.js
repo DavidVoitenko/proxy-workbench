@@ -3298,6 +3298,10 @@
     }
     displayPlace(id, ways, focus);
   }
+  /** Whoever wants to open a file sees only that form of the page "Give the app", under its own title. */
+  let opening = 'receive.title';
+  const receiving = () => el('handoff').hasAttribute('data-ob-receiving');
+  const titleOf = id => id === 'handoff' && receiving() ? label(opening) : sheets.get(id).title();
   function restorePlace() {
     if (!homeReady || currentTab !== 'unblock') return;
     if (consent.open) closeConsent();
@@ -3326,7 +3330,8 @@
       if (!panel.open) returnTo = page.contains(document.activeElement) ? document.activeElement : null;
       if (id !== 'connection') el(id).open = true;
       el('connection').hidden = id !== 'connection';
-      write(el('panel-title'), sheets.get(id).title());
+      if (id === 'handoff') el('handoff').toggleAttribute('data-ob-receiving', focus === 'receive-file');
+      write(el('panel-title'), titleOf(id));
       el('back').hidden = !history.state?.obParent && (!sheets.get(id).parent || (!ways && id === 'phone'));
       if (!panel.open) panel.showModal();
       panel.scrollTop = 0;
@@ -6002,7 +6007,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   /** What the pages "Move to another computer" and "Remove everything" (leave.js) need from this one. */
   const leaveBridge = {act, task, work, notice, label, node, button, size, saveFile, copy,
     why: code => errorKeys.has(code) ? label(errorKeys.get(code)) : '',
-    receive: () => openSection('handoff', 'receive')};
+    receive: () => openFile('move.open')};
+  function openFile(title = 'receive.title') {
+    opening = title;
+    openSection('receive', 'receive-file');
+  }
   /** Fetch the chosen installers. Files that were already checked stay in place for the next time. */
   async function installers() {
     const paths = [];
@@ -6157,6 +6166,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       node('p', 'hint', label('receive.mineRisk')), row);
     el('receive-result').hidden = false;
     row.firstChild.focus({preventScroll: true});
+    el('receive-result').scrollIntoView({block: 'nearest', behavior: 'instant'});
   }
   function keepMoved(mine) {
     return work('receive', async () => {
@@ -6648,7 +6658,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('mine-use', useOwnProxies);
   submit('mine-form', () => work('mine-proxy', () => submitKeys('mine-text', 'mine-proxy')));
   click('no-key', () => openSection('free'));
-  for (const id of ['have-file', 'invite-file']) click(id, () => openSection('receive', 'receive-file'));
+  for (const id of ['have-file', 'invite-file', 'own-open', 'own-file']) click(id, () => openFile());
   click('connect', mainButton);
   click('find-agree', () => findWay(true));
   click('find-private', () => findWay(false));
@@ -6679,7 +6689,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('android-done', () => goAndroid(3));
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
-  click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
   el('country-find').addEventListener('input', renderCountries);
   // The browser keeps Escape for a search field. With words in it Escape clears them, without words it closes the panel.
@@ -6714,7 +6723,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('hide-address', hideAddress);
   click('own-key', openAdd);
   click('own-proxy', () => openSection('mine-proxy', 'mine-text'));
-  click('own-file', () => openSection('receive', 'receive-file'));
   click('reserve-run', () => work('reserve', () => task('reserve.refresh')));
   click('recover-run', () => recover());
   click('recover-keep', () => recover(true));
@@ -7016,7 +7024,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     forgetHandoff();
     closeDnsReview();
     render();
-    if (sheet) write(el('panel-title'), sheets.get(sheet).title());
+    if (sheet) write(el('panel-title'), titleOf(sheet));
     if (sheet === 'more-keys') loadOwnProxies();
     updatePasteBadge();
     if (opened('phone-other')) loadClients();

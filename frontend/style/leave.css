@@ -27,6 +27,7 @@
 :is(#ob-undo-list, #ob-undo-app ul, .ob-bye ul) { padding-inline-start: 20px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 #ob-handoff-stays > p + p { margin-top: 6px; }
 #ob-handoff-stays[hidden] { display: none; }
+#ob-handoff[data-ob-receiving] > :not(summary, #ob-receive), #ob-handoff[data-ob-receiving] > #ob-receive > summary { display: none !important; }
 .ob-days { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ob-days small { flex: 1 1 180px; }
 #page-unblock .ob-bye[open] {
