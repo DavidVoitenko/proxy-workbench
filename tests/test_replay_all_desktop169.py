@@ -103,7 +103,7 @@ class BrowserAll(unittest.TestCase):
         page = self.page
         requests, downloads = [], []
         page.on('request', lambda r: requests.append(r) if r.url.endswith((URL, '/api/fetch')) else None)
-        page.on('download', downloads.append)
+        page.on('download', lambda item: downloads.append(item))
         page.locator('button.nav[data-tab=results]').click()
         panel = page.locator('#owner-exchange-panel')
         panel.locator('summary').click()
@@ -169,7 +169,7 @@ class BrowserAll(unittest.TestCase):
             expect(status).to_contain_text('Replay failed')
             expect(rows).to_have_count(0)
         pending = []
-        page.route('**' + URL, pending.append, times=1)
+        page.route('**' + URL, lambda item: pending.append(item), times=1)
         with page.expect_request('**' + URL):
             run.click()
         panel.get_by_role('button', name='Clear').click()

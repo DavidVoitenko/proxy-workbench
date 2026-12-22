@@ -185,6 +185,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          make_latest: 'false'
           target_commitish: ${{ github.sha }}
           name: Proxy Workbench ${{ env.TAG }}
           body_path: dist/notes.md
@@ -274,6 +275,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          make_latest: 'false'
           fail_on_unmatched_files: true
           files: |
             dist/*.whl
@@ -562,6 +564,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          make_latest: 'false'
           fail_on_unmatched_files: true
           files: |
             dist/proxy-workbench-gui.exe
@@ -690,6 +693,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          make_latest: 'false'
           fail_on_unmatched_files: true
           files: |
             dist/proxy-workbench-*-macos-${{ matrix.arch }}.zip
@@ -812,6 +816,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          make_latest: 'false'
           fail_on_unmatched_files: true
           files: |
             dist/proxy-workbench-*.AppImage
@@ -899,6 +904,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          make_latest: 'false'
           fail_on_unmatched_files: true
           files: |
             dist/workbench-vpn-*-android-arm64.apk
@@ -954,6 +960,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          make_latest: 'false'
           target_commitish: ${{ github.sha }}
           name: Proxy Workbench ${{ env.TAG }}
           body_path: staged/reviewed-source/notes.md
@@ -1004,6 +1011,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          make_latest: 'false'
           fail_on_unmatched_files: true
           files: release-assets/SHA256SUMS
       - name: Verify the published index against GitHub and the same tag commit
@@ -1012,6 +1020,16 @@ jobs:
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir published
           python -m proxy_workbench.release_provenance "$TAG" published/SHA256SUMS --commit "$GITHUB_SHA"
+      # Until here the previous release stays "Latest". Nobody is sent to one that still lacks files.
+      - name: Make the complete release the latest one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          newest=$(printf '%s\n' "$latest" "$TAG" | sort -V | tail -n 1)
+          if [ "$newest" = "$TAG" ]; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --latest
+          fi
 
   container-image:
     needs: python-package-and-desktop-release

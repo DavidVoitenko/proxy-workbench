@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import statistics
-import time
 
 from . import core, http_outcomes
 from .probe_runtime import _CheckRun
@@ -160,18 +159,8 @@ async def check_proxy(proxy, config, rate, own_ips=None):
         return _stamp_evidence(row, outcome)
 
     rounds = config['attempts'] + int(confirm)
-    # Three answers within two seconds say little about the next minute. A
-    # search for N proxies asks the last time after a pause, and one lost
-    # attempt is answered by one more.
-    settle = getattr(rate, 'settle_s', 0) if config['attempts'] > 1 and not confirm else 0
-    began = time.monotonic()
-    for attempt in range(rounds + bool(settle)):
+    for attempt in range(rounds):
         confirming = confirm and attempt == config['attempts']
-        if settle and attempt + 1 == rounds:
-            await rate.rest(began + settle)
-        if attempt == rounds and not (sum(failures) and result_allowed(
-                summarize(proxy, samples, config), minimums[0] if minimums else 1.0)):
-            break
         if confirming:
             # URL profiles share one threshold across mandatory targets.
             # Test the original rounds before another success can lift it.

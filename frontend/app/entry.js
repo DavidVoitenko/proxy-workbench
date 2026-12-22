@@ -28,6 +28,8 @@ const messages = {
 
 // @include kit-micro.js
 
+// @include flags.js
+
 // @include start-choice.js
 
 // @include navigation-and-targets.js

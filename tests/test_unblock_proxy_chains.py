@@ -18,7 +18,7 @@ from unittest import mock
 from proxy_workbench.unblock import (
     cli, controller, formats, proxy_check, service_jobs, service_proxies, service_texts)
 from proxy_workbench.unblock.model import Node, UnblockError
-from proxy_workbench.unblock.store import Store
+from proxy_workbench.unblock.store import HISTORY, NETWORKS, Store
 from tests import test_unblock_service as base
 from tests.test_unblock_cli import Case as CommandLine
 from tests.test_unblock_proxies import Lab, LiveTests as Live, SITE
@@ -548,6 +548,59 @@ class ReasonTests(base.Case, Trusting):
         self.assertFalse([node['name'] for node in nodes if 'DE' in node['name']])
         self.ok('remove', ids=[node['id'] for node in nodes])
         self.assertEqual((self.service.private.get('seen'), self.service.private.get('promised')), ({}, {}))
+
+    def test_a_corrected_line_replaces_the_one_that_never_worked(self):
+        good, bad = f'{LOGIN}:{WORD}', f'{LOGIN}:mistyped'
+        where = self.lab.sell('one', 'http', login=good)
+        shown = lambda: [(row['name'], row['last'] and row['last']['code']) for row in self.ok('state')['nodes']]
+        self.add(f'{where}:{bad}')
+        self.add(f'{where}:{LOGIN}:other')              # Nobody has checked the first one, so it may be good.
+        self.assertEqual(len(shown()), 2)
+        self.assertEqual({row['code'] for row in self.job('proxies.check')['result']['rows']}, {'proxy_login_wrong'})
+        old = self.ok('state')['nodes'][0]['id']
+        self.ok('rename', id=old, name='Office')
+        self.service.private.set(selected=old, options=dict(chain=['f' * 16, old]))
+        reply = self.add(f'{where}:{good}')
+        self.assertEqual((reply['added'], reply['duplicates']), (1, 0))
+        new, = self.ok('state')['nodes']
+        # No "Office (2)" beside a dead "Office", and what was set for the old one means the new one.
+        self.assertEqual((new['name'], new['last']), ('Office', None))
+        self.assertEqual((self.service.private.get('selected'), self.service.options()['chain']), (new['id'], ['f' * 16, new['id']]))
+        self.assertEqual(self.service.private.get('names'), {new['id']: 'Office'})
+        self.assertEqual(self.job('proxies.check')['result']['working'], 1)
+
+    def test_a_proxy_that_has_worked_is_never_replaced(self):
+        good = f'{LOGIN}:{WORD}'
+        where = self.lab.sell('one', 'http', login=good)
+        self.add(f'{where}:{good}')
+        self.assertEqual(self.job('proxies.check')['result']['working'], 1)
+        # The seller has changed the login. Longer than the short history the old one fails, and it still has worked.
+        self.lab.rules['one'] = dict(login=f'{LOGIN}:changed')
+        first, = self.ok('state')['nodes']
+        self.service.private.set(seen=None)
+        for _ in range(HISTORY + 1):
+            self.service.remember([dict(id=first['id'], code='proxy_login_wrong')])
+        self.add(f'{where}:{LOGIN}:changed')
+        self.assertEqual([row['id'] == first['id'] for row in self.ok('state')['nodes']], [True, False])
+
+    def test_who_else_is_left_alone(self):
+        def saved(name, **options):
+            return Node(name, dict(dict(type='http', server='seller.example', port=8080, username='a', password=name), **options), 'personal')
+        data = Store(self.data / 'other')
+        rows = dict(failed=saved('failed'), port=saved('port', port=8081), host=saved('host', server='other.example'),
+                    unchecked=saved('unchecked'), used=saved('used'), travelled=saved('travelled'),
+                    socks=saved('socks', type='socks5'))
+        data.add_text(json.dumps(dict(proxies=[node.outbound() for node in rows.values()])))
+        for name, node in rows.items():
+            for place in range(NETWORKS if name == 'travelled' else name != 'unchecked'):
+                data.record([dict(key=node.key, code='timeout')], network=f'network {place}')
+        new = saved('new')
+        data.add_text(json.dumps(dict(proxies=[new.outbound()])))
+        # Another port or host is another proxy. In as many networks as are remembered an older success may be forgotten.
+        gone = data.give_way([new], lambda node: node.key == rows['used'].key)
+        self.assertEqual(gone, {rows[name].key[:16]: new.key[:16] for name in ('failed', 'socks')})
+        self.assertEqual({node.name for node in data.nodes(enabled=None)}, {'port', 'host', 'unchecked', 'used', 'travelled', 'new'})
+        self.assertEqual(data.give_way([new], lambda node: False).keys(), {rows['used'].key[:16]})
 
     def test_silent_proxies_are_checked_side_by_side(self):
         ports = [self.lab.sell(f'm{number}', 'http', mute=True) for number in range(6)]

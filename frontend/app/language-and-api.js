@@ -569,7 +569,9 @@ const guiFetch = (() => {
       throw error;
     });
     const pass = await session;
-    const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass};
+    // The menu of the computer speaks the language of the page.
+    const language = globalThis.document?.documentElement?.lang;
+    const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass, ...(language && {'X-Workbench-Language': language})};
     return fetch(path, {...options, ...local, headers});
   };
 })();
