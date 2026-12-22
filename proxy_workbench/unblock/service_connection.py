@@ -27,6 +27,8 @@ WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True
                       without_server=True)
 #: What a person has asked for and the way without a server cannot keep: the setting -> why the way is left out.
 KEPT = dict(hide_address='address_visible', kill_switch='kill_switch_needs_server', device='device_needs_server')
+#: How others reach this computer during a connection of the terminal. Never saved: `listen` holds a password.
+REACHED = 'answer_ports', 'listen'
 _PLATFORMS = {'darwin': 'macos', 'win32': 'windows'}
 _LIVE = 200                         # the longest list that a session keeps whole, see `runtime.LIVE_MAX`
 _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline='reconnecting')
@@ -79,6 +81,10 @@ class Connection:
     def options(self, settings, port=None, nodes=()):
         from .profile import Options
         device = dict(tun=True, platform=_PLATFORMS.get(sys.platform, 'linux')) if settings['device'] else {}
+        if settings['device'] and settings.get('answer_ports'):
+            device['answer_ports'] = [str(port) for port in settings['answer_ports']]
+        if settings.get('listen'):
+            device['lan'] = True
         if self._whole(settings):
             for found in filter(None, map(self._apart, nodes)):
                 device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
@@ -180,6 +186,8 @@ class Connection:
                     self._service.private.forget('selected')    # The consent is taken back, and the choice with it.
             elif self._stranger(*(settings['chain'] or [chosen])):
                 raise UnblockError('public_nodes_need_consent')     # Another server would be taken in silence.
+        if self.session is not None and settings.get('listen') != self.settings.get('listen'):
+            raise UnblockError('listen_needs_restart')        # The port and its password belong to the whole session.
         try:
             self.prepare(settings)
         except UnblockError as exc:
@@ -258,7 +266,8 @@ class Connection:
             saved = self._service.options()
             if self._keys(saved) <= self._used:
                 return False
-            settings = dict(saved, system_proxy=settings['system_proxy'], once=settings.get('once'))
+            settings = dict(saved, system_proxy=settings['system_proxy'], once=settings.get('once'),
+                            **{name: settings[name] for name in REACHED if name in settings})
         self.generation += 1
         self._service.loop.submit(self._start(self.generation, settings))
         return True

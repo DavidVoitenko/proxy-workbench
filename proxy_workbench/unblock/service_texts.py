@@ -151,6 +151,23 @@ TEXT = {
                                   'This server is a program on your computer, and it cannot carry the whole computer. '
                                   'It works for the browser: up without --device.'),
     'auth': ('Сервер ответил, но не принял ключ. Попросите новый.', 'The server answered but refused the key. Ask for a new one.'),
+    'remote_port_unknown': ('Вы вошли по SSH, а порт входа узнать не удалось. Чтобы не потерять вход, назовите его: --open-port 22',
+                            'You came in over SSH, and the port could not be found. To keep the way in, name it: --open-port 22'),
+    'remote_login_lost': ('VPN для всего компьютера оборвал бы ваш вход из интернета: здесь оставить его открытым нельзя. '
+                          'Включите VPN за самим компьютером.',
+                          'A VPN for the whole computer would cut your login from the internet: here it cannot be kept open. '
+                          'Turn the VPN on at the computer itself.'),
+    'lan_needs_password': ('Для --listen нужен пароль: --password-file ФАЙЛ', '--listen needs a password: --password-file FILE'),
+    'listen_port_taken': ('Этот порт занят другой программой. Назовите другой: --listen ПОРТ',
+                          'Another program uses this port. Name another one: --listen PORT'),
+    'weak_secret': ('Пароль: от 12 до 255 латинских букв, цифр и знаков без пробелов.',
+                      'The password: 12 to 255 Latin letters, digits and signs without spaces.'),
+    'invalid_try_minutes': ('Для --try-minutes укажите минуты от 0.05 до 1440.', 'Give --try-minutes minutes from 0.05 to 1440.'),
+    'linux_required': ('Эта команда только для Linux.', 'This command is for Linux only.'),
+    'unit_needs_root': ('Повторите с sudo, как и остальные команды для этого сервера: ключи каждого пользователя лежат отдельно.',
+                        'Repeat with sudo, like the other commands for this server: every account keeps its own keys.'),
+    'try_is_for_up': ('--try-minutes нужен для пробы: unblock up', '--try-minutes is for a trial: unblock up'),
+    'listen_needs_restart': ('Сначала отключитесь: unblock down', 'Disconnect first: unblock down'),
     'session_busy': ('Настройки прокси сейчас использует другая часть приложения.',
                      'Another part of the application is using the proxy settings now.'),
     'dns_not_found': ('Такого сайта нет. Проверьте написание.', 'There is no such site. Check the spelling.'),

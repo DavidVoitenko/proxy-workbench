@@ -831,16 +831,32 @@ def _rows(order=WAYS):
     return [dict(way=way, state='waiting', code=None) for way in order]
 
 
+def reached(answer_ports, listen):
+    """How others may reach this computer during a connection, checked: see `start` in `service_actions`."""
+    from .model import port
+    found = {}
+    if answer_ports:
+        found['answer_ports'] = [port(item) for item in answer_ports]
+    if listen is not None:
+        password = listen.get('password')
+        if listen.keys() != {'port', 'password'} or type(password) is not str:
+            raise UnblockError('lan_needs_password')
+        if not (12 <= len(password) <= 255 and password.isascii() and password.isprintable() and ' ' not in password):
+            raise UnblockError('weak_secret')
+        found['listen'] = dict(port=port(listen['port']), password=password)
+    return found
+
+
 @job('auto.start', key='auto', allow_public=(bool, None), remember=(bool, True), must_open=(list, None),
      system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None),
-     country=(str, None))
-async def auto_start(service, job, remember, **changes):
+     country=(str, None), answer_ports=(list, None), listen=(dict, None))
+async def auto_start(service, job, remember, answer_ports, listen, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
 
     The component is installed when it is missing: the button says its size. With `hide_address` only a way
     counts that shows the sites another address, also where nothing is blocked.
     """
-    changes = given(changes)
+    changes, others = given(changes), reached(answer_ports, listen)
     if 'must_open' in changes:
         changes['must_open'] = service.sites.clean(changes['must_open'])
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
@@ -850,7 +866,7 @@ async def auto_start(service, job, remember, **changes):
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
         service.private.set(auto_asked=True)
-    return await service.auto.work(job, {**service.options(), **changes})
+    return await service.auto.work(job, {**service.options(), **changes, **others})
 
 
 @job('reserve.refresh', key='reserve')

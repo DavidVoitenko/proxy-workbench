@@ -1,0 +1,41 @@
+# A VPN for the devices of your home, on a home server or any computer with Docker.
+# One key goes in, one address with a password comes out. See docs/docker.md.
+#
+# Put the values into a file .env beside this one, or into the fields of your home server:
+#   PROXY_WORKBENCH_VPN_PASSWORD   a password for your devices, 12 characters or more
+#   PW_VPN_KEY                     your key or the address of your subscription
+#   PW_BIND                        the address of this server in your home network, for example 192.168.1.10.
+#                                  Without it only this server itself reaches the port.
+services:
+  vpn:
+    image: ${PW_IMAGE:-ghcr.io/davidvoitenko/proxy-workbench:latest}
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 40s
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    volumes:
+      - vpn-data:/app/data
+    entrypoint: ["python", "-m", "proxy_workbench.container_vpn"]
+    environment:
+      PROXY_WORKBENCH_VPN_PASSWORD: ${PROXY_WORKBENCH_VPN_PASSWORD:?set PROXY_WORKBENCH_VPN_PASSWORD}
+      PW_VPN_KEY: ${PW_VPN_KEY:-}
+      # "yes" is a consent to free servers of strangers when you have no key. Their owners see which sites you open.
+      PW_VPN_STRANGERS: ${PW_VPN_STRANGERS:-}
+    ports:
+      # HTTP and SOCKS5 on one port, user "workbench". The password crosses your home network unencrypted:
+      # never open this port to the internet.
+      - "${PW_BIND:-127.0.0.1}:${PW_VPN_PORT:-7890}:7890"
+    healthcheck:
+      test: ["CMD", "python", "-m", "proxy_workbench.container_health", "vpn"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+
+volumes:
+  vpn-data:

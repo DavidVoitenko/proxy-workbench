@@ -22,9 +22,51 @@ import time
 from .. import ai_services
 from ..i18n import tr, utf8_output
 from .model import UnblockError
-from . import service_commands
+from . import remote_access, server_unit, service_commands
 from .service_terminal import Client, Failed, Parser, agree, foreground, hold, latency, pause, private_input, say, secret
 from .service_texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
+
+
+def _connecting(add):
+    """The options of a connection."""
+    add('--mode', choices=('all', 'blocked', 'except'), help=tr('что вести через сервер', 'what goes through the server'))
+    add('--strategy', choices=('auto', 'fallback', 'balance', 'manual'), help=tr('как выбирать ключ', 'how to choose a key'))
+    add('--node', metavar='ID', help=tr('использовать этот ключ', 'use this key'))
+    add('--site', action='append', metavar='HOST', help=tr('сайт для режима blocked', 'a site for the blocked mode'))
+    add('--direct', action='append', metavar='HOST', help=tr('сайт напрямую для режима except', 'a direct site for the except mode'))
+    add('--chain', metavar='ID,ID', help=tr('два или больше серверов подряд', 'two or more servers in a row'))
+    add('--system-proxy', action=argparse.BooleanOptionalAction, help=tr('включить для всего компьютера', 'use for the whole computer'))
+    add('--auto', action='store_true', help=tr('найти способ самому, даже без ключа', 'find a way by itself, even without a key'))
+    add('--found', action='store_true', help=tr('через найденные прокси и только через них', 'through the found proxies and only them'))
+    add('--own', action='store_true', help=tr('только через своё; вместе с --found найденные прокси будут запасными',
+                                              'only through what is yours; with --found the found proxies are the reserve'))
+    add('--change-every', type=float, metavar='MINUTES', help=tr('менять сервер по кругу каждые столько минут',
+                                                                 'take the next server in turn every so many minutes'))
+    add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
+    add('--must-open', action='append', metavar='SITE', help=tr(
+        'подключаться только через то, что открывает этот сайт. Можно до 8 раз', 'connect only through what opens this site. Up to 8 times'))
+    add('--for', dest='services', action='append', metavar='NAME', choices=(ai_services.ALL, *(
+        preset.preset_id for preset in ai_services.services())), help=tr(
+            'подключаться только через то, где работает эта нейросеть: chatgpt, claude, gemini… или ai для всех',
+            'connect only through what this AI service works with: chatgpt, claude, gemini… or ai for all'))
+    add('--hide-address', action='store_true', default=None, help=tr(
+        'только способ, при котором сайты видят другой адрес', 'only a way that shows the sites another address'))
+    add('--device', action='store_true', default=None, help=tr('VPN для всего компьютера', 'a VPN for the whole computer'))
+    add('--kill-switch', action=argparse.BooleanOptionalAction,
+        help=tr('не выходить в сеть, если сервер пропал', 'stay offline when the server is gone'))
+    add('--allow-public', action=argparse.BooleanOptionalAction, help=tr('разрешить публичные серверы', 'allow public servers'))
+    add('--desync', action=argparse.BooleanOptionalAction,
+        help=tr('открывать без сервера, где этого хватает', 'open sites without a server where that is enough'))
+    add('--install', action='store_true', help=tr('скачать компонент Mihomo, если его нет', 'download the Mihomo component if it is missing'))
+    add('--archive', metavar='FILE', help=tr('взять компонент из скачанного архива', 'take the component from a downloaded archive'))
+    add('--listen', type=int, metavar='PORT', help=tr(
+        'дать подключение другим устройствам этой сети: порт и пароль', 'lend the connection to other devices of this network: a port and a password'))
+    add('--password-file', metavar='FILE', help=tr('файл с паролем для --listen', 'a file with the password for --listen'))
+    add('--open-port', type=int, action='append', metavar='PORT', help=tr(
+        'с --kill-switch оставить этот порт компьютера доступным из интернета. Порт SSH остаётся сам. Только Linux',
+        'with --kill-switch keep this port of the computer reachable from the internet. The SSH port stays by itself. Linux only'))
+    add('--try-minutes', type=float, metavar='MINUTES', help=tr(
+        'проба: отключиться самому через столько минут', 'a trial: disconnect by itself after so many minutes'))
 
 
 def _parser():
@@ -61,38 +103,9 @@ def _parser():
     item = command('remove', 'удалить ключи или подписку', 'delete keys or a subscription')
     item.add_argument('id', nargs='+')
 
-    item = command('up', 'подключиться и держать соединение до Ctrl+C', 'connect and keep the connection until Ctrl+C')
-    add = item.add_argument
-    add('--mode', choices=('all', 'blocked', 'except'), help=tr('что вести через сервер', 'what goes through the server'))
-    add('--strategy', choices=('auto', 'fallback', 'balance', 'manual'), help=tr('как выбирать ключ', 'how to choose a key'))
-    add('--node', metavar='ID', help=tr('использовать этот ключ', 'use this key'))
-    add('--site', action='append', metavar='HOST', help=tr('сайт для режима blocked', 'a site for the blocked mode'))
-    add('--direct', action='append', metavar='HOST', help=tr('сайт напрямую для режима except', 'a direct site for the except mode'))
-    add('--chain', metavar='ID,ID', help=tr('два или больше серверов подряд', 'two or more servers in a row'))
-    add('--system-proxy', action=argparse.BooleanOptionalAction, help=tr('включить для всего компьютера', 'use for the whole computer'))
-    add('--auto', action='store_true', help=tr('найти способ самому, даже без ключа', 'find a way by itself, even without a key'))
-    add('--found', action='store_true', help=tr('через найденные прокси и только через них', 'through the found proxies and only them'))
-    add('--own', action='store_true', help=tr('только через своё; вместе с --found найденные прокси будут запасными',
-                                              'only through what is yours; with --found the found proxies are the reserve'))
-    add('--change-every', type=float, metavar='MINUTES', help=tr('менять сервер по кругу каждые столько минут',
-                                                                 'take the next server in turn every so many minutes'))
-    add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
-    add('--must-open', action='append', metavar='SITE', help=tr(
-        'подключаться только через то, что открывает этот сайт. Можно до 8 раз', 'connect only through what opens this site. Up to 8 times'))
-    add('--for', dest='services', action='append', metavar='NAME', choices=(ai_services.ALL, *(
-        preset.preset_id for preset in ai_services.services())), help=tr(
-            'подключаться только через то, где работает эта нейросеть: chatgpt, claude, gemini… или ai для всех',
-            'connect only through what this AI service works with: chatgpt, claude, gemini… or ai for all'))
-    add('--hide-address', action='store_true', default=None, help=tr(
-        'только способ, при котором сайты видят другой адрес', 'only a way that shows the sites another address'))
-    add('--device', action='store_true', default=None, help=tr('VPN для всего компьютера', 'a VPN for the whole computer'))
-    add('--kill-switch', action=argparse.BooleanOptionalAction,
-        help=tr('не выходить в сеть, если сервер пропал', 'stay offline when the server is gone'))
-    add('--allow-public', action=argparse.BooleanOptionalAction, help=tr('разрешить публичные серверы', 'allow public servers'))
-    add('--desync', action=argparse.BooleanOptionalAction,
-        help=tr('открывать без сервера, где этого хватает', 'open sites without a server where that is enough'))
-    add('--install', action='store_true', help=tr('скачать компонент Mihomo, если его нет', 'download the Mihomo component if it is missing'))
-    add('--archive', metavar='FILE', help=tr('взять компонент из скачанного архива', 'take the component from a downloaded archive'))
+    _connecting(command('up', 'подключиться и держать соединение до Ctrl+C', 'connect and keep the connection until Ctrl+C').add_argument)
+    _connecting(command('service', 'напечатать службу systemd: подключаться вместе с компьютером. Параметры те же, что у up',
+                        'print a systemd service: connect together with the computer. The options are those of up').add_argument)
     command('down', 'отключиться, в том числе из другого терминала', 'disconnect, also from another terminal')
     item = command('install', 'установить компонент Mihomo из сети или из файла', 'install the Mihomo component from the network or a file')
     item.add_argument('--file', metavar='FILE', help=tr('скачанный архив или файл .pwopen', 'a downloaded archive or a .pwopen file'))
@@ -349,7 +362,70 @@ def _turn(state, args):
     return next((row['id'] for row in rows if row['last'] and row['last']['ok']), None)
 
 
+PASSWORD = 'PROXY_WORKBENCH_VPN_PASSWORD'
+
+
+def _listen(args):
+    """The port and the password for other devices, or None. A password never comes from an argument."""
+    if args.listen is None:
+        return None
+    password = secret(args.password_file, '') if args.password_file else os.environ.get(PASSWORD, '')
+    if not password and sys.stdin.isatty() and not args.json:
+        password = secret(None, tr('Пароль для устройств сети:', 'Password for the devices of the network:'))
+    if not password:
+        raise Failed('lan_needs_password')
+    return dict(port=args.listen, password=password)
+
+
+def _reachable(args, saved):
+    """The TCP ports that stay reachable. Raises when the person would lose the way he has come in by."""
+    device = saved['device'] if args.device is None else args.device
+    closed = saved['kill_switch'] if args.kill_switch is None else args.kill_switch
+    if not device:
+        return []
+    ports, refusal = remote_access.answers(args.open_port or ())
+    if refusal and (closed or refusal == 'remote_login_lost'):
+        raise Failed(refusal)
+    if closed and ports and not args.json:
+        shown = ', '.join(map(str, ports))
+        print(tr(f'Вход на этот компьютер остаётся открытым: порт {shown}. Его ответы идут мимо VPN.',
+                 f'The way into this computer stays open: port {shown}. Its answers go past the VPN.'), file=sys.stderr, flush=True)
+    return ports
+
+
+def _service(args):
+    """Print the unit. The words are those of `up`, so what was tried by hand is what the service does."""
+    if sys.platform != 'linux':
+        raise Failed('linux_required')
+    if args.listen is not None and not args.password_file:
+        raise Failed('lan_needs_password')          # The service has nobody to ask.
+    if args.try_minutes is not None:
+        raise Failed('try_is_for_up')
+    words = server_unit.words(args.words)
+    with Client(args) as client:
+        state = client.act('state')
+        device = state['options']['device'] if args.device is None else args.device
+        if device and server_unit.user() is not None:
+            raise Failed('unit_needs_root')         # The keys and the SSH port of another account would be the wrong ones.
+        if not (state['nodes'] or args.auto or args.found or args.desync):
+            raise Failed('no_nodes')
+        ports = _reachable(args, state['options'])
+        words += [word for port in ports if port not in (args.open_port or ()) for word in ('--open-port', str(port))]
+        text = server_unit.unit(words, data=client.data, device=device, user=None if device else server_unit.user())
+        if client.json:
+            return client.show(dict(name=server_unit.NAME, unit=text))
+        print(text, end='', flush=True)
+        notes = server_unit.steps(words)
+        if not state['core']['installed'] and not args.install:
+            notes.insert(0, tr('Сначала установите компонент: proxy-workbench unblock install',
+                               'Install the component first: proxy-workbench unblock install'))
+        print('\n' + '\n'.join(notes), file=sys.stderr, flush=True)
+
+
 def _up(args):
+    if args.try_minutes is not None and not .05 <= args.try_minutes <= 1440:
+        raise Failed('invalid_try_minutes')
+    listen = _listen(args)
     if args.change_every is not None and not (.05 <= args.change_every <= 1440 and not args.node and not args.chain):
         raise Failed('invalid_minutes')
     options = dict(mode=args.mode, strategy='manual' if args.node else args.strategy, domains=args.site,
@@ -365,7 +441,9 @@ def _up(args):
     elif args.own:
         options.update(allow_public=False)
     with Client(args, control=True) as client:
-        nodes = client.act('state')['nodes']
+        state = client.act('state')
+        nodes, ports = state['nodes'], _reachable(args, state['options'])
+        options.update(answer_ports=[str(port) for port in ports] or None, listen=listen)
         if not nodes and not args.desync and not args.found and not args.auto:
             raise Failed('no_nodes')
         _component(client, args)
@@ -387,7 +465,8 @@ def _up(args):
                 with suppress(Failed):          # A no leaves the ways without strangers.
                     service_commands.stranger(client, args)
                     args.agree = True
-            wanted = ('system_proxy', 'must_open', 'device', 'kill_switch', 'hide_address', 'remember')
+            wanted = ('system_proxy', 'must_open', 'device', 'kill_switch', 'hide_address', 'remember', 'answer_ports',
+                      'listen')
             client.act('auto.start', allow_public=args.agree, **{name: options[name] for name in wanted})
         else:
             client.act('start', **options)
@@ -406,7 +485,11 @@ def _up(args):
                       tr('Прежние настройки прокси компьютера возвращены.',
                          'The previous proxy settings of the computer are back.'), flush=True)
 
+        end = None if args.try_minutes is None else time.monotonic() + args.try_minutes * 60
+
         def alive(state):
+            if end is not None and time.monotonic() >= end:
+                raise KeyboardInterrupt             # The same way back as Ctrl+C.
             return state['session']['running'] or any(
                 row['action'] == 'auto.start' and row['state'] == 'running' for row in state['jobs'])
 
@@ -454,6 +537,14 @@ def _up(args):
                                 'Sites see your real address. For another one: up --auto --hide-address'))
             if session['phase'] == 'connected':
                 address = f'127.0.0.1:{session["port"]}'
+                if listen:
+                    if session['port'] != listen['port']:
+                        _off(client)
+                        raise Failed('listen_port_taken')
+                    lines.append(tr(f'Прокси для устройств этой сети: адрес этого компьютера, порт {listen["port"]}, HTTP или SOCKS5, '
+                                    'имя workbench и ваш пароль. Пароль идёт по сети без шифрования.',
+                                    f'Proxy for devices of this network: the address of this computer, port {listen["port"]}, HTTP or SOCKS5, '
+                                    'user workbench and your password. The password crosses the network unencrypted.'))
                 lines.append(tr(f'Прокси для программ на этом компьютере: {address}, HTTP или SOCKS5. Отключиться: Ctrl+C.',
                                 f'Proxy for programs on this computer: {address}, HTTP or SOCKS5. Disconnect: Ctrl+C.'))
                 if not noted and any(row.get('service') for row in session['checks']):
@@ -927,7 +1018,7 @@ def _report(args):
         client.show(dict(text=reply['text'], file=reply['file']['name'], github=reply['github']), *lines)
 
 
-_COMMANDS = dict(install=_install, recover=_recover, handoff=_handoff, add=_add, subscribe=_subscribe, list=_list, test=_test, remove=_remove, up=_up, down=_down, status=_status,
+_COMMANDS = dict(install=_install, recover=_recover, handoff=_handoff, add=_add, subscribe=_subscribe, list=_list, test=_test, remove=_remove, up=_up, service=_service, down=_down, status=_status,
                  diagnose=_diagnose, desync=_desync, telegram=_telegram, server=_server, relay=_relay, share=_share,
                  sharing=_sharing, public=_public, tor=_tor, warp=_warp, dns=_dns, report=_report,
                  **service_commands.COMMANDS)
@@ -939,7 +1030,10 @@ def _interrupt(number, frame):
 
 def main(argv=None):
     utf8_output()
+    argv = list(sys.argv[1:] if argv is None else argv)
     args = _parser().parse_args(argv)
+    if args.command == 'service':
+        args.words = argv[argv.index('service') + 1:]
     # A closed terminal or `kill` must give the settings of the computer back like Ctrl+C does.
     previous = {}
     for name in ('SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'):
