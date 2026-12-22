@@ -727,7 +727,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   function detailLines(row) {
     const checked = globalThis.pwbCheck?.of(row.proxy);
-    const speed = checked?.tried ? pwbCheck.speedText(checked) : row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
+    const speed = checked?.tried && !checked.silent ? pwbCheck.speedText(checked) : row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
       ? new Intl.NumberFormat(lang, {maximumFractionDigits: row.speed.mbps < 10 ? 1 : 0}).format(row.speed.mbps) + ' ' + t('col.mbps')
       : t('shell.notChecked');
     const hides = {elite: 'hidesYes', anonymous: 'hidesPartly', transparent: 'hidesNo'}[row.anonymity?.level] || 'notChecked';

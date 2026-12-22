@@ -155,6 +155,7 @@
     const now = running ? (part.part === 'up' ? part.now : part.now ?? 0) : part.down;
     turn(now || 0);
     write(el('now'), now == null ? '—' : (part.state === 'done' && part.down_least ? '> ' : '') + number(now));
+    el('now').toggleAttribute('data-long', el('now').textContent.length > 5);
     write(el('phase'), running ? part.part ? label('part.' + part.part) : label('part.delay') : t('col.mbps'));
     const wanting = running || part.state === 'waiting' ? '…' : label('none');
     const mbps = (value, least) => value == null ? wanting : (least ? '> ' : '') + number(value) + ' ' + t('col.mbps');
@@ -380,10 +381,10 @@
     return result;
   }
   function speedText(row) {
-    if (!row || !row.tried) return '';
-    return row.mbps == null ? shell('signSilent') : number(row.mbps) + ' ' + t('col.mbps');
+    if (!row || !row.tried || row.silent) return '';
+    return row.mbps == null ? shell('signSilent') : (row.least ? '> ' : '') + number(row.mbps) + ' ' + t('col.mbps');
   }
-  const cleanText = row => shell(!row ? 'notChecked' : row.clean === 'clean' ? 'signClean' : row.clean === 'listed' ? 'signListed' : 'signUnclear');
+  const cleanText = row => shell(!row ? 'notChecked' : row.clean === 'clean' ? 'signClean' : row.clean === 'listed' ? 'signListed' : row.silent ? 'signDead' : 'signUnknown');
   /** The signs of one row. Nothing is said before the first check of the list, so that the list stays quiet. */
   function mark(item, row) {
     const seen = of(row.proxy);
@@ -396,7 +397,7 @@
       signs.append(sign);
     }
     const sign = make('span', 'shell-sign', cleanText(seen));
-    sign.dataset.tone = {clean: 'good', listed: 'bad'}[seen?.clean] || '';
+    sign.dataset.tone = seen?.silent ? 'warn' : {clean: 'good', listed: 'bad'}[seen?.clean] || '';
     if (list(seen?.lists).length) sign.title = seen.lists.join(', ');
     signs.append(sign);
     if (seen?.tor) signs.append(make('span', 'shell-sign', 'Tor'));

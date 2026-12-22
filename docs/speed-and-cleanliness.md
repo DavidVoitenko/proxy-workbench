@@ -20,12 +20,14 @@ Without a connection it checks your ordinary internet.
 
 A clean address can still be noticed: a site sees that it is a data centre or a VPN. That is mostly fine, but a bank or a video service may refuse it.
 
-One check moves up to 25 MB. On a slow line it is less: each direction gets 8 seconds.
+One check moves up to 25 MB. On a slow line it is less: each direction gets 8 seconds. **>** before a number means “at least”.
+
+If you turned on **Always hide my address** and are not connected, the app asks first: this check would show your real address to the asked services.
 
 ## Check found proxies
 
 1. Open **Proxies** and press **Check speed and cleanliness**. It checks the proxies of the page, at most 1 MB each. You can stop it at any time.
-2. Every row gets its speed and a sign: **clean**, **on black lists** or **lists did not answer**.
+2. Every row gets its speed and a sign: **clean**, **on black lists**, **not known if clean** or **did not answer**. Clean ones are rare among free proxies.
 3. Turn on **Only clean**, **Only fast** (from 5 Mbit/s) or **Fastest first**. **Copy all** then takes what is left on the page.
 
 A button in the card of a proxy checks that one. Results are kept for a day, because free proxies change every day.

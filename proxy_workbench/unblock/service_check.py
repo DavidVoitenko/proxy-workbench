@@ -218,19 +218,21 @@ def _clean_list(proxies):
 
 
 async def _one(line, address, speed, clean):
-    row = dict(at=int(time.time()), mbps=None, country=None, clean='unknown', lists=[], tor=False)
+    row = dict(at=int(time.time()), mbps=None, least=False, country=None, clean='unknown', lists=[], tor=False, silent=True)
 
     async def whose():
         with suppress(Exception):
             async with line_check.client(address, 6.0) as way:
                 ip, row['country'] = await line_check.seen(way)
             if ip:
+                row['silent'] = False
                 lists, tor = await line_check.listed(line, ip)
                 row.update(clean=line_check.verdict(lists), lists=line_check.named(lists), tor=tor is True)
 
     async def fast():
         with suppress(Exception):
-            row['mbps'], _ = await line_check.sample(address)
+            row['mbps'], row['least'] = await line_check.sample(address)
+            row['silent'] = row['silent'] and row['mbps'] is None
         row['tried'] = True
     # Side by side: most of the free ones are silent, and nobody wants to wait for that twice.
     await asyncio.gather(*(work() for work, wanted in ((whose, clean), (fast, speed)) if wanted))
@@ -252,7 +254,7 @@ async def check_proxies(service, job, proxies, speed, clean):
                     found = await _one(line, address, speed, clean)
                 old = known.get(name, {})       # Only one of the two was asked: the other keeps its last answer.
                 desk.rows[name] = {**found, **{key: old[key] for key in (
-                    () if speed else ('mbps', 'tried')) + (() if clean else ('clean', 'lists', 'tor', 'country')) if key in old}}
+                    () if speed else ('mbps', 'least', 'tried')) + (() if clean else ('clean', 'lists', 'tor', 'country')) if key in old}}
                 job.progress(job.done + 1)
             await asyncio.gather(*(one(*item) for item in rows.items()))
     finally:

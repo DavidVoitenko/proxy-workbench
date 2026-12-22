@@ -75,8 +75,9 @@ def _number(trace, limits=LIMITS):
     found = measure_speed(trace, limits)
     value = found.mbps if found.mbps is not None else found.partial_mbps
     if value is None and trace.complete and trace.bytes >= 1_000_000:
-        # All of it came at once, so the window is too short to divide by. It was at least this fast.
-        return round(trace.bytes * 8 / limits.min_seconds / 1e6), True
+        # All of it came at once, so the window is too short to divide by, and somebody on the way may have collected
+        # it first. With the time of the whole question it was at least this fast.
+        return round(trace.bytes * 8 / max(.001, trace.finished_at - trace.started_at) / 1e6, 1), True
     return value, False
 
 
@@ -172,7 +173,7 @@ async def upload(way, budget=UP, *, streams=3, seconds=8.0, tell=lambda **_: Non
 
 
 async def sample(proxy, budget=SAMPLE, seconds=6.0):
-    """The speed of one proxy: (megabits per second or None, bytes)."""
+    """The speed of one proxy: (megabits per second or None, whether it is only the least it can be)."""
     async with client(proxy, seconds) as way:
         meter = _Meter('down', budget, lambda **_: None)
 
@@ -183,8 +184,8 @@ async def sample(proxy, budget=SAMPLE, seconds=6.0):
                 async for part in reply.aiter_raw(16384):
                     meter.add(len(part))
         with suppress(NoAnswer):
-            return (await _transfer(work, 1, seconds, meter))[0], meter.trace.bytes
-        return None, meter.trace.bytes
+            return await _transfer(work, 1, seconds, meter)
+        return None, False
 
 
 # Whose address ----------------------------------------------------------------
@@ -197,12 +198,16 @@ class Seen(str):
 
 async def seen(way, url=TRACE):
     """(address, country) that sites see on this way. (None, None) when it is not clear."""
+    begin = time.monotonic()
     with suppress(Exception):
         reply = await way.get(url)
         rows = dict(line.partition('=')[::2] for line in reply.text.splitlines()) if reply.status_code == 200 else {}
         place, found = rows.get('loc', ''), Seen(ipaddress.ip_address(rows['ip']))
         found.warp = rows.get('warp', 'off') != 'off'
         return found, place if re.fullmatch('[A-Z]{2}', place) and place != 'XX' else None
+    if url == TRACE and time.monotonic() - begin < 3:
+        # Many proxies refuse 1.1.1.1 itself and let the same question through to the host of the speed test.
+        return await seen(way, f'{SPEED}/cdn-cgi/trace')
     return None, None
 
 

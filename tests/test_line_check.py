@@ -55,11 +55,11 @@ class World:
     async def answer(self, request, proxy):
         url, host = request.url, request.url.host
         if host == self.lost:
-            self.silent.update(['1.1.1.1', 'bash.ws'])      # From this question on nothing answers.
+            self.silent.update(['1.1.1.1', 'bash.ws', 'speed.cloudflare.com'])      # From this question on nothing answers.
         self.asked.append((host, url.path, proxy))
         if host in self.silent:
             raise httpx.ConnectError('silent')
-        if host == 'speed.cloudflare.com':
+        if host == 'speed.cloudflare.com' and url.path.startswith('/__'):
             if url.path == '/__up':
                 self.moved += len(await request.aread())
                 return httpx.Response(200)
@@ -154,7 +154,9 @@ class Parts(unittest.IsolatedAsyncioTestCase):
     def test_a_burst_before_the_end_is_not_a_speed(self):
         trace = line_check.TransferTrace().begin(10.0)
         trace.add(700_000, 10.0).add(700_000, 10.1).finish(10.2)
-        self.assertEqual(line_check._number(trace), (45, True))
+        self.assertEqual(line_check._number(trace), (56.0, True))
+        trace.started_at = 5.0                      # A proxy collected it for five seconds: that is not a fast one.
+        self.assertEqual(line_check._number(trace), (2.2, True))
         trace.truncated = True                      # The rest never came.
         self.assertEqual(line_check._number(trace), (None, False))
 
@@ -330,6 +332,18 @@ class Jobs(unittest.TestCase):
         self.assertGreater(row['mbps'], 0)
         with mock.patch('time.time', lambda now=time.time: now() + service_check.FRESH + 60):
             self.assertEqual(self.service.act(dict(action='check.known'))['rows'], {})
+
+    def test_a_dead_proxy_is_called_so_and_not_the_lists(self):
+        name = 'http://203.0.113.9:8080'
+        self.world.silent.add('1.1.1.1')            # Refused by the proxy. The host of the speed test answers the same question.
+        with mock.patch.object(line_check, 'ask', mock.AsyncMock(return_value=('NXDOMAIN', []))):
+            self.run_job(action='check.proxies', proxies=[name])
+        row = self.service.act(dict(action='check.known'))['rows'][name]
+        self.assertEqual((row['silent'], row['country'], row['clean']), (False, 'NL', 'unknown'))
+        self.world.silent.add('speed.cloudflare.com')
+        self.run_job(action='check.proxies', proxies=[name])
+        row = self.service.act(dict(action='check.known'))['rows'][name]
+        self.assertEqual((row['silent'], row['mbps'], row['country']), (True, None, None))
 
     def test_a_check_can_be_stopped(self):
         reply = self.service.act(dict(action='check.proxies', proxies=[f'http://203.0.113.{n}:80' for n in range(1, 60)]))

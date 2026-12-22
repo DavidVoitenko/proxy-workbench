@@ -197,8 +197,8 @@ class LineCheck(unittest.TestCase):
         from playwright.sync_api import expect
         names = self.proxies()
         found = {names[0]: dict(at=1, tried=True, mbps=7.5, clean='clean', lists=[], tor=False),
-                 names[1]: dict(at=1, tried=True, mbps=31.0, clean='listed', lists=['DroneBL'], tor=False),
-                 names[2]: dict(at=1, tried=True, mbps=None, clean='unknown', lists=[], tor=False)}
+                 names[1]: dict(at=1, tried=True, mbps=31.0, least=True, clean='listed', lists=['DroneBL'], tor=False),
+                 names[2]: dict(at=1, tried=True, mbps=None, clean='unknown', lists=[], tor=False, silent=True)}
         self.stub.replies['check.known'] = dict(ok=True, rows={}, fast=5.0)
         self.stub.replies['check.now'] = dict(ok=True, line=None, proxies=None)
         self.show('results')
@@ -215,9 +215,10 @@ class LineCheck(unittest.TestCase):
         expect(cards.nth(1)).to_contain_text('on black lists', timeout=9000)
         self.assertEqual(self.asked('check.proxies')[0]['proxies'], names)
         expect(cards.nth(0)).to_contain_text('clean')
-        expect(cards.nth(2)).to_contain_text('speed not measured')
+        expect(cards.nth(2).locator('.shell-sign')).to_have_text(['did not answer'])
         self.page.locator('#shell-check-first').click()
         expect(cards.nth(0)).to_contain_text('192.0.2.2')
+        expect(cards.nth(0)).to_contain_text('> 31 Mbit/s')
         self.page.locator('#shell-check-clean').click()
         expect(cards).to_have_count(1)
         expect(cards).to_contain_text('192.0.2.1')

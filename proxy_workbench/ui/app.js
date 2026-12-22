@@ -9974,13 +9974,15 @@ const messages = {
     'shell.checkNoneHint': "Check the shown proxies or take the filter away.",
     'shell.signClean': "clean",
     'shell.signListed': "on black lists",
-    'shell.signUnclear': "lists did not answer",
+    'shell.signUnknown': "not known if clean",
+    'shell.signDead': "did not answer",
     'shell.signSilent': "speed not measured",
     'shell.lineClean': "Black lists",
     'shell.need': "What matters",
     'shell.needHint': "The search takes longer: every found proxy is measured, at most 1 MB each. Fast means from 5 Mbit/s.",
     'shell.sifting': "Checking speed and cleanliness: {done} of {total}",
     'shell.sifted': "{count} of {total} found ones fit",
+    'shell.siftedNone': "None of the {total} found ones fits. Clean ones are rare among free proxies: untick a box or search again.",
     'shell.siftFailed': "Speed and cleanliness could not be checked. These proxies only open the site.",
   },
   ru: {
@@ -19938,13 +19940,15 @@ const messages = {
     'shell.checkNoneHint': "Проверьте показанные прокси или снимите фильтр.",
     'shell.signClean': "чистый",
     'shell.signListed': "в чёрных списках",
-    'shell.signUnclear': "списки не ответили",
+    'shell.signUnknown': "чистота неизвестна",
+    'shell.signDead': "не ответил",
     'shell.signSilent': "скорость не измерена",
     'shell.lineClean': "Чёрные списки",
     'shell.need': "Что важно",
     'shell.needHint': "Поиск займёт дольше: каждый найденный прокси измерим, не больше 1 МБ на каждый. Быстрый значит от 5 Мбит/с.",
     'shell.sifting': "Проверяем скорость и чистоту: {done} из {total}",
     'shell.sifted': "Подходят {count} из {total} найденных",
+    'shell.siftedNone': "Из {total} найденных не подошёл ни один. Чистые среди бесплатных прокси редки: снимите отметку или поищите ещё раз.",
     'shell.siftFailed': "Скорость и чистоту проверить не удалось. Про эти прокси известно только, что они открывают сайт.",
   }
 };
@@ -34950,7 +34954,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   function detailLines(row) {
     const checked = globalThis.pwbCheck?.of(row.proxy);
-    const speed = checked?.tried ? pwbCheck.speedText(checked) : row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
+    const speed = checked?.tried && !checked.silent ? pwbCheck.speedText(checked) : row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
       ? new Intl.NumberFormat(lang, {maximumFractionDigits: row.speed.mbps < 10 ? 1 : 0}).format(row.speed.mbps) + ' ' + t('col.mbps')
       : t('shell.notChecked');
     const hides = {elite: 'hidesYes', anonymous: 'hidesPartly', transparent: 'hidesNo'}[row.anonymity?.level] || 'notChecked';

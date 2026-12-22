@@ -199,7 +199,7 @@
           if (task === job) { task.message = message; update(); }
         });
         if (task !== job) return;
-        task.message = fits ? t('shell.sifted', {count: fits.length, total: lines.length}) : t('shell.siftFailed');
+        task.message = !fits ? t('shell.siftFailed') : t(fits.length ? 'shell.sifted' : 'shell.siftedNone', {count: fits.length, total: lines.length});
         lines = fits || lines;
         update();
       }
