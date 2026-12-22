@@ -3227,6 +3227,8 @@
     el('alerts').append(el('main-message'));
     el('core-note').classList.add('ob-sr');
     el('more-keys').append(el('mine-list'), el('mine-proxy').querySelector('[data-ob-job]'), el('mine-proxy-message'));
+    el('add-run').className = 'ob-go';
+    el('add-only').className = 'ob-quiet';
     el('add').querySelector('label').dataset.i18n = 'workspace.unblock.home.field';
     el('add').querySelector('label').textContent = label('home.field');
     el('text-hint').dataset.i18n = 'workspace.unblock.home.paste';
@@ -3252,7 +3254,7 @@
         if (id === 'routes') link.append(el('routes-now'));
         section.before(link);
       }
-      sheets.set(id, {parent: parent?.id.slice(3), title: () => id === 'more-keys' ? label('own.title') : title.textContent});
+      sheets.set(id, {parent: parent?.id.slice(3), title: () => id === 'more-keys' ? label('own.title') : id === 'why' ? label('home.site') : title.textContent});
       section.classList.remove('card');
       section.open = false;
       body.append(section);
@@ -3264,6 +3266,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
+    for (const id of ['countries', 'ai', 'own-return']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
@@ -3310,6 +3313,7 @@
     sheet = id;
     el('ways').hidden = !ways;
     el('main').hidden = el('home').hidden = ways;
+    show('share-art', 'share', ways);
     if (switched) window.scrollTo({top: 0, behavior: 'instant'});
     if (id) {
       if (!panel.open) returnTo = page.contains(document.activeElement) ? document.activeElement : null;
@@ -3560,7 +3564,7 @@
 
   // ---- Pictures. One is loaded only when its state is shown --------------------
 
-  const pictureName = name => `/art/${name}-${name !== 'trouble' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}.webp`;
+  const pictureName = name => `/art/${name}-${!['trouble', 'share'].includes(name) && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}.webp`;
   function show(id, name, visible) {
     const image = el(id), source = pictureName(name);
     if (visible && image.getAttribute('src') !== source) {
@@ -3680,7 +3684,7 @@
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
     else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
-    else if (searching) text = label('home.momentHint');
+    else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
@@ -3692,7 +3696,7 @@
     ring = renderSteps(searching);
     el('helps').hidden = !pictured || offline;
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
-    el('help-list').hidden = !limitedHere;
+    el('help-few').hidden = !limitedHere;
     el('help-fastest').hidden = limitedHere || !wantedCountry();
     el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
@@ -4478,7 +4482,7 @@
     const button = el('connect'), download = downloadSize();
     const busy = Boolean(flow) || Boolean(looking);
     const says = busy ? t('common.cancel') : failed ? label('why.again') : running() ? label('disconnect') : withSize('connect')();
-    if (!homeReady) write(el('connect-label'), says);
+    if (!homeReady) write(el('connect-word'), says);
     if (!homeReady) {
       button.classList.toggle('primary', !running() && !busy);
       button.classList.toggle('light', running() || busy);
@@ -4517,7 +4521,7 @@
     el('more-keys').hidden = el('hero').hidden || !el('better').hidden && !el('more-keys').open;
     write(el('more-keys-summary'), label(nodes().length ? 'addMore' : 'addKey'));
     el('no-key').hidden = nodes().length > 0 || !el('hero').hidden;
-    el('have-file').hidden = false;
+    el('have-file').hidden = homeReady;
     const useAddAndConnect = !running() && (homeReady || Boolean(view?.core?.installed));
     el('add-only').hidden = !useAddAndConnect;
     write(el('add-run'), useAddAndConnect ? (downloadSize() ? label('addAndConnect') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('addAndConnect')) : label('add'));
@@ -4526,7 +4530,6 @@
         if (sheet || inWays) goTo('', false, true);
         el('main').append(el('main-message'));
       } else placeMainMessage();
-      el('have-file').hidden = false;
       el('more-keys').hidden = false;
       updateHome(phase, title, busy, on, stranger, current, nowText, fullNote);
     }
@@ -4696,7 +4699,7 @@
   function showOwn(way) {
     ownWay = way;
     el('own-start').hidden = Boolean(way);
-    el('own-form').hidden = !way;
+    el('own-entry').hidden = !way;
     el('own-open').hidden = way !== 'friend';
     write(el('add').querySelector('label'), label(way ? `own.${way}Hint` : 'home.field'));
     delete el('add').querySelector('label').dataset.i18n;
@@ -5072,14 +5075,15 @@
     const box = el('why-result');
     if (!finding) return box.replaceChildren();
     const {host, result} = finding, absent = noSuchSite(result), code = findings.has(result.code) ? result.code : 'unknown';
-    const title = node('h3', '', host), text = node('p', code === 'ok' ? 'ob-message ob-good' : 'ob-message', label(absent ? 'err.noSite' : 'why.' + code));
+    const blockedHere = 'auto' in view && ['dns_poisoned', 'ip_blocked', 'sni_blocked', 'throttled', 'tls_intercepted', 'block_page', 'quic_blocked'].includes(code);
+    const title = node('h3', '', host), text = node('p', code === 'ok' ? 'ob-message ob-good' : 'ob-message', label(absent ? 'err.noSite' : blockedHere ? 'why.here' : 'why.' + code));
     title.dir = 'ltr';
     box.replaceChildren(title, ...(typeof result.redirect === 'string' && result.redirect ? [node('p', 'hint', label('why.redirect', {host: quoted(result.redirect)}))] : []), text);
-    const blockedHere = ['dns_poisoned', 'ip_blocked', 'sni_blocked', 'throttled', 'tls_intercepted', 'block_page', 'quic_blocked', 'whitelist_only'].includes(code), art = node('img', 'ob-art');
+    const art = node('img', 'ob-art');
     art.alt = '';
     art.src = pictureName(code === 'ok' ? 'open' : 'blocked');
     box.prepend(art);
-    if (blockedHere && code !== 'whitelist_only' && 'auto' in view) {
+    if (blockedHere) {
       const open = node('button', 'ob-go', label('why.open'));
       open.type = 'button';
       open.addEventListener('click', () => openThrough(host));
@@ -5088,11 +5092,13 @@
     const low = result.confidence === 'low' || (typeof result.confidence === 'number' && result.confidence < 0.6);
     if (low && !['ok', 'unknown'].includes(code)) box.append(node('p', 'hint', label('why.unsure')));
     const fixes = absent ? [] : fixesFor(result, host);
-    if (fixes.length) box.append(adviceRow(fixes[0], true));
-    if (fixes.length > 1) {
+    // The large button already is the first way out.
+    const rest = blockedHere ? fixes : fixes.slice(1);
+    if (!blockedHere && fixes.length) box.append(adviceRow(fixes[0], true));
+    if (rest.length) {
       const other = node('details');
       other.dataset.toolExclude = '';
-      other.append(node('summary', '', label('why.other')), ...fixes.slice(1).map(item => adviceRow(item, false)));
+      other.append(node('summary', '', label('why.other')), ...(blockedHere ? [node('p', 'hint', label('why.' + code))] : []), ...rest.map(item => adviceRow(item, false)));
       box.append(other);
     }
     box.append(technical([['code', codeText(result.code)], ['confidence', result.confidence],
@@ -6962,7 +6968,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-config', 'psiphon_config');
     },
     tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
-  for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold')) {
+  for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();
       if (!opened('handoff')) forgetHandoff();
