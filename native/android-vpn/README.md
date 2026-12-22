@@ -124,9 +124,25 @@ The service of this mode is therefore sticky: Android starts it again, and it op
 choice, unless the person has disconnected, the permission is gone or another VPN is on.
 The private pool is never started this way, because each of its sessions needs a review.
 When a session of either mode ends without the person and the app is not on the screen, a
-second notification tells it. After a restart of the phone or an update of the app a
-notification tells that the VPN is off and offers to connect. It appears once and only if
-a session was on.
+second notification tells it. After a restart of the phone a notification tells that the VPN
+is off and offers to connect. It appears once and only if a session was on. After an update of the
+app `Restarted` starts the saved choice again, because Android allows a service to an app that was just
+replaced. The private pool gets the notification.
+
+### Updates that come by themselves
+
+`Updates` decides without Android: which version is the newest, whether a file is genuine (the list `SHA256SUMS`, then the
+certificate of the installed app) and what comes next (`Updates.next`). `AutoUpdate` does it. `UpdateJob` wakes it once a day, and
+the window calls it when it opens, at most once an hour. The file lies in the private folder `update`.
+
+* **The network.** `Look.Download.through` names the server that carries the session, so GitHub sees that server. With
+  **Always hide my address** the core must not try another way, and without a session nothing is asked.
+* **The release.** The workflow attaches `SHA256SUMS` some minutes after the files. A release on GitHub without it is not complete, so
+  the phone waits for the next look. Another address may have no list.
+* **The installation.** One `PackageInstaller` session. Since Android 12 it carries `USER_ACTION_NOT_REQUIRED`, which counts for an app that replaces
+  itself, and runs in a job that needs an idle phone. After two days without such an hour, on older phones and when Android
+  wants an answer, one notification leads to the page. `Installed` receives the answer of Android.
+* **Never** while a connection is being made, while the window is open, or for the test build.
 
 **Always-on VPN** in the settings of Android starts this mode with the saved keys and rules
 after a restart of the phone, without the window of the app. Without keys it starts only if the
@@ -972,6 +988,8 @@ The pages have not run on a phone or an emulator yet, so check each of them by h
 * On the page of a task turn Wi-Fi off from the shade. The page must notice it by itself.
 * Open a `pwb-entry://task/` link and a `.pwopen` file from a messenger, a browser and the
   file manager. Share the text of a key to the app.
+* Install an older signed build, connect, and let it update from a release: on Android 10 or 11 by the notification, on 12 or newer
+  while the phone lies idle on Wi-Fi. The VPN must come back, and the notification must not appear twice for one version.
 * Send the APK over Bluetooth. Turn on the hotspot, use **Open the page** and download both
   files with another phone. Leave the app and verify that the page stops answering.
 * Install an update from the page **Update the app** and from a bundle. Verify that a file with
