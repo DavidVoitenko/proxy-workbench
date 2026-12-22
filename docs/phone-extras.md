@@ -44,6 +44,7 @@ For one site and one search only, check it under **A site does not open?** while
 - After connecting, the main page says **Checked, opens: example.org**. That is what this server showed right before it was taken.
 - A refusal, a page of a filter, a question whether you are human, a page that breaks off or silence is a “no”.
 - Only the main page of each site is asked for, without cookies or sign-in. The owner of a server sees which sites you open, as with any other visit.
+- A site that you also send without the VPN is left out: it goes past every server.
 - The quick settings button and always-on VPN start with the server you used last. It was checked when it was taken, and not again at every start.
 - If no such server is found, the page says so. **Use any server** forgets these sites and connects without them. A connection that worked before goes on.
 - When such a server is lost later, the app takes the next one that opens these sites. If none does, choose **Use any server**.
