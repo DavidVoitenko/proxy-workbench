@@ -12,7 +12,7 @@ final class ReviewScreen extends Screen {
     private static final int SHOWN = 4;
     private final OpenNodes.Import list;
     private final String address;
-    private final boolean given, direct;
+    private final boolean given, direct, alone;
     private OpenNodes tested;
     private OpenNodes.Report answers;
     private CoreSession session;
@@ -25,6 +25,7 @@ final class ReviewScreen extends Screen {
         this.address = address != null ? address : list.subscription;
         given = AddScreen.given;
         direct = AddScreen.direct;
+        alone = AddScreen.alone && list.nodes.size() == 1;
     }
 
     @Override String saved() { return null; }
@@ -171,9 +172,11 @@ final class ReviewScreen extends Screen {
         // Whoever adds a server wants to use it, also after trying to go without one and after a search that has pinned another.
         if (next.mode == OpenNodes.Mode.PICKED && next.strangers.contains(next.picked) && !AutoRun.strangers(app)) next = next.remove(next.picked);
         if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next)) next = next.choose(OpenNodes.Mode.AUTO, null);
+        boolean only = alone && next.nodes.size() - next.strangers.size() > 1;
+        if (only) next = next.choose(OpenNodes.Mode.PICKED, this.list.nodes.get(0).key);
         if (!app.save(next)) return;
         int count = list.nodes.size(), picked = app.state().index();
-        if (picked >= 0) { // the choice of one server stays, so the new ones wait
+        if (picked >= 0 && !only) { // the choice of one server stays, so the new ones wait
             app.home(Lang.join(t("review_added", count), t("keys_only", Lang.quoted(app.state().nodes.get(picked).name))), Ui.WAIT);
             return;
         }

@@ -49,8 +49,9 @@ var (
 type proxyTask struct {
 	Check   string // such as socks5://192.0.2.1:1080, and then nothing else counts
 	Lists   []proxyList
-	Country string // two letters. Only sites decide where a proxy is, the lists only tell where to look first
-	Kind    string // http, socks5 or empty for both
+	Country string   // two letters. Only sites decide where a proxy is, the lists only tell where to look first
+	Kind    string   // http, socks5 or empty for both
+	Skip    []string // addresses that this phone has asked a moment ago: "find more" goes on behind them
 	Want    int
 	Wait    int  // seconds for everything
 	Only    bool // through the first server that answers: sites must never see the address of this phone, and so strangers must not
@@ -76,6 +77,7 @@ type proxyNews struct {
 	Addresses int          `json:"addresses"`
 	Checked   int          `json:"checked"`
 	Found     []proxyFound `json:"found"` // since the last news
+	Dead      []string     `json:"dead"`  // the same for those that did not open both pages
 }
 
 // proxyEnd is the answer to the question.
@@ -238,6 +240,7 @@ type stock struct {
 	works         map[netip.Addr]bool
 	country, kind string
 	checked       int
+	dead          []string      // not told yet
 	more          chan struct{} // closed when something has come
 }
 
@@ -320,10 +323,15 @@ func (s *stock) next() (best *candidate, more <-chan struct{}) {
 	return best, s.more
 }
 
-func (s *stock) done(item *candidate, answered bool) {
+func (s *stock) done(item *candidate, answered, works bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.checked++
+	if works {
+		s.works[item.at.Addr()] = true
+	} else {
+		s.dead = append(s.dead, item.at.String())
+	}
 	if !answered {
 		s.silent[item.at.Addr()]++
 	}
@@ -333,6 +341,24 @@ func (s *stock) counts() (addresses, checked int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.all), s.checked
+}
+
+// told gives away the silent ones that nobody has heard of.
+func (s *stock) told() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	dead := append([]string{}, s.dead...)
+	s.dead = nil
+	return dead
+}
+
+// skip leaves out what was asked a moment ago.
+func (s *stock) skip(addresses []string) {
+	for _, text := range addresses {
+		if at, err := netip.ParseAddrPort(text); err == nil {
+			s.known[at] = &candidate{at: at, last: -1, taken: true}
+		}
+	}
 }
 
 // ---- One proxy ----
@@ -484,7 +510,7 @@ func (t *proxyTask) valid() bool {
 			return false
 		}
 	}
-	return lists.valid() && t.Want > 0 && t.Want <= proxyMost && (t.Country == "" || len(t.Country) == 2)
+	return lists.valid() && len(t.Skip) <= maxOffers && t.Want > 0 && t.Want <= proxyMost && (t.Country == "" || len(t.Country) == 2)
 }
 
 func (t *proxyTask) single() (at netip.AddrPort, kind string, ok bool) {
@@ -525,13 +551,14 @@ func (t *proxyTask) search(ctx context.Context, r openRequest, dial dialing, con
 	}
 
 	offers := newStock(t.Country, t.Kind)
+	offers.skip(t.Skip)
 	var mu sync.Mutex
 	lists, total, here, fresh, exits := 0, 0, 0, []proxyFound{}, map[string]bool{}
 	enough := false
 	tell := func() bool {
 		mu.Lock()
 		defer mu.Unlock()
-		news := proxyNews{Lists: lists, Found: fresh}
+		news := proxyNews{Lists: lists, Found: fresh, Dead: offers.told()}
 		news.Addresses, news.Checked = offers.counts()
 		fresh = []proxyFound{}
 		_, err := conn.Write(frame('P', news))
@@ -550,12 +577,9 @@ func (t *proxyTask) search(ctx context.Context, r openRequest, dial dialing, con
 	loaded := make(chan struct{})
 	go func() { loading.Wait(); close(loaded) }()
 
-	found := func(item *candidate, row *proxyFound) {
+	found := func(row *proxyFound) {
 		mu.Lock()
 		defer mu.Unlock()
-		offers.mu.Lock()
-		offers.works[item.at.Addr()] = true
-		offers.mu.Unlock()
 		// Many ports of one address, or many addresses in front of one: sites see the same.
 		if enough || row.Exit != "" && exits[row.Exit] {
 			return
@@ -588,10 +612,10 @@ func (t *proxyTask) search(ctx context.Context, r openRequest, dial dialing, con
 				}
 				row, answered := tryProxy(ctx, dial, item.at, item.kinds, t.Kind)
 				if ctx.Err() == nil || row != nil {
-					offers.done(item, answered)
+					offers.done(item, answered, row != nil)
 				}
 				if row != nil {
-					found(item, row)
+					found(row)
 				}
 			}
 		})

@@ -78,7 +78,7 @@ func TestWhoIsAskedFirst(t *testing.T) {
 		{at("203.0.113.2:1"), "http", ""}})
 	asked := 0
 	for item, _ := s.next(); item != nil; item, _ = s.next() {
-		s.done(item, false)
+		s.done(item, false, false)
 		asked++
 	}
 	if all, checked := s.counts(); asked != deadPorts || all != 4 || checked != 4 {
@@ -218,7 +218,7 @@ func world(t *testing.T, lists ...string) (*crowd, *proxyTask) {
 }
 
 // told reads what the page would get.
-func told(t *testing.T, sent *bytes.Buffer) (found []proxyFound, last proxyNews) {
+func told(t *testing.T, sent *bytes.Buffer) (found []proxyFound, dead []string, last proxyNews) {
 	for sent.Len() > 0 {
 		head := sent.Next(5)
 		if head[0] != 'P' {
@@ -228,7 +228,7 @@ func told(t *testing.T, sent *bytes.Buffer) (found []proxyFound, last proxyNews)
 		if err := json.Unmarshal(sent.Next(int(binary.BigEndian.Uint32(head[1:]))), &last); err != nil {
 			t.Fatal(err)
 		}
-		found = append(found, last.Found...)
+		found, dead = append(found, last.Found...), append(dead, last.Dead...)
 	}
 	return
 }
@@ -238,7 +238,7 @@ func TestOnlyProxiesThatOpenTwoPages(t *testing.T) {
 		"socks5://203.0.113.6:201\nhttp://203.0.113.7:201\n203.0.113.1:101\n")
 	sent := &bytes.Buffer{}
 	end := task.search(context.Background(), openRequest{}, c.dial, sent).(proxyEnd)
-	found, last := told(t, sent)
+	found, dead, last := told(t, sent)
 	rows := []string{}
 	for _, row := range found {
 		if row.Ms < 1 {
@@ -253,6 +253,17 @@ func TestOnlyProxiesThatOpenTwoPages(t *testing.T) {
 	}
 	if end != (proxyEnd{2, 3, "all"}) || last.Addresses != 7 || last.Checked != 7 || last.Lists != 2 {
 		t.Fatal(end, last)
+	}
+	if !slices.Contains(dead, "203.0.113.4:104") || len(dead) != 4 {
+		t.Fatal("not told about the silent ones", dead)
+	}
+	// "Find more" leaves out all of them.
+	before := c.all.Load()
+	again := *task
+	again.Skip = append(dead, "203.0.113.1:101", "203.0.113.6:201")
+	end = again.search(context.Background(), openRequest{}, c.dial, sent).(proxyEnd)
+	if found, _, _ = told(t, sent); end.Total != 1 || len(found) != 1 || found[0].Address != "203.0.113.7:201" || c.all.Load()-before > 4 {
+		t.Fatal(end, found, c.all.Load()-before)
 	}
 	// The same question about one of them, and about one that has died.
 	for address, works := range map[string]bool{"http://203.0.113.1:101": true, "socks5://203.0.113.1:101": false, "http://203.0.113.5:80": false} {
@@ -286,7 +297,7 @@ func TestPaceOfTheSearch(t *testing.T) {
 	c.delay = 30 * time.Millisecond
 	sent := &bytes.Buffer{}
 	end := task.search(context.Background(), openRequest{}, c.dial, sent).(proxyEnd)
-	found, _ := told(t, sent)
+	found, _, _ := told(t, sent)
 	if most := c.most.Load(); most > 40 || most < 20 {
 		t.Error("connections at the same time:", most)
 	}
@@ -301,7 +312,7 @@ func TestPaceOfTheSearch(t *testing.T) {
 	task.Country, task.Want = "NL", 5
 	sent.Reset()
 	end = task.search(context.Background(), openRequest{}, c.dial, sent).(proxyEnd)
-	found, _ = told(t, sent)
+	found, _, _ = told(t, sent)
 	wanted := 0
 	for _, row := range found {
 		if row.Country == "NL" {

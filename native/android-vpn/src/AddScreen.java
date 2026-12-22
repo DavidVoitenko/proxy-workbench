@@ -13,6 +13,8 @@ final class AddScreen extends Screen {
     static boolean given;
     /** The tap was on "check and connect", so a server that answers needs no second one. */
     static boolean direct;
+    /** The person has chosen this very server, so others that are saved already do not carry the connection. */
+    static boolean alone;
 
     private String typed = "";
 
@@ -68,7 +70,7 @@ final class AddScreen extends Screen {
     }
 
     @Override void leave() {
-        given = direct = false;
+        given = direct = alone = false;
         super.leave();
     }
 

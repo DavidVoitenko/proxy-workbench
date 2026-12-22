@@ -52,6 +52,7 @@ final class Look {
     private OutputStream target;            // of a download
     private LongConsumer progress;
     private BiPredicate<Integer, byte[]> taken; // of several lists
+    private java.util.function.Consumer<Map<String, Object>> news; // of a search for proxies
     private volatile boolean cancelled;
     private Network network;
     private long deadline;
@@ -98,6 +99,22 @@ final class Look {
         }
         String link = link(context);
         return look.start(4 * 60_000, seen -> task.answer(seen, link), answer);
+    }
+
+    /**
+     * Free proxies, ProxyFinder.search() or again(). `news` hears on the main thread what has come until now. With `carrier`
+     * everything goes through that server, or nothing at all.
+     */
+    static Look proxies(Context context, Map<String, Object> task, OpenNodes state, OpenNodes.Node carrier,
+                        java.util.function.Consumer<Map<String, Object>> news, Answer<Map<String, Object>> answer) {
+        Look look = new Look(context, "proxies");
+        look.request.put("Proxies", task);
+        List<Object> nodes = new ArrayList<>();
+        if (carrier != null) nodes.add(carrier.outbound());
+        else for (OpenNodes.Node node : state.nodes) if (!state.strangers.contains(node.key)) nodes.add(node.outbound());
+        look.request.put("Nodes", nodes);
+        look.news = news;
+        return look.start((ProxyFinder.WAIT_S + 20) * 1000L, found -> found, answer);
     }
 
     /** Two letters of the mobile network, or an empty text. No permission is needed, and the core only picks a list by it. */
@@ -291,13 +308,16 @@ final class Look {
                     CoreProcess.bind(channel, networks, network, false, this::expired);
                     continue;
                 }
-                if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'R') break;
+                if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'P' && tag != 'R') break;
                 int size = input.readInt();
                 if (size < 0 || size > MAX_ANSWER) break;
                 byte[] body = new byte[size];
                 input.readFully(body);
                 if (tag == 'R') return Json.read(new String(body, StandardCharsets.UTF_8));
-                if (tag == 'D') {
+                if (tag == 'P') {
+                    Map<String, Object> told = Json.read(new String(body, StandardCharsets.UTF_8));
+                    main.post(() -> { if (!cancelled) news.accept(told); });
+                } else if (tag == 'D') {
                     resolve(channel, Json.read(new String(body, StandardCharsets.UTF_8)));
                 } else if (tag == 'L') {
                     Map<String, Object> head = Json.read(new String(body, StandardCharsets.UTF_8));
