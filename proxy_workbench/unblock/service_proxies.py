@@ -8,11 +8,12 @@ and nothing is searched again without a click.
 from __future__ import annotations
 
 import asyncio
+import base64
 from contextlib import contextmanager, suppress
+from dataclasses import replace
 from datetime import datetime
 import json
 import re
-import socket
 import threading
 import time
 
@@ -289,7 +290,7 @@ async def proxies_use(service, job, consent, source, ids, limit):
     if source == 'found':
         return await take(service, job, limit)
     nodes = await blocking(_own_nodes, service, ids)
-    results = await _test(service, nodes, job)
+    results = await explain(service, await _test(service, nodes, job))
     if job.stopped():
         raise UnblockError('cancelled')
     results.sort(key=lambda row: not row.ok)
@@ -353,29 +354,45 @@ def _own_nodes(service, ids):
 # Plain addresses --------------------------------------------------------------
 
 def plain_node(row, kind):
-    """A pasted `host:port` with its login as a node. `kind` is `socks5`, `http` or `https`."""
+    """A pasted proxy as a node. `kind` is `socks5`, `http` or `https`."""
     options = given(dict(username=row.username, password=row.password, tls=True if kind == 'https' else None))
+    if kind != 'socks5' and row.username and not row.password:
+        # The core leaves a login without a password out, but sellers with one long key use exactly that.
+        token = base64.b64encode(f'{row.username}:'.encode()).decode()
+        options['headers'] = {'Proxy-Authorization': f'Basic {token}'}
     label = f'[{row.host}]' if ':' in row.host else row.host
+    label = f'{row.country} · {label}:{row.port}' if row.country else f'{label}:{row.port}'
     return Node.build(dict(type='http' if kind == 'https' else kind, server=row.host, port=row.port, **options),
-                      f'{label}:{row.port}'[:MAX_NAME], 'personal')
+                      label[:MAX_NAME], 'personal')
 
 
-def kind_of(row, timeout=5.0):
-    """Ask the proxy itself: a SOCKS5 greeting first, then an HTTP one. No login is sent. Returns None if unclear."""
-    def ask(greeting, size):
-        try:
-            sock = socket.create_connection((row.host, row.port), timeout)
-        except OSError:
-            raise UnblockError('proxy_silent') from None    # Nobody is there, so another greeting is useless.
-        with sock, suppress(OSError):           # An HTTP proxy waits for the rest of the other greeting or hangs up.
-            sock.settimeout(timeout)
-            sock.sendall(greeting)
-            return sock.recv(size)
-        return b''
-    if ask(b'\5\2\0\2', 2)[:1] == b'\5':
-        return 'socks5'
-    connect = b'CONNECT www.gstatic.com:443 HTTP/1.1\r\nHost: www.gstatic.com:443\r\n\r\n'
-    return 'http' if ask(connect, 5) == b'HTTP/' else None
+def _found_out(row):
+    """The node of one pasted proxy, asked from the proxy itself. Blocks. Raises the reason a person can fix."""
+    from .proxy_check import kind_of
+    if row.kind not in (None, 'https'):
+        return plain_node(row, row.kind)
+    try:
+        kind = kind_of(row, likely=row.kind)
+    except UnblockError:
+        if row.other is None:
+            if row.kind:                        # The line says what it is, so it is saved for a better day.
+                return plain_node(row, row.kind)
+            raise
+        kind = None
+    if kind == 'socks4':
+        raise UnblockError('socks4_unsupported')
+    if kind:
+        return plain_node(row, kind)
+    if row.other is not None:                   # "john.doe:8080" was the address and not the login.
+        return _found_out(row.other)
+    raise UnblockError('proxy_kind_needed')
+
+
+def promised(service, rows):
+    """Remember the country that the seller named, to compare it with the real one."""
+    found = {node.key[:16]: row.country for row, node in rows if row.country}
+    if found:
+        service.private.merge('promised', **found)
 
 
 async def detect(service, job, rows):
@@ -385,17 +402,129 @@ async def detect(service, job, rows):
 
     async def one(row):
         async with gate:
+            if job.stopped():
+                return
             try:
-                kind = await blocking(kind_of, row)
-                if kind is None:
-                    unknown.append(dict(line=row.line, code='proxy_kind_needed'))
-                else:
-                    nodes.append((row.line, plain_node(row, kind)))
+                nodes.append((row, await blocking(_found_out, row)))
             except UnblockError as exc:
                 unknown.append(dict(line=row.line, code=exc.code))
             job.progress(job.done + 1)
     await asyncio.gather(*map(one, rows))
-    nodes = [node for _, node in sorted(nodes, key=lambda item: item[0])]
-    ids = await blocking(service.save_nodes, nodes) if nodes else []
+    if job.stopped():
+        raise UnblockError('cancelled')
+    nodes.sort(key=lambda item: item[0].line)
+    ids = await blocking(service.save_nodes, [node for _, node in nodes]) if nodes else []
+    await blocking(promised, service, nodes)
     service.connection.renew()
-    return dict(added=len(ids), unknown=sorted(unknown, key=lambda item: item['line']))
+    return dict(added=len(set(ids)), ids=list(dict.fromkeys(ids)), unknown=sorted(unknown, key=lambda item: item['line']))
+
+
+# Why a proxy does not work ----------------------------------------------------
+
+async def _examine(service, nodes, progress=lambda: None, stopped=lambda: False):
+    """`proxy_check.examine` for many nodes, a few at a time, so a seller with a limit is not flooded."""
+    from . import proxy_check
+    gate, found = asyncio.Semaphore(8), {}
+
+    async def one(node):
+        async with gate:
+            if not stopped():
+                found[node.key] = await blocking(proxy_check.examine, node)
+                progress()
+    await asyncio.gather(*map(one, nodes))
+    return found
+
+
+async def explain(service, results, most=30):
+    """Results of the core with the exact reason for the first plain proxies that failed. Others stay as they are."""
+    tools = {tool.node.key for tool in list(service.tools.values()) if tool.node}
+    failed = [row.node for row in results if row.code not in (None, 'not_checked', 'invalid')
+              and row.node.kind in ('http', 'socks5') and row.node.key not in tools][:most]
+    found = await _examine(service, failed)
+    return [replace(row, code=found[row.node.key].code) if row.node.key in found and found[row.node.key].code else row
+            for row in results]
+
+
+@job('proxies.check', ids=(list, None))
+async def proxies_check(service, job, ids):
+    """Ask own proxies one by one: do they work, why not, and which country do sites see? Without ids, all of them.
+
+    `mine` is the address of this computer, only when a proxy refuses it: the seller has to know that address.
+    """
+    nodes = [service.find(ident) for ident in ids] if ids else [
+        entry.node for entry, _ in service.entries() if entry.enabled and entry.node.source == 'personal']
+    nodes = [node for node in nodes if node.kind in ('http', 'socks5')]
+    if not nodes:
+        raise UnblockError('no_own_proxies')
+    job.progress(0, len(nodes))
+    found = await _examine(service, nodes, lambda: job.progress(job.done + 1), job.stopped)
+    if job.stopped():
+        raise UnblockError('cancelled')
+    wanted, rows, mine = service.private.get('promised', {}), [], None
+    for node in nodes:
+        report, ident = found[node.key], node.key[:16]
+        rows.append(dict(id=ident, name=node.name, ok=report.code is None, code=report.code, latency_ms=report.ms,
+                         kind=report.kind, address=report.address, country=report.country, promised=wanted.get(ident),
+                         other_country=bool(report.country and wanted.get(ident) and report.country != wanted[ident])))
+    if any(row['code'] in ('proxy_address_refused', 'proxy_closed') for row in rows):
+        from .service_auto import exit_address
+        mine = await exit_address()
+    await blocking(service.remember, [dict(id=row['id'], delay=row['latency_ms'], code=row['code']) for row in rows])
+    return dict(rows=rows, working=sum(row['ok'] for row in rows), mine=mine)
+
+
+@action('proxies.addresses', source=(str, 'found'), with_logins=(bool, False))
+def proxies_addresses(service, source, with_logins):
+    """Addresses to paste into another program, the working ones first and without the ones that have failed.
+
+    A proxy with a login is left out unless the person asks for the logins: without them it would not work there.
+    """
+    from .links import to_link
+    if source not in ('found', 'own') or with_logins and source != 'own':
+        raise UnblockError('invalid_request')
+    wanted = 'personal' if source == 'own' else 'public'
+    rows = [entry for entry, _ in service.entries() if entry.enabled and entry.node.source == wanted
+            and entry.node.kind in ('http', 'socks5') and not (entry.check and not entry.check['ok'])]
+    rows.sort(key=lambda entry: entry.check is None)
+    secret = [entry for entry in rows if entry.node.options.get('username')]
+    shown = rows if with_logins else [entry for entry in rows if entry not in secret]
+    return dict(addresses=[to_link(entry.node).partition('#')[0].rstrip('/') for entry in shown],
+                with_login=0 if with_logins else len(secret))
+
+
+#: What to tell a person: the reason and what to do about it.
+TEXT = {
+    'proxy_silent': ('Прокси не отвечает. Проверьте адрес и порт; возможно, срок закончился.',
+                     'The proxy does not answer. Check the address and the port; it may have expired.'),
+    'proxy_closed': ('Прокси сразу обрывает связь. Обычно закончился срок или ваш адрес не добавлен у продавца.',
+                     'The proxy hangs up at once. Usually it has expired, or your address is not on the seller\'s list.'),
+    'proxy_login_needed': ('Прокси просит логин и пароль. Вставьте строку вместе с ними.',
+                           'The proxy asks for a login and a password. Paste the line together with them.'),
+    'proxy_login_wrong': ('Прокси не принял логин или пароль. Скопируйте их у продавца заново.',
+                          'The proxy did not accept the login or the password. Copy them from the seller again.'),
+    'proxy_address_refused': ('Прокси не пускает этот компьютер. Добавьте свой адрес в кабинете продавца.',
+                              'The proxy does not let this computer in. Add your address in the account of the seller.'),
+    'proxy_paid_out': ('Срок или трафик прокси закончились. Продлите у продавца.',
+                       'The term or the traffic of the proxy is used up. Renew it with the seller.'),
+    'proxy_busy': ('Слишком много соединений сразу. Подождите или закройте другие программы с этим прокси.',
+                   'Too many connections at once. Wait, or close other programs that use this proxy.'),
+    'proxy_no_https': ('Прокси открывает только страницы без HTTPS. Для сайтов он не подходит.',
+                       'The proxy opens only pages without HTTPS. It is no use for today\'s sites.'),
+    'proxy_forbids': ('Прокси запрещает открывать этот сайт.', 'The proxy forbids this site.'),
+    'proxy_no_way': ('Прокси отвечает, но сам не выходит в интернет. Возьмите другой.',
+                     'The proxy answers but has no way to the internet itself. Take another one.'),
+    'proxy_other_kind': ('Прокси другого вида, чем указано. Удалите его и вставьте строку без http:// или socks5://.',
+                         'The proxy is of another kind than written. Delete it and paste the line without http:// or socks5://.'),
+    'proxy_certificate': ('Сертификат самого прокси не подходит. Спросите у продавца адрес без шифрования.',
+                          'The certificate of the proxy itself is wrong. Ask the seller for an address without encryption.'),
+    'proxy_kind_needed': ('Непонятно, какой это прокси. Повторите с --kind socks5 или --kind http.',
+                          'It is unclear what kind of proxy this is. Repeat with --kind socks5 or --kind http.'),
+    'socks4_unsupported': ('Это SOCKS4, он здесь не работает. Попросите у продавца SOCKS5 или HTTP.',
+                           'This is SOCKS4, it does not work here. Ask the seller for SOCKS5 or HTTP.'),
+    'telegram_proxy': ('Это прокси только для Telegram. Откройте ссылку в самом Telegram.',
+                       'This is a proxy only for Telegram. Open the link in Telegram itself.'),
+    'ipv6_brackets': ('Адрес IPv6 возьмите в скобки: [2001:db8::1]:1080.',
+                      'Put the IPv6 address in brackets: [2001:db8::1]:1080.'),
+    'no_own_proxies': ('Своих прокси пока нет. Добавить: unblock add', 'There are no proxies of your own yet. Add them: unblock add'),
+    'other_country': ('Страна не та, что указана', 'The country is not the promised one'),
+}

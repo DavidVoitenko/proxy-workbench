@@ -407,6 +407,8 @@ class Service:
             only is None or only in entry.groups or only == 'keys' and entry.node.source == 'personal')]
         if not ordered:
             entries.sort(key=lambda entry: 1 if entry.check is None else 0 if entry.check['ok'] else 2)
+        else:                               # Strangers are the reserve, whenever somebody added a key of his own.
+            entries.sort(key=lambda entry: entry.node.source != 'personal')
         nodes = [entry.node for entry in entries] + [
             tool.node for name, tool in list(self.tools.items())
             if tool.node and (only is None or only == 'keys' and name != 'tor')]
@@ -640,7 +642,8 @@ class Service:
         return self._tor[1]
 
     def rows(self):
-        health, result, countries = self.connection.health(), [], self.private.get('countries', {})
+        health, result, countries = self.connection.health(), [], {
+            **self.private.get('promised', {}), **self.private.get('countries', {})}
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
             last = check and dict(ok=check['ok'], latency_ms=check['delay'], code=check['code'], at=check['at'])

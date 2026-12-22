@@ -176,16 +176,16 @@ class PlainTests(unittest.TestCase):
         self.assertNotIn('se:cr@et', repr(formats.plain('1.2.3.4:8080:bob:se:cr@et')))
 
     def test_ordinary_text_is_not_a_proxy(self):
-        for text in ('2001:db8::1:1080', '12:30', 'note: 5', 'v1.2:80', '300.1.1.1:80', '1.2.3.4:99999', '1.2.3.4:0',
-                     'Meet at 12:30', 'see example.org:80 there', 'https://a.example:1', 'a@b.example:22', 'key:value', ''):
+        for text in ('12:30', 'note: 5', 'v1.2:80', '300.1.1.1:80', '1.2.3.4:99999', '1.2.3.4:0',
+                     'Meet at 12:30', 'see example.org:80 there', 'https://a.example/list', 'a@b.example:22', 'key:value', ''):
             self.assertIsNone(formats.plain(text), text)
-        with self.assertRaisesRegex(UnblockError, 'ambiguous_proxy'):
-            formats.plain('john.doe:8080:abc@h.example.org:99')
+        with self.assertRaisesRegex(UnblockError, 'ipv6_brackets'):
+            formats.plain('2001:db8::1:1080')
 
     def test_other_lines_keep_their_numbers(self):
-        rows, skipped, rest = formats.split_plain('hello\r\n1.2.3.4:80\nss://x\njohn.doe:8080:abc@h.example.org:99')
+        rows, skipped, rest = formats.split_plain('hello\r\n1.2.3.4:80\nss://x\nsocks4://h.example.org:99')
         self.assertEqual(([row.line for row in rows], [(row.line, row.code) for row in skipped], rest),
-                         ([2], [(4, 'ambiguous_proxy')], 'hello\n\nss://x\n'))
+                         ([2], [(4, 'socks4_unsupported')], 'hello\n\nss://x\n'))
 
 
 class JudgeTests(unittest.TestCase):
@@ -231,6 +231,7 @@ class PastedTests(base.Case):
             self.assertEqual((reply['added'], reply['skipped']), (1, []))
             row = until(lambda: next((row for row in self.ok('state')['jobs'] if row['id'] == reply['detecting']
                                       and row['state'] != 'running'), None), 30)
+        self.assertEqual(len(row['result'].pop('ids')), 2)
         self.assertEqual(row['result'], dict(added=2, unknown=[
             dict(line=3, code='proxy_kind_needed'), dict(line=4, code='proxy_silent')]))
         kinds = {node['port']: node['kind'] for node in self.ok('state')['nodes'] if node['server'] == '127.0.0.1'}

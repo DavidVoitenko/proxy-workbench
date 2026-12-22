@@ -23,7 +23,11 @@ from ..i18n import tr, utf8_output
 from .model import UnblockError
 from . import service_commands
 from .service_terminal import Client, Failed, Parser, agree, foreground, hold, latency, pause, private_input, say, secret
-from .service_texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
+from .service_proxies import TEXT as PROXIES
+from .service_texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT as _TEXT
+
+
+TEXT = {**_TEXT, **PROXIES}
 
 
 def _parser():
@@ -50,6 +54,8 @@ def _parser():
     item.add_argument('--file', help=source)
     item.add_argument('--kind', choices=('socks5', 'http', 'https'), help=tr(
         'какие это прокси, если в строке только адрес и порт', 'the kind of proxies written as an address and a port'))
+    item.add_argument('--check', action='store_true', help=tr(
+        'сразу проверить свои прокси и назвать причину, если не работают', 'check your proxies at once and say why one does not work'))
     item = command('subscribe', 'сохранить адрес подписки и загрузить её', 'save a subscription address and load it')
     item.add_argument('--file', help=source)
     command('list', 'показать ключи и подписки', 'show the keys and subscriptions')
@@ -69,6 +75,8 @@ def _parser():
     add('--system-proxy', action=argparse.BooleanOptionalAction, help=tr('включить для всего компьютера', 'use for the whole computer'))
     add('--auto', action='store_true', help=tr('найти способ самому, даже без ключа', 'find a way by itself, even without a key'))
     add('--found', action='store_true', help=tr('через найденные прокси и только через них', 'through the found proxies and only them'))
+    add('--own', action='store_true', help=tr('только через своё; вместе с --found найденные прокси будут запасными',
+                                              'only through what is yours; with --found the found proxies are the reserve'))
     add('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to servers of strangers'))
     add('--must-open', action='append', metavar='SITE', help=tr(
         'подключаться только через то, что открывает этот сайт. Можно до 8 раз', 'connect only through what opens this site. Up to 8 times'))
@@ -226,7 +234,16 @@ def _add(args):
         lines += [tr(f'Строка {row["line"] or "?"}: {say(TEXT, row["code"])}',
                      f'Line {row["line"] or "?"}: {say(TEXT, row["code"])}') for row in reply['skipped'][:20]]
         lines += [f'{row["id"]}: {say(TEXT, row["code"])}' for row in failed]
-        client.show(dict(added=reply['added'], duplicates=reply['duplicates'], skipped=reply['skipped'], failed=failed), *lines)
+        checked = None
+        if args.check:
+            try:
+                checked = client.job('proxies.check')
+                lines += service_commands.proxy_rows(checked)
+            except Failed as exc:
+                if exc.code != 'no_own_proxies':
+                    raise
+        client.show(dict(added=reply['added'], duplicates=reply['duplicates'], skipped=reply['skipped'], failed=failed,
+                         **({'checked': checked} if checked else {})), *lines)
 
 
 def _subscribe(args):
@@ -296,8 +313,12 @@ def _up(args):
                    system_proxy=args.system_proxy, kill_switch=args.kill_switch, allow_public=args.allow_public,
                    use_desync=args.desync, must_open=args.must_open, device=args.device,
                    hide_address=args.hide_address, remember=False)
-    if args.found:
+    if args.found and args.own:             # One's own first, in the order of the list. Strangers only when all are gone.
+        options.update(strategy='fallback', allow_public=True)
+    elif args.found:
         options.update(only='found', allow_public=True)
+    elif args.own:
+        options.update(allow_public=False)
     with Client(args, control=True) as client:
         nodes = client.act('state')['nodes']
         if not nodes and not args.desync and not args.found and not args.auto:
@@ -385,6 +406,8 @@ def _up(args):
                 events = [row for row in state['events'] if row['code'] == code]
                 if (rows := state['session']['checks']) and not client.json:
                     print('\n'.join(service_commands.checks(rows)), file=sys.stderr, flush=True)
+                if code in ('no_working_node', 'auth') and not args.found:
+                    service_commands.why(client)
                 raise Failed(code, events[-1].get('reason') if events else None)
         session = client.act('state')['session']
         computer(session)

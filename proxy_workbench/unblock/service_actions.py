@@ -53,13 +53,18 @@ def add(service, text, kind):
             reply.update(added=found.added, duplicates=found.known + len(repeated),
                          subscriptions=list(found.subscriptions))
             reply['skipped'] += [dict(line=item.line, code=item.code) for item in found.skipped if item not in repeated]
-    if rows and kind:
-        nodes = [service_proxies.plain_node(row, kind) for row in rows]
+    # What the line itself says needs no question. "https" does: people write it for proxies that open HTTPS sites.
+    clear = lambda row: bool(kind) or row.kind not in (None, 'https')       # noqa: E731
+    sure, rows = [row for row in rows if clear(row)], [row for row in rows if not clear(row)]
+    if sure:
+        pairs = [(row, service_proxies.plain_node(row, kind or row.kind)) for row in sure]
+        nodes = [node for _, node in pairs]
         known = {node.key for node in service.store.nodes(enabled=None)}
         reply['added'] += len({node.key for node in nodes} - known)
         reply['duplicates'] += len({node.key for node in nodes} & known)
         service.save_nodes(nodes)
-    elif rows:
+        service_proxies.promised(service, pairs)
+    if rows:
         found = service.jobs.start('proxies.detect', lambda job: service_proxies.detect(service, job, rows))
         reply['detecting'] = found.id
     service.connection.renew()
@@ -150,6 +155,8 @@ async def test(service, job, ids):
     finally:
         task.cancel()
         await blocking(flush)
+    exact = await service_proxies.explain(service, rows)
+    await blocking(service.remember, [row for row, old in zip(exact, rows) if row is not old])
     return dict(ok=sum(row.ok for row in rows), failed=sum(not row.ok for row in rows))
 
 

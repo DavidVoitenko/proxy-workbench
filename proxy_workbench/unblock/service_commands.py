@@ -5,9 +5,15 @@ or a provider's link comes from a file, a hidden prompt or standard input, never
 """
 from __future__ import annotations
 
+import sys
+
 from ..i18n import tr
-from .service_terminal import Client, agree, foreground, hold, latency, say, secret
-from .service_texts import TEXT
+from .service_terminal import Client, Failed, agree, foreground, hold, latency, say, secret
+from .service_proxies import TEXT as PROXIES
+from .service_texts import TEXT as _TEXT
+
+
+TEXT = {**_TEXT, **PROXIES}
 
 
 def add_parsers(command, group):
@@ -27,6 +33,13 @@ def add_parsers(command, group):
     item.add_argument('--own', nargs='+', metavar='ID', help=tr('взять свои прокси по id, вместе с сохранённым логином',
                                                                 'take your own proxies by id, with their saved login'))
     item.add_argument('--agree', action='store_true', help=risk)
+    command('check', 'проверить свои прокси и назвать причину, если не работают',
+            'check your own proxies and say why one does not work', sub).add_argument('id', nargs='*')
+    item = command('copy', 'адреса рабочих прокси, чтобы вставить в другую программу',
+                   'addresses of working proxies to paste into another program', sub)
+    item.add_argument('--own', action='store_true', help=tr('свои прокси вместо найденных', 'your own proxies instead of the found ones'))
+    item.add_argument('--with-logins', action='store_true', help=tr('вместе с логинами и паролями своих прокси',
+                                                                     'together with the logins and passwords of your own proxies'))
     command('own', 'показать «Мои прокси»', 'show "My proxies"', sub)
     command('clear', 'убрать найденные прокси из списка', 'take the found proxies out of the list', sub).add_argument(
         '--own', action='store_true', help=tr('убрать свои', 'take out your own'))
@@ -159,8 +172,43 @@ def stranger(client, args):
     agree(args, tr('Продолжить?', 'Continue?'))
 
 
+def proxy_rows(result):
+    """One line for each checked proxy: the time and the country, or what to do."""
+    for row in result['rows']:
+        if not row['ok']:
+            yield f'  {row["name"]}: {say(TEXT, row["code"])}'
+            continue
+        line = f'  {row["name"]}: ' + tr('работает', 'works') + f', {latency(row["latency_ms"])}'
+        if row['country']:
+            line += tr(', сайты видят страну ', ', sites see the country ') + row['country']
+        if row['other_country']:
+            line += f'. {say(TEXT, "other_country")}: {row["promised"]}'
+        yield line
+    if result['mine']:
+        yield tr(f'Ваш адрес для списка у продавца: {result["mine"]}', f'Your address for the list of the seller: {result["mine"]}')
+    yield tr(f'Работают: {result["working"]} из {len(result["rows"])}.', f'Working: {result["working"]} of {len(result["rows"])}.')
+
+
+def why(client):
+    """After a failed connection: ask the proxies of the person one by one. Keys of other kinds have no such answer."""
+    if not client.json:
+        try:
+            print('\n'.join(proxy_rows(client.job('proxies.check'))), file=sys.stderr, flush=True)
+        except Failed:
+            return
+
+
 def _proxies(args):
     with Client(args) as client:
+        if args.what == 'check':
+            result = client.job('proxies.check', ids=args.id or None)
+            client.show(result, *proxy_rows(result))
+            return 0 if result['working'] else 1
+        if args.what == 'copy':
+            rows = client.act('proxies.addresses', source='own' if args.own else 'found', with_logins=args.with_logins)['addresses']
+            if not rows:
+                raise Failed('no_own_proxies' if args.own else 'no_free_proxies')
+            return client.show(dict(addresses=rows), *rows)
         if args.what == 'own':
             rows = client.act('proxies.own')['rows']
             return client.show(dict(rows=rows), *(f'{row["id"]}  {row["proxy"]}  {row["status"]}' for row in rows))
