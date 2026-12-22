@@ -802,8 +802,9 @@ class Server:
             core = self._running(message)
             config, options = configuration(message)
             wall = self._host.wall
-            # With the local bypass sites open past the VPN by design, so there is nothing to close.
-            closed = self._closed = message.get('kill_switch') is True and options.desync_port is None
+            # Where the local bypass is in use, sites open past the VPN by design, so there is nothing to close.
+            past = options.desync_port is not None and (options.mode == 'blocked' or options.fragment)
+            closed = self._closed = message.get('kill_switch') is True and not past
             outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
             if closed:
                 wall.build(outside, options.direct_private, self._host.folder)

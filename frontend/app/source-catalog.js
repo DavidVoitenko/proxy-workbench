@@ -77,6 +77,7 @@ function renderCatalog(view) {
   if (more) more.classList.toggle('hidden', rows.length >= view.total);
   bindCatalogRows();
   if (catalogDetailId) loadCatalogDetail(catalogDetailId);
+  document.dispatchEvent?.(new Event('pwb:catalog'));
 }
 
 function bindCatalogRows() {

@@ -6,8 +6,9 @@ of keys into a series of QR codes. `mirrors` and `download` take a release from 
 place that has a copy. Nothing here uploads, installs or starts a file.
 What is checked, and by whom:
 * An installer is genuine only when its SHA-256 is in a list this copy of the
-  application already holds, or in a release catalog signed by the publisher. Sums
-  inside a bundle never count: whoever changed the file could change them too.
+  application already holds, in a release catalog signed by the publisher, or in the
+  list that `download` has read from the project's own release on GitHub. Sums inside
+  a bundle or on a mirror never count: whoever changed the file could change them too.
   Everything else is `unverified`.
 * The password protects the keys and also covers the manifest, so the receiver sees
   that nobody replaced a file on the way. It does not make an installer official.
@@ -44,6 +45,7 @@ SUFFIX = '.pwopen'
 MIME = 'application/octet-stream'
 MANIFEST, SEAL, KEYS, FILES = 'manifest.json', 'seal.pwb', 'pool.pwb', 'files/'
 EVIDENCE = 'updates.json'               # the publisher's signed catalog, a normal file of a release
+SUMS = 'SHA256SUMS'                     # the checksums of a release, trusted only from GitHub itself
 MAX_FILES = 12
 MAX_FILE = 256 << 20
 MAX_BUNDLE = 512 << 20
@@ -77,6 +79,7 @@ class Verdict:
     release     listed in the checksums that came with this application
     signed      listed in a catalog with the publisher's signature
     core        a Mihomo archive pinned by this application
+    listed      listed in the checksums of the project's own release on GitHub
     given       equals a checksum the person typed in, nothing more
     altered     has the name of a known file and other content: never use it
     unverified  nothing to compare with
@@ -88,16 +91,22 @@ class Verdict:
 
     @property
     def verified(self):
-        return self.code in ('release', 'signed', 'core')
+        return self.code in ('release', 'signed', 'core', 'listed')
+
+
+#: What `download` has checked against the list on GitHub since the start: (version, name) -> digest.
+_listed = {}
 
 
 class _Known:
-    """Every checksum that can be trusted without a network."""
+    """Every checksum that can be trusted without a network, and those of `listed`."""
 
-    def __init__(self, evidence=()):
+    def __init__(self, evidence=(), listed=()):
         self.digests, self.sums, self._versions = {}, {}, {}
         self._lists()
         self._cores()
+        for (version, name), digest in dict(listed).items():
+            self._learn('listed', version, name, digest)
         for raw in evidence:
             self._signed(raw)
 
@@ -113,14 +122,16 @@ class _Known:
 
         for path in sorted(DEMO_DIR.glob('checksums-v*.txt')):
             version = path.stem.removeprefix('checksums-v')
-            try:
-                lines = path.read_text('ascii').splitlines()
-            except (OSError, ValueError):
-                continue
-            rows = [re.fullmatch(r'([0-9a-f]{64})  ([A-Za-z0-9_][A-Za-z0-9._-]{0,199})', line) for line in lines]
+            with suppress(OSError):
+                self._sums('release', version, path.read_bytes())
+
+    def _sums(self, code, version, raw):
+        with suppress(ValueError):
+            rows = [re.fullmatch(r'([0-9a-f]{64})  ([A-Za-z0-9_][A-Za-z0-9._-]{0,199})', line)
+                    for line in raw.decode('ascii').splitlines()]
             if _VERSION.fullmatch(version) and all(rows):
                 for row in rows:
-                    self._learn('release', version, row[2], row[1])
+                    self._learn(code, version, row[2], row[1])
 
     def _cores(self):
         from .. import vpn_distribution
@@ -249,7 +260,7 @@ def inspect_files(sources) -> tuple:
     for name, size, digest, place in found:
         if name == EVIDENCE and size <= _MAX_MANIFEST:
             evidence.append(Item(name, size, digest, Verdict('unverified'), **place).read())
-    known = _Known(evidence)
+    known = _Known(evidence, _listed)
     for name, size, digest, place in found:
         if not 0 < size <= MAX_FILE:
             raise UnblockError('file_too_large' if size else 'empty_file', _file_name(name))
@@ -856,10 +867,13 @@ async def download(name, sources, fetch, *, sha256=None) -> Downloaded:
     """One file of a release from the first mirror that has the right bytes.
 
     The checksum comes from this application, from a signed `updates.json` on any of the
-    mirrors, or from `sha256`, which the person got in a way they trust. Without one
+    mirrors, or from `sha256`, which the person got in a way they trust. No copy holds the
+    sums of its own release, so for that one the list on GitHub counts too. Without a sum
     nothing is downloaded: the code is `unverified`. `fetch(url)` returns bytes and may
     be async. https alone proves nothing here, a mirror can hold a changed file.
     """
+    from ..branding import PRODUCT_VERSION
+
     sources = tuple(sources)
     if not sources:
         raise UnblockError('no_mirrors')
@@ -883,7 +897,14 @@ async def download(name, sources, fetch, *, sha256=None) -> Downloaded:
             if expected is not None:
                 break
         else:
-            raise UnblockError('unverified', name)
+            official = mirrors(version)[0]
+            if version == PRODUCT_VERSION and official in sources:
+                raw, code = await _get(fetch, official.url(SUMS))
+                if code is None and len(raw) <= _MAX_MANIFEST:
+                    known._sums('listed', version, raw)
+                    expected = known.sums.get((version, name))
+            if expected is None:
+                raise UnblockError('unverified', name)
     if sha256 is not None and expected not in (None, sha256):
         raise UnblockError('wrong_checksum', name)      # the person was given the sum of another file
     verdict = known.digests[expected] if expected else Verdict('given', version, name)
@@ -893,6 +914,8 @@ async def download(name, sources, fetch, *, sha256=None) -> Downloaded:
         if code is None:
             digest = (await asyncio.to_thread(hashlib.sha256, body)).hexdigest()
             if digest == (expected or sha256):
+                if verdict.code == 'listed':
+                    _listed[version, name] = digest
                 return Downloaded(Item(name, len(body), digest, verdict, content=body), source.id, failures)
             # A page about an error or a block is not an attack.
             code = 'wrong_answer' if body[:256].lstrip()[:1] == b'<' else 'altered'

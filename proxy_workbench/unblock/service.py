@@ -27,9 +27,10 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 import weakref
 
+from .. import pace
 from .model import UnblockError
 from .portmap import load_private, save_private
-from .service_connection import OPTIONS, Connection
+from .service_connection import OPTIONS, Connection, broken_promise
 from .service_jobs import Confirmations, Jobs, Loop, blocking, code_of, failure, report
 
 
@@ -87,6 +88,12 @@ class Private:
             self.set(**{name: {key: value for key, value in values.items() if value is not None} or None})
 
 
+def _place(promised, seen):
+    """The country of a server: what a check has seen, and until then what the seller promises."""
+    return dict(country=seen or promised, country_checked=seen is not None, promised=promised,
+                other_country=bool(seen and promised and seen != promised))
+
+
 def _kept(values):
     """One line for the interface about each program of the person. The rest of the record is private."""
     return {name: dict(path=values[name]['path']) if name in values else None
@@ -103,6 +110,7 @@ class Service:
     def __init__(self, data, *, manager=None, timing=None, extra=None, control=False):
         self.data = Path(data)
         self.folder = self.data / 'unblock'
+        pace.CURRENT.share(self.data)   # One account of the home router with the process that checks proxies.
         self.manager, self._timing, self.extra = manager, timing, dict(extra or {})
         self.private, self.marks = Private(self.folder / 'service.json'), Private(self.folder / 'running.json')
         self.loop, self.confirm = Loop(), Confirmations()
@@ -270,6 +278,8 @@ class Service:
         while (waiting := system.status()['state'] == 'recovery') and time.monotonic() < end:
             time.sleep(.1)
         if not waiting:                     # The recovery process of the switch usually finishes first.
+            if port and system.status().get('holder') == manager.owner:
+                raise UnblockError('session_busy')      # Our last switch still waits for a password.
             return 'restored' if port else None
         with suppress(ProxyError):          # Not every system can look without changing anything.
             if not confirmed and manager.action({'action': 'inspect'}).get('port') not in (None, port):
@@ -301,6 +311,7 @@ class Service:
             with suppress(Exception):
                 self.loop.run(self._shut(), 210 if self.essential else 60)
         self.loop.close()
+        pace.CURRENT.quiet_here = False     # The rest of the application has the network for itself again.
         if server is not None:
             with suppress(OSError):
                 (self.folder / 'owner.json').unlink()
@@ -444,7 +455,7 @@ class Service:
     def reserve(self):
         with self._life:
             if self._reserve is None:
-                from .service_auto import Reserve
+                from .service_reserve import Reserve
                 self._reserve = Reserve(self)
             return self._reserve
 
@@ -453,20 +464,24 @@ class Service:
         return self.options()['allow_public'] and bool(
             self.private.get('auto_asked') or (self.folder / 'reserve.json').exists())
 
-    def usable(self, public, *, ordered=True, only=None):
+    def usable(self, public, *, ordered=True, only=None, country=None):
         """Enabled nodes for a session. `ordered` keeps the person's order, otherwise the best come first.
 
         `only` is one group: `found`, `own` or `public` of the store, `keys` for everything of the person,
-        `reserve`, or `tor` for the running Tor.
+        `reserve`, or `tor` for the running Tor. `country` is the choice of a search or a connection that is not
+        saved, "" for every country. By default it is the saved one.
         """
+        from . import service_countries
         if only == 'reserve':
-            return self.reserve.nodes() if public else []
+            return service_countries.only(self, self.reserve.nodes(), country) if public else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
             only is None or only in entry.groups or only == 'keys' and entry.node.source == 'personal')]
         if not ordered:
             entries.sort(key=lambda entry: 1 if entry.check is None else 0 if entry.check['ok'] else 2)
+        else:                               # Strangers are the reserve, whenever somebody added a key of his own.
+            entries.sort(key=lambda entry: entry.node.source != 'personal')
         nodes = [entry.node for entry in entries] + [
             tool.node for name, tool in list(self.tools.items())
             if tool.node and (only is None or only == 'keys' and name != 'tor')]
@@ -475,7 +490,7 @@ class Service:
         if not ordered and (found := self.recent()) is not None:
             from .diagnose import rank_nodes
             nodes = rank_nodes(nodes, found)
-        return nodes
+        return service_countries.only(self, nodes, country)
 
     def find(self, ident):
         """One node by its public id, whether it is saved or belongs to a running tool."""
@@ -572,6 +587,8 @@ class Service:
                        on_event=self._session_event, timing=self._timing)
 
     def _session_event(self, row):
+        if row['event'] == 'probe_failed':
+            return self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):
             # The session may end at once, and then nobody would tell which key the core refused.
             self.remember([dict(id=row['node'], code='invalid')])
@@ -662,6 +679,7 @@ class Service:
                         await blocking(tool.refresh)
             try:
                 await self.connection.tick()
+                self._yield()
                 self.sites.tick()
                 self.auto.tick()
                 await self.proxies.tick()
@@ -674,7 +692,13 @@ class Service:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
                         and not self.auto.active):
                     self._watching = False
+                    pace.CURRENT.quiet_here = False
                     return
+
+    def _yield(self):
+        """A working connection keeps its room in the home router. A dead one is what the search has to replace."""
+        session = self.connection.session
+        pace.CURRENT.quiet_here = not self.auto.running and session is not None and session.state()['state'] == 'on'
 
     async def _renew_subscriptions(self):
         """While connected, download the subscriptions whose time has come."""
@@ -699,6 +723,9 @@ class Service:
         """Remember what the person chose, and only that: a default must stay a default."""
         if 'must_open' in changes:
             changes = dict(changes, must_open=self.sites.clean(changes['must_open']))
+        if 'country' in changes:
+            from .service_countries import clean
+            changes = dict(changes, country=clean(changes['country']))
         self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
@@ -739,23 +766,27 @@ class Service:
         return self._tor[1]
 
     def rows(self):
-        health, result, countries = self.connection.health(), [], self.private.get('countries', {})
+        from . import service_countries
+        from .store import exact
+        health, result = self.connection.health(), []
+        promised, seen = self.private.get('promised', {}), {**self.private.get('countries', {}), **self.private.get('seen', {})}
         place = self.network()
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
             last = check and dict(ok=check['ok'], latency_ms=check['delay'], code=check['code'], at=check['at'])
             if row is not None:
-                last = dict(ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time()))
+                last = dict(ok=row['code'] is None, latency_ms=row['delay'], code=exact(row['code'], check and check['code']),
+                            at=int(time.time()))
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
-                               country=countries.get(public['id']),
+                               **{**_place(promised.get(public['id']), seen.get(public['id'])), 'country': service_countries.of(self, entry.node)},
                                checks=self.sites.about(entry.node, place)))
         for tool in list(self.tools.values()):
             if tool.node is not None:
                 row = health.get(tool.node.key[:16])
                 result.append(dict(tool.node.public(), subscription=None, enabled=True, last=row and dict(
                     ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time())),
-                    group=None, country=None, checks=self.sites.about(tool.node, place)))
+                    group=None, **_place(None, None), checks=self.sites.about(tool.node, place)))
         return result
 
     @staticmethod
@@ -860,7 +891,9 @@ class Panel:
             return service.act(dict(action='stop'))
         if service.options()['auto']:
             return service.act(dict(action='auto.start'))
-        return service.act(dict(action='start', without_server=not service.usable(True)))
+        # Without a server only when nothing that the person has asked for is lost by it.
+        alone = not service.usable(True) and broken_promise(service.options()) is None
+        return service.act(dict(action='start', without_server=alone))
 
     def close(self):
         self.closed = True

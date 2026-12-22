@@ -97,6 +97,8 @@ COMBINATION_IDS = ('all', 'any', 'at_least', 'none')
 OWNERSHIP_IDS = ('scenario', 'user')
 VERIFICATION_IDS = ('documented', 'legacy_definition', 'unverified_live')
 ORIGIN_IDS = ('legacy_app_js', 'researched', 'user')
+#: What a refusal of a service can mean: this country, or this address.
+REFUSAL_IDS = ('site_country', 'site_refused')
 
 _ISO_DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 _SHA256 = re.compile(r'[a-fA-F0-9]{64}')
@@ -274,6 +276,39 @@ class Category:
 
 
 @dataclass(frozen=True)
+class Refusal:
+    """A text in the answer or in its redirect by which the service itself says no, and what that means."""
+
+    marker: str
+    code: str
+
+
+@dataclass(frozen=True)
+class Access:
+    """How a service that opens only in some countries is recognised, for the check and for the connection.
+
+    ``outside`` are the countries that the published list or the terms of the service leave out. The countries of
+    the list itself are not copied. ``outside_decides`` is for a service whose answer does not name the country.
+    """
+
+    name: str
+    site: str
+    hosts: tuple
+    refusals: tuple
+    outside: frozenset
+    outside_decides: bool
+    outside_source: str | None
+    terms_ru: str | None
+    terms_en: str | None
+
+    def to_dict(self) -> dict:
+        return {'name': self.name, 'site': self.site, 'hosts': list(self.hosts),
+                'refusals': [{'marker': item.marker, 'code': item.code} for item in self.refusals],
+                'outside': sorted(self.outside), 'outside_decides': self.outside_decides,
+                'outside_source': self.outside_source, 'terms_ru': self.terms_ru, 'terms_en': self.terms_en}
+
+
+@dataclass(frozen=True)
 class Preset:
     """A single service check: id, version, maintainer, probes and what it does not prove."""
 
@@ -302,6 +337,7 @@ class Preset:
     deprecated: bool
     deprecated_reason_ru: str | None
     user_owned: bool
+    access: Access | None = None
 
     @property
     def digest(self) -> str:
@@ -313,7 +349,9 @@ class Preset:
 
     def definition(self) -> dict:
         """Everything a measurement depends on.  A change here must not be silent."""
-        return {'id': self.preset_id, 'version': self.version, 'maintainer': self.maintainer,
+        # Presets without `access` keep the digest that saved sets have pinned.
+        more = {} if self.access is None else {'access': self.access.to_dict()}
+        return {**more, 'id': self.preset_id, 'version': self.version, 'maintainer': self.maintainer,
                 'title_ru': self.title_ru, 'title_en': self.title_en, 'aliases': list(self.aliases),
                 'categories': list(self.categories), 'capability': self.capability, 'origin': self.origin,
                 'probes': [probe.to_dict() for probe in self.probes],
@@ -572,6 +610,35 @@ def _parse_cost(raw, where) -> Cost:
                 rate_limit_en=_require_text(raw, 'rate_limit_en', where))
 
 
+def _parse_access(raw, where) -> Access:
+    if not isinstance(raw, dict):
+        _fail(f'{where}: ожидается объект')
+    known = {'name', 'site', 'hosts', 'refusals', 'outside', 'outside_decides', 'outside_source', 'terms_ru', 'terms_en'}
+    unknown = sorted(set(raw) - known)
+    if unknown:
+        _fail(tr(f'{where}: неизвестные поля {unknown}; молча игнорировать параметры запрещено',
+                 f'{where}: unknown fields {unknown}; silently ignoring a parameter is forbidden'))
+    refusals = raw.get('refusals', [])
+    if not isinstance(refusals, list) or any(
+            not isinstance(item, dict) or set(item) != {'marker', 'code'} or item['code'] not in REFUSAL_IDS
+            or not isinstance(item['marker'], str) or not item['marker'] or item['marker'] != item['marker'].lower()
+            for item in refusals):
+        _fail(f'{where}.refusals: ожидаются marker строчными буквами и code из {REFUSAL_IDS}')
+    outside = _require_text_list(raw.get('outside', []), f'{where}.outside')
+    if any(not re.fullmatch('[A-Z]{2}', code) for code in outside):
+        _fail(f'{where}.outside: ожидаются двухбуквенные коды стран')
+    decides, source = _require(raw, 'outside_decides', bool, where), raw.get('outside_source')
+    if (outside or decides) and not (outside and isinstance(source, str) and source.startswith('https://')):
+        _fail(f'{where}.outside: нужен список стран и страница сервиса, на которой он основан')
+    terms = raw.get('terms_ru'), raw.get('terms_en')
+    if any(text is not None and not isinstance(text, str) for text in terms) or (terms[0] is None) != (terms[1] is None):
+        _fail(f'{where}.terms_ru, terms_en: ожидаются две строки или null')
+    return Access(name=_require_text(raw, 'name', where), site=_require_text(raw, 'site', where),
+                  hosts=tuple(_require_text_list(raw.get('hosts'), f'{where}.hosts', allow_empty=False)),
+                  refusals=tuple(Refusal(**item) for item in refusals), outside=frozenset(outside),
+                  outside_decides=decides, outside_source=source, terms_ru=terms[0], terms_en=terms[1])
+
+
 def _parse_preset(raw, where, categories, capabilities) -> Preset:
     if not isinstance(raw, dict):
         _fail(f'{where}: ожидается объект')
@@ -579,7 +646,7 @@ def _parse_preset(raw, where, categories, capabilities) -> Preset:
              'origin', 'probes', 'pass_condition_ru', 'pass_condition_en', 'not_proved_ru', 'not_proved_en',
              'limitations_ru', 'limitations_en', 'cost', 'definition_checked_on', 'live_checked_on',
              'verification', 'definition_source', 'contract_source', 'deprecated', 'deprecated_reason_ru',
-             'user_owned'}
+             'user_owned', 'access'}
     unknown = sorted(set(raw) - known)
     if unknown:
         _fail(tr(f'{where}: неизвестные поля {unknown}; молча игнорировать параметры запрещено',
@@ -643,7 +710,8 @@ def _parse_preset(raw, where, categories, capabilities) -> Preset:
         verification=verification, definition_source=_copy(source),
         contract_source=_require_text(raw, 'contract_source', where),
         deprecated=deprecated, deprecated_reason_ru=deprecated_reason,
-        user_owned=bool(raw.get('user_owned', False)))
+        user_owned=bool(raw.get('user_owned', False)),
+        access=None if raw.get('access') is None else _parse_access(raw['access'], f'{where}.access'))
 
 
 def _parse_field_scope(raw, where) -> dict:
@@ -1063,7 +1131,8 @@ def _preset_from_snapshot(payload) -> Preset:
         contract_source=payload.get('contract_source', ''),
         deprecated=bool(payload.get('deprecated', False)),
         deprecated_reason_ru=payload.get('deprecated_reason_ru'),
-        user_owned=bool(payload.get('user_owned', True)))
+        user_owned=bool(payload.get('user_owned', True)),
+        access=None if payload.get('access') is None else _parse_access(payload['access'], f'{where}.access'))
 
 
 def pin_set(catalog: Catalog, set_id: str) -> PinnedSet:

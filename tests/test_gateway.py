@@ -161,6 +161,12 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             for _ in range(4):
                 self.assertEqual((await client.get(f'http://127.0.0.1:{self.service_port}/x')).status_code, 200)
         pool = server.gateway.pool
+        self.assertEqual(pool.report(dead)['failed'], 1, 'the next clients do not meet it')
+        # A minute later it gets one more chance, and then it rests.
+        pool.health[dead]['at'] -= 60
+        async with httpx.AsyncClient(proxy=f'http://{address}', trust_env=False) as client:
+            for _ in range(2):
+                self.assertEqual((await client.get(f'http://127.0.0.1:{self.service_port}/x')).status_code, 200)
         self.assertIn(dead, pool.resting)
         self.assertEqual(pool.available(), [alive])
 

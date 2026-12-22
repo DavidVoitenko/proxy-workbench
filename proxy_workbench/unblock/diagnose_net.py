@@ -47,7 +47,7 @@ SAMPLE = 40 * 1024
 #: The other side finished or refused a TLS handshake itself, so the network let it through.
 ANSWERED = frozenset({'ok', 'untrusted', 'expired', 'mismatch', 'alert'})
 
-_HEADER = 24 * 1024
+_HEADER = 64 * 1024             # the page of gemini.google.com comes with 27 KiB of headers
 _PADDING = 4096
 _MEDIA = 'application/dns-message'
 _RESERVED = b'\x0a\x1a\x2a\x3a'
@@ -101,6 +101,19 @@ class HTTP:
     retry_after: int | None = None
     padded: bool = False            # stopped while small requests were filling the connection
     target: tuple[str, int] | None = None       # host and port of an absolute redirect, the rest is not kept
+    found: str | None = None        # what `Ask.find` matched in the redirect or the page, the rest is not kept
+
+
+@dataclass(frozen=True)
+class Ask:
+    """One small request to a known address of a service instead of its front page.
+
+    `find` is a pattern for the redirect and the page. It keeps the group that matched, or the whole match.
+    """
+
+    path: str = '/'
+    method: str = 'GET'
+    find: re.Pattern | None = None
 
 
 @dataclass(frozen=True)
@@ -327,7 +340,12 @@ def _target(status, location, secure):
         return None
 
 
-def _inspect(status, headers, body, outcome, size, padded, secure):
+def _found(pattern, location, body):
+    match = pattern and pattern.search(location + '\n' + body.decode('utf-8', 'replace'))
+    return match and (match[match.lastindex or 0])
+
+
+def _inspect(status, headers, body, outcome, size, padded, secure, find=None):
     media = headers.get('Content-Type', '').split(';')[0].strip().lower()
     text = ''
     if media in ('', 'text/html', 'text/plain', 'application/xhtml+xml'):
@@ -345,7 +363,8 @@ def _inspect(status, headers, body, outcome, size, padded, secure):
              for value in headers.get_all('Alt-Svc', []) for item in value.split(','))
     location = headers.get('Location', '')
     return HTTP(status, size, outcome, _block_page(location, text), captcha, h3,
-                _retry_after(headers.get('Retry-After', '')), padded, _target(status, location, secure))
+                _retry_after(headers.get('Retry-After', '')), padded, _target(status, location, secure),
+                _found(find, location, body))
 
 
 class _Stream:
@@ -526,8 +545,8 @@ async def _body(stream, headers, body, limit):
     return 'sample', False
 
 
-def _request(method, authority, extra=''):
-    return (f'{method} / HTTP/1.1\r\nHost: {authority}\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\n'
+def _request(method, authority, extra='', path='/'):
+    return (f'{method} {path} HTTP/1.1\r\nHost: {authority}\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\n'
             f'Accept-Encoding: identity\r\n{extra}\r\n').encode('ascii')
 
 
@@ -541,14 +560,14 @@ async def _fill(stream, authority):
             return
 
 
-async def _fetch(stream, authority, fill):
+async def _fetch(stream, authority, fill, ask=Ask()):
     body, status, headers, padded = bytearray(), 0, http.client.HTTPMessage(), False
     try:
-        await stream.send(_request('GET', authority))
+        await stream.send(_request(ask.method, authority, path=ask.path))
         status, headers, persistent = await _headers(stream)
         outcome = 'complete'
         framed = True
-        if status not in (204, 304):
+        if status not in (204, 304) and ask.method != 'HEAD':
             outcome, framed = await _body(stream, headers, body, SAMPLE)
         if (fill and outcome == 'complete' and framed and persistent and (status < 400 or status == 404)
                 and 'close' not in headers.get('Connection', '').lower()):
@@ -559,7 +578,7 @@ async def _fetch(stream, authority, fill):
                     outcome, padded = 'stalled', True
     except _Stop as stop:
         outcome = stop.outcome
-    return _inspect(status, headers, body, outcome, stream.total, padded, stream.tls is not None)
+    return _inspect(status, headers, body, outcome, stream.total, padded, stream.tls is not None, ask.find)
 
 
 @lru_cache(maxsize=3)
@@ -697,8 +716,11 @@ class Network:
         finally:
             stream.close()
 
-    async def visit(self, ip, port, name, *, secure=True, fetch=True, trust='public', timeout=5.0) -> Visit:
-        """Connect to `ip`, present `name` in SNI and Host, and stop at the first failing stage."""
+    async def visit(self, ip, port, name, *, secure=True, fetch=True, trust='public', timeout=5.0, ask=None) -> Visit:
+        """Connect to `ip`, present `name` in SNI and Host, and stop at the first failing stage.
+
+        `ask` is one small request. Its answer is not filled up to `SAMPLE` with more requests.
+        """
         name = validate_host(name)
         tcp, stream = await self._open(ip, port, timeout)
         if stream is None:
@@ -711,7 +733,7 @@ class Network:
             if port != (443 if secure else 80):
                 authority += f':{port}'
             stream.expect(timeout)
-            return Visit('ok', tls, await _fetch(stream, authority, secure))
+            return Visit('ok', tls, await _fetch(stream, authority, secure and ask is None, ask or Ask()))
         finally:
             stream.close()
 

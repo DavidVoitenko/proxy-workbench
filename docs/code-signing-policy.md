@@ -85,10 +85,15 @@ turned off again.
 
 To remove the program, open **Settings → Apps → Installed apps**, choose
 **Proxy Workbench** and select **Uninstall**. For a portable copy, quit the
-program and delete its folder. Uninstalling also takes the program folder out
-of the `Path` variable of your user account. In 3.3.3 and older that entry
-stays and can be deleted by hand. Your data in `%LOCALAPPDATA%\proxy-workbench`
-is always kept. Delete that folder if you no longer need it.
+program and delete its folder. If the computer lost power during a connection,
+the system may still use the proxy of the program. Since 4.0.0 the uninstaller
+gives your own settings back. A portable copy does so when you start it once
+more, so do that before you delete the folder.
+
+Uninstalling also takes the program folder out of the `Path` variable of your
+user account. In 3.3.3 and older that entry stays and can be deleted by hand.
+Your data in `%LOCALAPPDATA%\proxy-workbench` is always kept. Delete that
+folder if you no longer need it.
 
 ## Network features
 

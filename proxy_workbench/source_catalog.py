@@ -16,8 +16,8 @@ from urllib.parse import urlsplit
 
 CATALOG_SCHEMA_VERSION = 1
 CATALOG_ID = "proxy-workbench.sources"
-DEFAULT_REVISION = 2026092701
-DEFAULT_PUBLISHED_AT = "2026-09-27T00:00:00Z"
+DEFAULT_REVISION = 2026122201
+DEFAULT_PUBLISHED_AT = "2026-12-22T17:45:00Z"
 DEFAULT_MINIMUM_APP_VERSION = "2.3.0"
 ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{2,63}\Z")
 HEX_RE = re.compile(r"[0-9a-f]{16,64}\Z")
@@ -47,8 +47,10 @@ EVIDENCE_STATES = {
     "data_looks_refreshable": {"validator_present", "body_change_observed", "unknown"},
     "proxy_liveness": {"not_run"},
 }
-DEFAULT_QUICK = ("cur-02", "cur-04", "cur-46", "cur-51", "cur-55",
-                  "new-024", "new-009", "new-045")
+#: Ordered by new working proxies per address to check, as measured on 2026-12-22: these 13 lists name 4,600
+#: addresses and 71 of the 83 that worked. The eight lists before them named 15,400 and 65 of the 83.
+DEFAULT_QUICK = ("new-031", "new-055", "new-111", "new-112", "cur-32", "new-023", "new-110",
+                 "cur-06", "new-103", "new-086", "new-109", "new-101", "cur-22")
 DEFAULT_EXTENDED = ()
 DEFAULT_SETS = {
     "quick": {
@@ -734,14 +736,48 @@ def collectable_source(item):
     return bool(item.get("collection_allowed", True))
 
 
+#: The snapshot of the default selection. No set of the catalog has this name, because the default is none of them:
+#: under "all-supported" the page called the lists that are off "new in the set".
+DEFAULT_SET = 'default'
+
+
+def default_members(catalog):
+    """What a new installation reads: every usable list except those a check found empty of working proxies."""
+    return [source['id'] for source in catalog['sources']
+            if collectable_source(source) and source.get('enabled_by_default')]
+
+
+#: The selections that earlier versions made on their own, as a digest of the sorted IDs. Up to 4.0 it was 106 lists.
+FORMER_DEFAULTS = frozenset({'0078ef9b1e9b7f5914c3f91b83d21861f382068b2dbe36d88251e9a659dc9ee7'})
+
+
+def is_former_default(selection):
+    """Whether nobody ever changed which lists are on. Paused lists are the choice of a person."""
+    if not isinstance(selection, dict):
+        return False
+    chosen, sets = selection.get('selected_ids'), selection.get('sets') or []
+    if (selection.get('custom_sources') or selection.get('download_disabled_ids')
+            or not isinstance(chosen, list) or not all(isinstance(item, str) for item in chosen)
+            or not isinstance(sets, list)
+            or any(not isinstance(item, dict) or item.get('id') != 'all-supported' for item in sets)):
+        return False
+    return hashlib.sha256('\n'.join(sorted(set(chosen))).encode()).hexdigest() in FORMER_DEFAULTS
+
+
+def is_unchanged_default(settings, catalog=None):
+    """Whether an earlier version made this selection and nobody has touched it since."""
+    return (is_legacy_default_selection(settings, catalog)
+            or isinstance(settings, dict) and is_former_default(settings.get('source_selection')))
+
+
 def default_settings(catalog=None):
-    """A new installation selects every usable list with its own adapter."""
+    """A new installation selects the lists that are on by default, each with its own adapter."""
     catalog = load_bundled() if catalog is None else catalog
-    members = [source['id'] for source in catalog['sources'] if collectable_source(source)]
+    members = default_members(catalog)
     return migrate_settings({'source_selection': {
         'schema_version': 1, 'catalog_revision': catalog['revision'],
         'selected_ids': members, 'download_disabled_ids': [], 'custom_sources': [],
-        'sets': [{'id': 'all-supported', 'members': list(members)}],
+        'sets': [{'id': DEFAULT_SET, 'members': list(members)}],
     }}, catalog)
 
 
@@ -1029,11 +1065,11 @@ def migrate_settings(settings, catalog=None, *, data_dir=None, upgrade_defaults=
         "specs": _chosen_specs(selection.get("specs")),
         "custom_sources": [normalize_custom(item) for item in selection.get("custom_sources", custom)],
     }
-    if upgrade_defaults and is_legacy_default_selection(result, catalog):
-        members = [source['id'] for source in catalog['sources'] if collectable_source(source)]
+    if upgrade_defaults and is_unchanged_default(result, catalog):
+        members = default_members(catalog)
         result['source_selection']['selected_ids'] = members
         result['source_selection']['catalog_revision'] = catalog['revision']
-        result['source_selection']['sets'] = [{'id': 'all-supported', 'members': list(members)}]
+        result['source_selection']['sets'] = [{'id': DEFAULT_SET, 'members': list(members)}]
     records = list(result["source_selection"]["custom_sources"])
     # Membership is tracked by id: comparing whole records made this quadratic in
     # the size of the selection, and the selection is what every click touches.

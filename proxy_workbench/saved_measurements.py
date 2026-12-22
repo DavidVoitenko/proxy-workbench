@@ -183,6 +183,22 @@ def _prior_successes(conn, profile, window, *, first_only=False):
         f"{limit}", (profile, *bindings))}
 
 
+#: In how many lists an address is found says most about it. Of 20,100 addresses tried on 2026-12-22 one in 1,000
+#: worked when a single list had it, one in 140 with four to nine lists and one in 50 with ten or more.
+LISTED = (10, 4)
+FRESH_LIST = 86400
+
+
+def _often_listed(conn, collection_id, window, now):
+    """The rank of the addresses that several lists named within a day: 0 for the most lists."""
+    sql, params = window
+    clause = f'AND endpoint_id IN ({sql})' if sql else ''
+    return {proxy: 0 if count >= LISTED[0] else 1 for proxy, count in conn.execute(
+        'SELECT e.canonical,s.lists FROM (SELECT endpoint_id,COUNT(*) AS lists FROM membership_source '
+        f'WHERE collection_id=? AND last_seen_at>=? {clause} GROUP BY endpoint_id HAVING COUNT(*)>=?) s '
+        'CROSS JOIN endpoints e ON e.id=s.endpoint_id', (collection_id, now - FRESH_LIST, *params, LISTED[-1]))}
+
+
 def _finished_job_measurements(conn, job_id, scope, access, policy):
     """Recover search progress from this job's observations, even if a later
     job has since replaced the current result for the same endpoint.

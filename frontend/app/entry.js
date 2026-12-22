@@ -26,6 +26,8 @@ const messages = {
 
 // @include language-and-api.js
 
+// @include kit-micro.js
+
 // @include start-choice.js
 
 // @include navigation-and-targets.js
@@ -105,6 +107,8 @@ if (initToast) {
 }
 
 setupStartChoice();
+
+// @include narrow.js
 
 (async () => {
   try {

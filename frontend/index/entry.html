@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Proxy Workbench</title>
   <script src="/bootstrap.js"></script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
@@ -71,7 +71,7 @@
           <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
         </svg>
       </span>
-      <span>PROXY<br><b>WORKBENCH</b></span>
+      <span>Proxy <br><b>Workbench</b></span>
     </a>
 
     <div class="nav-label" data-i18n="nav.workspace">WORKSPACE</div>
@@ -84,18 +84,13 @@
             <path d="M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20"/>
           </svg>
         </span>
-        <span data-i18n="nav.unblock">Open internet</span>
+        <span data-i18n="nav.unblock">Internet</span>
       </button>
 
       <button class="nav active" data-tab="scan" aria-controls="page-scan" aria-current="page">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <path d="m4.93 4.93 4.24 4.24"/>
-            <path d="m14.83 9.17 4.24-4.24"/>
-            <path d="m14.83 14.83 4.24 4.24"/>
-            <path d="m9.17 14.83-4.24 4.24"/>
-            <circle cx="12" cy="12" r="4"/>
+            <circle cx="12" cy="12" r="9.5"/><path d="m8 12 2.7 2.7L16.5 9"/>
           </svg>
         </span>
         <span data-i18n="nav.scan">Scan</span>
@@ -104,8 +99,7 @@
       <button class="nav" data-tab="results" aria-controls="page-results">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 3v18h18"/>
-            <path d="m19 9-5 5-4-4-3 3"/>
+            <path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>
           </svg>
         </span>
         <span data-i18n="nav.results">Results</span>
@@ -115,10 +109,7 @@
       <button class="nav" data-tab="gateway" aria-controls="page-gateway">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
-            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
-            <line x1="6" y1="6" x2="6.01" y2="6"/>
-            <line x1="6" y1="18" x2="6.01" y2="18"/>
+            <circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10.5 8-4 7m7-7 4 7"/>
           </svg>
         </span>
         <span data-i18n="nav.gateway">Rotating Gateway</span>
@@ -192,7 +183,7 @@
       <p data-i18n-html="sidebar.data">Data and results are stored<br>in the local data folder.</p>
       <div class="sidebar-lang-box">
         <button type="button" class="sidebar-lang-btn" id="sidebar-lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false" aria-labelledby="sidebar-lang-label">
-          <span class="sidebar-lang-globe" aria-hidden="true">🌐</span>
+          <span class="sidebar-lang-globe" aria-hidden="true"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19"/></svg></span>
           <span id="sidebar-lang-label" data-i18n="lang.currentName">Russian</span>
         </button>
       </div>
@@ -201,6 +192,9 @@
 
   <main>
     <header>
+      <button id="shell-gear" type="button" aria-label="Settings" data-i18n-aria-label="shell.settings" aria-haspopup="dialog" aria-controls="shell-menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 2-.6 2.4-2 .9L5 4 2.5 8l2 1.8v4.4L2.5 16 5 20l2.4-1.3 2 .9L10 22h4l.6-2.4 2-.9L19 20l2.5-4-2-1.8V9.8l2-1.8L19 4l-2.4 1.3-2-.9L14 2z"/><circle cx="12" cy="12" r="3.5"/></svg>
+      </button>
       <div class="breadcrumb">
         <span data-i18n="nav.workspaceTitle">Workspace</span>
         <span>/</span>
@@ -214,36 +208,36 @@
         <button type="button" class="button light" id="workspace-mode" aria-pressed="false" hidden>Advanced mode</button>
         <button type="button" class="button light" id="open-tool-finder" aria-haspopup="dialog" aria-controls="tool-finder"
                 aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-finder-shortcut">
-          <span aria-hidden="true">🔍</span>
+          <span aria-hidden="true"><svg class="pw-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
           <span id="tool-finder-label" class="tool-finder-label" data-i18n="finder.open">Find a tool</span>
           <kbd class="tool-finder-label text-muted" id="tool-finder-shortcut">Ctrl+K</kbd>
         </button>
-        <button class="button light" id="theme-toggle">☀ Light theme</button>
+        <button class="button light" id="theme-toggle"><svg class="pw-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Light theme</span></button>
         <button class="button light" id="lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false">RU</button>
         <div class="local-badge"><span class="dot"></span> <span data-i18n="header.localBadge">LOCAL APP</span></div>
       </div>
     </header>
 
     <div id="toast" role="status" hidden></div>
+    <div id="pw-toaster" class="pw-toaster" aria-live="polite" aria-atomic="false"></div>
     <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language"></div>
 
     <div id="start-guide"></div>
 
     <section id="first-run" aria-labelledby="first-run-title" hidden>
-      <h1 id="first-run-title" tabindex="-1" data-i18n="workspace.unblock.first.title">What would you like to do?</h1>
-      <div>
-        <button type="button" id="first-run-unblock" data-start="unblock">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20"/></svg>
+      <h1 id="first-run-title" tabindex="-1" data-i18n="workspace.unblock.first.title">What do you want?</h1>
+      <div class="first-run-cards">
+        <button type="button" id="first-run-unblock" class="pw-tile first-run-card" data-start="unblock">
+          <span class="first-run-art first-run-art-open" aria-hidden="true"></span>
           <b data-i18n="workspace.unblock.first.open">Open blocked sites</b>
-          <small data-i18n="workspace.unblock.first.openHint">News, messengers and other services that do not open where you are</small>
+          <span class="first-run-arrow" aria-hidden="true"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </button>
-        <button type="button" id="first-run-scan" data-start="scan">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-          <b data-i18n="workspace.unblock.first.scan">Find and test proxies</b>
-          <small data-i18n="workspace.unblock.first.scanHint">Lists, checks, a local gateway and export for work with proxies</small>
+        <button type="button" id="first-run-scan" class="pw-tile first-run-card" data-start="scan">
+          <span class="first-run-art first-run-art-find" aria-hidden="true"></span>
+          <b data-i18n="workspace.unblock.first.scan">Find proxies</b>
+          <span class="first-run-arrow" aria-hidden="true"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </button>
       </div>
-      <p data-i18n="workspace.unblock.first.note">Both are always in the menu. You can change the start page at the bottom of the window.</p>
     </section>
 
     <!-- @include unblock.html -->
@@ -274,13 +268,14 @@
       <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
       <label id="start-tab-field"><span data-i18n="workspace.unblock.first.setting">Open at start</span>
         <select id="start-tab">
-          <option value="unblock" data-i18n="nav.unblock">Open internet</option>
+          <option value="unblock" data-i18n="nav.unblock">Internet</option>
           <option value="scan" data-i18n="nav.scan">Scan</option>
         </select>
       </label>
     </footer>
   </main>
 
+    <!-- @include narrow.html -->
     <!-- @include result-dialogs.html -->
 
     <!-- @include workspace-dialogs.html -->

@@ -270,7 +270,8 @@ class CatalogHonestyTests(unittest.TestCase):
                 empty.append((source['id'], parsed['state']))
         # Only sources the research itself found empty may stay empty: a list
         # that was empty when it was checked, not one the adapter cannot read.
-        self.assertEqual([source_id for source_id, _ in empty], ['cur-37', 'new-086'])
+        # new-055 now reads the file with all countries, and the sample is of the file for one.
+        self.assertEqual([source_id for source_id, _ in empty], ['cur-37', 'new-055', 'new-086'])
 
     def test_sources_the_app_cannot_read_say_why_instead_of_looking_ordinary(self):
         # These still require an unsupported decoder or contain no addresses.

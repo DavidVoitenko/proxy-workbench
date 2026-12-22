@@ -37,6 +37,7 @@ class ComponentTests(Case):
                 raise UnblockError(self.fault)
             self.installed = True
         self.service.core = lambda: dict(installed=self.installed, version='v1', download_bytes=5)
+        self.real_install = service_files.install_core
         patch = mock.patch.object(service_files, 'install_core', install)
         patch.start()
         self.addCleanup(patch.stop)
@@ -103,6 +104,46 @@ class ComponentTests(Case):
             self.assertTrue(self.service.jobs.wait(job, 5))
         self.assertEqual((job.result, len(self.installs)), (dict(way='public'), 1))
 
+    def test_the_bytes_go_to_the_search_that_waits_and_never_to_nobody(self):
+        """The real installer with an imitated network: a download that outlives its search."""
+        steps, installed = {name: threading.Event() for name in ('more', 'end')}, [False]
+        self.service.core = lambda: dict(installed=installed[0], version='v1', download_bytes=5)
+
+        def install(data, *, guard, progress, **more):
+            progress(1, 5)
+            steps['more'].wait(10)
+            progress(4, 5)
+            steps['end'].wait(10)
+            guard(None)
+            installed[0] = True
+            return dict(ok=True, version='v1')
+
+        def shown():
+            return [(row['done'], row['total']) for row in self.ok('state')['jobs'] if row['action'] == 'auto.start']
+        with mock.patch.object(service_files, 'install_core', self.real_install), \
+                mock.patch('proxy_workbench.vpn_distribution.install', install), \
+                mock.patch.object(service_auto.Auto, 'probe', lambda auto, strategy, sites: self.partly(sites)):
+            self.assertEqual(self.start(allow_public=False)['code'], 'nothing_worked')
+            self.opens.add('Public')
+            job = self.press(allow_public=True)
+            until(lambda: self.steps().get('public', ('',))[0] == 'trying')
+            steps['more'].set()
+            until(lambda: shown()[-1] == (4, 5))
+            self.assertNotEqual(shown()[0], (4, 5))
+            steps['end'].set()
+            self.assertTrue(self.service.jobs.wait(job, 5))
+        self.assertEqual((job.result, job.done), (dict(way='public'), 0))
+        auto = self.service.auto
+        auto._last = None                                       # The watch has let the last job go.
+        auto._bytes(3, 5)
+        done = self.service.loop.run(self.ended())
+        auto._installed(done)
+
+    async def ended(self):
+        task = asyncio.ensure_future(asyncio.sleep(0))
+        await task
+        return task
+
     async def partly(self, sites):
         """A blocked network: the ordinary sites open and the others do not."""
         return {site: None if site == service_auto.SITES[-1] else 'site_unreachable' for site in sites}
@@ -131,6 +172,7 @@ class NetworkLookTests(Case):
                 mock.patch.object(diagnose, 'BUSY', .05), mock.patch.object(diagnose, '_public', lambda ip: True), \
                 mock.patch.dict(service_auto.BUDGET, network=.3), \
                 mock.patch.object(diagnose_net.Network, 'system_dns', system_dns), \
+                mock.patch.object(diagnose_net, '_routed', lambda ip: ':' not in ip), \
                 mock.patch.object(diagnose_net.Network, 'visit', visit):
             self.service.finding = None
             return self.service.loop.run(self.service.auto._look())

@@ -51,6 +51,8 @@ class Rate:
         self._targets = {id(target): i for i, target in enumerate(targets or ())}
         self._interrupted = asyncio.Event()
         self.backoff = {}
+        #: Seconds between the first and the last attempt of one check.
+        self.settle_s = 0.0
 
     def check(self):
         if self.backoff:
@@ -115,6 +117,17 @@ class Rate:
                     async with asyncio.timeout(delay):
                         await self._interrupted.wait()
                 self.check()
+
+    async def rest(self, until):
+        """Wait for a moment of the monotonic clock, or for the end of the search."""
+        from .proxytool import asyncio, time
+
+        delay = until - time.monotonic()
+        if delay > 0:
+            with contextlib.suppress(TimeoutError):
+                async with asyncio.timeout(delay):
+                    await self._interrupted.wait()
+        self.check()
 
     def dispatched(self):
         """Synchronous handoff to transport. A slow setup cannot bank time."""

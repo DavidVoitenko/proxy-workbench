@@ -84,7 +84,7 @@ def file_destinations(path):
         for zones in re.findall(r"""["']dnsbl-zones["'][:,]\s*["']([^"']+)["']""", text):
             yield from zones.split(r'\n')
     # An SVG namespace in markup or an embedded CSS icon is inert.
-    text = re.sub(r"""xmlns=["']http://www\.w3\.org/2000/svg["']""", '', text)
+    text = re.sub(r"""(?:xmlns=|SVG_NS = )["']http://www\.w3\.org/2000/svg["']""", '', text)
     yield from destinations(text)
 
 
