@@ -409,9 +409,19 @@ async def _spawn(args, plan, folder, policy):
 
 
 async def _kill(proc):
+    try:
+        if proc.returncode is None:
+            # Let a worker that has just exited report its status. On Python
+            # 3.11 and 3.12 an early kill() takes it away from the asyncio
+            # thread, which then logs a warning to the JSON-only stderr.
+            with suppress(TimeoutError):
+                await asyncio.wait_for(proc.wait(), .25)
+    finally:
+        # A second interrupt can cancel the wait. Never leave SSH behind.
+        if proc.returncode is None:
+            with suppress(ProcessLookupError):
+                proc.kill()
     if proc.returncode is None:
-        with suppress(ProcessLookupError):
-            proc.kill()
         with suppress(TimeoutError):
             await asyncio.wait_for(proc.wait(), 2)
 

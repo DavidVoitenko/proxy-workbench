@@ -381,6 +381,7 @@ class _Panel:
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.refresh = threading.Event()
+        self.refresh_due = False
         self.port_interruption = self.handoff = None
         self.thread = None
         self.observer = None
@@ -426,9 +427,14 @@ class _Panel:
         with self.guard._lock:
             limit = self._port_limit()
             if ((self.observer in _WIFI or limit and limit.returns)
-                    and self.watching and not self.guard._sleeping
-                    and not self.guard._stopping and not self.guard._failed):
-                self.refresh.set()
+                    and self.watching and not self.guard._sleeping and not self.guard._failed):
+                if self.guard._stopping:
+                    # The watcher can be closing deliveries after its own
+                    # reading. Keep this request for the end of that reading
+                    # instead of waiting for the next periodic one.
+                    self.refresh_due = True
+                else:
+                    self.refresh.set()
 
     def _tracker(self):
         with self.guard._lock:
@@ -743,6 +749,10 @@ class _Panel:
                         self._missing()
                     except (OSError, ValueError, RuntimeError):
                         self.failed = True
+            with self.guard._lock:
+                due, self.refresh_due = self.refresh_due, False
+            if due:
+                self.refresh_port()
 
     def _candidate(self, tracker, state):
         if not tracker or state['reason'] != 'unknown_network' or self.failed:
