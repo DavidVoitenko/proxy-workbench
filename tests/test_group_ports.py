@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from proxy_workbench import db, group_ports, pools
+from tests.loopback_ports import async_port
 from tests.offline_guard import offline_network
 from tests.gateway_support import export_row as row
 
@@ -64,11 +65,11 @@ class GroupPortTests(unittest.TestCase):
                 data.extend(chunk)
         return bytes(data)
 
-    def save(self, **fields):
+    def save(self, *, child_binds=False, **fields):
         payload = dict(action='save', name='Test')
         payload.update(fields)
         if 'port' not in payload:
-            payload['port'] = free_port()
+            payload['port'] = free_port() if child_binds else async_port(self)
         return self.manager.action(payload)['groups'][-1]
 
     def action(self, group, action):
@@ -235,7 +236,7 @@ class GroupPortTests(unittest.TestCase):
         manager = group_ports.GroupPorts(self.home, other_ports=lambda: reserved)
         self.addCleanup(manager.close)
         self.publish([row(upstream)])
-        group = manager.action(dict(action='save', name='isolated', port=free_port()))['groups'][0]
+        group = manager.action(dict(action='save', name='isolated', port=async_port(self)))['groups'][0]
         manager.action(dict(action='start', id=group['id']))
         reserved.add(port)
         self.assertIn(b'502 Bad Gateway', self.request(group['port']))
@@ -294,7 +295,7 @@ class GroupPortTests(unittest.TestCase):
         server = ws.ServerFixture(self.home)
         self.addCleanup(server.close)
         endpoint = '/api/group-ports'
-        fields = dict(action='save', name='Team', country='DE', port=free_port())
+        fields = dict(action='save', name='Team', country='DE', port=async_port(self))
         self.assertEqual(server.client.post(endpoint, json=fields, headers={'X-Workbench-Token':''}).status_code, 403)
         self.assertEqual(server.client.get(endpoint).json()['groups'], [])
         reply = server.client.post(endpoint, json=fields)

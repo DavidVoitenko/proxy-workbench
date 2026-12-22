@@ -135,7 +135,7 @@ class GroupBudgetRestart(unittest.TestCase):
         self.blocked(group)
 
     def test_interrupted_listener_reserves_both_windows_before_forwarding(self):
-        group = self.save(limit_bytes=CAP, period='month')
+        group = self.save(limit_bytes=CAP, period='month', child_binds=True)
         self.manager.close()
         # The child inherits offline_network via the offline sitecustomize.
         # Exit before any manager status or shutdown checkpoint.

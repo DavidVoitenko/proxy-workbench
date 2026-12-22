@@ -17,6 +17,7 @@ import unittest
 from unittest.mock import patch
 
 from proxy_workbench import group_network_lab as gnl, group_ports, maintenance, network_lab as lab
+from tests.loopback_ports import async_port
 from tests.gateway_support import export_row
 from tests.offline_guard import offline_network
 
@@ -67,8 +68,8 @@ class GroupNetworkLabTests(unittest.TestCase):
         (self.exports / 'ranked.json').write_text(json.dumps(rows), encoding='utf-8')
         (self.exports / 'status.json').write_text(json.dumps(status), encoding='utf-8')
 
-    def _save_group(self, **fields):
-        payload = dict(action='save', name='GroupA', port=_free_port())
+    def _save_group(self, *, child_binds=False, **fields):
+        payload = dict(action='save', name='GroupA', port=_free_port() if child_binds else async_port(self))
         payload.update(fields)
         return self.manager.action(payload)['groups'][-1]
 
@@ -103,7 +104,7 @@ class GroupNetworkLabTests(unittest.TestCase):
         visits = []
         upstream = self._start_upstream(b'unused', visits=visits)
         self._publish([export_row(upstream, country='DE')])
-        group = self._save_group(country='DE', limit_bytes=8192)
+        group = self._save_group(country='DE', limit_bytes=8192, child_binds=True)
         self.manager.close()
         child = subprocess.Popen(
             [sys.executable, '-B', '-m', 'proxy_workbench', 'group-network-lab', 'run',
@@ -451,7 +452,7 @@ class GroupNetworkLabTests(unittest.TestCase):
     def test_cli_group_mode_stopped_folder_lock_and_validation(self):
         upstream = self._start_upstream(b'cli-ok')
         self._publish([export_row(upstream, country='DE')])
-        group = self._save_group(name='CliGroup', country='DE', limit_bytes=16384)
+        group = self._save_group(name='CliGroup', country='DE', limit_bytes=16384, child_binds=True)
         self.manager.close()
 
         # Held gui-instance.lock fails closed without opening any socket.

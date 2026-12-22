@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from proxy_workbench import version_notice, vpn_share_tls, vpn_wake
+from tests.loopback_ports import share_port
 from tests import test_invite_flow135 as invitations, test_vpn_preview as fixture
 
 
@@ -24,7 +25,7 @@ class PhoneCheck(unittest.TestCase):
     def setUp(self):
         fixture.DesktopPreview.setUp(self)
         self.enterContext(patch.object(version_notice.VersionNotice, 'start'))
-        self.tls = invitations.LoopbackSettings(self.home)
+        self.tls = invitations.LoopbackSettings(self.home, bound_port=share_port(self).address[1])
         self.enterContext(patch.object(vpn_share_tls, 'load_settings', return_value=self.tls))
         self.owner = self.start()
         self.preview = self.server.app.vpn_preview

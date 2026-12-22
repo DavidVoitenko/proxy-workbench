@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from proxy_workbench import __main__, file_vault, group_plan, personal, personal_check
 from proxy_workbench.maintenance import exclusive_lock
+from tests.loopback_ports import async_port
 from tests.offline_guard import offline_network
 from tests.test_provider_limits import PASSED, TARGET
 
@@ -44,13 +45,7 @@ class Serve(unittest.TestCase):
         self.desk.close()
         self.args = ['proxybroker', 'serve', '--data', str(self.data), '--passphrase-stdin']
         self.select = ['--account', item['id'], '--revision', str(item['revision']), '--confirm-owner']
-        self.port = self.free_port()
-
-    @staticmethod
-    def free_port():
-        with socket.socket() as sock:
-            sock.bind(('127.0.0.1', 0))
-            return sock.getsockname()[1]
+        self.port = async_port(self)
 
     def command(self, *args, error=None):
         output, errors = StringIO(), StringIO()

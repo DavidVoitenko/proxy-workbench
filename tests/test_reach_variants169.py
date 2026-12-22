@@ -1,7 +1,6 @@
 """One private host, temporary TLS and exclusively loopback phone exchanges."""
 import json
 import os
-import socket
 import unittest
 from urllib.parse import urlsplit
 from unittest.mock import patch
@@ -9,6 +8,7 @@ from unittest.mock import patch
 from proxy_workbench import vpn_wake
 from proxy_workbench.vpn_exits import VpnError
 from proxy_workbench.vpn_reach import Reach
+from tests.loopback_ports import share_port
 from tests import test_reach_flow140 as flow, test_vpn_preview as fixture, test_vpn_share_tls135 as tls
 
 
@@ -58,10 +58,8 @@ class Variants(unittest.TestCase):
 
     def setUp(self):
         flow.PhoneCheck.setUp(self)
-        with socket.socket() as a, socket.socket() as b:
-            for sock in (a, b):
-                sock.bind((self.tls.host, 0))
-            self.tls.check_ports = tuple(sock.getsockname()[1] for sock in (a, b))
+        self.proof_ports = [share_port(self), share_port(self)]
+        self.tls.check_ports = tuple(port.address[1] for port in self.proof_ports)
         self.ports = [self.tls.port, *self.tls.check_ports]
         self.urls = [f'https://{self.tls.host}:{port}/check/proof' for port in self.tls.check_ports]
         self.origin = {'Origin': self.tls.origin}
@@ -89,8 +87,7 @@ class Variants(unittest.TestCase):
         self.post('reach-issue', 400, confirm=True, confirm_variants=1)
         self.post('reach-issue', 400, confirm=True, confirm_variants=True, ports=self.ports)
         self.assertIsNone(self.preview.share._server)
-        with socket.socket() as busy:
-            busy.bind((self.tls.host, self.ports[-1]))
+        with self.proof_ports[-1].take() as busy:
             busy.listen()
             self.post('reach-issue', 400, confirm=True, confirm_variants=True)
             self.assertIsNone(self.preview.share._server)

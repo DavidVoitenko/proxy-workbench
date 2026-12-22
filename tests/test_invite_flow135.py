@@ -14,7 +14,8 @@ from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 import httpx
 
-from proxy_workbench import device_usage, version_notice, vpn_share, vpn_share_tls, vpn_wake
+from proxy_workbench import device_usage, version_notice, vpn_share_tls, vpn_wake
+from tests.loopback_ports import share_port
 from tests import test_vpn_preview as fixture, test_vpn_share_tls135 as certs
 
 
@@ -51,29 +52,7 @@ class InvitationFlow(unittest.TestCase):
     def setUp(self):
         fixture.DesktopPreview.setUp(self)
         self.enterContext(patch.object(version_notice.VersionNotice, 'start'))
-        # Keep the advertised port bound until the first invitation opens the
-        # real TLS listener. Picking a free port and closing it leaves a race.
-        reserved = self.enterContext(socket.socket())
-        reserved.bind((LoopbackSettings.host, 0))
-        self.tls = LoopbackSettings(self.home, bound_port=reserved.getsockname()[1])
-        original_bind = vpn_share._Server.server_bind
-
-        def bind_primary(server):
-            if (server.settings is self.tls and not server.proof_only and reserved.fileno() != -1
-                    and server.server_address == reserved.getsockname()):
-                # Transfer the bound socket, not just its number. Listening and
-                # TLS handling still begin in the normal production path.
-                server.socket.close()
-                server.socket = reserved.dup()
-                reserved.close()
-                if server.allow_reuse_address:
-                    server.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                server.server_address = server.socket.getsockname()
-                server.server_name, server.server_port = server.server_address[:2]
-            else:
-                original_bind(server)
-
-        self.enterContext(patch.object(vpn_share._Server, 'server_bind', bind_primary))
+        self.tls = LoopbackSettings(self.home, bound_port=share_port(self).address[1])
         self.enterContext(patch.object(vpn_share_tls, 'load_settings', return_value=self.tls))
         self.owner = self.start()
         self.selection = self.grant(scheme='https')

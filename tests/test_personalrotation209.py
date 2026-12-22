@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from proxy_workbench import personal_check
+from tests.loopback_ports import async_port
 from tests import test_groupcheck202 as group
 from tests import test_vpn_country_binding134 as binding
 from tests.test_quick_start_browser import QuickStartFixture
@@ -58,7 +59,7 @@ class GroupPort(unittest.TestCase):
         self.observe(self.desk.listing()['items'][0])
         batch = plan['batch']
         request = dict(self.post('review-group', batch=batch)['exits'][0],
-                       batch=batch, port=spare_port(), confirm=True)
+                       batch=batch, port=async_port(self), confirm=True)
         rules = self.home / 'denylist.txt'
         rules.write_text('https://edge.invalid:8443\n')
         self.assertEqual(self.post('start-group-port', 409, **request)['code'], 'blocked')
@@ -85,7 +86,7 @@ class GroupPort(unittest.TestCase):
         for row in self.desk.listing()['items']:
             self.observe(row)
         review = self.post('review-group', **self.compare(text))
-        port = spare_port()
+        port = async_port(self)
         request = dict(review['exits'][1], batch=review['batch'], port=port, confirm=True)
         current = self.post('start-group-port', **request)
         self.assertEqual(current['port'], port)
@@ -139,7 +140,7 @@ class DesktopGateway(QuickStartFixture):
         click('Review all matching accounts')
         card.get_by_label('Saved check profile').select_option(index=1)
         click('Check all matching accounts', True)
-        port = spare_port()
+        port = async_port(self)
         field = card.get_by_label('Fixed local port')
         field.fill(str(port))
         previous = None
