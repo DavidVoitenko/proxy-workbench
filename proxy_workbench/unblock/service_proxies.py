@@ -223,10 +223,12 @@ def _begin(app, sites, country, want, seconds=180):
     targets = [dict(name=site, url=f'https://{site}/', statuses=OPENED) for site in sites] or [
         dict(name='HTTPS', url=controller.TEST_URL, statuses=[204])]
     targets = [dict(target, method='GET', headers={}) for target in targets]
-    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=want,
+    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=0,
                     source_timeout=min(15, settings['source_timeout']))
     try:
-        return app.start(dict(action='run', settings=settings, quick_start=True, quick_deadline=seconds))['id']
+        # The core speaks no SOCKS4. Such a proxy would only use up the goal, also with a result from before.
+        return app.start(dict(action='run', settings=settings, quick_start=True, quick_deadline=seconds,
+                              quick_no_socks4=True))['id']
     except ValueError:
         raise UnblockError('busy' if app.running() else 'no_sources') from None
 

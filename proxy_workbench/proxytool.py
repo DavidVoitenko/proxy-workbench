@@ -881,7 +881,7 @@ def _dispatch(p, args, resources=None):
                 min_anonymity=args.min_anonymity, protocol=args.protocol,
                 max_latency=args.max_latency or None, countries=countries, country_exclude=country_exclude,
                 country_basis=country_basis, country_unknown=country_unknown,
-                exclude_hosting=args.no_hosting, provider_of=provider_of,
+                exclude_hosting=args.no_hosting, exclude_socks4=args.no_socks4, provider_of=provider_of,
                 collection_id=args.collection or None, count_what=args.count_what)
             if args.command == 'run' and scan_workbench is not None:
                 from .cli_resume import CollectionRun

@@ -212,6 +212,7 @@ def parser(*, defaults=True):
     p.add_argument('--yes', action='store_true', help=tr('подтвердить удаление локальных результатов', 'confirm deleting local results'))
     p.add_argument('--progress-file', type=Path, help=argparse.SUPPRESS)
     p.add_argument('--stop-file', type=Path, help=argparse.SUPPRESS)
+    p.add_argument('--no-socks4', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--selection-file', type=Path, help=argparse.SUPPRESS)
     p.add_argument('--export-query', default='', help=argparse.SUPPRESS)
     p.add_argument('--export-hosting', choices=('', 'hide'), default='', help=argparse.SUPPRESS)
