@@ -342,6 +342,8 @@ type fetchTask struct {
 	Follow bool // false returns the address of the first redirect
 	// Through asks by the nodes first, in their order. A session is on, so the site need not see this phone.
 	Through bool
+	// Only forbids every other way then: the person never wants to show the address of this phone.
+	Only bool
 }
 
 type fetched struct {
@@ -390,7 +392,7 @@ func (t *fetchTask) run(r openRequest, conn io.Writer) fetched {
 	r.install()
 	result := fetched{Code: "unreachable"}
 	var proxies map[int]C.Proxy
-	if t.Through && len(r.Nodes) > 0 {
+	if (t.Through || t.Only) && len(r.Nodes) > 0 {
 		_, proxies, _ = r.prepare(-1)
 	}
 	for at := range r.Nodes {
@@ -398,6 +400,9 @@ func (t *fetchTask) run(r openRequest, conn io.Writer) fetched {
 			result.Way = "node"
 			return result
 		}
+	}
+	if t.Only {
+		return result
 	}
 	bypass := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: append([]step{{}}, serverless[:3]...)}
 	if t.get(via(bypass), conn, &result, 0) {
