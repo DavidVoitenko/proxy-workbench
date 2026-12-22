@@ -79,7 +79,6 @@ final class Model extends Moment {
                 break;
             case OTHER_NETWORK: app.networks(); break;
             case SETTINGS: app.vpnSettings(); break;
-            case ASK_FRIEND: app.open(new NoKeyScreen()); break;
             case OWN_SERVER: app.open(new AddScreen()); break;
             case ALLOW_OTHERS:
                 app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {

@@ -142,7 +142,6 @@ public final class MomentTest {
             expect(!help.isEmpty() && help.size() <= 3 && new java.util.HashSet<>(help).size() == help.size(), "Buttons of " + reason);
             boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
             expect(server == (help.get(help.size() - 1) == Help.OWN_SERVER) && server == help.contains(Help.OWN_SERVER), "Where a server can help, one's own is the last way: " + reason);
-            expect(!help.contains(Help.ASK_FRIEND), "The page about a friend belongs to the expert pages");
             expect(!others || !help.contains(Help.ALLOW_OTHERS), "The consent is there already");
             expect(country || reason == Reason.COUNTRY_SILENT || !help.contains(Help.FASTEST), "No country to give up");
         }

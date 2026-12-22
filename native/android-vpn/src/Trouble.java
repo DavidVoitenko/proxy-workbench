@@ -31,7 +31,6 @@ final class Trouble {
         RETRY,              // try again
         OTHER_NETWORK,      // Wi-Fi and mobile data, in the small window of Android
         FASTEST,            // give up the chosen country and take the fastest server of any
-        ASK_FRIEND,         // somebody close gives a server that works: opens the page about it
         OWN_SERVER,         // opens the page "own server"
         ALLOW_OTHERS,       // asks for the consent to servers of other people
         SETTINGS,           // the VPN page of Android
