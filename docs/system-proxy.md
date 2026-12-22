@@ -14,6 +14,10 @@ DNS protection and installs no certificate, driver or privileged service.
 If your organization manages the computer or its proxy settings, leave
 the switch off.
 
+One feature at a time can use the setting. While **Open internet** holds it, this
+tab says so and offers no recovery: nothing has crashed. The same goes for a
+connection started by `proxy-workbench unblock up` in a terminal. Disconnect there first.
+
 ## Start and stop
 
 1. Start a personal gateway on `127.0.0.1` without a listener password.

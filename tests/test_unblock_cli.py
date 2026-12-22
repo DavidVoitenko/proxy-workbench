@@ -237,9 +237,11 @@ class ForegroundTests(Case):
     def test_up_explains_why_nothing_works(self):
         base.Session.alive = set()
         self.run_cli('add', stdin=ONE)
-        out, err = self.run_cli('up', code=1)
-        self.assertIn('No key answered', err)
-        self.assertNotIn('Connected', out)
+        for answer, text in (('timeout', 'No key answered'), ('auth', 'refused the key')):
+            with mock.patch.object(base.Session, 'answer', answer):
+                out, err = self.run_cli('up', code=1)
+            self.assertIn(text, err)
+            self.assertNotIn('Connected', out)
 
 
 @unittest.skipUnless(base.LIVE and sys.platform != 'win32', 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')

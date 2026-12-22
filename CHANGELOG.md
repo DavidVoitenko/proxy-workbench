@@ -24,7 +24,6 @@ The format follows Keep a Changelog and semantic versioning.
 
 The new part was tested with a real core, a real Ubuntu and the real Tor network. Nobody has yet tried it in a network with real blocking or on a physical phone.
 
-
 - The rotating gateway can change the exit when a site refuses, on connection errors or on a schedule, with your own and paid proxies and a daily limit. Off by default. Ротирующий шлюз может сам менять выход при отказе сайта, ошибке соединения или по времени, в том числе через свои и платные прокси с дневным лимитом. По умолчанию выключено.
 - Proxies for antidetect browsers as a file or through their API, from the results, own proxies and group ports. Прокси для антидетект-браузеров файлом или через их API: из результатов, своих прокси и портов групп.
 - Commands `antidetect`, `ipv6-prefix` and `appsec-tools`, with their sections in the app. Команды `antidetect`, `ipv6-prefix` и `appsec-tools` и их разделы в приложении.
@@ -34,6 +33,7 @@ The new part was tested with a real core, a real Ubuntu and the real Tor network
 - The rotating gateway tries its own port again for two seconds after a network change instead of staying off. После смены сети ротирующий шлюз две секунды повторяет попытку занять свой порт, а не остаётся выключенным.
 - An export with a protocol filter is no longer shown as empty, and a finished check shows its real total. Экспорт с фильтром по протоколу больше не показан как пустой, а завершённая проверка показывает настоящее число адресов.
 
+- Added English translations to run.sh error messages while preserving the existing Russian messages.
 - The Docker gateway applies sensitive-destination restrictions to its public pool without changing authentication or redacted statistics. Шлюз Docker ограничивает доступ к чувствительным сервисам через публичные прокси, сохраняя прежнюю авторизацию и скрытие адресов.
 - Merged "Keep private access current" links into a single row on docs/README.md.
 - Merged "Verify local data" links into a single row on docs/README.md.
@@ -55,13 +55,13 @@ The new part was tested with a real core, a real Ubuntu and the real Tor network
 
 ## Downloads · Скачать
 
-| Система · System | Файл · File |
-| --- | --- |
-| Windows x64 | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
-| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
-| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
-| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) |
-| Android ARM64 10+ | [workbench-vpn-3.3.3-android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) |
+| Система · System     | Файл · File                                                                                                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Windows x64          | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
+| Mac · Apple Silicon  | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip)                                            |
+| Mac · Intel          | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip)                                          |
+| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl)                                                                                                                                                           |
+| Android ARM64 10+    | [workbench-vpn-3.3.3-android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk)                                                                                                                                   |
 
 [Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
 
@@ -97,12 +97,12 @@ Tested on virtual Android 13. Physical phones and cellular service still need te
 
 On Windows ARM64 the tray icon may be missing at login. Launch the app directly. Back up your workspace before updating. The desktop builds have no publisher signature. [Check SHA-256 before opening a download](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.2/docs/download-warnings.md#if-your-system-warns-about-a-download).
 
-| Система · System | Файл · File |
-| --- | --- |
-| Windows x64 | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-portable.zip) |
-| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.zip) |
-| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.zip) |
-| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy_workbench-3.3.2-py3-none-any.whl) |
+| Система · System     | Файл · File                                                                                                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Windows x64          | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-portable.zip) |
+| Mac · Apple Silicon  | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.zip)                                            |
+| Mac · Intel          | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.zip)                                          |
+| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy_workbench-3.3.2-py3-none-any.whl)                                                                                                                                                           |
 
 [Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-v3.3.2.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/SHA256SUMS)
 
@@ -136,12 +136,12 @@ The [interactive map in Russian](https://davidvoitenko.github.io/proxy-workbench
 
 On Windows ARM64 the tray icon may be missing at login. Launch the app directly. Back up your workspace before updating. The desktop builds have no publisher signature. [Check SHA-256 before opening a download](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.1/docs/download-warnings.md#if-your-system-warns-about-a-download).
 
-| Система · System | Файл · File |
-| --- | --- |
-| Windows x64 | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-portable.zip) |
-| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.zip) |
-| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.zip) |
-| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy_workbench-3.3.1-py3-none-any.whl) |
+| Система · System     | Файл · File                                                                                                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Windows x64          | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-portable.zip) |
+| Mac · Apple Silicon  | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.zip)                                            |
+| Mac · Intel          | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.zip)                                          |
+| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy_workbench-3.3.1-py3-none-any.whl)                                                                                                                                                           |
 
 [Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-v3.3.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/SHA256SUMS)
 
@@ -179,12 +179,12 @@ Large TXT imports resume using less memory. When a private HTTPS request fails, 
 
 On Windows ARM64 the tray icon may be missing at login. Launch the app directly. Back up your workspace before updating. The desktop builds have no publisher signature. [Check SHA-256 before opening a download](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/download-warnings.md#if-your-system-warns-about-a-download).
 
-| Система · System | Файл · File |
-| --- | --- |
-| Windows x64 | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-portable.zip) |
-| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.zip) |
-| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip) |
-| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl) |
+| Система · System     | Файл · File                                                                                                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Windows x64          | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-portable.zip) |
+| Mac · Apple Silicon  | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.zip)                                            |
+| Mac · Intel          | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip)                                          |
+| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl)                                                                                                                                                           |
 
 [Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz)
 
@@ -1350,6 +1350,7 @@ The biggest release so far: a new interface, a source catalog of 150 lists, a de
   - the track record of the list it came from.
 
   Exports gain `listed_in` and `recommended`.
+
 - **`proxy-workbench get`** prints working proxies from the latest export for shell scripts (`--protocol`, `--country`, `--top`, `--random`, `--format txt|hostport|json`, `--no-hosting`).
 - **`proxy-workbench test PROXY…`** checks your own proxies against the usual targets without storing anything.
 - **sing-box config:** `singbox.json` in every export and `/singbox` in the API.

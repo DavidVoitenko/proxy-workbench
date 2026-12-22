@@ -883,4 +883,6 @@ class Session:
             # The automatic group moved by itself between two requests.
             self._event('switched', node)
             if before and core.controller.proxy(before).get('alive') is False:
+                if dead := self._node(before):
+                    self._remember([Result(dead, code='timeout')])      # Its last good result is out of date.
                 core.controller.close_connections(OPEN, only=frozenset({before}))

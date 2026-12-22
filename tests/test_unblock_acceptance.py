@@ -6,14 +6,16 @@ import json
 import os
 from pathlib import Path
 import sys
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
 from proxy_workbench import i18n, system_proxy, system_proxy_runtime
-from proxy_workbench.unblock import cloud_ip, cloud_providers, diagnose, service_programs
+from proxy_workbench.unblock import cloud_ip, cloud_providers, diagnose, runtime, service, service_programs
 from proxy_workbench.unblock.diagnose_net import DNS
 from proxy_workbench.unblock.friend import Limits
+from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_tools import Tool
 from tests import test_unblock_cloud_ip as clouds, test_unblock_diagnose as networks, test_unblock_service as base
@@ -43,7 +45,7 @@ class WithoutServerTests(Case):
                 self.assertEqual((view['way'], view['mode'], view['domains']), ('without_server', 'blocked', ['blocked.test']))
                 self.assertIsNotNone(self.sessions[-1].options.desync_port)
                 self.assertEqual(self.ok('state')['options'], defaults)
-                self.assertNotIn('options', self.service.private._load())
+                self.assertFalse(self.service.private.get('options'))
                 self.ok('stop')
                 self.phase('stopped')
         self.assertEqual(self.ok('state')['without_server'], dict(domains=['blocked.test']))
@@ -151,7 +153,7 @@ class TruthTests(Case):
         self.connect('One', system_proxy=True, kill_switch=True)
         until(lambda: self.view()['system_proxy'])
         self.sessions[0].phase = 'no_node'
-        self.assertEqual(self.see('phase', 'sites', 'system_proxy'), ('blocked', 'closed', True))
+        until(lambda: self.see('phase', 'sites', 'system_proxy') == ('blocked', 'closed', True))
 
     def test_a_key_revoked_during_a_connection(self):
         self.connect('One')
@@ -168,8 +170,7 @@ class TruthTests(Case):
 
     def test_whose_server_it_is(self):
         self.ok('add', text=link('One'))
-        node = self.service.find(self.ident('One'))
-        self.service.store.save_public([node.replace(name='Two', source='public', port=445)])
+        self.service.store.save_public([Node('Two', parse_link(link('Two', 445)).options, 'public')])
         base.Session.alive = {'Two'}
         self.ok('start', allow_public=True, system_proxy=False)
         self.phase('connected')
@@ -185,6 +186,18 @@ class TruthTests(Case):
         self.phase('connected')
         self.assertEqual(self.ok('state')['tools']['psiphon']['id'], node.key[:16])
         self.assertEqual(self.view()['current']['tool'], 'psiphon')
+
+
+    def test_a_server_that_died_loses_its_green_mark(self):
+        # The automatic group moved by itself between two requests.
+        dead, fresh = object(), object()
+        session, core = mock.Mock(_lock=threading.RLock(), _current='dead', timing=SimpleNamespace(probe=1)), mock.Mock()
+        session._node = dict(dead=dead, fresh=fresh).get
+        core.controller.current.return_value = 'fresh'
+        core.controller.proxy.return_value = dict(alive=False)
+        runtime.Session._passed(session, core, 20)
+        kept = [row for call in session._remember.call_args_list for row in call.args[0]]
+        self.assertEqual([(row.node, row.code) for row in kept], [(fresh, None), (dead, 'timeout')])
 
 
 class SharingTests(Case):
@@ -302,6 +315,7 @@ class SavedTests(Case):
         from proxy_workbench.unblock import dns_tunnel
         program = self.data / 'dnstt-client'
         program.write_bytes(b'one')
+        program.chmod(0o700)
         digest, key = hashlib.sha256(b'one').hexdigest(), 'ab' * 32
         tunnel = mock.Mock(start=mock.AsyncMock(return_value=9), close=mock.AsyncMock())
         tunnel.state.return_value = dict(port=9)
@@ -310,7 +324,8 @@ class SavedTests(Case):
         with mock.patch.object(dns_tunnel, 'Tunnel', return_value=tunnel) as made:
             self.assertEqual(self.job('tunnel.start', program=str(program))['code'], 'invalid_request')
             self.assertTrue(self.job('tunnel.start', program=str(program), sha256=digest, **fields)['result']['started'])
-            self.assertTrue(self.job('tunnel.start')['result']['started'])
+            row = self.job('tunnel.start')
+            self.assertEqual(row['state'], 'done', row)
             self.assertEqual(made.call_args.args[0].public_key, key)
             self.assertNotIn(key, json.dumps(self.ok('state')))
             # The key belongs to its domain and is not tried on another one.
@@ -346,7 +361,7 @@ class ProgramTests(Case):
         with self.dialog("import sys; sys.stdout.buffer.write('/tmp/мой файл\\n'.encode())"):
             self.assertEqual(self.job('programs.choose', program='volunteer')['result'], dict(path='/tmp/мой файл'))
         with self.dialog('raise SystemExit(1)'):
-            self.assertEqual(self.job('programs.choose', program='volunteer')['state'], 'cancelled')
+            self.assertEqual(self.job('programs.choose', program='volunteer')['code'], 'cancelled')
         with mock.patch.object(service_programs, '_dialog', return_value=(None, None)):
             self.assertEqual(self.job('programs.choose', program='volunteer')['code'], 'file_dialog_unavailable')
 
@@ -390,6 +405,44 @@ class DiagnosisTests(Case):
         self.assertNotEqual(self.look('not_found', 'timeout')['code'], 'dns_not_found')
         with mock.patch.object(i18n, 'LANG', 'en'):
             self.assertNotEqual(self.look('timeout', 'nxdomain')['code'], 'dns_not_found')
+
+
+@unittest.skipUnless(base.LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
+class LiveTests(base.LiveTests):
+    """The order of the acceptance with the real core: a site without a server, then a key."""
+    test_from_a_pasted_key_to_the_second_node = test_no_core_survives_a_killed_owner = None
+
+    def test_a_key_after_the_way_without_a_server(self):
+        key, adapter = self.mihomo('Friend')[1], base.Adapter()
+        found = service.Service(self.data, extra=self.extra, timing=runtime.Timing(probe=.5, retry=.1, timeout=2),
+                                manager=runtime._Manager(None, self.data / 'system-proxy', system_proxy.MacOS, adapter))
+        self.addCleanup(found.close)
+
+        def act(action, **fields):
+            reply = found.act({'action': action, **fields})
+            self.assertTrue(reply['ok'], reply)
+            return reply
+
+        def see(*names):
+            view = act('state')['session']
+            return tuple(view[name] for name in names)
+        act('start', **PAGE, system_proxy=True)
+        until(lambda: see('phase', 'way', 'sites') == ('connected', 'without_server', 'connection'), 30)
+        act('stop')
+        until(lambda: see('phase') == ('stopped',), 30)
+        self.assertEqual(adapter.fields, {})
+        act('add', text=key)
+        act('start')
+        until(lambda: see('phase', 'way', 'mode', 'sites') == ('connected', 'key', 'all', 'connection'), 30)
+        self.assertEqual(self.request(*see('port')), b'the target')     # Only the server knows this name.
+        act('stop')
+        until(lambda: see('phase') == ('stopped',), 30)
+        act('remove', ids=[row['id'] for row in act('state')['nodes']])
+        act('start', without_server=True)                               # And back, while the key comes later.
+        until(lambda: see('phase', 'way') == ('connected', 'without_server'), 30)
+        act('add', text=key)
+        until(lambda: see('phase', 'way') == ('connected', 'key'), 30)
+        self.assertEqual(self.request(*see('port')), b'the target')
 
 
 if __name__ == '__main__':

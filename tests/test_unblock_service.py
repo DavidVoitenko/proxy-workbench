@@ -1163,6 +1163,7 @@ class LiveTests(unittest.TestCase):
         (first if name == 'First' else second)[0].kill()
         port = connected({'First': 'Second', 'Second': 'First'}[name])['port']
         self.assertEqual(self.request(port), b'the target')
+        until(lambda: not next(row for row in act('state')['nodes'] if row['name'] == name)['last']['ok'], 20)
         mine = set(self.children(os.getpid())) - before
         self.assertTrue(mine)
         act('stop')

@@ -544,12 +544,13 @@ class Service:
         except OSError:
             stamp = 'none'
         if self._core[0] != stamp:
-            status, size = vpn_distribution.status(self.data), 0
+            status, size, name = vpn_distribution.status(self.data), 0, None
             with suppress(OSError, ValueError, KeyError, TypeError):
                 manifest = json.loads(Path(vpn_distribution.__file__).with_name('vpn-cores.json').read_text('utf-8'))
-                size = manifest['targets'][status['platform']]['archive_size']
+                target = manifest['targets'][status['platform']]
+                size, name = target['archive_size'], target['archive']
             self._core = stamp, dict(installed=status['ok'], version=status['version'], download_bytes=size,
-                                     platform=status['platform'])
+                                     platform=status['platform'], archive=name)
         return dict(self._core[1])
 
     def cloud_keys(self):
