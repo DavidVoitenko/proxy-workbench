@@ -9779,7 +9779,7 @@ export default {
     'workspace.unblock.guard.calls.title': "Calls in the browser",
     'workspace.unblock.guard.calls.text': "Your address is hidden on pages. Calls in the browser and some programs go past the connection.",
     'workspace.unblock.guard.calls.run': "Protect the entire computer",
-    'workspace.unblock.guard.wifi.title': "Stay offline without VPN",
+    'workspace.unblock.guard.wifi.title': "Stay offline if the connection drops",
     'workspace.unblock.guard.wifi.text': "Then a strange Wi-Fi cannot lead your traffic around the connection.",
     'workspace.unblock.guard.ask.title': "Your server does not answer",
     'workspace.unblock.guard.ask.named': "Your server does not answer: {name}",

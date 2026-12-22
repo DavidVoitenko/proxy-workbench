@@ -149,8 +149,10 @@ class Guard:
                 self._back()
             if own and connection.alone(self.may()):
                 return
-        elif self.silent and self.silent[2] == 'sites' and state['state'] == 'no_node':
-            self.silent = *self.silent[:2], None
+        else:
+            self._ident = None                  # Also the same server is looked at again when it is back.
+            if self.silent and self.silent[2] == 'sites' and state['state'] == 'no_node':
+                self.silent = *self.silent[:2], None
         if not connection.steady() or current is None:
             return
         wish = tuple(connection.settings[name] for name in ('mode', 'hide_address', 'device'))
@@ -180,7 +182,8 @@ class Guard:
             if self._guards():
                 self.note('plain', await self._stops(connection.session), ident)
             await self._address(ident)
-            await self.certificates(node)
+            if self._ident == ident:
+                await self.certificates(node)
 
     def _guards(self):
         """Whether the running configuration sends traffic without encryption to our port."""
@@ -207,18 +210,26 @@ class Guard:
     async def _address(self, ident):
         """A start without the search measures the address here. The search does it itself, and more often."""
         auto, connection = self._service.auto, self._service.connection
-        if auto.active or auto.hidden(ident) is not None and 'address' in self.seen:
+        settings, known = connection.settings, auto.hidden(ident)
+        if auto.active or 'address' in self.seen and (known or known is False and not settings['hide_address']):
             return
-        settings = connection.settings
-        if await self.proved(auto._measure) is not True and settings['hide_address'] and connection.steady() and (
-                connection.session.state()['current'] or {}).get('id') == ident:
-            code = 'address_visible' if auto.hidden(ident) is False else 'address_unknown'
-            # Two servers in a row have only this way out, so nothing is left of them.
-            nodes = [] if settings['chain'] else auto._running_nodes()
-            self._service.event(code)
-            await connection.without(ident, {**settings, 'chain': []}, nodes)
-            if not any(node.key[:16] != ident for node in nodes):
-                connection.code = code          # Nothing is left, and the page has to say why.
+        hides = await self.proved(auto._measure)
+        while connection.session is not None and (connection.starting or connection._turn.locked()):
+            await asyncio.sleep(.05)            # The system proxy is being set, for example. That is no reason to let go.
+        session, settings = connection.session, connection.settings
+        if session is None or hides or not settings['hide_address']:
+            return
+        if auto._exit[0] != ident or (session.state()['current'] or {}).get('id') != ident:
+            self._due = 0.0                     # The answer was about something else. `tick` asks again.
+            return
+        code = 'address_unknown' if hides is None else 'address_visible'
+        # Two servers in a row have only this way out, so nothing is left of them.
+        nodes = [] if settings['chain'] else auto._running_nodes()
+        self._service.event(code)
+        self._ident = None                      # Another press can bring it back at once, and then it is asked again.
+        await connection.without(ident, {**settings, 'chain': []}, nodes)
+        if not any(node.key[:16] != ident for node in nodes):
+            connection.code = code              # Nothing is left, and the page has to say why.
 
     @staticmethod
     async def proved(measure):
@@ -326,6 +337,13 @@ class Guard:
     def settled(self):
         """An own server opens everything again."""
         self.silent, self.waiting = None, False
+
+    def opens(self):
+        """Every needed site opens through the present server. The search finds that out by itself."""
+        connection = self._service.connection
+        if self.silent and self.silent[2] == 'sites' and not connection.settings.get('ladder'):
+            self.settled()
+            connection.code = connection.reason = None
 
     def _back(self):
         """The own server answers again."""

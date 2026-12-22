@@ -9779,7 +9779,7 @@ export default {
     'workspace.unblock.guard.calls.title': "Звонки в браузере",
     'workspace.unblock.guard.calls.text': "Адрес скрыт на страницах браузера. Звонки в браузере и часть программ идут мимо.",
     'workspace.unblock.guard.calls.run': "Защитить весь компьютер",
-    'workspace.unblock.guard.wifi.title': "Без VPN нет интернета",
+    'workspace.unblock.guard.wifi.title': "Не выходить в интернет, если связь пропала",
     'workspace.unblock.guard.wifi.text': "Так чужой Wi-Fi не уведёт соединение в обход.",
     'workspace.unblock.guard.ask.title': "Ваш сервер не отвечает",
     'workspace.unblock.guard.ask.named': "Ваш сервер не отвечает: {name}",

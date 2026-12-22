@@ -539,6 +539,7 @@ class Sites:
             node = self._service.find(current['id'])
             if not any(found.values()):
                 self.keep(node, found)
+                self._service.guard.opens()
                 if len(connection.health()) < FEW and not settings['chain'] and not connection.captured():
                     await self._more(connection, settings)
                 return self.rows()

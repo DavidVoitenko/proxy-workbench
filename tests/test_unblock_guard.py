@@ -200,6 +200,16 @@ class AskTests(auto.Case):
         self.ok('guard.answer', connect=True)
         until(lambda: self.view()['way'] == 'public' and self.view()['code'] is None)
 
+    def test_the_question_goes_when_the_site_opens_again(self):
+        self.service.store.save_public([auto.stranger('Public', 444)])
+        self.ok('start', allow_public=True, system_proxy=False, must_open=['needed.test'])
+        self.phase('connected')
+        self.closing()
+        self.opens.add('Mine')
+        self.service.sites.soon(0)
+        until(lambda: self.guard()['silent'] is None and self.view()['code'] is None)
+        self.assertEqual(self.view()['current']['name'], 'Mine')
+
     def test_a_setting_does_not_end_the_help_of_strangers(self):
         self.service.store.save_public([auto.stranger('Public', 444)])
         self.opens.discard('Mine')
@@ -250,6 +260,21 @@ class HideTests(auto.Case):
         self.assertTrue(self.adapter.fields, 'the browser went on by itself')
         self.ok('stop')
         self.phase('stopped')
+
+    def test_the_wish_comes_after_the_measurement(self):
+        self.exits = {None: '203.0.113.5', 'Mine': '203.0.113.5'}
+        self.begin(system_proxy=True)
+        until(lambda: self.view()['code'] == 'address_visible')
+        self.ok('start', hide_address=False)
+        until(lambda: self.view()['address_hidden'] is False)
+        self.assertEqual(self.view()['phase'], 'connected')
+        until(lambda: not self.sessions[-1].held)
+        self.ok('start', hide_address=True)
+        until(lambda: self.view()['code'] == 'address_visible')
+        self.assertEqual((self.view()['phase'], self.view()['sites']), ('blocked', 'closed'))
+        for count in (3, 4):                                    # "Try again" asks again, and not a minute later.
+            self.ok('start')
+            until(lambda: self.codes().count('address_visible') == count and self.view()['phase'] == 'blocked')
 
     def test_a_death_does_not_show_the_address_either(self):
         self.begin(system_proxy=True)

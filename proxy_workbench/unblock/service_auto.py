@@ -327,9 +327,9 @@ class Auto(Steps):
         if connection.session is not None:      # An old way is still held. It may come back, or another may appear.
             self._again = time.monotonic() + PAUSE[min(self._failures, len(PAUSE) - 1)]
             self._failures += 1
-            if self._faithful and self.network != 'offline':
-                # After the time of the next try is set: the answer brings that one forward.
-                self._service.guard.helps(None if code == 'own_silent' else 'sites' if code == 'sites_not_open' else 'address')
+            why = dict(own_silent=None, sites_not_open='sites', address_visible='address', address_unknown='address')
+            if self._faithful and self.network != 'offline' and code in why:
+                self._service.guard.helps(why[code])    # After the next try has its time: the answer brings it forward.
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""

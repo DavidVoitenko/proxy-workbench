@@ -427,6 +427,10 @@ class Connection:
         if system is not None and system.personal and public:
             await blocking(system.disable)      # It was turned on for the owner's nodes only.
         self.session.kill_switch = self.settings['kill_switch']
+        if self.settings['hide_address']:
+            self.session.held = True
+        elif self._left and self._left['hide_address'] and self._service.guard.silent is None:
+            self.session.held = False           # The wish was taken back. `Guard.tick` knows whether there is another reason.
         return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
 
     def _may_finish(self):

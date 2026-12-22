@@ -681,11 +681,11 @@ class Desktop(unittest.TestCase):
         self.page.reload()
         expect(self.page.locator('#ob-main-message')).to_contain_text('No server answered')
 
-    def test_five_rows_and_the_choice_without_a_key(self):
+    def test_six_rows_and_the_choice_without_a_key(self):
         from playwright.sync_api import expect
         self.open()
         rows = self.page.locator('#page-unblock > details:not([hidden])')
-        expect(rows).to_have_count(5)
+        expect(rows).to_have_count(6)
         self.assertEqual(rows.evaluate_all('rows => rows.filter(row => row.open).length'), 0)
         self.page.locator('#ob-no-key').click()
         ways = self.page.locator('#ob-free > details')
