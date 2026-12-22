@@ -196,6 +196,13 @@ type openRequest struct {
 	CellularOnly bool
 	Slow         bool // a check in this network a moment ago needed the patient pace
 	Whole        bool // of a check: a server that answers also has to carry more than the first kilobytes
+	// About servers of other people, see guard.go.
+	Strangers []int    // their positions
+	Bad       []int    // those that have shown false certificates. Nothing goes through them any more
+	Proven    []int    // watched sites whose certificate this phone has recognised lately
+	Tired     bool     // several servers in a row looked doubtful, so the reason is this phone
+	Plain     bool     // the person has opened connections without encryption until the end of the session
+	Notice    []string // title and text of the page in place of one without encryption
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -213,6 +220,10 @@ type report struct {
 	Sites [][2]int `json:"sites,omitempty"` // test sites without a node: milliseconds, 0 silent, -2 stopped halfway
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
+	// Of a session through a stranger: a look at the certificates, once, and how many connections without encryption
+	// have been stopped here and sent to the encrypted page so far.
+	Proof *shown    `json:"proof,omitempty"`
+	Plain *[2]int32 `json:"plain,omitempty"`
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool `json:"silent,omitempty"`
 }
@@ -387,6 +398,7 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		return nil, err
 	}
 	direct := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: serverless}
+	ward.Store(r.sentry())
 	if group := cfg.Proxies[autoGroup]; group != nil {
 		via := relay{group.Adapter(), new(atomic.Int32)}
 		cfg.Proxies[autoGroup] = adapter.NewProxy(via)
@@ -432,13 +444,17 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	conn, err := r.ProxyAdapter.DialContext(ctx, target)
+	conn, err := ward.Load().dial(ctx, r, target)
 	if err == nil {
 		r.failed.Store(0)
 	} else if !errors.Is(err, context.Canceled) { // an app that gave up says nothing about the node
 		r.failed.Add(1)
 	}
 	return conn, err
+}
+
+func (r relay) ListenPacketContext(ctx context.Context, m *C.Metadata) (C.PacketConn, error) {
+	return ward.Load().listen(ctx, r, m)
 }
 
 func (r relay) current() int {
@@ -460,7 +476,8 @@ func framed(conn io.Reader, request any) bool {
 }
 
 func (r openRequest) valid() bool {
-	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains)
+	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains) &&
+		(len(r.Notice) == 0 || len(r.Notice) == 2 && len(r.Notice[0])+len(r.Notice[1]) <= 2000)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {
@@ -469,6 +486,7 @@ func runOpen(conn *net.UnixConn, fd int) {
 		return
 	}
 	conn.SetDeadline(time.Time{})
+	plainOpen.Store(r.Plain)
 	guard(conn, r.CellularOnly || fd == checkOnly, nil)
 	r.settle()
 	r.serve(conn, fd)

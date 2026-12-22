@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** What the core is told about servers of strangers, and what it tells about them. engine/guard_test.go has the other side. */
+public final class ProofTest {
+    private static void expect(boolean ok) { if (!ok) throw new AssertionError(); }
+
+    private static Map<String, Object> request(OpenNodes nodes, Set<String> bad, boolean ask, String proven, int doubts, boolean plain) {
+        byte[] plainRequest = nodes.request(false, Collections.emptyList());
+        ByteBuffer frame = ByteBuffer.wrap(Proof.guarded(plainRequest, nodes, bad, ask, proven, 20_000, doubts, plain, "Стоп", "\"why\""));
+        expect(frame.getInt() == frame.remaining());
+        Map<String, Object> whole = Json.read(new String(frame.array(), 4, frame.remaining(), StandardCharsets.US_ASCII));
+        expect(((List<?>) whole.get("Nodes")).size() == nodes.nodes.size() && whole.get("Everything").equals(true)); // the rest is as it was
+        return whole;
+    }
+
+    private static List<Object> list(Long... values) { return Arrays.asList((Object[]) values); }
+
+    public static void main(String[] args) throws Exception {
+        OpenNodes own = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@a.example:1#a"));
+        OpenNodes both = own.add(OpenNodes.parse("trojan://x@b.example:1#b\ntrojan://x@c.example:1#c").ofStrangers());
+        String c = both.nodes.get(2).key;
+        // Own servers alone change nothing, and neither does a session without a server.
+        byte[] before = own.request(false, Collections.emptyList());
+        expect(Proof.guarded(before, own, Collections.emptySet(), true, "", 1, 9, true, "a", "b") == before);
+        OpenNodes alone = both.choose(OpenNodes.Mode.ALONE, null);
+        before = alone.request(false, Collections.emptyList());
+        expect(Proof.guarded(before, alone, Collections.emptySet(), false, "", 1, 0, false, "a", "b") == before);
+
+        Map<String, Object> sent = request(both, Collections.emptySet(), false, "", 0, false);
+        expect(sent.get("Strangers").equals(list(1L, 2L)) && sent.get("Notice").equals(Arrays.asList("Стоп", "\"why\"")));
+        for (String name : new String[]{"Bad", "Proven", "Tired", "Plain"}) expect(!sent.containsKey(name));
+        // A server that is closed for good stays closed, also when the choice names it.
+        Set<String> bad = new HashSet<>(Collections.singleton(Proof.brief(c)));
+        sent = request(both.choose(OpenNodes.Mode.PICKED, c), bad, false, "0:19990 2:19000 x 5:20001", 3, true);
+        expect(sent.get("Bad").equals(list(2L)) && sent.get("Pick").equals(2L) && sent.get("Tired").equals(true) && sent.get("Plain").equals(true));
+        expect(sent.get("Proven").equals(list(0L))); // the others are too old, or come from a clock that was wrong
+        // The person wants to be asked first, so no server of a stranger takes the place of the own one.
+        expect(request(both, Collections.emptySet(), true, "", 0, false).get("Bad").equals(list(1L, 2L)));
+        // The own server is never closed, whatever the file says.
+        expect(!request(both, Collections.singleton(Proof.brief(both.nodes.get(0).key)), false, "", 0, false).containsKey("Bad"));
+
+        expect(Proof.proven("0:19990 2:19000", Arrays.asList(4, 0), 20_000).equals("0:20000 4:20000") && Proof.proven("", Collections.emptyList(), 1).isEmpty());
+
+        OpenNodes.Report report = new OpenNodes.Report("{\"now\":1,\"rows\":null,\"real\":9,\"proof\":{\"at\":1,\"word\":\"genuine\",\"sites\":[2],\"opened\":[0,1],\"first\":true,\"closed\":true},\"plain\":[3,1]}");
+        expect(report.proof.at == 1 && !report.proof.over() && report.proof.sites.equals(Arrays.asList(2)) && report.proof.opened.size() == 2 && report.proof.first
+            && report.proof.closed && report.stopped == 3 && report.raised == 1);
+        report = new OpenNodes.Report("{\"now\":-1,\"rows\":null,\"proof\":{\"at\":0,\"word\":\"forged\"}}");
+        expect(report.proof.forged() && report.proof.over() && !report.proof.closed && report.stopped == 0);
+        expect(new OpenNodes.Report("{\"now\":-1,\"rows\":null,\"proof\":{\"at\":0,\"word\":\"doubt\"}}").proof.over());
+        expect(new OpenNodes.Report("{\"now\":-1,\"rows\":null}").proof == null);
+        System.out.println("Servers of strangers OK");
+    }
+}

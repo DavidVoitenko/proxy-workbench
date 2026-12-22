@@ -109,6 +109,12 @@ final class CoreSession implements Runnable {
         catch (IOException ended) { control = null; }
     }
 
+    /** Opens connections without encryption through a server of strangers until this session ends, or closes them again. */
+    synchronized void plain(boolean opened) {
+        try { if (control != null && !cancelled) control.write(opened ? 'P' : 'p'); }
+        catch (IOException ended) { control = null; }
+    }
+
     private synchronized void control(OutputStream output) { control = output; }
 
     static boolean eligible(NetworkCapabilities caps, boolean cellularOnly) {
@@ -173,7 +179,7 @@ final class CoreSession implements Runnable {
                 output.write(kind);
                 channel.setFileDescriptorsForSend(null);
             }
-            output.write(request());
+            output.write(descriptor == null || open == null ? request() : Safety.guarded(context, open, request()));
             long heard = SystemClock.uptimeMillis(), limitMs = silenceMs;
             byte[] signal = new byte[1];
             while (!cancelled) {

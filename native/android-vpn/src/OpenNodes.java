@@ -816,12 +816,18 @@ final class OpenNodes {
         final Set<Integer> denied = new HashSet<>();         // the server answered and refused
         final Set<Integer> cuts = new HashSet<>();           // of a check: it answers and stops after the first kilobytes
         final boolean slow;                                  // of a check: this line needs more time
+        final Proof proof;                                   // a look at the certificates, or null. Told once
+        final int stopped, raised;                           // pages without encryption: ended here, or sent to the encrypted one
 
         Report(String text) {
             Map<String, Object> document = Json.read(text);
             now = (int) Json.number(document, "now");
             real = document.get("real") == null ? 0 : (int) Json.number(document, "real");
             cut = Json.flag(document, "cut");
+            proof = document.get("proof") == null ? null : new Proof(Json.object(document.get("proof")));
+            List<?> plain = Json.list(document, "plain");
+            stopped = plain.size() < 2 ? 0 : ((Long) plain.get(0)).intValue();
+            raised = plain.size() < 2 ? 0 : ((Long) plain.get(1)).intValue();
             silentDns = Json.flag(document, "silent");
             exit = document.get("exit") == null ? null : exit(Json.object(document.get("exit")));
             why = document.get("why") == null ? "" : Json.string(document, "why");

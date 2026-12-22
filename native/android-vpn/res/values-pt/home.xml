@@ -15,9 +15,7 @@
     <string name="face_home_connecting">Buscando servidor</string>
     <string name="face_progress">%1$s de %2$s</string>
     <string name="face_way_title">Servidores grátis</string>
-    <string name="face_risk">Outras pessoas os compartilham. Servem para sites e vídeos. Evite usar senhas ou acessar bancos.</string>
     <string name="face_way_fast">Entendi, conectar</string>
-    <string name="face_way_own">Sem servidores de terceiros</string>
     <string name="face_download">Download</string>
     <string name="face_upload">Upload</string>
     <string name="face_exit">Os sites veem %1$s em vez do seu endereço</string>

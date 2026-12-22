@@ -207,6 +207,13 @@ final class AutoWay {
         next();
     }
 
+    /** The server in use has shown false certificates. Nothing goes through it any more, so nobody waits for its return. */
+    void betrayed() {
+        if (chosen == null) return;
+        again = phone.now() + AGAIN_MS;
+        begin(chosen);
+    }
+
     void cancel() {
         boolean active = running() || chosen != null;
         cancelled();

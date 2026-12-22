@@ -160,7 +160,7 @@ func wake(ctx context.Context, node C.Proxy) {
 	}
 }
 
-// whole is a server that also has to carry more than the first kilobytes. Filters let foreign servers answer and then
+// whole is a server that also has to carry more than the first kilobytes, and to open a site that people want. Filters let foreign servers answer and then
 // stop every connection, and such a server opens no page.
 type whole struct {
 	C.Proxy
@@ -172,7 +172,7 @@ func (w whole) URLTest(ctx context.Context, address string, expected utils.IntRa
 	if err != nil || delay == 0 {
 		return delay, err
 	}
-	w.cut.Store(trip(via(w.Proxy), address, nodeTimeout, true) == halfway)
+	w.cut.Store(!opens(via(w.Proxy), address))
 	return delay, nil
 }
 
@@ -203,6 +203,10 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 	nodes, proxies = map[int]map[string]any{}, map[int]C.Proxy{}
 	for at, raw := range r.Nodes {
 		if only >= 0 && at != only {
+			continue
+		}
+		if slices.Contains(r.Bad, at) {
+			refused = append(refused, [2]int{at, -1})
 			continue
 		}
 		item, err := clean(raw, "n"+strconv.Itoa(at))

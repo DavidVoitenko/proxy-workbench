@@ -223,12 +223,21 @@ type pilot struct {
 	exit    *exit // of the node `asked`
 	asked   int   // the node whose exit is known or on the way, else -1
 	exits   chan located
+	// The looks at certificates through a stranger's server, see guard.go.
+	looking bool
+	proved  int // the node of the last look, else -1
+	due     time.Time
+	loaded  int64 // bytes that had come before it
+	proofs  chan finding
+	leave   bool                  // the node in use has just shown false certificates
+	plain   [2]int32              // as the parent knows it
 	test    func(sample bool) int // one request through the node in use
 }
 
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
 	p := &pilot{request: r, conn: conn, members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
-		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16)}
+		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
+		proved: -1, proofs: make(chan finding, 1)}
 	for name, proxy := range cfg.Proxies {
 		if at := position(name); at >= 0 {
 			p.members[at] = proxy
@@ -249,7 +258,12 @@ func (p *pilot) send() bool {
 	if p.now.Exit = nil; p.chosen >= 0 && p.asked == p.chosen {
 		p.now.Exit = p.exit
 	}
-	return p.now.send(p.conn) == nil
+	if p.plain = ward.Load().counted(); p.plain != [2]int32{} {
+		p.now.Plain = &[2]int32{p.plain[0], p.plain[1]}
+	}
+	err := p.now.send(p.conn)
+	p.now.Proof = nil // told once
+	return err == nil
 }
 
 func (p *pilot) say(tag byte) bool {
@@ -509,11 +523,14 @@ func (p *pilot) fly(names *ordered) {
 	}
 	p.running = true
 	for {
+		p.watch()
 		asked := p.wait()
-		if !p.beat(&beat) {
+		if !p.beat(&beat) || p.running && p.plain != ward.Load().counted() && !p.send() {
 			return
 		}
-		if p.chosen < 0 {
+		leave := p.leave
+		p.leave = false
+		if p.chosen < 0 && !leave {
 			// Ordinary sites still work. Look for a node and start again with it.
 			if asked || time.Since(p.checked) > pause {
 				p.checked, pause = time.Now(), min(2*pause, idle)
@@ -524,11 +541,11 @@ func (p *pilot) fly(names *ordered) {
 			}
 			continue
 		}
-		moved := position(p.group.now()) != p.chosen
+		moved := !leave && position(p.group.now()) != p.chosen
 		quiet := p.stalled()
 		silence := min(time.Since(p.checked), time.Since(p.heard))
 		due := silence > idle || p.used && silence > checkup
-		if !asked && !moved && !quiet && !due {
+		if !asked && !moved && !quiet && !due && !leave {
 			continue
 		}
 		if moved { // the core has left a node that refused connections
@@ -598,6 +615,10 @@ func (p *pilot) wait() (asked bool) {
 			return true
 		case row := <-p.exits:
 			p.hear(row)
+		case found := <-p.proofs:
+			if p.learn(found); p.leave {
+				return false // nothing goes through that node any more, so the next one is due now
+			}
 		case <-over:
 			return false
 		}

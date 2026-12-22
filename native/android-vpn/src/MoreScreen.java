@@ -17,6 +17,7 @@ final class MoreScreen extends Screen {
         share(p);
         p.row(page, "apps", Parts.PURPLE, t("more_apps"), () -> app.open(new AppsScreen()));
         p.row(page, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen()));
+        p.row(page, "shield", Parts.GREEN, t("safe_title"), () -> app.open(new SafetyScreen()));
         int own = Model.ownServers(app);
         p.row(page, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? String.valueOf(own) : "", () -> app.open(new AddScreen()));
         p.row(page, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
@@ -78,6 +79,7 @@ final class MoreScreen extends Screen {
             case "ScanScreen": return new ScanScreen(null);
             case "AppsScreen": return new AppsScreen();
             case "AutoScreen": return new AutoScreen();
+            case "SafetyScreen": return new SafetyScreen();
             case "LanguageScreen": return new LanguageScreen();
             case "ThemeScreen": return new ThemeScreen();
             case "SupportScreen": return new SupportScreen();

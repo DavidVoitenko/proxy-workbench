@@ -108,6 +108,9 @@ public final class TunnelService extends VpnService {
         else if (live.session != null) live.session.look();
     }
 
+    /** The decision of the person about pages without encryption reaches the running core. */
+    static void plain(boolean opened) { if (live != null && live.nodes != null && live.session != null) live.session.plain(opened); }
+
     static void enqueue(Context context, VpnRequest request) {
         if (starting() || active >= 0) throw new IllegalStateException();
         Intent command = new Intent(context, TunnelService.class).setAction(CONNECT)
@@ -375,6 +378,7 @@ public final class TunnelService extends VpnService {
             stopped[stopped.length - 1] = "note_blocked";
         }
         usesBackup = usesCellularOnly = false;
+        Safety.ended(isLockdownEnabled());
         exit = null;
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
@@ -520,6 +524,7 @@ public final class TunnelService extends VpnService {
                 health = Health.of(nodes, phase(), report, health, now());
                 if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
             }
+            Safety.state(health, isLockdownEnabled());
             publish(index, words);
             if (nodes != null) {
                 ReserveKeeper.consider(TunnelService.this);
@@ -549,6 +554,7 @@ public final class TunnelService extends VpnService {
                 Known.seen(TunnelService.this, nodes.nodes.get(fresh.now).key, exit.country);
             if (fresh.silentDns) silentDns = asked;
             else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;
+            Safety.heard(TunnelService.this, nodes, fresh);
             if (live == this && phase() == Phase.WORKS) status(0, "note_dns_works");
         }
 
@@ -568,6 +574,7 @@ public final class TunnelService extends VpnService {
         @Override void probe(Pool.Selection choice, Network network) {
             if (revoked) return;
             report = null; // it described another network or another choice
+            Safety.begins();
             exit = null;
             asked = network;
             // One executor. CoreSession kills and waits for the previous

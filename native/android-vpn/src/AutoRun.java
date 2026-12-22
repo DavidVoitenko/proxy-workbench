@@ -139,8 +139,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
         String wanted = wanted(context, saved.state);
-        return wanted == null && bare.isEmpty() ? list
-            : list.only(node -> !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node))));
+        return wanted == null && bare.isEmpty() && !Safety.any(context) ? list
+            : list.only(node -> !bare.contains(node.key) && !Safety.bad(context, node.key) && (wanted == null || wanted.equals(Known.place(context, node))));
     }
 
     static void start(MainActivity app, boolean strangers) {
@@ -313,11 +313,31 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
         return false;
     }
+    /** The person has a server and wants to be asked before one of a stranger, or none at all, takes its place. */
+    private boolean asks() { return asks(context, saved.state); }
+
+    static boolean asks(Context context, OpenNodes state) {
+        if (!strangers(context) || !Safety.asks(context, state)) return false;
+        String wanted = wanted(context, state);
+        for (OpenNodes.Node node : state.nodes)
+            if (!state.strangers.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
+        return false; // the wanted country has no server of the person
+    }
+
+    /** The server in use has shown false certificates and is closed. The search for another one begins at once. */
+    static void betrayed() {
+        RUN.main.post(() -> {
+            if (RUN.saved == null || RUN.saved.state.mode != OpenNodes.Mode.PICKED || !RUN.active()) return;
+            RUN.search.betrayed();
+            RUN.refresh();
+        });
+    }
+
     @Override public boolean country() { return wanted(context, saved.state) != null; }
-    @Override public boolean strangersAllowed() { return strangers(context); }
+    @Override public boolean strangersAllowed() { return strangers(context) && !asks(); }
     @Override public boolean limited() { return limited(context); }
     /** Without a server sites see this phone. Where nobody would learn that such a way has begun, it stays closed as well. */
-    @Override public boolean hide() { return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context); }
+    @Override public boolean hide() { return saved.state.hide || asks() || hid && TunnelService.changed == null && !TunnelService.tells(context); }
     @Override public boolean hides() { return hid; }
     @Override public boolean reserve() { return !ReserveKeeper.empty(context); }
     @Override public boolean freshKeys() { return prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
@@ -637,6 +657,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     @Override public void rest() {
+        if (asks()) Safety.silent(context);
         cancelDownload();
         cancelCheck();
         pending = null;

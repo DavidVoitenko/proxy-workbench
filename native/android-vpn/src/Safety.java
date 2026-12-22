@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Protection from the owner of a stranger's server, and what of it was really seen to work in this connection. The core
+ * does the work, see engine/guard.go. The file holds parts of hashes only, which name no server.
+ */
+final class Safety {
+    private static final int KEPT = 400; // servers with false certificates
+    private static final String FILE = "safety", BAD = "bad", ASK = "ask_own";
+
+    // ---- What was measured in this connection. Main thread, never written to a file ----
+
+    /** Something that was seen to be so, and when: System.currentTimeMillis(). */
+    private static final class Fact<T> {
+        final T value;
+        final long at = System.currentTimeMillis();
+        Fact(T value) { this.value = value; }
+    }
+
+    private static String server;             // the key that the facts are about
+    private static Fact<String> certificates; // the word of the last look
+    private static Fact<List<Integer>> opened; // Health.SITES
+    private static Fact<Boolean> address;     // sites see the server and not this phone
+    private static Fact<Boolean> plainClosed; // the core has stopped a page without encryption, as a trial
+    private static Fact<Boolean> left;        // a server has shown false certificates. True when that is certain
+    private static int stopped, raised, before, beforeRaised; // of this core, and of those before it in the same connection
+    private static boolean lockdown;          // "Block connections without VPN" of Android, as Android says it
+
+    private static volatile boolean open;     // pages without encryption, until the end of the connection
+    private static volatile boolean agreed;   // to a stranger's server while the own one is silent
+    private static boolean told;              // that the own server is silent
+    private static volatile int doubts;       // servers in a row that nobody could judge
+    private static volatile Set<String> bad;  // for good
+    private static final Set<String> doubtful = java.util.Collections.synchronizedSet(new HashSet<>()); // until the app ends
+
+    private Safety() { }
+
+    private static SharedPreferences memory(Context context) { return context.getSharedPreferences(FILE, Context.MODE_PRIVATE); }
+
+    // ---- Servers with false certificates ----
+
+    private static Set<String> bad(Context context) {
+        Set<String> known = bad;
+        if (known == null) {
+            known = new LinkedHashSet<>(Arrays.asList(memory(context).getString(BAD, "").split(" ")));
+            known.remove("");
+            bad = known;
+        }
+        return known;
+    }
+
+    static boolean any(Context context) { return !bad(context).isEmpty() || !doubtful.isEmpty(); }
+
+    /** Any thread. */
+    static boolean bad(Context context, String key) { return bad(context).contains(Proof.brief(key)) || doubtful.contains(Proof.brief(key)); }
+
+    private static void condemn(Context context, String key) {
+        Set<String> next = new LinkedHashSet<>(bad(context));
+        next.add(Proof.brief(key));
+        while (next.size() > KEPT) next.remove(next.iterator().next());
+        bad = next;
+        memory(context).edit().putString(BAD, String.join(" ", next)).apply();
+    }
+
+    // ---- The session ----
+
+    private static long day() { return System.currentTimeMillis() / 86_400_000; }
+
+    /** On the thread of the session. */
+    static byte[] guarded(Context context, OpenNodes nodes, byte[] request) {
+        Set<String> closed = new HashSet<>(bad(context));
+        synchronized (doubtful) { closed.addAll(doubtful); }
+        return Proof.guarded(request, nodes, closed, AutoRun.asks(context, nodes), memory(context).getString("proven", ""), day(), doubts, open,
+            Lang.t("safe_page_title"), Lang.t("safe_page_text"));
+    }
+
+    /** Another core starts, and it counts from zero. */
+    static void begins() {
+        before += stopped;
+        beforeRaised += raised;
+        stopped = raised = 0;
+    }
+
+    private static void about(String key) {
+        if (key.equals(server)) return;
+        server = key;
+        certificates = null;
+        opened = null;
+        address = plainClosed = null;
+    }
+
+    static void state(Health health, boolean locked) {
+        lockdown = locked;
+        if (health.state != Health.State.CONNECTED) return;
+        agreed = health.stranger; // the next loss of the own server is asked about again
+        told = false;
+    }
+
+    static void ended(boolean locked) {
+        lockdown = locked;
+        server = null;
+        about("");
+        left = null;
+        open = agreed = told = false;
+        stopped = raised = before = beforeRaised = 0;
+    }
+
+    static void heard(Context context, OpenNodes nodes, OpenNodes.Report report) {
+        stopped = report.stopped;
+        raised = report.raised;
+        if (report.now >= 0 && report.now < nodes.nodes.size()) {
+            about(nodes.nodes.get(report.now).key);
+            Boolean hidden = report.exit == null ? null : report.exit.hidden;
+            if (hidden != null && (address == null || address.value != hidden)) address = new Fact<>(hidden);
+        }
+        Proof proof = report.proof;
+        if (proof == null || proof.at < 0 || proof.at >= nodes.nodes.size()) return;
+        String key = nodes.nodes.get(proof.at).key;
+        if (!proof.over()) {
+            if (!key.equals(server)) return;
+            if (!proof.word.equals("silent")) certificates = new Fact<>(proof.word);
+            if (proof.first) opened = new Fact<>(proof.opened);
+            plainClosed = new Fact<>(proof.closed);
+            if (!proof.word.equals("genuine")) return;
+            doubts = 0;
+            memory(context).edit().putString("proven", Proof.proven(memory(context).getString("proven", ""), proof.sites, day())).apply();
+            return;
+        }
+        left = new Fact<>(proof.forged());
+        if (proof.forged()) {
+            condemn(context, key);
+            tell(context, Lang.t("safe_left"), Lang.t("safe_left_more"));
+        } else {
+            doubts++;
+            doubtful.add(Proof.brief(key));
+        }
+        AutoRun.betrayed();
+    }
+
+    /** Nobody may be looking at the page when it happens. */
+    private static void tell(Context context, String title, String text) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(FILE, Lang.t("safe_title"), NotificationManager.IMPORTANCE_DEFAULT));
+        manager.notify(4, new Notification.Builder(context, FILE).setSmallIcon(TunnelService.icon(context)).setAutoCancel(true)
+            .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+            .setContentIntent(PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
+    }
+
+    // ---- Choices of the person ----
+
+    /** Whether a stranger's server has to wait for an answer, because the person has one of their own. */
+    static boolean asks(Context context, OpenNodes state) {
+        return !agreed && AutoWay.hasOwn(state) && asking(context)
+            && !(state.mode == OpenNodes.Mode.PICKED && state.strangers.contains(state.picked)); // the answer was given before
+    }
+
+    static boolean asking(Context context) { return memory(context).getBoolean(ASK, true); }
+
+    static void asking(Context context, boolean on) { memory(context).edit().putBoolean(ASK, on).apply(); }
+
+    /** For this connection. */
+    static void agree() { agreed = true; }
+
+    /** The own server is silent, and everything stays closed until the person answers. */
+    static void silent(Context context) {
+        boolean first = !told;
+        told = true;
+        if (first && TunnelService.changed == null) tell(context, Lang.t("safe_own_silent"), Lang.t("safe_own_silent_more"));
+    }
+
+    /** Pages without encryption through a stranger's server, until the end of the connection. */
+    static void plain(boolean opened) {
+        open = opened;
+        plainClosed = null;
+        TunnelService.plain(opened);
+    }
+
+    // ---- For the page ----
+
+    static boolean plain() { return open; }
+    static boolean lockdown() { return lockdown; }
+    static int stopped() { return before + stopped; }
+    static int raised() { return beforeRaised + raised; }
+    static int condemned(Context context) { return bad(context).size(); }
+
+    /** One line of "What is protected now". */
+    static final class Line {
+        static final int GOOD = 0, WAIT = 1, BAD = 2;
+        final int kind;
+        final String title, hint;
+        Line(int kind, String title, String hint) {
+            this.kind = kind;
+            this.title = title;
+            this.hint = hint;
+        }
+    }
+
+    private static String at(Context context, long time) {
+        return Lang.t("safe_at", android.text.format.DateFormat.getTimeFormat(context).format(new java.util.Date(time)));
+    }
+
+    /** Nothing here is a promise: a tick stands only for something that was seen in this connection. Empty without one. */
+    static List<Line> lines(Context context, boolean everything) {
+        List<Line> lines = new java.util.ArrayList<>();
+        Health health = TunnelService.health;
+        if (left != null) lines.add(new Line(Line.BAD, Lang.t(left.value ? "safe_left" : "safe_left_doubt"), at(context, left.at)));
+        if (health.state != Health.State.CONNECTED) return lines;
+        if (address == null) lines.add(new Line(Line.WAIT, Lang.t("safe_address_wait"), ""));
+        else if (!address.value) lines.add(new Line(Line.BAD, Lang.t("safe_address_bad"), at(context, address.at)));
+        else lines.add(new Line(Line.GOOD, Lang.t(everything ? "safe_address" : "safe_address_some"), at(context, address.at)));
+        if (!health.stranger) return lines; // the rest is about servers of strangers
+        if (certificates == null) lines.add(new Line(Line.WAIT, Lang.t("safe_certificates_wait"), ""));
+        else if (certificates.value.equals("genuine")) lines.add(new Line(Line.GOOD, Lang.t("safe_certificates"), at(context, certificates.at)));
+        else lines.add(new Line(Line.BAD, Lang.t(certificates.value.equals("partly") ? "safe_certificates_partly" : "safe_certificates_unclear"), at(context, certificates.at)));
+        if (open) lines.add(new Line(Line.BAD, Lang.t("safe_plain_open"), ""));
+        else if (plainClosed != null && plainClosed.value) lines.add(new Line(Line.GOOD, Lang.t("safe_plain_closed"), at(context, plainClosed.at)));
+        else lines.add(new Line(plainClosed == null ? Line.WAIT : Line.BAD, Lang.t(plainClosed == null ? "safe_plain_wait" : "safe_plain_unproven"), ""));
+        if (opened != null) {
+            StringBuilder names = new StringBuilder();
+            for (int site : opened.value) if (site < Health.SITES.length) names.append(names.length() == 0 ? "" : ", ").append(Health.SITES[site]);
+            lines.add(names.length() == 0 ? new Line(Line.BAD, Lang.t("safe_sites_none"), at(context, opened.at))
+                : new Line(Line.GOOD, Lang.t("safe_sites", names), at(context, opened.at)));
+        }
+        return lines;
+    }
+
+    /** Changes with everything that the rows say. */
+    static String version(Context context) {
+        StringBuilder text = new StringBuilder();
+        for (Line line : lines(context, true)) text.append(line.kind).append(line.title).append(line.hint);
+        return text.append(stopped()).append(':').append(raised()).append(open).append(lockdown).append(condemned(context)).append(TunnelService.health.state).toString();
+    }
+}

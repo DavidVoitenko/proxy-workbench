@@ -421,6 +421,7 @@ func checked(t *testing.T, r openRequest) (reports []report, result byte) {
 
 func TestCheckFindsCutServers(t *testing.T) {
 	origin(t)
+	swap(t, &siteURLs, []string{testURL})
 	swap(t, &nodeTimeout, 2*time.Second)
 	list, roads := lines(t, 2)
 	roads[0].mode.Store(halfWay)

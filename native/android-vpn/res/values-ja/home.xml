@@ -15,9 +15,7 @@
     <string name="face_home_connecting">サーバーを検索中</string>
     <string name="face_progress">%2$s 件中 %1$s 件</string>
     <string name="face_way_title">無料サーバー</string>
-    <string name="face_risk">他の人が提供しています。サイトや動画の閲覧に使えます。パスワードの入力や銀行取引は避けてください。</string>
     <string name="face_way_fast">同意して接続</string>
-    <string name="face_way_own">他の人のサーバーを使わない</string>
     <string name="face_download">受信</string>
     <string name="face_upload">送信</string>
     <string name="face_exit">サイトにはあなたの代わりに %1$s が表示されます</string>

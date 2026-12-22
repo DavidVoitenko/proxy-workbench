@@ -39,7 +39,7 @@ final class Model extends Moment {
         }
         facts.wanted = country(app);
         facts.missed = AutoRun.missed();
-        facts.others = others(app);
+        facts.others = others(app) && !AutoRun.asks(app, facts.nodes);
         facts.readable = app.store != null;
         facts.starting = app.starting();
         facts.on = TunnelService.active >= 0;
@@ -82,7 +82,8 @@ final class Model extends Moment {
             case SETTINGS: app.vpnSettings(); break;
             case OWN_SERVER: app.open(new AddScreen()); break;
             case ALLOW_OTHERS:
-                app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
+                app.confirm(Lang.t(AutoRun.asks(app, app.state()) ? "safe_ask" : "safe_risk"), Lang.t("allow_public"), () -> {
+                    Safety.agree();
                     AutoRun.strangers(app, true);
                     connect(app);
                 });
