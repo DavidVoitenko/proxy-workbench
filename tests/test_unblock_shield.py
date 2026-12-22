@@ -379,6 +379,17 @@ class LevelTests(auto_base.Case):
             self.assertEqual(self.start(allow_public=True, shield='two')['result'], dict(way='double'))
         self.ok('stop')
         self.phase('stopped')
+        connect, begun = service_auto.Auto._connect, []
+
+        async def once(auto, way, extra):       # Seen with public servers, on a computer with a load of 80.
+            begun.append(way)
+            if len(begun) == 1:
+                raise UnblockError('port_unavailable')
+            return await connect(auto, way, extra)
+        with mock.patch.object(service_auto.Auto, '_connect', once):
+            self.assertEqual(self.start(allow_public=True, shield='two')['result'], dict(way='double'))
+        self.ok('stop')
+        self.phase('stopped')
         with mock.patch.object(service_shield.Search, 'run', side_effect=UnblockError('core_timeout')), \
                 mock.patch.object(service_shield.Double, '_patiently', lambda auto, work: work()):
             row = self.start(allow_public=True, shield='two')

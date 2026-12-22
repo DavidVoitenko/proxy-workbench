@@ -54,8 +54,8 @@ SETTLED = 30.0
 LATER = ('no_pair', 'no_first_server', 'tor_failed', 'tor_bootstrap_timeout')
 #: What the person can do something about. Every other trouble of a search is "nothing of that level now", with its reason.
 _TOLD = (*LATER, 'public_nodes_need_consent', 'own_not_encrypted', 'second_server_seen', 'tor_missing')
-#: A busy computer did not start the core in time. That says nothing about the servers.
-_SLOW = ('core_timeout', 'listener_unverified', 'core_start_failed', 'controller_unavailable')
+#: A busy computer did not start the core in time, or its port is not free yet. That says nothing about the servers.
+_SLOW = ('core_timeout', 'listener_unverified', 'core_start_failed', 'controller_unavailable', 'port_unavailable')
 _TAG = re.compile(r'(?:@|t\.me/)([A-Za-z0-9_]{4,32})')
 _SHARED = frozenset({'com', 'net', 'org', 'co', 'gov', 'edu', 'ac'})      # The part of a country before a name: co.uk.
 
