@@ -93,7 +93,7 @@
     <string name="error_task">Das ist keine Aufgabe oder sie ist beschädigt. Kopieren Sie den Link noch einmal vollständig.</string>
     <string name="error_too_many">Zu viele Schlüssel auf einmal. Fügen Sie sie in Teilen hinzu oder löschen Sie überflüssige.</string>
     <string name="error_unverified">Die Datei stammt nicht von den Entwicklern dieser App. Sie wurde gelöscht.</string>
-    <string name="error_vpn_on">Ein VPN ist an, die Prüfung wäre falsch. Schalten Sie es aus und versuchen Sie es erneut.</string>
+    <string name="error_vpn_on">Ein eingeschaltetes VPN stört dabei. Schalten Sie es aus und versuchen Sie es erneut.</string>
     <string name="expert_hint">Eigener Serverpool, Proxy über USB, QUIC</string>
     <string name="expert_title">Für Erfahrene</string>
     <string name="field_empty">Füllen Sie zuerst dieses Feld aus.</string>

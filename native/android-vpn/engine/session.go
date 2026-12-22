@@ -28,13 +28,17 @@ import (
 
 type tested struct {
 	at     int
-	delay  int
+	delay  int  // zero without an answer
 	denied bool // the server answered and refused
 }
+
+const untested = -1 // the delay of a node that has not been asked yet
 
 // survey measures the outbounds in parallel. It stops after the wanted number of
 // answers or shortly after the first one, so a long list does not delay a
 // connection. Zero waits for every result. The positions in first go before the others.
+// Most nodes of a public list are dead, and each would keep its place for the whole limit. After
+// some silence the next test begins beside it, up to twice as many, or a slow network would choke.
 func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, urls func(int) string, want int, progress func([]tested), first ...int) []tested {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -48,12 +52,21 @@ func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, u
 			queue = slices.Insert(slices.Delete(queue, place, place+1), 0, at)
 		}
 	}
-	jobs, results := make(chan int), make(chan tested, len(queue))
+	jobs, results, places := make(chan int), make(chan tested, len(queue)), make(chan struct{}, 2*parallel)
 	for range min(parallel, len(queue)) {
 		go func() {
 			for at := range jobs {
-				delay, err := measure(ctx, limit, proxies[at], urls(at))
-				results <- tested{at, delay, denied(err)}
+				places <- struct{}{}
+				done := make(chan struct{})
+				go func() {
+					defer func() { <-places; close(done) }()
+					delay, err := measure(ctx, limit, proxies[at], urls(at))
+					results <- tested{at, delay, denied(err)}
+				}()
+				select {
+				case <-done:
+				case <-time.After(patience):
+				}
 			}
 		}()
 	}
@@ -72,19 +85,34 @@ func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, u
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	alive, shown := 0, 0
+	waiting := slices.ContainsFunc(first, func(at int) bool { return proxies[at] != nil })
 	for len(rows) < len(queue) {
 		select {
 		case row := <-results:
 			rows = append(rows, row)
+			asked := slices.Contains(first, row.at)
+			if asked {
+				waiting = false
+			}
 			if row.delay > 0 {
-				if alive++; alive == want {
-					return rows
-				}
-				if slices.Contains(first, row.at) && want > 0 {
-					ready = time.After(grace / 3)
-				} else if alive == 1 && want > 0 {
-					ready = time.After(grace)
-				}
+				alive++
+			}
+			if want == 0 || alive == 0 {
+				continue
+			}
+			// All began together, so a node that needs more than twice the time of this one is no better.
+			rest := min(grace, time.Duration(row.delay)*time.Millisecond+300*time.Millisecond)
+			switch {
+			case alive == want && row.delay > 0 && !waiting:
+				return rows
+			case asked:
+				ready = time.After(rest / 3)
+			case alive == want && row.delay > 0:
+				ready = time.After(rest)
+			case alive == 1 && row.delay > 0 && waiting: // sites keep the address they know, even of a slower node
+				ready = time.After(grace)
+			case alive == 1 && row.delay > 0:
+				ready = time.After(rest)
 			}
 		case <-ready:
 			return rows
@@ -205,12 +233,22 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	view := func(now int, rows []tested) report {
 		view := report{Now: now, Rows: slices.Clone(refused)}
 		for _, row := range rows {
+			if row.delay == untested {
+				continue
+			}
 			view.Rows = append(view.Rows, [2]int{row.at, row.delay})
 			if row.denied {
 				view.Denied = append(view.Denied, row.at)
 			}
 		}
 		return view
+	}
+	var rows []tested
+	if alone := order(nodes); len(alone) == 1 && fd != checkOnly {
+		// There is nothing to choose. The request through the running core tells whether this one works.
+		rows = []tested{{at: alone[0], delay: untested}}
+		proxies[alone[0]].Close()
+		delete(proxies, alone[0])
 	}
 	want := keep
 	if fd == checkOnly {
@@ -223,7 +261,6 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			delete(proxies, at)
 		}
 	}
-	var rows []tested
 	for _, list := range []map[int]C.Proxy{proxies, spare} {
 		if !slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
 			earlier := rows
@@ -255,6 +292,13 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	var members []map[string]any
 	for _, row := range best[:min(keep, len(best))] {
 		members = append(members, nodes[row.at])
+	}
+	// The rest of the places go to nodes that had no time to answer. A failed node leaves nowhere to go otherwise.
+	for _, at := range order(nodes) {
+		if len(best) > 0 && len(members) < keep && slices.Contains(r.Spare, at) == slices.Contains(r.Spare, first) &&
+			!slices.ContainsFunc(rows, func(row tested) bool { return row.at == at }) {
+			members = append(members, nodes[at])
+		}
 	}
 	if len(best) == 0 {
 		if r.Everything || len(nodes) == 0 {

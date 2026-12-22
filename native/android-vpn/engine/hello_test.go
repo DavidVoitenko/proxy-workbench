@@ -135,6 +135,21 @@ func TestDividedHello(t *testing.T) {
 	}
 }
 
+// An app decides how it writes a request. Every beginning must leave the phone byte for byte, and
+// none may stop the core, which carries the traffic of all other apps too.
+func TestRequestInPieces(t *testing.T) {
+	for _, text := range []string{"GET / HTTP/1.1\r\nHost: www.a.example\r\n\r\n", "GET / HTTP/1.1\r\nhost:  \r\n\r\n", "HEAD / HTTP/1.1\r\nHost:..\r\n\r\n"} {
+		for size := range len(text) + 1 {
+			b := slices.Clip([]byte(text[:size]))
+			for _, cut := range []func([]byte) [][]byte{cutRecords, cutSegments} {
+				if got := bytes.Join(cut(b), nil); string(got) != text[:size] {
+					t.Fatalf("%q became %q", text[:size], got)
+				}
+			}
+		}
+	}
+}
+
 func TestSite(t *testing.T) {
 	for host, want := range map[string]string{"rr1.googlevideo.com": "googlevideo.com", "news.bbc.co.uk": "bbc.co.uk",
 		"WWW.Example.COM.": "example.com", "example.com": "example.com", "1.2.3.4": "1.2.3.4", "2001:db8::1": "2001:db8::1", "": ""} {

@@ -7,11 +7,45 @@ import os
 import shlex
 import shutil
 import sys
+import threading
 import unittest
 from unittest.mock import patch
 
 from proxy_workbench import __main__, ssh_host, ssh_host_worker
 from tests import test_host_closure159 as single
+
+
+@unittest.skipUnless(os.name == 'posix', 'POSIX signals')
+class WorkerCleanup(unittest.IsolatedAsyncioTestCase):
+    async def worker(self, program):
+        return await asyncio.create_subprocess_exec(sys.executable, '-I', '-S', '-c', program,
+                                                    stdout=asyncio.subprocess.PIPE)
+
+    async def test_finished_worker_reports_its_own_status(self):
+        # Hold the asyncio thread that collects the status until cleanup runs.
+        collect, wait = threading.Event(), os.waitpid
+
+        def late(pid, flags):
+            if flags == 0 and threading.current_thread() is not threading.main_thread():
+                collect.wait(10)
+            return wait(pid, flags)
+
+        self.enterContext(patch.object(os, 'waitpid', late))
+        proc = await self.worker('raise SystemExit(3)')
+        self.assertEqual(await proc.stdout.read(), b'')
+        asyncio.get_running_loop().call_later(.05, collect.set)
+        await ssh_host._kill(proc)
+        # asyncio reports 255 exactly when it logs "Unknown child process".
+        self.assertEqual(await proc.wait(), 3)
+
+    async def test_interrupted_cleanup_still_stops_a_running_worker(self):
+        proc = await self.worker('import time; time.sleep(60)')
+        cleanup = asyncio.create_task(ssh_host._kill(proc))
+        await asyncio.sleep(0)
+        cleanup.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await cleanup
+        self.assertEqual(await asyncio.wait_for(proc.wait(), 10), -9)
 
 
 @unittest.skipUnless(sys.platform in ('linux', 'darwin') and os.getuid() != 0, 'ordinary POSIX login')

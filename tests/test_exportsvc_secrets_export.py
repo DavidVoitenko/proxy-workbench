@@ -24,6 +24,13 @@ from proxy_workbench import proxytool as engine
 from tests.workbench_support import add_candidate, store_result
 
 _NOW = time.time()
+
+
+def setUpModule():
+    """The rows expire, and this module may start long after it was imported."""
+    global _NOW
+    _NOW = time.time()
+
 #: A documentation address (RFC 5737).  Nothing here can reach a real proxy.
 PROXY = 'http://192.0.2.10:8080'
 #: A canary credential.  It exists only in this file and must never reach the

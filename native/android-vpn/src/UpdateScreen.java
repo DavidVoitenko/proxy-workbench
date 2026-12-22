@@ -82,7 +82,7 @@ final class UpdateScreen extends Screen {
                 busy = null;
                 found = result;
                 redraw();
-                if (result.version == null) app.say(t(result.answered == 0 ? "error_mirrors" : "update_none"), result.answered == 0 ? Ui.BAD : Ui.GOOD);
+                if (result.version == null) app.say(result.answered == 0 ? unreachable(t("error_mirrors")) : t("update_none"), result.answered == 0 ? Ui.BAD : Ui.GOOD);
             }
             @Override public void failed(String code) { broken(code); }
         });
@@ -93,7 +93,7 @@ final class UpdateScreen extends Screen {
     private void broken(String code) {
         busy = null;
         redraw();
-        app.say(Problem.text(code.equals("failed") ? "mirrors_failed" : code), Ui.BAD);
+        app.say(code.equals("failed") || code.equals("mirrors_failed") ? unreachable(t("error_mirrors")) : Problem.text(code), Ui.BAD);
     }
 
     private void download() {

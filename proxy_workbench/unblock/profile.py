@@ -51,6 +51,15 @@ LOOPBACK_NETWORKS = ('127.0.0.0/8', '::1/128')
 TUN_NETWORKS = ('198.18.0.0/15', 'fdfe:dcba:9876::/126')
 PRIVATE_NETWORKS = ('10.0.0.0/8', '100.64.0.0/10', '169.254.0.0/16', '172.16.0.0/12', '192.168.0.0/16',
                     '224.0.0.0/4', '255.255.255.255/32', 'fc00::/7', 'fe80::/10', 'ff00::/8')
+#: Documentation networks with the addresses that `local_network.route_addresses` asks the system about. Left outside
+#: a TUN they go on naming the real network, so the supervisor sees when it changes. Nothing is ever sent there.
+ROUTE_PROBES = ('192.0.2.0/24', '2001:db8::/32')
+#: What the core routes into a TUN of macOS by default, and NAT64. The core leaves out everything below 100::, and a
+#: network without IPv4 reaches every IPv4 address through 64:ff9b::/96. Without that route it would go past the TUN.
+MACOS_IPV6 = ('64:ff9b::/32', '100::/8', '200::/7', '400::/6', '800::/5', '1000::/4', '2000::/3', '4000::/2',
+              '8000::/1')
+#: Ways past every node. A group with protected traffic never keeps one of them.
+DIRECT = frozenset({'DIRECT', 'PASS', 'COMPATIBLE'})
 #: Country domains that do not follow from the two-letter code.
 _COUNTRY_NAMES = {'RU': ('ru', 'su', 'xn--p1ai'), 'BY': ('by', 'xn--90ais'), 'KZ': ('kz', 'xn--80ao21a'),
                   'UA': ('ua', 'xn--j1amh'), 'CN': ('cn', 'xn--fiqs8s', 'xn--fiqz9s'),
@@ -90,6 +99,7 @@ class Options:
     tolerance: int = 50
     dns: tuple = DEFAULT_DNS            # DoH or DoT, asked through the VPN
     direct_dns: tuple = ()              # asked outside it: direct sites and names of the nodes
+    near_dns: tuple = ()                # resolvers of this very network by address, with a TUN; `Session` finds them
     tun: bool = False
     platform: str | None = None
     lan: bool = False                   # other devices may use the port; what they ask by name never goes out directly
@@ -130,6 +140,8 @@ class Options:
             resolver(value)
         for value in self.direct_dns:
             resolver(value, plain=True)
+        if any(resolver(value, plain=True).scheme != 'udp' for value in self.near_dns):
+            raise UnblockError('invalid_dns')
         targets(self.domains), targets(self.direct_domains), country_names(self.direct_countries)
         if targets(self.bypass_addresses)[0]:
             raise UnblockError('invalid_address')
@@ -202,8 +214,9 @@ def resolver(value, plain=False):
 
 
 def _network(text):
-    # The last label of a name is never a number, so most of a long list is not parsed twice.
-    if ':' in text or text[-1:].isdigit():
+    # The last label of a name is never a number, so most of a long list is not parsed twice. An IPv6 address may
+    # end with `%` and any text at all, and these lines also become rules of the firewall.
+    if '%' not in text and (':' in text or text[-1:].isdigit()):
         with suppress(ValueError):
             return str(ipaddress.ip_network(text, strict=False))
     return None
@@ -224,6 +237,8 @@ def targets(values):
             try:
                 text = (urlsplit(text).hostname or '') if '://' in text else _TAIL.sub('', text)
                 text = host(_WILDCARD.sub('', text)).rstrip('.')
+                if '%' in text:
+                    raise ValueError
             except (ValueError, UnblockError):
                 raise UnblockError('invalid_domain', number) from None
             network = _network(text)
@@ -438,8 +453,11 @@ class _Rules:
                 self.sets[f'{name}-{kind}'] = dict(type='inline', behavior=behavior, payload=payload)
                 yield f'RULE-SET,{name}-{kind}', ',no-resolve' if kind == 'networks' else ''
 
-    def direct(self, name, **match):
-        self.lines += [f'{rule},DIRECT{tail}' for rule, tail in self._conditions(name, **match)]
+    def direct(self, name, udp=True, **match):
+        for rule, tail in self._conditions(name, **match):
+            if not udp:
+                self.lines.append(f'AND,((NETWORK,UDP),({rule}{tail})),REJECT')
+            self.lines.append(f'{rule},DIRECT{tail}')
 
     def tunnel(self, name=None, **match):
         for rule, tail in self._conditions(name, **match) if name else (('MATCH', ''),):
@@ -468,11 +486,15 @@ def _rules(route, options):
         if options.direct_private:
             for rule, tail in rules._conditions('private', names=LOCAL_NAMES):
                 add(f'AND,(({rule}{tail}){outside}),REJECT')
-    rules.direct('loopback', names=('localhost',), networks=LOOPBACK_NETWORKS)
+    # The core sends every datagram of one local socket the way of the first. A direct way for a near address would
+    # take the later ones past the VPN, to anybody, and a web page can arrange that order (WebRTC). The devices of
+    # this very network are not affected: the system itself reaches them past a TUN.
+    near = options.mode == 'blocked'
+    rules.direct('loopback', udp=near, names=('localhost',), networks=LOOPBACK_NETWORKS)
     if options.tun:
         add('DST-PORT,53,REJECT')       # everything the DNS interception did not take
     if options.direct_private:
-        rules.direct('private', names=LOCAL_NAMES, networks=PRIVATE_NETWORKS)
+        rules.direct('private', udp=near, names=LOCAL_NAMES, networks=PRIVATE_NETWORKS)
     if not options.ipv6:
         add('IP-CIDR6,::/0,REJECT,no-resolve')
     if not options.udp:
@@ -510,8 +532,13 @@ def _dns(options):
     # A name of a node is asked before the VPN exists. The provider's resolver may lie about it.
     nodes = [item.url for item in chosen or encrypted]
     literal = _numeric((*chosen, *encrypted))
-    # With a TUN the system resolver may lead back into the TUN, so ask for direct names ourselves.
-    direct = nodes if chosen or options.tun else ['system']
+    near, direct = [resolver(value, plain=True).url for value in options.near_dns] if options.tun else [], ['system']
+    if chosen:
+        direct = nodes
+    elif options.tun:
+        # The system resolver may lead back into the TUN, so ask for direct names ourselves. Some countries close
+        # every encrypted resolver. There the one of the network answers, as it does without any VPN.
+        direct = nodes + near
     dns = {
         'enable': True, 'ipv6': options.ipv6, 'prefer-h3': False, 'use-hosts': True, 'use-system-hosts': False,
         'enhanced-mode': 'fake-ip', 'fake-ip-range': '198.18.0.1/16',
@@ -525,7 +552,7 @@ def _dns(options):
     if options.direct_private:
         local = ['+.' + name for name in LOCAL_NAMES]
         dns['fake-ip-filter'] += ['*', *local]
-        dns['nameserver-policy'] = {','.join(['*', *local]): ['system']}
+        dns['nameserver-policy'] = {','.join(['*', *local]): near or ['system']}
         dns['direct-nameserver-follow-policy'] = True
     return dns
 
@@ -543,6 +570,8 @@ def _tun(options):
         tun['route-exclude-address'] = list(targets(options.bypass_addresses)[1])
     if options.platform in ('linux', 'windows'):
         tun['device'] = 'pwbopen0'      # macOS allocates its own utun number
+    if options.platform == 'macos':
+        tun['route-address'] = list(MACOS_IPV6)     # The list for IPv4 stays that of the core.
     if options.platform in ('macos', 'windows'):
         tun['dns-mode'] = {'macos': 'native', 'windows': 'hijack'}[options.platform]
     return tun
@@ -592,8 +621,9 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
             any(targets(options.domains)) or options.apps):
         raise UnblockError('domains_required')
     if options.tun and not (options.local_apps or options.bypass_addresses) and (
-            options.desync_port is not None or any(is_local(link.node.server) for link in route.links)):
-        # The helper's own connection would enter the TUN and return to the helper forever.
+            any(is_local(link.node.server) for link in route.links)):
+        # The helper's own connection would enter the TUN and return to the helper forever. The bypass behind
+        # `desync_port` binds its connections to the network card itself, see `elevated.outside`.
         raise UnblockError('local_helper_needs_bypass')
     config = _listeners(route, options, mixed_port, control_port, secret, password)
     rules = _rules(route, options)
@@ -614,6 +644,38 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         'proxies': _outbounds(route, options), 'proxy-groups': _groups(route, options),
         'rule-providers': rules.sets, 'rules': rules.lines,
     })
+    return config
+
+
+def sealed(config):
+    """Leave no direct way out of the group that carries protected traffic, and allow refusing it."""
+    groups = {group['name']: group for group in config.get('proxy-groups') or ()}
+    if config.get('mode', 'rule') != 'rule' or OPEN not in groups:    # The group of 'global' starts at DIRECT.
+        raise UnblockError('invalid_core_config')
+    waiting, seen = [OPEN], set()
+    while waiting:
+        name = waiting.pop()
+        if name in seen or name not in groups:
+            continue
+        seen.add(name)
+        members = [item for item in groups[name].get('proxies') or () if item not in DIRECT]
+        groups[name]['proxies'] = members
+        waiting += members
+    if not groups[OPEN]['proxies']:
+        raise UnblockError('invalid_core_config')
+    if 'REJECT' not in groups[OPEN]['proxies']:
+        groups[OPEN]['proxies'].append('REJECT')
+    return config
+
+
+def captured(config, *, ipv6=True):
+    """A TUN that leaves the question about the network outside. `ipv6` is False when the system has none."""
+    tun = config.get('tun') or {}
+    if tun.get('enable'):
+        tun = dict(tun, **{'route-exclude-address': [*tun.get('route-exclude-address', ()), *ROUTE_PROBES]})
+        if not ipv6:
+            tun['inet6-address'] = []           # The core cannot give the adapter such an address, and has a default.
+        config['tun'] = tun
     return config
 
 

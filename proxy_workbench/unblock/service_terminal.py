@@ -93,6 +93,14 @@ class Client:
             raise Failed(row['code'] or 'unavailable', row['reason'])
         return row['result'] or {}
 
+    def wait_here(self, ident):
+        """The result of a job that a local action has started in this process."""
+        while (row := self.service.jobs.get(ident)).state == 'running':
+            time.sleep(POLL)
+        if row.state != 'done':
+            raise Failed(row.code or 'unavailable', row.reason)
+        return row.result or {}
+
     def show(self, body, *lines):
         if self.json:
             print(json.dumps({'ok': True, **body}, ensure_ascii=False), flush=True)

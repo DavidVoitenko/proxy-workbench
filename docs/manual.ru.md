@@ -9,7 +9,7 @@ description: Установка, первая проверка личного с
 
 [Установка](#install) · [Первая проверка](#check) · [Шлюз](#gateway) · [API](#api) · [Экспорт](#export) · [Частые вопросы](#faq) · [Решение проблем](#help)
 
-[Версия 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](next.md#ru)
+[Версия 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](next.md#ru)
 
 Нативные VPN-клиенты собираются отдельно. В конце каждого раздела можно раскрыть дополнительные инструкции.
 
@@ -21,24 +21,24 @@ description: Установка, первая проверка личного с
 
 > **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.md). Сверка суммы не подтверждает издателя.
 
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)
 
 Перед установкой сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
-python -m pip install ./proxy_workbench-3.3.3-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.0.0-py3-none-any.whl
 proxy-workbench
 ```
 
 В Linux или на другом компьютере с Python 3.11+, Git и pipx установите версию из тега и запустите приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.0.0
 proxy-workbench
 ```
 
@@ -79,7 +79,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) работает на устройствах ARM64 с Android 10 и новее. [Перенесите зашифрованный пул из Desktop](vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Проверено на виртуальном Android 13. Физические телефоны и мобильная сеть ещё требуют проверки.
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) работает на устройствах ARM64 с Android 10 и новее. [Перенесите зашифрованный пул из Desktop](vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Проверено на виртуальном Android 13. Физические телефоны и мобильная сеть ещё требуют проверки.
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](device-bundle.md#check-a-hiddify-core-import).
 
@@ -93,7 +93,7 @@ proxy-workbench
 
 На Linux [проверьте трей при входе](platform-tray.md#x11-sign-in-check). Меню теперь обновляется сразу после появления адреса локального интерфейса.
 
-[Установите службу в LXC или восстановите её](proxmox.md#развернуть-одной-командой-с-автозапуском). Для просмотра последнего снимка очереди [включите административную панель](home-assistant.md#снимок-из-lxc) в Home Assistant Supervisor.
+[Установите службу в LXC или восстановите её](proxmox.md#развернуть-одной-командой-с-автозапуском). Для просмотра последнего снимка очереди [включите административную панель](home-assistant.ru.md#снимок-из-lxc) в Home Assistant Supervisor.
 
 Для выпуска Windows через [SignPath](signing.md#signpath-foundation-for-windows) нужны принятый проект и отдельные подтверждения подписи. Старые загрузки остаются без изменений.
 
@@ -971,7 +971,7 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 [Запросите счётчики нескольких заданий](api.md#poll-several-jobs-in-one-snapshot) одним обращением. В ProxyBroker для личной коллекции используйте `--strict`, чтобы [потребовать подтверждение всех выбранных протоколов](proxybroker.md#require-verified-protocols).
 
-[Передайте работающий личный порт старому скрипту](proxybroker.md#serve-an-existing-personal-port) или [повторно используйте сеанс Crawlee](crawlee.md#reuse-one-desktop-session). Перед сборкой проверьте [манифест OCI](oci-cache.md#check-one-approved-manifest-from-the-runner). В [Home Assistant](home-assistant.md#проверка-установки) ошибки настройки показаны отдельно от сбоев API.
+[Передайте работающий личный порт старому скрипту](proxybroker.md#serve-an-existing-personal-port) или [повторно используйте сеанс Crawlee](crawlee.md#reuse-one-desktop-session). Перед сборкой проверьте [манифест OCI](oci-cache.md#check-one-approved-manifest-from-the-runner). В [Home Assistant](home-assistant.ru.md#проверка-установки) ошибки настройки показаны отдельно от сбоев API.
 
 [Ограничьте результаты ProxyBroker](proxybroker.md#filter-by-an-existing-address-list) своим списком, [сравните два согласованных GET](owner-fetch.md#record-and-compare-with-the-local-client) или [сверьте страницу с последней удачной проверкой](change-monitor.md#compare-with-the-last-successful-check). MCP учитывает [локальные правила robots.txt](mcp-status.md#require-the-owners-local-robotstxt-rules) при продолжении. На Mac [curl_get](app-routes.md#запуск-системного-curl-на-mac) связывает один запрос с проверенным клиентом.
 
@@ -1301,7 +1301,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Если изменение Webshare прервалось, [сверьте сохранённое добавление](provider-allowlist.md#recover-an-interrupted-home-addition) перед повторной отправкой. [Предложения замены](provider-replacement.md#rank-webshare-proposals-in-desktop) не расходуют квоту. Прерванную загрузку можно [продолжить с тем же подписанным манифестом](update-mirrors.md#resume-an-interrupted-fetch).
 
-Для управляемых установок доступны [Kerberos для корпоративного прокси Windows](corporate-pac.md#windows-kerberos), [команда администратора на Mac](vpn-macos-service.md#control-an-installed-job), [комплекты Home Assistant](home-assistant.md#комплект-локального-приложения) и [автономная проверка выпуска](signing.md#repeat-the-check-offline).
+Для управляемых установок доступны [Kerberos для корпоративного прокси Windows](corporate-pac.md#windows-kerberos), [команда администратора на Mac](vpn-macos-service.md#control-an-installed-job), [комплекты Home Assistant](home-assistant.ru.md#комплект-локального-приложения) и [автономная проверка выпуска](signing.md#repeat-the-check-offline).
 
 После обрыва [загрузки подписанного набора](asset-catalog.md#resume-an-interrupted-pair-download) повторите команду с тем же подтверждением. В [Proxmox](proxmox.md#если-обновление-прервалось) проверьте незавершённое обновление перед восстановлением или откатом.
 

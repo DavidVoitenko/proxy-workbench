@@ -31,7 +31,7 @@ enum Incoming {
     }
 
     /** Without the punctuation of the sentence. */
-    private static String end(String link) { return link.replaceFirst("[),.;!?]+$", ""); }
+    private static String end(String link) { return OpenLinks.trimEnd(link, "),.;!?"); }
 
     static Incoming of(String text) {
         String line = text.trim(), low = line.toLowerCase(Locale.ROOT);

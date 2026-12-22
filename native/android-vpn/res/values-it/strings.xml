@@ -93,7 +93,7 @@
     <string name="error_task">Non è un compito, oppure è danneggiato. Copia di nuovo tutto il link.</string>
     <string name="error_too_many">Troppe chiavi insieme. Aggiungile a gruppi o elimina quelle superflue.</string>
     <string name="error_unverified">Il file non è degli sviluppatori di questa app. È stato eliminato.</string>
-    <string name="error_vpn_on">È attiva una VPN e la verifica sarebbe sbagliata. Spegnila e riprova.</string>
+    <string name="error_vpn_on">Una VPN attiva lo impedisce. Spegnila e riprova.</string>
     <string name="expert_hint">Il tuo gruppo di server, un proxy via USB, QUIC</string>
     <string name="expert_title">Per utenti esperti</string>
     <string name="field_empty">Prima compila questo campo.</string>

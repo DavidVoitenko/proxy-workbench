@@ -104,6 +104,10 @@ def main(args):
 
     A living owner writes the byte and cleans up by itself. EOF alone means that it is gone.
     """
+    if args[:1] == ['device']:
+        # The packaged program has one private entry. This part of it runs as administrator, see `unblock.elevated`.
+        from .unblock import elevated_host
+        return elevated_host.run(args[1:])
     if sys.platform not in ('darwin', 'linux') or len(args) != 1 or not re.fullmatch('[0-9]{1,8}', args[0]):
         return 2
     try:

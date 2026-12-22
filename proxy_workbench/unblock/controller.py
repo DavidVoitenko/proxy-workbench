@@ -109,6 +109,17 @@ def _segment(name):
     return ''.join(f'%{byte:02X}' for byte in name.encode('utf-8'))
 
 
+def loaded(status, data):
+    """Nothing when the core took a configuration, otherwise its refusal as an error."""
+    if status == 204:
+        return
+    message = data.get('message') if type(data) is dict else None
+    match = _BAD_PROXY.match(message) if type(message) is str else None
+    if status == 400 and match:
+        raise UnblockError('invalid_node', int(match[1]))
+    raise UnblockError('invalid_core_config' if status == 400 else 'controller_failed')
+
+
 class Controller:
     """Stateless calls, safe from several threads. Each call has its own connection."""
 
@@ -275,13 +286,7 @@ class Controller:
         """
         status, data = self._call('PUT', '/configs?force=true', {'path': '', 'payload': payload.decode('utf-8')},
                                   timeout=timeout)
-        if status == 204:
-            return
-        message = data.get('message') if type(data) is dict else None
-        match = _BAD_PROXY.match(message) if type(message) is str else None
-        if status == 400 and match:
-            raise UnblockError('invalid_node', int(match[1]))
-        raise UnblockError('invalid_core_config' if status == 400 else 'controller_failed')
+        loaded(status, data)
 
     def open_port(self, port):
         """Start, move or stop (0) the mixed listener of the running configuration."""

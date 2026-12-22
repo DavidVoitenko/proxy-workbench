@@ -93,7 +93,7 @@
     <string name="error_task">Це не завдання, або воно пошкоджене. Скопіюйте посилання повністю ще раз.</string>
     <string name="error_too_many">Забагато ключів одразу. Додайте їх частинами або видаліть зайві.</string>
     <string name="error_unverified">Файл не від розробників цього застосунку. Його видалено.</string>
-    <string name="error_vpn_on">Увімкнено VPN, перевірка була б хибною. Вимкніть його й повторіть.</string>
+    <string name="error_vpn_on">Заважає ввімкнений VPN. Вимкніть його й повторіть.</string>
     <string name="expert_hint">Пул своїх серверів, проксі через USB, QUIC</string>
     <string name="expert_title">Для досвідчених</string>
     <string name="field_empty">Спершу заповніть це поле.</string>

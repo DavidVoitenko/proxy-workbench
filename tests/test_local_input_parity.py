@@ -56,6 +56,19 @@ class LocalInputParityTests(unittest.TestCase):
         with closing(p.open_db(self.data / db.DB_FILENAME)) as conn:
             return [r[0] for r in p.collection_candidates(conn, db.PUBLIC_COLLECTION_ID)]
 
+    def test_a_person_learns_what_happened_to_the_list(self):
+        listed, out, err = self.home / 'own.txt', io.StringIO(), io.StringIO()
+        listed.write_text(f'{A}\nnot a proxy\nhttp://me:word@192.0.2.9:3128\n')
+        with redirect_stdout(out), redirect_stderr(err):
+            __main__.main(['collect', '--data', str(self.data), '--allow-private-endpoints', '--no-sources',
+                           '--input', str(listed)])
+            self.assertRegex(err.getvalue(), '(Lines skipped in your list|пропущено строк): 2')
+            self.assertRegex(err.getvalue(), '(without a login|без логина)')
+            # `scan` does not read a list, and "0/0" alone does not say what to do instead.
+            __main__.main(['scan', '--data', str(self.home / 'empty'), '--input', str(listed),
+                           '--url', 'https://service.invalid/check'])
+        self.assertIn('run --no-sources --input', err.getvalue())
+
     def test_multiple_lists_keep_first_addresses_and_strip_only_separated_comments(self):
         first = self.home / f'{MARKER}.txt'
         first.write_bytes((

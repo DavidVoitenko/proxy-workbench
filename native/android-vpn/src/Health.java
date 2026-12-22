@@ -108,7 +108,8 @@ final class Health {
         String closed = Lang.t(ordinary ? "health_ordinary_open" : "health_all_closed");
         switch (state) {
             case OFF: return "";
-            case CONNECTED: return Lang.t(cut ? "health_cut" : stranger ? "health_stranger" : "health_connected_more");
+            case CONNECTED: return cut || stranger ? Lang.join(stranger ? Lang.t("health_stranger") : "", cut ? Lang.t("health_cut") : "")
+                : Lang.t("health_connected_more");
             case BYPASS: return Lang.t("health_bypass_more", String.join(", ", sites));
             case SEARCHING: case NO_KEY: case UNCLEAR: return Lang.join(Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT) + "_more"), closed);
             default: return Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT) + "_more");

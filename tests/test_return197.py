@@ -1,4 +1,5 @@
 """Simulated native notifications and metered loopback clients only."""
+import threading
 import time
 from unittest.mock import patch
 
@@ -69,6 +70,40 @@ class WindowsReturn(win.WindowsDesktop):
         self.confirm(view)
         self.wait_for(lambda: not self.restriction.paused)
         self.transfer()
+
+    def test_full_access_during_the_watchers_own_stop_is_read_without_waiting(self):
+        # A failed reading closes deliveries on the watcher thread. The host
+        # event that overlaps it must not wait for the next periodic reading.
+        closing, reported, release = threading.Event(), threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+        close, read, refresh = self.panel.preview.close, self.panel._wifi_read, self.panel.refresh_port
+        failures = [OSError('interrupted reading')]
+
+        def held_close(**options):
+            if threading.current_thread() is self.panel.thread:
+                closing.set()
+                release.wait(4)
+            return close(**options)
+
+        def broken_once(*args):
+            if failures:
+                raise failures.pop()
+            return read(*args)
+
+        def observed_refresh():
+            refresh()
+            if closing.is_set():
+                reported.set()
+
+        self.enterContext(patch.object(self.panel.preview, 'close', held_close))
+        self.enterContext(patch.object(self.panel, '_wifi_read', broken_once))
+        self.enterContext(patch.object(self.panel, 'refresh_port', observed_refresh))
+        self.os.signal(4)
+        self.assertTrue(closing.wait(4))
+        self.os.signal(3)
+        self.assertTrue(reported.wait(4))
+        release.set()
+        self.wait_for(lambda: self.action('status')['can_confirm_network'])
 
     def test_owner_portal_cannot_be_forgotten_by_a_generation_change(self):
         self.confirm(self.action('status'), 'portal')

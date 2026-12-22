@@ -475,7 +475,7 @@ class Source(unittest.TestCase):
                  'cloud': 'monthPrice hourPrice idlePrice noPrice left now', 'handoff.why': 'open_wifi managed_network large_network marked_public',
                  'volunteer.n': 'sees strangers_traffic encrypted_not_readable not_an_exit upload_is_used starts_with_application',
                  'auto.w': 'own bare public proxies reserve tor other', 'auto.s': 'waiting trying failed chosen skipped', 'auto.r': 'none silent consent refused sites nokeys needless closed absent', 'auto': 'open run hint hideHint hide ownAddress',
-                 'reserve': 'saved none refresh', 'must': 'title any hint tooMany used ok failed wait recheck allOpen', 'reach': 'use onSystem onDevice refused',
+                 'reserve': 'saved both none refresh', 'must': 'title any hint tooMany used ok failed wait recheck allOpen', 'reach': 'use onSystem onDevice refused',
                  'proxies': 'run reuse checked through low s.search s.check s.counted s.connect', 'name': 'guest friend friendUdp tunnel public', 'note': 'wait waitBare offline lost limited except public limitedReady bareReady bypass server',
                  'now': 'closed direct apps', 'volunteer.p': 'running battery metered schedule daily_limit waiting', 'phone.s': 'send copyThere karing karingName karingFile paste any connect'}
         keys += [f'{name}.{part}' for name, listed in parts.items() for part in listed.split()]
@@ -1759,6 +1759,7 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-text')).to_be_focused()
         # The same result is still there after the page was closed, and a restricted network leads to the wizard.
         self.stub.state['auto']['code'] = 'entry_needed'
+        self.stub.state['session']['code'] = 'entry_needed'
         self.page.reload()
         expect(steps).to_have_count(4)
         message.get_by_role('button', name='Only a few sites open here').click()
@@ -1834,6 +1835,11 @@ class Desktop(unittest.TestCase):
         expect(entry.locator('#ob-reserve-now')).to_contain_text('Nothing is saved')
         entry.get_by_role('button', name='Refresh').click()
         expect(entry.locator('#ob-reserve-now')).to_contain_text('Saved for restricted networks: 4 servers, checked on', timeout=10000)
+        expect(entry.locator('#ob-reserve-note')).to_contain_text('Nothing can be downloaded then')
+        self.stub.state['reserve'] = dict(count=40, approved=9, checked_at=1790000000)
+        self.page.reload()
+        self.section('entry')
+        expect(entry.locator('#ob-reserve-now')).to_contain_text('Saved: 40 servers, 9 of them at approved addresses')
         gift = self.section('handoff')
         gift.get_by_label('Add the reserve').check()
         gift.get_by_role('button', name='Make a file').click()

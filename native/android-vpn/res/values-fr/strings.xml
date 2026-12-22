@@ -93,7 +93,7 @@
     <string name="error_task">Ce n’est pas une tâche, ou elle est abîmée. Recopiez le lien en entier.</string>
     <string name="error_too_many">Trop de clés à la fois. Ajoutez-les par parties ou supprimez celles en trop.</string>
     <string name="error_unverified">Le fichier ne vient pas des développeurs de cette application. Il a été supprimé.</string>
-    <string name="error_vpn_on">Un VPN est actif, la vérification serait fausse. Coupez-le et réessayez.</string>
+    <string name="error_vpn_on">Un VPN actif l’empêche. Coupez-le et réessayez.</string>
     <string name="expert_hint">Votre propre groupe de serveurs, un proxy par USB, QUIC</string>
     <string name="expert_title">Pour utilisateurs avancés</string>
     <string name="field_empty">Remplissez d’abord ce champ.</string>

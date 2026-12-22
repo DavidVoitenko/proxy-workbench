@@ -61,8 +61,8 @@ final class LoadScreen extends Screen {
                 loading = false;
                 redraw();
                 // Whatever came from there, it was an address and not a key that the person gave us.
-                app.say(Problem.name(code).equals("error_key") ? t("take_page")
-                    : Problem.text(code.equals("failed") ? "subscription_unreachable" : code), Ui.BAD);
+                app.say(Problem.name(code).equals("error_key") ? t("take_page") : code.equals("failed") || code.equals("subscription_unreachable")
+                    ? unreachable(Problem.text("subscription_unreachable")) : Problem.text(code), Ui.BAD);
             }
         });
         loading = true;

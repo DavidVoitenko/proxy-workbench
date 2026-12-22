@@ -93,7 +93,7 @@
     <string name="error_task">No es una tarea o está dañada. Copia otra vez el enlace completo.</string>
     <string name="error_too_many">Demasiadas claves a la vez. Añádelas por partes o elimina las que sobren.</string>
     <string name="error_unverified">El archivo no es de los desarrolladores de esta aplicación. Se ha eliminado.</string>
-    <string name="error_vpn_on">Hay una VPN activa y la comprobación sería errónea. Apágala y vuelve a intentarlo.</string>
+    <string name="error_vpn_on">Hay una VPN activa que lo impide. Apágala y vuelve a intentarlo.</string>
     <string name="expert_hint">Tu propio grupo de servidores, un proxy por USB, QUIC</string>
     <string name="expert_title">Para usuarios avanzados</string>
     <string name="field_empty">Primero rellena este campo.</string>

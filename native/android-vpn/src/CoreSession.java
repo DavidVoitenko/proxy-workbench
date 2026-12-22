@@ -23,6 +23,7 @@ import org.json.JSONObject;
 
 /** One same-UID core process. A null descriptor requests exactly one check without a TUN. */
 final class CoreSession implements Runnable {
+    private static final long BEAT_MS = 16 * 60_000L; // a working core sends '+' at least every 15 minutes
     private final ConnectivityManager networks;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Pool.Node node;
@@ -38,6 +39,7 @@ final class CoreSession implements Runnable {
     private final Context context;
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
+    private boolean silentDns;
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
 
@@ -80,8 +82,10 @@ final class CoreSession implements Runnable {
         this.finished = finished;
     }
 
-    CoreSession prefer(String key) {
+    /** What the last session learned: the node that worked, and that this network closes the encrypted resolvers. */
+    CoreSession remember(String key, boolean silent) {
         prefer = key;
+        silentDns = silent;
         return this;
     }
 
@@ -112,6 +116,12 @@ final class CoreSession implements Runnable {
         return cancelled || descriptor == null && SystemClock.elapsedRealtime() >= checkDeadline;
     }
 
+    /** Time without a message that the core still has. Its clock stands still while the phone sleeps, and so does this one. */
+    private long patience(long heard, long limitMs) {
+        long left = heard + limitMs - SystemClock.uptimeMillis();
+        return descriptor == null ? Math.min(left, checkDeadline - SystemClock.elapsedRealtime()) : left;
+    }
+
     /** The core has no access to the system resolver. It asks these servers only after its encrypted ones fail. */
     private List<String> resolvers() {
         List<String> result = new ArrayList<>();
@@ -123,7 +133,7 @@ final class CoreSession implements Runnable {
     }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context));
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns);
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);
@@ -152,10 +162,10 @@ final class CoreSession implements Runnable {
                 channel.setFileDescriptorsForSend(null);
             }
             output.write(request());
-            long deadline = Math.min(checkDeadline, SystemClock.elapsedRealtime() + silenceMs);
+            long heard = SystemClock.uptimeMillis(), limitMs = silenceMs;
             byte[] signal = new byte[1];
             while (!cancelled) {
-                long remaining = deadline - SystemClock.elapsedRealtime();
+                long remaining = patience(heard, limitMs);
                 if (remaining <= 0) break;
                 channel.setSoTimeout((int) remaining);
                 if (channel.getInputStream().read(signal) != 1) break;
@@ -168,8 +178,7 @@ final class CoreSession implements Runnable {
                 if (tag == 'S' && open != null) {
                     OpenNodes.Report report = report(channel);
                     main.post(() -> { if (!cancelled) reported.accept(report); });
-                    // A long list keeps reporting while it is tested.
-                    deadline = Math.max(deadline, Math.min(checkDeadline, SystemClock.elapsedRealtime() + silenceMs));
+                    heard = SystemClock.uptimeMillis(); // a long list keeps reporting while it is tested
                     continue;
                 }
                 if (tag == '!') {
@@ -183,7 +192,8 @@ final class CoreSession implements Runnable {
                 }
                 if (open != null) control(output);
                 main.post(() -> { if (!cancelled && core.alive()) ready.run(); });
-                deadline = SystemClock.elapsedRealtime() + 16 * 60 * 1000;
+                heard = SystemClock.uptimeMillis();
+                limitMs = BEAT_MS;
             }
         } catch (Exception ignored) {
             // No config, exceptions containing URIs, or native output in logcat.

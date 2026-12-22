@@ -12,6 +12,8 @@ from .model import UnblockError
 class _Manager(system_proxy_runtime.Manager):
     """The desktop's own switch with its journal and recovery, for a given port."""
 
+    owner = 'open_internet'
+
     def open(self, choice):
         with self._lock:
             self._ready()

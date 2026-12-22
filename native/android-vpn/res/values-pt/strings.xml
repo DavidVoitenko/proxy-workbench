@@ -93,7 +93,7 @@
     <string name="error_task">Isto não é uma tarefa ou está danificado. Copie o link inteiro de novo.</string>
     <string name="error_too_many">Chaves demais de uma vez. Adicione em partes ou exclua as que sobram.</string>
     <string name="error_unverified">O arquivo não é dos desenvolvedores deste aplicativo. Ele foi excluído.</string>
-    <string name="error_vpn_on">Há uma VPN ligada, e a verificação daria errado. Desligue-a e tente de novo.</string>
+    <string name="error_vpn_on">Uma VPN ligada está atrapalhando. Desligue-a e tente de novo.</string>
     <string name="expert_hint">Seu próprio grupo de servidores, um proxy por USB, QUIC</string>
     <string name="expert_title">Para usuários avançados</string>
     <string name="field_empty">Preencha este campo primeiro.</string>

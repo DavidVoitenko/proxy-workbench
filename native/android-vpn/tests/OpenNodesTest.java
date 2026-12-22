@@ -513,8 +513,9 @@ public final class OpenNodesTest {
         same(both.strangers, Collections.singleton(c)); // the person already trusts b
         expect(body(both.request(false, Collections.emptyList())).contains("\"Spare\":[2]"));
         expect(!body(both.choose(OpenNodes.Mode.PICKED, c).request(false, Collections.emptyList())).contains("Spare"));
-        expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key, "IR")).contains("\"Prefer\":2"));
-        expect(!body(both.request(false, Collections.emptyList(), "gone", "IR")).contains("Prefer"));
+        expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key, "IR", true)).matches("(?s).*\"Prefer\":2,.*\"SilentDNS\":true,.*"));
+        expect(!body(both.request(false, Collections.emptyList(), "gone", "IR", false)).matches("(?s).*(Prefer|SilentDNS).*"));
+        expect(new OpenNodes.Report("{\"now\":0,\"rows\":null,\"silent\":true}").silentDns && !new OpenNodes.Report("{\"now\":0,\"rows\":null}").silentDns);
         expect(both.add(OpenNodes.parse("trojan://x@c.example:1#c")).strangers.isEmpty()); // now it is their own
         // Whoever gets the key of a stranger from this phone is warned as well.
         same(OpenNodes.parse(both.export(new java.util.HashSet<>(Arrays.asList(both.nodes.get(1).key, c)))).strangers, Collections.singleton(c));
@@ -559,7 +560,40 @@ public final class OpenNodesTest {
         System.out.println("Subscription OK");
     }
 
+    /** One line of an open list must not hold the phone for hours. Nothing can interrupt an expression at work. */
+    private static void hostile() throws Exception {
+        String[] texts = {repeat("=", 1 << 19) + "A", repeat("ss://" + repeat("=", 60_000) + "A\n", 17),
+            repeat("vless://b831381d-6324-4d53-ad4f-8cda48b30811@b:1?type=ws&path=" + repeat("%3F", 20_000) + "A%26ed%3D5\n", 17),
+            repeat("ss://YTpi@b:1?type=ws&path=" + repeat("%3F", 20_000) + "A%26ed%3D5\n", 17), repeat("#", 1 << 19) + " x"};
+        Thread work = new Thread(() -> {
+            for (String text : texts) Incoming.of(text);
+            Incoming.inside("vless://" + repeat(")", 1 << 19) + "x");
+        });
+        work.setDaemon(true);
+        work.start();
+        work.join(60_000);
+        expect(!work.isAlive());
+        expect(OpenLinks.trimEnd("a==b==", "=").equals("a==b") && OpenLinks.trimEnd("==", "=").isEmpty());
+        System.out.println("Hostile text OK");
+    }
+
+    private static String repeat(String text, int times) { return String.join("", java.util.Collections.nCopies(times, text)); }
+
+    /** A session that uses a key never goes on without one, unless the person has chosen exactly that. */
+    private static void keyLost() {
+        OpenNodes one = OpenNodes.EMPTY.add(OpenNodes.parse(REALITY)), all = one.rules(true, false);
+        String key = one.nodes.get(0).key;
+        expect(one.exposed(one.remove(key)) && one.exposed(one.withoutNodes()) && one.exposed(OpenNodes.EMPTY));
+        // With every site through the key even the chosen change would show the address to all of them.
+        expect(all.exposed(all.choose(OpenNodes.Mode.ALONE, null)) && !one.exposed(one.choose(OpenNodes.Mode.ALONE, null)));
+        expect(!one.exposed(all) && !all.exposed(one) && !one.exposed(one.choose(OpenNodes.Mode.PICKED, key)));
+        // Nothing was hidden before, so nothing is lost.
+        expect(!OpenNodes.EMPTY.exposed(OpenNodes.EMPTY.rules(true, true)) && !one.choose(OpenNodes.Mode.ALONE, null).exposed(OpenNodes.EMPTY));
+    }
+
     public static void main(String[] args) throws Exception {
+        keyLost();
+        hostile();
         links();
         desktop();
         lists();

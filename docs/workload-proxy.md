@@ -1,12 +1,14 @@
-# Прокси для выбранных сервисов Compose и контейнеров Kubernetes
+# Proxy for selected Compose services and Kubernetes containers
 
-Команда `workload-proxy` создаёт дополнение для Docker Compose, политику Kyverno или отдельный каталог Kustomize. Она работает локально, без обращения к Docker, кластеру и прокси. Команда не устанавливает политику, не запускает сервисы и не создаёт слушатели.
+[Русский](workload-proxy.ru.md)
 
-## Kyverno для всех новых Pod без изменения шаблонов
+The `workload-proxy` command generates a Docker Compose override, a Kyverno policy, or a standalone Kustomize directory. It runs locally without contacting Docker, a cluster, or a proxy. It does not install policies, start services, or create listeners.
 
-При установленном Kyverno с поддержкой `kyverno.io/v1` используйте `k8s --namespace-wide`. Для каждого выбранного пространства имён создайте отдельную политику. Нужна только метка Namespace `proxy-workbench.local/workload-proxy=enabled`. Если метка уже есть, политика начнёт действовать после установки. Не совмещайте несколько политик прокси в одном пространстве.
+## Kyverno for all new Pods without editing templates
 
-Из корня проекта подготовьте ClusterPolicy и просмотрите результат на локальных примерах. Все входы здесь в формате JSON. Файл Service описывает существующий внутренний шлюз, генератор его не создаёт.
+When Kyverno with `kyverno.io/v1` support is installed, use `k8s --namespace-wide`. Create a separate policy for each selected namespace. Only the Namespace label `proxy-workbench.local/workload-proxy=enabled` is required. If the label is already present, the policy takes effect once installed. Do not combine multiple proxy policies in the same namespace.
+
+From the project root, generate the ClusterPolicy and inspect the result against the local examples. All inputs here are in JSON format. The Service file describes an existing internal gateway; the generator does not create it.
 
 ```sh
 sample=examples/workload-proxy
@@ -19,11 +21,11 @@ python -m proxy_workbench workload-proxy evaluate --kyverno namespace-proxy.yaml
   --namespace-manifest "$sample/k8s-namespace.yaml" --pods "$sample/k8s-namespace-pods.yaml"
 ```
 
-Ожидается, что `reports/worker` получит три переменные, `reports/metrics` сохранит свой `no_proxy`, а `gateway` попадёт в `gateway_skipped`. При наличии аннотации `proxy-workbench.local/proxy-containers` остаётся ограничение по именам. Явный отказ через метку или аннотацию Pod сохраняется. Обрабатываются только обычные контейнеры при создании Pod, включая Pod контроллеров. Исключаются hostNetwork, контейнеры с envFrom и Pod, совпадающие со всем селектором Service. Состав переменных в образе не виден. При ошибке вебхука действует `failurePolicy: Ignore`, поэтому прокси нельзя считать обязательным средством контроля трафика.
+Expected result: `reports/worker` receives all three variables, `reports/metrics` keeps its existing `no_proxy`, and `gateway` appears under `gateway_skipped`. If the `proxy-workbench.local/proxy-containers` annotation is present, the container name restriction still applies. Explicit opt-out via a Pod label or annotation is preserved. Only regular containers are mutated at Pod creation time, including Pods created by controllers. Pods with `hostNetwork`, containers with `envFrom`, and Pods matching the entire Service selector are excluded. Environment variables baked into the image are not visible. On webhook failure `failurePolicy: Ignore` applies, so the proxy must not be treated as a mandatory traffic control.
 
-Для своего стенда подставьте актуальный JSON Service, имя пространства и URL разрешённого шлюза. При несовпадении имени, пространства, TCP-порта или отсутствии селектора генерация прервётся. При смене селектора заранее обновите политику. Уточните адреса API и внутренних сервисов для `--no-proxy`. Существующие исключения не расширяются автоматически.
+For your own environment, substitute the actual Service JSON, namespace name, and allowed gateway URL. Generation aborts if the name, namespace, or TCP port does not match, or if the selector is missing. Update the policy before changing the selector. Review API and internal service addresses for `--no-proxy`. Existing exclusions are not expanded automatically.
 
-**Установка оператором.** Сверьте контекст кластера, действующие политики, исходную метку Namespace и права на изменение ClusterPolicy. Выполняйте команды по одной. После успешного серверного просмотра создайте новую политику и сохраните её UID. Дождитесь готовности Kyverno, затем добавьте метку только если её не было. При конфликте имён или меток остановитесь.
+**Operator installation.** Check the cluster context, active policies, existing Namespace label, and permissions to modify ClusterPolicy. Run the commands one at a time. After a successful server-side dry run, create the new policy and record its UID. Wait for Kyverno to become ready, then add the label only if it was not already set. Stop if there is a name or label conflict.
 
 ```sh
 kubectl create --dry-run=server -f namespace-proxy.yaml
@@ -32,21 +34,21 @@ kubectl wait --for=condition=Ready -f namespace-proxy.yaml --timeout=90s
 kubectl label namespace workbench-workloads proxy-workbench.local/workload-proxy=enabled
 ```
 
-**Проверка вебхука.** После установки политики и добавления метки в тестовом пространстве имён можно проверить пример без сохранения Pod. Убедитесь, что имена `reports` и `gateway` свободны. Запрос отправляет манифесты API-серверу текущего контекста.
+**Webhook verification.** After installing the policy and adding the label in a test namespace, you can verify the example without persisting the Pods. Make sure the names `reports` and `gateway` are unused. This command sends the manifests to the API server in the current context.
 
 ```sh
 kubectl create --dry-run=server -f examples/workload-proxy/k8s-namespace-pods.yaml -o yaml
 ```
 
-Сверьте `env` с результатом `evaluate`. У `worker` должны появиться все три переменные, у `metrics` — `HTTP_PROXY` и `HTTPS_PROXY` после исходной `no_proxy=localhost`. У `gateway` переменных прокси быть не должно. Из-за `failurePolicy: Ignore` успешное создание само по себе не подтверждает мутацию.
+Compare `env` with the `evaluate` output. `worker` should have all three variables; `metrics` should have `HTTP_PROXY` and `HTTPS_PROXY` after its existing `no_proxy=localhost`; `gateway` should have no proxy variables. Because of `failurePolicy: Ignore`, successful creation alone does not confirm mutation.
 
-**Откат.** Сверьте UID и содержимое с созданной вами политикой. Удалите только её командой `kubectl delete -f namespace-proxy.yaml`. Если метку добавили вы и другие политики её не используют, снимите её командой `kubectl label namespace workbench-workloads proxy-workbench.local/workload-proxy-`. Для уже запущенных Pod потребуется штатное поэтапное пересоздание.
+**Rollback.** Verify the UID and contents against the policy you created. Delete only that policy with `kubectl delete -f namespace-proxy.yaml`. If you added the label and no other policy uses it, remove it with `kubectl label namespace workbench-workloads proxy-workbench.local/workload-proxy-`. Already running Pods require a normal rolling restart/recreation.
 
-## Отдельный каталог Kustomize
+## Standalone Kustomize directory
 
-Используйте `workload-proxy kustomize`, если в репозитории есть локальная база Kustomize с вашими приложениями и внутренним шлюзом. Результат можно хранить рядом с базой и выбирать только для нужного развёртывания. Kyverno для этого варианта не требуется.
+Use `workload-proxy kustomize` when your repository has a local Kustomize base with your applications and an internal gateway. You can store the result next to the base and select it only for the target deployment. Kyverno is not required for this option.
 
-Пусть каталог `base` содержит `kustomization.yaml` и три исходных файла. Каждый входной файл должен содержать один объект JSON в UTF-8 размером до 256 КиБ. В примере базовый файл имеет следующий вид.
+Suppose the `base` directory contains `kustomization.yaml` and three source files. Each input file must contain a single UTF-8 JSON object up to 256 KiB. In the example, the base file looks like this:
 
 ```json
 {
@@ -56,11 +58,11 @@ kubectl create --dry-run=server -f examples/workload-proxy/k8s-namespace-pods.ya
 }
 ```
 
-Для этого примера в файлах должны быть объявлены следующие ресурсы.
+For this example, the files must declare the following resources:
 
-1. В `namespace.yaml` — `Namespace` с именем `reports-team` и меткой `proxy-workbench.local/workload-proxy` со значением `enabled`.
-2. В `gateway.yaml` — внутренний `Service` с именем `workbench-gateway` в `reports-team`. У него должен быть непустой селектор, тип `ClusterIP` и TCP-порт 8899. Имя и порт сверяются с `--proxy-url`. Внешние имена, внешние IP и службы с `clusterIP: None` отклоняются. Совпадение селектора шлюза с метками выбранного Pod блокирует генерацию.
-3. В `reports.yaml` — ваш `Deployment` с именем `report-builder`, явным `metadata.namespace` равным `reports-team` и обычным контейнером `worker`. В `spec.template.metadata` нужны метка согласия и аннотация с точными именами разрешённых контейнеров. Фрагмент этой секции приведён ниже.
+1. In `namespace.yaml` — a `Namespace` named `reports-team` with the label `proxy-workbench.local/workload-proxy` set to `enabled`.
+2. In `gateway.yaml` — an internal `Service` named `workbench-gateway` in `reports-team`. It must have a non-empty selector, type `ClusterIP`, and TCP port 8899. The name and port are checked against `--proxy-url`. External names, external IPs, and services with `clusterIP: None` are rejected. A gateway selector matching the labels of a selected Pod blocks generation.
+3. In `reports.yaml` — your `Deployment` named `report-builder`, explicit `metadata.namespace` set to `reports-team`, and regular container `worker`. `spec.template.metadata` needs the opt-in label and an annotation listing the exact allowed container names. A snippet of that section is shown below:
 
 ```json
 {
@@ -74,7 +76,7 @@ kubectl create --dry-run=server -f examples/workload-proxy/k8s-namespace-pods.ya
 }
 ```
 
-Из родительского каталога базы вызовите генератор. Для предварительного просмотра опустите `--output`.
+Run the generator from the parent directory of the base. Omit `--output` to preview.
 
 ```sh
 python -m proxy_workbench workload-proxy kustomize \
@@ -84,17 +86,17 @@ python -m proxy_workbench workload-proxy kustomize \
   --output reports-proxy
 ```
 
-В новом каталоге `reports-proxy` появится `kustomization.yaml`. Он ссылается на `../base`. Встроенные патчи адресуют нагрузку по типу, имени и пространству имён. Kustomize объединяет обычные контейнеры и записи `env` по имени. В патч попадают только отсутствующие переменные. Существующие варианты в нижнем регистре и значения из `valueFrom` сохраняются. Значения исходного окружения в новый файл не копируются. Полный результат внешнего рендеринга Kustomize включает и исходные ресурсы базы, поэтому не публикуйте его без просмотра.
+The new `reports-proxy` directory contains `kustomization.yaml`, referencing `../base`. Inline patches target the workload by kind, name, and namespace. Kustomize merges regular containers and `env` entries by name. Only missing variables are added to the patch. Existing lowercase variants and `valueFrom` entries are preserved. Original environment values are not copied into the new file. Full external Kustomize rendering also includes the original base resources, so do not publish it without review.
 
-**Границы выбора.** Поддерживаются Pod, Deployment, StatefulSet, DaemonSet, Job и CronJob. За один вызов выбирайте один тип, одно несистемное пространство имён и до 32 разных имён нагрузок повторением `--name`. Параметр `--container` тоже можно повторять. Для Pod используйте его собственные метаданные, для CronJob — метаданные шаблона Pod в `spec.jobTemplate.spec.template`. Генератор не затрагивает контейнеры инициализации, пропускает контейнеры с непустым `envFrom` и отказывает при `hostNetwork: true`, явном отказе или отсутствии подходящих изменений.
+**Selection limits.** Supported kinds are Pod, Deployment, StatefulSet, DaemonSet, Job, and CronJob. Per invocation, choose one kind, one non-system namespace, and up to 32 distinct workload names by repeating `--name`. `--container` can also be repeated. For a Pod, use its own metadata; for a CronJob, use the Pod template metadata under `spec.jobTemplate.spec.template`. The generator does not touch init containers, skips containers with non-empty `envFrom`, and refuses `hostNetwork: true`, explicit opt-out, or cases with no applicable changes.
 
-База поддерживает только поля `apiVersion`, `kind` и `resources`, до 34 ресурсов этих типов, Namespace и Service. Используйте простые имена файлов с расширением `.json`, `.yaml` или `.yml` в самой базе. Вложенные каталоги, удалённые базы, генераторы, Secret и дополнительные преобразования не поддерживаются. Для базы и нового соседнего каталога используйте короткие имена из строчных латинских букв, цифр и дефисов. Генератор не заменяет существующий каталог.
+The base supports only `apiVersion`, `kind`, and `resources`, up to 34 resources of those kinds plus Namespace and Service. Use simple filenames ending in `.json`, `.yaml`, or `.yml` inside the base directory itself. Nested directories, remote bases, generators, Secret resources, and extra transformers are not supported. Use short names made of lowercase Latin letters, digits, and hyphens for the base and new sibling directory. The generator does not overwrite an existing directory.
 
-**Обновление и отмена.** Согласие и состав окружения учитываются в момент генерации. После изменения базы подготовьте новый overlay и просмотрите изменения заново. Для отключения выберите в процессе развёртывания исходную базу вместо каталога overlay. Само удаление каталога не меняет работающие Pod. При необходимости пересоздайте нагрузку штатными средствами вашего проекта. Генератор не проверяет живой Service, сетевую доступность или импорт внешним Kustomize.
+**Updates and rollback.** Opt-in state and existing environment entries are captured at generation time. After changing the base, generate a new overlay and review the diff again. To disable it, deploy the original base instead of the overlay directory. Deleting the directory alone does not change running Pods; recreate the workload using your project's normal process if needed. The generator does not verify a live Service, network reachability, or external Kustomize import.
 
-## Проверка на примерах
+## Checking against the examples
 
-Запускайте команды из корня проекта. [Примеры](../examples/workload-proxy/) содержат синтетические данные. Адреса иллюстрируют формат и не гарантируют доступность прокси. Для входа используйте локальные файлы UTF-8 размером до 256 КиБ в формате JSON (подмножество YAML 1.2). Обычный YAML с отступами и якорями не поддерживается. Для `--output` выберите новое имя. Без этого аргумента команда печатает манифест.
+Run the commands from the project root. [Examples](../examples/workload-proxy/) contain synthetic data. Addresses illustrate the format and do not guarantee proxy availability. Use local UTF-8 files up to 256 KiB in JSON format (a subset of YAML 1.2). Indented YAML and anchors are not supported. Pick a new path for `--output`; without it, the command prints the manifest.
 
 ```sh
 python -m proxy_workbench workload-proxy compose \
@@ -120,63 +122,63 @@ python -m proxy_workbench workload-proxy evaluate \
   --base-compose examples/workload-proxy/compose.workloads.yaml
 ```
 
-При наличии Docker Compose можно проверить слияние файлов без запуска контейнеров.
+If Docker Compose is installed, you can verify file merging without starting containers:
 
 ```sh
 docker compose -f examples/workload-proxy/compose.workloads.yaml \
   -f workload-override.yaml config --quiet
 ```
 
-Код выхода `0` означает успех, `1` — отказ линтера (при `--strict` учитываются и предупреждения), `2` — ошибку аргументов, входных данных или файлов. Отчёт `evaluate` показывает добавленные переменные и скрывает значения ранее заданных. Поле `effective_env` относится только к трём переменным прокси.
+Exit code `0` means success, `1` means linter failure (with `--strict`, warnings count too), and `2` means an argument, input, or file error. The `evaluate` report lists added variables and hides values of previously set ones. The `effective_env` field covers only the three proxy variables.
 
-| Сценарий | Результат |
+| Scenario | Result |
 | --- | --- |
-| `app-clean`, `pod-clean/app` | `clean` — добавлены `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` |
-| `worker-partial`, `pod-partial-already-set/worker` | `partial_already_set` — добавлены только `HTTPS_PROXY` и `NO_PROXY` |
-| `app-already-set`, `pod-already-set/app` | `already_set` — все три переменные сохранены |
-| `app-optout`, `pod-opt-out/app`, `pod-unlabeled/app` | `opt_out` — без изменений |
-| `pod-clean/metrics`, `pod-other-namespace/app` | `unmatched_container` или `unmatched_namespace` — без изменений |
+| `app-clean`, `pod-clean/app` | `clean` — added `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` |
+| `worker-partial`, `pod-partial-already-set/worker` | `partial_already_set` — added only `HTTPS_PROXY` and `NO_PROXY` |
+| `app-already-set`, `pod-already-set/app` | `already_set` — all three variables preserved |
+| `app-optout`, `pod-opt-out/app`, `pod-unlabeled/app` | `opt_out` — unchanged |
+| `pod-clean/metrics`, `pod-other-namespace/app` | `unmatched_container` or `unmatched_namespace` — unchanged |
 
-Для своего проекта Compose подставьте свою базу, точные имена сервисов и сетевое имя разрешённого HTTP-шлюза. Выбор самого шлюза по его имени отклоняется. Убедитесь, что алиасы шлюза также не указывают на выбранные сервисы. После просмотра дополнения и слияния в обычной команде развёртывания добавьте второе `-f workload-override.yaml` после базового файла. Для отката повторите развёртывание тех же сервисов с тем же именем проекта без второго файла. Останавливать весь проект и удалять тома не требуется.
+For your own Compose project, substitute your base file, exact service names, and the network hostname of the allowed HTTP gateway. Selecting the gateway by its own name is rejected. Make sure gateway aliases do not point to the selected services either. After reviewing the override and merged output, append `-f workload-override.yaml` after the base file in your usual deployment command. To roll back, redeploy the same services under the same project name without the second file. Stopping the whole project or deleting volumes is not required.
 
-## Как ограничена область действия Compose и режима Kyverno с явным выбором через --container
+## Scope limits for Compose and explicit `--container` Kyverno mode
 
-**Compose.** Для генерации, проверки и сравнения обязателен один базовый файл. Имена из `--service` должны существовать в его `services`. Дополнение содержит только `services.<имя>.environment`. Имена `preflight`, `check`, `api`, `gateway` и `workspace` зарезервированы для [Workbench](../compose.yml). Метка `proxy-workbench.local/workload-proxy` со значением, отличным от `enabled`, исключает сервис.
+**Compose.** Generation, linting, and evaluation require a single base file. Names passed to `--service` must exist under its `services`. The override contains only `services.<name>.environment`. The names `preflight`, `check`, `api`, `gateway`, and `workspace` are reserved for [Workbench](../compose.yml). A `proxy-workbench.local/workload-proxy` label set to any value other than `enabled` excludes the service.
 
-Сервисы с `env_file`, `label_file`, подстановками в именах переменных или меток и динамической меткой согласия пропускаются (`opaque_service`). Внешние файлы не читаются. Конфигурации с `include` или `extends` отклоняются из-за возможного наследования. Если подходящих сервисов не осталось, генератор не создаёт файл. При изменении базовой конфигурации повторите генерацию и проверку. Линтер не видит другие переданные Compose файлы, окружение образа и значения времени запуска.
+Services with `env_file`, `label_file`, substitutions in variable or label names, or a dynamic opt-in label are skipped (`opaque_service`). External files are not read. Configurations using `include` or `extends` are rejected due to possible inheritance. If no eligible services remain, the generator writes no file. Regenerate and re-check after modifying the base config. The linter does not see other passed Compose files, image environment variables, or runtime values.
 
-**Kyverno.** Только создание Pod в одном явно указанном несистемном пространстве имён. И пространство имён, и Pod должны иметь метку `proxy-workbench.local/workload-proxy: "enabled"`. Для локальной оценки нужно передать Namespace отдельно или в том же `List`. Без него совпадений нет. Укажите в аннотации Pod `proxy-workbench.local/proxy-containers` точные имена через запятую без пробелов, например `app,worker`. Учитываются только имена, также перечисленные в `--container`.
+**Kyverno.** Applies only at Pod creation time in one explicitly specified non-system namespace. Both the namespace and Pod must carry `proxy-workbench.local/workload-proxy: "enabled"`. For local evaluation, pass the Namespace separately or in the same `List`; without it, nothing matches. List exact comma-separated container names without spaces (for example `app,worker`) in the Pod annotation `proxy-workbench.local/proxy-containers`. Only names also listed in `--container` are included.
 
-Политика исключает Pod с `hostNetwork: true`, аннотацией `proxy-workbench.local/workload-proxy` со значением `disabled` или `false`. Патч касается только `spec.containers`. Контейнеры с непустым `envFrom` пропускаются (`env_from_skipped`). Фоновые изменения и генерация правил для контроллеров отключены. Линтер сверяет всю политику с шаблоном генератора. Команда `evaluate` даёт статический прогноз. Она не запускает Kyverno и не проверяет приём в кластере.
+The policy excludes Pods with `hostNetwork: true` or the annotation `proxy-workbench.local/workload-proxy` set to `disabled` or `false`. The patch targets only `spec.containers`. Containers with non-empty `envFrom` are skipped (`env_from_skipped`). Background mutation and controller rule generation are disabled. The linter compares the entire policy against the generator template. `evaluate` produces a static forecast; it does not run Kyverno or verify cluster admission.
 
-## Повторная проверка в Kyverno CLI без кластера
+## Re-checking in Kyverno CLI without a cluster
 
-Для обеих областей действия генератор выпускает политики с меткой `proxy-workbench.local/schema: "2"`. JSON Patch добавляет недостающие переменные в конец `env` по индексу контейнера. Он сохраняет порядок контейнеров и уже заданных переменных. Если одновременно есть `HTTP_PROXY` и `http_proxy` с разными значениями, обе записи сохраняются. Выбор значения зависит от приложения.
+For both scopes, the generator emits policies labeled `proxy-workbench.local/schema: "2"`. The JSON Patch appends missing variables to the end of `env` by container index, preserving container order and existing variables. If both `HTTP_PROXY` and `http_proxy` are present with different values, both entries are kept; which one takes effect depends on the application.
 
-Политики схемы 1 могли менять порядок контейнеров и принимать имена переменных с `*` за шаблоны. Для неизменённых политик прежнего генератора `lint` и `evaluate` возвращают предупреждение `legacy_policy`. Проверка `lint --strict` завершается с кодом 1. Повторите исходную команду `k8s` с новым путём `--output` и проверьте новую политику до замены старой. Генератор отклоняет занятый путь с кодом 2 и ошибкой `output_exists`. Простая смена метки схемы не обновляет правила.
+Schema 1 policies could reorder containers and treat variable names containing `*` as wildcards. For unmodified policies from the older generator, `lint` and `evaluate` emit the `legacy_policy` warning, and `lint --strict` exits with code 1. Rerun the original `k8s` command with a new `--output` path and verify the new policy before replacing the old one. The generator rejects an existing output path with exit code 2 and `output_exists`. Changing the schema label alone does not update the rules.
 
-Проверено локально с Kyverno CLI 1.15.2. Чтобы повторить проверку из корня проекта, укажите абсолютный путь к предварительно проверенному исполняемому файлу Kyverno.
+Verified locally with Kyverno CLI 1.15.2. To repeat the check from the project root, provide the absolute path to a pre-verified Kyverno executable:
 
 ```sh
 PROXY_WORKBENCH_TEST_KYVERNO=/path/to/kyverno \
   python -m unittest -v tests.test_kyverno_live152
 ```
 
-[Тест](../tests/test_kyverno_live152.py) генерирует политики через `workload-proxy k8s`, передаёт метки Namespace через локальный файл Values и дважды запускает `kyverno apply` на примерах Pod. Он сверяет полные объекты с прогнозом `evaluate`, затем проверяет побайтное совпадение результатов первого и второго применения. Без указанного пути тест пропускается. Тест не загружает CLI, не использует kubeconfig и не обращается к реестру образов. На macOS он блокирует сеть через `sandbox-exec`. На других системах запускайте его в окружении с отключённой сетью. Проверка не охватывает установку ClusterPolicy и работу вебхука в кластере.
+The [test](../tests/test_kyverno_live152.py) generates policies via `workload-proxy k8s`, passes Namespace labels via a local Values file, and runs `kyverno apply` twice on the example Pods. It compares full objects against `evaluate`, then verifies byte-for-byte equality between the first and second apply. If the path is not set, the test is skipped. It does not download the CLI, use kubeconfig, or contact an image registry. On macOS it blocks network access via `sandbox-exec`; on other systems run it in a network-disabled environment. This check does not cover ClusterPolicy installation or live webhook behavior.
 
-## Проверка при создании Pod в Kubernetes
+## Verification during Pod creation in Kubernetes
 
-Оба режима проверены в изолированном одноразовом Kubernetes 1.33.0 с etcd и контроллером допуска Kyverno 1.15.2. В разных пространствах имён API-сервер принял обе ClusterPolicy, для каждой получено состояние `Ready`. После создания восьми Pod из двух наборов примеров порядок контейнеров и содержимое `env` во всех десяти контейнерах совпали с прогнозом `evaluate`. Проверка включала исключение шлюза, отказ через аннотацию, другое пространство имён, сохранение `valueFrom` и переменных в нижнем регистре. После проверки обе политики удалены.
+Both modes were verified in an isolated disposable Kubernetes 1.33.0 cluster with etcd and the Kyverno 1.15.2 admission controller. In separate namespaces, the API server accepted both ClusterPolicies and both reached `Ready`. After creating eight Pods from the two example sets, container order and `env` contents in all ten containers matched `evaluate`. Checks covered gateway exclusion, annotation opt-out, a different namespace, and preservation of `valueFrom` and lowercase variables. Both policies were deleted afterwards.
 
-На стенде не было рабочих узлов и внешнего сетевого интерфейса. Все Pod остались в состоянии `Pending`. Запуск приложений, загрузка образов и прохождение трафика через шлюз не проверялись.
+The test cluster had no worker nodes and no external network interface. All Pods remained `Pending`. Application startup, image pulls, and traffic routing through the gateway were not tested.
 
-## Адреса и сохранение переменных
+## Addresses and variable preservation
 
-- Генератор не перезаписывает существующие `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` и их варианты в нижнем регистре, включая `valueFrom`. Проверьте уже заданные значения самостоятельно.
-- Разрешён HTTP URL с явным портом без пароля, пути, параметров и подстановок. Для Kubernetes требуется адрес `<служба>.<пространство>.svc` или `<служба>.<пространство>.svc.cluster.local` в том же пространстве имён. Для Compose допустимы одноуровневое имя и адреса `127.0.0.1`, `[::1]`. Loopback внутри контейнера указывает на сам контейнер. Проверка синтаксиса не подтверждает принадлежность адреса или разрешение DNS.
-- Штатный шлюз Workbench требует аутентификации. Пример `http://gateway:8899` не передаёт токен. Для аутентификации используйте клиентские адаптеры Workbench. Не помещайте секреты в URL.
-- При генерации `NO_PROXY` включаются `localhost,127.0.0.1,::1` и адрес прокси. Для Kubernetes добавляются `.svc,.svc.cluster.local,.cluster.local,kubernetes.default.svc`. Дополнительные исключения задаёт повторяемый параметр `--no-proxy`. Символ `*` запрещён.
+- The generator never overwrites existing `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, or their lowercase variants, including `valueFrom`. Review pre-existing values yourself.
+- Only HTTP URLs with an explicit port and no password, path, query parameters, or substitutions are allowed. For Kubernetes, use `<service>.<namespace>.svc` or `<service>.<namespace>.svc.cluster.local` in the same namespace. For Compose, single-label hostnames, `127.0.0.1`, and `[::1]` are allowed. Loopback inside a container points to the container itself. Syntax checks do not verify ownership or DNS resolution.
+- The default Workbench gateway requires authentication. The example `http://gateway:8899` does not pass a token. Use the Workbench client adapters for authentication, and never embed secrets in URLs.
+- Generated `NO_PROXY` values include `localhost,127.0.0.1,::1` and the proxy host. For Kubernetes, `.svc,.svc.cluster.local,.cluster.local,kubernetes.default.svc` are added. Add extra exclusions with repeatable `--no-proxy`. `*` is forbidden.
 
-## Отмена
+## Rollback
 
-Пока файлы только сгенерированы, отменять в инфраструктуре нечего. Если оператор отдельно применил изменения на своём стенде, для возврата к исходному состоянию исключите дополнительный файл Compose из набора конфигурации или снимите согласие на уровне конкретного Pod. Отключите только созданную для него политику при выводе её из эксплуатации. Уже работающие контейнеры сохранят окружение до пересоздания выбранной нагрузки.
+While the files are only generated locally, there is nothing to roll back in infrastructure. If an operator separately applied changes to an environment, remove the Compose override file from the deployment command or remove the opt-in label/annotation on the affected Pod. Disable only the policy created for it when decommissioning. Already running containers keep their environment until the selected workload is recreated.

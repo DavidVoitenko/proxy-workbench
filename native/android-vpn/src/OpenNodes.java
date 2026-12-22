@@ -40,6 +40,12 @@ final class OpenNodes {
             super(code);
             this.code = code;
         }
+
+        /** The phone itself has no way out, so another address would fail as well and the person has to know why. */
+        static void passOn(Exception broken) {
+            String code = broken instanceof Failure ? ((Failure) broken).code : "";
+            if (code.equals("no_network") || code.equals("vpn_is_on")) throw (Failure) broken;
+        }
     }
 
     private static void require(boolean valid, String code) {
@@ -283,6 +289,7 @@ final class OpenNodes {
 
     /** The address of a list when the text is nothing but one https URL. */
     static String subscription(String text) {
+        if (text.length() > 4096) return null; // a whole list, and the next line would take hours for a hostile one
         String line = text.trim().replaceFirst("#\\S*$", ""); // the name that other clients show
         return line.length() <= 2048 && line.matches("https://[^\\s@#]+") && line.indexOf('/', 8) > 0 ? line : null;
     }
@@ -473,6 +480,14 @@ final class OpenNodes {
         return new OpenNodes(nodes, own, subscription, mode, picked, everything, quic, clean, packages, strangers);
     }
 
+    /**
+     * Whether a session with this choice would show the person's address by going on with the next one. The key
+     * is gone, or every site was promised to see the key. Only the choice to do without a server is a consent.
+     */
+    boolean exposed(OpenNodes next) {
+        return mode != Mode.ALONE && next.mode == Mode.ALONE && (next.nodes.isEmpty() || everything);
+    }
+
     OpenNodes withoutNodes() {
         return new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null, everything, quic,
             sites, outside, Collections.emptySet());
@@ -542,13 +557,14 @@ final class OpenNodes {
     // ---- Messages of the engine ----
 
     /** The framed request of engine/policy.go. A check always covers the whole list. */
-    byte[] request(boolean check, List<String> resolvers) { return request(check, resolvers, null, ""); }
+    byte[] request(boolean check, List<String> resolvers) { return request(check, resolvers, null, "", false); }
 
     /**
      * `prefer` is the key of the node that worked last. It keeps the address that sites have already seen.
      * `country` has two letters or is empty. Approved sites of another country are then not contacted.
+     * `silentDns` comes from the last report about the same network.
      */
-    byte[] request(boolean check, List<String> resolvers, String prefer, String country) {
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
         if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
@@ -563,6 +579,7 @@ final class OpenNodes {
         request.put("BlockQUIC", !quic);
         request.put("Domains", sites);
         request.put("Resolvers", resolvers);
+        if (silentDns) request.put("SilentDNS", true);
         request.put("Country", country);
         request.put("CellularOnly", false);
         byte[] body = Json.text(request).getBytes(StandardCharsets.US_ASCII);
@@ -575,6 +592,7 @@ final class OpenNodes {
         final int real;                                      // ms of a request that went the whole way, or 0
         final boolean cut;                                   // connections stop after the first kilobytes
         final String why;                                    // offline, allowed_only, keys, blocked, unclear or empty
+        final boolean silentDns;                             // the encrypted resolvers do not answer in this network
         final Map<Integer, Integer> delays;
         final Map<Integer, Integer> sites;                   // test sites of a session without a server
         final Map<Integer, Integer> forms;                   // how a test site opened: 0 without the bypass, else 1 to 3
@@ -585,6 +603,7 @@ final class OpenNodes {
             now = (int) Json.number(document, "now");
             real = document.get("real") == null ? 0 : (int) Json.number(document, "real");
             cut = Json.flag(document, "cut");
+            silentDns = Json.flag(document, "silent");
             why = document.get("why") == null ? "" : Json.string(document, "why");
             delays = pairs(document, "rows");
             sites = pairs(document, "sites");

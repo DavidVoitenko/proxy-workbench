@@ -576,13 +576,17 @@ Nothing here starts by itself. Each address is contacted only after you press th
 | --- | --- |
 | Connect with a key | The server from the key. Its owner also sees which sites you open and can read pages without HTTPS. |
 | First connection | `github.com`, for the 20 MB component. You can take it from a file instead. |
-| Check of a connection | `www.gstatic.com`, through the connection. |
+| Check of a connection | `www.gstatic.com` and the sites you named under “Which sites must open?”, through the connection. |
 | "Why does this site not open?" and "Open a site without a server" | The site you typed, and encrypted DNS at `1.1.1.1`, `8.8.8.8` or `9.9.9.9`. The site sees your real address. |
 | Encrypted DNS | The service you choose: `cloudflare-dns.com`, `dns.google`, `dns.quad9.net`, `dns10.quad9.net`, `dns.adguard-dns.com`, `unfiltered.adguard-dns.com`, `dns.nextdns.io`, `doh.dns.sb`, `protective.joindns4.eu`, `unfiltered.joindns4.eu`. It sees the names you look up. |
 | Telegram | `web.telegram.org` and its numbered subdomains. |
 | Tor | The Tor network or the bridge you use. Asking for a bridge contacts `bridges.torproject.org`, if needed through `1723079976.rsc.cdn77.org`. The Tor Browser button can open the mirror `tor.eff.org`. |
 | Cloudflare WARP | `api.cloudflareclient.com`, after you accept Cloudflare’s terms. |
 | Public servers | The hosts of the lists, `raw.githubusercontent.com`, `raw.githack.com`, `gitlab.com`, `codeberg.org` and `cdn.jsdelivr.net`. Then strangers’ servers: their owners see which sites you open. |
+| Free proxies: find, check and connect | The lists that are on under **Sources**, from your real address. Then strangers’ proxies: the app opens the sites you need through them. Their owners see which sites you open and can read and change pages without HTTPS. |
+| Your own proxy | The proxy you pasted. Its owner sees the same as the owner of a key. |
+| “Connect” without a key | First a look at your network from your real address: `ya.ru`, `vk.com`, `max.ru`, `example.com`, `github.com`, `www.wikipedia.org`, `1.1.1.1` and `8.8.8.8` (on IPv6 networks `2606:4700:4700::1111` and `2001:4860:4860::8888`). Then the sites you named, or `www.wikipedia.org`, `www.youtube.com`, `telegram.org`, `www.bbc.com` and `www.gstatic.com`. `1.1.1.1` is also asked which address it sees, directly and through the server, to tell you whether yours is hidden. Strangers’ servers and proxies are used only if you agreed. |
+| Reserve for restricted networks | After the same agreement, once a day while the app runs: the hosts of the public lists, and then every server in the lists for such networks, to see which are alive. Turn off servers of other people to stop it. |
 | Finding a working CDN address | `www.cloudflare.com`, `api.fastly.com` or `api.gcore.com` for the published ranges, then addresses of that network. |
 | A new address for your cloud server | Your provider: `api.hetzner.cloud`, `api.digitalocean.com`, `api.vultr.com`, `api.scaleway.com` or AWS. |
 | Apps for a phone | `itunes.apple.com` checks whether an app is available in your country. Buttons open `apps.apple.com` or `play.google.com`. |

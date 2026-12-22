@@ -33,8 +33,8 @@ public final class AutoWayTest {
         final AutoWay run;
         final List<Way> uses = new ArrayList<>();
         long clock;
-        boolean own, allowed, limited;
-        int stops, downloads;
+        boolean own, allowed, limited, fresh, everything, reserve;
+        int stops, downloads, rests;
 
         Phone(boolean own, boolean allowed, boolean limited, Way last) {
             this.own = own;
@@ -44,18 +44,35 @@ public final class AutoWayTest {
             run.start();
         }
 
+        /** With changes before the start. */
+        Phone(boolean own, boolean allowed, boolean limited, Way last, java.util.function.Consumer<Phone> change) {
+            this.own = own;
+            this.allowed = allowed;
+            this.limited = limited;
+            change.accept(this);
+            run = new AutoWay(this, last);
+            run.start();
+        }
+
         Phone(boolean own, boolean allowed) { this(own, allowed, false, null); }
 
         @Override public boolean ownKeys() { return own; }
         @Override public boolean strangersAllowed() { return allowed; }
         @Override public boolean limited() { return limited; }
+        @Override public boolean freshKeys() { return fresh; }
+        @Override public boolean everything() { return everything; }
+        @Override public boolean reserve() { return reserve; }
+        @Override public Way session() { return uses.isEmpty() ? null : uses.get(uses.size() - 1); }
+        @Override public void rest() { rests++; }
         @Override public void collect() { expect(allowed); downloads++; }
         @Override public void stop() { stops++; }
         @Override public long now() { return clock; }
         @Override public void use(Way way) {
             expect(way != OWN || own);
             expect(way != WITHOUT_SERVER || !limited);
-            expect(way != PUBLIC || allowed);
+            expect(!AutoWay.strange(way) || allowed);
+            expect(way != WITHOUT_SERVER || !everything);
+            expect(way != RESERVE || reserve);
             uses.add(way);
         }
 
@@ -74,6 +91,11 @@ public final class AutoWayTest {
         void failed(String reason) {
             expect(run.failed() && !run.running() && run.chosen() == null && stops == 1);
             expect(run.reason().equals(reason));
+        }
+
+        /** Nothing helps now, but the session that has worked stays: the VPN does not end behind the person's back. */
+        void resting(Way way, String reason) {
+            expect(!run.running() && !run.failed() && run.chosen() == way && stops == 0 && run.reason().equals(reason));
         }
     }
 
@@ -182,7 +204,7 @@ public final class AutoWayTest {
         p.clock++;
         p.run.health(PUBLIC_OK); // late, even if the timer has not run yet
         p.failed("unclear");
-        for (Way way : Way.values()) expect(p.run.mark(way) == FAILED);
+        for (Way way : Way.values()) expect(p.run.mark(way) == (way == RESERVE ? SKIPPED : FAILED));
         p.waitMs(120_000);
         p.failed("unclear");
 
@@ -328,14 +350,163 @@ public final class AutoWayTest {
         p.waitMs(60_000);
         p.run.health(NO_KEY);
         p.waitMs(15_000);
+        p.trying(PUBLIC); // one server has died, and the list has others
+        expect(p.downloads == 3);
+        p.run.collected(0);
         p.trying(OWN);
         expect(p.uses.equals(Arrays.asList(OWN, WITHOUT_SERVER, PUBLIC, OWN)) && p.stops == 0);
+    }
 
-        p = new Phone(false, false);
+    private static void rests() {
+        Phone p = new Phone(false, false);
         p.run.health(BYPASS);
+        expect(p.run.due() == -1); // the service tells every change, so nobody looks at the clock
+        p.run.health(BLOCKED);
+        expect(p.run.due() == 15_000);
+        p.waitMs(15_000);
+        p.resting(WITHOUT_SERVER, "bypass_fails");
+        expect(p.rests == 1 && p.run.due() == 60_000);
+        p.run.health(BLOCKED);
+        p.waitMs(59_999);
+        expect(p.rests == 1);
+        p.waitMs(1);
+        expect(p.rests == 2 && p.run.due() == 180_000);
+        p.waitMs(180_000);
+        expect(p.run.due() == 600_000);
+        p.waitMs(600_000);
+        expect(p.rests == 4 && p.run.due() == 600_000);
+        p.run.health(BYPASS); // the core has found the way back by itself
+        p.chosen(WITHOUT_SERVER);
+        expect(p.run.due() == -1);
         p.run.health(BLOCKED);
         p.waitMs(15_000);
-        p.failed("bypass_fails");
+        expect(p.run.due() == 45_000); // not sooner than a minute after the last change, and not ten
+        p.run.cancel(); // only the person ends it
+        expect(p.stops == 1 && p.run.due() == -1 && !p.run.failed());
+
+        p = new Phone(true, true);
+        p.run.health(OWN_OK);
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        p.trying(WITHOUT_SERVER);
+        expect(p.run.due() == 250);
+        p.run.health(NO_NETWORK); // in a lift. The service waits for the network
+        p.resting(WITHOUT_SERVER, "no_network");
+        p.run.health(NO_NETWORK);
+        p.waitMs(300_000);
+        p.resting(WITHOUT_SERVER, "no_network");
+        p.run.health(BYPASS);
+        p.chosen(WITHOUT_SERVER);
+
+        p = new Phone(false, true);
+        p.run.collected(1);
+        p.run.health(BLOCKED);
+        p.run.health(PUBLIC_OK);
+        p.allowed = false;
+        p.run.refused(); // a withdrawn consent ends a stranger's session, whatever has worked before
+        p.failed("consent_required");
+    }
+
+    private static void everything() {
+        Phone p = new Phone(true, true, false, WITHOUT_SERVER, it -> it.everything = true);
+        expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
+        p.trying(OWN);
+        p.run.health(OWN_OK);
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        p.trying(PUBLIC);
+        expect(!p.uses.contains(WITHOUT_SERVER));
+    }
+
+    private static void ownKeysFirst() {
+        // Somebody who has just added a key wants to use it, whatever has worked before.
+        Phone p = new Phone(true, false, false, WITHOUT_SERVER, it -> it.fresh = true);
+        p.trying(OWN);
+        p = new Phone(true, false, false, WITHOUT_SERVER);
+        p.trying(WITHOUT_SERVER);
+        p = new Phone(false, false, false, WITHOUT_SERVER, it -> it.fresh = true);
+        p.trying(WITHOUT_SERVER);
+    }
+
+    private static void reserve() {
+        // First in a network with approved sites only, after the person's own keys.
+        Phone p = new Phone(true, true, true, null, it -> it.reserve = true);
+        p.trying(OWN);
+        p.run.health(NO_KEY);
+        p.trying(RESERVE);
+        expect(p.downloads == 0);
+        p.run.health(OWN_OK);
+        p.trying(RESERVE);
+        p.run.health(PUBLIC_OK);
+        p.chosen(RESERVE);
+        // Another server of the reserve is the next step after a loss.
+        p.waitMs(70_000);
+        p.run.health(LIMITED);
+        p.waitMs(15_000);
+        p.trying(RESERVE);
+        p.run.fail("no_key");
+        p.trying(OWN);
+        p.run.health(NO_KEY);
+        p.trying(PUBLIC);
+        expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
+
+        // Without a consent or a server in it there is no such step, and in an open network it is the last one.
+        p = new Phone(false, false, true, RESERVE, it -> it.reserve = true);
+        p.failed("allowed_only");
+        p = new Phone(false, true, true, RESERVE);
+        p.trying(PUBLIC);
+        p = new Phone(false, true, false, RESERVE, it -> it.reserve = true);
+        p.trying(WITHOUT_SERVER);
+        p.run.health(BLOCKED);
+        p.run.collected(0);
+        p.trying(RESERVE);
+        p.waitMs(40_000);
+        p.failed("unclear");
+
+        // The answer about the network comes during another step.
+        p = new Phone(false, true, false, null, it -> it.reserve = true);
+        p.trying(WITHOUT_SERVER);
+        p.limited = true;
+        p.waitMs(250);
+        p.trying(RESERVE);
+        expect(p.run.mark(WITHOUT_SERVER) == FAILED && p.uses.equals(Arrays.asList(WITHOUT_SERVER, RESERVE)));
+        p = new Phone(false, true, false, PUBLIC, it -> it.reserve = true);
+        p.trying(PUBLIC);
+        p.limited = true;
+        p.waitMs(250);
+        p.trying(RESERVE);
+        p.allowed = false;
+        p.waitMs(1);
+        p.failed("consent_required");
+    }
+
+    /** Android has ended the app and started its session again without the window. */
+    private static void afterRestart() {
+        Phone p = new Phone(true, true, false, null, it -> { });
+        p.run.cancel();
+        p.stops = 0;
+        p.run.watch(PUBLIC);
+        p.chosen(PUBLIC);
+        expect(p.run.due() == -1);
+        p.run.health(Health.OFF);
+        p.run.health(PUBLIC_OK);
+        expect(p.run.due() == -1);
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        p.trying(PUBLIC);
+
+        p = new Phone(true, false);
+        p.run.cancel();
+        p.stops = 0;
+        p.run.resume();
+        p.trying(OWN);
+        p.run.health(NO_KEY);
+        p.trying(WITHOUT_SERVER);
+        p.run.health(BLOCKED);
+        p.resting(WITHOUT_SERVER, "bypass_fails"); // a search that nobody sees does not switch the VPN off
+        expect(AutoWay.of(OpenNodes.EMPTY) == WITHOUT_SERVER && AutoWay.of(MINE) == OWN && AutoWay.of(OTHERS) == PUBLIC);
+        OpenNodes mixed = MINE.add(LIST);
+        expect(AutoWay.of(mixed) == OWN && AutoWay.of(mixed.choose(OpenNodes.Mode.PICKED, OTHERS.nodes.get(0).key)) == PUBLIC);
     }
 
     public static void main(String[] args) {
@@ -348,6 +519,11 @@ public final class AutoWayTest {
         rememberedBypass();
         stop();
         watch();
+        rests();
+        everything();
+        ownKeysFirst();
+        reserve();
+        afterRestart();
         System.out.println("Automatic ways OK");
     }
 }

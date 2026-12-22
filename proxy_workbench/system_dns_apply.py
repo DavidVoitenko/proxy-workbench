@@ -598,6 +598,10 @@ class Switch:
         self.journal.unlink(missing_ok=True)
         _sync_directory(self.directory)
 
+    def _retire_profile(self):
+        self._retire()
+        (self.directory / 'encrypted-dns.mobileconfig').unlink(missing_ok=True)
+
     def _backend(self, method):
         try:
             return self.backends[method]
@@ -658,6 +662,8 @@ class Switch:
         if plan.method == 'local':
             raise UnblockError('session_required')
         with self._locked():
+            if confirmed is True and self._keep(plan):
+                return 'on'
             backend, record = self._begin(plan, confirmed)
             if backend.interactive:
                 path = self.directory / 'encrypted-dns.mobileconfig'
@@ -675,6 +681,15 @@ class Switch:
                 self._revert(record)
                 raise
             return 'on'
+
+    def _keep(self, plan):
+        """Whether the plan only takes back a removal that the user has not finished."""
+        backend, last = self._backend(plan.method), self._load()
+        if (not backend.interactive or last is None or last['state'] != 'restoring' or last['method'] != plan.method
+                or last['choice'] != plan.choice.public() or not backend.installed()):
+            return False
+        self._save(dict(last, state='active'))
+        return True
 
     def run(self, plan, data, stop, *, confirmed=False, on_active=None):
         """Hold a local session until `stop` is set, then restore the settings."""
@@ -738,10 +753,10 @@ class Switch:
             backend = _saved(record, self.backends)
             if backend.interactive:
                 if backend.installed():
+                    self._save(dict(record, state='restoring'))     # Only the user can remove a profile.
                     backend.settings()
                     return dict(state='waiting_for_user', restored=[], kept=[])
-                self._retire()
-                (self.directory / 'encrypted-dns.mobileconfig').unlink(missing_ok=True)
+                self._retire_profile()
                 return dict(state='off', restored=['profile'], kept=[])
             result = self._revert(record, force)
             if record['method'] == 'local':
@@ -749,13 +764,22 @@ class Switch:
             return dict(state='off', **result)
 
     def status(self):
-        """'off', 'on', 'partial', 'changed', 'waiting_for_user', 'working' or 'recovery'. Reads only."""
+        """'off', 'on', 'partial', 'changed', 'waiting_for_user', 'working' or 'recovery'. Changes no settings.
+
+        `removing` says what `waiting_for_user` waits for: the profile has to be removed, not installed.
+        """
         record = self._load()
         if record is None:
             return dict(state='off', method=None, choice=None)
         backend, state = _saved(record, self.backends), 'on'
         if backend.interactive:
-            state = 'on' if backend.installed() else 'waiting_for_user'
+            removing, installed = record['state'] == 'restoring', backend.installed()
+            if removing and not installed:          # The user has removed it, so nothing of ours is left.
+                with suppress(UnblockError), self._locked():
+                    self._retire_profile()
+                return dict(state='off', method=None, choice=None)
+            state = 'on' if installed and not removing else 'waiting_for_user'
+            return dict(state=state, method=record['method'], choice=record['choice'], removing=removing)
         elif record['state'] != 'active' or record['method'] == 'local' and not self._busy():
             state = 'working' if self._busy() else 'recovery'
         elif backend.read(list(record['after'])) != record['after']:

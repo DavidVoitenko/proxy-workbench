@@ -75,6 +75,9 @@ _working = {}
 
 
 class Manager:
+    #: Who works with the settings of the computer, for the interface of the other manager.
+    owner = 'gateway'
+
     def __init__(self, app, directory, adapter, operations, *, enabled=True):
         self.app = app
         self.switch = sp.Switch(directory, adapter, operations)
@@ -98,13 +101,29 @@ class Manager:
         with self._lock:
             state, code = self._state, self._code
             available = self.enabled and not self._closed
-            if self._thread is None and _working.get(self.switch.journal) not in (None, self):
-                state, code, available = 'off', 'session_busy', False
-            elif self._thread is None and self.switch.journal.exists():
+            holder = _working.get(self.switch.journal)
+            if self._thread is not None or holder is self:
+                holder = None
+            elif holder is not None or self.switch.journal.exists() and self._elsewhere():
+                return dict(state='off', port=None, personal_only=self.personal_only, personal=False,
+                            code='session_busy', available=False, holder=holder.owner if holder else 'other')
+            elif self.switch.journal.exists():
                 state, available = 'recovery', self.supported
             return dict(state=state, port=self._choice.port if self._choice else None,
                         personal_only=self.personal_only, personal=bool(self._choice and self._choice.personal),
                         code=code, available=available)
+
+    def _elsewhere(self):
+        """Whether another process is working with the journal, so that it is not a leftover of a crash."""
+        if self.owner != 'gateway' or not self.switch.lock.exists():
+            return False                    # The open-internet service waits for the other process by itself.
+        try:
+            with self.switch._guard():
+                return False
+        except RuntimeError:
+            return True
+        except OSError:
+            return False
 
     def _ready(self, recovery=False):
         if self._closed or self._thread or not self.supported or (not self.enabled and not recovery):

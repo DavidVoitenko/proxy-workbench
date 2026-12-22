@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Rules of the VPN service on the phone that no test on the JVM can reach, because its class needs Android."""
+from pathlib import Path
+import re
+import unittest
+import xml.etree.ElementTree as ET
+
+PHONE = Path(__file__).resolve().parents[1] / 'native/android-vpn'
+NS = '{http://schemas.android.com/apk/res/android}'
+
+
+class Service(unittest.TestCase):
+    def setUp(self):
+        self.source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+
+    def method(self, head):
+        """The text of one method, up to the brace in its own column."""
+        start = self.source.index(head)
+        return self.source[start:self.source.index('\n    }\n', start)]
+
+    def test_only_an_open_session_comes_back_after_android_stopped_the_app(self):
+        # The private pool needs a review for every start, so Android must not start it again.
+        self.assertEqual(self.source.count('START_STICKY'), 1)
+        self.assertRegex(self.source, r'connection\.request\.open \? START_STICKY : START_NOT_STICKY')
+        again = self.method('private VpnRequest again(boolean killed)')
+        self.assertIn('VpnRequest.open(', again)
+        self.assertIn('confirmOpen(', again)
+
+    def test_a_restart_never_takes_the_place_of_another_vpn(self):
+        again = self.method('private VpnRequest again(boolean killed)')
+        self.assertRegex(again, r'if \(killed && "vpn"\.equals\(Look\.link\(this\)\)\) return null;')
+        self.assertNotRegex(re.sub(r'//.*', '', again), r'(?<!\w)prepare\(')
+
+    def test_the_end_of_the_vpn_is_told_when_nobody_looks(self):
+        self.assertRegex(self.method('public void onDestroy()'), r'if \(changed == null && !stopped\[0\]\.equals\(IDLE\)\) \{[^}]*warn\(')
+
+    def test_nothing_lets_an_app_leave_the_tunnel_by_itself(self):
+        self.assertNotIn('allowBypass', self.source)
+        self.assertNotIn('allowFamily', self.source)
+        for route in ('addRoute("0.0.0.0", 0)', 'addRoute("::", 0)'):
+            self.assertIn(route, self.source)
+
+    def test_near_devices_are_outside_the_open_mode_and_never_the_private_pool(self):
+        # A TV or a printer. Under "Block connections without VPN" Android would close what is outside.
+        self.assertIn('if (request.open && !isLockdownEnabled()) TunnelRoutes.add(builder::addRoute);', self.source)
+
+    def test_a_session_does_not_go_on_without_its_key(self):
+        update = self.method('        boolean update(OpenNodes next) {'.lstrip())
+        self.assertLess(update.index('nodes.exposed(next)'), update.index('nodes = next'))
+        self.assertLess(update.index('return false'), update.index('nodes = next'))
+
+    def test_android_may_start_the_open_mode_but_not_end_a_running_session(self):
+        service = ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').find('service')
+        self.assertEqual({row.get(NS + 'name'): row.get(NS + 'value') for row in service.findall('meta-data')},
+                         {'android.net.VpnService.SUPPORTS_ALWAYS_ON': 'true'})
+        start = self.method('public int onStartCommand(')
+        self.assertIn('SERVICE_INTERFACE.equals(action)', start)
+        self.assertLess(start.index('connection != null || starting()'), start.index('again('))
+        self.assertLess(start.index('connection != null || starting()'), start.index('closeTunnel()'))
+        # Without keys the person's address may be shown only to somebody who has chosen that.
+        self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
+                         r'nodes\.isEmpty\(\) && !"alone"\.equals')
+
+    def test_a_restart_of_the_phone_is_told_and_starts_nothing(self):
+        receiver = ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').find('receiver')
+        self.assertEqual(receiver.get(NS + 'exported'), 'false')
+        self.assertEqual({row.get(NS + 'name').rsplit('.', 1)[1] for row in receiver.iter('action')},
+                         {'BOOT_COMPLETED', 'MY_PACKAGE_REPLACED'})
+        told = self.method('static void restarted(Context context)')
+        self.assertIn('memory.getBoolean("on", false)', told)
+        self.assertIn('warn(', told)
+        self.assertNotRegex(told, r'start(?:Foreground)?Service')
+
+    def test_a_download_names_a_missing_network_and_a_foreign_vpn(self):
+        look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')
+        fetch = look[look.index('Map<String, Object> fetch('):look.index('@Override public String redirect')]
+        self.assertIn('look.ask(limitMs)', fetch)
+        self.assertNotIn('catch', fetch)
+
+    def test_another_app_cannot_enter_the_task(self):
+        activity = ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').find('activity')
+        self.assertEqual(activity.get(NS + 'taskAffinity'), '')
+
+
+if __name__ == '__main__':
+    unittest.main()

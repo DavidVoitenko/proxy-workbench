@@ -214,3 +214,7 @@ private gateway buttons passed. All five examples ran as copied from the interfa
 Example 4 used Chromium 160.0.8195.19 (Playwright build 1259). A separate
 run used the optional Chrome variant. The tests used local non-forwarding
 fixtures. They did not exercise public websites or paid accounts.
+
+## Other languages
+
+See [Connect other languages to the local gateway](clients-other-languages.md) for aiohttp and Node.js examples.

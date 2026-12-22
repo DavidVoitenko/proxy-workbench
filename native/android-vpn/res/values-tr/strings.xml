@@ -93,7 +93,7 @@
     <string name="error_task">Bu bir görev değil veya bozulmuş. Bağlantının tamamını yeniden kopyalayın.</string>
     <string name="error_too_many">Aynı anda çok fazla anahtar. Parça parça ekleyin veya gereksizleri silin.</string>
     <string name="error_unverified">Dosya bu uygulamanın geliştiricilerinden değil. Silindi.</string>
-    <string name="error_vpn_on">Bir VPN açık, denetim yanlış olur. Kapatıp yeniden deneyin.</string>
+    <string name="error_vpn_on">Açık olan bir VPN engel oluyor. Kapatıp yeniden deneyin.</string>
     <string name="expert_hint">Kendi sunucu havuzunuz, USB üzerinden vekil, QUIC</string>
     <string name="expert_title">İleri düzey kullanıcılar için</string>
     <string name="field_empty">Önce bu alanı doldurun.</string>

@@ -31,9 +31,10 @@ import (
 const (
 	maxRequest = 4 << 20
 	maxNodes   = 512
-	parallel   = 16 // simultaneous node tests
-	keep       = 6  // tested nodes left in the automatic group
-	grace      = 2500 * time.Millisecond
+	parallel   = 16                      // node tests that start together
+	keep       = 6                       // nodes left in the automatic group
+	grace      = 2500 * time.Millisecond // for other nodes after the first answer, at most
+	patience   = 1500 * time.Millisecond // a test silent for so long no longer holds up the next one
 
 	autoGroup  = "Auto" // the url-test group over the kept nodes
 	openDirect = "Open" // the direct outbound that hides or reroutes the server name
@@ -184,6 +185,7 @@ type openRequest struct {
 	BlockQUIC    bool
 	Domains      []string // more sites for the nodes
 	Resolvers    []string // DNS of the physical network, asked only when DoH is unreachable
+	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
 }
@@ -200,6 +202,8 @@ type report struct {
 	Cut   bool     `json:"cut,omitempty"`   // connections stop after the first kilobytes
 	Sites [][2]int `json:"sites,omitempty"` // test sites without a node: milliseconds, 0 silent, -2 stopped halfway
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
+	// The parent returns it as SilentDNS with the next request in the same network.
+	Silent bool `json:"silent,omitempty"`
 }
 
 func (r report) send(conn io.Writer) error {
@@ -241,11 +245,18 @@ const telegram = `91.108.56.0/22 91.108.4.0/22 91.108.8.0/22 91.108.16.0/22 91.1
 91.105.192.0/23 91.108.20.0/22 185.76.151.0/24 2001:b28:f23d::/48 2001:b28:f23f::/48 2001:67c:4e8::/48
 2001:b28:f23c::/48 2a0a:f280::/32`
 
+// The same list as in TunnelRoutes.java, which keeps these addresses out of the TUN.
 const private = `10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/4
 255.255.255.255/32 fc00::/7 fe80::/10 ff00::/8`
 
 func (r openRequest) rules() (rules []string) {
 	for _, prefix := range strings.Fields(private) {
+		// The core sends every datagram of one local socket the way of the first. After one to a near
+		// address the next ones would go past the VPN to anybody, and a web page can arrange that order
+		// (WebRTC). Android keeps near devices out of the TUN, so this meets only packets under lockdown.
+		if len(r.Nodes) > 0 && r.Everything {
+			rules = append(rules, "AND,((NETWORK,UDP),(IP-CIDR,"+prefix+",no-resolve)),REJECT")
+		}
 		rules = append(rules, "IP-CIDR,"+prefix+",DIRECT,no-resolve")
 	}
 	// Only a placeholder of an earlier process keeps its address until here.

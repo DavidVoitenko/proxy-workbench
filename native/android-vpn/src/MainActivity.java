@@ -50,11 +50,12 @@ public final class MainActivity extends Activity {
     private int tone;
     private VpnRequest pending;
     private long asked;     // when Android was told to show its window
+    private int refusals;   // one after another
     private boolean interrupted;
     AlertDialog preview;
     OpenStore store;        // null when the saved list cannot be read
     String failure = "";    // why the last start did not work, for the main page
-    boolean locked;         // Android refused without a window, so only its settings can help
+    boolean locked;         // the same button may only fail again, so the settings of Android are offered too
 
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Locales.wrap(base)); }
 
@@ -410,11 +411,11 @@ public final class MainActivity extends Activity {
         }
     }
 
-    /** `silent`: Android gave no window to agree in, so the same button would only fail again. */
+    /** `silent`: Android gave no window to agree in. */
     private void refused(boolean silent) {
         pending = null;
         permitted(false);
-        locked = silent;
+        locked = ++refusals > 1 || silent; // a slow phone may need longer for its silent "no"
         failure = Lang.t(silent ? "vpn_no_window" : "vpn_refused");
         refresh();
     }
@@ -430,6 +431,7 @@ public final class MainActivity extends Activity {
     private void begin() {
         VpnRequest request = pending;
         pending = null;
+        refusals = 0;
         permitted(true);
         if (request == null) { // Android has restarted the app meanwhile
             refresh();

@@ -93,7 +93,7 @@
     <string name="error_task">依頼ではないか、壊れています。リンク全体をもう一度コピーしてください。</string>
     <string name="error_too_many">一度に追加するキーが多すぎます。分けて追加するか、不要なキーを削除してください。</string>
     <string name="error_unverified">このアプリの開発者のファイルではないため、削除しました。</string>
-    <string name="error_vpn_on">VPN がオンなので、正しく確認できません。オフにしてもう一度お試しください。</string>
+    <string name="error_vpn_on">オンになっている VPN が妨げています。オフにしてもう一度お試しください。</string>
     <string name="expert_hint">自分のサーバープール、USB 経由のプロキシ、QUIC</string>
     <string name="expert_title">詳しい人向け</string>
     <string name="field_empty">先にこの欄に入力してください。</string>

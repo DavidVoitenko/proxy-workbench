@@ -2,13 +2,24 @@
 
 [На главную](../README.ru.md) · [English](guide.md) · [Все инструкции](README.md)
 
-[Выпуск 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [Быстрый старт](#-быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
+[Выпуск 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Быстрый старт](#-быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)
 
-**Установщики 3.3.3 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
+**Установщики 4.0.0 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
 
-**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip)
+**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip)
 
-**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip)
+**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip)
+
+## Новое в 4.0.0
+
+- **Открыть заблокированные сайты.** Новая вкладка **Открытый интернет**: вставьте ключ и нажмите **Подключить**. Программа сама выберет рабочий сервер и перейдёт на другой, если он перестанет отвечать. [С чего начать](start/i-have-a-key.ru.md).
+- **Нет ключа?** Откройте сайт или Telegram без сервера, примите приглашение близкого человека, включите Tor или публичные серверы. [Что выбрать](start/no-key.ru.md).
+- **Свой сервер** одной командой и пошаговый помощник для сетей, где открываются только разрешённые сайты. [Поднять сервер](start/own-server.ru.md).
+- **Поделиться:** подключить телефон, дать интернет близкому, передать приложение и ключи без интернета.
+- **Ротирующий шлюз:** автоматическая смена выхода, когда сайт отказывает, выгрузка в антидетект-браузеры, прокси с множеством адресов IPv6 своего сервера.
+- **Исправлено:** защита банков и почты в шлюзе Docker, системный прокси на macOS и Windows, несколько ошибок Windows.
+
+Новая часть проверена на настоящем ядре, настоящей Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками и на физическом телефоне её ещё никто не пробовал.
 
 ## Новые возможности версии 3.3.3
 
@@ -38,7 +49,7 @@
 - В «Моих прокси» укажите адрес статического файла и выберите [доверенный образец](integrity.md). При каждой проверке этого профиля программа сверяет размер и SHA-256 с образцом в рамках обычного GET. Отдельные фильтры показывают совпадения и расхождения. Одно расхождение не доказывает вмешательства прокси.
 - В разделе портов групп сохраните [файл для расширения](browser-groups.md). По умолчанию в нём нет IP выхода. Если явно включить передачу IP, появится только подтверждённое единое измерение для подходящих адресов работающей группы.
 - Для проверки своего клиента откройте [тест неустойчивой сети](network-lab.md), выберите работающую группу и профиль. Подключите клиент к показанному тестовому порту. Остальные программы продолжат работу через обычный порт.
-- [Разбор PAC](corporate-pac.md) и [подготовка настроек контейнеров](workload-proxy.md) работают с локальными файлами. Настройки компьютера и кластера не меняются.
+- [Разбор PAC](corporate-pac.md) и [подготовка настроек контейнеров](workload-proxy.ru.md) работают с локальными файлами. Настройки компьютера и кластера не меняются.
 
 - [Выдайте гостю ключ](team-access.md) только на чтение выбранных публичных списков. Если состав изменился, проверьте его заново.
 - В результатах откройте сбой и выберите попытку. На Mac кнопка **Почему проверка не прошла?** запрашивает [локальное объяснение](local-explanation.md), если системная модель готова.
@@ -256,14 +267,14 @@
 
 ## 🚀 Быстрый старт
 
-**Установщики 3.3.3 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
+**Установщики 4.0.0 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)
 
 | Система | Установка или запуск | Что нужно |
 | --- | --- | --- |
-| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) в отдельную папку. | Python не нужен |
-| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) | [3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) |
-| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) | Python не нужен |
-| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pypa.io/pipx/) |
+| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) в отдельную папку. | Python не нужен |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) | [3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) |
+| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) | Python не нужен |
+| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.0.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pypa.io/pipx/) |
 | **Папка с исходниками** | `Start.bat` на Windows, `Start.command` на macOS или `./run.sh` на Linux. | Python 3.11+ |
 | **Сервер/NAS с Docker** | Задайте разные `PROXY_WORKBENCH_API_TOKEN` и `PROXY_WORKBENCH_GATEWAY_TOKEN` и выполните `docker compose up -d --build` с готовым [`compose.yml`](../compose.yml). | Docker; CLI/API/шлюз без GUI |
 

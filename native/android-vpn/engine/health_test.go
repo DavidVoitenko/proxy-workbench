@@ -334,6 +334,37 @@ func TestSessionNoticesSilence(t *testing.T) {
 	}
 }
 
+// Every request wakes the radio of the phone. Pages that arrive prove the same for free, and a phone at rest asks nothing.
+func TestSessionInUseMakesNoRequests(t *testing.T) {
+	var tests, pages atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/page" {
+			pages.Add(1)
+			w.Write(make([]byte, 3000))
+			return
+		}
+		tests.Add(1)
+		w.WriteHeader(204)
+	}))
+	t.Cleanup(server.Close)
+	swap(t, &testURL, server.URL+"/generate_204")
+	swap(t, &checkup, 300*time.Millisecond)
+	list, _ := lines(t, 1)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Everything: true})
+	s.until("the result", func(event any) bool { return event == byte('+') })
+	s.until("the sample", working(0))
+	before := tests.Load()
+	for until := time.Now().Add(2 * time.Second); time.Now().Before(until); time.Sleep(50 * time.Millisecond) {
+		if trip(throughCore(""), server.URL+"/page", nodeTimeout, false) == 0 {
+			t.Fatal("the session does not work")
+		}
+	}
+	time.Sleep(time.Second)
+	if tests.Load() != before || pages.Load() < 5 {
+		t.Fatal("requests beside the traffic: ", tests.Load()-before, pages.Load())
+	}
+}
+
 // With one key there is no other node to move to, and a refused connection leaves no bytes
 // to count. The word "connected" must not stay until the next regular request.
 func TestSessionNoticesRefusal(t *testing.T) {
@@ -455,6 +486,7 @@ func TestSessionWithoutServer(t *testing.T) {
 	strict := newCensor(t, secure, false, func([][]byte) bool { return true })
 	swap(t, &siteURLs, []string{fmt.Sprintf("https://%s:%d/", domain, network.port()), fmt.Sprintf("https://%s:%d/", domain, strict.port())})
 	names := &ordered{Resolver: fixed{domain: "127.0.0.1"}, gate: new(gate)}
+	var early time.Time
 	fly := func() report {
 		s := start(t, openRequest{})
 		if event := s.next(); event != byte('+') {
@@ -464,11 +496,19 @@ func TestSessionWithoutServer(t *testing.T) {
 			t.Fatal("a claim before the first request", r)
 		}
 		defer s.stop()
-		return s.next().(report)
+		r := s.next().(report)
+		if r.Real > 0 && len(r.Sites) == 1 { // told before the strict site has used up its time
+			early = time.Now()
+			r = s.next().(report)
+		}
+		return r
 	}
 	swap(t, &pinnedNames, names)
 	if r := fly(); r.Sites[0][1] < 1 || r.Sites[1][1] != 0 || r.Real != r.Sites[0][1] || r.Why != "" {
 		t.Fatal(r)
+	}
+	if early.IsZero() || time.Since(early) < answerTime {
+		t.Fatal("an open site waited for a silent one", early)
 	}
 	// The mode is on, but it does not help here.
 	network.blocked = func([][]byte) bool { return true }

@@ -71,12 +71,17 @@ provider for the link format. The app keeps up to 512 nodes. Refreshing a
 subscription replaces its nodes and keeps those added by hand.
 
 * The automatic choice tests the nodes in parallel when connecting and keeps the six
-  fastest. The node that worked last stays in use, so sites do not see a new
+  fastest. The wait for the others ends soon after the first answer, and nodes that had no
+  time to answer fill the free places. A silent node does not hold up the next test. A single
+  or a chosen node is not tested before the start: the page that proves the connection tests
+  it. The node that worked last stays in use, so sites do not see a new
   address after every change of the network. The app moves to another node when
   the current one refuses connections, when bytes leave and nothing comes back
   for ten seconds, or when the network stops its connections after the first
   kilobytes. Old connections are closed at that moment, so apps connect again at
-  once. If all six fail, the app tests the whole list.
+  once. If all six fail, the app tests the whole list. With one node there is nowhere to
+  move, so two failed connections in a row start a new check, and the status stops
+  saying "connected" when it fails.
 * Nodes from public lists are a reserve. They are tested only when no node of your
   own answers, and the status warns you not to enter passwords through them.
 * **Use only this key** keeps exactly the node you choose. **Check all** measures all of
@@ -89,13 +94,22 @@ subscription replaces its nodes and keeps those added by hand.
   falls back to a direct connection.
 * If the encrypted DNS servers do not answer directly, sites are resolved
   through a node. The network's own DNS then sees only the names of the node
-  servers and of home devices such as `router.lan`.
+  servers and of home devices such as `router.lan`. The app remembers until it is closed or
+  the network changes that they were silent, so the next connection does not wait 2.5 seconds for them.
 * The same page adds sites for the nodes and keeps up to eight apps
   outside the VPN, for example a bank that refuses to work with one.
 * QUIC (UDP 443) is closed by default. Browsers then use TCP, where the app can
-  hide the name and notice a block.
+  hide the name and notice a block. When you allow it, the core reads the name in the first
+  packet, so a listed site goes through the node also from a browser with its own DNS.
 
-Local addresses always stay outside the tunnel. While the app looks for a
+Devices of the same network, such as a TV or a printer, stay outside this VPN: the
+routes of the interface leave out the private addresses, and Android sends each packet to
+them itself. Everything else enters the tunnel, NAT64 and 6to4 included. The core also
+refuses UDP to private addresses while **Everything** is chosen. It sends all datagrams of one
+socket the way of the first, so a web page could otherwise lead the later ones past the VPN.
+An app that asks the router itself for a name does so in the open, as without a VPN.
+
+While the app looks for a
 working node or waits for a network, covered traffic is blocked. What happens
 when no node answers depends on the rules. With **Everything** all
 traffic stays blocked until a node answers or you turn the mode off. Without it
@@ -103,6 +117,27 @@ ordinary sites keep opening directly, as they do in this mode anyway, and the
 sites that need a node stay closed. They never fall back to a direct connection.
 The app looks for a working node every 30 seconds at first and then less often.
 Turning the mode off restores ordinary networking.
+
+When Android stops the app, the interface goes with it and covered traffic leaves directly.
+The service of this mode is therefore sticky: Android starts it again, and it opens the saved
+choice, unless the person has disconnected, the permission is gone or another VPN is on.
+The private pool is never started this way, because each of its sessions needs a review.
+When a session of either mode ends without the person and the app is not on the screen, a
+second notification tells it. After a restart of the phone or an update of the app a
+notification tells that the VPN is off and offers to connect. It appears once and only if
+a session was on.
+
+**Always-on VPN** in the settings of Android starts this mode with the saved keys and rules
+after a restart of the phone, without the window of the app. Without keys it starts only if the
+last session ran without a server by choice, otherwise a notification tells what is missing.
+**Block connections without VPN** closes the gaps between two starts. It also closes devices
+of the same network for everything outside the interface, so then the interface takes
+all addresses and the core passes TCP to such devices. With **Everything** their UDP stays
+closed, and casting to a TV may not work. Apps that you keep outside the VPN have no
+internet under that setting. After changing it, disconnect and connect again.
+
+A running session never goes on without its key. If the last key is deleted, or the way
+without a server is chosen while **Everything** is on, the session ends and says so.
 
 ### What "connected" means
 
@@ -125,10 +160,15 @@ long downloads are cut.
 | No key answers | The internet works, the keys do not |
 | The connection is not confirmed | Some addresses answered and that proves nothing |
 
+The status **On, without a server** appears with the first test site that opens. A silent one
+is still tried for a quarter of a minute.
+
 To find the reason the app greets `ya.ru`, `vk.com`, `max.ru`, `example.com`,
 `github.com`, `www.wikipedia.org`, `1.1.1.1` and `8.8.8.8` directly. It does so only
-after every node, or without a server every test site, has failed. While you use the phone, one small request every five
-minutes confirms the connection. An idle phone makes one every half an hour.
+after every node, or without a server every test site, has failed, or during a search that could
+use [the reserve](#the-search-for-a-way). Traffic that comes back
+through the node confirms the connection for free. A small request follows only when bytes
+leave without an answer, and once in half an hour while nobody uses the phone.
 Opening the app checks at once.
 
 Limits of this mode:
@@ -151,6 +191,33 @@ Limits of this mode:
 The nodes, the subscription address and the choices are encrypted with their
 own Android Keystore key in the app's no-backup directory. **Delete all keys**
 removes the file and the key.
+
+### The search for a way
+
+`AutoWay` is the ladder and `AutoRun` its hands. The ways are the person's own keys, the way
+without a server, public servers and the reserve. The last two need the consent to servers of
+strangers. A way counts only when `Health` says that a page came through it.
+
+* What has worked before goes first, but not before own keys that were added since. The way
+  without a server is skipped when all sites use a key.
+* A network with approved sites only puts the reserve right after the own keys. While a
+  slower step runs, the app asks once in half an hour whether it is in such a network, if the
+  reserve could help.
+* When the chosen way is silent for 15 seconds, the search goes on, with another server of
+  the same kind first. If nothing helps, the session stays, the core goes on trying, and the next
+  search follows after 1, 3 and then every 10 minutes. Only the person, a withdrawn consent
+  or Android ends the VPN.
+* A search in vain puts the old choice back, so an always-on VPN does not start its last attempt.
+  When Android ends the app, the search or the watch goes on with the restarted session, without
+  the window.
+
+**The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
+holds up to 100 live servers from the lists `igareck-ru-whitelist`, `zieng2-ru-whitelist` and
+`igareck-ru-mobile`, encrypted like the keys. Servers at approved addresses come first, then those
+that have worked. The app collects it once a day after the consent, only on a network
+without a data limit, only in a Russian or an unknown mobile network, and only while it is on
+the screen or its VPN runs. Servers of strangers from the codes of a computer, a `.pwopen` file or
+a public list join it at once. **Delete all keys** deletes it too.
 
 ### Pool version 2
 
@@ -187,7 +254,8 @@ another block of 198.18.0.0/15. An app that still holds an address from before a
 change of the network then reaches the right site by the name in its first bytes,
 or gets an error at once, and never another site. The child reports only list
 positions and delays. A network change ends the child and starts a new one with
-the same TUN after a second.
+the same TUN after a second. When Android only confirms the same network again, a working
+child stays and checks its connection.
 
 The first byte on the socket names the request: `1` and `2` are the private pool
 with and without the TUN, `3` and `4` the same for this mode, `5` is
@@ -198,7 +266,7 @@ tags:
 | Tag | Content |
 | --- | --- |
 | `B` | One unconnected socket to bind to the network. The app answers `B` |
-| `S` | uint16 length and a report: `now`, `rows`, `denied`, `forms`, and for a session `real`, `cut`, `sites`, `why` |
+| `S` | uint16 length and a report: `now`, `rows`, `denied`, `forms`, and for a session `real`, `cut`, `sites`, `why`, `silent` |
 | `+` | The session works or the check passed. Repeated every ten minutes |
 | `!` | Nothing answers, or it is time to choose again. The child ends |
 | `D` | uint32 length and `{"id", "name"}`: a name for Android's resolver. The app answers `D` with `{"id", "outcome", "addresses"}` |
@@ -239,7 +307,7 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `PublicLists`, `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Approved` (approved subnets), `TunnelRoutes`, `PublicLists`, `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.
@@ -313,7 +381,7 @@ the APK has no other new file.
 
 - Imported pools contain server credentials and drop desktop destination
   restrictions.
-- Always-on VPN and a device-wide kill switch are unsupported; stopping,
+- The private pool never starts by itself, also not as an always-on VPN; stopping,
   revoking permission or killing the app can restore ordinary networking.
 - DNS on port 53 exits unencrypted between your server and resolver; other
   apps may use their own DNS.
@@ -626,7 +694,7 @@ signal. By default Android validation is optional. The VPN always checks DNS.
 Stopping the VPN cancels all retries and unregisters the network callback.
 
 Stopping the service, losing permission or killing the app can restore ordinary networking.
-Always-on VPN and a device-wide kill switch are unsupported.
+Android starts an always-on VPN only in the open mode.
 
 ### App selection
 
@@ -794,8 +862,22 @@ The pages have not run on a phone or an emulator yet, so check each of them by h
   files with another phone. Leave the app and verify that the page stops answering.
 * Install an update from the page **Update the app** and from a bundle. Verify that a file with
   another signature is refused.
+* Turn on **Always-on VPN** and restart the phone: the VPN must come back after the first
+  unlock. Repeat with **Block connections without VPN**, then without any key.
+* Restart the phone and update the app while connected without that setting. A notification must
+  tell that the VPN is off, and its button must connect.
+* Cast to a TV and open the page of the router while connected with **Everything**.
 * Change the key, the sites and the rules while connected. Verify with a capture that
   nothing leaves directly while **Everything** is chosen.
 * Use TalkBack, the largest font, the dark theme, a turned phone and a screen of 320 dp.
 * With another VPN connected, open the app and verify that the other VPN stays on until
   **Connect** is tapped.
+* Connect with a key, then end the process with `adb shell am crash org.proxyworkbench.vpn`. The VPN
+  must come back by itself. Do it again with another VPN turned on right after the crash, and verify
+  that the other one stays.
+* Turn the VPN off in the settings of Android while the app is closed. A second notification must
+  say it.
+* Leave the connected phone asleep for an hour, open the app and verify that **Connected** still
+  stands two minutes later.
+* Stop the only key's server while connected. The status must change without a tap as soon as
+  a listed site is opened twice.

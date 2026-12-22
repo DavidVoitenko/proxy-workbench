@@ -44,7 +44,8 @@ _SEARCH = tuple(_IGD + name for name in (*_WAN, _PINHOLE)) + (
 _SHARED = ipaddress.ip_network('100.64.0.0/10')
 _ORDINARY = (8443, 2053, 2083, 2087, 2096, 9443)
 #: `ipaddress` of older Pythons calls the local NAT64 prefix of RFC 8215 public. The other one is Azure's host.
-_CLOSED = tuple(map(ipaddress.ip_network, ('64:ff9b:1::/48', '168.63.129.16/32')))
+# 6to4 is closed on every Python: before 3.11.10 and 3.12.4 `ipaddress` still calls it global.
+_CLOSED = tuple(map(ipaddress.ip_network, ('64:ff9b:1::/48', '2002::/16', '168.63.129.16/32')))
 _NAT64 = ipaddress.ip_network('64:ff9b::/96')
 _CHECK = 300                                # A restarted router forgets the rules or gets another address.
 _BROKEN = (OSError, ValueError, ElementTree.ParseError, http.client.HTTPException)

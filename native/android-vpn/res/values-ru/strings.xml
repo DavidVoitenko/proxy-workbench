@@ -93,7 +93,7 @@
     <string name="error_task">Это не задание, или оно повреждено. Скопируйте ссылку целиком ещё раз.</string>
     <string name="error_too_many">Слишком много ключей сразу. Добавьте их частями или удалите лишние.</string>
     <string name="error_unverified">Файл не от разработчиков этого приложения. Он удалён.</string>
-    <string name="error_vpn_on">Включён VPN, проверка была бы неверной. Выключите его и повторите.</string>
+    <string name="error_vpn_on">Мешает включённый VPN. Выключите его и повторите.</string>
     <string name="expert_hint">Пул своих серверов, прокси по USB, QUIC</string>
     <string name="expert_title">Для опытных</string>
     <string name="field_empty">Сначала заполните это поле.</string>

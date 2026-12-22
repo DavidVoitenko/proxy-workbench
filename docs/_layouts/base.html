@@ -1,0 +1,83 @@
+{%- include setup.html -%}
+{%- assign own = t[key] -%}
+{%- assign title = page.title -%}
+{%- assign description = page.description -%}
+{%- if own.title -%}{%- assign title = early.title | default: own.title -%}{%- assign description = early.description | default: own.description -%}{%- endif -%}
+{%- unless description -%}
+  {%- comment -%}A document without a description gets its first real paragraph.{%- endcomment -%}
+  {%- assign paragraphs = content | split: "<p>" -%}
+  {%- for part in paragraphs offset: 1 limit: 5 -%}
+    {%- assign plain = part | split: "</p>" | first | strip_html | strip_newlines | strip -%}
+    {%- assign length = plain | size -%}
+    {%- if length > 50 -%}{%- assign description = plain | truncate: 158 -%}{%- break -%}{%- endif -%}
+  {%- endfor -%}
+{%- endunless -%}
+{%- assign description = description | default: t.home.description | replace: "{version}", version | replace: "{sources}", site.release.sources -%}
+{%- assign title = title | default: site.title -%}
+{%- unless title contains site.title -%}{%- capture title -%}{{ title }} · {{ site.title }}{%- endcapture -%}{%- endunless -%}
+{%- assign address = page.url | absolute_url | replace: "/index.html", "/" -%}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#090d13" media="(prefers-color-scheme: dark)">
+  <title>{{ title | strip_html | escape_once }}</title>
+  <meta name="description" content="{{ description | escape_once }}">
+  <link rel="canonical" href="{{ address }}">
+  {%- capture alternates -%}
+    {%- for item in site.languages -%}
+      {%- capture there -%}|{{ stem }}.{{ item.code }}.{%- endcapture -%}
+      {%- capture plain_md -%}|{{ stem }}.md|{%- endcapture -%}
+      {%- capture plain_html -%}|{{ stem }}.html|{%- endcapture -%}
+      {%- assign target = "" -%}
+      {%- if paths contains there -%}{%- capture target -%}/{{ stem }}.{{ item.code }}.html{%- endcapture -%}
+      {%- elsif item.code == "en" -%}{%- if paths contains plain_md or paths contains plain_html -%}{%- capture target -%}/{{ stem }}.html{%- endcapture -%}{%- endif -%}
+      {%- endif -%}
+      {%- unless target == "" -%}{{ item.code }} {{ target | absolute_url | replace: "/index.html", "/" }}|{%- endunless -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- assign alternates = alternates | split: "|" -%}
+  {%- if alternates.size > 1 -%}
+    {%- for row in alternates -%}
+      {%- assign pair = row | split: " " %}
+  <link rel="alternate" hreflang="{{ pair[0] }}" href="{{ pair[1] }}">
+      {%- if pair[0] == "en" %}
+  <link rel="alternate" hreflang="x-default" href="{{ pair[1] }}">
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif %}
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23047857'/%3E%3Cpath d='M16 6 6 11l10 5 10-5-10-5ZM6 21l10 5 10-5M6 16l10 5 10-5' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta property="og:type" content="{% if own.title %}website{% else %}article{% endif %}">
+  <meta property="og:site_name" content="{{ site.title }}">
+  <meta property="og:locale" content="{{ t.locale }}">
+  <meta property="og:url" content="{{ address }}">
+  <meta property="og:title" content="{{ title | strip_html | escape_once }}">
+  <meta property="og:description" content="{{ description | escape_once }}">
+  <meta property="og:image" content="{{ '/assets/social-preview.png' | absolute_url }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {%- if key == "home" or key == "download" %}
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":{{ site.title | jsonify }},"description":{{ description | jsonify }},"url":{{ address | jsonify }},"inLanguage":{{ lang | jsonify }},"applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android","softwareVersion":{{ version | jsonify }},"license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":{{ repo | jsonify }}}
+  {%- else %}
+  {"@context":"https://schema.org","@type":"{% if own.title %}WebPage{% else %}TechArticle{% endif %}","headline":{{ title | strip_html | jsonify }},"description":{{ description | jsonify }},"url":{{ address | jsonify }},"inLanguage":{{ lang | jsonify }},"isPartOf":{"@type":"WebSite","name":{{ site.title | jsonify }},"url":{{ '/' | absolute_url | jsonify }}}}
+  {%- endif %}
+  </script>
+  <link rel="stylesheet" href="{{ '/site.css' | relative_url }}?v={{ version }}">
+  {%- for file in page.styles %}
+  <link rel="stylesheet" href="{{ file | prepend: '/' | relative_url }}">
+  {%- endfor %}
+  {%- for file in page.scripts %}
+  <script defer src="{{ file | prepend: '/' | relative_url }}"></script>
+  {%- endfor %}
+</head>
+<body id="top" class="site{% if page.entrance %} for-{{ page.entrance }}{% endif %}">
+{% include header.html %}
+<div id="main" tabindex="-1">{{ content }}</div>
+{% include footer.html %}
+</body>
+</html>

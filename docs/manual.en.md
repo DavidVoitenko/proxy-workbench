@@ -9,7 +9,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 [Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
-[Version 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)
+[Version 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)
 
 Native VPN clients require separate builds. Expand the details at the end of each section for advanced options.
 
@@ -21,24 +21,24 @@ Native VPN clients require separate builds. Expand the details at the end of eac
 
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)
 
 Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
 ```sh
-python -m pip install ./proxy_workbench-3.3.3-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.0.0-py3-none-any.whl
 proxy-workbench
 ```
 
 On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.0.0
 proxy-workbench
 ```
 
@@ -79,7 +79,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. We tested on virtual Android 13. Physical phones and cellular service still need testing.
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. We tested on virtual Android 13. Physical phones and cellular service still need testing.
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
@@ -93,7 +93,7 @@ For a [Linux AppImage on FAT32](portable.md#fat32-usb-drives-on-linux), use a tr
 
 On Linux, [check the tray at sign-in](platform-tray.md#x11-sign-in-check). The menu now refreshes as soon as the local interface becomes available.
 
-[Deploy or recover the LXC service](proxmox.md#развернуть-одной-командой-с-автозапуском). To see the latest saved queue status, [enable the administrative sidebar panel](home-assistant.md#снимок-из-lxc) in Home Assistant Supervisor.
+[Deploy or recover the LXC service](proxmox.md#развернуть-одной-командой-с-автозапуском). To see the latest saved queue status, [enable the administrative sidebar panel](home-assistant.md#snapshot-from-lxc) in Home Assistant Supervisor.
 
 For Windows release builds, the [SignPath route](signing.md#signpath-foundation-for-windows) requires an approved project and separate signing approvals. It does not sign existing downloads.
 
@@ -973,7 +973,7 @@ For repeat [private searches](quick-find.md#поиск-через-локальн
 
 [Read several job counters in one request](api.md#poll-several-jobs-in-one-snapshot). In ProxyBroker, [require evidence of every requested protocol](proxybroker.md#require-verified-protocols) with `--strict` on a private collection.
 
-[Serve an approved listener in a legacy script](proxybroker.md#serve-an-existing-personal-port) or [reuse one Crawlee session](crawlee.md#reuse-one-desktop-session). Check a [private OCI manifest](oci-cache.md#check-one-approved-manifest-from-the-runner) before a build. The [Home Assistant panel](home-assistant.md#проверка-установки) separates setup issues from API failures.
+[Serve an approved listener in a legacy script](proxybroker.md#serve-an-existing-personal-port) or [reuse one Crawlee session](crawlee.md#reuse-one-desktop-session). Check a [private OCI manifest](oci-cache.md#check-one-approved-manifest-from-the-runner) before a build. The [Home Assistant panel](home-assistant.md#setup-check) separates setup issues from API failures.
 
 [Filter saved ProxyBroker results](proxybroker.md#filter-by-an-existing-address-list) by your own list, [compare two approved GETs](owner-fetch.md#record-and-compare-with-the-local-client) or [compare a page with the last successful check](change-monitor.md#compare-with-the-last-successful-check). MCP checks [local robots rules](mcp-status.md#require-the-owners-local-robotstxt-rules) when resuming. On Mac, [curl_get](app-routes.md#запуск-системного-curl-на-mac) binds a single request to a verified client.
 
@@ -1301,7 +1301,7 @@ To apply a [transferred DNS reference](dns-lab.md#apply-a-transferred-release), 
 
 After an interrupted Webshare change, [check the saved addition](provider-allowlist.md#recover-an-interrupted-home-addition) before sending anything else. The Desktop [proposal order](provider-replacement.md#rank-webshare-proposals-in-desktop) reserves no replacements. For interrupted downloads, [resume with the same signed manifest](update-mirrors.md#resume-an-interrupted-fetch).
 
-For managed installations, see [Kerberos for an approved Windows proxy](corporate-pac.md#windows-kerberos), [the macOS administrator command](vpn-macos-service.md#control-an-installed-job), [local Home Assistant packages](home-assistant.md#комплект-локального-приложения) and [offline release evidence](signing.md#repeat-the-check-offline).
+For managed installations, see [Kerberos for an approved Windows proxy](corporate-pac.md#windows-kerberos), [the macOS administrator command](vpn-macos-service.md#control-an-installed-job), [local Home Assistant packages](home-assistant.md#local-app-package) and [offline release evidence](signing.md#repeat-the-check-offline).
 
 After an interrupted [signed bundle download](asset-catalog.md#resume-an-interrupted-pair-download), retry with the same approval. For a [Proxmox deployment](proxmox.md#если-обновление-прервалось), inspect the pending version before choosing recovery or rollback.
 

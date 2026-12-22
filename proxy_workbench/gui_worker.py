@@ -137,6 +137,10 @@ class WorkerMixin:
                 settings = self._prepare_settings(submitted)
                 if not settings['want']:
                     raise ValueError('Quick start requires a positive goal.')
+                # At its deadline the worker publishes what it has found. A stop would discard that.
+                deadline = payload.get('quick_deadline', 180)
+                if type(deadline) is not int or not 10 <= deadline <= 180:
+                    raise ValueError('Quick start: the deadline is 10 to 180 seconds.')
                 settings['watch'] = 0
                 settings['use_sources'] = settings['use_sources'] and saved['use_sources']
                 catalog = self.source_document()
@@ -195,7 +199,7 @@ class WorkerMixin:
                        '--denylist-file', str(self.data/'denylist.txt'),
                        '--progress-file', str(self.progress_path), '--stop-file', str(self.stop_path))
             if action == 'run' and payload.get('quick_start') is True:
-                command.extend(['--check-as-collected', '--cancel-on-goal', '--deadline', '180'])
+                command.extend(['--check-as-collected', '--cancel-on-goal', '--deadline', str(deadline)])
             elif overlap:
                 # The full form retains its selected sources, goal, pacing,
                 # watch interval and protocol. Only overlap the two stages.

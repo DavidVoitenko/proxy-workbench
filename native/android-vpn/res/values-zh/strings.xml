@@ -93,7 +93,7 @@
     <string name="error_task">这不是任务，或者已损坏。请重新复制完整链接。</string>
     <string name="error_too_many">一次添加的密钥过多。请分批添加或删除不需要的密钥。</string>
     <string name="error_unverified">该文件不是来自此应用的开发者，已删除。</string>
-    <string name="error_vpn_on">VPN 处于开启状态，检查结果会不准确。请关闭后重试。</string>
+    <string name="error_vpn_on">已开启的 VPN 造成了干扰。请关闭后重试。</string>
     <string name="expert_hint">您自己的服务器池、USB 代理、QUIC</string>
     <string name="expert_title">高级用户</string>
     <string name="field_empty">请先填写此栏。</string>

@@ -93,7 +93,7 @@
     <string name="error_task">This is not a task, or it is damaged. Copy the whole link again.</string>
     <string name="error_too_many">Too many keys at once. Add them in parts or delete the ones you do not need.</string>
     <string name="error_unverified">The file is not from the developers of this app. It has been deleted.</string>
-    <string name="error_vpn_on">A VPN is on, so the check would be wrong. Turn it off and try again.</string>
+    <string name="error_vpn_on">A VPN is on and gets in the way. Turn it off and try again.</string>
     <string name="expert_hint">Your own pool of servers, a proxy over USB, QUIC</string>
     <string name="expert_title">For advanced users</string>
     <string name="field_empty">Fill in this field first.</string>

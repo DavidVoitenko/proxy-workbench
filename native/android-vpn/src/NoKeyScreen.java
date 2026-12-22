@@ -101,7 +101,7 @@ final class NoKeyScreen extends Screen {
             @Override public void failed(String code) {
                 searching = false;
                 redraw();
-                app.say(t("public_none"), Ui.BAD);
+                app.say(unreachable(t("public_none")), Ui.BAD);
             }
         });
         searching = true;

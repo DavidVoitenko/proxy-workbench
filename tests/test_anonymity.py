@@ -19,6 +19,13 @@ from proxy_workbench.reputation import result_allowed
 #: admission contract has no "fresh forever" state.
 _NOW = time.time()
 
+
+def setUpModule():
+    """The rows expire, and this module may start long after it was imported."""
+    global _NOW
+    _NOW = time.time()
+
+
 # Synthetic public address standing in for "this machine"; no traffic leaves loopback.
 OWN_IP = '93.184.216.34'
 JUDGE = 'http://judge.invalid/get'

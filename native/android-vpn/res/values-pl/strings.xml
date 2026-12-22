@@ -93,7 +93,7 @@
     <string name="error_task">To nie jest zadanie albo jest uszkodzone. Skopiuj jeszcze raz cały link.</string>
     <string name="error_too_many">Za dużo kluczy naraz. Dodaj je partiami lub usuń zbędne.</string>
     <string name="error_unverified">Plik nie pochodzi od twórców tej aplikacji. Został usunięty.</string>
-    <string name="error_vpn_on">Włączony jest VPN, więc wynik byłby błędny. Wyłącz go i spróbuj ponownie.</string>
+    <string name="error_vpn_on">Przeszkadza włączony VPN. Wyłącz go i spróbuj ponownie.</string>
     <string name="expert_hint">Własna pula serwerów, proxy przez USB, QUIC</string>
     <string name="expert_title">Dla zaawansowanych</string>
     <string name="field_empty">Najpierw wypełnij to pole.</string>

@@ -162,6 +162,8 @@ __all__ = [
 # version identity
 # ---------------------------------------------------------------------------
 
+#: `pipx-update` of 3.3.0 to 3.3.3 reads this literal from the file of the new version and refuses without it.
+DB_FILENAME = "proxies.sqlite3"
 SCHEMA_VERSION = 21
 #: Magic number of this package. 0 means "no application id yet" (pre-versioning file).
 APPLICATION_ID = 0x50574231

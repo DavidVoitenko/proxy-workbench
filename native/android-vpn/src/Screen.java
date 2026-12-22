@@ -77,6 +77,12 @@ abstract class Screen {
 
     final String t(String name, Object... values) { return Lang.t(name, values); }
 
+    /** A download says only that it failed. Without a network, or below another VPN, there is a better reason. */
+    final String unreachable(String otherwise) {
+        String link = Look.link(app);
+        return link == null ? Problem.text("no_network") : link.equals("vpn") ? Problem.text("vpn_is_on") : otherwise;
+    }
+
     boolean working() { return stop != null; }
 
     final void forget() {
