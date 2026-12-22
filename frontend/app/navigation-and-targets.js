@@ -98,6 +98,15 @@ function findToolDestinations() {
   return entries;
 }
 
+// The guide and the finder can both lead into a folded section or the filter sheet.
+function revealToolTarget(target) {
+  for (let details = target.closest('details'); details; details = details.parentElement.closest('details')) {
+    details.open = true;
+  }
+  const sheet = target.closest('.shell-sheet');
+  if (sheet && !sheet.open) sheet.showModal();
+}
+
 function setupToolFinder() {
   const dialog = $('tool-finder');
   const opener = $('open-tool-finder');
@@ -113,9 +122,7 @@ function setupToolFinder() {
     returnFocus = null;
     dialog.close();
     showTab(entry.tab);
-    for (let details = entry.target.closest('details'); details; details = details.parentElement.closest('details')) {
-      details.open = true;
-    }
+    revealToolTarget(entry.target);
     if (!entry.target.matches('summary, button, select, [tabindex]')) entry.target.tabIndex = -1;
     entry.target.focus({preventScroll: true});
     entry.target.scrollIntoView({block: 'center', behavior: 'instant'});

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   The shared shell fits every language from 360 px up: controls wrap or turn
+   The shared shell fits every language from 320 px up: controls wrap or turn
    into icons with a name, and nothing leaves the window or lies under the menu.
    ========================================================================== */
 
@@ -43,42 +43,12 @@ header {
   html[data-theme] aside.sidebar nav button.nav > span[data-i18n]::before,
   html[data-theme] aside.sidebar nav button.nav > span[data-i18n]::after { display: none !important; }
 }
-@media (min-width: 681px) and (max-width: 1100px) {
+@media (min-width: 768px) and (max-width: 1100px) {
   aside.sidebar { width: 104px !important; min-width: 104px !important; max-width: 104px !important; overflow: hidden auto !important; }
   aside.sidebar nav { width: 100% !important; }
   aside.sidebar nav button.nav { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
   header { top: -16px !important; }         /* the padding of the scrolling page above it */
   main { margin-left: 104px !important; width: calc(100% - 104px) !important; max-width: calc(100% - 104px) !important; }
-}
-
-@media (max-width: 680px) {
-  aside.sidebar { background: var(--bg-app) !important; }
-  aside.sidebar nav {
-    display: grid !important; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)) !important; gap: 3px !important;
-    height: auto !important; min-height: 0 !important; margin: 4px 0 0 !important; padding: 0 !important;
-    align-items: stretch !important; overflow: visible !important; mask-image: none !important; -webkit-mask-image: none !important;
-  }
-  aside.sidebar nav button.nav { width: 100% !important; min-width: 0 !important; padding-inline: 1px !important; }
-  html[data-theme] aside.sidebar nav button.nav > span[data-i18n] { font-size: 10.5px !important; letter-spacing: -0.01em !important; }
-  aside.sidebar nav button.nav small { display: none !important; }
-  /* One row of icons beside the logo. The names stay for screen readers and as tooltips. */
-  aside.sidebar .brand { align-self: flex-start !important; max-width: none !important; margin: 0 !important; }
-  aside.sidebar .brand span:last-child { display: none !important; }
-  header {
-    left: 56px !important; right: 12px !important; width: auto !important; max-width: none !important; min-height: 44px !important;
-    padding: 0 !important; flex-wrap: nowrap !important;
-  }
-  .header-actions { flex-wrap: nowrap !important; gap: 4px !important; }
-  /* `#fit` is only here to outweigh the shared size rules of buttons. */
-  .header-actions .button:is(button, #fit), .header-actions #open-tool-finder, #lang-toggle, #theme-toggle {
-    width: 40px !important; min-width: 40px !important; max-width: 40px !important; height: 44px !important;
-    min-height: 44px !important; max-height: 44px !important; padding: 0 !important; overflow: hidden !important;
-  }
-  #recent-errors, #workspace-mode, #version-notice .button { font-size: 0 !important; }
-  #recent-errors::before, #workspace-mode::before, #version-notice .button::before { font-size: 17px; line-height: 1; }
-  #recent-errors::before { content: "\26A0"; }
-  #workspace-mode::before { content: "\2699"; }
-  #version-notice .button::before { content: "\2191"; }
 }
 
 /* Tools for proxy lists have no meaning for somebody who only wants a site to open. */
