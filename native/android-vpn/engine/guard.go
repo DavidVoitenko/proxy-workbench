@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // What the owner of somebody else's server must not get. He reads and changes everything that is not encrypted, so such
 // connections end here, inside the phone. And he could put himself between a person and a site, so from time to time
-// the core looks at the certificate of a well-known site through him. An own server is never touched.
+// the core looks at the certificates of well-known sites through him. An own server is never touched.
 
 package main
 
@@ -37,8 +37,9 @@ import (
 // contents travel as they are, or a server in between can turn the encryption off.
 var plainPorts = []uint16{21, 23, 25, 80, 110, 143, 389, 587, 1883, 5900, 8080}
 
-// plainOpen is the decision of the person, until the end of the connection.
-var plainOpen atomic.Bool
+// plainOpen is the decision of the person, until the end of the connection. After it is taken back, recheck asks for a look
+// at once, because the page shows only what has been tried since then.
+var plainOpen, recheck atomic.Bool
 
 var (
 	errPlain = errors.New("not encrypted")
@@ -97,6 +98,24 @@ func (g *sentry) ban(at int) {
 	g.bad[at] = true
 }
 
+// hangUp ends the connections that go through some of the nodes.
+func hangUp(through func(at int) bool) {
+	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
+		if slices.ContainsFunc(c.Chains(), func(name string) bool { return through(position(name)) }) {
+			c.Close()
+		}
+		return true
+	})
+}
+
+// shut closes connections without encryption again. One that has begun meanwhile would go on, so everything through a
+// stranger begins anew, and only what may pass comes back.
+func (g *sentry) shut() {
+	plainOpen.Store(false)
+	recheck.Store(true)
+	hangUp(g.strange)
+}
+
 // closes tells whether a connection has to end here when it would leave through this node.
 func (g *sentry) closes(at int, m *C.Metadata) bool {
 	return g.strange(at) && !plainOpen.Load() && slices.Contains(plainPorts, m.DstPort)
@@ -130,7 +149,7 @@ func (g *sentry) dial(ctx context.Context, r relay, m *C.Metadata) (C.Conn, erro
 			return g.answer(r, m), nil
 		}
 		if g.strange(used) {
-			return &listened{Conn: conn, guard: g}, nil
+			return &listened{Conn: conn, guard: g, plain: slices.Contains(plainPorts, m.DstPort)}, nil
 		}
 	}
 	return conn, nil
@@ -163,6 +182,7 @@ func (g *sentry) listen(ctx context.Context, r relay, m *C.Metadata) (C.PacketCo
 type listened struct {
 	C.Conn
 	guard *sentry
+	plain bool // of one of the ports above, opened while the person allowed them
 	begun bool
 }
 
@@ -179,6 +199,11 @@ func (h *listened) allows(first []byte) bool {
 	h.begun = true
 	if plainOpen.Load() {
 		return true
+	}
+	if h.plain { // they were closed again before the first word
+		h.guard.stopped.Add(1)
+		h.Close()
+		return false
 	}
 	for _, word := range spoken {
 		if rest, found := bytes.CutPrefix(first, word); found && (len(rest) == 0 || bytes.IndexByte([]byte("/*h\r"), rest[0]) >= 0) {
@@ -342,18 +367,24 @@ var (
 	securePort = 443
 	// Sites with certificates of different issuers, all of them known to every Android since version 10.
 	watchedSites = []string{"www.wikipedia.org", "www.apple.com", "github.com", "www.mozilla.org", "www.microsoft.com", "www.cloudflare.com"}
-	proofEvery   = 5 * time.Minute // and up to twice as long, while the connection is in use
-	inUse        = int64(64 << 10) // bytes since the last look. A phone at rest asks nothing
+	proofEvery   = 5 * time.Minute  // and up to twice as long, while the connection is in use
+	muteEvery    = 30 * time.Second // while none of the sites answers
+	inUse        = int64(64 << 10)  // bytes since the last look. A phone at rest asks nothing
 )
+
+// mutes are the looks in a row without any answer after which a server is left: whoever refuses just these sites hides something.
+const mutes = 3
 
 // finding is what a look at the certificates through one node has shown.
 type finding struct {
 	at     int
-	word   string // genuine, partly, forged, doubt, unclear or silent
+	word   string // genuine, forged, doubt, unclear or silent. learn() makes mute of the last one
 	sites  []int  // positions of the watched sites whose certificate was good
+	lost   []int  // sites that the phone knew and nobody could confirm. They are not known any more
 	opened []int  // of siteURLs: opened through this node. Only of the first look
 	closed bool   // a page without encryption was stopped in this process
 	first  bool
+	works  bool // of a silent one: the node opens the test page all the same
 }
 
 // witness asks for the certificate of one site.
@@ -373,54 +404,62 @@ func witness(dial dialing, site string, wait time.Duration) string {
 	return outcome
 }
 
-// examine looks at sites through a node until one of them is genuine, or two of them are not. An expired certificate
-// says nothing: the clock of the phone may be wrong. A false one counts only for a site that this phone has already
-// recognised (known) or recognises through another server (control), because an old phone does not know every issuer.
-func examine(through, control dialing, known []int, wait time.Duration) (word string, good []int) {
-	var sure, strange []int
-	for _, at := range dice.Perm(len(watchedSites)) {
-		switch witness(through, watchedSites[at], wait) {
-		case "ok":
+// examine asks for the certificates of all watched sites through a node. They are genuine only when none of them was false.
+// An expired one says nothing: the clock of the phone may be wrong. A false one is certain when the phone recognises the site
+// through another server (judges), and nearly so when it has recognised it lately (known). Of a site that is new to it an old
+// phone may just not know the issuer. That cannot be so with many of them: the same list of issuers has accepted the test
+// page through this very node.
+func examine(through dialing, judges []dialing, known []int, wait time.Duration) (word string, good, lost []int) {
+	words := make([]string, len(watchedSites))
+	var group sync.WaitGroup
+	for at, site := range watchedSites {
+		group.Go(func() { words[at] = witness(through, site, wait) })
+	}
+	group.Wait()
+	var odd, proved, strange []int
+	for at, word := range words {
+		if word == "ok" {
 			good = append(good, at)
-		case "untrusted", "mismatch":
-			if slices.Contains(known, at) {
-				sure = append(sure, at)
-			} else {
-				strange = append(strange, at)
-			}
-		}
-		if len(sure) == 2 {
-			return "forged", nil
-		}
-		if len(good) > 0 && len(sure) == 0 {
-			return "genuine", good
+		} else if foreign(word) {
+			odd = append(odd, at)
 		}
 	}
-	if len(good) > 0 {
-		return "partly", good
+	if len(odd) == 0 {
+		return map[bool]string{true: "genuine", false: "silent"}[len(good) > 0], good, nil
 	}
-	if len(sure)+len(strange) < 2 {
-		return map[bool]string{true: "unclear", false: "silent"}[len(sure)+len(strange) == 1], nil
+	for _, at := range odd {
+		group.Go(func() { words[at] = askOthers(judges, watchedSites[at], wait) })
 	}
-	same := false
-	for _, at := range strange {
-		if control == nil || len(sure) == 2 {
-			break
-		}
-		switch witness(control, watchedSites[at], wait) {
-		case "ok":
-			sure = append(sure, at)
-		case "untrusted", "mismatch":
-			same = true
+	group.Wait()
+	for _, at := range odd {
+		switch word := words[at]; {
+		case word == "ok":
+			proved = append(proved, at)
+		case word == "" && slices.Contains(known, at):
+			lost = append(lost, at)
+		case word == "":
+			strange = append(strange, at)
 		}
 	}
 	switch {
-	case len(sure) >= 2:
-		return "forged", nil
-	case same:
-		return "unclear", nil // another server shows the same, so the reason is not this one
+	case len(proved)+len(lost) >= 2, len(proved) == 1 && foreign(witness(through, watchedSites[proved[0]], wait)):
+		return "forged", good, nil
+	case len(proved)+len(lost) == 1, len(odd) >= 3, len(strange) == 2 && len(good) == 0:
+		return "doubt", good, lost // when the site itself has changed, the next server is not blamed for it
 	}
-	return "doubt", nil
+	return "unclear", good, nil
+}
+
+func foreign(word string) bool { return word == "untrusted" || word == "mismatch" }
+
+// askOthers asks the other servers for a site until one of them can tell. Empty when none does.
+func askOthers(judges []dialing, site string, wait time.Duration) string {
+	for _, judge := range judges {
+		if word := witness(judge, site, wait); word == "ok" || foreign(word) {
+			return word
+		}
+	}
+	return ""
 }
 
 // visited opens the pages that people want, with a checked certificate. A page of refusal is not the site.
@@ -443,23 +482,28 @@ func (p *pilot) watch() {
 		return
 	}
 	first := p.proved != at
+	if first {
+		p.mute = 0
+	}
 	_, down := statistic.DefaultManager.Total()
-	if !first && (time.Now().Before(p.due) || down-p.loaded < inUse) {
+	if now := recheck.Swap(false); !first && !now && (time.Now().Before(p.due) || p.mute == 0 && down-p.loaded < inUse) {
 		return
 	}
 	p.looking, p.proved, p.loaded = true, at, down
 	p.due = time.Now().Add(proofEvery + dice.N(proofEvery))
-	var control dialing
+	var judges []dialing
 	for _, other := range p.ranked() {
-		if other != at && !g.banned(other) {
-			control = via(p.members[other])
-			break
+		if other != at && !g.banned(other) && len(judges) < 2 {
+			judges = append(judges, via(p.members[other]))
 		}
 	}
-	through, known := via(p.members[at]), p.request.Proven
+	through, known := via(p.members[at]), slices.Clone(p.request.Proven)
 	go func() {
 		found := finding{at: at, first: first, closed: !plainOpen.Load() && g.proven(throughCore(autoGroup))}
-		found.word, found.sites = examine(through, control, known, nodeTimeout)
+		found.word, found.sites, found.lost = examine(through, judges, known, nodeTimeout)
+		if found.word == "silent" {
+			found.works = trip(through, testURL, nodeTimeout, false) > 0
+		}
 		if first && found.word != "forged" && found.word != "doubt" {
 			var group sync.WaitGroup
 			good := make([]bool, len(siteURLs))
@@ -477,22 +521,28 @@ func (p *pilot) watch() {
 	}()
 }
 
-// learn takes the result and tells the parent. After false certificates nothing goes through the node any more.
+// learn takes the result and tells the parent. After false certificates nothing goes through the node any more, and neither
+// when it opens other pages but refuses all the watched sites again and again.
 func (p *pilot) learn(found finding) {
 	p.looking = false
 	if p.members[found.at] == nil {
 		return
 	}
-	if found.word == "doubt" && p.request.Tired {
-		found.word = "unclear"
+	if found.word != "silent" {
+		p.mute = 0
+	} else if p.due = time.Now().Add(muteEvery); found.works {
+		if p.mute++; p.mute >= mutes {
+			found.word = "mute"
+		}
 	}
 	for _, site := range found.sites {
 		if !slices.Contains(p.request.Proven, site) {
 			p.request.Proven = append(p.request.Proven, site)
 		}
 	}
-	told := &attested{found.at, found.word, found.sites, found.opened, found.first, found.closed}
-	if found.word != "forged" && found.word != "doubt" {
+	p.request.Proven = slices.DeleteFunc(p.request.Proven, func(site int) bool { return slices.Contains(found.lost, site) })
+	told := &attested{found.at, found.word, found.sites, found.lost, found.opened, found.first, found.closed}
+	if found.word != "forged" && found.word != "doubt" && found.word != "mute" {
 		p.now.Proof = told
 		p.send()
 		return
@@ -500,13 +550,7 @@ func (p *pilot) learn(found finding) {
 	ward.Load().ban(found.at)
 	p.request.Bad = append(p.request.Bad, found.at)
 	delete(p.members, found.at)
-	name := "n" + strconv.Itoa(found.at)
-	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
-		if slices.Contains(c.Chains(), name) {
-			c.Close()
-		}
-		return true
-	})
+	hangUp(func(at int) bool { return at == found.at })
 	if found.at == p.chosen {
 		p.chosen, p.leave = -1, true
 		p.now = p.view(-1, p.rows)
@@ -520,6 +564,7 @@ type attested struct {
 	At     int    `json:"at"`
 	Word   string `json:"word"`
 	Sites  []int  `json:"sites,omitempty"`
+	Lost   []int  `json:"lost,omitempty"`
 	Opened []int  `json:"opened,omitempty"`
 	First  bool   `json:"first,omitempty"`
 	Closed bool   `json:"closed,omitempty"`

@@ -203,7 +203,6 @@ type openRequest struct {
 	Strangers []int    // their positions
 	Bad       []int    // those that have shown false certificates. Nothing goes through them any more
 	Proven    []int    // watched sites whose certificate this phone has recognised lately
-	Tired     bool     // several servers in a row looked doubtful, so the reason is this phone
 	Plain     bool     // the person has opened connections without encryption until the end of the session
 	Notice    []string // title and text of the page in place of one without encryption
 }

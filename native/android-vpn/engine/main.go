@@ -166,8 +166,10 @@ func watchParent(conn *net.UnixConn, bound chan<- struct{}, questions *desk) {
 			case nudge <- struct{}{}:
 			default: // one look is already due
 			}
-		case b[0] == 'P' || b[0] == 'p':
-			plainOpen.Store(b[0] == 'P') // the person opens connections without encryption, or closes them again
+		case b[0] == 'P': // the person opens connections without encryption
+			plainOpen.Store(true)
+		case b[0] == 'p': // and closes them again
+			ward.Load().shut()
 		case b[0] == 'D' && questions != nil:
 			if !questions.answer(conn) {
 				return

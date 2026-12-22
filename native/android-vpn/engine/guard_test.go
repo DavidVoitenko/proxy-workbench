@@ -65,8 +65,9 @@ type robber struct {
 	C.Tunnel
 	real, own *mint
 	evil      atomic.Bool
-	late      atomic.Bool // certificates of the right issuer that have expired
-	odd       string      // a site whose issuer the phone does not know
+	late      atomic.Bool              // certificates of the right issuer that have expired
+	odd       atomic.Pointer[[]string] // sites whose issuer the phone does not know
+	deaf      atomic.Bool              // none of the watched sites answers
 	mu        sync.Mutex
 	read      bytes.Buffer // everything that came without encryption
 	targets   []string
@@ -104,6 +105,12 @@ func (r *robber) HandleTCPConn(conn net.Conn, m *C.Metadata) {
 		io.Copy(io.Discard, conn)
 		return
 	}
+	if strings.HasPrefix(m.Host, "talk.") && m.DstPort != 443 {
+		for line := bufio.NewScanner(conn); line.Scan(); io.WriteString(conn, "heard\r\n") {
+			r.note(line.Bytes())
+		}
+		return
+	}
 	if m.DstPort != 443 {
 		first := make([]byte, 4096)
 		n, _ := conn.Read(first)
@@ -111,11 +118,11 @@ func (r *robber) HandleTCPConn(conn net.Conn, m *C.Metadata) {
 		io.WriteString(conn, "HTTP/1.1 200 OK\r\nContent-Length: 7\r\nConnection: close\r\n\r\nchanged")
 		return
 	}
-	if strings.HasPrefix(m.Host, "old.") {
+	if strings.HasPrefix(m.Host, "old.") || r.deaf.Load() && slices.Contains(watchedSites, m.Host) {
 		return // has no encrypted page
 	}
 	by := r.real
-	if m.Host == r.odd || r.evil.Load() && m.Host != "test.example" { // he knows the test page of the app and leaves it alone
+	if slices.Contains(*r.odd.Load(), m.Host) || r.evil.Load() && m.Host != "test.example" { // he knows the test page of the app and leaves it alone
 		by = r.own
 	}
 	secure := tls.Server(conn, &tls.Config{Certificates: []tls.Certificate{*by.sign(m.Host, r.late.Load())}, NextProtos: []string{"http/1.1"}})
@@ -145,6 +152,7 @@ func strangersServers(t *testing.T, count int) (list []map[string]any, robbers [
 	swap(t, &watchedSites, []string{"one.example", "two.example", "three.example"})
 	for range count {
 		port, r := freePort(t), &robber{real: real, own: own}
+		r.odd.Store(new([]string))
 		inbound, err := listener.ParseListener(map[string]any{"type": "shadowsocks", "name": fmt.Sprint("robber", port), "listen": "127.0.0.1",
 			"port": fmt.Sprint(port), "cipher": "2022-blake3-aes-128-gcm", "password": "AAAAAAAAAAAAAAAAAAAAAA=="})
 		if err != nil {
@@ -160,6 +168,14 @@ func strangersServers(t *testing.T, count int) (list []map[string]any, robbers [
 	}
 	t.Cleanup(func() { plainOpen.Store(false) })
 	return
+}
+
+// trusted: the core tests a server with a list of issuers of its own, which begins anew with every session.
+func trusted(t *testing.T, r *robber) {
+	if err := ca.AddCertificate(string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: r.real.certificate.Raw}))); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(ca.ResetCertificate)
 }
 
 func proofOf(word string) func(any) bool {
@@ -185,7 +201,7 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 	list, robbers := strangersServers(t, 1)
 	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true, Strangers: []int{0}, Notice: []string{"Stopped <here>", "Because"}})
 	first := s.until("the look", proofOf("genuine")).(report)
-	if !first.Proof.Closed || !first.Proof.First || !slices.Equal(first.Proof.Opened, []int{0, 1}) || len(first.Proof.Sites) != 1 {
+	if !first.Proof.Closed || !first.Proof.First || !slices.Equal(first.Proof.Opened, []int{0, 1}) || len(first.Proof.Sites) != 3 {
 		t.Fatal("wrong proof", *first.Proof)
 	}
 	page := func(host string) string {
@@ -304,11 +320,7 @@ func TestFalseCertificatesEndAServer(t *testing.T) {
 	swap(t, &inUse, 100)
 	s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true, Strangers: []int{0, 1}, Proven: []int{0, 1, 2}})
 	s.until("the look", proofOf("genuine"))
-	// The core tests a server with a list of its own, which begins anew with every session.
-	if err := ca.AddCertificate(string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: robbers[0].real.certificate.Raw}))); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(ca.ResetCertificate)
+	trusted(t, robbers[0])
 	app, err := throughCore(autoGroup)(t.Context(), "video.example", 443)
 	if err != nil {
 		t.Fatal(err)
@@ -362,45 +374,105 @@ func TestOnlyFalseServerLeavesNothingOpen(t *testing.T) {
 
 func TestExamine(t *testing.T) {
 	list, robbers := strangersServers(t, 2)
+	swap(t, &watchedSites, []string{"one.example", "two.example", "three.example", "four.example", "five.example", "six.example"})
 	_, proxies, _ := openRequest{Nodes: list}.prepare(-1)
-	one, other := via(proxies[0]), via(proxies[1])
-	look := func(control dialing, known ...int) string {
-		word, _ := examine(one, control, known, 3*time.Second)
-		return word
-	}
-	if word := look(nil); word != "genuine" {
-		t.Fatal(word)
-	}
-	// A phone that does not know every issuer must not lose good servers, but a site that it has known before counts.
-	robbers[0].odd = "two.example"
-	for range 10 {
-		if word := look(nil); word != "genuine" {
-			t.Fatal("an unknown issuer has cost a good server", word)
+	one, other := via(proxies[0]), []dialing{via(proxies[1])}
+	false_ := func(at int, sites ...string) { robbers[at].odd.Store(&sites) }
+	expect := func(why, word string, judges []dialing, known []int, forgotten ...int) {
+		t.Helper()
+		got, good, lost := examine(one, judges, known, 3*time.Second)
+		if got != word || !slices.Equal(lost, forgotten) {
+			t.Fatalf("%s: %s and not %s, forgotten %v", why, got, word, lost)
+		}
+		if odd := *robbers[0].odd.Load(); slices.ContainsFunc(good, func(at int) bool { return slices.Contains(odd, watchedSites[at]) }) {
+			t.Fatal(why, "a false certificate has passed", good)
 		}
 	}
-	for tries := 0; look(nil, 0, 1, 2) != "partly"; tries++ { // the order of the sites is a matter of chance
-		if tries == 50 {
-			t.Fatal("one false certificate was never noticed")
-		}
-	}
-	robbers[0].odd = ""
+	all := []int{0, 1, 2, 3, 4, 5}
+	expect("nothing is wrong", "genuine", nil, nil)
+
+	// One site that is new to this phone. Its issuer may be too, so the server stays, but nobody calls it genuine.
+	false_(0, "two.example")
+	expect("a new site, and nobody to ask", "unclear", nil, nil)
+	expect("another server knows it", "forged", other, nil)
+	false_(1, "two.example")
+	expect("the other shows the same", "unclear", other, nil)
+	expect("the same, and the phone knew it", "unclear", other, all)
+	false_(1)
+	// The phone knew it. The server is left, and the next one is not blamed when the site itself has changed.
+	expect("the phone knew the site", "doubt", nil, all, 1)
+	expect("the phone knew it, and another server does", "forged", other, all)
+	false_(0, "two.example", "six.example")
+	expect("two that the phone knew", "forged", nil, all)
+	expect("two that another server knows", "forged", other, nil)
+	expect("two new ones among good ones", "unclear", nil, nil)
+
+	// One good site proves nothing about the others.
+	false_(0, "one.example", "two.example", "three.example", "four.example", "five.example")
+	expect("five of six on a new phone", "doubt", nil, nil)
+	expect("five of six, and another server knows better", "forged", other, nil)
+
+	false_(0)
 	robbers[0].late.Store(true) // the clock of the phone is wrong
-	if word := look(other, 0, 1, 2); word != "silent" {
-		t.Fatal("an expired certificate has condemned a server", word)
-	}
+	expect("expired certificates", "silent", other, all)
 	robbers[0].late.Store(false)
 	robbers[0].evil.Store(true)
-	if word := look(other); word != "forged" {
-		t.Fatal("another server knows better", word)
-	}
-	if word := look(nil, 0, 1, 2); word != "forged" {
-		t.Fatal("the phone has known the sites", word)
-	}
-	if word := look(nil); word != "doubt" {
-		t.Fatal("nobody can tell", word)
-	}
+	expect("all of them, known through another server", "forged", other, nil)
+	expect("all of them, and nobody can tell", "doubt", nil, nil)
 	robbers[1].evil.Store(true)
-	if word := look(other); word != "unclear" {
-		t.Fatal("the reason may be this phone", word)
+	expect("both servers are evil", "doubt", other, nil) // the test page has shown that the phone knows its issuers
+	robbers[0].evil.Store(false)
+	robbers[0].deaf.Store(true)
+	expect("no answer", "silent", other, all)
+}
+
+// A server that opens other pages but none of the watched ones cannot be judged, and nobody waits for that for ever.
+func TestServerThatRefusesTheCheckIsLeft(t *testing.T) {
+	list, robbers := strangersServers(t, 2)
+	swap(t, &muteEvery, 100*time.Millisecond)
+	robbers[0].deaf.Store(true)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true, Strangers: []int{0, 1}})
+	if r := s.until("the first look", proofOf("silent")).(report); r.Proof.At != 0 || !r.Proof.First || len(r.Proof.Opened) != 2 {
+		t.Fatal("wrong proof", *r.Proof)
+	}
+	trusted(t, robbers[0])
+	if r := s.until("the end of patience", proofOf("mute")).(report); r.Proof.At != 0 || r.Now != -1 {
+		t.Fatal("it is still in use", r, *r.Proof)
+	}
+	s.until("the other server", proofOf("genuine"))
+}
+
+// Whatever has begun while connections without encryption were open does not outlive that.
+func TestClosingPlainConnectionsEndsThem(t *testing.T) {
+	list, robbers := strangersServers(t, 1)
+	plainOpen.Store(true)
+	parent, child := controlPair(t)
+	go watchParent(child, nil, nil)
+	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true, Strangers: []int{0}})
+	if r := s.until("the first look", proofOf("genuine")).(report); r.Proof.Closed {
+		t.Fatal("they are open, and the proof says closed")
+	}
+	mail, err := throughCore(autoGroup)(t.Context(), "talk.mail.example", 143)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mail.Close()
+	mail.SetDeadline(time.Now().Add(8 * time.Second))
+	answer := make([]byte, 64)
+	io.WriteString(mail, "a1 hello\r\n")
+	if n, _ := mail.Read(answer); !strings.Contains(string(answer[:n]), "heard") {
+		t.Fatal("the switch does not open them")
+	}
+	parent.Write([]byte{'p'})
+	if r := s.until("a new look", proofOf("genuine")).(report); !r.Proof.Closed {
+		t.Fatal("the page would wait for the proof")
+	}
+	io.WriteString(mail, "a2 LOGIN me SECRET\r\n")
+	if n, err := mail.Read(answer); err == nil {
+		t.Fatalf("the old connection goes on: %q", answer[:n])
+	}
+	time.Sleep(200 * time.Millisecond)
+	if seen := robbers[0].seen(); !strings.Contains(seen, "a1 hello") || strings.Contains(seen, "SECRET") {
+		t.Fatalf("the stranger has read %q", seen)
 	}
 }

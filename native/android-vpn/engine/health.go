@@ -228,8 +228,9 @@ type pilot struct {
 	proved  int // the node of the last look, else -1
 	due     time.Time
 	loaded  int64 // bytes that had come before it
+	mute    int   // looks in a row in which none of the sites has answered
 	proofs  chan finding
-	leave   bool                  // the node in use has just shown false certificates
+	leave   bool                  // the node in use is closed since a moment ago
 	plain   [3]int32              // as the parent knows it
 	test    func(sample bool) int // one request through the node in use
 }
