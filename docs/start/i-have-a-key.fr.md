@@ -23,14 +23,14 @@ Une clé est une ligne de texte qui permet à votre ordinateur d’utiliser un s
 
 1. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. La première fois, cliquez sur **Ouvrir des sites bloqués**. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download) (en anglais).
 2. Copiez toute la clé, de la première à la dernière lettre. Elle commence par `vless://`, `ss://`, `trojan://` ou quelque chose de semblable.
-3. Collez-la dans le grand champ et cliquez sur **Ajouter une clé**. Un gros bouton vert apparaît.
+3. Collez-la dans le grand champ et cliquez sur **Ajouter une clé**. Un gros bouton vert apparaît. Un proxy convient aussi, tel que le vendeur l’a écrit : `adresse:port:identifiant:mot de passe`, un tableau ou des lignes comme « Login : … ».
 4. Cliquez sur ce bouton. Il indique **Se connecter**. La première fois, il indique **Télécharger et se connecter** : l’application télécharge un composant qui lui manque encore, environ 20 Mo. C’est normal.
 5. Attendez le message **Connecté. Vous pouvez ouvrir des sites**.
 6. Ouvrez le site qui ne s’ouvrait pas avant.
 
 <!-- screenshot: ../assets/screenshots/open/key-connected.fr.png | alt: L’application indique : Connecté. Vous pouvez ouvrir des sites -->
 
-**Vous avez fini ? Cliquez toujours sur Se déconnecter.** Tant que vous êtes connecté, l’application modifie les réglages réseau de l’ordinateur. Si internet ne marche plus après un plantage ou une coupure de courant, ouvrez l’application : elle remet les réglages en place. Si vous voyez **Rétablir les réglages**, cliquez dessus. Prenez ce paragraphe en photo : sans internet, vous ne pourrez plus le lire.
+**Vous avez fini ? Cliquez toujours sur Se déconnecter.** Tant que vous êtes connecté, l’application modifie les réglages réseau de l’ordinateur. Si internet ne marche plus après un plantage ou une coupure de courant, ouvrez l’application : elle remet les réglages en place. Si vous voyez **Rétablir les réglages**, cliquez dessus. Prenez ce paragraphe en photo : sans internet, vous ne pourrez plus le lire. Vous avez fermé l’application sans vous déconnecter ? Au prochain démarrage, elle se reconnecte toute seule.
 
 > Le propriétaire du serveur peut voir quels sites vous ouvrez. N’utilisez que des clés venant de personnes et de services de confiance.
 >

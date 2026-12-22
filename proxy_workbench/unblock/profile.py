@@ -58,6 +58,7 @@ ROUTE_PROBES = ('192.0.2.0/24', '2001:db8::/32')
 #: network without IPv4 reaches every IPv4 address through 64:ff9b::/96. Without that route it would go past the TUN.
 MACOS_IPV6 = ('64:ff9b::/32', '100::/8', '200::/7', '400::/6', '800::/5', '1000::/4', '2000::/3', '4000::/2',
               '8000::/1')
+DEVICE = 'pwbopen0'                 # The adapter on Linux and Windows. macOS numbers its own.
 #: Ways past every node. A group with protected traffic never keeps one of them.
 DIRECT = frozenset({'DIRECT', 'PASS', 'COMPATIBLE'})
 #: Country domains that do not follow from the two-letter code.
@@ -569,7 +570,7 @@ def _tun(options):
     if options.bypass_addresses:
         tun['route-exclude-address'] = list(targets(options.bypass_addresses)[1])
     if options.platform in ('linux', 'windows'):
-        tun['device'] = 'pwbopen0'      # macOS allocates its own utun number
+        tun['device'] = DEVICE
     if options.platform == 'macos':
         tun['route-address'] = list(MACOS_IPV6)     # The list for IPv4 stays that of the core.
     if options.platform in ('macos', 'windows'):

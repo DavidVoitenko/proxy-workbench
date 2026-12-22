@@ -127,7 +127,7 @@ Linux · `sha256sum 'FILE'`
 
 ## 開発に参加する
 
-初めての方は、[good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) から選んでください。どの課題にも、関係するファイルと、結果の確認方法が書かれています。質問やアイデアは、[Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) に英語かロシア語でお寄せください。手順は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
+初めての方は、[good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) から選んでください。どの課題にも、関係するファイルと、結果の確認方法が書かれています。質問やアイデアは、[Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) に英語かロシア語でお寄せください。手順は [CONTRIBUTING.md](CONTRIBUTING.ja.md) にあります。
 
 協力してくださったすべての方に感謝します：
 
@@ -137,4 +137,4 @@ Linux · `sha256sum 'FILE'`
 
 [MIT](LICENSE)。Android アプリには、別のライセンス [GPL-3.0](native/android-vpn/LICENSE) が適用されます。
 
-[変更履歴](CHANGELOG.md) · [今後の予定](docs/next.md#en)
+[変更履歴](CHANGELOG.md) · [今後の予定](docs/next.ja.md)

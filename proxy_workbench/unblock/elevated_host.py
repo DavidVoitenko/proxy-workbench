@@ -53,7 +53,7 @@ WORKERS, MAX_WAITING = 80, 512
 PLATFORM = {'darwin': 'macos', 'win32': 'windows'}.get(sys.platform, 'linux')
 FOLDER = 'proxy-workbench-device'
 PATH = '/usr/sbin:/usr/bin:/sbin:/bin'
-#: Marks the connections of the core itself, so that the kill switch lets only them out.
+#: Mark the connections of the core itself, so that the kill switch lets only them out.
 MARK, GROUP = 0x5057, 0x505742
 TUN_ADDRESS = re.compile(r'\binet 198\.18\.')
 
@@ -172,8 +172,20 @@ def _node(row):
     return node
 
 
+def _ipv6_off():
+    """Whether Windows keeps IPv6 away from every adapter. The address ::1 works even then."""
+    import winreg
+    with suppress(OSError), winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                                           r'SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters') as key:
+        value, _ = winreg.QueryValueEx(key, 'DisabledComponents')
+        return type(value) is int and bool(value & 0x10)
+    return False
+
+
 def has_ipv6():
     """Whether this system has IPv6 at all. A TUN with an IPv6 address cannot start without it."""
+    if sys.platform == 'win32' and _ipv6_off():
+        return False
     if sys.platform == 'linux':
         with suppress(OSError):
             return bool(Path('/proc/net/if_inet6').read_bytes().strip())
@@ -369,81 +381,6 @@ def _run(argv, text=None):
         return -1, ''
 
 
-class LinuxWall:
-    """Policy rules below those of the core. They are always there, so a core that crashed leaves no gap.
-
-    The core marks its own connections. An answer to them is looked up from the address of this computer,
-    and with `rp_filter` the kernel drops it when that lookup fails, so for IPv4 only a lookup without a
-    source address is refused: every new connection makes one.
-    """
-
-    _FIRST, _CORE = 9200, range(9000, 9011)     # The second is `iproute2-rule-index` of the core, by default.
-
-    def __init__(self):
-        self._tool = next((path for path in ('/usr/sbin/ip', '/sbin/ip', '/usr/bin/ip', '/bin/ip',
-                                             '/run/current-system/sw/bin/ip') if os.access(path, os.X_OK)), None)
-        self._now = None
-        self._before = {family: self._list(family) for family in (4, 6)}
-
-    def _ip(self, family, *rest):
-        return _run([self._tool, f'-{family}', 'rule', *rest]) if self._tool else (-1, '')
-
-    def _list(self, family):
-        return [int(row.partition(':')[0]) for row in self._ip(family, 'show')[1].splitlines()
-                if row.partition(':')[0].isdigit()]
-
-    def rules(self, family, outside, lan):
-        main, no = ('lookup', 'main'), ('unreachable',)
-        near = (*main, 'suppress_prefixlength', '0')
-        new = ('from', '0.0.0.0') if family == 4 else ()
-        rows = [('to', item, *main) for item in outside if (':' in item) == (family == 6)]
-        rows += [('fwmark', str(MARK), *main)]
-        rows += [(*new, 'ipproto', kind, 'dport', '53', *no) for kind in ('udp', 'tcp')]
-        rows += [(*new, *near)] if lan else []
-        rows += [(*new, *no)]
-        if family == 4:
-            rows += [('from', profile.TUN_NETWORKS[0], *no), *([('not', 'iif', 'lo', *near)] if lan else []),
-                     ('not', 'iif', 'lo', *no)]
-        return [('add', 'pref', str(self._FIRST + place), *row) for place, row in enumerate(rows)]
-
-    def build(self, outside, lan, core):
-        wanted = tuple(outside), lan
-        if wanted == self._now:
-            return
-        self.drop()
-        for family in (4, 6) if Path('/proc/net/if_inet6').exists() else (4,):
-            for rule in self.rules(family, outside, lan):
-                if self._ip(family, *rule)[0]:
-                    self.drop()
-                    raise UnblockError('kill_switch_unavailable', f'ipv{family} rule {rule[2]}')
-        self._now = wanted
-
-    def opened(self):
-        """The adapter of the core exists. Its own rules come first, so there is nothing to add."""
-
-    def drop(self):
-        """Open the way again. The core may be running and keeps its own rules."""
-        self._now = None
-        for family in (4, 6):
-            for number in self._list(family):
-                if self._FIRST <= number < self._FIRST + 200:
-                    self._ip(family, 'del', 'pref', str(number))
-
-    def clear(self, receipt=None):
-        """The same after the last core, with what a killed one has left behind.
-
-        Nobody else could have added rules with its numbers while the session lasted.
-        """
-        self.drop()
-        for family in (4, 6):
-            left = list(self._before[family])
-            for number in self._list(family):
-                if number in self._CORE and number not in left:
-                    self._ip(family, 'del', 'pref', str(number))
-                elif number in left:
-                    left.remove(number)
-
-
 class MacWall:
     """A PF anchor below Apple's own hook. The core has a group of its own, and only that group gets out."""
 
@@ -509,6 +446,9 @@ class MacWall:
                     return
             time.sleep(.1)
         raise UnblockError('tun_failed')
+
+    def open(self, _outside):
+        self.clear()
 
     def drop(self):
         self.clear()
@@ -614,7 +554,10 @@ class Posix:
         self._bell = os.fdopen(writer, 'w')
 
     def _wall(self):
-        return MacWall(self._tell) if sys.platform == 'darwin' else LinuxWall()
+        if sys.platform == 'darwin':
+            return MacWall(self._tell)
+        from .elevated_linux import Wall
+        return Wall()
 
     def _empty(self):
         for item in self.folder.iterdir():
@@ -726,7 +669,7 @@ class Server:
         self._pool = ThreadPoolExecutor(WORKERS, thread_name_prefix='device')
         self._waiting, self._order = threading.BoundedSemaphore(MAX_WAITING), threading.RLock()
         self._over, self._heard = threading.Event(), time.monotonic()
-        self._core, self._runs, self._port, self._streaming = None, 0, 0, None
+        self._core, self._runs, self._port, self._streaming, self._closed = None, 0, 0, None, False
 
     def receive_core(self):
         """The bytes of the core. Only a pinned copy gets the right to run."""
@@ -764,7 +707,18 @@ class Server:
             if core is not None and not core.announced and core.child.poll() is not None:
                 core.announced = True
                 self._host.stopped(core.child.pid)
-                self._pool.submit(self._say, dict(event='exit', run=core.number))
+                self._pool.submit(self._crashed, core)
+
+    def _crashed(self, core):
+        self._say(dict(event='exit', run=core.number))
+        with self._order:
+            if core is self._core:
+                self._unless_closed()
+
+    def _unless_closed(self):
+        """Without the kill switch the network belongs to the person again as soon as there is no core."""
+        if not self._closed:
+            self._host.wall.drop()
 
     def finish(self, *_):
         self._over.set()
@@ -783,6 +737,7 @@ class Server:
         core, self._core = self._core, None
         if core is not None:
             core.stop()
+            self._unless_closed()
 
     def _read(self):
         try:
@@ -848,14 +803,14 @@ class Server:
             config, options = configuration(message)
             wall = self._host.wall
             # With the local bypass sites open past the VPN by design, so there is nothing to close.
-            closed = message.get('kill_switch') is True and options.desync_port is None
+            closed = self._closed = message.get('kill_switch') is True and options.desync_port is None
+            outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
             if closed:
-                outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
                 wall.build(outside, options.direct_private, self._host.folder)
-                if PLATFORM == 'linux':
-                    config['routing-mark'] = MARK
             else:
-                wall.drop()
+                wall.open(outside)
+            if PLATFORM == 'linux':
+                config['routing-mark'] = MARK
             status, raw = core.call('PUT', '/configs?force=true',
                                     dict(path='', payload=profile.encode(config).decode()), timeout=60)
             if status == 204:
@@ -896,7 +851,11 @@ def _host():
 
 
 def main(argv, host=None):
-    """`PROTOCOL CHANNEL USER PROOF`. Nothing here is a secret, and a wrong word ends it at once."""
+    """`PROTOCOL CHANNEL USER PROOF`. Nothing here is a secret, and a wrong word ends it at once.
+
+    Before there is a channel only the exit code can tell the reason: 2 wrong words, 3 a refusal, 6 no answer of the
+    application, and 1000 with the error number of the system.
+    """
     if len(argv) != 4 or argv[0] != PROTOCOL or not re.fullmatch('[0-9a-f]{64}', argv[3]):
         return 2
     _, endpoint, owner, proof = argv
@@ -910,7 +869,11 @@ def main(argv, host=None):
         token = first.get('token') if type(first) is dict else None
         if type(token) is not str or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), proof):
             return 3
-    except (UnblockError, OSError, EOFError, ValueError):
+    except (EOFError, TimeoutError, ValueError):
+        return 6
+    except OSError as exc:
+        return 1000 + (getattr(exc, 'winerror', None) or exc.errno or 0)
+    except UnblockError:
         return 3
     code = 0
     try:

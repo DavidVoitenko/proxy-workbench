@@ -73,12 +73,10 @@ class QuickStartWorker(unittest.TestCase):
                                         settings=dict(self.settings, want=20)))
             launch.assert_not_called()
 
-    def test_local_input_is_checked_and_the_published_generation_matches_progress(self):
-        proxy = 'http://192.0.2.7:8080'
-        opts = dict(self.settings, targets=[self.target], proxies=proxy, use_sources=False, want=1,
-                    top=1, attempts=1, rate=0, prefilter=0)
-        command = self.launch(opts)
-        self.assertIn('--no-sources', command)
+    def check(self, *proxies, **options):
+        """Run the real worker of a quick check over the given addresses. Every one of them works."""
+        command = self.launch(dict(self.settings, targets=[self.target], proxies='\n'.join(proxies), use_sources=False,
+                                   want=1, top=0, attempts=1, rate=0, prefilter=0), **options)
         output = io.StringIO()
 
         def client(proxy, config):
@@ -88,11 +86,23 @@ class QuickStartWorker(unittest.TestCase):
                 redirect_stdout(output), redirect_stderr(output):
             code = __main__.main(command[command.index('run'):])
         self.assertEqual(code, 0, output.getvalue())
+        return command
+
+    def test_local_input_is_checked_and_the_published_generation_matches_progress(self):
+        command = self.check('http://192.0.2.7:8080')
+        self.assertIn('--no-sources', command)
         view = self.app.state()
         self.assertEqual(view['progress']['generation'], view['export']['generation'])
         self.assertEqual(view['export']['available'], 1)
         self.assertIn('proxies.txt', view['downloads'])
         self.assertFalse((self.home / 'gui-settings.json').exists())
+
+    def test_a_search_for_the_core_does_not_end_with_socks4(self):
+        old, usable = 'socks4://192.0.2.7:1080', 'http://192.0.2.8:8080'
+        self.check(old)                         # Its fresh result would reach the next goal at once.
+        self.check(old, usable, quick_no_socks4=True)
+        rows = json.loads((self.home / 'exports' / 'ranked.json').read_bytes())
+        self.assertIn(usable, {row['proxy'] for row in rows})
 
 
 class QuickStartUI(unittest.TestCase):

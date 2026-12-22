@@ -53,20 +53,53 @@ class Connection:
         self._helper = self._system = self._pinned = self._seen = None
         self._why = self._asking = None             # Why every node of a running session stopped answering.
         self._used = frozenset()
+        self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
 
     # What a person asked for, checked before anything starts
 
-    def options(self, settings, port=None):
+    def options(self, settings, port=None, nodes=()):
         from .profile import Options
         device = dict(tun=True, platform=_PLATFORMS.get(sys.platform, 'linux')) if settings['device'] else {}
+        if self._whole(settings):
+            for found in filter(None, map(self._apart, nodes)):
+                device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
         return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
                        direct_domains=settings['direct_domains'], chain=settings['chain'],
                        allow_public=settings['allow_public'], desync_port=port, **{**device, **self._service.extra})
 
-    def candidates(self, settings):
-        """Every node that these settings allow, whether it opens the sites or not."""
+    def _whole(self, settings):
+        """Whether a virtual network card takes the traffic of the whole computer."""
+        return bool(settings['device'] or self._service.extra.get('tun'))
+
+    def _apart(self, node):
+        """How the connections of the helper behind a node are told from all others, or None when they cannot be."""
+        from .elevated import sees_programs
+        for tool in list(self._service.tools.values()):
+            if tool.node is not None and tool.node.key == node.key and tool.apart is not None:
+                with suppress(OSError, UnblockError):
+                    found = {name: values for name, values in tool.apart().items() if values}
+                    return found if 'local_apps' not in found or sees_programs() else None
+        return None
+
+    def _fits(self, node, settings):
+        """A program on this computer gets its own connections back from such a card, unless they are told apart."""
+        from .profile import is_local
+        return not self._whole(settings) or not is_local(node.server) or bool(self._apart(node))
+
+    def _allowed(self, settings):
         return self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
                                     only=settings.get('only'))
+
+    def candidates(self, settings):
+        """Every node that these settings allow, whether it opens the sites or not."""
+        return [node for node in self._allowed(settings) if self._fits(node, settings)]
+
+    def _tell_left_out(self, settings):
+        """Say once which helpers stay out of this connection."""
+        left = {node.key: node for node in self._allowed(settings) if not self._fits(node, settings)}
+        for key in left.keys() - self._left_out:
+            self._service.event('local_helper_needs_bypass', left[key].name)
+        self._left_out = frozenset(left)
 
     def prepare(self, settings, port=None):
         """Nodes and options of a start. Raises the reason a person can fix."""
@@ -80,13 +113,20 @@ class Connection:
             profile.build([], options, mixed_port=1, control_port=2, secret='-')
             return [], options
         nodes = self.candidates(settings)
+        without = settings['use_desync'] and settings['mode'] == 'blocked'
+        if not nodes and not without and self._allowed(settings):
+            raise UnblockError('local_helper_needs_bypass')     # There are only such helpers.
         if not nodes and settings.get('only') == 'found':
             raise UnblockError('public_nodes_need_consent' if self.candidates({**settings, 'allow_public': True})
                                else 'no_free_proxies')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
-        if not nodes and not (settings['use_desync'] and settings['mode'] == 'blocked'):
+        if not nodes and not without:
             raise UnblockError('no_nodes')
+        options = self.options(settings, port, nodes)
+        if settings['chain'] and any(not self._fits(node, settings) and {node.key, node.key[:16]} & {*settings['chain']}
+                                     for node in self._allowed(settings)):
+            raise UnblockError('local_helper_needs_bypass')     # A shorter chain would be another promise.
         profile.build(nodes, options, mixed_port=1, control_port=2, secret='-')
         return nodes, options
 
@@ -118,10 +158,12 @@ class Connection:
             raise UnblockError('core_missing')
         before = self._service.options() if self.session is None else self.settings
         if before['strategy'] == 'manual' != settings['strategy'] and not settings.get('without_server'):
-            self._service.private.set(selected=None)
+            self._service.private.forget('selected')
 
     def begin(self, settings):
         """The quick half. On the loop nothing can come between a cancellation and this, so it is either or."""
+        if (session := self.session) is not None:
+            session.decline()               # A window of the system that still waits asks about the old wish.
         self.code = self.reason = None
         self._refused = False
         if self.session is None:
@@ -160,7 +202,7 @@ class Connection:
             saved = self._service.options()
             if self._keys(saved) <= self._used:
                 return False
-            settings = dict(saved, system_proxy=settings['system_proxy'])
+            settings = dict(saved, system_proxy=settings['system_proxy'], once=settings.get('once'))
         self.generation += 1
         self._service.loop.submit(self._start(self.generation, settings))
         return True
@@ -177,8 +219,7 @@ class Connection:
 
     def captured(self, settings=None):
         """Whether a virtual network card takes the traffic of the whole computer."""
-        settings = settings or self.settings
-        return self.session is not None and bool(settings['device'] or self._service.extra.get('tun'))
+        return self.session is not None and self._whole(settings or self.settings)
 
     def bypass_port(self):
         return self._helper and self._helper[1]
@@ -194,6 +235,8 @@ class Connection:
         async with self._turn:
             if generation != self.generation:
                 return
+            if self.session is not None and self.session.state()['state'] == 'off':
+                await self._end()               # It has ended by itself, and `tick` has not seen that yet.
             first, before = self.session is None, self.settings
             fallback = not first and before.get('without_server') and not settings.get('without_server')
             try:
@@ -201,6 +244,7 @@ class Connection:
                 nodes, options = await blocking(self.prepare, settings, port)
                 self.settings, self._why = settings, None
                 self._used = frozenset(node.key for node in nodes) or self._keys(settings)
+                self._tell_left_out(settings)
                 sites, watch = self._service.sites.wanted(settings), self._service.sites
                 if sites and nodes and not settings['chain']:
                     nodes = await blocking(watch.choose, nodes, settings, options, lambda: self.stopping
@@ -286,20 +330,20 @@ class Connection:
             return
         row = next((row for row in state['nodes'] if row['id'] == chosen), None)
         if row is None and self._service.sites.wanted(settings):
-            return self._service.private.set(selected=None)     # It does not open the sites the person needs.
+            return self._service.private.forget('selected')     # It does not open the sites the person needs.
         if row is None:
             node = next((node for node in self._service.usable(settings['allow_public'])
-                         if node.key[:16] == chosen), None)
+                         if node.key[:16] == chosen and self._fits(node, settings)), None)
             if node is None:
-                return self._service.private.set(selected=None)
+                return self._service.private.forget('selected')
             # A long list was shortened to its working nodes. Continue with those and the chosen one.
             kept = {row['id'] for row in state['nodes'][:_LIVE - 1]}
-            nodes = [item for item in self._service.usable(settings['allow_public']) if item.key[:16] in kept]
-            await self._reload([node, *nodes], self.options(settings, self._helper and self._helper[1]))
+            nodes = [node, *(item for item in self._service.usable(settings['allow_public']) if item.key[:16] in kept)]
+            await self._reload(nodes, self.options(settings, self._helper and self._helper[1], nodes))
         elif first and row['code'] not in (None, 'not_checked'):
             if settings['strategy'] == 'manual':
                 raise UnblockError('node_unavailable')
-            return self._service.private.set(selected=None)     # A dead choice must not break an automatic start.
+            return self._service.private.forget('selected')     # A dead choice must not break an automatic start.
         if state['selected'] != chosen:
             await blocking(session.select, chosen)
 
@@ -361,7 +405,7 @@ class Connection:
                 if not told and code and code not in _FOREIGN:
                     self._service.event('system_proxy_failed', reason=code)
                 return
-        marks.set(system_proxy=None)
+        marks.forget('system_proxy')
 
     def unsettled(self):
         """Whether no live switch owns the note about the system settings."""
@@ -374,6 +418,8 @@ class Connection:
         state, entries = self.session.state(), await blocking(self._service.entries)
         if self.session is None or self._turn.locked():
             return
+        if state['state'] == 'off' and not self.starting:
+            return await self._ended(state.get('code'))
         if entries is not self._seen:
             self._seen = entries
             nodes = self.candidates(self.settings)
@@ -390,7 +436,7 @@ class Connection:
         if self._pinned and state['selected'] == 'auto' and self.settings['strategy'] != 'manual':
             # The chosen node died and the session went back to the automatic choice.
             self._pinned = None
-            self._service.private.set(selected=None)
+            self._service.private.forget('selected')
         if not self.wants_system or self._system is None or time.monotonic() < self._retry:
             return
         # The switch hands the settings back when no node works. Ask again after that.
@@ -408,6 +454,19 @@ class Connection:
         async with self._turn:
             if self.session is not None and self.wants_system:
                 await self._switch()
+
+    async def _ended(self, code):
+        """The session is over without a request: the administrator's process of the VPN card is gone.
+
+        Another one needs a question of the system, and that has to be an answer to the person. So the search for
+        another way ends here too.
+        """
+        session = self.session
+        await self._service.auto.leave()
+        async with self._turn:
+            if self.session is session and not self.starting:
+                await self._end()
+                self.code, self.reason = code, None
 
     async def stop(self):
         self.generation += 1
@@ -428,8 +487,9 @@ class Connection:
             await blocking(session.stop)
             await self._settled()
             if self._service.options()['strategy'] != 'manual':
-                self._service.private.set(selected=None)
+                self._service.private.forget('selected')
         self.session = self._helper = self._system = self._pinned = None
+        self._left_out = frozenset()
         if helper is not None:
             await helper[0].close()
         await self._service.connected(None)

@@ -480,12 +480,12 @@ HTTPS-ответ. Временный ключ сравнения удаляет�
 
 ## Открытый интернет
 
-Само здесь ничего не запускается. Программа обращается к каждому адресу только после нажатия нужной кнопки. Ключ, пароль и адрес подписки проекту не передаются.
+Программа обращается к каждому адресу только после нажатия нужной кнопки. Если вы закрыли её или выключили компьютер, не отключившись, при следующем запуске она подключится так же, как в прошлый раз. Ключ, пароль и адрес подписки проекту не передаются.
 
 | Что вы включаете | Кто видит ваш IP-адрес |
 | --- | --- |
 | Подключение по ключу | Сервер из ключа. Его владелец видит, какие сайты вы открываете, и может читать страницы без HTTPS. |
-| Первое подключение | `github.com`: оттуда скачивается компонент, 20 МБ. Его можно взять из файла. |
+| Первое подключение | `github.com`: оттуда скачивается компонент, 20 МБ. Его можно взять из файла. Если сеть не пускает на сайт с компонентом или со списком серверов, программа пробует обход без сервера и спрашивает адрес этого сайта у защищённого DNS: `1.1.1.1`, `8.8.8.8` или `9.9.9.9`. |
 | Проверка подключения | `www.gstatic.com` и сайты, которые вы указали в «Какие сайты должны открываться?», через само подключение. |
 | «Почему не открывается сайт?» и «Открыть сайт без сервера» | Сайт, который вы ввели, и защищённый DNS по адресам `1.1.1.1`, `8.8.8.8` или `9.9.9.9`. Сайт видит ваш настоящий адрес. |
 | Защищённый DNS | Выбранная служба: `cloudflare-dns.com`, `dns.google`, `dns.quad9.net`, `dns10.quad9.net`, `dns.adguard-dns.com`, `unfiltered.adguard-dns.com`, `dns.nextdns.io`, `doh.dns.sb`, `protective.joindns4.eu`, `unfiltered.joindns4.eu`. Она видит имена сайтов, которые вы ищете. |
@@ -515,6 +515,6 @@ HTTPS-ответ. Временный ключ сравнения удаляет�
 
 ### Имена в коде, к которым программа не обращается
 
-Ссылки на документацию: `docs.dolphin-anty.com`, `docs.dolphin-anty-cdn.com`, `docs.incogniton.com`, `docs.octobrowser.net`, `docs.undetectable.io`, `gologin.com`, `help.adspower.com`, `localapi-doc-en.adspower.com`, `help.kameleo.io`, `multilogin.com`, `support.morelogin.com`, `guide.morelogin.com`, `adguard-dns.io`, `developers.cloudflare.com`, `developers.google.com`, `dns.sb`, `quad9.net`, `www.joindns4.eu`, `ooni.org`, `stat.ripe.net`, `www.bamsoftware.com`, `www.happ.su`, `docs.v2raytun.com`. `schemas.xmlsoap.org` — обозначение в сообщениях вашему роутеру.
+Ссылки на документацию: `docs.dolphin-anty.com`, `git.zx2c4.com`, `docs.dolphin-anty-cdn.com`, `docs.incogniton.com`, `docs.octobrowser.net`, `docs.undetectable.io`, `gologin.com`, `help.adspower.com`, `localapi-doc-en.adspower.com`, `help.kameleo.io`, `multilogin.com`, `support.morelogin.com`, `guide.morelogin.com`, `adguard-dns.io`, `developers.cloudflare.com`, `developers.google.com`, `dns.sb`, `quad9.net`, `www.joindns4.eu`, `ooni.org`, `stat.ripe.net`, `www.bamsoftware.com`, `www.happ.su`, `docs.v2raytun.com`. `schemas.xmlsoap.org` — обозначение в сообщениях вашему роутеру.
 
 Чтобы узнать страницу «доступ запрещён» от провайдера, программа сравнивает её текст с этими именами: `10.10`, `blackhole.beeline.ru`, `block.ip.center.rt.ru`, `block.mgts.ru`, `block.rt.ru`, `blocked.akado.ru`, `blocked.mgts.ru`, `blocked.mts.ru`, `blocked.netbynet.ru`, `blocked.tinkoff.ru`, `blockpage.xl.co.id`, `erblock.crimea.com`, `forbidden.yota.ru`, `fz139.ttk.ru`, `internet-positif.org`, `internetpositif.uzone.id`, `lamanlabuh.aduankonten.id`, `lawfilter.ertelecom.ru`, `lighthouse.du.ae`, `m.megafonpro.ru`, `mercusuar.uzone.id`, `reestr.mitc.uz`, `site-blocked.ru`, `t2blocked.com`, `unblock.mts.ru`, `warning.rt.ru`.

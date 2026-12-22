@@ -127,7 +127,7 @@ Bağlandığınız siteler, sunucular ve proxy’ler isteklerinizi görür. [Ayr
 
 ## Katkıda bulunun
 
-Burada yeni misiniz? [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) etiketli bir görev seçin. Her birinde ilgili dosyalar ve sonucun nasıl kontrol edileceği yazar. Sorularınızı ve fikirlerinizi [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) bölümüne İngilizce veya Rusça yazabilirsiniz. Adımlar [CONTRIBUTING.md](CONTRIBUTING.md) dosyasındadır.
+Burada yeni misiniz? [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) etiketli bir görev seçin. Her birinde ilgili dosyalar ve sonucun nasıl kontrol edileceği yazar. Sorularınızı ve fikirlerinizi [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) bölümüne İngilizce veya Rusça yazabilirsiniz. Adımlar [CONTRIBUTING.md](CONTRIBUTING.tr.md) dosyasındadır.
 
 Yardım eden herkese teşekkürler:
 
@@ -137,4 +137,4 @@ Yardım eden herkese teşekkürler:
 
 [MIT](LICENSE). Android uygulamasının kendi lisansı vardır: [GPL-3.0](native/android-vpn/LICENSE).
 
-[Değişiklik geçmişi](CHANGELOG.md) · [Planlar](docs/next.md#en)
+[Değişiklik geçmişi](CHANGELOG.md) · [Planlar](docs/next.tr.md)

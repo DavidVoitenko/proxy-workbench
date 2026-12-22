@@ -23,14 +23,14 @@ Ein Schlüssel ist eine Zeile Text. Mit ihr kann Ihr Computer einen Server in ei
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Klicken Sie beim ersten Mal auf **Gesperrte Webseiten öffnen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download) (auf Englisch).
 2. Kopieren Sie den ganzen Schlüssel, vom ersten bis zum letzten Zeichen. Er beginnt mit `vless://`, `ss://`, `trojan://` oder etwas Ähnlichem.
-3. Fügen Sie ihn in das große Feld ein und klicken Sie auf **Schlüssel hinzufügen**. Ein großer grüner Knopf erscheint.
+3. Fügen Sie ihn in das große Feld ein und klicken Sie auf **Schlüssel hinzufügen**. Ein großer grüner Knopf erscheint. Auch ein Proxy geht, so wie der Verkäufer ihn geschrieben hat: `Adresse:Port:Login:Passwort`, eine Tabelle oder Zeilen wie „Login: …“.
 4. Klicken Sie auf diesen Knopf. Darauf steht **Verbinden**. Beim ersten Mal steht dort **Laden und verbinden**: Die App lädt einen Teil nach, der ihr noch fehlt, etwa 20 MB. Das ist normal.
 5. Warten Sie, bis dort **Verbunden. Webseiten lassen sich öffnen** steht.
 6. Öffnen Sie die Website, die sich vorher nicht öffnen ließ.
 
 <!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: Die App meldet: Verbunden. Webseiten lassen sich öffnen -->
 
-**Fertig? Klicken Sie immer auf „Trennen“.** Solange Sie verbunden sind, ändert die App die Netzwerkeinstellungen des Computers. Ist nach einem Absturz oder Stromausfall das Internet weg, starten Sie die App: Sie stellt die Einstellungen wieder her. Wenn Sie **Einstellungen wiederherstellen** sehen, klicken Sie darauf. Fotografieren Sie diesen Absatz: Ohne Internet können Sie ihn nicht öffnen.
+**Fertig? Klicken Sie immer auf „Trennen“.** Solange Sie verbunden sind, ändert die App die Netzwerkeinstellungen des Computers. Ist nach einem Absturz oder Stromausfall das Internet weg, starten Sie die App: Sie stellt die Einstellungen wieder her. Wenn Sie **Einstellungen wiederherstellen** sehen, klicken Sie darauf. Fotografieren Sie diesen Absatz: Ohne Internet können Sie ihn nicht öffnen. App geschlossen, ohne zu trennen? Beim nächsten Start verbindet sie sich von selbst.
 
 > Der Betreiber des Servers kann sehen, welche Webseiten Sie öffnen. Verwenden Sie nur Schlüssel von Menschen und Diensten, denen Sie vertrauen.
 >

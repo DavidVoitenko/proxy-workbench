@@ -570,12 +570,12 @@ server. Importing a note sends no traffic.
 
 ## Open internet
 
-Nothing here starts by itself. Each address is contacted only after you press the matching button. Your key, password and subscription address never go to the project.
+Each address is contacted only after you press the matching button. If you closed the app or turned off the computer without disconnecting, the next start connects the same way as the last time. Your key, password and subscription address never go to the project.
 
 | What you turn on | Who sees your IP address |
 | --- | --- |
 | Connect with a key | The server from the key. Its owner also sees which sites you open and can read pages without HTTPS. |
-| First connection | `github.com`, for the 20 MB component. You can take it from a file instead. |
+| First connection | `github.com`, for the 20 MB component. You can take it from a file instead. If the network blocks the site of the component or of a server list, the app tries the bypass without a server and asks encrypted DNS for the address of that site: `1.1.1.1`, `8.8.8.8` or `9.9.9.9`. |
 | Check of a connection | `www.gstatic.com` and the sites you named under “Which sites must open?”, through the connection. |
 | "Why does this site not open?" and "Open a site without a server" | The site you typed, and encrypted DNS at `1.1.1.1`, `8.8.8.8` or `9.9.9.9`. The site sees your real address. |
 | Encrypted DNS | The service you choose: `cloudflare-dns.com`, `dns.google`, `dns.quad9.net`, `dns10.quad9.net`, `dns.adguard-dns.com`, `unfiltered.adguard-dns.com`, `dns.nextdns.io`, `doh.dns.sb`, `protective.joindns4.eu`, `unfiltered.joindns4.eu`. It sees the names you look up. |
@@ -605,6 +605,6 @@ Export to antidetect browsers can talk to the program on this computer or to its
 
 ### Names in the code that are not contacted
 
-References to documentation: `docs.dolphin-anty.com`, `docs.dolphin-anty-cdn.com`, `docs.incogniton.com`, `docs.octobrowser.net`, `docs.undetectable.io`, `gologin.com`, `help.adspower.com`, `localapi-doc-en.adspower.com`, `help.kameleo.io`, `multilogin.com`, `support.morelogin.com`, `guide.morelogin.com`, `adguard-dns.io`, `developers.cloudflare.com`, `developers.google.com`, `dns.sb`, `quad9.net`, `www.joindns4.eu`, `ooni.org`, `stat.ripe.net`, `www.bamsoftware.com`, `www.happ.su`, `docs.v2raytun.com`. `schemas.xmlsoap.org` is an identifier in messages to your router.
+References to documentation: `docs.dolphin-anty.com`, `git.zx2c4.com`, `docs.dolphin-anty-cdn.com`, `docs.incogniton.com`, `docs.octobrowser.net`, `docs.undetectable.io`, `gologin.com`, `help.adspower.com`, `localapi-doc-en.adspower.com`, `help.kameleo.io`, `multilogin.com`, `support.morelogin.com`, `guide.morelogin.com`, `adguard-dns.io`, `developers.cloudflare.com`, `developers.google.com`, `dns.sb`, `quad9.net`, `www.joindns4.eu`, `ooni.org`, `stat.ripe.net`, `www.bamsoftware.com`, `www.happ.su`, `docs.v2raytun.com`. `schemas.xmlsoap.org` is an identifier in messages to your router.
 
 To recognise a provider’s "access denied" page, the app compares its text with these names: `10.10`, `blackhole.beeline.ru`, `block.ip.center.rt.ru`, `block.mgts.ru`, `block.rt.ru`, `blocked.akado.ru`, `blocked.mgts.ru`, `blocked.mts.ru`, `blocked.netbynet.ru`, `blocked.tinkoff.ru`, `blockpage.xl.co.id`, `erblock.crimea.com`, `forbidden.yota.ru`, `fz139.ttk.ru`, `internet-positif.org`, `internetpositif.uzone.id`, `lamanlabuh.aduankonten.id`, `lawfilter.ertelecom.ru`, `lighthouse.du.ae`, `m.megafonpro.ru`, `mercusuar.uzone.id`, `reestr.mitc.uz`, `site-blocked.ru`, `t2blocked.com`, `unblock.mts.ru`, `warning.rt.ru`.

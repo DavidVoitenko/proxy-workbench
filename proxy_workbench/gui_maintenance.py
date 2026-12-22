@@ -26,6 +26,9 @@ class MaintenanceMixin:
     def cleanup_apply(self, payload):
         """Remove the runtime artifacts the preview named, and report the result."""
         payload = payload or {}
+        # Windows does not delete a file that is still open. Before the mutex: a page being read may need it.
+        for reader in (self._country_pages, self._stability_pages, self._failure_pages):
+            reader.forget()
         with self.mutex:
             if self.running():
                 raise ValueError('Сначала остановите текущую операцию.')

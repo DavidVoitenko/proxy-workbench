@@ -23,14 +23,14 @@ Uma chave é uma linha de texto que permite ao seu computador usar um servidor e
 
 1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Na primeira vez, clique em **Abrir sites bloqueados**. Ainda não tem o aplicativo? [Baixe aqui](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra com segurança](../download-warnings.md#if-your-system-warns-about-a-download) (página em inglês).
 2. Copie a chave inteira, da primeira à última letra. Ela começa com `vless://`, `ss://`, `trojan://` ou algo parecido.
-3. Cole a chave no campo grande e clique em **Adicionar uma chave**. Aparece um botão verde grande.
+3. Cole a chave no campo grande e clique em **Adicionar uma chave**. Aparece um botão verde grande. Um proxy também serve, do jeito que o vendedor escreveu: `endereço:porta:login:senha`, uma tabela ou linhas como “Login: …”.
 4. Clique nesse botão. Nele está escrito **Conectar**. Na primeira vez, está escrito **Baixar e conectar**: o aplicativo baixa uma parte dele que está faltando, cerca de 20 MB. Isso é normal.
 5. Espere aparecer **Conectado. Você já pode abrir sites**.
 6. Abra o site que antes não abria.
 
 <!-- screenshot: ../assets/screenshots/open/key-connected.pt.png | alt: O aplicativo diz: Conectado. Você já pode abrir sites -->
 
-**Terminou? Sempre clique em Desconectar.** Enquanto você está conectado, o aplicativo muda os ajustes de rede do computador. Se a internet sumir depois de uma falha ou de uma queda de energia, abra o aplicativo: ele restaura os ajustes. Se aparecer **Restaurar os ajustes**, clique. Tire uma foto deste parágrafo: sem internet, você não consegue abri-lo.
+**Terminou? Sempre clique em Desconectar.** Enquanto você está conectado, o aplicativo muda os ajustes de rede do computador. Se a internet sumir depois de uma falha ou de uma queda de energia, abra o aplicativo: ele restaura os ajustes. Se aparecer **Restaurar os ajustes**, clique. Tire uma foto deste parágrafo: sem internet, você não consegue abri-lo. Fechou o aplicativo sem desconectar? Na próxima vez que abrir, ele se conecta sozinho.
 
 > O dono do servidor pode ver quais sites você abre. Use só chaves de pessoas e serviços em que você confia.
 >
