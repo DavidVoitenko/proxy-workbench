@@ -1027,6 +1027,8 @@ class Sockets(unittest.IsolatedAsyncioTestCase):
                 (b'HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Length: 6\r\n\r\nabcdef', 'invalid'),
                 (b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n', 'invalid'),
                 (b'SSH-2.0-x\r\n\r\n', 'invalid'), (b'HTTP/1.1 200 OK\r\nX: ' + b'a' * 70000 + b'\r\n\r\n', 'invalid'),
+                # The page of gemini.google.com comes with 27 KiB of headers.
+                (b'HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 0\r\nX: ' + b'a' * 28000 + b'\r\n\r\n', 'complete'),
                 (b'HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\nabc', 'stalled')):
             with self.subTest(response[:60]):
                 visit = await self.visit(self.http(response), timeout=1 if outcome == 'stalled' else 3)
