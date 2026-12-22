@@ -68,6 +68,8 @@ public final class TunnelService extends VpnService {
     static boolean closed() { return active < 0 && notes[0].equals(IDLE) && notes.length > 1; }
     /** What the private pool does now, or null without a session. */
     static Recovery.Phase phase() { return live == null ? null : live.phase(); }
+    /** The last start came to nothing, before any server was asked. */
+    static boolean neverStarted() { return active < 0 && notes[0].equals("note_not_started"); }
     /** The last session ended by itself, and status() says why. */
     static boolean broke() { return active < 0 && !starting() && !notes[0].equals(IDLE); }
 
@@ -134,6 +136,7 @@ public final class TunnelService extends VpnService {
         notes = words;
         if (changed != null) changed.run();
         AutoRun.changed();
+        QuickTile.changed();
     }
 
     /** The white sign of the app. The build has no generated class with numbers of resources. */
@@ -248,8 +251,7 @@ public final class TunnelService extends VpnService {
         if (killed && "vpn".equals(Look.link(this))) return null;
         try {
             OpenStore saved = OpenStore.load(this);
-            // Without keys only a person who has already done so goes on without a server: sites see their address.
-            if (saved.state.nodes.isEmpty() && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
+            if (bare(this, saved.state)) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }
@@ -261,6 +263,17 @@ public final class TunnelService extends VpnService {
             stopped = new String[]{"note_not_started", "note_check_keys"};
             return null;
         }
+    }
+
+    /** Without keys only a person who has already done so goes on without a server: sites see their address. */
+    private static boolean bare(Context context, OpenNodes state) {
+        return state.nodes.isEmpty() && (state.hide || !"alone".equals(memory(context).getString("last", null)));
+    }
+
+    /** Whether AGAIN has a choice to start with. */
+    static boolean startable(Context context) {
+        try { return !bare(context, OpenStore.load(context).state); }
+        catch (Exception unreadable) { return false; }
     }
 
     /** Only the open mode comes back by itself. The private pool needs a review for every start. */

@@ -376,6 +376,15 @@ tags:
 
 `C` from the app asks a session to check its connection now.
 
+### The button in the quick settings
+
+`QuickTile` belongs to Android's `TileService`, `TileFace` decides what it shows and what a tap does. It is lit only for
+`CONNECTED` and `BYPASS`. It is no "active" tile: Android then asks for the state whenever the person opens the quick settings,
+so an ended process or a restart never leaves a lit button behind. While they are open, `QuickTile.changed()` follows every
+message of the service and of the search. A tap starts `TunnelService.AGAIN` only when the question about strangers is answered,
+Android allows the VPN, no other VPN runs and a choice is saved. Otherwise it opens the window. `AutoRun.searchNext` lets the search go on
+without the window when the saved server is silent. On a locked phone only switching off asks for the PIN.
+
 ### Questions about the network
 
 A child without a TUN answers one question. The app binds each of its sockets to

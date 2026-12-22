@@ -614,4 +614,12 @@
     <string name="speed_fast">fast</string>
     <string name="speed_normal">normal</string>
     <string name="speed_slow">slow</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_search">Finding a server…</string>
+    <string name="tile_failed">Couldn’t connect</string>
+    <string name="tile_add">Add a quick settings button</string>
+    <string name="tile_hint">One tap turns the VPN on and off, without opening the app.</string>
+    <string name="tile_added">The button is in quick settings.</string>
+    <string name="tile_step_open">Open quick settings and tap the pencil</string>
+    <string name="tile_step_drag">Drag Workbench VPN up</string>
 </resources>

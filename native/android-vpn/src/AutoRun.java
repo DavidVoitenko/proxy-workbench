@@ -253,6 +253,19 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         RUN.refresh();
     }
 
+    /** The button of the quick settings switches off: whatever was being looked for, nothing goes on. */
+    static void halt() {
+        if (!RUN.active()) return;
+        RUN.search.cancel();
+        RUN.missed = null;
+        RUN.refresh();
+    }
+
+    /** The next session starts without the window. When its server is silent, another one is looked for, as after a press in the app. */
+    static void searchNext(Context context) {
+        if (!prefs(context).contains("auto")) prefs(context).edit().putString("auto", "search").apply();
+    }
+
     /** From the window, which may show a session that no search has started. */
     static void changed(MainActivity app) {
         RUN.window = new WeakReference<>(app);
@@ -570,6 +583,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         refreshing = true;
         try { if (TunnelService.changed != null) TunnelService.changed.run(); }
         finally { refreshing = false; }
+        QuickTile.changed();
     }
 
     // ---- After a search in vain ----

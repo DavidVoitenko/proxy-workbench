@@ -20,6 +20,7 @@ ALLOWED = {
     ('MainActivity.fit', 'android/view/WindowInsets$Type.ime'),
     ('Ui.secret', 'android/widget/TextView.setImportantForContentCapture'),
     ('AutoUpdate.give', 'android/content/pm/PackageInstaller$SessionParams.setRequireUserAction'),
+    ('QuickTile.offer', 'android/app/StatusBarManager.requestAddTileService'),
     ('Theme.apply', 'android/app/Activity.getSplashScreen'),
     ('Theme.apply', 'android/window/SplashScreen.setSplashScreenTheme'),
     ('Crash$Ended.look', 'android/app/ActivityManager.getHistoricalProcessExitReasons'),

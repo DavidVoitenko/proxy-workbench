@@ -614,4 +614,12 @@
     <string name="speed_fast">быстро</string>
     <string name="speed_normal">нормально</string>
     <string name="speed_slow">медленно</string>
+    <string name="tile_off">Выключено</string>
+    <string name="tile_search">Ищем сервер…</string>
+    <string name="tile_failed">Не удалось</string>
+    <string name="tile_add">Добавить кнопку в шторку</string>
+    <string name="tile_hint">Одно касание включает и выключает VPN, не открывая приложение.</string>
+    <string name="tile_added">Кнопка уже в шторке.</string>
+    <string name="tile_step_open">Откройте шторку и нажмите карандаш</string>
+    <string name="tile_step_drag">Перетащите Workbench VPN вверх</string>
 </resources>

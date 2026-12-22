@@ -100,5 +100,6 @@ public final class HealthTest {
         expect(Health.OFF.ordinary && Health.OFF.title().equals("Не подключено"));
         for (Health.State state : Health.State.values()) if (state != Health.State.OFF && state != Health.State.STOPPED) expect(state.name().length() > 0);
         System.out.println("Connection states OK");
+        TileTest.main(args);
     }
 }
