@@ -25,6 +25,7 @@ import re
 import socket
 import ssl
 import statistics
+import time
 from urllib.parse import parse_qsl, quote, unquote, urlencode
 
 import httpx
@@ -432,7 +433,7 @@ def _http1_request(target, key):
     return ('\r\n'.join(lines) + '\r\n\r\n').encode()
 
 
-async def _http1(reader, writer, target, key, _deadline):
+async def _http1(reader, writer, target, key, _limit):
     writer.write(_http1_request(target, key))
     await writer.drain()
     while True:
@@ -446,7 +447,7 @@ async def _http1(reader, writer, target, key, _deadline):
             headers.setdefault(name.strip().lower(), value.strip())
         status = int(match[1])
         if status == 101 or status >= 200:      # skip 100 Continue and 103 Early Hints
-            return status, headers, asyncio.get_running_loop().time()
+            return status, headers, time.perf_counter()
 
 
 #: RFC 7541, appendix B: a canonical code, defined by symbols per length. No header read here needs more.
@@ -618,7 +619,7 @@ class _Stream:
                     return dict(self.hpack.decode(block)), ended
 
 
-async def _http2(reader, writer, target, _key, deadline):
+async def _http2(reader, writer, target, _key, limit):
     writer.write(_http2_request(target))
     await writer.drain()
     stream = _Stream(reader, writer)
@@ -629,11 +630,14 @@ async def _http2(reader, writer, target, _key, deadline):
             raise ValueError
         if status[0] != '1':
             break
-    answered = asyncio.get_running_loop().time()
+    answered = time.perf_counter()
     if target.transport == 'grpc' and status == '200' and not ended:
-        # The gRPC result can come in trailers. A server without them has said enough.
+        # The gRPC result can come in trailers. A server without them has said enough, so the limit
+        # of the attempt ends only this wait. Two timers close together may fire at once.
+        until = min(asyncio.get_running_loop().time() + _TRAILERS, limit.when())
+        limit.reschedule(None)
         try:
-            async with asyncio.timeout_at(min(answered + _TRAILERS, deadline - 0.02)):
+            async with asyncio.timeout_at(until):
                 while not ended:
                     more, ended = await stream.headers()
                     headers = {**more, **headers}
@@ -715,12 +719,15 @@ class _Pace:
 async def _attempt(target, address, context, timeout):
     """(code, HTTP status, milliseconds) of one connection, which is closed on every way out."""
     loop, key = asyncio.get_running_loop(), base64.b64encode(os.urandom(16)).decode()
-    began, stage, sock, writer = loop.time(), 'unreachable', None, None
+    # The clock of the loop has steps of 16 ms on Windows before Python 3.13.
+    began, stage, sock, writer = time.perf_counter(), 'unreachable', None, None
+    # The Windows loop takes an IPv6 address only with its flow and scope.
+    family, more = (socket.AF_INET6, (0, 0)) if ':' in address else (socket.AF_INET, ())
     try:
-        sock = socket.socket(socket.AF_INET6 if ':' in address else socket.AF_INET, socket.SOCK_STREAM)
+        sock = socket.socket(family, socket.SOCK_STREAM)
         sock.setblocking(False)
         async with asyncio.timeout(timeout) as limit:
-            await loop.sock_connect(sock, (address, target.port))
+            await loop.sock_connect(sock, (address, target.port, *more))
             stage = 'tls'
             reader, writer = await asyncio.open_connection(
                 sock=sock, ssl=context, server_hostname=target.sni, limit=_HEAD_BYTES)
@@ -729,7 +736,7 @@ async def _attempt(target, address, context, timeout):
                 return 'alpn', None, None
             stage = 'silent'
             speak = _http2 if target.http2 else _http1
-            status, headers, answered = await speak(reader, writer, target, key, limit.when())
+            status, headers, answered = await speak(reader, writer, target, key, limit)
         return _verdict(target, status, headers, key), status, (answered - began) * 1000
     except ssl.SSLCertVerificationError:
         return 'certificate', None, None

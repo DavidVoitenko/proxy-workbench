@@ -191,8 +191,8 @@ class Resolved(Backend):
                                       str(source), str(self.path))
             # systemd refuses a sixth start within ten seconds and leaves the
             # computer without DNS, so clear its counter of starts first.
-            steps = [argv, *(self._elevated('systemctl', verb, 'systemd-resolved') for verb in ('reset-failed', 'restart'))]
-            for step in steps:
+            restart = [self._elevated('systemctl', verb, 'systemd-resolved') for verb in ('reset-failed', 'restart')]
+            for step in (argv, *restart):
                 done = self.run(step, timeout=180)
                 if done.code:
                     declined = {126: 'cancelled_by_user', 127: 'admin_required'}
@@ -849,7 +849,8 @@ def _agreed(args, question):
 
 
 def _session(switch, plan, args):
-    stop, shown = threading.Event(), '{"state": "on"}' if args.json else 'Encrypted DNS is on. Press Ctrl+C to turn it off.'
+    stop = threading.Event()
+    shown = '{"state": "on"}' if args.json else 'Encrypted DNS is on. Press Ctrl+C to turn it off.'
     for name in ('SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'):
         if hasattr(signal, name):
             # The handler interrupts the wait on this event, whose lock is not reentrant.
@@ -914,7 +915,8 @@ def main(argv=None):
         body, text = _execute(args)
     except (UnblockError, OSError) as error:
         code = getattr(error, 'code', 'storage_error')
-        print(json.dumps({'ok': False, 'code': code}) if args.json else code, file=sys.stdout if args.json else sys.stderr)
+        print(json.dumps({'ok': False, 'code': code}) if args.json else code,
+              file=sys.stdout if args.json else sys.stderr)
         return 1
     print(json.dumps(body, ensure_ascii=False) if args.json else '\n'.join(text))
     return 0

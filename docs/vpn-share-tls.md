@@ -11,6 +11,7 @@ including the supplied values or filenames.
 | --- | --- |
 | `PROXY_WORKBENCH_SHARE_HOST` | One canonical RFC 1918 IPv4 address, for example `192.168.40.2`. Hostnames, wildcard binds, loopback and public addresses are refused. |
 | `PROXY_WORKBENCH_SHARE_CLIENTS` | One canonical IPv4 CIDR within the host's /24. Prefixes /24 through /32 are accepted. Use a /32 such as `192.168.40.3/32` for one client. |
+| `PROXY_WORKBENCH_SHARE_CHECK_CLIENTS` | Optional. Up to eight more networks from which a phone may open the check page, for example `10.20.0.0/16,100.64.0.0/10`. Private ranges and `100.64.0.0/10` may have any size, public ones no more than a /16. An error here disables HTTPS sharing until corrected. |
 | `PROXY_WORKBENCH_SHARE_PORT` | Decimal TCP port from 1024 through 65535. |
 | `PROXY_WORKBENCH_SHARE_CERT` | Absolute local path to a PEM server certificate, leaf first, followed by any intermediate certificates. |
 | `PROXY_WORKBENCH_SHARE_KEY` | Absolute local path to the matching unencrypted PEM key, owned by the account running Workbench. Use mode `0600` on macOS and Linux or the [Windows permissions below](#windows-setup). |
@@ -117,17 +118,22 @@ Workbench. For example, with `PROXY_WORKBENCH_SHARE_PORT=8443`, use
 decimal ports from 1024 through 65535, without spaces, leading zeros or
 the primary port. An invalid list disables HTTPS sharing until corrected.
 
+If you set `PROXY_WORKBENCH_SHARE_CHECK_CLIENTS`, the desktop asks for consent
+for those networks with every new link. A phone from them opens only the check
+page, never a subscription.
+
 1. Choose **Check all ports** and review the numbers. **Create check link**
    still uses just the primary port. Workbench must bind every listed port
    on the configured private IPv4 address before it issues the new QR code.
    If a port is busy, leave the other service alone and choose a different
    unused port in the settings. Restart Workbench after editing settings.
 2. Open the link on the phone and review the ports before selecting
-   **Check all listed ports**. Opening the link and returning the results
-   require the primary port. Each additional port uses the same server
-   certificate and client range. It accepts one proof request per
-   round from the same phone address. It serves no subscriptions,
-   invitations or management commands.
+   **Check all listed ports**. Each port has its own link and QR code. If
+   the page does not open, scan the code for the next port: it is the same
+   check. When the main port refuses the connection or stays silent for about
+   a second, the page goes on through another port and returns the report
+   there. The desktop then says that the main port was not confirmed. The
+   additional ports use the same certificate and serve only the check page.
 3. Read the result beside each port on the desktop. For a single check, the phone
    waits up to five seconds for each additional reply in parallel. A missing reply
    remains unconfirmed, even if other ports worked. Check network access,
@@ -307,7 +313,7 @@ Open the new link or scan the new QR, review the list and tap **Check all
 listed ports**. This also works in the previous tab. A new link cancels the
 old exchange. Record older results before starting a third check.
 
-A retry sends the same report to the primary port from the same address.
+A retry sends the same report from the same address, through any of the listed ports.
 It never reuses the ticket or repeats the port checks. Desktop may already
 show the result if only the reply was lost. A retry preserves every port
 result and the original elapsed time. After accepting the report, Workbench
@@ -366,9 +372,11 @@ Workbench выдаст QR для всех входов, только если с
 порты в настройках. После исправления перезапустите Workbench.
 
 На телефоне откройте ссылку и нажмите **Проверить все указанные порты**.
-Для открытия ссылки и возврата результата нужен основной порт. У всех
-входов один сертификат и один диапазон разрешённых адресов. Дополнительные
-порты выдают одно подтверждение на попытку. На компьютере сверьте результат
+У каждого порта своя ссылка и свой QR-код. Если страница не открылась,
+отсканируйте код для следующего порта: проверка та же. Когда основной порт
+не отвечает, страница продолжает через другой и возвращает результат там же.
+На компьютере видно, что основной порт подтвердить не удалось. У всех входов
+один сертификат, дополнительные порты открывают только страницу проверки. На компьютере сверьте результат
 каждого входа. При одной проверке телефон ждёт ответы параллельно до пяти секунд.
 Отсутствие ответа не доказывает блокировку. При смене сети или переходе в сон
 проверка отменяется. Откройте настройки VPN заново и создайте новую ссылку.

@@ -46,9 +46,12 @@ appeared in this report.
 
 Workbench accepts a matching single-address response with status `ok` or
 a [successful `warning` with a message](https://proxycheck.io/api/#status_codes_v3).
-It ignores the message text. List overrides, an explicit delisting or an
-invalid or expired [delisting date](https://proxycheck.io/api/#api_responses_v3)
-give **Insufficient information**, even with two negative flags. The same
+It ignores the message text. List overrides or an invalid
+[delisting date](https://proxycheck.io/api/#api_responses_v3) give
+**Insufficient information**, even with two negative flags. If the address was
+listed earlier and has been removed since, two negative flags still count as
+clear, and Workbench adds that the provider listed it before. With a positive
+flag a closed listing gives **Insufficient information**. The same
 applies when the supplied `last_seen` time is invalid, lacks a time zone
 or falls in the future. A recent record update alone cannot renew a
 detection. If the provider supplies no expiry, Workbench relies on its

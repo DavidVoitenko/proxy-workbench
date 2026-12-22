@@ -65,6 +65,7 @@ Additional commands (use COMMAND --help)
   audit-compare                                 compare two offline audit periods
   pool-report                                  standalone HTML of the active pool
   launch-local                                  start a browser or program with a local gateway
+  antidetect, ipv6-prefix, appsec-tools         antidetect browsers, own IPv6 proxy, Burp/ZAP/mitmproxy
   exit-sample                                   measure one private port using your HTTPS echo
   provider-audit, exit-audit, research-report    private reports and aggregate studies
   pool-alerts, home-metrics                      monitor saved publications
@@ -138,6 +139,7 @@ EPILOG_RU = """примеры:
   audit-compare                                 сравнение двух периодов
   pool-report                                  сводка текущего пула в одном HTML-файле
   launch-local                                  запуск браузера или программы через локальный шлюз
+  antidetect, ipv6-prefix, appsec-tools         антидетект-браузеры, свой IPv6-прокси, Burp/ZAP/mitmproxy
   exit-sample                                   проверка стабильности выхода на своём HTTPS-сервисе
   provider-audit, exit-audit, research-report    стоимость и статистика проверок
   pool-alerts, home-metrics                      мониторинг сохранённых публикаций
@@ -388,6 +390,8 @@ def parser(*, defaults=True):
                            'serve/gateway: port; default 8765 for the API and 8899 for the gateway'))
     p.add_argument('--rotate', choices=['round-robin', 'random'], default='round-robin',
                    help=tr('gateway: порядок выбора прокси', 'gateway: how the next proxy is chosen'))
+    from .rotation_cli import add_arguments
+    add_arguments(p, tr)
     p.add_argument('--max-per-proxy', type=int, default=0,
                    help=tr('gateway: максимум одновременных соединений через один прокси; 0 — без лимита',
                            'gateway: most simultaneous connections through one proxy; 0 = no limit'))

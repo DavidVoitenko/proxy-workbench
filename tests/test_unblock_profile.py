@@ -37,7 +37,11 @@ WG_KEY = 'yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk='
 def node(kind, name='', server='a.example', port=443, source='personal', **options):
     given = {'vless': {'uuid': UUID}, 'vmess': {'uuid': UUID, 'cipher': 'auto', 'alterId': 0},
              'trojan': {'password': 'secret'}, 'ss': {'cipher': 'aes-128-gcm', 'password': 'secret'},
+             'hysteria': {'auth-str': 'secret', 'up': '50', 'down': '100', 'udp': True},
              'hysteria2': {'password': 'secret'}, 'tuic': {'uuid': UUID, 'password': 'secret'},
+             'ssr': {'cipher': 'aes-256-cfb', 'password': 'secret', 'obfs': 'plain', 'protocol': 'origin'},
+             'snell': {'psk': 'a long secret', 'version': 4},
+             'mieru': {'username': 'u', 'password': 'secret', 'transport': 'TCP'},
              'wireguard': {'ip': '10.0.0.2', 'private-key': WG_KEY, 'public-key': WG_KEY},
              'anytls': {'password': 'secret'}}.get(kind, {})
     given = dict(given, **{key.replace('_', '-'): value for key, value in options.items()})
@@ -183,11 +187,14 @@ class MihomoTest(unittest.TestCase):
 
     def test_udp_is_on_unless_the_node_cannot_carry_it(self):
         pool = [node('vless'), node('ss'), node('trojan', udp=False), node('socks5'), node('http'), node('ssh'),
-                node('ss', 'plugin', port=1, plugin='obfs', plugin_opts={'mode': 'tls', 'host': 'x.example'})]
+                node('ss', 'plugin', port=1, plugin='obfs', plugin_opts={'mode': 'tls', 'host': 'x.example'}),
+                node('ssr'), node('snell'), node('mieru'), node('snell', 'old snell', version=2)]
         found = by_name(make(pool))
         self.assertEqual([found[name].get('udp') for name in
                           ('vless', 'ss', 'trojan', 'socks5', 'http', 'ssh', 'plugin')],
                          [True, True, False, None, None, None, None])
+        self.assertEqual([found[name].get('udp') for name in ('ssr', 'snell', 'mieru', 'old snell')],
+                         [True, True, True, None])      # the core stops when Snell 1 or 2 is asked for UDP
         found = by_name(make([node('trojan', skip_cert_verify=True), node('anytls')]))
         self.assertIs(found['trojan']['skip-cert-verify'], True)
         self.assertNotIn('skip-cert-verify', found['anytls'])
@@ -274,6 +281,9 @@ class MihomoTest(unittest.TestCase):
         public = node('vless', 'public', tls=True, source='public')
         for last, expected in ((node('trojan'), 'Open'), (node('ss'), 'Open'), (node('http', 'plain'), 'REJECT'),
                                (node('trojan', skip_cert_verify=True), 'REJECT'), (node('tuic'), 'Open'),
+                               (node('mieru'), 'Open'), (node('snell'), 'Open'), (node('ssr'), 'Open'),
+                               (node('ssr', cipher='none'), 'REJECT'),
+                               (node('snell', version=6, mode='unsafe-raw'), 'REJECT'),
                                (node('tuic', disable_sni=True), 'REJECT')):
             config = make([public, last], Options(allow_public=True, chain=(public.key, last.key)))
             self.assertEqual(send(config, 'x.example', 80), expected)
@@ -299,6 +309,21 @@ class MihomoTest(unittest.TestCase):
                             ('chain_needs_udp', (relay, quic)), ('chain_needs_udp', (plain, tunnel))):
             self.assertEqual(self.code(pool, Options(chain=chain)), code)
         make(pool, Options(chain=(entry, quic, tunnel)))
+        first, carrier = node('socks5', 'relay', '127.0.0.1', 1080), node('hysteria')
+        for last in self.over_udp():
+            with self.subTest(last.name):
+                self.assertEqual(self.code([first, last], Options(chain=(first.key, last.key))), 'chain_needs_udp')
+                if last.key != carrier.key:
+                    make([carrier, last], Options(chain=(carrier.key, last.key)))
+        make([first, node('mieru')], Options(chain=(first.key, node('mieru').key)))
+
+    @staticmethod
+    def over_udp():
+        return [node('hysteria'), node('hysteria2'), node('tuic'), node('wireguard'), node('mieru', transport='UDP'),
+                node('vmess', 'mkcp', tls=True, network='mkcp'),
+                node('vless', 'h3', tls=True, network='xhttp', alpn=['h3']),
+                node('vless', 'h3 download', tls=True, network='xhttp',
+                     xhttp_opts={'path': '/', 'download-settings': {'alpn': ['h3']}})]
 
     def test_a_node_that_points_back_to_this_program_is_refused(self):
         for server, port, options, more in (
@@ -313,6 +338,10 @@ class MihomoTest(unittest.TestCase):
         found = by_name(make(pool, Options(fragment='record', desync_port=1081)))
         self.assertEqual([found[item.name].get('dialer-proxy') for item in pool], ['Desync', None, None, None])
         self.assertEqual(self.code(pool, Options(fragment='tcp')), 'fragment_needs_desync')
+        # The splitter carries TCP only: through it these nodes would never connect.
+        found = make(self.over_udp(), Options(fragment='record', desync_port=1081))['proxies'][:-1]
+        self.assertEqual({proxy['name']: proxy.get('dialer-proxy') for proxy in found},
+                         {item.name: None for item in self.over_udp()})
         chained = by_name(make(pool, Options(fragment='tcp', desync_port=1081, chain=(pool[0].key, pool[1].key))))
         self.assertEqual([chained[name]['dialer-proxy'] for name in ('trojan', 'reality')], ['Desync', 'trojan'])
 

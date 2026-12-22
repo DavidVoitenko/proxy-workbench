@@ -60,7 +60,7 @@ _COUNTRY_NAMES = {'RU': ('ru', 'su', 'xn--p1ai'), 'BY': ('by', 'xn--90ais'), 'KZ
 _TAIL, _WILDCARD = re.compile(r'(?::\d+)?(?:/.*)?$'), re.compile(r'^(?:\*\.|\+\.|\.)')
 #: Go refuses such an address, and the core would then not start or call every node dead.
 BAD_ESCAPE = re.compile('%(?![0-9A-Fa-f]{2})')
-_UDP_OPTION = frozenset({'vless', 'vmess', 'trojan', 'ss', 'anytls', 'wireguard'})
+_UDP_OPTION = frozenset({'vless', 'vmess', 'trojan', 'ss', 'ssr', 'snell', 'mieru', 'anytls', 'wireguard'})
 
 
 @dataclass(frozen=True)
@@ -273,7 +273,7 @@ class Plan(NamedTuple):
 def carries_udp(node):
     """Whether datagrams can pass through this node."""
     options, mux = node.options, node.options.get('smux') or {}
-    if node.kind in ('hysteria2', 'tuic') or (mux.get('enabled') and not mux.get('only-tcp')):
+    if node.kind in ('hysteria', 'hysteria2', 'tuic') or (mux.get('enabled') and not mux.get('only-tcp')):
         return True
     if node.kind in ('http', 'ssh'):
         return False
@@ -281,24 +281,29 @@ def carries_udp(node):
 
 
 def udp_default(node):
+    if node.kind == 'snell' and node.options.get('version', 1) < 3:
+        return False                    # The core stops when an old version is asked for UDP.
     # A plugin carries only the TCP stream, so plain UDP would reach a closed port.
     return node.kind in _UDP_OPTION and not (node.options.get('plugin') and not node.options.get('udp-over-tcp'))
 
 
 def needs_udp(node):
-    """Whether the connection to the server itself uses UDP."""
-    return node.kind in ('hysteria2', 'tuic', 'wireguard') or (
-        node.options.get('network') == 'xhttp' and node.options.get('alpn') == ['h3'])
+    """Whether a connection to the server itself uses UDP. XHTTP may download over HTTP/3 and upload over TCP."""
+    download = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
+    return node.over_udp or download.get('alpn') == ['h3']
 
 
 def _encrypted(node):
     """Protected from a server in front of this node, including one that impersonates it."""
     options = node.options
-    if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
+    if node.kind in ('wireguard', 'mieru') or node.security == 'reality' or (
+            node.kind == 'ssh' and options.get('host-key')):
         return True
+    if node.kind == 'snell':
+        return options.get('mode') != 'unsafe-raw'      # that mode of version 6 has no encryption
     if node.kind == 'vless' and options.get('encryption') not in (None, '', 'none'):
         return True
-    if node.kind in ('vmess', 'ss') and options.get('cipher') not in ('none', 'plain', 'dummy', 'zero'):
+    if node.kind in ('vmess', 'ss', 'ssr') and options.get('cipher') not in ('none', 'plain', 'dummy', 'zero'):
         return True
     # For TUIC the core stops checking the certificate as soon as the name is hidden.
     unchecked = options.get('skip-cert-verify') or options.get('disable-sni')

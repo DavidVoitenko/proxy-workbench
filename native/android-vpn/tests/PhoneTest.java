@@ -1,0 +1,498 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Files, codes, tasks and reports that the phone shares with the desktop. tests/desktop/phone.json holds
+ * what the Python modules made and answered. Only 127.0.0.1 is used.
+ */
+public final class PhoneTest {
+    private static Map<String, Object> desktop;
+    private static Path work;
+
+    private static void expect(boolean ok) { if (!ok) throw new AssertionError(); }
+
+    private static void same(Object actual, Object expected) {
+        if (!String.valueOf(expected).equals(String.valueOf(actual))) throw new AssertionError("Expected " + expected + "\nReceived " + actual);
+    }
+
+    private interface Attempt { void run() throws Exception; }
+
+    private static void refuse(String code, Attempt attempt) throws Exception {
+        try { attempt.run(); }
+        catch (OpenNodes.Failure refused) {
+            same(refused.code, code);
+            return;
+        }
+        throw new AssertionError("Accepted instead of " + code);
+    }
+
+    private static List<Map<String, Object>> rows(String name) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Object row : Json.list(desktop, name)) result.add(Json.object(row));
+        return result;
+    }
+
+    private static byte[] data(Map<String, Object> row) { return Base64.getDecoder().decode(Json.string(row, "data")); }
+
+    // ---- A .pwopen file ----
+
+    private static Map<String, Object> open(byte[] data, String password, long now) throws Exception {
+        Path file = work.resolve("bundle.pwopen");
+        Files.write(file, data);
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        try (FileChannel channel = FileChannel.open(file)) {
+            Handoff bundle = new Handoff(channel);
+            String keys = null;
+            char[] typed = password.toCharArray();
+            if (bundle.sealed || !password.isEmpty()) {
+                keys = bundle.unlock(typed, now);
+                expect(new String(typed).replace("\0", "").isEmpty()); // nothing of the password stays in memory
+            }
+            List<Object> files = new ArrayList<>(), found = new ArrayList<>();
+            for (Handoff.Item item : bundle.files) {
+                ByteArrayOutputStream copy = new ByteArrayOutputStream();
+                bundle.copy(item, copy);
+                expect(copy.size() == item.size && item.apk() == item.name.endsWith(".apk"));
+                files.add(Arrays.asList(item.name, item.size, item.sha256));
+            }
+            if (keys != null) for (OpenNodes.Node node : OpenNodes.parse(keys).nodes) found.add(node.key);
+            result.put("code", "");
+            result.put("files", files);
+            result.put("expired", bundle.expired(now));
+            result.put("keys", found);
+            result.put("sealed", bundle.sealed);
+            result.put("expires", bundle.expires);
+        } catch (OpenNodes.Failure failure) {
+            result.clear();
+            result.put("code", failure.code);
+        }
+        return result;
+    }
+
+    private static void bundles() throws Exception {
+        for (Map<String, Object> row : rows("bundles")) {
+            Map<String, Object> found = open(data(row), Json.string(row, "password"), Json.number(row, "now"));
+            for (Map.Entry<String, Object> field : found.entrySet())
+                if (!String.valueOf(field.getValue()).equals(String.valueOf(row.get(field.getKey()))))
+                    throw new AssertionError(row.get("name") + ": " + field.getKey() + "\n" + field.getValue() + "\n" + row.get(field.getKey()));
+        }
+        // One changed byte anywhere never gives a file or a key: it is refused or the password does not fit.
+        Map<String, Object> plain = rows("bundles").get(4);
+        byte[] whole = data(plain);
+        for (int at = 0; at < whole.length; at++) {
+            byte[] broken = whole.clone();
+            broken[at] ^= 4;
+            Map<String, Object> found = open(broken, "", 0);
+            // The date of an entry and the version of the tool that made it have no meaning.
+            if (found.get("code").equals("")) expect(found.get("files").equals(open(whole, "", 0).get("files")));
+        }
+        refuse("bundle_altered", () -> {
+            // The manifest has another sum than the file, and the archive is otherwise right.
+            String text = new String(whole, StandardCharsets.ISO_8859_1);
+            int digest = text.indexOf("\"sha256\":\"") + 10;
+            byte[] changed = whole.clone();
+            changed[digest] = (byte) (changed[digest] == '0' ? '1' : '0');
+            int start = text.indexOf('{'), size = text.indexOf("PK\u0003\u0004", start) - start;
+            java.util.zip.CRC32 sum = new java.util.zip.CRC32();
+            sum.update(changed, start, size);
+            for (int place : new int[]{14, text.indexOf("PK\u0001\u0002") + 16})
+                for (int i = 0; i < 4; i++) changed[place + i] = (byte) (sum.getValue() >> 8 * i);
+            Files.write(work.resolve("bundle.pwopen"), changed);
+            try (FileChannel channel = FileChannel.open(work.resolve("bundle.pwopen"))) {
+                Handoff bundle = new Handoff(channel);
+                bundle.copy(bundle.files.get(0), new ByteArrayOutputStream());
+            }
+        });
+        // What this phone protects, the same classes and the desktop open.
+        String text = "{\"pwbpool\":2,\"nodes\":[{\"name\":\"a\",\"type\":\"trojan\",\"server\":\"a.example\",\"port\":1,\"password\":\"x\"}]}";
+        String password = Handoff.newPassword(new SecureRandom());
+        expect(password.matches("(?:[0-9A-HJKMNP-TV-Z]{5}-){3}[0-9A-HJKMNP-TV-Z]{5}"));
+        byte[] sealed = PoolFile.seal(text, password.toCharArray(), new SecureRandom());
+        same(new PoolFile(new ByteArrayInputStream(sealed), true).unlockOpen(password.toCharArray()), text);
+        expect(!new String(sealed, StandardCharsets.ISO_8859_1).contains("a.example"));
+        if (System.getenv("PWB_SEALED") != null) { // tests/test_android_desktop_parity.py opens this one
+            Files.write(Paths.get(System.getenv("PWB_SEALED")), sealed);
+            Files.write(Paths.get(System.getenv("PWB_SEALED") + ".password"), password.getBytes(StandardCharsets.US_ASCII));
+        }
+        same(Handoff.spellings("short".toCharArray()).size(), 1);
+        System.out.println("Bundles OK");
+    }
+
+    // ---- A series of codes ----
+
+    private static void series() throws Exception {
+        for (Map<String, Object> row : rows("series")) {
+            byte[] wanted = data(row);
+            List<String> codes = new ArrayList<>(Json.strings(row, "codes"));
+            Collections.reverse(codes);
+            QrSeries series = new QrSeries();
+            refuse("chunks_missing", series::join);
+            same(series.add("https://example.org/"), "NOT_A_PART");
+            for (String code : codes) {
+                same(series.add(code.substring(0, code.length() - 1) + (code.endsWith("A") ? "B" : "A")), "DAMAGED");
+                expect(!series.complete());
+                same(series.add(" " + code + "\n"), "NEW");
+                same(series.add(code), "AGAIN");
+                expect(series.have() + series.missing().size() == series.total());
+            }
+            expect(series.complete() && Arrays.equals(series.join(), wanted));
+            // The desktop packs a little differently, so the phone reads its own codes as well.
+            QrSeries own = new QrSeries();
+            for (String code : QrSeries.split(wanted)) {
+                expect(code.length() < 400);
+                own.add(code);
+            }
+            expect(Arrays.equals(own.join(), wanted));
+        }
+        QrSeries mixed = new QrSeries();
+        mixed.add(Json.strings(rows("series").get(0), "codes").get(0));
+        same(mixed.add(Json.strings(rows("series").get(2), "codes").get(1)), "OTHER_SERIES");
+        same(mixed.add("PWQ2/x"), "NEWER_VERSION");
+        refuse("too_large_for_qr", () -> QrSeries.split(new byte[QrSeries.MAX + 1]));
+        System.out.println("Series OK");
+    }
+
+    // ---- The task of the wizard ----
+
+    private static String link(String json) {
+        return EntryTask.TASK + Base64.getUrlEncoder().withoutPadding().encodeToString(json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void tasks() throws Exception {
+        for (Map<String, Object> row : rows("tasks")) {
+            EntryTask task = new EntryTask(Json.string(row, "task"));
+            Map<String, Object> wanted = Json.object(row.get("request")), request = task.request();
+            same(request.get("Timeout"), wanted.get("timeout"));
+            same(request.get("Sites"), wanted.get("sites"));
+            same(request.get("Control"), wanted.get("control"));
+            same(task.target() == null, wanted.get("target") == null);
+            if (task.target() != null) same(task.names, Json.object(wanted.get("target")).get("names"));
+            // The desktop reads the link of the phone. Its own one has the same text.
+            same(task.answer(Json.object(row.get("answer")), "mobile"), row.get("result"));
+            expect(!task.expired(1_999_999_999) && task.expired(2_000_000_001));
+        }
+        String good = new String(Base64.getUrlDecoder().decode(Json.string(rows("tasks").get(1), "task").substring(EntryTask.TASK.length())),
+            StandardCharsets.UTF_8);
+        expect(new EntryTask(good).target() != null); // the plain text works too
+        String[][] bad = {{"ya.ru", "evil.example"}, {"github.com\",\"github.com", "192.168.1.1\",\"github.com"}, {"93.184.216.34", "192.168.1.1"},
+            {"93.184.216.34", "evil.example"}, {"\"port\":443", "\"port\":0"}, {"\"timeout\":6", "\"timeout\":600"}, {"\"id\":\"", "\"id\":\"a b"},
+            {"entry-task", "entry-result"}, {"\"names\":[", "\"names\":[7,"}};
+        for (String[] change : bad) {
+            expect(good.contains(change[0]));
+            refuse("invalid_task", () -> new EntryTask(link(good.replace(change[0], change[1]))));
+        }
+        refuse("newer_task", () -> new EntryTask(link(good.replace("\"v\":1", "\"v\":2"))));
+        for (String text : new String[]{"", "pwb-entry://task/", "pwb-entry://task/%%%", "[]", "{\"pwb\":\"entry-task\"}"})
+            refuse("invalid_task", () -> new EntryTask(text));
+        EntryTask task = new EntryTask(good);
+        Map<String, Object> seen = Json.object(rows("tasks").get(1).get("answer"));
+        Map<String, Object> odd = new java.util.LinkedHashMap<>(seen);
+        odd.put("sites", Arrays.asList("passed", "passed", "passed", "hacked"));
+        refuse("invalid_result", () -> task.answer(odd, "mobile"));
+        odd.put("sites", Arrays.asList("passed"));
+        refuse("invalid_result", () -> task.answer(odd, "mobile"));
+        for (Map.Entry<String, Object> row : Json.object(desktop.get("public")).entrySet())
+            if (EntryTask.isPublic(row.getKey()) != (Boolean) row.getValue()) throw new AssertionError(row.getKey());
+        System.out.println("Entry tasks OK");
+    }
+
+    // ---- Words that both sides use ----
+
+    private static void words() throws Exception {
+        Map<String, Object> words = Json.object(desktop.get("words"));
+        same(SiteCheck.CODES, words.get("codes"));
+        same(SiteCheck.ACTIONS, words.get("actions"));
+        same(SiteCheck.CONFIDENCE, words.get("confidence"));
+        same(EntryTask.OUTCOMES, words.get("outcomes"));
+        same(FieldReport.COUNTRIES, words.get("countries"));
+        same(new java.util.TreeMap<>(FieldReport.OPERATORS), new java.util.TreeMap<>(Json.object(words.get("operators"))));
+        same(new java.util.TreeMap<>(FieldReport.REGIONS), new java.util.TreeMap<>(Json.object(words.get("regions"))));
+        same(FieldReport.METHODS, words.get("methods"));
+        same(FieldReport.NETWORKS, words.get("networks"));
+        same(FieldReport.CDN, words.get("cdn"));
+        System.out.println("Shared words OK");
+    }
+
+    private static SiteCheck check(String change) {
+        String text = "{\"host\":\"example.org\",\"port\":443,\"code\":\"sni_blocked\",\"confidence\":\"medium\",\"also\":[],\"udp\":\"open\","
+            + "\"retry_after\":null,\"addresses\":[],\"via_tunnel\":false,\"evidence\":[{\"probe\":\"site\"}],\"whitelist\":null,"
+            + "\"redirect\":null,\"advice\":[{\"action\":\"desync\"},{\"action\":\"use_node\"},{\"action\":\"use_reality\"},"
+            + "{\"action\":\"cdn_front\"}],\"bypass\":\"\",\"form\":0}";
+        for (String pair : change.isEmpty() ? new String[0] : change.split(";")) {
+            expect(text.contains(pair.split("=>")[0]));
+            text = text.replace(pair.split("=>")[0], pair.split("=>")[1]);
+        }
+        return new SiteCheck(Json.read(text));
+    }
+
+    private static void sites() throws Exception {
+        same(check("").steps(false), "[TURN_ON_BYPASS, ADD_KEY, OWN_SERVER]");
+        same(check("").steps(true), "[TURN_ON_BYPASS, CONNECT, OWN_SERVER]");
+        // The bypass was tried a moment ago. Its result decides, not the general advice.
+        same(check("\"bypass\":\"\"=>\"bypass\":\"fails\"").steps(false), "[ADD_KEY, OWN_SERVER]");
+        same(check("\"bypass\":\"\"=>\"bypass\":\"opens\";desync=>use_node").steps(false), "[TURN_ON_BYPASS, ADD_KEY, OWN_SERVER]");
+        SiteCheck late = check("sni_blocked=>site_rate_limited;\"retry_after\":null=>\"retry_after\":300;desync=>wait_retry_after;use_node=>change_exit_ip");
+        same(late.steps(true), "[WAIT, OTHER_KEY, OWN_SERVER]");
+        same(SiteCheck.button(SiteCheck.Step.WAIT, late.waitSeconds), "Повторите через 5 мин");
+        for (boolean english : new boolean[]{false, true}) {
+            Lang.english = english;
+            for (String code : SiteCheck.CODES) for (String confidence : SiteCheck.CONFIDENCE) {
+                SiteCheck result = check("sni_blocked=>" + code + ";medium=>" + confidence);
+                expect(!result.title().isEmpty() && result.detail().length() > 20);
+                // A guess is called a guess, a proven result needs no reservation.
+                boolean open = code.equals("ok") || code.equals("unknown");
+                same(result.detail().contains(Lang.t("предположение", "guess")), confidence.equals("low") && !open);
+            }
+            for (SiteCheck.Step step : SiteCheck.Step.values()) expect(!SiteCheck.button(step, -1).isEmpty());
+        }
+        Lang.english = false;
+        expect(check("\"redirect\":null=>\"redirect\":\"b.example\"").detail().startsWith("Сайт переводит на b.example."));
+        refuse("invalid_json", () -> check("sni_blocked=>hacked"));
+        refuse("invalid_json", () -> check("\"also\":[]=>\"also\":[\"hacked\"]"));
+        String limited = "{\"active\":true,\"confidence\":\"high\",\"names\":[\"ya.ru\",\"vk.com\"],\"addresses\":[\"77.88.55.242\"],"
+            + "\"name_passes\":false,\"address_passes\":null,\"blocked\":[\"github.com\"],\"evidence\":[]}";
+        SiteCheck.Allowed list = new SiteCheck.Allowed(Json.read(limited));
+        expect(list.active && list.namePasses == false && list.addressPasses == null && list.detail().contains("ya.ru, vk.com"));
+        expect(check("sni_blocked=>whitelist_only;\"whitelist\":null=>\"whitelist\":" + limited).detail().contains("github.com"));
+        expect(new SiteCheck.Allowed(Json.read(limited.replace("true", "null"))).title().contains("не удалось"));
+        String[][] typed = {{"https://www.Example.org/a?b#c", "www.example.org"}, {" example.org:443 ", "example.org"}, {"пример.рф", "xn--e1afmkfd.xn--p1ai"},
+            {"user@example.org", "example.org"}, {"1.1.1.1", "1.1.1.1"}, {"[2001:db8::1]:443", "null"}, {"2606:4700::1", "2606:4700::1"}, {"word", "null"},
+            {"", "null"}, {"a b.org", "null"}};
+        for (String[] row : typed) if (!String.valueOf(SiteCheck.site(row[0])).equals(row[1]) && !row[0].startsWith("["))
+            throw new AssertionError(row[0] + " " + SiteCheck.site(row[0]));
+        System.out.println("Site checks OK");
+    }
+
+    private static void incoming() {
+        String[][] cases = {{Json.string(rows("tasks").get(0), "task"), "TASK"}, {Json.string(rows("tasks").get(0), "result"), "ANSWER"},
+            {Json.strings(rows("series").get(0), "codes").get(0), "SERIES"}, {"https://sub.example/list?token=1", "SUBSCRIPTION"},
+            {"trojan://x@a.example:1#a", "KEYS"}, {"http://example.org", "PAGE"}, {"https://example.org", "PAGE"}, {"hello", "UNKNOWN"}, {"", "UNKNOWN"}};
+        for (String[] row : cases) same(Incoming.of(row[0]), row[1]);
+        System.out.println("Incoming OK");
+    }
+
+    // ---- The report ----
+
+    private static void reports() throws Exception {
+        for (Map<String, Object> row : rows("reports")) {
+            List<FieldReport.Attempt> tries = new ArrayList<>();
+            for (Object item : Json.list(row, "tries"))
+                tries.add(new FieldReport.Attempt((String) ((List<?>) item).get(0), ((Long) ((List<?>) item).get(1)).intValue(), (String) ((List<?>) item).get(2)));
+            String text = FieldReport.build(tries, Json.string(row, "operator"), (String) row.get("region"), Json.string(row, "network"),
+                (Boolean) row.get("whitelist"), Json.number(row, "now") * 1000);
+            same(text, row.get("text"));
+            same(FieldReport.fileName(text), row.get("file"));
+            same(FieldReport.github(text), row.get("link"));
+        }
+        for (Object week : Json.list(desktop, "weeks")) same(FieldReport.week((Long) ((List<?>) week).get(0) * 1000), ((List<?>) week).get(1));
+        for (Map<String, Object> row : rows("ways")) {
+            Map<String, Object> raw = Json.object(row.get("node"));
+            same(FieldReport.method(OpenNodes.Node.build(raw, "x")), row.get("method"));
+        }
+        List<FieldReport.Attempt> one = Collections.singletonList(new FieldReport.Attempt("hysteria2", 0, "a"));
+        expect(FieldReport.nothingWorked(FieldReport.build(one, "ru-mts", null, "mobile", null, 0)));
+        refuse("invalid_operator", () -> FieldReport.build(one, "ru-myserver", null, "mobile", null, 0));
+        refuse("invalid_region", () -> FieldReport.build(one, "ru-mts", "ir-1", "mobile", null, 0));
+        refuse("invalid_network", () -> FieldReport.build(one, "ru-mts", null, "wifi at home", null, 0));
+        refuse("nothing_to_report", () -> FieldReport.build(Collections.emptyList(), "ru-mts", null, "mobile", null, 0));
+
+        // What the phone has measured. A silent own server counts, a refusal and a stranger do not.
+        String home = "hysteria2://k@%s:443?sni=a.example#%s\n";
+        OpenNodes nodes = OpenNodes.EMPTY.add(OpenNodes.parse(String.format(home + home + home, "1.2.3.4", "a", "1.2.3.5", "b", "192.168.1.9", "local")))
+            .add(OpenNodes.parse(String.format(home, "1.2.3.6", "free")).ofStrangers());
+        OpenNodes.Report report = new OpenNodes.Report("{\"now\":0,\"rows\":[[0,0],[1,0],[2,20],[3,0],[9,5]],\"denied\":[1]}");
+        List<FieldReport.Attempt> found = FieldReport.collect(nodes, report);
+        expect(found.size() == 1 && found.get(0).ms == 0 && found.get(0).target.equals(nodes.nodes.get(0).key));
+        String text = FieldReport.build(found, "ru-mts", null, "mobile", null, 0);
+        for (OpenNodes.Node node : nodes.nodes) expect(!text.contains(node.name + " ") && !text.contains(String.valueOf(node.options.get("server"))) && !text.contains(node.key));
+        // A site that opens without the bypass proves nothing about it.
+        found = FieldReport.collectSites(new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,90],[1,400],[2,0]],\"forms\":[[0,0],[1,3]]}"));
+        expect(found.size() == 1 && found.get(0).method.equals("desync:records-disorder") && found.get(0).ms == 400);
+        System.out.println("Field reports OK");
+    }
+
+    // ---- Updates ----
+
+    private static Updates.Apk apk(String name, String version, String signer) {
+        return new Updates.Apk(name, Updates.code(version), version, new HashSet<>(Collections.singletonList(signer)), false);
+    }
+
+    /** Pages of an invented network. An APK is the text "name version signer". */
+    private static final class Web implements Updates.Source, Updates.Inspector {
+        final Map<String, String> pages = new java.util.HashMap<>();
+        final List<String> asked = new ArrayList<>();
+
+        private String page(String address) throws IOException {
+            asked.add(address);
+            if (!pages.containsKey(address)) throw new IOException();
+            return pages.get(address);
+        }
+        @Override public String redirect(String address) throws IOException { return page(address); }
+        @Override public void download(String address, long limit, OutputStream target) throws IOException {
+            target.write(page(address).getBytes(StandardCharsets.UTF_8));
+        }
+        @Override public Updates.Apk inspect(File file) {
+            try {
+                String[] words = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).split(" ");
+                return words.length == 3 ? apk(words[0], words[1], words[2]) : null;
+            } catch (IOException impossible) { throw new AssertionError(impossible); }
+        }
+    }
+
+    private static void updates() throws Exception {
+        Map<String, Object> places = Json.object(desktop.get("mirrors")), urls = Json.object(places.get("urls"));
+        Updates.Mirror gitlab = Updates.gitlab(Json.string(places, "gitlab")), own = Updates.own(Json.string(places, "own"));
+        same(Updates.GITHUB.file("3.4.0"), urls.get("github"));
+        same(gitlab.file("3.4.0"), urls.get("gitlab"));
+        same(own.file("3.4.0"), urls.get("own-1"));
+        same(Updates.code("3.3.3"), 3003003);
+        for (String bad : new String[]{"3.3", "03.3.3", "3.3.3-rc1", "3.1000.0", "", "../x"}) same(Updates.code(bad), -1);
+        for (String bad : new String[]{"http://a.example", "https://u@a.example/", "https://a.example/?x", "https://a.example/../b", "https://a.example/a b"})
+            refuse("invalid_link", () -> Updates.own(bad));
+
+        String name = Updates.PACKAGE;
+        Updates.Apk installed = apk(name, "3.3.3", "ours");
+        List<Updates.Mirror> all = Arrays.asList(Updates.GITHUB, gitlab, own);
+        Web web = new Web();
+        expect(Updates.check(installed.code, all, web).answered == 0); // blocked everywhere is not "up to date"
+        web.pages.put(Updates.GITHUB.latest, "https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3");
+        web.pages.put(gitlab.latest, "https://gitlab.example.org/team/app/-/releases/v3.4.0");
+        web.pages.put(own.catalog(), "{\"version\":\"3.4.0\",\"entries\":{}}");
+        Updates.Found found = Updates.check(installed.code, all, web);
+        same(found.version, "3.4.0"); // one mirror may hide a new version
+        expect(found.answered == 3 && found.mirrors.equals(Arrays.asList(gitlab, own)));
+        expect(Updates.check(Updates.code("3.4.0"), all, web).version == null);
+
+        File target = work.resolve("new.apk").toFile();
+        refuse("mirrors_failed", () -> Updates.download(found, installed, target, web, web));
+        // The first mirror gives a file of a stranger with the right name and version.
+        web.pages.put(gitlab.file("3.4.0"), name + " 3.4.0 theirs");
+        refuse("unverified", () -> Updates.download(found, installed, target, web, web));
+        expect(!target.exists());
+        web.pages.put(own.file("3.4.0"), name + " 3.4.0 ours");
+        same(Updates.download(found, installed, target, web, web).version, "3.4.0");
+        expect(target.exists());
+        // An old genuine file under a new name would bring back its mistakes.
+        web.pages.put(own.file("3.4.0"), name + " 3.3.2 ours");
+        refuse("unverified", () -> Updates.download(found, installed, target, web, web));
+        expect(!target.exists());
+
+        Object[][] cases = {{apk(name, "3.4.0", "ours"), "NEWER"}, {installed, "SAME"}, {apk(name, "3.3.2", "ours"), "OLDER"}, {apk(name, "9.0.0", "theirs"), "OTHER_PUBLISHER"},
+            {apk(name + ".test", "9.0.0", "ours"), "OTHER_PUBLISHER"}, {apk("org.telegram.messenger", "9.0.0", "x"), "OTHER_APP"}, {null, "DAMAGED"},
+            {new Updates.Apk(name, 9, "9", Collections.emptySet(), false), "DAMAGED"},
+            {new Updates.Apk(name, 9_000_000, "9.0.0", installed.signers, true), "OTHER_PUBLISHER"}};
+        for (Object[] row : cases) same(Updates.judge(installed, (Updates.Apk) row[0]), row[1]);
+        System.out.println("Updates OK");
+    }
+
+    private static void lists() throws Exception {
+        String catalog = new String(Files.readAllBytes(Paths.get("../../proxy_workbench/unblock/public_sources.json")), StandardCharsets.UTF_8);
+        List<PublicLists.Source> all = PublicLists.read(catalog);
+        expect(all.size() > 10 && !PublicLists.suited(all, "ru", true).isEmpty() && PublicLists.suited(all, "ru", false).get(0).region.equals("ru"));
+        for (PublicLists.Source source : PublicLists.suited(all, "ru", true)) same(source.purpose, "whitelist");
+        for (PublicLists.Source source : PublicLists.suited(all, "tr", false)) expect(!source.region.equals("ru"));
+        PublicLists.Source first = PublicLists.suited(all, "ru", false).get(0);
+        Web web = new Web();
+        refuse("consent_required", () -> PublicLists.fetch(first, false, web));
+        expect(web.asked.isEmpty());
+        refuse("subscription_unreachable", () -> PublicLists.fetch(first, true, web));
+        expect(web.asked.size() > 1);
+        web.pages.put(web.asked.get(0), "<html>blocked</html>");
+        web.pages.put(web.asked.get(1), "trojan://x@a.example:1#a");
+        OpenNodes.Import nodes = PublicLists.fetch(first, true, web);
+        expect(nodes.nodes.size() == 1 && nodes.strangers.contains(nodes.nodes.get(0).key));
+        System.out.println("Public lists OK");
+    }
+
+    // ---- The page for a neighbour ----
+
+    private static String[] ask(String url, String path, String... more) throws IOException {
+        int port = Integer.parseInt(url.replaceFirst("http://127.0.0.1:([0-9]+)/.*", "$1"));
+        try (Socket socket = new Socket("127.0.0.1", port)) {
+            socket.setSoTimeout(5000);
+            StringBuilder text = new StringBuilder("GET " + path + " HTTP/1.1\r\n");
+            for (String line : more) text.append(line).append("\r\n");
+            if (more.length == 0) text.append("Host: 127.0.0.1:").append(port).append("\r\n");
+            socket.getOutputStream().write(text.append("\r\n").toString().getBytes(StandardCharsets.US_ASCII));
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            InputStream input = socket.getInputStream();
+            byte[] block = new byte[4096];
+            for (int size; (size = input.read(block)) > 0;) body.write(block, 0, size);
+            return new String(body.toByteArray(), StandardCharsets.ISO_8859_1).split("\r\n\r\n", 2);
+        }
+    }
+
+    private static void page() throws Exception {
+        byte[] app = new byte[200_000];
+        new java.util.Random(7).nextBytes(app);
+        int[] events = {0};
+        List<LocalPage.Item> items = Arrays.asList(new LocalPage.Item(Updates.fileName("3.4.0"), LocalPage.APK, app.length, () -> new ByteArrayInputStream(app)),
+            new LocalPage.Item("keys.pwb", LocalPage.FILE, 5, () -> new ByteArrayInputStream("abcde".getBytes(StandardCharsets.US_ASCII))));
+        LocalPage page = new LocalPage(InetAddress.getByName("127.0.0.1"), items, 60_000, new SecureRandom(), () -> { synchronized (events) { events[0]++; } });
+        String url = page.url(), path = url.replaceFirst("http://[^/]+", ""), host = "Host: " + url.replaceFirst("http://([^/]+)/.*", "$1");
+        expect(path.matches("/[a-z2-9]{12}/"));
+        String[] answer = ask(url, path);
+        expect(answer[0].startsWith("HTTP/1.1 200 OK") && answer[0].contains("Content-Security-Policy") && answer[1].contains("workbench-vpn-3.4.0-android-arm64.apk"));
+        expect(!answer[1].contains("<script") && answer[1].contains("keys.pwb"));
+        String file = path + Updates.fileName("3.4.0");
+        expect(Arrays.equals(ask(url, file)[1].getBytes(StandardCharsets.ISO_8859_1), app) && page.taken() == 1);
+        String[] rest = ask(url, file, host, "Range: bytes=199990-");
+        expect(rest[0].startsWith("HTTP/1.1 206") && rest[0].contains("bytes 199990-199999/200000") && rest[1].length() == 10);
+        // Nobody finds the page without its address, and a site in a browser cannot ask for it.
+        for (String wrong : new String[]{"/", "/abc/", path + "../x", path + "other", file.replace(path, "/")}) expect(ask(url, wrong)[0].startsWith("HTTP/1.1 404"));
+        expect(ask(url, path, "Host: evil.example")[0].startsWith("HTTP/1.1 400"));
+        expect(page.running() && page.leftMs() > 0);
+        page.close();
+        expect(!page.running() && events[0] >= 3);
+        try { ask(url, path); throw new AssertionError("the page still answers"); }
+        catch (IOException closed) { /* As it should. */ }
+        LocalPage brief = new LocalPage(InetAddress.getByName("127.0.0.1"), items, 300, new SecureRandom(), () -> { });
+        for (int i = 0; i < 100 && brief.running(); i++) Thread.sleep(50);
+        expect(!brief.running());
+        try { new LocalPage.Item("../x", LocalPage.FILE, 1, null); throw new AssertionError(); }
+        catch (IllegalArgumentException refused) { /* As it should. */ }
+        System.out.println("Local page OK");
+    }
+
+    public static void main(String[] args) throws Exception {
+        desktop = Json.read(new String(Files.readAllBytes(Paths.get("tests/desktop/phone.json")), StandardCharsets.UTF_8));
+        work = Files.createTempDirectory("pwb-phone");
+        try {
+            words();
+            sites();
+            incoming();
+            tasks();
+            bundles();
+            series();
+            reports();
+            updates();
+            lists();
+            page();
+        } finally {
+            for (File file : work.toFile().listFiles()) file.delete();
+            Files.delete(work);
+        }
+    }
+}

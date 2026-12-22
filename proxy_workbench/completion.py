@@ -241,6 +241,10 @@ def _grammar(names):
     flags(node_port._parser(), 'node-port')
     from .unblock import cli as unblock_cli
     flags(unblock_cli._parser(), 'unblock')
+    from . import antidetect_cli, appsec_tools, ipv6_prefix_cli
+    flags(antidetect_cli._parser(), 'antidetect')
+    flags(ipv6_prefix_cli._parser(), 'ipv6-prefix')
+    flags(appsec_tools._parser(), 'appsec-tools')
     flags(wireguard_port._parser(), 'wireguard-port')
     table['value/wireguard-port/--group'] = group_ids
     flags(provider_replacement._parser(), 'provider-replacement')

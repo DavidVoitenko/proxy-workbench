@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Read-only files for the system window "Share" and for the installer. Another app sees one file only
+ * after the person has chosen that app, because the provider is not exported.
+ *
+ * /app/(name) is the APK of the installed app, /out/(random)/(name) a file that this app has written.
+ */
+public final class ShareFiles extends ContentProvider {
+    private static final long KEEP_MS = 60 * 60_000L;
+
+    private static File folder(Context context) { return new File(context.getCacheDir(), "out"); }
+
+    private static Uri.Builder address(Context context) {
+        return new Uri.Builder().scheme("content").authority(context.getPackageName() + ".files");
+    }
+
+    /** The APK of this app under the name of a release. */
+    static Uri app(Context context, String version) {
+        return address(context).appendPath("app").appendPath(Updates.fileName(version)).build();
+    }
+
+    /** An empty file for something to share. Files older than an hour are removed first. */
+    static File create(Context context, String name) throws IOException {
+        clean(context, KEEP_MS);
+        File place = new File(folder(context), UUID.randomUUID().toString());
+        if (!name.matches("[A-Za-z0-9._-]{1,100}") || !place.mkdirs()) throw new IOException();
+        return new File(place, name);
+    }
+
+    static Uri save(Context context, String name, byte[] content) throws IOException {
+        File file = create(context, name);
+        try (FileOutputStream stream = new FileOutputStream(file)) { stream.write(content); }
+        return uri(context, file);
+    }
+
+    static Uri uri(Context context, File file) {
+        return address(context).appendPath("out").appendPath(file.getParentFile().getName()).appendPath(file.getName()).build();
+    }
+
+    static void clean(Context context, long olderMs) {
+        File[] places = folder(context).listFiles();
+        if (places != null) for (File place : places) {
+            File[] files = place.listFiles();
+            if (System.currentTimeMillis() - place.lastModified() < olderMs) continue;
+            if (files != null) for (File file : files) file.delete();
+            place.delete();
+        }
+    }
+
+    /** The system window with one file. The chosen app may read it until this app is closed. */
+    static Intent share(Uri file, String type, String title) {
+        Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, file)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(android.content.ClipData.newRawUri(null, file));
+        return Intent.createChooser(send, title);
+    }
+
+    private File find(Uri uri) throws FileNotFoundException {
+        List<String> path = uri.getPathSegments();
+        Context context = getContext();
+        if (path.size() == 2 && path.get(0).equals("app")) return new ApkFiles(context).file();
+        if (path.size() == 3 && path.get(0).equals("out") && path.get(1).matches("[0-9a-f-]{36}") && path.get(2).matches("[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}")) {
+            File file = new File(new File(folder(context), path.get(1)), path.get(2));
+            if (file.isFile()) return file;
+        }
+        throw new FileNotFoundException();
+    }
+
+    @Override public boolean onCreate() { return true; }
+
+    @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+        if (!"r".equals(mode)) throw new FileNotFoundException();
+        return ParcelFileDescriptor.open(find(uri), ParcelFileDescriptor.MODE_READ_ONLY);
+    }
+
+    @Override public String getType(Uri uri) {
+        String name = uri.getLastPathSegment();
+        return name != null && name.endsWith(".apk") ? LocalPage.APK : name != null && name.endsWith(".txt") ? "text/plain" : LocalPage.FILE;
+    }
+
+    @Override public Cursor query(Uri uri, String[] columns, String selection, String[] values, String order) {
+        String[] names = columns == null ? new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE} : columns;
+        MatrixCursor result = new MatrixCursor(names, 1);
+        try {
+            File file = find(uri);
+            MatrixCursor.RowBuilder row = result.newRow();
+            for (String name : names) row.add(name.equals(OpenableColumns.DISPLAY_NAME) ? uri.getLastPathSegment()
+                : name.equals(OpenableColumns.SIZE) ? (Object) file.length() : null);
+        } catch (FileNotFoundException missing) { /* An empty answer. */ }
+        return result;
+    }
+
+    @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
+    @Override public int delete(Uri uri, String selection, String[] values) { throw new UnsupportedOperationException(); }
+    @Override public int update(Uri uri, ContentValues change, String selection, String[] values) { throw new UnsupportedOperationException(); }
+}

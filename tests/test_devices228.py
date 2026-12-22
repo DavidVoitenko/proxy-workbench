@@ -48,7 +48,9 @@ class MobileCheck(unittest.TestCase):
         phone.set_default_timeout(7000)
         phone.clock.install()
         self.posts = []
-        phone.on('request', lambda req: self.posts.append(req.url) if req.method == 'POST' else None)
+        # Requests that move to another port are test_reach_fallback's subject.
+        phone.on('request', lambda req: self.posts.append(req.url) if req.method == 'POST' and (
+            req.url.startswith(self.tls.origin + '/') or req.url in self.urls) else None)
         self.finish = self.tls.origin + '/check/finish'
         self.button = phone.locator('#check')
         self.status = phone.locator('#status')

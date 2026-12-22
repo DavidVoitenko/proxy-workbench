@@ -268,7 +268,10 @@ func judged(chain []*x509.Certificate, name string, roots *x509.CertPool) error 
 	var invalid x509.CertificateInvalidError
 	if errors.As(err, &invalid) && invalid.Reason == x509.Expired {
 		// Go looks at the clock first, but an expired certificate of a stranger is a stranger's.
-		options.CurrentTime = invalid.Cert.NotBefore.Add(invalid.Cert.NotAfter.Sub(invalid.Cert.NotBefore) / 2)
+		options.CurrentTime = invalid.Cert.NotAfter
+		if time.Now().Before(invalid.Cert.NotBefore) {
+			options.CurrentTime = invalid.Cert.NotBefore
+		}
 		if _, err = chain[0].Verify(options); err == nil {
 			return verdict("expired")
 		}
@@ -392,7 +395,7 @@ func (l live) visit(ip string, port int, name string, how manner) visit {
 		authority += ":" + strconv.Itoa(port)
 	}
 	m.expect(l.wait)
-	result.HTTP = request(stream, m, authority, !how.plain)
+	result.HTTP, _ = request(stream, m, authority, "/", !how.plain)
 	return result
 }
 
@@ -452,8 +455,8 @@ type exchange struct {
 	input *bufio.Reader
 }
 
-func head(method, authority, extra string) string {
-	return method + " / HTTP/1.1\r\nHost: " + authority + "\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\n" +
+func head(method, path, authority, extra string) string {
+	return method + " " + path + " HTTP/1.1\r\nHost: " + authority + "\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\n" +
 		"Accept-Encoding: identity\r\n" + extra + "\r\n"
 }
 
@@ -489,15 +492,18 @@ func persistent(r *http.Response) bool {
 	return r.ProtoMinor == 1 && !r.Close && !strings.Contains(strings.ToLower(r.Header.Get("Connection")), "close")
 }
 
-func request(conn net.Conn, m *meter, authority string, secure bool) *page {
+// request makes one GET. secure also brings the connection up to the sample.
+func request(conn net.Conn, m *meter, authority, path string, secure bool) (result *page, first time.Time) {
 	limit := &bounded{Reader: conn}
 	e := &exchange{conn, m, limit, bufio.NewReaderSize(limit, 4096)}
-	result, body, header := &page{}, []byte{}, http.Header{}
-	if _, err := io.WriteString(conn, head("GET", authority, "")); err != nil {
+	result = &page{}
+	body, header := []byte{}, http.Header{}
+	if _, err := io.WriteString(conn, head("GET", path, authority, "")); err != nil {
 		result.Outcome = e.broken(err)
 	} else if response, failed := e.reply("GET"); failed != "" {
 		result.Outcome = failed
 	} else {
+		first = time.Now()
 		result.Status, header = response.StatusCode, response.Header
 		framed := response.ContentLength >= 0 || len(response.TransferEncoding) > 0
 		body, result.Outcome = e.read(response, framed)
@@ -508,7 +514,7 @@ func request(conn net.Conn, m *meter, authority string, secure bool) *page {
 	}
 	result.Size = m.total
 	result.inspect(header, body, secure)
-	return result
+	return
 }
 
 func (e *exchange) read(r *http.Response, framed bool) (body []byte, outcome string) {
@@ -534,7 +540,7 @@ func (e *exchange) read(r *http.Response, framed bool) (body []byte, outcome str
 func (e *exchange) fill(authority string) string {
 	noise := make([]byte, padding/2)
 	rand.Read(noise)
-	text := head("HEAD", authority, "X-Padding: "+hex.EncodeToString(noise)+"\r\n")
+	text := head("HEAD", "/", authority, "X-Padding: "+hex.EncodeToString(noise)+"\r\n")
 	for e.meter.total < enough {
 		if _, err := io.WriteString(e.conn, text); err != nil {
 			return e.broken(err)

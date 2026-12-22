@@ -633,12 +633,10 @@ class Preview:
         if action in ('reach-issue', 'reach-revoke'):
             if body.get('confirm') is not True:
                 raise VpnError('confirmation_required')
-            if action == 'reach-issue' and set(body) == {'action', 'confirm'}:
-                return self.share.check_link()
-            if action == 'reach-issue' and set(body) == {'action', 'confirm', 'confirm_variants'}:
-                if body['confirm_variants'] is not True:
+            if action == 'reach-issue' and set(body) - {'confirm_variants', 'confirm_networks'} == {'action', 'confirm'}:
+                if body.get('confirm_variants', True) is not True or body.get('confirm_networks', ()) is None:
                     raise VpnError('confirmation_required')
-                return self.share.check_link(variants=True)
+                return self.share.check_link(variants='confirm_variants' in body, networks=body.get('confirm_networks'))
             if action == 'reach-revoke' and set(body) == {'action', 'confirm', 'id'}:
                 return self.share.cancel_check(body['id'])
             raise VpnError('invalid_request')

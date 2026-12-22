@@ -28,12 +28,11 @@ import (
 // ---- Open mode: a list of the user's nodes, or no server at all ----
 
 const (
-	maxRequest  = 4 << 20
-	maxNodes    = 512
-	parallel    = 16              // simultaneous node tests
-	keep        = 6               // tested nodes left in the automatic group
-	nodeTimeout = 5 * time.Second // one test of one node
-	grace       = 2500 * time.Millisecond
+	maxRequest = 4 << 20
+	maxNodes   = 512
+	parallel   = 16 // simultaneous node tests
+	keep       = 6  // tested nodes left in the automatic group
+	grace      = 2500 * time.Millisecond
 
 	autoGroup  = "Auto" // the url-test group over the kept nodes
 	openDirect = "Open" // the direct outbound that hides or reroutes the server name
@@ -178,6 +177,8 @@ func clean(raw map[string]any, name string) (map[string]any, error) {
 type openRequest struct {
 	Nodes        []map[string]any // in the order the phone displays them
 	Pick         int              // the only node to use, -1 chooses the fastest
+	Prefer       int              // the node that worked last, counted from one
+	Spare        []int            // nodes of strangers, used only when no other one answers
 	Everything   bool             // false sends only blocked sites through the nodes
 	BlockQUIC    bool
 	Domains      []string // more sites for the nodes
@@ -187,8 +188,16 @@ type openRequest struct {
 
 // report holds list positions and times. Names and addresses stay in the parent.
 type report struct {
-	Now  int      `json:"now"`  // -1 without a node
-	Rows [][2]int `json:"rows"` // position, milliseconds; 0 did not answer, -1 was refused
+	Now    int      `json:"now"`              // -1 without a node
+	Rows   [][2]int `json:"rows"`             // position, milliseconds; 0 did not answer, -1 was refused
+	Denied []int    `json:"denied,omitempty"` // positions whose server answered and refused
+	Forms  [][2]int `json:"forms,omitempty"`  // of an opened test site: 0 needs no bypass, else 1 to 3
+	// Of a session. A started service proves nothing, so Real comes from a request that went
+	// the whole way through the rules, the names and the outbound of this core.
+	Real  int      `json:"real,omitempty"`  // milliseconds, 0 while nothing has answered
+	Cut   bool     `json:"cut,omitempty"`   // connections stop after the first kilobytes
+	Sites [][2]int `json:"sites,omitempty"` // test sites without a node: milliseconds, 0 silent, -2 stopped halfway
+	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
 }
 
 func (r report) send(conn io.Writer) error {
@@ -205,12 +214,11 @@ func (r report) send(conn io.Writer) error {
 var (
 	testURL   = "https://www.gstatic.com/generate_204"
 	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
-	// Rarely blocked, any answer is enough to start without a node.
-	usualURLs = []string{testURL, "https://cp.cloudflare.com/generate_204", "https://www.apple.com/library/test/success.html"}
 	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
 	// The kernel joins writes that follow each other too closely.
 	segmentTime = 5 * time.Millisecond
 	answerTime  = 4 * time.Second // no reply to the first flight
+	nodeTimeout = 5 * time.Second // one test of one node
 )
 
 // Services that states block most often or that refuse whole countries. Other
@@ -300,7 +308,8 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 	}
 	if len(nodes) > 0 {
 		groups = append(groups, map[string]any{"name": autoGroup, "type": "url-test", "proxies": names, "url": testURL,
-			"interval": 300, "tolerance": 80, "lazy": true, "timeout": int(nodeTimeout / time.Millisecond),
+			// pilot makes its own requests, and these run only after refused connections.
+			"interval": 3600, "tolerance": 80, "lazy": true, "timeout": int(nodeTimeout / time.Millisecond),
 			"max-failed-times": 2})
 		if r.Everything {
 			through = "#" + autoGroup
@@ -397,22 +406,28 @@ func (r relay) current() int {
 	return -1
 }
 
-func runOpen(conn *net.UnixConn, fd int) {
+// framed reads one JSON request after its length.
+func framed(conn io.Reader, request any) bool {
 	var size [4]byte
 	if _, err := io.ReadFull(conn, size[:]); err != nil || binary.BigEndian.Uint32(size[:]) > maxRequest {
-		return
+		return false
 	}
 	body := make([]byte, binary.BigEndian.Uint32(size[:]))
-	if _, err := io.ReadFull(conn, body); err != nil {
-		return
-	}
+	_, err := io.ReadFull(conn, body)
+	return err == nil && json.Unmarshal(body, request) == nil
+}
+
+func (r openRequest) valid() bool {
+	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && validDomains(r.Domains)
+}
+
+func runOpen(conn *net.UnixConn, fd int) {
 	var r openRequest
-	if json.Unmarshal(body, &r) != nil || len(r.Nodes) > maxNodes || len(r.Domains) > 256 ||
-		r.Pick >= len(r.Nodes) || !validDomains(r.Domains) {
+	if !framed(conn, &r) || !r.valid() {
 		return
 	}
 	conn.SetDeadline(time.Time{})
-	guard(conn, r.CellularOnly || fd == checkOnly)
+	guard(conn, r.CellularOnly || fd == checkOnly, nil)
 	r.serve(conn, fd)
 }
 

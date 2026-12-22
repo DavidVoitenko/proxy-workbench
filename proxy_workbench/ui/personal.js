@@ -3530,6 +3530,9 @@
           }, 'primary'));
       });
       const bulkHint = hint('');
+      const antidetect = button(uiLabel('antidetect.open'), () =>
+        window.PWBAntidetect.open({source:'personal', ids:[...selected]}));
+      antidetect.id = 'personal-antidetect';
       count.setAttribute('role','status');
       management.tabIndex = -1;
       const backToActions = button('', () => {
@@ -3549,7 +3552,7 @@
           uiLabel('personal.delete');
         all.checked = selected.size === items.length;
         all.indeterminate = !!selected.size && !all.checked;
-        for (const b of [change, remove, download, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, rotate]) b.disabled = !selected.size;
+        for (const b of [change, remove, download, antidetect, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, rotate]) b.disabled = !selected.size;
         syncChecks();
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         updateMeter();
@@ -3573,7 +3576,7 @@
         chooseReference.disabled = true;
         filters.inert = true;
         for (const control of [all, ...boxes, target, pinIPv6, pinAddress, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, antidetect, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
@@ -3653,7 +3656,7 @@
       }
       if (savedQueues.childElementCount && !area.contains(savedQueues)) area.append(savedQueues);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
-        node('div', 'button-row', change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, remove), bulkHint, edit,
+        node('div', 'button-row', change, rotate, download, antidetect, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, remove), bulkHint, edit,
         hint(warning()), label(uiLabel('personal.siteToCheck'), target),
         label(uiLabel('personal.pinIPv6'), pinIPv6), pinFields, referenceRow, savedNotice, integrityControls, pairControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),

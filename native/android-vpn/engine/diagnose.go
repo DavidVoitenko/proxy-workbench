@@ -155,13 +155,15 @@ type inquiry struct {
 	net    prober
 	serial bool // tests replay the order of the desktop
 
-	mu     sync.Mutex
-	left   int
-	slots  []*proof
-	waiter chan struct{}
+	mu      sync.Mutex
+	left    int
+	slots   []*proof
+	waiting map[chan struct{}]bool // of steps inside steps
 }
 
-func newInquiry(net prober) *inquiry { return &inquiry{net: net, left: maxConnections} }
+func newInquiry(net prober) *inquiry {
+	return &inquiry{net: net, left: maxConnections, waiting: map[chan struct{}]bool{}}
+}
 
 // together runs the operations at the same time. Each one takes its place in the
 // evidence before the next one starts.
@@ -174,7 +176,7 @@ func (q *inquiry) together(operations ...func()) {
 		}
 		began := make(chan struct{})
 		q.mu.Lock()
-		q.waiter = began
+		q.waiting[began] = true
 		q.mu.Unlock()
 		group.Go(func() {
 			defer q.release(began)
@@ -185,12 +187,15 @@ func (q *inquiry) together(operations ...func()) {
 	group.Wait()
 }
 
+// release lets the next operation start: this one has ended, or without a channel some probe has its place.
 func (q *inquiry) release(began chan struct{}) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if q.waiter != nil && (began == nil || q.waiter == began) {
-		close(q.waiter)
-		q.waiter = nil
+	for channel := range q.waiting {
+		if began == nil || channel == began {
+			close(channel)
+			delete(q.waiting, channel)
+		}
 	}
 }
 
@@ -449,6 +454,7 @@ type matter struct {
 	online       string   // the address of a DoH service that answered with its own certificate
 	also         []string
 	retryAfter   *int
+	page         *visit // the connection that was judged as an answer
 	whitelist    *allowedReport
 }
 
@@ -474,6 +480,7 @@ func sure(certain bool, yes, no string) string {
 
 func (m *matter) answered(ip string, v visit) verdictOf {
 	page := v.HTTP
+	m.page = &v
 	if page == nil {
 		return verdictOf{"ok", "low"}
 	}
@@ -1068,7 +1075,7 @@ func (q *inquiry) host(name string, port int, country string, before *acquaintan
 	// 4. QUIC to the site itself matters only when the site offers it and is not just a signpost.
 	var target *place
 	if before == nil && !poisoned {
-		target = elsewhere(name, second, code)
+		target = elsewhere(name, m.page, code)
 	}
 	if port == 443 && second != nil && second.HTTP != nil && second.HTTP.H3 && code != "throttled" && target == nil {
 		switch answer := q.quic("quic", real, name); {

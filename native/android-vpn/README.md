@@ -35,13 +35,18 @@ unchanged bytes for old servers. The working form is remembered for an hour
 in memory. Names are resolved over HTTPS by 1.1.1.1, 8.8.8.8 and 9.9.9.9. The
 network's own DNS is asked only when none of them answers. Sites see your real
 IP address, and a block by IP address needs a node.
-**Проверить обход** (**Test the bypass**) tries YouTube, Discord and Instagram
-without starting the VPN. In a network that answers nothing it takes up to 20
-seconds, because every form gets its turn.
+**Проверить обход** (**Test the bypass**) opens YouTube, Discord and Instagram
+without starting the VPN, first with ordinary bytes and then with the divided
+ones. The result says whether a site opens anyway, only with the bypass, or not
+at all. In a network that answers nothing this takes up to 30 seconds, because
+every form gets its turn.
 
-This mode starts even when none of its test sites answers, and the status says
-so. Traffic leaves exactly as it did before, so a mobile network that opens
-only listed sites, or a hotel page that asks you to sign in, stays reachable.
+This mode starts at once and then opens the same three sites through the running
+VPN. Only an opened site is called a working bypass. If none opens, the status
+gives the reason: the bypass does not help here, the internet does not answer, or
+the network opens only approved sites. Traffic leaves exactly as it did before,
+so a mobile network that opens only listed sites, or a hotel page that asks you
+to sign in, stays reachable.
 
 **With nodes.** Tap **Добавить ссылки или подписку** and paste any of these:
 
@@ -59,9 +64,15 @@ downloads from. Clash and sing-box files are refused, ask the
 provider for the link format. The app keeps up to 512 nodes. Refreshing a
 subscription replaces its nodes and keeps those added by hand.
 
-* **Автоматически** tests the nodes in parallel when connecting, keeps the six
-  fastest and moves to another one when the current node stops answering. If
-  all six fail, the app tests the whole list again within a minute.
+* **Автоматически** tests the nodes in parallel when connecting and keeps the six
+  fastest. The node that worked last stays in use, so sites do not see a new
+  address after every change of the network. The app moves to another node when
+  the current one refuses connections, when bytes leave and nothing comes back
+  for ten seconds, or when the network stops its connections after the first
+  kilobytes. Old connections are closed at that moment, so apps connect again at
+  once. If all six fail, the app tests the whole list.
+* Nodes from public lists are a reserve. They are tested only when no node of your
+  own answers, and the status warns you not to enter passwords through them.
 * **Узел** uses exactly the node you choose. **Проверить узлы** measures all of
   them without starting the VPN.
 * By default only blocked sites use the nodes. A built-in list covers the
@@ -79,16 +90,47 @@ subscription replaces its nodes and keeps those added by hand.
   hide the name and notice a block.
 
 Local addresses always stay outside the tunnel. While the app looks for a
-working node or waits for a network, covered traffic is blocked. If no node
-answers, it stays blocked until one does or you turn the mode off. Turning the
-mode off restores ordinary networking.
+working node or waits for a network, covered traffic is blocked. What happens
+when no node answers depends on the rules. With **Весь трафик через узлы** all
+traffic stays blocked until a node answers or you turn the mode off. Without it
+ordinary sites keep opening directly, as they do in this mode anyway, and the
+sites that need a node stay closed. They never fall back to a direct connection.
+The app looks for a working node every 30 seconds at first and then less often.
+Turning the mode off restores ordinary networking.
+
+### What "connected" means
+
+The status **Подключено** (**Connected**) needs a page that came back through the
+running VPN: its rules, its names and the node in use. A started service, an open
+tunnel or a node that passed a test is shown as a check in progress. After that
+the core sends 40 KiB over one connection. If the network stops it halfway, which
+is common for foreign servers in Russia, the app takes another node or says that
+long downloads are cut.
+
+| Status | Meaning |
+| --- | --- |
+| Подключено, Connected | A page came through the named key |
+| Обход включён, Bypass is on | The named blocked sites opened without a server |
+| Обход здесь не помогает, The bypass does not help here | The internet works, no blocked site opened |
+| Ищем рабочий ключ, Looking for a working key | The previous key is lost, another one is being chosen |
+| Нет сети, No network | The phone has no Wi-Fi and no mobile data |
+| Интернет не отвечает, The internet does not answer | There is a network, nothing answers in it |
+| Открываются только разрешённые сайты, Only approved sites open | Sites of the operator's list open, foreign ones are silent |
+| Ни один ключ не отвечает, No key answers | The internet works, the keys do not |
+| Соединение не подтверждено, The connection is not confirmed | Some addresses answered and that proves nothing |
+
+To find the reason the app greets `ya.ru`, `vk.com`, `max.ru`, `example.com`,
+`github.com`, `www.wikipedia.org`, `1.1.1.1` and `8.8.8.8` directly. It does so only
+after every node has failed. While you use the phone, one small request every five
+minutes confirms the connection. An idle phone makes one every half an hour.
+Opening the app checks at once.
 
 Limits of this mode:
 
 * The owner of a node sees which sites you visit. Use nodes you trust. A node
   marked **Без проверки сертификата** can be impersonated on the way.
-* A site that answers with a page saying "blocked", or that slows down after
-  the connection opens, looks like a working site. Add it to **Сайты и
+* While you browse, a site that answers with a page saying "blocked", or that slows
+  down after the connection opens, looks like a working site. Add it to **Сайты и
   приложения**.
 * The pinned core loses an AmneziaWG data packet that is exactly as long as a
   handshake packet. This is possible when 148+S1, 92+S2 or 64+S3 equals 32+S4 plus
@@ -138,7 +180,61 @@ another block of 198.18.0.0/15. An app that still holds an address from before a
 change of the network then reaches the right site by the name in its first bytes,
 or gets an error at once, and never another site. The child reports only list
 positions and delays. A network change ends the child and starts a new one with
-the same TUN.
+the same TUN after a second.
+
+The first byte on the socket names the request: `1` and `2` are the private pool
+with and without the TUN, `3` and `4` the same for this mode, `5` is
+[a question about the network](#questions-about-the-network). Then follow the
+length (uint32, big endian) and the JSON body. The child answers with one-byte
+tags:
+
+| Tag | Content |
+| --- | --- |
+| `B` | One unconnected socket to bind to the network. The app answers `B` |
+| `S` | uint16 length and a report: `now`, `rows`, `denied`, `forms`, and for a session `real`, `cut`, `sites`, `why` |
+| `+` | The session works or the check passed. Repeated every ten minutes |
+| `!` | Nothing answers, or it is time to choose again. The child ends |
+| `D` | uint32 length and `{"id", "name"}`: a name for Android's resolver. The app answers `D` with `{"id", "outcome", "addresses"}` |
+| `F` | uint32 length and a part of a download |
+| `R` | uint32 length and the result of a question. The child ends |
+
+`C` from the app asks a session to check its connection now.
+
+### Questions about the network
+
+A child without a TUN answers one question. The app binds each of its sockets to
+the physical network, so the answer never describes the tunnel.
+
+* **`site`** finds out why a site does not open. The steps, codes and confidence
+  are those of [`diagnose.py`](../../proxy_workbench/unblock/diagnose.py). When the
+  site is closed, the child also tries the bypass on it and reports whether that
+  opened the site here.
+* **`allowed`** tells whether the network opens only approved sites.
+* **`entry`** does a task of the desktop wizard that prepares an entry server. The
+  format is described in
+  [`entry_wizard.py`](../../proxy_workbench/unblock/entry_wizard.py). Besides the
+  address in the task it contacts only the approved and control sites of the
+  wizard, whatever the task says. It refuses to run while a VPN is on.
+* **`fetch`** downloads one https address: directly, with the bypass, then through
+  the nodes of the person. This app is outside its own VPN, so without it an update
+  or a subscription would stop at the block that the VPN goes around.
+
+The encrypted resolvers judge names with the root certificates inside the core.
+A root that somebody installed on the phone is therefore noticed.
+
+### Parts of the source
+
+The engine: `main.go` has the handoff and the private pool, `policy.go` the request,
+the accepted fields and the rules, `hello.go` the divided first bytes, `names.go`
+the resolvers, `session.go` the choice of nodes, `health.go` the proof of a
+connection, `probes.go` single measurements, `diagnose.go` the conclusions and
+`look.go` the questions.
+
+Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
+`EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
+`FieldReport`, `Updates`, `PublicLists`, `LocalPage` and `Incoming`, which tells what
+a scanned or pasted text is. Android parts: `Look` asks the questions, `ApkFiles`
+reads signatures, `ShareFiles` hands files to other apps.
 
 ## Private pool quick start
 
@@ -238,6 +334,16 @@ listener refuses reconnection even when the network returns.
 The build verifies the APK archive, manifest, native architecture and alignment.
 These checks don't establish that Android has routed device traffic.
 
+The phone repeats words, files and conclusions of the desktop. The examples in
+`engine/testdata` and `tests/desktop/phone.json` were recorded from the Python
+modules, and the Go and Java tests replay them. `tests/test_android_desktop_parity.py`
+in the repository root fails when a desktop module starts to answer differently.
+After an intended change record the examples again and bring the phone in line.
+
+```sh
+python native/android-vpn/tests/desktop/golden.py   # from the repository root
+```
+
 The Go test also exercises the open mode on loopback. It starts real Mihomo
 servers for VLESS Reality, VMess, Trojan, Shadowsocks, Hysteria2, TUIC and
 AnyTLS, runs the whole socket exchange in a child process, and sends requests
@@ -248,10 +354,7 @@ The JVM test of links, subscriptions, saved choices and the request text
 compares its output with the text that the Go test feeds to the core, and the
 keys of its links with those that the desktop computes.
 
-```sh
-javac -encoding UTF-8 -d "$OUT_DIR/open" src/Pool.java src/PoolFile.java src/OpenNodes.java tests/OpenNodesTest.java
-java -cp "$OUT_DIR/open" org.proxyworkbench.vpn.OpenNodesTest
-```
+`build.sh` runs all these tests.
 
 For the [CLI transfer](../../docs/personal-vpn-android.md#export-an-encrypted-pool)
 test, run `python3 -m unittest tests.test_androidpool160` from the repository
@@ -312,7 +415,7 @@ PWB_ANDROID_PASSWORD_FILE=/path/to/password.txt \
 ```
 
 Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
-(five verified payload entries, v2/v3 signatures only, no
+(six verified payload entries, v2/v3 signatures only, no
 `android:testOnly` or `android:debuggable`). For CI (real tag push by the
 repository owner only), `apksigner` verification against
 `release/certificate.sha256`, attestation and `keytool` validity checks,

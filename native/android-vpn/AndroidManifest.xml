@@ -23,6 +23,9 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Files that the person shares. Not exported: another app reads one only after it was chosen. -->
+        <provider android:name=".ShareFiles" android:authorities="org.proxyworkbench.vpn.files"
+            android:exported="false" android:grantUriPermissions="true"/>
         <service android:name=".TunnelService" android:exported="false"
             android:permission="android.permission.BIND_VPN_SERVICE"
             android:foregroundServiceType="systemExempted">

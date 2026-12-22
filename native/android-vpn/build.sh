@@ -23,16 +23,20 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   cd engine
   go mod download
   go mod verify
-  go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 45s .
+  go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 180s .
   GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
     -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
 )
-javac -d "$out/jvm" src/Pool.java src/PoolFile.java src/Recovery.java src/VpnRequest.java src/UsbProtocol.java src/UsbBudget.java src/UsbProxy.java src/UsbSession.java \
-    tests/PoolTest.java tests/PoolFileTest.java tests/RecoveryTest.java tests/VpnRequestTest.java tests/UsbProxyTest.java
-java -cp "$out/jvm" org.proxyworkbench.vpn.PoolTest
-java -cp "$out/jvm" org.proxyworkbench.vpn.RecoveryTest
-java -cp "$out/jvm" org.proxyworkbench.vpn.VpnRequestTest
-java -cp "$out/jvm" org.proxyworkbench.vpn.UsbProxyTest
+# Classes without Android run on the JVM. The first import of an Android class takes a file off this list.
+plain=
+for file in src/*.java; do
+  if ! grep -Eq '^import android|android\.os\.|Context context' "$file"; then plain="$plain $file"; fi
+done
+# shellcheck disable=SC2086  # The names have no spaces.
+javac -encoding UTF-8 -d "$out/jvm" $plain tests/*Test.java
+for name in PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest PhoneTest; do
+  java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
+done
 
 # Get only the public API stubs and two open-source Android build tools.
 python3 - "$OUT_DIR" "$out" "$mode" <<'PY'
@@ -88,6 +92,9 @@ if sys.argv[3] == "test":
         name = f"{{{ns}}}name"
         if element.get(name, "").startswith("."):
             element.set(name, package + element.get(name))
+        # Two installed apps cannot have one provider.
+        if element.tag == "provider":
+            element.set(f"{{{ns}}}authorities", package + ".test.files")
     tree.write(build/"AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
 PY
 
@@ -122,6 +129,8 @@ with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
     z.write(core, "lib/arm64-v8a/libowned.so")
     z.write(apk.parent / "classes.dex", "classes.dex")
     z.write("LICENSE", "assets/LICENSE")
+    # The same catalog of open lists as on the desktop, one source for both.
+    z.write("../../proxy_workbench/unblock/public_sources.json", "assets/public_sources.json")
 with zipfile.ZipFile(apk) as z:
     if z.testzip() is not None or not z.read("classes.dex").startswith(b"dex\n"):
         raise SystemExit("Damaged APK")

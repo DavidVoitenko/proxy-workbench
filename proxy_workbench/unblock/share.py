@@ -22,14 +22,14 @@ import zipfile
 import zlib
 
 from . import profile
-from .model import Node, UnblockError, unique
+from .model import FIELDS, Node, UnblockError, unique
 
 
 TITLE = 'Workbench'
 MAX_DEEPLINK = 8192                     # An Android intent carries more, a chat or a browser often does not.
 _V2RAY = ('vless', 'vmess', 'trojan')
-_ALL = frozenset({'vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'tuic', 'wireguard', 'anytls', 'ssh', 'socks5',
-                  'http'})
+_ALL = frozenset(FIELDS)                # Clash clients run the same core as this program.
+_SING_BOX = _ALL - {'ssr', 'snell', 'mieru'}
 #: Fields of this computer's core that say nothing about the server or the account.
 _LOCAL = ('tfo', 'mptcp', 'ip-version', 'smux')
 _PACKAGE = re.compile(r'[A-Za-z]\w*(?:\.[A-Za-z]\w*)+', re.ASCII)
@@ -45,6 +45,7 @@ class Core:
     encryption: bool = False            # VLESS encryption
     amnezia: bool = False               # AmneziaWG options
     pins: frozenset = frozenset()       # kinds whose link may pin a certificate
+    names: frozenset = frozenset()      # kinds whose link may name another owner of the certificate, `vcn`
     ech: frozenset = frozenset()        # kinds whose link may carry ECH
     ciphers: frozenset | None = None
     lost: frozenset = frozenset()       # (kind, setting) its link reader drops without a word, see `_settings`
@@ -56,15 +57,19 @@ _XRAY_CIPHERS = frozenset({
     '2022-blake3-aes-128-gcm', '2022-blake3-aes-256-gcm', '2022-blake3-chacha20-poly1305'})
 # Xray removed the HTTP/2 transport and, in 2026, `allowInsecure`: such a node stops the whole core there.
 XRAY = Core(frozenset({'h2'}), insecure=False, encryption=True, pins=frozenset({'vless', 'trojan', 'hysteria2'}),
-            ech=frozenset({'vless', 'trojan'}), ciphers=_XRAY_CIPHERS,
+            names=frozenset({*_V2RAY, 'hysteria2'}), ech=frozenset({'vless', 'trojan'}), ciphers=_XRAY_CIPHERS,
             # The v2rayN form of VMess has no place for the REALITY keys. Only Hiddify reads ours.
             lost=frozenset({('vmess', 'reality')}))
 # Its own readers (client/core/utils/serialization) know neither the HTTP header of raw TCP, nor a flow
-# without REALITY, nor the server name of a VMess link.
-AMNEZIA = replace(XRAY, refused=frozenset({'h2', 'http', 'xhttp', 'httpupgrade'}), amnezia=True, pins=frozenset(),
-                  ech=frozenset(), lost=frozenset({('vmess', 'reality'), ('vmess', 'name'), ('vless', 'flow')}))
-NEKOBOX = Core(frozenset({'xhttp'}), _PLUGINS, lost=frozenset({('vmess', 'reality'), ('vmess', 'insecure')}))
-HIDDIFY = Core(plugins=_PLUGINS, encryption=True, amnezia=True, pins=frozenset(_V2RAY), ech=frozenset(_V2RAY))
+# without REALITY, nor the server name of a VMess link, nor the seed of mKCP.
+AMNEZIA = replace(XRAY, refused=frozenset({'h2', 'http', 'xhttp', 'httpupgrade', 'mkcp'}), amnezia=True,
+                  pins=frozenset(), names=frozenset(), ech=frozenset(),
+                  lost=frozenset({('vmess', 'reality'), ('vmess', 'name'), ('vless', 'flow')}))
+# sing-box has no mKCP. NekoBox would connect over plain TCP instead, and Hiddify 5.9.15 refuses the link.
+NEKOBOX = Core(frozenset({'xhttp', 'mkcp'}), _PLUGINS, lost=frozenset({
+    ('vmess', 'reality'), ('vmess', 'insecure'), ('hysteria2', 'gecko'), ('hysteria', 'disguise')}))
+HIDDIFY = Core(frozenset({'mkcp'}), _PLUGINS, encryption=True, amnezia=True, pins=frozenset(_V2RAY),
+               ech=frozenset(_V2RAY), lost=frozenset({('hysteria', 'disguise')}))
 SHADOWROCKET = Core(plugins=_PLUGINS, encryption=True, lost=XRAY.lost)
 
 
@@ -83,7 +88,7 @@ class Client:
     direct_systems: tuple | None = None
     many: bool = False                  # the direct link may hold several nodes
     qr: bool = True                     # its scanner reads the configuration itself
-    hop: str = 'mport'                  # where it looks for Hysteria 2 port ranges
+    hop: str = 'mport'                  # where it looks for the port ranges of Hysteria
     socks: str = 'socks5'
     account: str | None = None          # how it reads a Shadowsocks account: 'plain', 'packed' or the usual way
 
@@ -116,20 +121,21 @@ _CLIENTS = (
            unlinked=frozenset({'socks5', 'wireguard'}), subscribe='v2raytun://import/{raw}',
            direct='v2raytun://import/{raw}'),
     Client('shadowrocket', 'Shadowrocket', (('ios', _apple(932747118)),), 'links',
-           frozenset({*_V2RAY, 'ss', 'hysteria2', 'tuic', 'anytls'}), _apple(932747118), SHADOWROCKET,
-           unlinked=frozenset({'socks5', 'http', 'ssh', 'wireguard'})),
+           frozenset({*_V2RAY, 'ss', 'ssr', 'hysteria2', 'tuic', 'anytls'}), _apple(932747118), SHADOWROCKET,
+           unlinked=frozenset({'socks5', 'http', 'ssh', 'wireguard', 'hysteria', 'mieru', 'snell'})),
     Client('hiddify', 'Hiddify', (('ios', _apple(6596777532)), ('android', _play('app.hiddify.com')),
                                   ('desktop', 'https://github.com/hiddify/hiddify-app/releases/latest')),
-           'links', _ALL, 'https://github.com/hiddify/hiddify-app/wiki/URL-Scheme', HIDDIFY,
+           'links', _SING_BOX | {'mieru'}, 'https://github.com/hiddify/hiddify-app/wiki/URL-Scheme', HIDDIFY,
+           unlinked=frozenset({'snell'}),   # its publisher defines no link
            # Its reader leaves an account in base64 undecoded when the password has a dot or a comma.
            subscribe='hiddify://import/{raw}#{name}', direct='hiddify://import/{raw}', hop='port', account='plain'),
     Client('karing', 'Karing', (('ios', _apple(6472431552)),
                                 ('android', 'https://github.com/KaringX/karing/releases/latest'),
                                 ('desktop', 'https://github.com/KaringX/karing/releases/latest')),
-           'sing-box', _ALL, 'https://github.com/KaringX/karing/blob/main/lib/screens/scheme_handler.dart',
+           'sing-box', _SING_BOX, 'https://github.com/KaringX/karing/blob/main/lib/screens/scheme_handler.dart',
            subscribe='karing://install-config?url={twice}&name={name}', qr=False),
     Client('sing-box', 'sing-box', (('ios', _apple(6785326793)), ('android', _play('io.nekohasekai.sfa'))),
-           'sing-box', _ALL, 'https://sing-box.sagernet.org/clients/general/',
+           'sing-box', _SING_BOX, 'https://sing-box.sagernet.org/clients/general/',
            subscribe='sing-box://import-remote-profile?url={once}#{name}', qr=False),
     Client('clash-mi', 'Clash Mi', (('ios', _apple(6744321968)),
                                     ('android', 'https://github.com/KaringX/clashmi/releases/latest'),
@@ -145,7 +151,7 @@ _CLIENTS = (
            'clash', _ALL, 'https://github.com/MetaCubeX/ClashMetaForAndroid#automation',
            subscribe='clashmeta://install-config?url={once}&name={name}', qr=False),
     Client('nekobox', 'NekoBox', (('android', 'https://github.com/MatsuriDayo/NekoBoxForAndroid/releases/latest'),),
-           'links', frozenset({*_V2RAY, 'ss', 'hysteria2', 'tuic', 'anytls', 'socks5', 'http'}),
+           'links', frozenset({*_V2RAY, 'ss', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'socks5', 'http'}),
            'https://github.com/MatsuriDayo/NekoBoxForAndroid/blob/main/app/src/main/java/io/nekohasekai/sagernet'
            '/ui/MainActivity.kt', NEKOBOX, unlinked=frozenset({'wireguard', 'ssh'}),
            subscribe='sn://subscription?url={once}&name={name}'),
@@ -258,12 +264,16 @@ def _fill(template, value, name=TITLE):
 
 
 _LOST = {'reality': 'unsupported_security', 'insecure': 'unsupported_security', 'name': 'unsupported_security',
-         'flow': 'unsupported_flow'}
+         'flow': 'unsupported_flow', 'gecko': 'unsupported_obfs', 'disguise': 'unsupported_transport'}
 
 
 def _settings(node):
     """What the connection needs and some link readers ignore."""
     o = node.options
+    if o.get('obfs') == 'gecko':
+        yield 'gecko'                   # NekoBox takes its password for the older `salamander`
+    if node.kind == 'hysteria' and 'protocol' in o:
+        yield 'disguise'                # packets that look like a WeChat call
     if node.security == 'reality':
         yield 'reality'
     elif node.security == 'tls':
@@ -290,7 +300,7 @@ def refusal(item, node) -> str | None:
     core, network = item.core, o.get('network', 'tcp')
     if network == 'ws' and o.get('ws-opts', {}).get('v2ray-http-upgrade'):
         network = 'httpupgrade'
-    if network in core.refused:
+    if network in core.refused or 'realm-opts' in o:    # no link reader knows `hysteria2+realm://`
         return 'unsupported_transport'
     if o.get('encryption') not in (None, '', 'none') and not core.encryption:
         return 'unsupported_encryption'
@@ -306,6 +316,8 @@ def refusal(item, node) -> str | None:
         return 'unsupported_tls'
     if o.get('fingerprint') and kind not in core.pins:
         return 'unsupported_pin'
+    if o.get('name-cert-verify') and kind not in core.names:
+        return 'unsupported_tls'        # it would look for the wrong name in the certificate and refuse the server
     if o.get('ech-opts', {}).get('enable') and kind not in core.ech:
         return 'unsupported_ech'
     needed = tuple(_settings(node))
@@ -326,8 +338,13 @@ def _portable(node):
     o = {key: value for key, value in node.options.items() if key not in _LOCAL}
     if o.get('fingerprint'):
         o.pop('skip-cert-verify', None)     # the pin is the check, and Xray refuses the pair
-    if node.kind in (*_V2RAY, 'ss', 'anytls', 'wireguard') and not o.get('plugin'):
+    if profile.udp_default(node):
         o.setdefault('udp', True)           # Mihomo's default is off, which other clients never expect
+    if node.kind == 'hysteria':
+        from .profile_singbox import _mbps
+
+        # Whole megabits are the only form these readers know, and the protocol does not work without a speed.
+        o.update({key: str(_mbps(o[key])) for key in ('up', 'down') if _mbps(o.get(key))})
     return Node.build(o, node.name, node.source)
 
 
@@ -364,7 +381,7 @@ def _link(item, node, ready):
         body = dict(json.loads(base64.b64decode(link.removeprefix('vmess://'))), insecure='1')
         return 'vmess://' + base64.b64encode(json.dumps(body, ensure_ascii=False).encode()).decode()
     ports = node.options.get('ports')
-    if node.kind == 'hysteria2' and ports and item.hop == 'port':
+    if node.kind in ('hysteria', 'hysteria2') and ports and item.hop == 'port':
         head, _, name = link.partition('#')
         address, _, query = head.partition('?')
         query = '&'.join(part for part in query.split('&') if not part.startswith('mport='))

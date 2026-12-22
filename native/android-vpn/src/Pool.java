@@ -258,7 +258,7 @@ final class Lang {
         {"DNS не подтверждён", "DNS not confirmed"},
         {"Ошибка проверки", "Check failed"},
         {"Соединение не подтверждено", "Connection not confirmed"},
-        // Messages of TunnelService and OpenNodes.
+        // Messages of TunnelService. Health has its own words for the open mode.
         {"VPN выключен", "VPN is off"},
         {"VPN не запущен. Проверьте приложения, пул и разрешение. Трафик идёт как обычно",
             "The VPN did not start. Check the apps, the pool and the permission. Traffic flows as usual"},
@@ -267,18 +267,8 @@ final class Lang {
         {"Android отозвал разрешение VPN", "Android revoked the VPN permission"},
         {"Проверка DNS через туннель", "Checking DNS through the tunnel"},
         {"Только выбранные приложения (", "Only selected apps ("},
-        {"Обход блокировок включён · без сервера", "Bypass is on · no server"},
-        {"Обход блокировок включён · проверочные сайты не ответили", "Bypass is on · the test sites did not answer"},
-        {"Поиск рабочего узла", "Looking for a working node"},
-        {"Проверка сети", "Checking the network"},
-        {"Рабочий узел не найден", "No node answers"},
-        {"Сеть не отвечает", "The network does not answer"},
-        {", повтор в течение минуты", ", next attempt within a minute"},
-        {"Подключено · ", "Connected · "},
-        {"Подключено", "Connected"},
         {"Подключение", "Connecting"},
         {"Сервер ", "Server "},
-        {" мс", " ms"},
     };
 
     static String status(String message) {

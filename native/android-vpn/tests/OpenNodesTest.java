@@ -387,7 +387,7 @@ public final class OpenNodesTest {
         OpenNodes.Import result = OpenNodes.parse(pool);
         expect(result.nodes.size() == 1 && result.skipped == 1 && result.subscription.equals("https://sub.example/x"));
         // The desktop lists the positions of nodes that it took from public lists. The review warns about them.
-        expect(result.strangers == 0 && OpenNodes.parse(pool.replace("\"nodes\"", "\"public\":[0,2],\"nodes\"")).strangers == 2);
+        expect(result.strangers.isEmpty() && OpenNodes.parse(pool.replace("\"nodes\"", "\"public\":[0,2],\"nodes\"")).strangers.size() == 1);
         refuse("invalid_json", () -> OpenNodes.parse(pool.replace("\"nodes\"", "\"public\":[\"0\"],\"nodes\"")));
         // Node('...').key of proxy_workbench/unblock/model.py for the same options.
         same(result.nodes.get(0).key, "1bfa442d13eaec013c8095447d0c8abc3f86d43fb3df36ebb2f1d860ee137355");
@@ -485,7 +485,7 @@ public final class OpenNodesTest {
             Matcher golden = Pattern.compile("const phoneRequest = `([^`]+)`").matcher(new String(Files.readAllBytes(source), StandardCharsets.UTF_8));
             expect(golden.find());
             same(request, golden.group(1));
-            String tables = new String(Files.readAllBytes(Paths.get("engine/main.go")), StandardCharsets.UTF_8);
+            String tables = new String(Files.readAllBytes(Paths.get("engine/policy.go")), StandardCharsets.UTF_8);
             Matcher line = Pattern.compile("\"(vless|vmess|trojan|ss|hysteria2|tuic|wireguard|anytls)\": commonFields((?:[^,]|,(?!\n))*),\n").matcher(tables);
             int kinds = 0;
             for (; line.find(); kinds++) {
@@ -508,19 +508,27 @@ public final class OpenNodesTest {
         System.out.println("Engine request OK");
     }
 
-    private static void statuses() {
-        String works = "DNS через туннель работает";
-        OpenNodes auto = with("trojan://x@a.example:1#a\ntrojan://x@b.example:1#b"), alone = OpenNodes.EMPTY;
-        same(auto.status(works, new OpenNodes.Report("{\"now\":1,\"rows\":[[0,0],[1,35]]}")), "Подключено · b · 35 мс");
-        same(auto.status(works, new OpenNodes.Report("{\"now\":7,\"rows\":null}")), "Подключено");
-        same(auto.status(works, null), "Подключено");
-        same(alone.status(works, new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,0],[1,35]]}")), "Обход блокировок включён · без сервера");
-        same(alone.status(works, null), "Обход блокировок включён · без сервера");
-        same(alone.status(works, new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,0],[1,0]]}")),
-            "Обход блокировок включён · проверочные сайты не ответили");
-        expect(auto.status("Проверка DNS через туннель. Трафик заблокирован", null).startsWith("Поиск рабочего узла"));
-        same(auto.status("Ожидание сети. Трафик заблокирован", null), "Ожидание сети. Трафик заблокирован");
-        System.out.println("Open statuses OK");
+    /** Nodes of strangers are a reserve. They keep their mark through every change of the list. */
+    private static void strangers() throws Exception {
+        OpenNodes mine = with("trojan://x@a.example:1#a\ntrojan://x@b.example:1#b");
+        OpenNodes.Import found = OpenNodes.parse("trojan://x@b.example:1#b\ntrojan://x@c.example:1#c").ofStrangers();
+        OpenNodes both = OpenNodes.restore(mine.add(found).save());
+        String c = both.nodes.get(2).key;
+        same(both.strangers, Collections.singleton(c)); // the person already trusts b
+        expect(body(both.request(false, Collections.emptyList())).contains("\"Spare\":[2]"));
+        expect(!body(both.choose(OpenNodes.Mode.PICKED, c).request(false, Collections.emptyList())).contains("Spare"));
+        expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key)).contains("\"Prefer\":2"));
+        expect(!body(both.request(false, Collections.emptyList(), "gone")).contains("Prefer"));
+        expect(both.add(OpenNodes.parse("trojan://x@c.example:1#c")).strangers.isEmpty()); // now it is their own
+        OpenNodes less = both.choose(OpenNodes.Mode.PICKED, c).remove(c);
+        expect(less.nodes.size() == 2 && less.strangers.isEmpty() && less.mode == OpenNodes.Mode.AUTO);
+        expect(less.remove(less.nodes.get(0).key).remove(less.nodes.get(1).key).nodes.isEmpty());
+        // Only the chosen keys leave the phone, and never the address of a subscription.
+        OpenNodes list = mine.subscribe(OpenNodes.parse("trojan://y@d.example:1#d"), "https://sub.example/secret");
+        String one = list.export(Collections.singleton(list.nodes.get(0).key));
+        expect(OpenNodes.parse(one).nodes.size() == 1 && !one.contains("secret") && !one.contains("subscription"));
+        refuse("no_nodes", () -> list.export(Collections.emptySet()));
+        System.out.println("Strangers OK");
     }
 
     private static String constant(String source, String name) {
@@ -607,7 +615,7 @@ public final class OpenNodesTest {
         transfer();
         choices();
         engine();
-        statuses();
+        strangers();
         subscription();
     }
 }

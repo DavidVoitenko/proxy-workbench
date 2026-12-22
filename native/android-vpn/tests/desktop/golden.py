@@ -3,14 +3,16 @@
 
     python native/android-vpn/tests/desktop/golden.py       # from the repository root, writes the examples again
 
-`diagnose.json` holds networks that answer from a script, with the report and the advice
+`phone.json` holds files, codes and reports for the Java tests. `diagnose.json` holds networks that answer from a script, with the report and the advice
 of the desktop. The Go test replays them. tests/test_android_desktop_parity.py checks
 that the desktop still gives the same answers, so a change there cannot pass unnoticed.
 """
 from __future__ import annotations
 
 import asyncio
+import base64
 from dataclasses import asdict
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import random
@@ -19,9 +21,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.unblock import diagnose, diagnose_net as net, entry_wizard, whitelist   # noqa: E402
+from proxy_workbench.unblock import (   # noqa: E402
+    cdn, diagnose, diagnose_net as net, entry_wizard, field_report, handoff, links, portmap, share, whitelist)
+from proxy_workbench.unblock.model import UnblockError   # noqa: E402
 
 ENGINE = ROOT / 'native/android-vpn/engine/testdata'
+PHONE = Path(__file__).with_name('phone.json')
 
 
 def _key(*parts):
@@ -266,15 +271,146 @@ def tasks(count=24):
             if seed % 3 else {}
         text = entry_wizard._pack('task', dict(id=f'example-{seed:04}', until=2_000_000_000, timeout=6, sites=entry_wizard.SITES,
                                                control=entry_wizard.CONTROL, **target))
-        answer = asyncio.run(entry_wizard.run_task(text, connect=connect, vpn=False, link='mobile'))
-        result.append(dict(task=text, calls=calls, answer=answer))
+        link = asyncio.run(entry_wizard.run_task(text, connect=connect, vpn=False, link='mobile'))
+        answer = entry_wizard._unpack('result', link)
+        result.append(dict(task=text, request={key: value for key, value in entry_wizard.read_task(text).items() if key != 'id'},
+                           calls=calls, result=link, answer={key: answer[key] for key in ('sites', 'control', 'target')}))
     return result
+
+
+# --- files, codes and reports -------------------------------------------------------------------
+
+LINKS = (
+    'vless://b831381d-6324-4d53-ad4f-8cda48b30811@203.0.113.7:443?security=reality&pbk=lE5Yl1nTjTnPr0rXoNZuBeq2tq4xBn1GzDmrHcSRPmA'
+    '&sni=www.example.com&flow=xtls-rprx-vision#Дом',
+    'trojan://Example-Key1@example.org:443?security=tls&sni=example.org&type=ws&path=%2Fx#Office',
+    'hysteria2://Example-Key1@198.51.100.4:8443?sni=example.org#Fast')
+PASSWORD = 'ABCDE-FGHJK-MNPQR-STVWX'
+NOW = 1_766_404_800                     # Monday, 22 December 2025, 12:00 UTC
+
+
+def opened(data, password, now=NOW):
+    """What the desktop says about a bundle: a code or its contents."""
+    try:
+        found = handoff.open_bundle(data, password, clock=lambda: now)
+    except UnblockError as error:
+        return dict(code=error.code)
+    return dict(code='', files=[[item.name, item.size, item.sha256] for item in found.files], expired=found.expired,
+                keys=[node.key for node in found.nodes], sealed=found.sealed, expires=found.expires or 0)
+
+
+def bundles():
+    nodes = [links.parse_link(link) for link in LINKS]
+    guide = share.File('guide.txt', 'text/plain', b'Read me first.\n')
+    apk = share.File('workbench-vpn-9.9.9-android-arm64.apk', 'application/octet-stream', bytes(range(256)) * 8)
+    clock = dict(clock=lambda: NOW)
+    whole = handoff.bundle(nodes, [guide, apk], password=PASSWORD, expires=NOW + 1000, **clock)
+    plain = handoff.bundle((), [guide], **clock)
+    swapped = bytearray(whole)
+    swapped[whole.index(b'Read me')] ^= 1
+    # Another file with a right sum in the manifest: only the seal can notice it.
+    other = handoff.bundle((), [share.File('guide.txt', 'text/plain', b'Read me FIRST.\n')], password='x' * 16, **clock)
+    manifest = json.loads(whole[whole.index(b'{'):].split(b'PK', 1)[0])
+    newer = plain.replace(b'open/v1', b'open/v7')
+    head = plain.index(b'{')
+    old, new = plain[head:].split(b'PK', 1)[0], newer[head:].split(b'PK', 1)[0]
+    newer = newer.replace(_crc(old), _crc(new))
+    cases = [('whole', whole, PASSWORD, NOW), ('typed by hand', whole, 'abcde fghjk mnpqr stvwx', NOW),
+             ('wrong password', whole, 'ABCDE-FGHJK-MNPQR-STVWY', NOW), ('expired', whole, PASSWORD, NOW + 2000),
+             ('only a file', plain, None, NOW), ('a broken byte', bytes(swapped), PASSWORD, NOW),
+             ('cut', whole[:-30], PASSWORD, NOW), ('something before it', b'junk' + plain, None, NOW),
+             ('newer', newer, None, NOW), ('other seal', other, 'x' * 16, NOW), ('empty', b'', None, NOW),
+             ('protection removed', plain, PASSWORD, NOW)]
+    assert manifest['sealed']
+    return [dict(name=name, data=base64.b64encode(data).decode(), password=password or '', now=now, **opened(data, password, now))
+            for name, data, password, now in cases]
+
+
+def _crc(raw):
+    import zlib
+    return zlib.crc32(raw).to_bytes(4, 'little')
+
+
+def series():
+    result = []
+    for data in (handoff.pack_nodes([links.parse_link(link) for link in LINKS]), b'x' * 5000, random.Random(5).randbytes(3000)):
+        result.append(dict(data=base64.b64encode(data).decode(), codes=handoff.qr_chunks(data)))
+    return result
+
+
+#: Attempts as (way, milliseconds or 0, server).
+ATTEMPTS = (
+    [('reality_tcp', 120, 'a'), ('reality_tcp', 0, 'b'), ('desync:records-split', 700, 'site 0'), ('hysteria2', 0, 'c')],
+    [('ws_cdn', 1500, 'a')] + [('ws_cdn', 0, 'a')] * 2 + [('amneziawg', 299, 'x'), ('amneziawg', 301, 'y')],
+    [('hysteria2', 0, 'a')])
+
+
+def reports():
+    result = []
+    for tries, (operator, region, network, limited, now) in zip(ATTEMPTS, (
+            ('ru-mts', None, 'mobile', True, 1_766_404_800), ('ir-other', 'ir-1', 'home', None, 1_767_225_600),
+            ('tr-turknet', 'tr-marmara', 'home', False, 1_798_761_600))):
+        when = datetime.fromtimestamp(now, timezone.utc)
+        report = field_report.build([field_report.Attempt(method, bool(ms), 1, ms or None, server) for method, ms, server in tries],
+                                    operator=operator, region=region, network=network, whitelist=limited, now=when)
+        draft = field_report.github_draft(report, now=when)
+        result.append(dict(tries=[list(item) for item in tries], operator=operator, region=region, network=network, whitelist=limited,
+                           now=now, text=draft.body, file=field_report.file_name(report), link=draft.url))
+    return result
+
+
+def ways():
+    """The name of the way for nodes of every kind, None when the report has no honest one."""
+    account = 'b831381d-6324-4d53-ad4f-8cda48b30811@'
+    found = [links.parse_link(link) for link in (
+        *LINKS, f'vless://{account}104.16.5.5:443?security=tls&type=ws&sni=a.example',
+        f'vmess://{account}[2606:4700::5]:443?security=tls&type=ws', f'vless://{account}8.8.4.4:443?security=tls&type=ws',
+        f'vless://{account}203.0.113.7:443?security=none', 'ss://YWVzLTI1Ni1nY206eA@1.2.3.4:443',
+        f'{LINKS[0].partition("#")[0]}&type=grpc')]
+    wireguard = {'type': 'wireguard', 'server': '1.2.3.4', 'port': 51820, 'ip': '10.0.0.2',
+                 'private-key': 'eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=',
+                 'public-key': 'Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo='}
+    for server, hidden in (('1.2.3.4', {'jc': 4, 'jmin': 40, 'jmax': 70}), ('1.2.3.4', {'h1': '1', 'h2': '2'}), ('1.2.3.4', {'h1': '7'}),
+                           ('162.159.192.1', {'jc': 4}), ('engage.cloudflareclient.com', {'jc': 4}), ('1.2.3.4', {})):
+        found.append(links.make(dict(wireguard, server=server, **({'amnezia-wg-option': hidden} if hidden else {})), 'w'))
+    return [dict(node=node.outbound(), method=field_report.method_of(node)[0]) for node in found]
+
+
+ADDRESSES = ('1.1.1.1', '10.0.0.1', '100.64.0.1', '100.128.0.1', '127.0.0.1', '169.254.1.1', '172.16.0.1', '172.32.0.1', '192.0.0.1',
+             '192.0.2.1', '192.168.1.1', '192.169.1.1', '198.18.0.1', '198.51.100.1', '203.0.113.7', '224.0.0.1', '240.0.0.1',
+             '255.255.255.255', '0.0.0.0', '168.63.129.16', '2606:4700::1111', '::1', '::', 'fe80::1', 'fd00::1', '2001:db8::1',
+             '2002:c0a8:101::1', '2002:808:808::1', '64:ff9b::808:808', '64:ff9b::a00:1', '64:ff9b:1::1', '::ffff:8.8.8.8', 'ff02::1')
+
+
+def codes():
+    texts = ('pwb-entry://task/abc', LINKS[0], handoff.qr_chunks(random.Random(5).randbytes(3000))[0], 'Ключ ' * 90)
+    return [dict(text=text, rows=[''.join('1' if cell else '0' for cell in row) for row in share.qr_matrix(text)]) for text in texts]
+
+
+def phone():
+    own = 'https://files.example.net/workbench'
+    places = handoff.mirrors('3.4.0', gitlab='https://gitlab.example.org/team/app/', own=own)
+    name = 'workbench-vpn-3.4.0-android-arm64.apk'
+    return dict(
+        bundles=bundles(), series=series(), qr=codes(), reports=reports(), ways=ways(),
+        public={address: portmap.allowed(address) for address in ADDRESSES},
+        weeks=[[at, field_report.week_of(datetime.fromtimestamp(at, timezone.utc))]
+               for at in range(1_766_404_800, 1_766_404_800 + 800 * 86400, 11 * 86400)],
+        words=dict(codes=diagnose.CODES, actions=diagnose.ACTIONS, confidence=diagnose.CONFIDENCE, outcomes=whitelist.OUTCOMES,
+                   sites=entry_wizard.SITES, control=entry_wizard.CONTROL, countries=field_report.COUNTRIES,
+                   operators=field_report.OPERATORS, regions=field_report.REGIONS, methods=field_report.METHODS,
+                   networks=field_report.NETWORKS, cdn=[net for ranges in cdn.BUILTIN.values() for net in ranges.networks]),
+        mirrors=dict(gitlab='https://gitlab.example.org/team/app/', own=own, urls={place.id: place.url(name) for place in places}),
+        tasks=[dict(task=row['task'], request=row['request'], answer=row['answer'], result=row['result']) for row in tasks(6)])
 
 
 def write(path, value):
     path.parent.mkdir(exist_ok=True)
-    rows = ',\n'.join(json.dumps(row, ensure_ascii=False, separators=(',', ':')) for row in value)
-    path.write_text(f'[\n{rows}\n]\n', encoding='utf-8')
+    def short(item):
+        return json.dumps(item, ensure_ascii=False, separators=(',', ':'))
+    text = ('{\n' + ',\n'.join(f'{short(name)}:{short(item)}' for name, item in value.items()) + '\n}\n' if type(value) is dict
+            else '[\n' + ',\n'.join(map(short, value)) + '\n]\n')
+    path.write_text(text, encoding='utf-8')
     print(path.relative_to(ROOT), len(value), path.stat().st_size)
 
 
@@ -284,3 +420,4 @@ if __name__ == '__main__':
         sys.exit()
     write(ENGINE / 'diagnose.json', diagnoses())
     write(ENGINE / 'tasks.json', tasks())
+    write(PHONE, phone())

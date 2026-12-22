@@ -17,7 +17,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import __main__ as entry, completion, i18n
-from proxy_workbench.unblock import cli, service, service_actions, service_jobs  # noqa: F401
+from proxy_workbench.unblock import (cli, service, service_actions, service_commands, service_jobs,  # noqa: F401
+                                     service_terminal)
 from tests import test_unblock_service as base
 
 
@@ -42,7 +43,7 @@ class Case(unittest.TestCase):
                 self.sessions.append(base.Session(settings['kill_switch'], found._session_event))
                 return self.sessions[-1]
             found.session = session
-        for target, name, value in ((service.Service, '__init__', init), (i18n, 'LANG', 'en'), (cli, '_POLL', .02)):
+        for target, name, value in ((service.Service, '__init__', init), (i18n, 'LANG', 'en'), (service_terminal, 'POLL', .02)):
             patch = mock.patch.object(target, name, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -143,9 +144,9 @@ class CommandTests(Case):
         self.assertEqual(self.json('relay', 'step', 'review', code=1)['entry']['state'], 'check_network')
 
     def test_every_action_of_the_command_line_exists(self):
-        source = Path(cli.__file__).read_text('utf-8')
-        used = set(re.findall(r"client\.(?:act|job)\('([a-z_.]+)'", source))
-        self.assertGreater(len(used), 25)
+        source = Path(cli.__file__).read_text('utf-8') + Path(service_commands.__file__).read_text('utf-8')
+        used = set(re.findall(r"(?:client\.(?:act|job)|_approved)\(\s*(?:client, args, )?'([a-z_.]+)'", source))
+        self.assertGreater(len(used), 55)
         self.assertLessEqual(used, service_jobs.ACTIONS.keys())
 
     def test_a_packaged_application_can_start_the_guard_of_the_dns_settings(self):
@@ -160,6 +161,9 @@ class CommandTests(Case):
         _, table = completion._grammar({})
         self.assertLessEqual({'add', 'up', 'down', 'server', 'report'}, set(table['after/unblock']))
         self.assertIn('--system-proxy', table['flags/unblock/up'])
+        self.assertLessEqual({'address', 'modem', 'cloud', 'cdn', 'turn', 'tunnel', 'psiphon', 'volunteer', 'handoff',
+                              'install', 'recover'}, set(table['after/unblock']))
+        self.assertIn('--max-tries', table['flags/unblock/cloud/rotate'])
 
 
 class ForegroundTests(Case):
@@ -260,7 +264,9 @@ class LiveTests(base.LiveTests):
         self.addCleanup(up.wait)
         self.addCleanup(up.kill)
         for line in up.stdout:
-            view = json.loads(line)['session']
+            found = json.loads(line)
+            self.assertTrue(found['ok'], line)
+            view = found['session']
             if view['phase'] == 'connected' and view['port']:
                 break
         self.assertEqual(self.request(view['port']), b'the target')

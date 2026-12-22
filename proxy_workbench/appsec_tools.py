@@ -512,7 +512,7 @@ MESSAGES = {
 
 
 def _parser():
-    parser = argparse.ArgumentParser(prog='python -m proxy_workbench.appsec_tools', description=tr(
+    parser = argparse.ArgumentParser(prog='proxy-workbench appsec-tools', description=tr(
         'Настройки Burp Suite, OWASP ZAP и mitmproxy для проверки своего приложения через порт Workbench.',
         'Burp Suite, OWASP ZAP and mitmproxy settings for testing your own application through a Workbench port.'))
     parser.add_argument('--tool', choices=TOOLS)

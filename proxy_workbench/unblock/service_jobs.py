@@ -50,48 +50,50 @@ ALIASES = {
 # name goes to the log. tests/test_unblock_service.py compares the list with the modules.
 CODES = frozenset('''
 account_failed account_required activation_callback_failed address_ambiguous address_attached address_changed
-address_lost_after_switch address_not_found address_required address_slot_taken address_unreachable admin
-admin_required administrator_required airplane allocation_unknown already_on already_open already_running
-already_started already_used altered archive_mismatch auth auth_not_enforced auth_unconfirmed authorization_denied
-autostart bad_request binary_changed binary_mismatch binary_missing binary_not_executable block_page bundle_altered
-bundle_damaged bundle_too_large busy cancelled carrier_nat cdn_edge_not_verified cdn_invalid_address
-cdn_invalid_limits cdn_invalid_range cdn_list_invalid cdn_list_unavailable cdn_no_ranges cdn_too_many_addresses
-cdn_too_many_ranges cdn_unknown_provider chain_local_not_first chain_needs_udp chain_repeats chain_too_short
-chain_unknown_node chain_unsupported changed_file check_failed check_from_limited_network choose_archive_or_download
-choose_one_login chunk_damaged chunks_missing cleanup_unconfirmed clock_skew cloud_action_failed cloud_auth
-cloud_bad_response cloud_busy cloud_forbidden cloud_not_found cloud_protected cloud_quota cloud_rate_limited
-cloud_rejected cloud_timeout cloud_unavailable cloud_unreachable conf_changed conf_extension_required
-configure_failed confirm_expired confirm_required confirmation_required connect_failed connect_refused
-connect_timeout connected connecting connection_closed connection_failed connection_refused connection_reset
-connection_timeout consent_required control_secret_required controller_denied controller_failed
-controller_unavailable core_check_failed core_crashed core_download_failed core_mismatch core_missing core_required
-core_start_failed core_timeout cover_unsuitable daily_limit_reached daily_limit_required dataswitch
-debian_or_ubuntu_required degraded denied device different_series disabled disconnected dnat_needs_ipv4 dns
-dns_failed dns_method_unavailable dns_not_found dns_poisoned domain_too_long domains_required down download_failed
-download_refused duplicate_exit duplicate_file empty_file enabled entry_blocked entry_down entry_not_needed event
-exit_down exit_has_second_address exit_name_cannot_move exit_not_encrypted expired file_altered file_changed
-file_exists file_too_large file_unreadable file_unwritable fingerprint_mismatch folder_missing fragment_needs_desync
-gateway_changed gateway_unavailable geoip_missing guard_failed guest_not_found http_refused https_exit_required
-https_required identity_unavailable in_use insecure_api_address interrupted invalid invalid_account invalid_address
-invalid_answer invalid_app invalid_architecture invalid_archive invalid_arguments invalid_attempt invalid_binary
-invalid_bridge invalid_capability invalid_cdn_sources invalid_certificate invalid_change_url invalid_checksum
-invalid_config invalid_country invalid_cover invalid_credentials invalid_dns invalid_dns_catalog invalid_dns_options
-invalid_domain invalid_ech invalid_encryption invalid_event invalid_exit invalid_field invalid_file invalid_file_name
-invalid_fingerprint invalid_hash invalid_host_key invalid_identity invalid_interval invalid_kind invalid_lifetime
-invalid_limit invalid_limits invalid_link invalid_list invalid_lists invalid_manifest invalid_method invalid_mirror
-invalid_mirrors invalid_mode invalid_mtu invalid_name invalid_network invalid_node invalid_operator invalid_option
-invalid_password invalid_path invalid_pin invalid_plan invalid_plugin invalid_pool invalid_port invalid_ports
-invalid_price invalid_private_key invalid_probe invalid_profile invalid_protocol invalid_provider invalid_proxy
-invalid_public_key invalid_range invalid_reality invalid_recovery_journal invalid_region invalid_release
-invalid_reply invalid_request invalid_resolver invalid_result invalid_rules invalid_scan_option invalid_secret
-invalid_selection invalid_server invalid_settings invalid_sha256 invalid_size invalid_source invalid_strategy
-invalid_streams invalid_target invalid_task invalid_test_url invalid_timeout invalid_token invalid_tor_settings
-invalid_tun_dns invalid_turn_credentials invalid_turn_url invalid_upstream invalid_url invalid_user invalid_utls
-invalid_vantage invalid_way invalid_whitelist invalid_wifi invalid_wifi_name invalid_window invalid_zone ip_blocked
-issues_invalid job_missing journal_cleanup_failed journal_write_failed key_passphrase_required keychain_unavailable
-keys_damaged keys_not_encrypted keys_too_large lan_needs_password last_user launcher_unverified left_files
-length_mismatch limit_reached link_address_required link_too_long linux_required list_invalid list_shrunk
-list_unavailable listener_unverified local_helper_needs_bypass local_key_file local_only local_server mirrors_failed
+address_lost_after_switch address_not_allowed address_not_found address_required address_slot_taken
+address_unreachable admin admin_required administrator_required airplane allocation_unknown already_on already_open
+already_running already_started already_used altered api_missing archive_mismatch at auth auth_not_enforced
+auth_unconfirmed authorization_denied autostart bad_key bad_request binary_changed binary_mismatch binary_missing
+binary_not_executable block_page bundle_altered bundle_damaged bundle_too_large busy cancelled carrier_nat
+cdn_edge_not_verified cdn_invalid_address cdn_invalid_limits cdn_invalid_range cdn_list_invalid cdn_list_unavailable
+cdn_no_ranges cdn_reveals_name cdn_too_many_addresses cdn_too_many_ranges cdn_unknown_provider chain_local_not_first
+chain_needs_udp chain_not_checked chain_repeats chain_too_short chain_unknown_node chain_unsupported changed_file
+check_failed check_from_limited_network choose_archive_or_download choose_one_login chunk_damaged chunks_missing
+cleanup_unconfirmed clock_skew cloud_action_failed cloud_auth cloud_bad_response cloud_busy cloud_forbidden
+cloud_not_found cloud_protected cloud_quota cloud_rate_limited cloud_rejected cloud_timeout cloud_unavailable
+cloud_unreachable component_not_in_file conf_changed conf_extension_required configure_failed confirm_changed
+confirm_expired confirm_required confirmation_required connect_failed connect_refused connect_timeout connected
+connecting connection_closed connection_failed connection_refused connection_reset connection_timeout
+consent_required control_secret_required controller_denied controller_failed controller_unavailable core_check_failed
+core_crashed core_download_failed core_mismatch core_missing core_required core_start_failed core_timeout
+cover_unsuitable daily_limit_reached daily_limit_required dataswitch debian_or_ubuntu_required degraded denied device
+different_series disabled disconnected disk_full dnat_needs_ipv4 dns dns_failed dns_method_unavailable dns_not_found
+dns_poisoned domain_too_long domains_required down download_failed download_refused duplicate_exit duplicate_file
+duplicate_profile empty_file enabled entry_blocked entry_down entry_not_needed event exit_down
+exit_has_second_address exit_name_cannot_move exit_not_encrypted expired file_altered file_changed file_exists
+file_manager_failed file_too_large file_unreadable file_unwritable fingerprint_mismatch folder_missing forbidden
+fragment_needs_desync gateway_changed gateway_unavailable geoip_missing guard_failed guest_not_found http_refused
+https_exit_required https_required identity_unavailable in_use insecure_api_address interrupted invalid
+invalid_account invalid_address invalid_answer invalid_app invalid_architecture invalid_archive invalid_arguments
+invalid_attempt invalid_binary invalid_bridge invalid_capability invalid_cdn_sources invalid_certificate
+invalid_change_url invalid_checksum invalid_config invalid_country invalid_cover invalid_credentials invalid_dns
+invalid_dns_catalog invalid_dns_options invalid_domain invalid_ech invalid_encryption invalid_event invalid_exit
+invalid_field invalid_file invalid_file_name invalid_fingerprint invalid_hash invalid_host_key invalid_identity
+invalid_interval invalid_key invalid_kind invalid_lifetime invalid_limit invalid_limits invalid_link invalid_list
+invalid_lists invalid_manifest invalid_method invalid_mirror invalid_mirrors invalid_mode invalid_mtu invalid_name
+invalid_network invalid_node invalid_operator invalid_option invalid_password invalid_path invalid_pin invalid_plan
+invalid_plugin invalid_pool invalid_port invalid_ports invalid_price invalid_private_key invalid_probe
+invalid_profile invalid_protocol invalid_provider invalid_proxy invalid_public_key invalid_range invalid_reality
+invalid_recovery_journal invalid_region invalid_release invalid_reply invalid_request invalid_resolver invalid_result
+invalid_rules invalid_scan_option invalid_secret invalid_selection invalid_server invalid_settings invalid_sha256
+invalid_size invalid_source invalid_strategy invalid_streams invalid_target invalid_task invalid_test_url
+invalid_timeout invalid_token invalid_tor_settings invalid_tun_dns invalid_turn_credentials invalid_turn_url
+invalid_upstream invalid_url invalid_user invalid_utls invalid_vantage invalid_via invalid_way invalid_whitelist
+invalid_wifi invalid_wifi_name invalid_window invalid_zone ip_blocked issues_invalid job_missing
+journal_cleanup_failed journal_write_failed key_passphrase_required key_required keychain_unavailable keys_damaged
+keys_not_encrypted keys_too_large lan_needs_password last_user launcher_unverified left_files length_mismatch
+limit_reached link_address_required link_too_long linux_required list_invalid list_shrunk list_unavailable
+listener_unverified local_helper_needs_bypass local_key_file local_only local_server mirrors_failed
 moat_country_unknown moat_failed moat_invalid_reply moat_no_transport moat_rejected moat_unavailable modem_adb_many
 modem_adb_wireless modem_address modem_busy modem_data_off modem_exit_unknown modem_interval modem_kind
 modem_left_offline modem_locked modem_method modem_missing modem_name modem_only_exit modem_options modem_password
@@ -103,16 +105,17 @@ no_ranges no_reachable_address no_route no_subscription no_working_node no_worki
 node_unavailable not_a_home_address not_a_program not_a_snowflake_proxy not_allowed not_applied not_eligible
 not_encrypted not_found not_owned not_running not_started_yet nothing_supported nothing_to_change nothing_to_merge
 nothing_to_report nothing_to_restore nothing_to_share off offline old_address_gone openssh_required
-ordinary_user_required passed_here pac_in_use password_error password_required plan_not_found plan_outdated platform_mismatch
-port_busy port_conflict port_in_use port_map_failed port_requires_admin port_unavailable power ppp_disconnected
-ppp_status precheck_failed private_conf_required private_key_stdin_required private_storage_unavailable
-probe_inconclusive program_changed program_missing program_not_connected program_not_found program_start_failed
-program_too_large protocol_not_offered psiphon_config_incomplete psiphon_config_invalid psiphon_exited
-psiphon_not_running psiphon_program_changed psiphon_program_missing psiphon_start_failed psiphon_storage
-psiphon_timeout public public_address_required public_network public_nodes_need_consent
-public_pool_requires_separate_consent public_sources_unavailable qr_too_long quic_blocked read_failed ready
-reality_required reason recovery_pending recovery_requires_consent refused relay_closed relay_identity relay_running
-relay_start_failed replace report_invalid report_rejected resolver_failed resolver_no_answer resource_limit
+ordinary_user_required pac_in_use passed_here password_error password_required plan_not_found plan_outdated
+plan_required platform_mismatch port_busy port_conflict port_in_use port_map_failed port_requires_admin
+port_unavailable power ppp_disconnected ppp_status precheck_failed private_conf_required private_key_stdin_required
+private_storage_unavailable probe_inconclusive problem profile_without_proxy program_changed program_missing
+program_not_connected program_not_found program_start_failed program_too_large protocol_not_offered
+psiphon_config_incomplete psiphon_config_invalid psiphon_exited psiphon_not_running psiphon_program_changed
+psiphon_program_missing psiphon_start_failed psiphon_storage psiphon_timeout public public_address_required
+public_network public_nodes_need_consent public_pool_requires_separate_consent public_sources_unavailable qr_too_long
+quic_blocked rate_limited read_failed ready reality_required reason recovery_available recovery_pending
+recovery_requires_consent refused relay_closed relay_identity relay_running relay_start_failed
+release_requires_consent replace report_invalid report_rejected resolver_failed resolver_no_answer resource_limit
 restore_failed restore_unverified review_changed review_required rollback_unavailable root_required rotation_check
 rotation_declined rotation_exit rotation_host rotation_in_progress rotation_in_use rotation_interval rotation_invalid
 rotation_link rotation_link_http rotation_loop rotation_method rotation_off rotation_private
@@ -136,18 +139,27 @@ tunnel_not_ready tunnel_start_failed turn_algorithm_unsupported turn_auth_failed
 turn_capacity turn_credentials_required turn_downgrade turn_family_unsupported turn_forbidden turn_lost
 turn_needs_udp_node turn_peer_forbidden turn_quota turn_redirect turn_server_error turn_tls_failed
 turn_transport_unsupported turn_unreachable unapproved_exit unavailable unknown unknown_action unknown_client
-unknown_export unknown_format unknown_node unknown_provider unknown_resolver unknown_source unknown_task unlisted
-unreachable unsafe_binary unsafe_path unsafe_permissions unsafe_storage unsupported_amnezia unsupported_chain
-unsupported_cipher unsupported_command unsupported_ech unsupported_encryption unsupported_field unsupported_flow
-unsupported_key_file unsupported_link unsupported_node unsupported_obfs unsupported_pin unsupported_platform
-unsupported_plugin unsupported_protocol unsupported_scheme unsupported_security unsupported_settings
-unsupported_system unsupported_tls unsupported_transport unsupported_type unsupported_version until untrusted_version
-unverified up user_exists user_not_found vpn_is_on warp_account_gone warp_amnezia_incompatible warp_invalid_account
-warp_invalid_response warp_no_endpoint warp_rate_limited warp_rejected warp_storage warp_unavailable warp_unreachable
-watch_failed weak_password weak_secret whitelist_off whitelist_only whitelist_unclear windows_check_unavailable
-withdrawn wizard_changed wizard_file_damaged wizard_file_newer write_failed wrong_answer wrong_checksum wrong_code
+unknown_export unknown_format unknown_node unknown_provider unknown_resolver unknown_service unknown_source
+unknown_task unlisted unreachable unsafe_binary unsafe_path unsafe_permissions unsafe_storage unsupported_amnezia
+unsupported_chain unsupported_cipher unsupported_command unsupported_ech unsupported_encryption unsupported_field
+unsupported_flow unsupported_key_file unsupported_link unsupported_node unsupported_obfs unsupported_pin
+unsupported_platform unsupported_plugin unsupported_protocol unsupported_scheme unsupported_security
+unsupported_settings unsupported_system unsupported_tls unsupported_transport unsupported_type unsupported_version
+until untrusted_version unverified up upload_damaged upload_incomplete upload_missing upload_out_of_order user_exists
+user_not_found vpn_is_on warp_account_gone warp_amnezia_incompatible warp_invalid_account warp_invalid_response
+warp_no_endpoint warp_rate_limited warp_rejected warp_storage warp_unavailable warp_unreachable watch_failed
+weak_password weak_secret whitelist_off whitelist_only whitelist_unclear windows_check_unavailable withdrawn
+wizard_changed wizard_file_damaged wizard_file_newer write_failed wrong_answer wrong_checksum wrong_code
 wrong_password wrong_step wrong_version
 '''.split())
+
+
+class Reported(UnblockError):
+    """A failure whose code was already translated for the interface."""
+
+    def __init__(self, code, reason=None):
+        super().__init__(code)
+        self.reason = reason
 
 
 def report(error, where):
@@ -165,6 +177,8 @@ def code_of(error, where='unblock'):
 
     if isinstance(error, asyncio.CancelledError):
         return 'cancelled', None
+    if isinstance(error, Reported):
+        return error.code, error.reason
     code = str(error) if isinstance(error, ProxyError) else getattr(error, 'code', None)
     if not isinstance(error, (UnblockError, VpnError, ProxyError)) or type(code) is not str:
         report(error, where)
@@ -172,7 +186,9 @@ def code_of(error, where='unblock'):
     if code in ALIASES:
         return ALIASES[code], code if ALIASES[code] != code else None
     if code in CODES:
-        return code, None
+        # Why a network counts as public is a list of closed codes too, and the person has to see it.
+        detail = str(getattr(error, 'detail', None) or '') if code == 'public_network' else ''
+        return code, detail if re.fullmatch('[a-z_]+(, [a-z_]+)*', detail) else None
     _LOG.warning('%s failed: unlisted code %s', where, code if re.fullmatch('[a-z][a-z0-9_]{0,63}', code) else '?')
     return 'unavailable', None
 
@@ -505,6 +521,6 @@ def answer(row):
     if row.state == 'running':
         raise UnblockError('busy')
     if row.state != 'done':
-        raise UnblockError(row.reason or row.code)
+        raise Reported(row.code, row.reason)
     private, row.answer = row.answer, None
     return {**(row.result or {}), **(private or {})}

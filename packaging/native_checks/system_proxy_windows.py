@@ -143,6 +143,10 @@ class Windows:
             with win._Native().transaction(write=False) as transaction:
                 return transaction.read(_DETECT) is not None
 
+        def left(expected):
+            found = operations.remains(before.fields, port)[1]
+            require(found == expected, 'leftover_not_recognized', f'{found} instead of {expected}')
+
         operations, target = win.Operations(), sp.Windows.target(port)
         before, entries = operations.read(), [entry()]
         require(_DETECT in before.fields, 'detection_not_on_for_the_last_part', json.dumps(before.fields))
@@ -150,11 +154,13 @@ class Windows:
         try:
             during = Windows.saved()
             entries.append(entry())
+            left('active')
             require(not during['detects'] and during[_DETECT] in (None, [0, 4]), 'detection_still_on',
                     json.dumps(during))
         finally:
             require(operations.compare_exchange(operations.read(), before.fields), 'detection_not_restored')
         require(sp.Windows.same(operations.read().fields, before.fields), 'detection_lost')
+        left('none')
         # Not documented, so the report tells whether Windows keeps the registry entry by itself.
         return dict(detection=True, detection_entry=[*entries, entry()])
 

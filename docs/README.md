@@ -24,10 +24,10 @@ Native clients, optional dependencies and system services have separate installa
 | Free proxy how-tos | [Python](python-requests-rotating-proxy.md) · [Scrapy](scrapy-rotating-proxies.md) · [Playwright](playwright-rotating-proxy.md) · [n8n](n8n-rotating-proxy.md) · [Android](free-proxies-android-clash.md) · [All](guides.md) |
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |
-| Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Group ports](group-ports.md) |
+| Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Смена выхода](exit-rotation.ru.md) · [Change the exit](exit-rotation.md) · [Group ports](group-ports.md) |
 | VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |
 | Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
-| Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Templates](export-templates.md) |
+| Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Антидетект-браузеры](antidetect.ru.md) · [Antidetect browsers](antidetect.md) · [Templates](export-templates.md) |
 | Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |
 | Восстановление · Recovery | [База данных](storage.md) · [Backups](workspace-transfer.md) |
 
@@ -563,7 +563,8 @@ See [release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Create stopped groups from a plan](group-plan.md#creating-stopped-groups) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
 | Recover after a restart | [Installation check](doctor.md) · [Port conflicts](port-diagnostics.md) · [Gateway recovery](gateway-recovery.md) · [Windows and Linux tray](platform-tray.md) · [Eco mode](eco.md) |
 | Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) · [Compare saved checks](check-explanation.md) · [Service failure attribution](target-health.md) · [Large exports](export-streaming.md) |
-| Test your own service | [Regional QA](regional-qa.md) · [Compare regional redirects from saved HAR files](redirect-report.md) · [Network lab](network-lab.md) |
+| Run a proxy on your own IPv6 prefix | [Files for your Linux server](ipv6-prefix.md) · [Файлы для своего сервера](ipv6-prefix.ru.md) |
+| Test your own service | [Burp Suite, ZAP and mitmproxy](appsec-tools.md) · [На русском](appsec-tools.ru.md) · [Regional QA](regional-qa.md) · [Compare regional redirects from saved HAR files](redirect-report.md) · [Network lab](network-lab.md) |
 | Integrate a local tool | [Read-only MCP](mcp-status.md) · [Export events](export-events.md) · [n8n](n8n.md) · [Pool alerts](pool-alerts.md) · [System proxy preview](system-proxy.md) |
 | Move lists and settings | [Scrapoxy migration](migration-from-scrapoxy.md) · [Settings transfer](settings-transfer.md) · [Source format](source-bundle.md) · [Suggest a source](source-proposal.md) · [Assess a saved list](source-assessment.md) |
 | Check distribution files | [Download warnings](download-warnings.md) · [Update preflight](update-preflight.md) · [Package managers](package-managers.md) |

@@ -61,7 +61,7 @@ class Histories(unittest.TestCase):
           {...base, state:'expired'}, {...base, started:2}, {...base, reports:false}, {...base, missing:1},
           {...base, extra:'private-marker'}, {...base, ports:[...base.ports, base.ports[0]]},
           history([], 'expired', 6), history([null, [ok, ok, absent]], 'revoked'),
-          history([null], 'partial'), history([[ok, ok, ok]]), history([[absent, ok, ok]]),
+          history([null], 'partial'), history([[ok, ok, ok]]), history([[absent, absent, absent]]),
           history(Array(4).fill([ok, ok, absent])), history([[ok, ok]]),
           history([[ok, ok, absent]], 'partial', 4, [8443,8444,8444]),
           history([[ok, ok, absent]], 'partial', 4, [1023,8444,65535]),

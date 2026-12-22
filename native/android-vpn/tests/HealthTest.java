@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+/** The screen never claims more than the core has seen. */
+public final class HealthTest {
+    private static void expect(boolean ok) { if (!ok) throw new AssertionError(); }
+
+    private static void same(Object actual, Object expected) {
+        if (!String.valueOf(expected).equals(String.valueOf(actual))) throw new AssertionError("Expected " + expected + "\nReceived " + actual);
+    }
+
+    private static final OpenNodes AUTO = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@a.example:1#Home\ntrojan://x@b.example:1#Office"));
+    private static Health now = Health.OFF;
+    private static long clock;
+
+    private static Health.State step(OpenNodes nodes, Recovery.Phase phase, String report) {
+        now = Health.of(nodes, phase, report == null ? null : new OpenNodes.Report(report), now, ++clock);
+        // Whatever happened, there are words for it in both languages, and no raw code in them.
+        for (boolean english : new boolean[]{false, true}) {
+            Lang.english = english;
+            String text = now.title() + now.detail() + now.line();
+            expect(!now.title().isEmpty() && !text.contains("null") && !text.contains("_"));
+            expect(english != text.matches("(?s).*[А-Яа-я].*") || !english);
+        }
+        Lang.english = false;
+        return now.state;
+    }
+
+    public static void main(String[] args) throws Exception {
+        Recovery.Phase works = Recovery.Phase.WORKS, checking = Recovery.Phase.CHECKING;
+        // A started service, an open TUN and a node that answered a test are not a connection.
+        same(step(AUTO, checking, null), "STARTING");
+        same(step(AUTO, checking, "{\"now\":0,\"rows\":[[0,90],[1,120]]}"), "STARTING");
+        same(step(AUTO, works, "{\"now\":0,\"rows\":[[0,90]]}"), "STARTING");
+        expect(!now.good() && !now.line().contains("Подключено"));
+        same(step(AUTO, works, "{\"now\":9,\"rows\":null,\"real\":80}"), "STARTING"); // no such key
+        same(step(AUTO, works, "{\"now\":1,\"rows\":[[0,0],[1,120]],\"real\":150}"), "CONNECTED");
+        expect(now.good() && now.server.equals("Office") && now.ms == 150 && !now.cut && !now.stranger);
+        same(now.line(), "Подключено · Office · 150 мс");
+        same(now.detail(), "Можно открывать сайты.");
+        long since = now.since;
+        step(AUTO, works, "{\"now\":1,\"rows\":[[1,120]],\"real\":170}");
+        expect(now.since == since && now.ms == 170);
+        // The network lets connections begin and stops them. The screen must not promise sites.
+        step(AUTO, works, "{\"now\":1,\"rows\":[[1,120]],\"real\":170,\"cut\":true}");
+        expect(now.cut && now.line().contains("обрывает") && !now.detail().contains("Можно открывать"));
+
+        // Another network. The key is looked for again, and all traffic waits.
+        same(step(AUTO, Recovery.Phase.WAITING, null), "NO_NETWORK");
+        expect(!now.ordinary && now.server == null && now.ms == 0);
+        step(AUTO, works, "{\"now\":1,\"rows\":[[1,120]],\"real\":170}");
+        same(step(AUTO, Recovery.Phase.SETTLING, null), "SEARCHING");
+        same(step(AUTO, checking, null), "SEARCHING");
+        expect(now.busy() && !now.ordinary);
+
+        // The four reasons are different advice for the person.
+        String[][] reasons = {{"keys", "NO_KEY"}, {"offline", "NO_INTERNET"}, {"allowed_only", "ALLOWED_ONLY"}, {"unclear", "UNCLEAR"}, {"later", "UNCLEAR"}};
+        for (String[] row : reasons) {
+            same(step(AUTO, works, "{\"now\":-1,\"rows\":[[0,0]],\"why\":\"" + row[0] + "\"}"), row[1]);
+            expect(!now.good() && now.ordinary); // sites without a block stay open in this mode
+            same(step(AUTO.rules(true, false), Recovery.Phase.FAILED, "{\"now\":-1,\"rows\":[[0,0]],\"why\":\"" + row[0] + "\"}"), row[1]);
+            expect(!now.good() && !now.ordinary);
+        }
+        same(step(AUTO, Recovery.Phase.FAILED, null), "UNCLEAR"); // the core ended without a word
+        expect(!now.ordinary);
+        // An old report with an answer does not outlive its attempt.
+        same(step(AUTO, Recovery.Phase.FAILED, "{\"now\":1,\"rows\":[[1,9]],\"real\":50}"), "UNCLEAR");
+        for (Recovery.Phase phase : new Recovery.Phase[]{Recovery.Phase.HELD, Recovery.Phase.HALTED}) same(step(AUTO, phase, null), "STOPPED");
+
+        // Without a server only an opened site counts.
+        same(step(OpenNodes.EMPTY, works, null), "STARTING");
+        expect(now.ordinary);
+        same(step(OpenNodes.EMPTY, works, "{\"now\":-1,\"rows\":null}"), "STARTING");
+        same(step(OpenNodes.EMPTY, works, "{\"now\":-1,\"rows\":null,\"real\":210,\"sites\":[[0,210],[1,0],[2,-2]]}"), "BYPASS");
+        same(now.sites, "[YouTube]");
+        same(now.line(), "Обход включён · YouTube");
+        same(step(OpenNodes.EMPTY, works, "{\"now\":-1,\"rows\":null,\"sites\":[[0,0],[1,0],[2,0]],\"why\":\"blocked\"}"), "BYPASS_FAILS");
+        expect(now.line().contains("Нужен ключ"));
+        same(step(OpenNodes.EMPTY, checking, null), "STARTING"); // there is no key to look for
+
+        OpenNodes strange = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@c.example:1#Free").ofStrangers());
+        step(strange, works, "{\"now\":0,\"rows\":[[0,40]],\"real\":44}");
+        expect(now.stranger && now.line().contains("незнакомца") && now.detail().contains("пароли"));
+        same(Health.stopped(5).state, "STOPPED");
+        expect(Health.OFF.ordinary && Health.OFF.title().equals("Отключено"));
+        for (Health.State state : Health.State.values()) if (state != Health.State.OFF && state != Health.State.STOPPED) expect(state.name().length() > 0);
+        System.out.println("Connection states OK");
+    }
+}
