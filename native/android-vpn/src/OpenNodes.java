@@ -476,7 +476,8 @@ final class OpenNodes {
 
     /** The promise that no site sees the address of this phone. Then all of them go through a node, or nothing opens. */
     OpenNodes hide(boolean on) {
-        return new OpenNodes(nodes, own, subscription, mode, picked, on || everything, on, quic, sites, outside, strangers);
+        Mode next = on && mode == Mode.ALONE && !nodes.isEmpty() ? Mode.AUTO : mode;
+        return new OpenNodes(nodes, own, subscription, next, picked, on || everything, on, quic, sites, outside, strangers);
     }
 
     /** Sites as typed, separated by spaces, commas or lines. A full address is reduced to its host. */
@@ -566,7 +567,8 @@ final class OpenNodes {
         return new OpenNodes(Collections.unmodifiableList(nodes), own, (String) document.get("subscription"),
             Mode.valueOf((String) document.get("mode")), (String) document.get("picked"),
             // A file without "hide" comes from a test version, where nobody had chosen "only blocked sites".
-            !document.containsKey("hide") || Json.flag(document, "everything"), Json.flag(document, "hide"), (Boolean) document.get("quic"), sites, (String) document.get("outside"),
+            !document.containsKey("hide") || Json.flag(document, "everything"), Json.flag(document, "hide"),
+            (Boolean) document.get("quic"), sites, (String) document.get("outside"),
             new HashSet<>(Json.strings(document, "strangers")));
     }
 

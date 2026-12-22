@@ -59,7 +59,7 @@ class Service(unittest.TestCase):
         self.assertLess(start.index('connection != null || starting()'), start.index('closeTunnel()'))
         # Without keys the person's address may be shown only to somebody who has chosen that.
         self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
-                         r'nodes\.isEmpty\(\) && !"alone"\.equals')
+                         r'nodes\.isEmpty\(\) && \(saved\.state\.hide \|\| !"alone"\.equals')
 
     def test_a_restart_of_the_phone_is_told_and_starts_nothing(self):
         receiver = ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').find('receiver')

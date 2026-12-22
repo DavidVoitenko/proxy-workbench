@@ -202,7 +202,7 @@ public final class TunnelService extends VpnService {
         try {
             OpenStore saved = OpenStore.load(this);
             // Without keys only a person who has already done so goes on without a server: sites see their address.
-            if (saved.state.nodes.isEmpty() && !"alone".equals(memory(this).getString("last", null))) {
+            if (saved.state.nodes.isEmpty() && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }

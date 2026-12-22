@@ -443,6 +443,7 @@ public final class OpenNodesTest {
         OpenNodes hidden = state.rules(false, true).hide(true);
         expect(hidden.everything && hidden.hide && hidden.quic && !hidden.rules(false, true).hide && hidden.rules(true, false).hide);
         expect(OpenNodes.restore(hidden.save()).hide && !hidden.hide(false).hide && hidden.hide(false).everything);
+        expect(state.choose(OpenNodes.Mode.ALONE, null).hide(true).mode == OpenNodes.Mode.AUTO && OpenNodes.EMPTY.hide(true).mode == OpenNodes.Mode.ALONE);
         String test = state.rules(false, false).save().replace("\"hide\":false,", "");
         expect(!test.contains("hide") && OpenNodes.restore(test).everything && !OpenNodes.restore(test).hide);
         OpenNodes alone = picked.choose(OpenNodes.Mode.ALONE, key);
