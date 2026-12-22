@@ -7,14 +7,14 @@ name = "proxy-workbench"
 # Must equal proxy_workbench.branding.PRODUCT_VERSION: the binary advertised one
 # number and the wheel another.
 version = "4.0.0"
-description = "Local HTTP and SOCKS proxy checks against your services, with a desktop app, CLI, streaming API, scheduled rechecks and exports"
+description = "Free VPN and free proxies in one app, open source: one button opens blocked sites without an account, and a search finds, checks and serves working HTTP and SOCKS proxies. Desktop, command line, API, MCP"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [
   { name = "Proxy Workbench contributors" },
 ]
-keywords = ["proxy", "proxy-checker", "proxy-list", "free-proxy", "proxy-scraper", "http", "https", "socks5", "dnsbl", "benchmark"]
+keywords = ["vpn", "free vpn", "free-vpn", "vpn-client", "proxy", "free proxy", "free-proxy", "proxy-list", "proxy-checker", "proxy-scraper", "socks5", "censorship-circumvention", "mcp", "dnsbl"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
@@ -96,4 +96,5 @@ proxy_workbench = [
   "ui/start-guide.js", "ui/thresholds.js", "ui/version-notice.js", "ui/desktop-updates.js", "ui/vpn-preview.js", "ui/vpn-trust.js", "ui/device-invite.js", "ui/device-bundle.js", "ui/rtc-review.js", "ui/reachability.js", "ui/system-proxy.js", "ui/vpn-lab.js",
   "ui/i18n/de.js", "ui/i18n/es.js", "ui/i18n/fr.js", "ui/i18n/it.js", "ui/i18n/ja.js",
   "ui/i18n/pl.js", "ui/i18n/pt.js", "ui/i18n/tr.js", "ui/i18n/uk.js", "ui/i18n/zh.js",
+  "ui/project-sign.js",
 ]

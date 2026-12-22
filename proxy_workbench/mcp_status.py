@@ -6,6 +6,7 @@ from collections import OrderedDict, deque
 from http.client import HTTPConnection, HTTPException
 import hashlib
 import hmac
+from inspect import signature
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ import threading
 import time
 
 from . import mcp_budget
-from .branding import PRODUCT_VERSION
+from .branding import PRODUCT_VERSION, PROJECT_URL
 from .secrets import proxy_authorization, SecretError
 
 # Mirrors jobs.JOB_STATES; a test keeps them equal without importing the engine here.
@@ -1287,7 +1288,9 @@ def build_server(monitor):
                                 or getattr(monitor, 'allow_matches', False)
                                 or getattr(monitor, 'export_matches', False)
                                 or getattr(monitor, 'collection_health', False)) else MCPServer
-    server = server_type('Proxy Workbench status', version=PRODUCT_VERSION)
+    # Clients show the address next to the name of the server. An older SDK has no place for it.
+    about = {'website_url': PROJECT_URL} if 'website_url' in signature(server_type.__init__).parameters else {}
+    server = server_type('Proxy Workbench status', version=PRODUCT_VERSION, **about)
     policy = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
     @server.tool(annotations=policy)

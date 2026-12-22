@@ -39,14 +39,16 @@ export APPDIR
 unset PYTHONHOME PYTHONPATH
 exec "$APPDIR/usr/bin/proxy-workbench" "$@"
 '''
-DESKTOP = b'''[Desktop Entry]
+DESKTOP = '''[Desktop Entry]
 Type=Application
 Name=Proxy Workbench
+Comment=Free VPN and free proxies, open source
+Comment[ru]=Бесплатный VPN и бесплатные прокси с открытым кодом
 Exec=AppRun
 Icon=proxy-workbench
 Categories=Network;
 Terminal=false
-'''
+'''.encode()
 MACHINES = {62: 'x86_64', 183: 'aarch64'}
 
 

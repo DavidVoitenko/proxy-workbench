@@ -22,6 +22,8 @@
 
 #define AppName "Proxy Workbench"
 #define AppPublisher "Proxy Workbench contributors"
+; The same address as PROJECT_URL in proxy_workbench/branding.py. A test compares them.
+#define AppUrl "https://github.com/DavidVoitenko/proxy-workbench"
 #define AppExeName "proxy-workbench-gui.exe"
 #define AppCliExeName "proxy-workbench-cli.exe"
 
@@ -31,6 +33,10 @@ AppName={#AppName}
 AppVersion={#ProductVersion}
 AppVerName={#AppName} {#ProductVersion}
 AppPublisher={#AppPublisher}
+; Shown by Windows in the list of installed programs.
+AppPublisherURL={#AppUrl}
+AppSupportURL={#AppUrl}/issues
+AppUpdatesURL={#AppUrl}/releases
 ; Bind the exact GUI (already signed before ISCC) to this signed setup version.
 VersionInfoProductName={#AppName}
 #ifdef ProductNumericVersion
@@ -109,6 +115,8 @@ Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent; Check: OrdinaryInstall
+; Off unless the person ticks it. The browser opens as the person, never from a silent install or an update.
+Filename: "{#AppUrl}"; Description: "Open the page of the project on GitHub: free and open source"; Flags: shellexec nowait postinstall skipifsilent unchecked; Check: OrdinaryInstall
 
 [UninstallRun]
 ; A running application holds its executable open and it could not be removed.

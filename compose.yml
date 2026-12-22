@@ -72,3 +72,5 @@ services:
 
 volumes:
   workbench-data:
+
+# Proxy Workbench: free VPN and free proxies, open source. https://github.com/DavidVoitenko/proxy-workbench
