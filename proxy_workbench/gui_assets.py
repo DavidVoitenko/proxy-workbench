@@ -121,7 +121,7 @@ UI_ASSETS = {
                     'asset-review', 'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel', 'device-bundle',
                     'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'node-port', 'ssh-port', 'purchase-claim',
-                    'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock',
+                    'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock', 'leave',
                     'exit-rotation', 'antidetect', 'ipv6-prefix', 'appsec-tools',
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'vpn-trust', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',

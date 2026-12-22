@@ -241,5 +241,6 @@ def take(service, part):
         report(exc, 'moving.take')
     result.update(_take_accounts(service, part['accounts']))
     result['proxy_settings'] = _take_side(service, part.get('side'))
+    result['rented'] = 'server' in part['private']
     service.connection.renew()
     return result

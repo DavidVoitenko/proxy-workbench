@@ -3270,7 +3270,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai']) el(id).hidden = false;
+    for (const id of ['countries', 'ai', 'move', 'undo']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
@@ -5989,6 +5989,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('handoff-public-agree').checked = false;
     el('handoff-public-run').disabled = true;
   }
+  /** What the pages "Move to another computer" and "Remove everything" (leave.js) need from this one. */
+  const leaveBridge = {act, task, work, notice, label, node, button, size, saveFile, copy,
+    why: code => errorKeys.has(code) ? label(errorKeys.get(code)) : '',
+    receive: () => openSection('handoff', 'receive')};
   /** Fetch the chosen installers. Files that were already checked stay in place for the next time. */
   async function installers() {
     const paths = [];
@@ -6105,6 +6109,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       }
       el('receive-password').value = '';
       const fileList = list(found.files), hasWarnings = list(found.warnings).length > 0;
+      if (found.moving && !found.expired) return askMine(found.moving);
       if (!fileList.length && !found.expired && !hasWarnings) {
         const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true});
         received = null;
@@ -6132,6 +6137,28 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       parts.push(save);
       el('receive-result').replaceChildren(...parts);
       el('receive-result').hidden = false;
+    });
+  }
+  /** A file with settings is from another computer. Only the person knows whose it is. */
+  function askMine(inside) {
+    const row = node('div', 'ob-actions');
+    row.append(button('receive.mineYes', () => keepMoved(true), 'button primary'), button('receive.mineNo', () => keepMoved(false)));
+    el('receive-result').replaceChildren(node('h3', '', label('receive.mineTitle')), node('p', '', label('receive.mineText', inside)),
+      node('p', 'hint', label('receive.mineRisk')), row);
+    el('receive-result').hidden = false;
+    row.firstChild.focus({preventScroll: true});
+  }
+  function keepMoved(mine) {
+    return work('receive', async () => {
+      const {upload, password} = received;
+      const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true, ...(mine && {mine: true})}), moved = kept.moved;
+      received = null;
+      el('receive-result').hidden = true;
+      el('receive-file').value = '';
+      const more = [moved?.proxies_in_list && ['receive.movedList', {count: moved.proxies_in_list}], list(moved?.kept).length && ['receive.movedKept'],
+        moved?.rented && ['receive.movedKey']].filter(Boolean);
+      notice('receive', {key: moved ? 'receive.moved' : 'keysReady', values: moved || {count: kept.added || 0}, tone: 'good',
+        ...(more.length && {lines: () => more.map(([key, values]) => node('li', '', label(key, values)))}), buttons: nodes().length ? [connectButton()] : []});
     });
   }
   function keepReceived(unverified) {
@@ -6556,14 +6583,17 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       fillPhone();
       renderPhoneRoad();
     }
-    if (opened('handoff')) fillHandoff();
+    if (opened('handoff')) {
+      fillHandoff();
+      el('handoff-stays').hidden = !givenKeys().length;     // Said at that moment: a server that was given cannot be taken back.
+    }
     renderPageState();
     renderDns();
     const current = session().current;
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
     }
   }
@@ -6909,6 +6939,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   el('handoff-public-agree').addEventListener('change', () => { el('handoff-public-run').disabled = !el('handoff-public-agree').checked; });
   click('handoff-public-run', () => giveWifi(true));
   submit('receive-form', checkReceived);
+  el('handoff-key').addEventListener('change', () => { el('handoff-stays').hidden = !givenKeys().length; });
+  for (const choice of page.querySelectorAll('[data-ob-days]')) choice.addEventListener('click', () => {
+    el('help-days').value = choice.dataset.obDays;
+    forgetHelp();
+  });
   submit('report-form', previewReport);
   el('report-form').addEventListener('change', event => {
     forgetReport();
@@ -6928,7 +6963,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, move: () => window.pwbLeave?.move(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge), dns: () => dns || working.has('dns') || work('dns', readDns)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();
