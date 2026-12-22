@@ -163,13 +163,13 @@ public final class TunnelService extends VpnService {
      * No server works any more, and the connection goes on without one. That happens by itself while the page is open, and
      * the page alone is easily overlooked.
      */
-    static void visible(Context context) { visible(context, "note_visible", "note_visible_more"); }
+    static void visible(Context context) { visible(context, "note_visible_more"); }
 
     /** WARP has taken the place of a server that hid the address, and it does not promise the same. */
     static void warp(Context context) { visible(context, "note_warp", "note_warp_more"); }
 
     /** The core has moved to a server that shares the address of this phone, such as one at home. */
-    static void home(Context context) { visible(context, "note_visible", "note_visible_home"); }
+    static void home(Context context) { visible(context, "note_visible_home"); }
 
     /** Whether Android would show that notice. A person who has refused notifications learns nothing from it. */
     static boolean tells(Context context) {
@@ -177,6 +177,8 @@ public final class TunnelService extends VpnService {
         NotificationChannel channel = manager.getNotificationChannel(SEEN);
         return manager.areNotificationsEnabled() && (channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE);
     }
+
+    private static void visible(Context context, String why) { visible(context, "note_visible", why); }
 
     private static void visible(Context context, String title, String why) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
@@ -275,7 +277,7 @@ public final class TunnelService extends VpnService {
                 return null;
             }
             // Without keys only a person who has already done so goes on without a server: sites see their address.
-            if (saved.state.nodes.isEmpty() && saved.state.service == null && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
+            if (saved.state.service == null && saved.state.nodes.isEmpty() && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }

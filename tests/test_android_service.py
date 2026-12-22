@@ -60,6 +60,9 @@ class Service(unittest.TestCase):
         # Without keys the person's address may be shown only to somebody who has chosen that.
         self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
                          r'nodes\.isEmpty\(\) && \(saved\.state\.hide \|\| !"alone"\.equals')
+        # WARP and Tor have a consent of their own, and it may be gone since the last session.
+        self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
+                         r'tor\(\) && !Tor\.on\(this\) \|\| saved\.state\.warp\(\) && !Warp\.accepted\(this\)')
 
     def test_a_restart_of_the_phone_is_told_and_only_an_update_starts_the_vpn_again(self):
         receiver = next(row for row in ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').findall('receiver') if row.get(NS + 'name') == '.Restarted')
