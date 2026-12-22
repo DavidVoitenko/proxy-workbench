@@ -19,8 +19,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import system_proxy
-from proxy_workbench.unblock import (controller, profile, public_nodes, runtime, service, service_auto, service_programs,
-                                     service_shield, service_sites)
+from proxy_workbench.unblock import (controller, profile, public_nodes, runtime, service, service_auto, service_files,
+                                     service_programs, service_shield, service_sites)
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_shield import Pair, Seen, signs
 from proxy_workbench.unblock.service_tools import Tool
@@ -407,6 +407,29 @@ class LevelTests(auto_base.Case):
         self.phase('connected')
         view = self.view()
         self.assertEqual((view['way'], view['mode'], view['kill_switch'], view['address_hidden']), ('chain', 'all', True, True))
+
+    def test_nothing_from_here_comes_to_a_second_server_in_use(self):
+        self.start(allow_public=True, shield='two')
+        self.service.store.save_public([self.entry, self.exit, self.third])
+        idents = {node.name: node.key[:16] for node in (self.entry, self.exit, self.third)}
+        asked = []
+
+        def check(data, nodes, **options):
+            asked.extend(node.name for node in nodes)
+            return []
+        with mock.patch.object(controller, 'check', check):
+            self.assertEqual(self.job('test')['state'], 'done')
+            self.assertEqual(self.job('test', ids=[idents['Second']])['code'], 'shield_on')
+        self.assertLessEqual({'First', 'Third'}, {*asked})
+        self.assertNotIn('Second', asked)
+        # A phone at home has the address of this computer, so it does not get the second server either.
+        self.assertEqual(self.act('share', ids=[idents['Second']])['code'], 'shield_on')
+        self.assertTrue(self.act('share', ids=[idents['First']])['ok'])
+        with mock.patch.object(self.service.reserve, 'nodes', return_value=[self.exit, self.third]):
+            self.assertEqual(service_files._group(self.service, 'reserve'), [self.third])
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertTrue(self.act('share', ids=[idents['Second']])['ok'])
 
     def test_settings_that_cannot_be(self):
         self.assertEqual(self.act('save_options', shield='three')['code'], 'invalid_request')

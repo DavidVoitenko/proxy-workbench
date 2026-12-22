@@ -155,6 +155,8 @@ async def test(service, job, ids):
     nodes = service.usable(True) if ids is None else [service.find(ident) for ident in ids]
     if not nodes:
         raise UnblockError('no_nodes')
+    if not (nodes := service.shield.unseen(nodes)):
+        raise UnblockError('shield_on')
     job.progress(0, len(nodes))
     lock, fresh = threading.Lock(), []
 

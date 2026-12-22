@@ -151,5 +151,5 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   el('level-one').addEventListener('click', () => work('main', () => act('save_options', {shield: 'one'})).then(() => search()));
   /** A single server is no answer at this level. The page with the choice says so, where the choice can be changed. */
   const refuse = () => { open('guard'); notice('guard', {key: 'err.shieldOn', tone: 'bad'}); };
-  return {home, render, load, level, refuse};
+  return {home, render, load, level, refuse, another, paired: () => Boolean(pair())};
 }

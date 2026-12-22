@@ -33,14 +33,18 @@ Servers of other people need your consent, as before. With two servers of your o
 - The first one is a quick server in another country. You can choose its country as well.
 - The two never share an address, a network, a hosting company, a server name, an account or the channel that published them. The provider number counts too if the [provider database](guide.md) is on this computer.
 - The second server must prove itself with a key or a checked certificate, so that the first one cannot open what passes through it. The passwords of public servers are published, so a password alone is not enough.
-- Your own server is always one of the two. By default it is the first one: it knows your address, and a stranger sees the sites. In **Choose the servers** you can make it the last one, so that sites see your server. A bought proxy without encryption can only be the first one, because otherwise the first server would see the sites.
+- Your own server is always one of the two. By default it is the first one: it knows your address, and a stranger sees the sites. In **Choose the servers** you can make it the last one, so that sites see your server. A bought proxy without encryption can only be the first one, because otherwise the first server would see the sites. Two servers of your own in two countries are tried before all others. They are a pair only if nothing shows one owner: two servers of one provider or with one account do not count as two.
 - **Another pair** takes a pair that is ready, or looks for a new one.
 
 ## What is checked
 
-Before the application says that you are connected, it opens the sites you need through both servers and asks which address and country sites see. It also reads the list of connections of the network component: a connection to the second server has to go through the first one. While it looks for pairs, it asks possible second servers only through a first one, so none of them sees your address during a search.
+Before the application says that you are connected, it opens the sites you need through both servers and asks which address and country sites see. It also reads the list of connections of the network component: a connection to the second server has to go through the first one. While it looks for pairs, it asks possible second servers only through a first one, so none of them sees your address during a search. While a pair is in use, **Check** and the daily refresh of the reserve leave its second server out, and it is not handed to a phone either: at home the phone has the same address as the computer.
 
 Up to four pairs are kept. When a server stops answering, the next pair takes over. When none works, the connection stays closed and the application looks for a new pair. It never goes over to one server by itself. **Connect through one server** appears as a question, and only if you have not chosen to always hide your address.
+
+While the connection is closed, sites do not open at all. **Disconnect** ends that, and sites see your address again. With **Entire computer** the application cannot look for a new pair from inside the closed connection: disconnect and connect again.
+
+The same holds for **Through Tor**: when Tor ends, the connection stays closed until Tor is back. If you give up a change of the level while it is being looked for, the connection you had goes on.
 
 ## What it does not do
 

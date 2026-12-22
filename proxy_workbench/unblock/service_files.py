@@ -59,13 +59,21 @@ def share_clients(service):
                               install_qr=_install_qr(row['install_url'])) for row in rows])
 
 
+def _asked(service, ids):
+    """The servers with these ids that may leave this computer now."""
+    nodes = [service.find(ident) for ident in dict.fromkeys(ids)]
+    if nodes and not (nodes := service.shield.unseen(nodes)):
+        raise UnblockError('shield_on')
+    return nodes
+
+
 def _chosen(service, ids, spare=()):
     """What to hand over, `spare` servers included, and the keys left out as `share` names them.
 
     A running Tor or tunnel answers only on this computer. Alone it is refused, unless something else goes along.
     """
     from .profile import is_local
-    nodes = [service.find(ident) for ident in dict.fromkeys(ids)]
+    nodes = _asked(service, ids)
     local = [node for node in nodes if is_local(node.server)]
     if local and len(local) == len(nodes) and not spare:
         raise UnblockError('local_only', local[0].key[:16])
@@ -104,7 +112,7 @@ def _for_phone(service, ids, reserve):
     """Codes that our Android application joins. They are readable keys: only for a screen shown face to face."""
     from . import handoff, profile, share
     allowed, nodes, skipped = _strangers(service), [], []
-    for node in (service.find(ident) for ident in dict.fromkeys(ids)):
+    for node in _asked(service, ids):
         code = ('public_nodes_need_consent' if node.source == 'public' and not allowed else
                 'local_only' if profile.is_local(node.server) else
                 'unsupported_node' if node.kind not in _PHONE_KINDS or node.source == 'public' and node.kind in _PROXY_KINDS
@@ -149,6 +157,7 @@ def _group(service, group):
     nodes = [service.find(ident) for *_, ident in sorted(live)]
     if group in ('strangers', 'reserve'):
         nodes += service.reserve.nodes()
+    nodes = service.shield.unseen(nodes)
     if not nodes:
         raise UnblockError({'proxies': 'no_free_proxies', 'reserve': 'reserve_empty'}.get(group, 'no_working_node'))
     return unique(nodes)                        # A server that has worked is in the reserve too.
@@ -197,7 +206,7 @@ def _export(service, ids, client, *, group=None, subscription=None, country=None
         nodes = service.store.nodes(subscription=subscription)
         name = client.partition('@')[0] if client else _best(nodes, country, share.reads_any_list)
         return nodes, share.export_address(address, name, title=_title(), count=len(nodes))
-    nodes = _group(service, group) if group else [service.find(ident) for ident in dict.fromkeys(ids)]
+    nodes = _group(service, group) if group else _asked(service, ids)
     if not nodes:
         raise UnblockError('no_nodes')
     name = client.partition('@')[0] if client else _best(nodes, country)
@@ -273,7 +282,7 @@ def share_advise(service, ids, group, system, country):
     from . import ios_profile
     if system not in ('ios', 'android', 'desktop') or country is not None and not (len(country) == 2 and country.isalpha()):
         raise UnblockError('invalid_request')
-    nodes = _group(service, group) if group else [service.find(ident) for ident in dict.fromkeys(ids)]
+    nodes = _group(service, group) if group else _asked(service, ids)
     if not nodes:
         raise UnblockError('no_nodes')
     return dict(clients=[dict(row, install_qr=_install_qr(row['url']), updates=ios_profile.renews(row['id']))

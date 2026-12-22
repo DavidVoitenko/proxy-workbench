@@ -5344,6 +5344,7 @@
     // Without a server sites see the reader's own address, and connecting again would not change that.
     if (!enabledKeys().length) return notice('ip', {key: 'ip.noKeys', buttons: [['addKey', openAdd], waysWithoutKey]});
     if (!running() || !session().current) return notice('ip', {key: 'ip.off', buttons: [connectButton()]});
+    if (guard?.paired()) return guard.another();
     const next = nextAddress();
     if (!next) return notice('ip', {key: 'ip.none', buttons: [['addKey', openAdd]]});
     return work('ip', async () => {
@@ -5543,11 +5544,13 @@
       clientChanged();
     });
   }
+  // Of a pair only the second server is in the list, and a phone would come to it from the address of this home.
+  const nearKey = () => guard?.paired() ? '' : session().current?.id;
   const workingKeys = () => nodes().filter(item => item.enabled !== false && item.last?.ok).map(item => item.id);
   function fillPhone() {
     const good = workingKeys();
     fillKeys(el('phone-key'), good.length > 1 ? [['*', label('phone.all', {count: good.length})]] : [],
-      el('phone-key').value || session().current?.id || nodes()[0]?.id);
+      el('phone-key').value || nearKey() || nodes()[0]?.id);
     if (homeReady) {
       const empty = !el('phone-key').options.length;
       el('phone-key').closest('label').hidden = empty;
@@ -6010,7 +6013,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   function fillHandoff() {
     const good = workingKeys();
     fillKeys(el('handoff-key'), [...(good.length ? [['*', label('phone.all', {count: good.length})]] : []), ['', label('handoff.noKeys')]],
-      el('handoff-key').value || (good.length ? '*' : session().current?.id || nodes()[0]?.id || ''));
+      el('handoff-key').value || (good.length ? '*' : nearKey() || nodes()[0]?.id || ''));
   }
   function forgetHandoff() {
     handed = series = null;

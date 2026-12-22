@@ -381,6 +381,17 @@ class Shield:
             raise UnblockError('no_pair')
         return list({node.key: node for pair in pairs for node in (pair.first.node, pair.second.node)}.values())
 
+    def unseen(self, nodes):
+        """The servers of these that may be spoken to directly now. The second ones of strangers in the pairs in use may
+        not: a test from here, or a phone at the same address, would show them who comes through the first ones.
+        """
+        connection, seconds = self._service.connection, set()
+        for ident in connection.settings.get('pairs') or () if connection.session is not None else ():
+            if (pair := self.pair(ident)) is not None and pair.second.node.source != 'personal':
+                seconds |= signs(pair.second.node) | of_address(pair.second.address)
+        seconds = {mark for mark in seconds if mark[0] in ('address', 'account')}
+        return [node for node in nodes if not signs(node) & seconds] if seconds else list(nodes)
+
     def current(self):
         """The pair that carries the traffic now, or None."""
         connection = self._service.connection
