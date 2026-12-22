@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager, nullcontext, suppress
 from dataclasses import dataclass, replace
+import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import itertools
@@ -45,6 +46,8 @@ idle = json.loads(sys.stdin.buffer.read())
 control, secret = int(idle['external-controller'].split(':')[1]), idle['secret']
 lock, config, chosen, tested = threading.RLock(), {'proxies': []}, {}, {}
 listener, reported, held = None, 0, {}
+log = os.path.join(folder, 'calls-%020d-%d.log' % (time.time_ns(), os.getpid()))
+writing = threading.Lock()
 
 def health(server):
     while True:
@@ -55,7 +58,7 @@ def health(server):
             time.sleep(.01)
 
 def note(text):
-    with open(os.path.join(folder, 'calls.log'), 'a') as stream:
+    with writing, open(log, 'a') as stream:
         stream.write(text + '\n')
 
 def group(name):
@@ -326,6 +329,23 @@ def refusal(port, send=b'GET http://visited.example/ HTTP/1.1\r\n\r\n'):
     raise AssertionError('no answer')
 
 
+@contextmanager
+def refusals(longest=2.0):
+    """Refused connections as slow as on Windows, which repeats them for two seconds. Yields their ports."""
+    connect, ports = socket.socket.connect_ex, []
+
+    def connect_ex(sock, address):
+        code = connect(sock, address)
+        if code:
+            ports.append(address[1])
+        if code == errno.ECONNREFUSED and os.name != 'nt':
+            time.sleep(min(longest, sock.gettimeout() or longest))
+        return code
+
+    with mock.patch.object(socket.socket, 'connect_ex', connect_ex):
+        yield ports
+
+
 class FakeCase(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp(prefix='pwb-test-'))
@@ -348,8 +368,9 @@ class FakeCase(unittest.TestCase):
             return False
 
     def calls(self):
-        with open(self.folder / 'calls.log') as stream:
-            return stream.read().splitlines()
+        # Every core has its own file, the first core first. On Windows an append looks for the end of the file and
+        # writes in two steps, so two cores with one file can lose a line.
+        return [line for path in sorted(self.folder.glob('calls-*.log')) for line in path.read_text().splitlines()]
 
     def wait(self, ready, seconds=8.0):
         end = time.monotonic() + seconds
@@ -515,6 +536,34 @@ class BarrierTests(unittest.TestCase):
         with socket.socket() as probe:
             self.assertNotEqual(probe.connect_ex(('127.0.0.1', barrier.port)), 0)
         controller.Barrier(barrier.port).close()    # Free at once, despite the connections above.
+        # Only a new port is asked first. A question about the own one would leave it to nobody for a while.
+        with refusals(.1) as asked:
+            controller.Barrier(barrier.port).close()
+            self.assertEqual(asked, [barrier.port])
+            controller.Barrier(barrier.port, ours=True).close()
+            self.assertEqual(asked, [barrier.port])
+
+    def test_a_port_that_is_closed_for_udp_is_left_alone(self):
+        # Windows with Hyper-V: the system offers a TCP port, and the next ones, from a block reserved for UDP.
+        offered = set()
+
+        class Socket(socket.socket):
+            def bind(self, address):
+                if self.type == socket.SOCK_DGRAM and address[1] in offered:
+                    raise PermissionError(errno.EACCES, 'reserved')
+                super().bind(address)
+                if not address[1]:
+                    offered.add(self.getsockname()[1])
+
+        with mock.patch.object(socket, 'socket', Socket):
+            barrier = controller.Barrier()
+            self.addCleanup(barrier.close)
+            port = controller._free_port()
+        self.assertEqual(refusal(barrier.port), b'HTTP/1.1 503 Service Unavailable')
+        self.assertTrue(offered.isdisjoint((barrier.port, port)))
+        with (mock.patch.object(Socket, 'bind', side_effect=OSError), mock.patch.object(socket, 'socket', Socket),
+              mock.patch.object(Socket, 'connect_ex', return_value=errno.ECONNREFUSED)):
+            self.assertRaisesRegex(UnblockError, 'port_unavailable', controller.Barrier)
 
     @unittest.skipIf(os.name == 'nt', 'descriptor numbers have no limit there')
     def test_works_next_to_a_scan_with_many_open_sockets(self):
@@ -858,9 +907,11 @@ class SessionTests(SessionCase):
         port = session.start([node('a'), node('b')], Options())['port']
         session.select('a')
         first = self.pid()
-        kill(first)
-        self.wait(lambda: session.state()['state'] == 'restarting')
-        self.wait(lambda: session._barrier._tcp.fileno() >= 0)
+        with refusals() as asked:
+            kill(first)
+            self.wait(lambda: session.state()['state'] == 'restarting')
+            self.wait(lambda: (barrier := session._barrier) and barrier._tcp.fileno() >= 0)
+            self.assertNotIn(port, asked)
         self.assertEqual(refusal(port), b'HTTP/1.1 503 Service Unavailable')
         self.assertTrue(session.serving())
         self.wait(lambda: session.state()['state'] == 'on')
@@ -993,15 +1044,21 @@ class SessionTests(SessionCase):
         self.assertEqual(self.starts(), 1)
 
     def test_reload_notices_a_lost_listener(self):
-        # The core still names the port, but nobody answers there.
-        self.health(a=1, b=1)
-        session = self.session()
-        port = session.start([node('a')], Options())['port']
-        self.health(a=1, b=1, port='gone')
-        self.fails('port_unavailable', session.reload, [node('b')], Options())
-        self.health(a=1, b=1)
-        self.wait(lambda: session.state()['restarts'] == 1 and session.state()['state'] == 'on')
-        self.assertEqual((session.state()['port'], request(port)), (port, 'a'))
+        # The core still names the port, but nobody answers there. The refusal is slow on Windows, and meanwhile the
+        # core runs the new list: neither its good nor its dead node may be taken for a node of the old one.
+        for answer in (1, 'error'):
+            with self.subTest(answer), refusals(.5):
+                self.health(a=1, b=answer)
+                session = self.session()
+                port = session.start([node('a')], Options())['port']
+                self.health(a=1, b=answer, port='gone')
+                self.fails('port_unavailable', session.reload, [node('b')], Options())
+                self.health(a=1, b=answer)
+                self.wait(lambda: session.state()['restarts'] == 1 and session.state()['state'] == 'on')
+                self.assertEqual((session.state()['port'], request(port)), (port, 'a'))
+                self.assertEqual(self.names(session), ['started', 'node_found', 'core_stopped', 'core_restarted',
+                                                       'node_found'])
+                session.stop()
 
     def test_reload_without_a_network_does_not_block(self):
         self.health(a=1, b=1)
@@ -1217,7 +1274,7 @@ class SessionTests(SessionCase):
 
             worker = threading.Thread(target=start)
             worker.start()
-            self.wait(lambda: (self.folder / 'calls.log').exists())
+            self.wait(self.calls)
             started = time.monotonic()
             session.stop()
             worker.join(5)
@@ -1255,7 +1312,7 @@ class SessionTests(SessionCase):
         self.fails('lan_needs_password', session.start, [node('a')], Options(lan=True))
         with mock.patch.object(runtime, '_privileged', return_value=False):
             self.fails('administrator_required', session.start, [node('a')], Options(tun=True))
-        self.assertFalse((self.folder / 'calls.log').exists())
+        self.assertEqual(self.calls(), [])
         self.assertEqual(session.state()['state'], 'off')
 
     def test_country_database_reaches_every_core(self):

@@ -726,7 +726,9 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin, RotationMixin):
         holds = getattr(pool, 'service_holds', None)
 
         def failed(lease, kind, exc=None):
-            if attempt is not None and exc is not None:
+            if attempt is not None:
+                # Also without an error: Windows repeats a refused connection for two seconds,
+                # so a dead exit loses there by the stagger and never by its refusal.
                 attempt.dial_failed(lease.proxy)
             if tier is not None:
                 pool.outcome(lease.proxy, kind, detail=UNUSABLE)

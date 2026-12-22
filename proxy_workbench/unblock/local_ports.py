@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import suppress
 import os
+import secrets
 import selectors
 import socket
 import threading
@@ -11,11 +12,16 @@ from .model import UnblockError
 
 
 LOOPBACK = '127.0.0.1'
+_PRIVATE = range(49152, 65536)          # IANA: for private use, never assigned to a service.
 
 
-def bind(port=0):
-    """A TCP and a UDP socket on one loopback port. The mixed listener needs both."""
-    if port:
+def bind(port=0, *, ours=False):
+    """A TCP and a UDP socket on one loopback port. The mixed listener needs both.
+
+    `ours` is for a port held a moment ago. It is taken back without a question: Windows repeats a refused
+    connection for two seconds, and nobody would hold the port while the question waits for its answer.
+    """
+    if port and not ours:
         with socket.socket() as probe:
             probe.settimeout(.5)
             # Address reuse below would also accept a port that another program serves on every interface.
@@ -36,13 +42,22 @@ def bind(port=0):
         raise UnblockError('port_unavailable') from None
 
 
-def free_port():
+def bind_free():
+    """The same on any port that both protocols can use."""
+    with suppress(UnblockError):
+        return bind()
+    # The system looked for a free TCP port only. Hyper-V and Docker reserve blocks of a hundred UDP ports on
+    # Windows, and it gives out TCP ports in a row, so its next choices would fail in the same block.
     for _ in range(20):
         with suppress(UnblockError):
-            tcp, udp = bind()
-            with tcp, udp:
-                return tcp.getsockname()[1]
+            return bind(secrets.choice(_PRIVATE))
     raise UnblockError('port_unavailable')
+
+
+def free_port():
+    tcp, udp = bind_free()
+    with tcp, udp:
+        return tcp.getsockname()[1]
 
 
 class Barrier:
@@ -52,8 +67,8 @@ class Barrier:
     directly and no other program can take the port and receive their traffic.
     """
 
-    def __init__(self, port=0):
-        self._tcp, self._udp = bind(port)
+    def __init__(self, port=0, *, ours=False):
+        self._tcp, self._udp = bind(port, ours=ours) if port else bind_free()
         self.port = self._tcp.getsockname()[1]
         self._wake, self._bell = socket.socketpair()
         self._tcp.listen(64)

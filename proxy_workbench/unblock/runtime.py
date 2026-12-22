@@ -506,6 +506,8 @@ class Session:
     def _apply(self, pool, live, options):
         """The same for a running core. The port stays open and unrelated connections survive."""
         core = self._core
+        with self._lock:
+            self._epoch += 1                # From here on an answer may belong to either configuration.
         try:
             if core is None:
                 raise UnblockError('core_crashed')
@@ -547,6 +549,8 @@ class Session:
                 core.controller.select(OPEN, self._current or REJECT)
         except UnblockError:
             core.close()                    # The supervisor starts another one with the same nodes.
+        with self._lock:
+            self._epoch += 1                # What was asked meanwhile says nothing about the old nodes.
 
     @staticmethod
     def _confirm(core, options):
@@ -716,7 +720,7 @@ class Session:
         if self._barrier is None or self._barrier._tcp.fileno() < 0:
             self._barrier = None
             with suppress(UnblockError):
-                self._barrier = Barrier(self.port)
+                self._barrier = Barrier(self.port, ours=True)
 
     def _test(self, core, named, found, stopped=None):
         expected = expected_status(self._url)
@@ -846,19 +850,27 @@ class Session:
 
     def _probe(self, core):
         """One control request on the way the traffic takes."""
+        epoch, delay = self._epoch, None
         try:
             delay = core.controller.delay(OPEN, self._url, self.timing.timeout, expected_status(self._url))
-            after = core.controller.current(OPEN)
         except UnblockError as exc:
             if exc.code == 'controller_unavailable':
                 raise
+        with self._op:                      # A reload holds it as long as the core runs an undecided configuration.
+            if self._stop.is_set() or epoch != self._epoch:
+                return
+            if delay is not None:
+                return self._passed(core, delay)
             self._failed += 1
             self._next = time.monotonic() + self.timing.retry
-            if self._failed >= self.timing.failures:
-                self._event('node_failed', self._node(self._current))
-                self._failed, self._seek = 0, True      # The first other node that answers takes over.
-                self._sweep()
-            return
+            if self._failed < self.timing.failures:
+                return
+            self._event('node_failed', self._node(self._current))
+            self._failed, self._seek = 0, True          # The first other node that answers takes over.
+        self._sweep()
+
+    def _passed(self, core, delay):
+        after = core.controller.current(OPEN)
         self._failed = self._mute = 0
         self._next = time.monotonic() + self.timing.probe
         with self._lock:

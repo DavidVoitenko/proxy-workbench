@@ -14,6 +14,7 @@ import ssl
 import stat
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qsl, urlsplit
@@ -539,19 +540,21 @@ class Providers(Cloud):
         self.assertEqual(cloud._read(cloud_providers.httpx.Response(200, text='<html>'))[0], 'cloud_bad_response')
 
     async def test_a_dripping_or_endless_answer_is_cut_off(self):
-        self.at, ended = 'raw', []
+        self.at, ended, left = 'raw', [], []
 
         async def drip(reader, writer):
+            part, until = size, time.monotonic() + 3
             try:
                 await reader.readuntil(b'\r\n\r\n')
-                writer.write(b'HTTP/1.1 200 X\r\nContent-Length: 9999999\r\n\r\n')
-                for _ in range(150):
-                    writer.write(b' ' * size)
+                writer.write(b'HTTP/1.1 200 X\r\nContent-Length: 999999999\r\n\r\n')
+                # By the clock and not by a count: a short sleep may take no time at all on Windows.
+                while time.monotonic() < until:
+                    writer.write(b' ' * part)
                     await writer.drain()
                     await asyncio.sleep(0.01)
-                ended.append(size)
+                ended.append(part)
             except OSError:
-                pass
+                left.append(part)
             finally:
                 writer.close()
         server = await asyncio.start_server(drip, '127.0.0.1', 0)
@@ -562,7 +565,10 @@ class Providers(Cloud):
                              timeout=timeout, tries=1) as cloud:
                 with patch.object(cloud_providers, 'MAX_ANSWER', 50000):
                     await self.refused(code, cloud.servers())
-        self.assertEqual(ended, [])
+        async with asyncio.timeout(4):
+            while len(left) + len(ended) < 2:
+                await asyncio.sleep(0.01)
+        self.assertEqual((ended, sorted(left)), ([], [1, 9000]))
 
     async def test_token_goes_to_the_api_host_only(self):
         fake, cloud = await self.account(FakeScaleway)

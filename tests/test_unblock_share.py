@@ -795,6 +795,35 @@ class PageTests(unittest.TestCase):
         else:
             self.fail('no place is free')
 
+    def test_a_refusal_is_not_lost_when_the_request_is_still_on_its_way(self):
+        # A socket closed too early answers the rest of the request with a reset. Linux and Windows then
+        # drop the refusal as well, so the server has to read on until the phone hangs up.
+        page = self.page(share.export([reality()], 'happ'))
+        host = page.address.removeprefix('https://')
+        for fields, size, status in (('Origin: https://evil.example', 300, 421), ('Content-Type: text/plain', 300, 400),
+                                     ('Content-Type: application/json', share_page._BODY + 300, 400)):
+            stream = self.raw(page)
+            stream.sendall(f'POST /open HTTP/1.1\r\nHost: {host}\r\n{fields}\r\n'
+                           f'Content-Length: {size}\r\n\r\n'.encode())
+            with self.subTest(fields):
+                self.assertTrue(stream.recv(100).startswith(b'HTTP/1.0 %d ' % status))
+                for _ in range(3):
+                    stream.sendall(bytes(100))
+                    time.sleep(.05)
+            stream.close()
+
+        def free():
+            deadline = time.monotonic() + 5
+            while page._server._streams:
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(.01)
+        free()
+        with mock.patch.object(share_page, '_REST', .1):        # and it does not wait for one who stays
+            stream = self.raw(page)
+            stream.sendall(f'POST /open HTTP/1.1\r\nHost: {host}\r\nContent-Length: 9\r\n\r\n'.encode())
+            self.assertTrue(stream.recv(100).startswith(b'HTTP/1.0 400 '))
+            free()
+
     def start_download(self, page):
         url, stream = self.open(page)[1]['files'][0]['url'], self.raw(page)
         host = page.address.removeprefix('https://')

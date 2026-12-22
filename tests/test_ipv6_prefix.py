@@ -604,7 +604,11 @@ class WireTest(unittest.IsolatedAsyncioTestCase):
             with mock.patch.object(server, 'CLOSE_TIMEOUT', timeout), \
                     socket.create_connection(('127.0.0.1', port)) as slow:
                 writer = await accepted.get()
-                writer.write(body)
+                # Windows takes one write whole while the send buffer has any room, whatever its size. The
+                # second one has to wait there as well, and a fixed buffer does not grow for it.
+                writer.get_extra_info('socket').setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 65536)
+                writer.write(body[:1_000_000])
+                writer.write(body[1_000_000:])
                 closing = asyncio.ensure_future(self.proxy._close(writer))
                 await asyncio.sleep(0.05)
                 self.assertFalse(closing.done())

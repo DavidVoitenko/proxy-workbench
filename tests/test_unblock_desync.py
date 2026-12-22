@@ -463,7 +463,7 @@ class LoggedSocket(socket.socket):
 
     refuse_ttl = False
     accept = None               # upper bound of one send call
-    queue = ()                  # bytes that Linux reports as not sent yet, one item per look
+    queue = None                # bytes that Linux reports as not sent yet, one item per look. None asks the system
 
     def send(self, data, flags=0):
         self.log.append(('oob' if flags else 'send', bytes(data)))
@@ -480,7 +480,7 @@ class LoggedSocket(socket.socket):
         return super().setsockopt(level, option, value)
 
     def getsockopt(self, level, option, *size):
-        if size != (148,):
+        if size != (148,) or self.queue is None:
             return super().getsockopt(level, option, *size)
         self.log.append(('queue', left := next(self.queue)))
         return bytes(144) + left.to_bytes(4, sys.byteorder)
@@ -488,17 +488,23 @@ class LoggedSocket(socket.socket):
 
 class TransmitTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        left, self.peer = ds._pair()
+        left, self.peer = self.pair()
         self.sock = LoggedSocket(fileno=left.detach())
         self.sock.setblocking(False)
         self.sock.log = []
         self.addCleanup(self.peer.close)
         self.addCleanup(self.sock.close)
 
-    def receive(self, size):
+    @staticmethod
+    def pair():
+        left, right = ds._pair()
+        left.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)      # as `connect` does and `transmit` expects
+        return left, right
+
+    def receive(self, size, peer=None):
         data = b''
         while len(data) < size:
-            data += self.peer.recv(size + 8 - len(data))
+            data += (peer or self.peer).recv(size + 8 - len(data))
         return data
 
     async def test_every_step_leaves_as_its_own_segment(self):
@@ -570,9 +576,13 @@ class TransmitTests(unittest.IsolatedAsyncioTestCase):
         steps = plan(hello, BY_NAME['oob'])
         self.assertTrue(await ds.transmit(self.sock, steps))
         self.assertEqual(self.receive(len(hello)), hello)
-        self.peer.setsockopt(socket.SOL_SOCKET, socket.SO_OOBINLINE, 1)
-        self.assertTrue(await ds.transmit(self.sock, steps))
-        self.assertEqual(self.receive(len(hello) + 1), steps[0].data + b'a' + steps[1].data)
+        # A new connection for the inspector: Windows also returns the unread urgent byte of the first one.
+        left, peer = self.pair()
+        with left, peer:
+            peer.setsockopt(socket.SOL_SOCKET, socket.SO_OOBINLINE, 1)
+            left.setblocking(False)
+            self.assertTrue(await ds.transmit(left, steps))
+            self.assertEqual(self.receive(len(hello) + 1, peer), steps[0].data + b'a' + steps[1].data)
 
 
 class ProxyTests(Loopback):
@@ -1277,7 +1287,8 @@ class FinderTests(Loopback):
         async def garbage(reader, writer):
             await reader.readuntil(b'\r\n\r\n')
             writer.write(b'hello\r\n\r\n')
-            await writer.drain()
+            writer.close()                  # Sends the rest first. `abort` drops what Windows has not sent yet.
+            await writer.wait_closed()
         one = dict(strategies=(BY_NAME['split'],), timeout=1, attempts=1)
         port = await self.site()
         result = await self.finder(context=ssl.create_default_context()).find(SITE, port=port, **dict(one, timeout=5))

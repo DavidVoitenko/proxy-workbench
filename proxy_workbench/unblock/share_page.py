@@ -45,6 +45,7 @@ _WRONG_TOTAL = 40
 _BODY = 1024
 _TIMEOUT = 10
 _REQUEST = 15                           # seconds for a handshake and a request together
+_REST = 2                               # seconds for the rest of a request that was refused
 _HOME = tuple(ipaddress.IPv4Network(item) for item in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'))
 _POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; "
            "form-action 'none'; frame-ancestors 'none'")
@@ -184,6 +185,21 @@ class _Server(ThreadingHTTPServer):
             _cut(stream)
 
 
+def _drop_rest(stream):
+    """Read what a refused request still sends, up to the moment the phone hangs up.
+
+    A socket that closes with unread data is reset, and the reset can take the answer with it
+    (RFC 9112, section 9.6): instead of a refusal the browser would show a broken connection.
+    """
+    until = time.monotonic() + _REST
+    with suppress(OSError):             # past the TLS layer, the content does not matter
+        socket.socket.shutdown(stream, socket.SHUT_WR)
+        while (left := until - time.monotonic()) > 0:
+            stream.settimeout(left)
+            if not socket.socket.recv(stream, 1 << 16):
+                break
+
+
 def _cut(stream):
     # Past the TLS layer: another thread is inside it and only has to wake up.
     with suppress(OSError):
@@ -204,9 +220,14 @@ class _Handler(BaseHTTPRequestHandler):
         return complete
 
     def _asked(self):
-        """From here on the answer takes its own time."""
+        """The request has been read. From here on the answer takes its own time."""
         if self.connection in self.server._streams:
             self.server._streams[self.connection] = None
+
+    def finish(self):
+        super().finish()
+        if self.server._streams.get(self.connection) is not None:
+            _drop_rest(self.connection)
 
     def _send(self, status, body=b'', mime='application/json', extra=()):
         self.send_response(status)

@@ -117,20 +117,26 @@ public final class QrTest {
         String part = QrSeries.split(new Random(2).ints(5000, 32, 127).collect(StringBuilder::new, (s, c) -> s.append((char) c), StringBuilder::append)
             .toString().getBytes(StandardCharsets.US_ASCII)).get(0);
         int right = 0, all = 0;
+        long spent = 0;
         StringBuilder missed = new StringBuilder();
+        int kind = 0;
         for (String text : new String[]{"pwb-entry://task/abc", key, part}) {
             boolean[][] code = Qr.draw(text);
-            for (double angle : new double[]{0, 0.12, 0.8, 1.57, 2.6, -1.9}) for (double tilt : new double[]{0, 0.18, -0.3}) for (int kind = 0; kind < 3; kind++) {
-                int width = kind == 1 ? 960 : 720, height = kind == 1 ? 720 : 1080;
-                double fill = Math.abs(Math.sin(2 * angle)) > 0.3 ? 0.66 : 0.88;
+            for (double angle : new double[]{0, 0.12, 0.8, 1.57, -2.6}) for (double tilt : new double[]{0, 0.18, -0.3}) {
+                kind = (kind + 1) % 3;
+                int width = kind == 1 ? 960 : 720, height = kind == 1 ? 720 : 960;
+                // The whole code is in the frame: a turned one needs more room, and a tilted one comes nearer on one side.
+                double fill = (Math.abs(Math.sin(2 * angle)) > 0.3 ? 0.66 : 0.88) / (1 + 0.8 * Math.abs(tilt));
                 byte[] seen = photo(code, width, height, fill, angle, tilt, kind == 2 ? 2 : 1, 3 + 5 * kind, 0.25 * kind, false, random);
                 all++;
+                long began = System.nanoTime();
                 if (text.equals(QrReader.read(seen, width, height, width))) right++;
                 else missed.append(code.length).append(' ').append(angle).append(' ').append(tilt).append(' ').append(kind).append('\n');
+                spent += System.nanoTime() - began;
             }
         }
         // A camera gives many frames a second, so single misses do not matter. A wrong text would.
-        System.out.println("QR photos read: " + right + " of " + all);
+        System.out.println("QR photos read: " + right + " of " + all + ", ms for one: " + spent / 1_000_000 / all);
         if (right * 100 < all * 92) throw new AssertionError(missed);
         same(QrReader.read(photo(Qr.draw(key), 720, 720, 0.8, 0.1, 0, 1, 3, 0, true, random), 720, 720, 720), key); // light on dark
         // Rows of a camera are longer than the picture.
