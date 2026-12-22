@@ -73,6 +73,22 @@ class TurnTests(base.Case):
         self.assertEqual(self.current(), 'One')
         self.assertEqual(self.act('address.every', minutes=-1)['code'], 'invalid_minutes')
 
+    def test_a_server_that_the_connection_refuses_does_not_stop_the_clock(self):
+        """It answers the check, so nothing in the list says no, but a site that the person needs stays closed there."""
+        self.connect('One', 'Two', 'Three')
+        self.service.remember([dict(id=self.ident(name), delay=9, code=None) for name in ('One', 'Two', 'Three')])
+        self.turn.soon, asked, select = 5, [], self.service.connection.select
+        refused = self.ident('Two')
+        self.enterContext(mock.patch.object(self.service.connection, 'select', lambda ident: (
+            asked.append(ident), ident == refused or select(ident))))
+        self.ok('address.every', minutes=10)
+        self.wait()
+        for _ in range(3):
+            self.now += 601
+            self.wait()
+        self.assertEqual([asked.count(self.ident(name)) for name in ('Two', 'Three')], [1, 1])
+        self.assertIn(self.current(), ('Three', 'One'))
+
     def test_strangers_do_not_help_out_and_the_reason_is_named(self):
         stranger = Node.build(dict(type='socks5', server='198.51.100.4', port=1080), 'Two', 'public')
         self.connect('One')
@@ -138,6 +154,25 @@ class WatchTests(base.Case):
         self.assertTrue(all(row['last']['ok'] for row in self.ok('state')['nodes']))
         self.ok('watch.every', minutes=0)
         self.assertFalse(self.service.many.wanted())
+
+    def test_switching_it_off_ends_the_check_without_a_message(self):
+        self.service.store.save_group('own', self.nodes)
+        going, go_on = threading.Event(), threading.Event()
+
+        def examine(node):
+            going.set()
+            go_on.wait(10)
+            return Report('proxy_silent')
+        with mock.patch('proxy_workbench.unblock.proxy_check.examine', examine):
+            self.ok('watch.every', minutes=60, least=5)
+            self.assertTrue(going.wait(10))
+            self.ok('watch.every', minutes=0)
+            go_on.set()
+            until(lambda: not self.watch.running)
+        time.sleep(.1)
+        self.assertEqual((self.told, self.last()), ([], None))
+        self.ok('watch.every', minutes=60, least=5)         # The same button again.
+        until(lambda: self.last() == 5)
 
     def test_no_internet_is_not_blamed_on_the_proxies(self):
         self.service.store.save_group('own', self.nodes)
@@ -269,6 +304,68 @@ class PortTests(base.Case):
                 self.assertEqual(self.act('port.add', id=self.ident('Own 5'))['code'], 'too_many_ports')
 
 
+    def test_a_number_never_moves_to_the_account_of_another_server(self):
+        ports = self.service.many.ports
+        self.service.store.save_group('own', [proxy(1), proxy(2), proxy(3)])
+        one, two = self.ident('Own 1'), self.ident('Own 2')
+        with mock.patch.object(ports, '_serve'), mock.patch.object(ports, 'begin'):
+            first = self.ok('port.add', id=one)['port']
+            self.ok('port.remove', id=one)
+            self.assertNotEqual(self.ok('port.add', id=two)['port'], first)     # Firefox may still have the first one.
+            self.assertEqual(self.ok('port.add', id=one)['port'], first)        # The same server gets it back.
+            with mock.patch.object(service_ports, 'NUMBERS', range(first, first + 2)):
+                self.ok('port.remove', id=one)
+                self.assertEqual(self.ok('port.add', id=self.ident('Own 3'))['port'], first)    # There is no other left.
+
+    def test_a_new_server_behind_the_same_port_keeps_the_profile(self):
+        ports = self.service.many.ports
+        self.service.store.save_group('own', [proxy(1), proxy(2), proxy(3)])
+        one, two, three = (self.ident(f'Own {number}') for number in (1, 2, 3))
+        with (mock.patch.object(ports, '_serve'), mock.patch.object(ports, 'begin'),
+              mock.patch.object(service_ports, '_browser', return_value='/browser'),
+              mock.patch.object(service_ports.subprocess, 'Popen') as opened):
+            port, other = self.ok('port.add', id=one)['port'], self.ok('port.add', id=two)['port']
+            ports._states = {port: 'on', other: 'on'}
+            self.ok('port.browser', id=one)
+            self.ok('port.move', port=port, id=three)
+            self.ok('port.browser', id=three)
+            self.assertEqual([row['id'] for row in self.ok('state')['many']['ports']['rows']], [three, two])
+            folders = [next(item for item in call.args[0] if item.startswith('--user-data-dir=')) for call in opened.call_args_list]
+            self.assertEqual(folders[0], folders[1])
+            for wrong in (dict(port=port, id=two), dict(port=1, id=one)):       # Two accounts never share an address.
+                self.assertEqual(self.act('port.move', **wrong)['code'], 'invalid_selection')
+            self.assertEqual(self.act('port.move', port=port, id='gone')['code'], 'unknown_node')
+
+            # One proxy of "My proxies" is used alone now. What belongs to an account stays.
+            self.service.store.save_group('own', [proxy(9)])
+            self.assertNotIn('gone', [row['state'] for row in self.ok('state')['many']['ports']['rows']])
+
+    def test_a_corrected_line_keeps_the_port(self):
+        ports = self.service.many.ports
+        wrong, right = proxy(1, username='me', password='wrogn'), proxy(1, username='me', password='wrong')
+        service_proxies.save(self.service, [wrong])
+        with mock.patch.object(ports, '_serve'), mock.patch.object(ports, 'begin'):
+            port = self.ok('port.add', id=wrong.key[:16])['port']
+            self.service.remember([dict(id=wrong.key[:16], delay=None, code='auth')])
+            service_proxies.save(self.service, [right])
+            row, = self.ok('state')['many']['ports']['rows']
+        self.assertEqual((row['id'], row['port']), (right.key[:16], port))
+        self.assertNotEqual(row['state'], 'gone')
+
+    def test_without_internet_no_server_is_called_dead(self):
+        ports, one = self.service.many.ports, proxy(1)
+        self.service.store.save_group('own', [one])
+
+        def delay(name, url, seconds, expected):
+            raise UnblockError('timeout')
+        core = SimpleNamespace(controller=SimpleNamespace(delay=delay))
+        for net, seen in ((False, None), (True, False)):
+            with mock.patch.object(service_ports, '_online', return_value=net):
+                ports._measure(core, [(19101, one)])
+            entry, = (entry for entry, _ in self.service.entries())
+            self.assertEqual((entry.check and entry.check['ok'], ports._silent), (seen, {19101}))
+
+
 class Exit(socketserver.ThreadingTCPServer):
     """An HTTP proxy that is also every site behind it, and remembers who has come."""
     daemon_threads = True
@@ -310,6 +407,7 @@ class LivePortTests(base.Case):
             self.addCleanup(server.shutdown)
             self.exits[name] = server
         self.service.extra['test_url'] = 'http://check.test/'
+        self.enterContext(mock.patch.object(service_ports, '_online', return_value=True))
         self.service.store.save_group('own', [
             Node.build(dict(type='http', server='127.0.0.1', port=server.server_address[1], username=name, password='pw'),
                        name, 'personal') for name, server in self.exits.items()])
