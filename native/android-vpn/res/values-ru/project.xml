@@ -11,7 +11,7 @@
     <string name="project_code">Исходный код</string>
     <string name="project_star">Поставить звезду</string>
     <string name="project_star_hint">Так приложение найдут другие</string>
-    <string name="project_vote">Предложить или проголосовать</string>
+    <string name="project_vote">Идеи и голоса</string>
     <string name="project_vote_hint">Напишите идею или поддержите чужую</string>
     <string name="project_words">Исправить перевод</string>
     <string name="project_words_hint">Хватит одной фразы</string>
@@ -24,7 +24,7 @@
     <string name="project_send">Отправить ссылку</string>
     <string name="project_closed">GitHub не открывается?</string>
     <string name="project_closed_hint">Передайте приложение без интернета</string>
-    <string name="project_source">Новые версии и исходный код — на GitHub</string>
+    <string name="project_source">Новые версии и исходный код — на GitHub</string>
     <string name="invite_text">Помогло? Поставьте звезду на GitHub: так приложение найдут другие</string>
     <string name="invite_public">Звёзды видны всем. Нет аккаунта? Расскажите другу.</string>
     <string name="invite_later">Не сейчас</string>
