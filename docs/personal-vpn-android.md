@@ -108,10 +108,13 @@ your own keys. Where no list for such networks exists, nothing is collected. Do 
 passwords through a stranger's server.
 
 Operators turn such limits on and off several times a day. When they begin, the app goes to the
-reserve by itself. When they end, it returns to your own server or to the way without one within a
-few minutes, and the connection stays on until then. A download that runs at the moment of the change
-can break off. With **Always hide my address** or a chosen country it never takes the way without a
-server.
+reserve by itself. When they end, it moves to your own server or to a fresh public one within a few
+minutes, and the connection stays on until then. Without either it stays with the reserve. A download
+that runs at the moment of the change can break off.
+
+While you are connected through a server, the app goes on without one only when no server works any
+more. Then a notification says **Sites see your address again**, with a button to disconnect. With
+**Always hide my address** or a chosen country it never does that.
 
 ### Your own network
 

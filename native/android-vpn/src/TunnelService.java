@@ -27,7 +27,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class TunnelService extends VpnService {
-    private static final String CHANNEL = "tunnel", LOST = "lost";
+    private static final String CHANNEL = "tunnel", LOST = "lost", SEEN = "seen";
     static final String CONNECT = "vpn.connect";
     static final String STOP = "vpn.stop";
     /** The button of a notice: connect with the saved choice, without the window of the app. */
@@ -150,6 +150,23 @@ public final class TunnelService extends VpnService {
             new Intent(context, TunnelService.class).setAction(AGAIN), PendingIntent.FLAG_IMMUTABLE)).build());
         manager.notify(2, notice.build());
     }
+
+    /**
+     * No server works any more, and the connection goes on without one. That happens by itself and mostly in a pocket,
+     * so the page alone would not do.
+     */
+    static void visible(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
+        PendingIntent stop = PendingIntent.getService(context, 0, new Intent(context, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
+        manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
+            .setContentTitle(Lang.t("note_visible")).setContentText(Lang.t("note_visible_more"))
+            .setStyle(new Notification.BigTextStyle().bigText(Lang.t("note_visible_more"))).setContentIntent(screen(context))
+            .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build());
+    }
+
+    /** A server hides the address again, or nothing runs, so visible() is no longer true. */
+    static void hidden(Context context) { context.getSystemService(NotificationManager.class).cancel(3); }
 
     // What the service needs to know after Android has ended the process: "on" while a session runs, and "last",
     // the kind of the last one: with a key, "alone" without a server, or "pool".
@@ -321,6 +338,7 @@ public final class TunnelService extends VpnService {
         worker.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
         memory(this).edit().putBoolean("on", false).apply();
+        hidden(this);
         // "Block connections without VPN" goes on without this service.
         if (isLockdownEnabled()) {
             stopped = Arrays.copyOf(stopped, stopped.length + 1);

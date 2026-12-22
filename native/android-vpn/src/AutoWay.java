@@ -23,6 +23,12 @@ final class AutoWay {
         boolean hide();
         /** Only servers of one country are wanted. No other way may take their place. */
         boolean country();
+        /**
+         * Sites see a server now, or did until it was lost. By itself the search replaces such a way only with one that
+         * hides the address as well, because hardly anybody looks at the page at that moment. The way without a server
+         * is for the case that none of the others works any more.
+         */
+        boolean hides();
         boolean reserve();
         /** A search begins or a way has died: find out beside it whether only approved sites open here now. */
         void look();
@@ -99,8 +105,8 @@ final class AutoWay {
     boolean quiet() { return quiet; }
 
     /**
-     * The limits under which the present way was chosen are over. It goes on until an own server or the way without one
-     * has opened a page. An own server that works is the ordinary way already.
+     * The limits under which the present way was chosen are over. It goes on until an own server or a fresh public one has
+     * opened a page, and stays when neither does. An own server that works is the ordinary way already.
      */
     void better() {
         if (chosen == null || !detour) return;
@@ -177,7 +183,7 @@ final class AutoWay {
         left.clear();
         if (quiet) {
             left.add(Way.OWN);
-            left.add(Way.WITHOUT_SERVER);
+            left.add(Way.PUBLIC);
         } else if (lost == null) {
             // What has worked before goes first, but not before a key that the person has just added, and the
             // reserve only where it is needed.
@@ -192,6 +198,7 @@ final class AutoWay {
             else marks.put(lost, Mark.FAILED);
             for (Way way : Way.values()) if (way != lost) left.add(way);
         }
+        if (phone.hides() && left.remove(Way.WITHOUT_SERVER)) left.add(Way.WITHOUT_SERVER);
         if (limited && lost != Way.RESERVE) reserveFirst();
         next();
     }
@@ -223,7 +230,7 @@ final class AutoWay {
 
     /** This way is not open to this person, whatever the network is like. */
     private boolean closed(Way way) {
-        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.country())
+        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.country() || moving && phone.hides())
             || strange(way) && !phone.strangersAllowed() || way == Way.RESERVE && !phone.reserve();
     }
 
@@ -248,7 +255,7 @@ final class AutoWay {
                 continue;
             }
             marks.put(current, Mark.TRYING);
-            limit = quiet ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 15_000 : 40_000;
+            limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 15_000 : 40_000;
             end = phone.now() + limit;
             if (current == Way.PUBLIC) {
                 if (download == Download.READY) phone.use(current);
@@ -383,6 +390,15 @@ final class AutoWay {
                 || health.state == Health.State.NO_INTERNET || health.state == Health.State.UNCLEAR) {
             fail(health.state.name().toLowerCase(Locale.ROOT));
         }
+    }
+
+    /** The lost connection works again while the search has only tested others. It stays. */
+    void returned() {
+        Way session = recovering() && running() ? phone.session() : null;
+        if (session == null) return;
+        boolean still = detour;
+        watch(session);
+        detour = still;
     }
 
     /** The core has brought the way back by itself, so its mark and the count of vain searches go. */

@@ -208,6 +208,8 @@
     <string name="step_network">Перевіряємо мережу</string>
     <string name="step_servers">Шукаємо робочий сервер</string>
     <string name="step_sites">Відкриваємо сайти</string>
+    <string name="note_visible">Сайти знову бачать вашу адресу</string>
+    <string name="note_visible_more">Сервери зараз не відповідають, тому сайти відкриваються без них.</string>
     <string name="rate_kb">%1$s КБ/с</string>
     <string name="rate_mb">%1$s МБ/с</string>
     <string name="language_phone">Як у телефоні</string>

@@ -71,6 +71,14 @@ class Service(unittest.TestCase):
         self.assertIn('warn(', told)
         self.assertNotRegex(told, r'start(?:Foreground)?Service')
 
+    def test_the_address_is_never_shown_silently(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        self.assertRegex(run, r'if \(hid && choice\.mode == OpenNodes\.Mode\.ALONE\) \{\s+hid = false;\s+TunnelService\.visible\(context\);')
+        self.assertIn('if (way == Way.WITHOUT_SERVER && hid) trial(', run)
+        note = self.method('static void visible(Context context)')
+        for part in ('IMPORTANCE_HIGH', 'setAction(STOP)', 'Lang.t("note_visible")', 'Lang.t("note_visible_more")', 'Lang.t("disconnect")'):
+            self.assertIn(part, note)
+
     def test_a_download_names_a_missing_network_and_a_foreign_vpn(self):
         look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')
         fetch = look[look.index('Map<String, Object> fetch('):look.index('@Override public String redirect')]

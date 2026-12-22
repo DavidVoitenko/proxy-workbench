@@ -208,6 +208,8 @@
     <string name="step_network">Controllo della rete</string>
     <string name="step_servers">Ricerca di un server funzionante</string>
     <string name="step_sites">Apertura dei siti</string>
+    <string name="note_visible">I siti vedono di nuovo il tuo indirizzo</string>
+    <string name="note_visible_more">Nessun server risponde ora, quindi i siti si aprono senza.</string>
     <string name="rate_kb">%1$s KB/s</string>
     <string name="rate_mb">%1$s MB/s</string>
     <string name="language_phone">Come nel telefono</string>

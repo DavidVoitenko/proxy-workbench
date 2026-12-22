@@ -208,6 +208,8 @@
     <string name="step_network">Sprawdzamy sieć</string>
     <string name="step_servers">Szukamy działającego serwera</string>
     <string name="step_sites">Otwieramy strony</string>
+    <string name="note_visible">Strony znów widzą twój adres</string>
+    <string name="note_visible_more">Żaden serwer teraz nie odpowiada, więc strony otwierają się bez niego.</string>
     <string name="rate_kb">%1$s KB/s</string>
     <string name="rate_mb">%1$s MB/s</string>
     <string name="language_phone">Jak w telefonie</string>

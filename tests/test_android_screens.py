@@ -120,7 +120,8 @@ class Manifest(unittest.TestCase):
     def test_notifications_have_the_sign_of_the_app(self):
         source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         self.assertNotIn('android.R.drawable', source)
-        self.assertEqual(source.count('setSmallIcon(icon('), 2)
+        self.assertEqual(source.count('setSmallIcon(icon('), 3)     # it runs, it has ended, and it shows the address
+        self.assertEqual(source.count('new Notification.Builder('), 3)
         picture = (PHONE / 'res/drawable/ic_layers.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
 

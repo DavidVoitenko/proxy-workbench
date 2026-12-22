@@ -35,6 +35,7 @@ public final class MomentTest {
         @Override public boolean country() { return country; }
         @Override public boolean reserve() { return false; }
         @Override public void look() { }
+        @Override public boolean hides() { return false; }
         @Override public Way session() { return session; }
         @Override public Way back() { return session; }
         @Override public void use(Way way) { }

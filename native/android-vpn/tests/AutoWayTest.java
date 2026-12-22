@@ -33,7 +33,7 @@ public final class AutoWayTest {
         final AutoWay run;
         final List<Way> uses = new ArrayList<>();
         long clock;
-        boolean own, allowed, limited, fresh, hide, country, reserve;
+        boolean own, allowed, limited, fresh, hide, hides, country, reserve;
         int stops, downloads, rests, backs, looks;
         Way before; // the connection of a move
 
@@ -65,6 +65,7 @@ public final class AutoWayTest {
         @Override public boolean country() { return country; }
         @Override public Way back() { backs++; return before; }
         @Override public void look() { looks++; }
+        @Override public boolean hides() { return hides; }
         @Override public boolean reserve() { return reserve; }
         @Override public Way session() { return uses.isEmpty() ? null : uses.get(uses.size() - 1); }
         @Override public void rest() { rests++; }
@@ -512,6 +513,69 @@ public final class AutoWayTest {
         expect(p.stops == 0 && p.backs == 1);
     }
 
+    /** A way that hides the address gives way by itself only to another one that hides it, while there is any. */
+    private static void hiding() {
+        // Lost: every server has its turn before the way without one, the reserve too.
+        Phone p = new Phone(true, true, false, null, it -> it.reserve = true);
+        p.run.health(OWN_OK);
+        p.hides = true;
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        p.trying(PUBLIC);
+        p.run.collected(1);
+        p.run.fail("no_key");
+        p.trying(RESERVE);
+        p.run.fail("no_key");
+        p.trying(WITHOUT_SERVER);
+        p.waitMs(39_000); // the test beside the closed connection takes longer than a page
+        p.trying(WITHOUT_SERVER);
+        p.run.health(BYPASS);
+        p.chosen(WITHOUT_SERVER);
+
+        // The server has come back while others were tested. It stays, and nobody sees the address.
+        p = new Phone(true, false);
+        p.run.health(OWN_OK);
+        p.hides = true;
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        p.trying(WITHOUT_SERVER);
+        p.uses.add(OWN); // the session is still that of the own server
+        p.run.returned();
+        p.chosen(OWN);
+        expect(p.stops == 0);
+        p.run.returned(); // nothing to return from
+        p.chosen(OWN);
+
+        // Never, when the address has to stay hidden always.
+        p = new Phone(true, false);
+        p.run.health(OWN_OK);
+        p.hides = p.hide = true;
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        p.resting(OWN, "no_key");
+        expect(!p.uses.contains(WITHOUT_SERVER));
+
+        // "The fastest" is no wish to do without a server either, while the present one works.
+        p = new Phone(false, true);
+        p.run.collected(1);
+        p.run.health(PUBLIC_OK);
+        p.hides = true;
+        p.before = PUBLIC;
+        p.run.move();
+        p.trying(PUBLIC);
+        p.run.collected(0);
+        p.chosen(PUBLIC);
+        expect(p.backs == 1 && !p.uses.contains(WITHOUT_SERVER));
+
+        // Where sites see the phone anyway, the order of a search holds.
+        p = new Phone(true, true, false, null, it -> it.reserve = true);
+        p.run.health(OWN_OK);
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        p.run.collected(0);
+        p.trying(WITHOUT_SERVER);
+    }
+
     /** The ring: every way that is over counts, and those that this person has no use for do not. */
     private static void share() {
         Phone p = new Phone(true, true, false, null, it -> it.reserve = true);
@@ -649,29 +713,37 @@ public final class AutoWayTest {
         p.trying(RESERVE);
     }
 
-    /** The limits are over, and the detour carries the traffic until something better has opened a page. */
+    /**
+     * The limits are over. The detour hides the address of the phone, so only a server may take its place: an own one, then a
+     * fresh public one. Nobody looks at the page when that happens.
+     */
     private static void better() {
-        for (String end : new String[]{"own", "bare", "none", "hidden"}) {
-            Phone p = new Phone(true, true, true, null, it -> it.reserve = true);
-            p.run.health(NO_KEY);
+        for (String end : new String[]{"own", "public", "no list", "dead list", "no own server"}) {
+            Phone p = new Phone(!end.equals("no own server"), true, true, null, it -> it.reserve = true);
+            if (p.own) p.run.health(NO_KEY);
             p.run.health(PUBLIC_OK);
             p.chosen(RESERVE);
+            p.hides = !end.equals("dead list"); // no wish for hiding makes the way without a server better than a server that works
             p.limited = false;
             p.before = RESERVE;
-            p.hide = end.equals("hidden");
             int looks = p.looks;
             p.run.better();
             expect(p.run.quiet() && p.run.moving() && !p.run.recovering() && p.looks == looks);
-            p.trying(OWN);
-            if (end.equals("own")) p.run.health(OWN_OK);
-            else p.run.fail("no_key");
-            if (end.equals("bare")) {
-                p.trying(WITHOUT_SERVER);
-                p.run.health(BYPASS);
-            } else if (end.equals("none")) p.run.fail("bypass_fails");
-            p.chosen(end.equals("own") ? OWN : end.equals("bare") ? WITHOUT_SERVER : RESERVE);
-            boolean back = end.equals("none") || end.equals("hidden");
-            expect(!p.run.quiet() && p.run.detour() == back && p.backs == (back ? 1 : 0) && p.stops == 0 && p.downloads == 0);
+            if (p.own) {
+                p.trying(OWN);
+                if (end.equals("own")) p.run.health(OWN_OK);
+                else p.run.fail("no_key");
+            }
+            if (!end.equals("own")) {
+                p.trying(PUBLIC);
+                p.run.collected(end.equals("public") || end.equals("dead list") ? 3 : 0);
+                if (end.equals("public")) p.run.health(PUBLIC_OK);
+                else if (end.equals("dead list")) p.run.fail("no_key");
+            }
+            boolean back = !end.equals("own") && !end.equals("public");
+            p.chosen(end.equals("own") ? OWN : back ? RESERVE : PUBLIC);
+            expect(!p.run.quiet() && p.run.detour() == back && p.backs == (back ? 1 : 0) && p.stops == 0);
+            expect(!p.uses.contains(WITHOUT_SERVER));
         }
         // An own server that works under limits is the ordinary way already.
         Phone p = new Phone(true, true, true, null);
@@ -738,6 +810,7 @@ public final class AutoWayTest {
         reserve();
         approvedOnly();
         better();
+        hiding();
         afterRestart();
         System.out.println("Automatic ways OK");
     }

@@ -228,9 +228,16 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   seconds. When it shows that the limits have just begun, the search goes to the reserve at once.
 * A way chosen under limits, or the reserve, is a detour. While it works, the app looks every two
   minutes whether the limits are over, but not when the screen has been off for ten minutes. Two looks
-  15 seconds apart have to agree. Then an own server or the way without one is tested beside the
-  detour, which carries the traffic and stays on the page until the other one has opened a page. An own
-  server that works stays. After a return in vain the next look comes in a quarter of an hour.
+  15 seconds apart have to agree. Then an own server and after it one of a fresh public list is tested
+  beside the detour, which carries the traffic and stays on the page until the other one has opened a
+  page. An own server that works stays. After a return in vain the next look comes in a quarter of an
+  hour.
+* While sites see a server, the app replaces it by itself only with another way that hides the address:
+  after a loss, after the limits and after the choice of another country. A new server through which
+  sites see the phone, such as one at home, is refused. The way without a server comes last, after the
+  reserve, and never when the address must stay hidden. It is tested while the traffic is still closed,
+  and a server that has come back meanwhile stays. When it does take over, a notification says **Sites
+  see your address again** and offers to disconnect, because hardly anybody looks at the page then.
 * When the chosen way is silent for 15 seconds, the search goes on, with another server of
   the same kind first. If nothing helps, the session stays, the core goes on trying, and the next
   search follows after 1, 3 and then every 10 minutes. Only the person, a withdrawn consent
