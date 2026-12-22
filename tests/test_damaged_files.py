@@ -2,9 +2,12 @@
 from contextlib import closing
 from pathlib import Path
 import json
+import os
 import sqlite3
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 from proxy_workbench import collection_store, damaged_files, gui, maintenance
 
@@ -73,6 +76,25 @@ class DamagedFilesTests(unittest.TestCase):
         app = gui.App(self.data)
         self.addCleanup(app.close)
         self.assertEqual((app.state()['job'], app.state()['progress']), ({}, {}))
+
+    def test_copies_of_the_core_left_by_a_crash_disappear(self):
+        from proxy_workbench import wireguard_port_windows
+        for name, age in (('pwb-wg-aaaaaaaa', 7200), ('pwb-wg-used0000', 7200), ('pwb-wg-fresh000', 5), ('other', 7200)):
+            folder = self.data / name
+            (folder / 'member-one').mkdir(parents=True)
+            (folder / 'core.exe').write_bytes(b'core')
+            os.utime(folder, (time.time() - age,) * 2)
+        unlink = Path.unlink
+
+        def in_use(path, **options):
+            if 'used' in str(path):
+                raise PermissionError
+            unlink(path, **options)
+        with mock.patch.object(Path, 'unlink', in_use):
+            wireguard_port_windows.sweep(self.data)
+        self.assertEqual(sorted(item.name for item in self.data.iterdir()),
+                         ['other', 'pwb-wg-fresh000', 'pwb-wg-used0000'])
+        self.assertTrue((self.data / 'pwb-wg-used0000' / 'core.exe').exists())
 
 
 if __name__ == '__main__':

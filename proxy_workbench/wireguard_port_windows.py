@@ -1,12 +1,13 @@
 """One private WireGuard CLI listener on Windows. No controller or system routes."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import ctypes as c
 import hashlib
 import os
 from pathlib import Path
 import re
+import shutil
 import socket
 import sys
 import tempfile
@@ -108,8 +109,22 @@ def read(path):
     return raw, (*before, hashlib.sha256(raw).hexdigest(), acl)
 
 
+def sweep(folder):
+    """Remove the copies of the core that a power cut, a crash or a shutdown while connected has left.
+
+    Windows does not clean its temporary folder, and each copy has about 30 MB. A core in use cannot be
+    deleted, and then its folder stays whole.
+    """
+    for old in Path(folder).glob('pwb-wg-????????'):
+        with suppress(OSError):
+            if not old.is_symlink() and time.time() - old.stat().st_mtime > 3600:
+                (old / 'core.exe').unlink()
+                shutil.rmtree(old, ignore_errors=True)
+
+
 @contextmanager
 def verified_core(binary, digest, version):
+    sweep(tempfile.gettempdir())
     # resolve_pinned binds the release tag to this exact executable digest.
     with tempfile.TemporaryDirectory(prefix='pwb-wg-') as name:
         core = Path(name) / 'core.exe'
