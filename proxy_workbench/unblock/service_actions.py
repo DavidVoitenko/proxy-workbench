@@ -86,6 +86,10 @@ async def _refresh(service, only):
     return rows
 
 
+#: The address answers, or cannot, and will not become a subscription later. A new one is not kept as a dead row.
+_NO_SUBSCRIPTION = ('nothing_recognized', 'source_private_address', 'source_not_found', 'source_invalid', 'source_too_large')
+
+
 @job('subscribe', url=str)
 async def subscribe(service, job, url):
     """Save the address of a subscription and load it. A proxy in a link of Telegram looks like one and is no address."""
@@ -95,9 +99,12 @@ async def subscribe(service, job, url):
         await blocking(service.save_nodes, [service_proxies.plain_node(row, row.kind)])
         service.connection.renew()
         return dict(id=None, added=len(service.entries()) - known, total=1)
+    before = {item['id'] for item in service.store.subscriptions()}
     ident = await blocking(service.store.add_subscription, url)
     row, = await _refresh(service, [ident])
     if row.state == 'failed':
+        if ident not in before and row.code in _NO_SUBSCRIPTION:
+            await blocking(service.store.remove, ident)
         raise UnblockError(row.code)
     return dict(id=ident, added=row.added, total=row.total)
 

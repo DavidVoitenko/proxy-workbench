@@ -388,6 +388,21 @@ class RequestTests(Case):
         self.assertEqual(self.ok('answer', job=ident)['password'], PASSWORD)
         self.assertEqual(self.ok('answer', job=ident), dict(ok=True, count=1))
 
+    def test_a_page_that_is_no_subscription_leaves_no_dead_row(self):
+        async def page(url):
+            return b'<html>Sign in</html>'
+
+        async def silent(url):
+            raise UnblockError('source_timeout')
+        with mock.patch.object(self.service, 'fetch', return_value=page):
+            self.assertEqual(self.job('subscribe', url='https://shop.example.org/cabinet')['state'], 'failed')
+        self.assertEqual(self.ok('state')['subscriptions'], [])
+        with mock.patch.object(self.service, 'fetch', return_value=silent):      # It may answer in another network.
+            self.assertEqual(self.job('subscribe', url='https://sub.example.org/token')['state'], 'failed')
+        with mock.patch.object(self.service, 'fetch', return_value=page):        # And this one worked before.
+            self.job('subscribe', url='https://sub.example.org/token')
+        self.assertEqual([row['host'] for row in self.ok('state')['subscriptions']], ['sub.example.org'])
+
     def test_a_subscription_is_loaded_and_its_failure_keeps_the_nodes(self):
         bodies = [link('One').encode(), UnblockError('source_timeout')]
 
@@ -443,12 +458,24 @@ class RequestTests(Case):
             self.assertEqual(self.job('core.install', confirm=True)['result'], dict(version='v1'))
             guard = install.call_args.kwargs['guard']
             guard(None)
-            begun = threading.Event()
-            install.side_effect = lambda data, guard, download: (begun.set(), time.sleep(.2), guard(None))
+            begun, ended = threading.Event(), threading.Event()
+
+            def slow(data, guard, download, progress):
+                try:
+                    for done in range(1, 500):
+                        progress(done, 500)
+                        begun.set()
+                        time.sleep(.02)
+                finally:
+                    ended.set()
+            install.side_effect = slow
             ident = self.ok('core.install', confirm=True)['job']
             self.assertTrue(begun.wait(10))         # Later the real installer would be back in its place.
+            row = self.ok('state')['jobs'][-1]
+            self.assertEqual((row['total'], row['done'] > 0), (500, True))
             self.ok('cancel', job=ident)
             self.assertEqual(self.ok('state')['jobs'][-1]['state'], 'cancelled')
+            self.assertTrue(ended.wait(2))          # The download itself has stopped, not only the job.
 
     def test_consents(self):
         self.assertEqual(self.job('public.collect')['code'], 'consent_required')
