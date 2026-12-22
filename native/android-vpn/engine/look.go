@@ -37,6 +37,7 @@ type lookRequest struct {
 	Fetch   *fetchTask
 	Lists   *gatherTask
 	Warp    *warpTask
+	Tor     *torTask         // fetch and lists: the session goes through Tor, and a node of that kind uses it too
 	Nodes   []map[string]any // fetch, lists and warp: used when the direct way is closed
 	Names   []string         // names: of servers that need an address before the resolvers are closed
 	// DNS of the physical network, for fetch, lists and names.
@@ -109,6 +110,12 @@ func runLook(conn *net.UnixConn) {
 	conn.SetDeadline(time.Time{})
 	questions := &desk{conn: conn, waiting: map[int]chan answers{}}
 	guard(conn, true, questions)
+	var running *gateway
+	if r.Tor != nil {
+		if running = r.Tor.running(); running != nil {
+			nodeTimeout = max(nodeTimeout, torTimeout/2)
+		}
+	}
 	network := live{wait: nodeTimeout, roots: testRoots, ask: questions.ask}
 	var result any
 	switch r.Kind {
@@ -130,12 +137,12 @@ func runLook(conn *net.UnixConn) {
 		if r.Fetch == nil || len(r.Nodes) > maxNodes {
 			return
 		}
-		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers, gate: running}, conn)
 	case "lists":
 		if r.Lists == nil || !r.Lists.valid() || len(r.Nodes) > maxNodes {
 			return
 		}
-		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers, gate: running}, conn)
 	case "warp":
 		if r.Warp == nil || len(r.Nodes) > maxNodes {
 			return

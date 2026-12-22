@@ -208,7 +208,11 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 		}
 		var item map[string]any
 		var err error
-		if r.gate != nil {
+		if raw["type"] == kindTor {
+			if r.gate == nil {
+				refused = append(refused, [2]int{at, -1})
+				continue
+			}
 			item = torNode("n" + strconv.Itoa(at))
 			proxies[at], err = adapter.ParseProxy(item, adapter.WithDialerForAPI(*r.gate))
 		} else if item, err = clean(raw, "n"+strconv.Itoa(at)); err == nil {

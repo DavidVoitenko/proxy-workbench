@@ -699,6 +699,7 @@ func TestCoreThroughTor(t *testing.T) {
 	}()
 	cfg.General.MixedPort, cfg.General.BindAddress = freePort(t), "127.0.0.1"
 	stub := fixed{}
+	swap(t, &testURL, strings.Replace(page.URL, "127.0.0.1", "page.invalid", 1))
 	r.begin(cfg, stub, stub)
 	client := http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{DisableKeepAlives: true,
 		Proxy: http.ProxyURL(&url.URL{Scheme: "http", Host: fmt.Sprintf("127.0.0.1:%d", cfg.General.MixedPort)})}}
@@ -714,8 +715,17 @@ func TestCoreThroughTor(t *testing.T) {
 	if body, err := get(); err != nil || !strings.HasPrefix(body, "page of page.invalid") {
 		t.Fatal(body, err)
 	}
+	// A download of the app beside the session uses the same tor.
+	task.Own = nil
+	beside := openRequest{Nodes: []map[string]any{{"type": kindTor}}, gate: task.running()}
+	if beside.gate == nil || trip(beside.liveNode(), strings.Replace(page.URL, "127.0.0.1", "page.invalid", 1), 5*time.Second, false) <= 0 {
+		t.Fatal("the running tor was not found")
+	}
 	// Without tor nothing opens. Traffic must not look for another way.
 	w.close()
+	if task.running() != nil {
+		t.Fatal("a socket without tor passed for a way")
+	}
 	if body, err := get(); err == nil && strings.HasPrefix(body, "page") {
 		t.Fatal("a page came past Tor", body)
 	}

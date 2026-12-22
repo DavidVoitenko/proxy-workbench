@@ -578,3 +578,22 @@ func (r openRequest) enter(conn io.Writer, names *ordered) (*torWay, string) {
 	}
 	return way, why
 }
+
+// running finds the tor of the session, for a download that should not show this phone. Nil when there is none.
+func (t *torTask) running() *gateway {
+	if !t.valid() {
+		return nil
+	}
+	places, _ := filepath.Glob(filepath.Join(t.Folder, "run-*", "s"))
+	for _, path := range places {
+		way := &gateway{passage{outbound.NewDirectWithOption(outbound.DirectOption{Name: gateOut}), path}}
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		conn, err := way.enter(ctx)
+		cancel()
+		if err == nil {
+			conn.Close()
+			return way
+		}
+	}
+	return nil
+}
