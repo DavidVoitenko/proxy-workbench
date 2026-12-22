@@ -7,6 +7,8 @@ into a file, a log or a JSON document.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+import functools
 import hashlib
 import json
 import os
@@ -461,3 +463,72 @@ def make_qr(payload, source=None):
     function = text[start:end]
     script = function + '\nprocess.stdout.write(makeQR(' + json.dumps(payload) + '));'
     return node_ok(script)
+
+
+# The simple view keeps the further tools of a page one step behind "More settings". The tests of
+# those tools were written for pages that showed them at once, and what they check is the tool. So
+# every page of a browser test opens with that step taken. Tests of the simple view itself start
+# their browser within `folded()`.
+_FOLDS = dict(scan='#shell-check-options', results='#shell-results-more', gateway='#shell-gateway-more',
+              sources='#shell-sources-more')
+_UNFOLD = """(() => {
+    const unfold = () => {
+        if (document.documentElement.dataset.shellLayout === 'advanced') return;
+        for (const fold of document.querySelectorAll('FOLDS')) fold.open = true;
+    };
+    // The page itself folds in its first frame what an address like #sources has opened.
+    const later = () => requestAnimationFrame(() => requestAnimationFrame(unfold));
+    addEventListener('load', () => {
+        new MutationObserver(later).observe(document.documentElement, {attributes: true, attributeFilter: ['data-shell-layout']});
+        later();
+        // The card of a proxy folds its measurements anew for every proxy.
+        const body = document.querySelector('#details-body'), more = document.querySelector('#shell-detail-more');
+        if (body && more) new MutationObserver(() => { more.open = true; }).observe(body, {childList: true});
+    });
+    addEventListener('hashchange', later);
+})()""".replace('FOLDS', ', '.join(_FOLDS.values()))
+_as_it_opens = []
+
+
+@contextmanager
+def folded():
+    """Pages opened now look as a newcomer sees them."""
+    _as_it_opens.append(True)
+    try:
+        yield
+    finally:
+        _as_it_opens.pop()
+
+
+def _take_the_step():
+    try:
+        from playwright.sync_api import Browser
+    except ImportError:
+        return
+
+    def wrap(name):
+        original = getattr(Browser, name)
+
+        @functools.wraps(original)
+        def opened(self, *args, **kwargs):
+            target = original(self, *args, **kwargs)
+            if not _as_it_opens:
+                target.add_init_script(_UNFOLD)
+            return target
+        setattr(Browser, name, opened)
+
+    wrap('new_context')
+    wrap('new_page')
+
+
+if os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1':
+    _take_the_step()
+
+
+def unfold(page, tab):
+    """Press "More settings" on a page, as a person does. The advanced view shows everything at once."""
+    fold = page.locator(_FOLDS[tab])
+    # A page opened by its address closes the fold once more in its first frame, see keepFolded.
+    page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
+    if page.locator('html').get_attribute('data-shell-layout') == 'simple' and fold.get_attribute('open') is None:
+        fold.locator('> summary').click()

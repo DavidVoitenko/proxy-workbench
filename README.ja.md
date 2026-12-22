@@ -172,7 +172,7 @@ Linux · `sha256sum 'FILE'`
 
 ### プロキシ
 
-- **[無料リスト](docs/start/find-free-proxies.ja.md)。** 公開リスト 106 件が最初から有効です。自分のリストも追加できます。
+- **[無料リスト](docs/start/find-free-proxies.ja.md)。** 公開リスト 80 件が最初から有効です。自分のリストも追加できます。
 - **[さまざまな形式のプロキシ](docs/start/own-proxy.ja.md)。** 1 行のアドレス、表、提供者からのメッセージ、リンクを貼り付けられます。
 - **[無料プロキシ経由で VPN に接続](docs/start/free-proxies-vpn.ja.md)。** 指定したサイトをプロキシ経由で開けるときだけ接続します。
 - **[指定したサイトでチェック](docs/start/check-my-list.ja.md)。** 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。

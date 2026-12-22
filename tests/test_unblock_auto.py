@@ -13,8 +13,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock import (blocked_sites, controller, desync, diagnose, handoff, public_nodes, service,
-                                     service_auto, service_files, service_proxies, service_programs, service_sites,
-                                     share)
+                                     service_auto, service_files, service_proxies, service_programs,
+                                     service_reserve, service_sites, service_texts, share, whitelist)
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_tools import Tool
@@ -135,10 +135,36 @@ class LadderTests(Case):
         source = (ROOT / 'native/android-vpn/engine/policy.go').read_text('utf-8')
         self.assertEqual(re.search(r'const listed = `([^`]*)`', source).group(1).split(), list(blocked_sites.BLOCKED))
 
+    def test_every_ai_service_that_is_checked_is_in_the_list(self):
+        presets = json.loads((ROOT / 'proxy_workbench/data/service_sets.json').read_text('utf-8'))['presets']
+        checked = {host for preset in presets for host in preset.get('access', {}).get('hosts', ())}
+        named = {'grok.com', 'x.ai', 'perplexity.ai', 'deepseek.com', 'midjourney.com', 'mistral.ai', 'copilot.microsoft.com', 'copilot.com'}
+        for host in checked | named:
+            self.assertTrue(any(('.' + host).endswith('.' + name) for name in blocked_sites.BLOCKED), host)
+
     def test_an_open_network_needs_no_stranger(self):
         self.bypass |= {None, desync.DEFAULTS[0].name}
         self.start(allow_public=True)
         self.assertEqual(self.steps()['without_server'], ('chosen', 'already_open'))
+
+    def test_after_the_yes_to_servers_the_way_without_one_is_a_fallback(self):
+        self.bypass.add(desync.DEFAULTS[0].name)
+        self.opens.add('Public')
+        for _ in range(2):                                      # Also when the other way has worked here before.
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+            self.ok('stop')
+            self.phase('stopped')
+        self.opens.clear()
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='without_server'))
+        self.assertEqual(self.steps()['public'][0], 'failed')
+        self.ok('stop')
+        self.phase('stopped')
+        self.opens.add('Public')
+        self.service.sites.clear()
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), 'a fallback is not remembered')
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertEqual(self.start(allow_public=False)['result'], dict(way='without_server'))
 
     def test_public_servers_only_with_a_consent(self):
         self.opens.add('Public')
@@ -239,6 +265,24 @@ class LadderTests(Case):
             self.assertEqual(self.start()['state'], 'done')
         self.assertTrue(installed[0])
 
+    def test_the_download_shows_its_bytes_on_the_search_and_ends_with_it(self):
+        """The real installer runs here, only the network is imitated: a stand-in once hid a missing method."""
+        self.ok('add', text=link('Mine'))
+        self.opens.add('Mine')
+        installed, seen = [False], []
+        self.service.core = lambda: dict(installed=installed[0], version='v1', download_bytes=5)
+
+        def install(data, *, guard, progress, **more):
+            guard(None)
+            progress(3, 5)
+            seen.append([(row['done'], row['total']) for row in self.ok('state')['jobs'] if row['action'] == 'auto.start'])
+            installed[0] = True
+            return dict(ok=True, version='v1')
+        with mock.patch('proxy_workbench.vpn_distribution.install', install):
+            self.assertEqual(self.start()['state'], 'done')
+        self.assertEqual(seen, [[(3, 5)]])
+        self.assertEqual([row['done'] for row in self.ok('state')['jobs'] if row['action'] == 'auto.start'], [0])
+
     def test_an_ordinary_start_climbs_when_there_is_no_key(self):
         self.bypass.add(desync.DEFAULTS[0].name)
         self.ok('save_options', auto=True)
@@ -282,16 +326,26 @@ class AddressTests(Case):
         self.bypass |= {None, desync.DEFAULTS[0].name}
         self.opens.add('Public')
         self.assertIsNone(self.hidden())
-        self.start(allow_public=True)
+        self.start()
         self.assertEqual((self.view()['way'], self.hidden()), ('without_server', False))
         self.ok('stop')
         self.phase('stopped')
-        self.assertEqual(self.start(hide_address=True)['result'], dict(way='public'))
-        self.assertEqual(self.steps()['without_server'], ('skipped', 'address_visible'))
+        self.assertEqual(self.start(allow_public=True, hide_address=True)['result'], dict(way='public'))
+        self.assertEqual(self.steps()['without_server'][0], 'skipped')
         self.assertEqual((self.hidden(), self.ok('state')['options']['hide_address']), (True, True))
         self.ok('stop')
         self.phase('stopped')
-        self.assertEqual(self.start(hide_address=False)['result'], dict(way='without_server'))     # Two memories.
+        # Two memories, and who has agreed to servers expects one, however open the network is.
+        self.assertEqual(self.start(hide_address=False)['result'], dict(way='public'))
+
+    def test_where_nothing_is_closed_and_no_server_works_it_is_no_failure(self):
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='without_server'))
+        steps = self.steps()
+        self.assertEqual(list(steps), list(service_auto.WITH_SERVERS))
+        self.assertEqual((steps['without_server'], steps['public'][0], steps['proxies'][0], steps['tor'][0]),
+                         (('chosen', 'already_open'), 'failed', 'failed', 'skipped'))
+        self.assertFalse(self.ok('state')['auto']['address_open'], 'the person has just pressed the button')
 
     def test_without_another_way_nothing_stays_on(self):
         self.bypass |= {None, desync.DEFAULTS[0].name}
@@ -301,8 +355,10 @@ class AddressTests(Case):
 
     def test_a_change_while_connected_looks_again(self):
         self.bypass |= {None, desync.DEFAULTS[0].name}
-        self.opens.add('Public')
         self.start(allow_public=True)
+        self.assertEqual(self.view()['way'], 'without_server')
+        self.opens.add('Public')
+        self.service.sites.clear()
         port = self.view()['port']
         self.ok('save_options', hide_address=True)
         until(lambda: self.view()['way'] == 'public' and not self.ok('state')['auto']['running'])
@@ -312,8 +368,8 @@ class AddressTests(Case):
         time.sleep(.2)
         self.assertNotIn('network', self.asked, 'the same value is not a change')
         self.ok('save_options', hide_address=False)
-        until(lambda: self.view()['way'] == 'without_server')
-        self.assertFalse(self.hidden())
+        time.sleep(.3)
+        self.assertEqual((self.view()['way'], self.hidden()), ('public', True), 'what hides and works is not taken away')
 
     def test_a_change_during_the_search_does_not_end_the_job(self):
         self.slow = .5
@@ -424,6 +480,7 @@ class ExitAddressTests(unittest.TestCase):
 
 class WatchTests(Case):
     def test_the_next_start_begins_with_what_worked_here(self):
+        self.service.network = lambda: 'this network'           # A computer of a test run may not know its own.
         self.opens.add('Public')
         self.start(allow_public=True)
         self.ok('stop')
@@ -484,6 +541,201 @@ class WatchTests(Case):
         until(lambda: self.steps()['own'] == ('chosen', None))
 
 
+class PromiseTests(Case):
+    """"Stay offline if the connection drops" and "Entire computer" need a server. Nobody loses them in silence."""
+
+    REASONS = dict(kill_switch='kill_switch_needs_server', device='device_needs_server', hide_address='address_visible')
+
+    def test_the_button_leaves_out_the_way_that_cannot_keep_them(self):
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        for name, reason in self.REASONS.items():
+            for consent in (False, True):
+                for given in (True, False):                     # In the press itself, or saved before.
+                    with self.subTest(name, consent=consent, given=given):
+                        self.ok('save_options', **{**dict.fromkeys(self.REASONS, False), name: not given})
+                        row = self.start(allow_public=consent, **({name: True} if given else {}))
+                        self.assertEqual((row['code'], self.steps()['without_server']), ('nothing_worked', ('skipped', reason)))
+                        self.assertFalse(self.view()['running'])
+                        self.assertNotIn(desync.DEFAULTS[0].name, self.asked)
+                        self.assertNotIn('already_open', json.dumps(self.ok('state')['auto']))
+                        self.assertIn(reason, service_texts.TEXT)
+
+    def test_a_server_keeps_them(self):
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        self.opens.add('Public')
+        self.assertEqual(self.start(allow_public=True, kill_switch=True)['result'], dict(way='public'))
+        self.assertTrue(self.view()['kill_switch'] and self.sessions[-1].kill_switch)
+
+    def test_when_the_server_dies_they_are_not_given_up(self):
+        for name in ('kill_switch', 'device'):
+            with self.subTest(name):
+                self.bypass |= {None, desync.DEFAULTS[0].name}
+                self.opens.add('Public')
+                self.service.sites.clear()
+                self.assertEqual(self.start(allow_public=True, **{name: True})['result'], dict(way='public'))
+                before = self.codes().count('nothing_worked')
+                self.opens.clear()
+                self.sessions[-1].phase = 'no_node'
+                until(lambda before=before: self.codes().count('nothing_worked') > before, 20)
+                self.assertNotEqual(self.view()['way'], 'without_server')
+                self.assertNotIn('address_open', self.codes())
+                self.ok('stop')
+                self.phase('stopped')
+                self.ok('save_options', **{name: False})
+
+    def test_beside_a_vpn_for_the_whole_computer_the_next_servers_are_tried(self):
+        """Nothing can be tested outside of it, so every server is tried in it, and a dead one is not chosen again."""
+        self.lists = [stranger(name, 440 + index) for index, name in enumerate(('Public', *(f'Dead {n}' for n in range(30)), 'Last'))]
+        self.opens.add('Public')
+        self.assertEqual(self.start(allow_public=True, device=True)['result'], dict(way='public'))
+        self.assertTrue(self.service.connection.captured())
+        self.opens.clear()
+        self.opens.add('Last')
+        self.sessions[-1].phase = 'no_node'
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Last', 20)
+        until(lambda: not self.ok('state')['auto']['running'])
+        self.assertEqual((self.view()['phase'], self.view()['device'], self.codes().count('looking_for_another_way')),
+                         ('connected', True, 1))
+
+    def test_a_tick_while_the_way_without_a_server_is_on_looks_for_one(self):
+        self.bypass.add(desync.DEFAULTS[0].name)
+        self.start(allow_public=True)
+        self.assertEqual(self.view()['way'], 'without_server')
+        self.opens.add('Public')
+        self.service.sites.clear()
+        self.ok('save_options', kill_switch=True)
+        until(lambda: self.view()['way'] == 'public' and not self.ok('state')['auto']['running'])
+        self.assertTrue(self.view()['kill_switch'])
+        self.asked.clear()
+        self.ok('save_options', kill_switch=False)              # The server stays, whatever is ticked now.
+        time.sleep(.3)
+        self.assertEqual(self.view()['way'], 'public')
+        self.assertNotIn('network', self.asked, 'no new search')     # The address of a new server is looked at anyway.
+
+    def test_one_click_in_the_tray_keeps_them_too(self):
+        sent = []
+        fake = SimpleNamespace(options=lambda: self.service.options(), usable=self.service.usable, act=sent.append)
+        switch = next(value.switch for value in vars(service).values() if hasattr(value, 'switch') and hasattr(value, 'brief'))
+        for wish, alone in ((False, True), (True, False)):
+            self.ok('save_options', auto=False, kill_switch=wish)
+            switch(SimpleNamespace(service=fake), True)
+            self.assertEqual(sent[-1], dict(action='start', without_server=alone))
+
+
+class CountryTests(Case):
+    def setUp(self):
+        super().setUp()
+        self.lists = [stranger('🇳🇱 One', 444), stranger('🇩🇪 Two', 445), stranger('🇳🇱 Three', 446)]
+        self.opens |= {'🇳🇱 One', '🇩🇪 Two', '🇳🇱 Three', 'Berlin'}
+
+    def seen(self, name, country, address='198.51.100.200'):
+        self.exits[name] = service_auto.Address(address)
+        self.exits[name].country = country
+
+    def test_only_servers_of_the_country_and_never_silently_another_one(self):
+        self.ok('add', text=link('Berlin'))
+        self.seen('🇳🇱 One', 'FR')                              # Its title is wrong: sites see it in France.
+        self.seen('🇳🇱 Three', 'NL')
+        self.assertEqual(self.start(allow_public=True, country='nl')['result'], dict(way='public'))
+        self.assertEqual(self.view()['current']['name'], '🇳🇱 Three')
+        looked = {name for item in self.asked if type(item) is list for name in item}
+        self.assertEqual(looked, {'🇳🇱 One', '🇳🇱 Three'})
+        self.assertEqual(self.steps()['without_server'][0], 'skipped')
+        self.assertEqual(self.ok('state')['options']['country'], 'NL')
+
+    def test_the_country_of_a_free_server_is_always_told(self):
+        """Also without a choice, when the own address is not known, and when the first answer is lost."""
+        self.lists = [stranger('No name', 444)]
+        self.opens.add('No name')
+        real, answers = service_auto.exit_address, []
+
+        async def lost(proxy=None):
+            found = await real(proxy)
+            answers.append(proxy)
+            return None if proxy is None or sum(map(bool, answers)) == 1 else found
+        self.seen('No name', 'NL')
+        with mock.patch.object(service_auto, 'exit_address', lost), mock.patch.object(service_auto, 'LEARN', (0, .2, .5)):
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+            until(lambda: self.ok('state')['nodes'][0]['country'] == 'NL')
+        row = self.ok('state')['nodes'][0]
+        self.assertTrue(row['country_checked'])
+        asked = len(answers)
+        time.sleep(.6)
+        self.assertEqual(len(answers), asked, 'what is known is not asked again')
+
+    def test_a_country_where_nothing_works_says_so(self):
+        self.seen('🇳🇱 One', 'FR')
+        self.seen('🇳🇱 Three', 'DE')
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        row = self.start(allow_public=True, country='NL')
+        self.assertEqual((row['code'], row['reason']), ('nothing_worked', 'no_server_there'))
+        self.assertIn(self.steps()['public'], (('failed', 'other_country'), ('failed', 'no_nodes')))
+        self.assertFalse(self.view()['running'])
+
+    def test_own_servers_of_the_country_come_first(self):
+        self.ok('add', text=link('Berlin'))
+        self.seen('Berlin', 'DE')
+        self.assertEqual(self.start(allow_public=True, country='DE')['result'], dict(way='own'))
+
+
+class BehindTests(Case):
+    """Half of the web stands behind one company, and it refuses many servers of strangers."""
+
+    def scan(self, nodes, lesser, closed=(), want=3):
+        """The real scan with an imitated core. `lesser` do not open the site behind the company."""
+        visited = {}
+
+        class Core:
+            def listen(self, port):
+                pass
+
+        async def visits(network, sites, timeout, found=None):
+            visited[network] = list(sites)
+            rows = {site: 'site_refused' if network in closed or network in lesser and site == service_sites.BEHIND else None
+                    for site in sites}
+            for site, code in rows.items():
+                found(site, code)
+            return rows
+        shown = []
+        scan = service_sites._Scan(None, ['a.test', 'b.test'], timeout=1, want=want, dns=None, cancelled=None,
+                                   on_result=None, on_site=lambda node, site, code: shown.append(site),
+                                   network=lambda port, login: named[login[0]].name)
+        named = {f'n{index}': node for index, node in enumerate(nodes)}
+        scan._load, scan.parallel = lambda core, nodes, password: named, 1
+        with mock.patch.object(service_sites, 'visits', visits):
+            scan._run(Core(), nodes)
+        self.assertEqual(set(shown), {'a.test', 'b.test'}, 'the page shows only what the person needs')
+        return {row.node.name: (row.ok, row.behind) for row in scan.results.values()}, visited
+
+    def test_it_is_asked_of_strangers_and_is_no_condition(self):
+        mine = Node('Mine', parse_link(link('Mine')).options, 'personal')
+        found, visited = self.scan([mine, stranger('Good'), stranger('Lesser', 444)], {'Lesser'})
+        self.assertEqual(found, dict(Mine=(True, None), Good=(True, True), Lesser=(True, False)))
+        self.assertEqual((len(visited['Mine']), len(visited['Good'])), (2, 3))
+
+    def test_a_lesser_server_does_not_end_the_scan(self):
+        nodes = [stranger(name, 440 + index) for index, name in enumerate(('L1', 'L2', 'G1', 'G2', 'G3', 'Late'))]
+        found, _ = self.scan(nodes, {'L1', 'L2'}, want=3)
+        self.assertEqual(sum(behind for ok, behind in found.values()), 3)
+        self.assertNotIn('Late', found)
+        many = [stranger(f'L{index}', 440 + index) for index in range(40)]
+        found, _ = self.scan(many, {node.name for node in many}, want=3)
+        self.assertLessEqual(len(found), 3 * service_sites.WANT + 1, 'it has an end where nobody opens it')
+
+    def test_those_that_open_it_come_first_and_the_others_only_without_a_choice(self):
+        nodes = [stranger(name, 440 + index) for index, name in enumerate(('L1', 'G1', 'L2', 'G2', 'G3'))]
+        self.opens |= {node.name for node in nodes}
+        sites, settings = self.service.sites, {**self.service.options(), 'ladder': True, 'needed': ['a.test']}
+
+        def choose(lesser):
+            sites.clear()
+            sites._behind = {node.key: node.name not in lesser for node in nodes}
+            return [node.name for node in sites.choose(nodes, settings, None, lambda: False, budget=5, want=3)]
+        self.assertEqual(choose({'L1', 'L2'}), ['G1', 'G2', 'G3'])
+        self.assertEqual(choose({'L1', 'L2', 'G2', 'G3'}), ['G1', 'L1', 'L2', 'G2', 'G3'])
+        self.assertEqual(choose(set()), ['L1', 'G1', 'L2', 'G2', 'G3'])
+
+
 class ReserveTests(Case):
     def refresh(self, nodes, alive):
         self.lists = nodes
@@ -491,11 +743,14 @@ class ReserveTests(Case):
         def check(data, given, **options):
             return [controller.Result(node, alive.get(node.name), None if node.name in alive else 'timeout')
                     for node in given]
-        with mock.patch.object(controller, 'check', check):
+        with mock.patch.object(controller, 'check', check), \
+                mock.patch.object(desync.Resolver, 'resolve', side_effect=UnblockError('dns_failed')):
             return self.job('reserve.refresh')
 
     def approved(self, *starts):
-        lists = SimpleNamespace(find_address=lambda address: (('listed',) if str(address).startswith(starts) else (), ()))
+        listed = whitelist.Listed('one', 'sim', '2026-12-01', '5.0.0.0/8', False)
+        lists = SimpleNamespace(find_name=lambda name: (), find_address=lambda address: (
+            (listed,) if str(address).startswith(starts) else (), ()))
         return mock.patch('proxy_workbench.unblock.whitelist.Lists', return_value=lists)
 
     def names(self):
@@ -511,7 +766,7 @@ class ReserveTests(Case):
         with self.approved('5.'):
             self.assertEqual(self.refresh(nodes, delays)['result'], dict(count=4))
             self.assertEqual(self.names(), ['Approved', 'Fast', 'Name', 'Slow'])
-            self.assertIn(('collect', True, service_auto.RESERVE_SOURCES), self.asked)
+            self.assertIn(('collect', True, service_reserve.RESERVE_SOURCES), self.asked)
             shown = self.ok('state')
             self.assertEqual((shown['reserve']['count'], shown['reserve']['approved']), (4, 1))
             self.assertLess(abs(shown['reserve']['checked_at'] - time.time()), 60)
@@ -533,7 +788,7 @@ class ReserveTests(Case):
         with self.approved('5.'):
             self.service.reserve.save([*(stranger(f'N{number}', 1000 + number) for number in range(250)),
                                        stranger('Approved', 4, '5.255.255.71')], 1000)
-        self.assertEqual((len(self.names()), self.names()[0]), (service_auto.RESERVE_SIZE, 'Approved'))
+        self.assertEqual((len(self.names()), self.names()[0]), (service_reserve.RESERVE_SIZE, 'Approved'))
 
     def test_a_limited_network_tries_them_in_that_order(self):
         self.active = True
@@ -578,7 +833,7 @@ class ReserveTests(Case):
 
     def test_the_known_sources_exist(self):
         rows = {item.id: item for item in public_nodes.catalog()}
-        self.assertLessEqual(set(service_auto.RESERVE_SOURCES), rows.keys())
+        self.assertLessEqual(set(service_reserve.RESERVE_SOURCES), rows.keys())
 
     def test_it_is_renewed_once_a_day_while_the_consent_stands(self):
         reserve = self.service.reserve
@@ -645,6 +900,21 @@ class PhoneTests(Case):
     def test_the_kinds_are_those_of_the_phone(self):
         source = (ROOT / 'native/android-vpn/src/OpenNodes.java').read_text('utf-8')
         self.assertEqual(sorted(set(re.findall(r'\n\s+accept\("([a-z0-9]+)"', source))), list(service_files._PHONE_KINDS))
+
+    def test_a_proxy_of_a_stranger_stays_here(self):
+        """The phone would use it by itself, and its owner and the network could read along."""
+        self.ok('save_options', allow_public=True)
+        proxy = dict(type='socks5', port=1080)
+        own, foreign = (Node.build(dict(proxy, server=host), host, source)
+                        for host, source in (('198.51.100.8', 'personal'), ('198.51.100.9', 'public')))
+        self.service.save_nodes([own])
+        self.service.store.save_public([foreign])
+        ids = [node.key[:16] for node in (own, foreign)]
+        texts = []
+        with mock.patch.object(share, 'qr_svg', lambda text: texts.append(text) or '<svg'):
+            made = self.ok('share', ids=ids, client='workbench-vpn')
+        self.assertEqual((made['count'], made['skipped']), (1, [dict(id=ids[1], code='unsupported_node')]))
+        self.assertEqual([node.server for node in handoff.unpack_nodes(handoff.join_chunks(texts)).nodes], ['198.51.100.8'])
 
     def test_codes_for_our_application(self):
         self.ok('add', text='\n'.join(link(f'Key {number}', 1000 + number) for number in range(12)))

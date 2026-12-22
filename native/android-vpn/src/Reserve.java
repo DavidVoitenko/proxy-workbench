@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -37,10 +38,18 @@ final class Reserve {
 
     private static Reserve order(Collection<OpenNodes.Node> nodes, Predicate<String> open, Set<String> worked, long at) {
         Set<String> approved = new HashSet<>();
-        for (OpenNodes.Node node : nodes) if (open.test((String) node.options.get("server"))) approved.add(node.key);
+        Map<String, Integer> turn = new HashMap<>(), seen = new HashMap<>();
+        for (OpenNodes.Node node : nodes) {
+            String server = (String) node.options.get("server");
+            if (!open.test(server)) continue;
+            approved.add(node.key);
+            // The lists err by whole subnets, and a search has only seconds, so every subnet has its turn before the
+            // second server of any.
+            turn.put(node.key, seen.merge(server.replaceFirst("[.:][^.:]*$", ""), 1, Integer::sum));
+        }
         List<OpenNodes.Node> rows = new ArrayList<>(nodes);
         rows.sort(java.util.Comparator.comparing((OpenNodes.Node node) -> !approved.contains(node.key))
-            .thenComparing(node -> !worked.contains(node.key)));
+            .thenComparing(node -> !worked.contains(node.key)).thenComparing(node -> turn.getOrDefault(node.key, 0)));
         rows = rows.subList(0, Math.min(SIZE, rows.size()));
         approved.retainAll(keys(rows));
         return new Reserve(list(rows), approved, worked, at);
@@ -84,6 +93,20 @@ final class Reserve {
             }
         }
         return result;
+    }
+
+    /**
+     * The servers at the addresses of their names, looked up while the network is still open. Under limits the resolver of
+     * the operator may know approved names only, and the encrypted ones are closed. A name that is not in `addresses`
+     * keeps its server as it is.
+     */
+    static OpenNodes pinned(OpenNodes list, Map<String, String> addresses) {
+        List<OpenNodes.Node> rows = new ArrayList<>();
+        for (OpenNodes.Node node : list.nodes) {
+            String address = addresses.get((String) node.options.get("server"));
+            rows.add(address == null ? node : node.at(address));
+        }
+        return list(rows);
     }
 
     /** Live servers of a new collection, the fastest first. The old ones go. */

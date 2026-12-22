@@ -14,7 +14,7 @@ import httpx
 from proxy_workbench import __main__, gui, proxytool as core, source_catalog, version_notice
 from proxy_workbench.gui_panels import OwnerPanelsMixin
 from tests.offline_guard import offline_network
-from tests.web_support import ServerFixture
+from tests.web_support import ServerFixture, folded, unfold
 
 
 ENDPOINTS = [f'http://192.0.2.{i}:8080' for i in range(1, 25)]
@@ -78,8 +78,12 @@ def fixture_worker(argv):
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
 class QuickStartFixture(unittest.TestCase):
+    newcomer = False    # True: the page as it opens for the first time, with its further tools folded
+
     def setUp(self):
         from playwright.sync_api import sync_playwright
+        if self.newcomer:
+            self.enterContext(folded())
         # Playwright may be supplied on a separate PYTHONPATH. The CLI needs
         # its own environment, this checkout and the guard's sitecustomize.
         self.enterContext(patch.dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1])))
@@ -134,6 +138,12 @@ class QuickStartFixture(unittest.TestCase):
             self.page.locator('#first-run-scan').click(timeout=15000)
         else:                       # Saved settings belong to somebody who has worked here already.
             expect(self.page.locator('#first-run-scan')).to_be_hidden()
+        # At first there is one field and one button. The other choices are one step away.
+        expect(self.page.locator('#quick-url')).to_be_visible(timeout=15000)
+        expect(self.run_button).to_be_visible()
+        if self.newcomer:
+            expect(self.goal).to_be_hidden()
+        unfold(self.page, 'scan')
         expect(self.goal).to_be_visible(timeout=15000)
         expect(self.page.locator('#quick-count')).to_have_value('20')
         expect(self.page.locator('#quick-countries')).to_have_value('')
@@ -143,6 +153,8 @@ class QuickStartFixture(unittest.TestCase):
 
 
 class QuickStartBrowser(QuickStartFixture):
+    newcomer = True
+
     def setUp(self):
         super().setUp()
         self.commands = []
@@ -212,14 +224,15 @@ class QuickStartBrowser(QuickStartFixture):
         self.assertEqual(published.status_code, 200)
         self.assertEqual(published.text.splitlines(), shown)
         self.page.locator('#quick-copy').click()
-        expect(self.page.locator('#toast .toast-msg')).to_have_text('Copied')
+        expect(self.page.locator('#pw-toaster .pw-toast-msg')).to_have_text('Copied')
         self.assertEqual(self.page.evaluate('window.copied'), '\n'.join(shown))
         self.assertEqual(self.rows.input_value(), '\n'.join(shown))
         # select_option dispatches change directly. Budget two physical clicks
-        # for opening the native picker and choosing the preset.
+        # for opening the native picker and choosing the preset. The click without
+        # a name opens "More settings", which an own address does not need.
         clicks = self.page.evaluate('window.clicks')
-        self.assertEqual(clicks, ['first-run-scan', 'quick-run', 'quick-copy'])
-        self.assertLessEqual(len(clicks) + 2, 5)
+        self.assertEqual(clicks, ['first-run-scan', '', 'quick-run', 'quick-copy'])
+        self.assertLessEqual(len(clicks) + 2, 6)
         self.assertFalse((self.home / 'gui-settings.json').exists())
         self.assertEqual(len(self.commands), 1)
 
@@ -276,7 +289,7 @@ class QuickStartBrowser(QuickStartFixture):
             navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
         }""")
         self.page.locator('#quick-copy').click()
-        expect(self.page.locator('#toast.error .toast-msg')).to_have_text('The browser blocked clipboard access.')
+        expect(self.page.locator('#pw-toaster [data-tone=trouble] .pw-toast-msg')).to_have_text('The browser blocked clipboard access.')
         expect(self.rows).to_be_focused()
         self.assertEqual(self.rows.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)'), short_list)
         self.assertIsNone(self.page.evaluate('window.copied'))

@@ -6,13 +6,17 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"crypto/x509"
 	"io"
 	"net"
+	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
@@ -57,35 +61,12 @@ func via(proxy C.ProxyAdapter) dialing {
 const halfway = -2
 
 func trip(dial dialing, address string, wait time.Duration, sample bool) int {
-	target, err := url.Parse(address)
-	if err != nil {
-		return 0
-	}
-	secure, port := target.Scheme == "https", 80
-	if secure {
-		port = 443
-	}
-	if target.Port() != "" {
-		port, _ = strconv.Atoi(target.Port())
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), wait)
-	defer cancel()
 	began := time.Now()
-	conn, err := dial(ctx, target.Hostname(), port)
-	if err != nil {
+	stream, m, target := reach(dial, address, wait)
+	if stream == nil {
 		return 0
 	}
-	defer conn.Close()
-	l := live{wait: wait, roots: testRoots}
-	m := &meter{Conn: conn}
-	stream := net.Conn(m)
-	if secure {
-		private, _ := l.handshake(m, target.Hostname(), l.pool(false))
-		if private == nil {
-			return 0
-		}
-		stream = private
-	}
+	defer m.Close()
 	if m.expect(wait); !sample {
 		m.end = began.Add(wait) // one limit for the whole way, a sample has its own
 	}
@@ -97,6 +78,78 @@ func trip(dial dialing, address string, wait time.Duration, sample bool) int {
 		return halfway
 	}
 	return max(1, int(first.Sub(began)/time.Millisecond))
+}
+
+// reach connects to the server of an address, for https with TLS and a checked certificate.
+func reach(dial dialing, address string, wait time.Duration) (net.Conn, *meter, *url.URL) {
+	target, err := url.Parse(address)
+	if err != nil {
+		return nil, nil, nil
+	}
+	secure, port := target.Scheme == "https", 80
+	if secure {
+		port = 443
+	}
+	if target.Port() != "" {
+		port, _ = strconv.Atoi(target.Port())
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), wait)
+	defer cancel()
+	conn, err := dial(ctx, target.Hostname(), port)
+	if err != nil {
+		return nil, nil, nil
+	}
+	m := &meter{Conn: conn}
+	if !secure {
+		return m, m, target
+	}
+	l := live{wait: wait, roots: testRoots}
+	if private, _ := l.handshake(m, target.Hostname(), l.pool(false)); private != nil {
+		return private, m, target
+	}
+	conn.Close()
+	return nil, nil, nil
+}
+
+// exit is what sites see through a node. It goes to the parent and nowhere else.
+type exit struct {
+	Address string `json:"ip"`
+	Country string `json:"country,omitempty"` // two letters
+	Own     *bool  `json:"own,omitempty"`     // sites see the address of the phone itself. Nil until that is known
+}
+
+// seen asks for the address that a request comes from. Behind WARP the answer proves nothing: the
+// service knows the real address there.
+func seen(dial dialing) *exit {
+	stream, m, target := reach(dial, traceURL, nodeTimeout)
+	if stream == nil {
+		return nil
+	}
+	defer m.Close()
+	m.SetDeadline(time.Now().Add(nodeTimeout))
+	ask, err := http.NewRequest(http.MethodGet, target.String(), nil)
+	if err != nil || ask.Write(stream) != nil {
+		return nil
+	}
+	reply, err := http.ReadResponse(bufio.NewReader(io.LimitReader(stream, 16<<10)), ask)
+	if err != nil || reply.StatusCode != http.StatusOK {
+		return nil
+	}
+	body, _ := io.ReadAll(io.LimitReader(reply.Body, 4<<10))
+	rows := map[string]string{"warp": "off"}
+	for line := range strings.Lines(string(body)) {
+		name, value, _ := strings.Cut(strings.TrimSpace(line), "=")
+		rows[name] = value
+	}
+	ip, err := netip.ParseAddr(rows["ip"])
+	if err != nil || rows["warp"] != "off" {
+		return nil
+	}
+	found := &exit{Address: ip.Unmap().WithZone("").String()}
+	if place := rows["loc"]; len(place) == 2 && place == strings.ToUpper(place) {
+		found.Country = place
+	}
+	return found
 }
 
 // openSite tells how a test site opens on this network: with ordinary bytes (form zero)
@@ -166,13 +219,16 @@ type pilot struct {
 	quiet   int       // glances in a row that saw only outgoing bytes
 	traffic map[string][2]int64
 	names   *ordered
-	running bool                  // the app has been told that the session works
+	running bool  // the app has been told that the session works
+	exit    *exit // of the node `asked`
+	asked   int   // the node whose exit is known or on the way, else -1
+	exits   chan located
 	test    func(sample bool) int // one request through the node in use
 }
 
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
 	p := &pilot{request: r, conn: conn, members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
-		traffic: map[string][2]int64{}, now: report{Now: -1}}
+		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16)}
 	for name, proxy := range cfg.Proxies {
 		if at := position(name); at >= 0 {
 			p.members[at] = proxy
@@ -190,6 +246,9 @@ func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, vi
 
 func (p *pilot) send() bool {
 	p.now.Silent = p.names.down.Load()
+	if p.now.Exit = nil; p.chosen >= 0 && p.asked == p.chosen {
+		p.now.Exit = p.exit
+	}
 	return p.now.send(p.conn) == nil
 }
 
@@ -270,6 +329,52 @@ func (p *pilot) report(real int) {
 	}
 	p.now = p.view(p.chosen, p.rows)
 	p.now.Real, p.now.Cut = real, p.cut[p.chosen]
+	p.locate()
+}
+
+// located is the exit of one node, nil when nobody could tell.
+type located struct {
+	at   int
+	exit *exit
+}
+
+// locate asks once for every node in use what sites see through it, and beside that directly. The
+// answers come through exits, so nothing waits for them.
+func (p *pilot) locate() {
+	if traceURL == "" || p.asked == p.chosen {
+		return
+	}
+	p.asked, p.exit = p.chosen, nil
+	at := p.chosen
+	go func() {
+		direct := make(chan *exit, 1)
+		go func() {
+			direct <- seen(via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}))
+		}()
+		found := seen(throughCore(autoGroup))
+		if found == nil {
+			found = seen(throughCore(autoGroup)) // one more try, or the page would stay without a country
+		}
+		p.exits <- located{at, found}
+		if found == nil {
+			return
+		}
+		// Without a direct answer that way is closed, and what has answered did not come by it.
+		here := <-direct
+		own := here != nil && here.Address == found.Address
+		p.exits <- located{at, &exit{found.Address, found.Country, &own}}
+	}()
+}
+
+func (p *pilot) hear(row located) {
+	if row.at != p.asked {
+		return // of the node before
+	}
+	if p.exit = row.exit; p.exit == nil {
+		p.asked = -1 // the next check asks again
+	} else if p.running {
+		p.send()
+	}
 }
 
 // sample sends enough bytes to notice a network that lets a connection begin and then
@@ -298,12 +403,16 @@ func (p *pilot) sample() {
 	p.report(max(1, p.now.Real))
 }
 
-// stalled notices bytes that leave through a node while nothing comes back, and connections that
-// fail one after another. It opens no connection.
+// stalled notices bytes that leave through a node, or past them without any, while nothing comes back, and
+// connections that fail one after another. It opens no connection.
 func (p *pilot) stalled() bool {
 	seen, up, down := map[string][2]int64{}, int64(0), int64(0)
+	through := autoGroup
+	if p.group == nil {
+		through = openDirect
+	}
 	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
-		if slices.Contains(c.Chains(), autoGroup) {
+		if slices.Contains(c.Chains(), through) {
 			info, before := c.Info(), p.traffic[c.ID()]
 			now := [2]int64{info.UploadTotal.Load(), info.DownloadTotal.Load()}
 			seen[c.ID()] = now
@@ -319,13 +428,13 @@ func (p *pilot) stalled() bool {
 		p.quiet++
 	}
 	// Some nodes report an unreachable site in the same way, so a new look at them has to wait.
-	return p.quiet >= 2 || p.group.failed.Load() >= 2 && time.Since(p.checked) > 3*glance
+	return p.quiet >= 2 || p.group != nil && p.group.failed.Load() >= 2 && time.Since(p.checked) > 3*glance
 }
 
 // tour opens the test sites through the running core, with the divided first bytes. A site that opens is
 // told at once: a silent one takes every form in turn, and that is a quarter of a minute.
 func (p *pilot) tour(names *ordered) {
-	p.checked = time.Now()
+	p.checked, p.quiet = time.Now(), 0
 	found := make(chan [2]int)
 	for at, address := range siteURLs {
 		go func() {
@@ -365,7 +474,8 @@ func (p *pilot) fly(names *ordered) {
 			// A bypass that worked is not tested again: these requests are visible to the network.
 			due := time.Now().Add(pause)
 			for p.now.Real > 0 || time.Now().Before(due) {
-				if !p.beat(&beat) || p.wait() {
+				// Unless apps ask and not one byte comes back: a network can begin to let only approved sites through.
+				if !p.beat(&beat) || p.wait() || p.stalled() && p.now.Real > 0 && time.Since(p.checked) > 24*glance {
 					break
 				}
 			}
@@ -482,11 +592,15 @@ func (p *pilot) beat(last *time.Time) bool {
 var nudge = make(chan struct{}, 1)
 
 func (p *pilot) wait() (asked bool) {
-	select {
-	case <-nudge:
-		return true
-	case <-time.After(glance):
-		return false
+	for over := time.After(glance); ; {
+		select {
+		case <-nudge:
+			return true
+		case row := <-p.exits:
+			p.hear(row)
+		case <-over:
+			return false
+		}
 	}
 }
 

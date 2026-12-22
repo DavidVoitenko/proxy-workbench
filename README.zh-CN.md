@@ -172,7 +172,7 @@ Linux · `sha256sum 'FILE'`
 
 ### 代理
 
-- **[免费列表](docs/start/find-free-proxies.zh-CN.md)。** 应用预先启用了 106 个公开列表，您也可以添加自己的列表。
+- **[免费列表](docs/start/find-free-proxies.zh-CN.md)。** 应用预先启用了 80 个公开列表，您也可以添加自己的列表。
 - **[支持各种格式的自有代理](docs/start/own-proxy.zh-CN.md)。** 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
 - **[通过免费代理连接 VPN](docs/start/free-proxies-vpn.zh-CN.md)。** 只有代理能打开您需要的网站时，应用才会连接。
 - **[检查您指定的网站](docs/start/check-my-list.zh-CN.md)。** 应用会实际访问网站，您可以随时重复检查，并设定预期结果。

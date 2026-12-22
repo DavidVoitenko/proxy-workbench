@@ -270,7 +270,7 @@ function renderState(value) {
         node.classList.remove('has-qr');
         node.innerHTML = `
           <div class="qr-placeholder-wrap" title="${esc(t('connect.lanOptIn'))}">
-            <div class="qr-placeholder-icon">📱</div>
+            <div class="qr-placeholder-icon">${typeof pwIcon === 'function' ? pwIcon('phone', 26) : ''}</div>
             <div class="qr-placeholder-title">${esc(t('gateway.lanModeTitle'))}</div>
             <div class="qr-placeholder-desc">${esc(t('connect.lanOptIn'))}</div>
           </div>
@@ -313,7 +313,7 @@ function renderState(value) {
       node.classList.remove('has-qr');
       node.innerHTML = `
         <div class="qr-placeholder-wrap">
-          <div class="qr-placeholder-icon">⚡</div>
+          <div class="qr-placeholder-icon">${typeof pwIcon === 'function' ? pwIcon('bolt', 26) : ''}</div>
           <div class="qr-placeholder-title">${esc(t('gateway.offline'))}</div>
         </div>
       `;

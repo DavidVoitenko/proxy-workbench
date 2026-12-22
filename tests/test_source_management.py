@@ -137,8 +137,8 @@ class CatalogViewTests(unittest.TestCase):
         quick = next(item for item in view['sets'] if item['id'] == 'quick')
         self.assertTrue(quick['applied'])
         self.assertEqual(quick['applied_members'], 1)
-        self.assertIn('cur-04', quick['new_members'])
-        self.assertNotIn('cur-04', settings['source_selection']['selected_ids'])
+        self.assertIn('cur-06', quick['new_members'])
+        self.assertNotIn('cur-06', settings['source_selection']['selected_ids'])
 
     def test_the_custom_set_and_the_custom_state_are_the_same_own_sources(self):
         # The user's own lists are the "custom" set: it cannot be filled from a
@@ -312,6 +312,24 @@ class SourceGuiTests(unittest.TestCase):
         catalog = catalog or accepted_catalog()
         (self.home / 'source-catalog.json').write_text(json.dumps(catalog), encoding='utf-8')
         return catalog
+
+    def test_a_group_is_switched_with_one_call(self):
+        def group(ids, disabled):
+            return self.client.post('/api/sources/toggle', json={'ids': ids, 'disabled': disabled})
+
+        def states():
+            rows = self.client.get('/api/source-catalog?limit=500').json()['sources']
+            return {row['id']: (row['selected'], row['download_disabled']) for row in rows}
+
+        self.assertEqual(self.client.post('/api/sources/select', json={'id': 'cur-04', 'selected': False}).status_code, 200)
+        before = states()
+        self.assertEqual(group(['cur-01', 'cur-02', 'cur-04'], True).status_code, 200)
+        # Pausing does not take a list into the set, and the others stay as they were.
+        self.assertEqual(states(), before | {'cur-01': (True, True), 'cur-02': (True, True)})
+        self.assertEqual(group(['cur-01', 'cur-02', 'cur-04'], False).status_code, 200)
+        self.assertEqual(states(), before | {'cur-01': (True, False), 'cur-02': (True, False), 'cur-04': (True, False)})
+        for ids, disabled in (([], True), ('cur-01', True), (['cur-01', 5], True), (['cur-01', 'unknown'], True), (['cur-01'], 'yes')):
+            self.assertEqual(group(ids, disabled).status_code, 400, (ids, disabled))
 
     def test_catalog_control_plane_requires_the_gui_token(self):
         for path in ('/api/source-catalog', '/api/source-catalog/cur-01', '/api/sources/scope'):
@@ -711,18 +729,19 @@ class SourceCliTests(unittest.TestCase):
         code, out, _ = self.run_cli(['sources', 'set', 'quick'])
         self.assertEqual(code, 0)
         self.assertIn('Nothing was added implicitly', out)
-        self.assertEqual(self.stored()['source_selection']['selected_ids'][:2], ['cur-02', 'cur-04'])
-        code, _, _ = self.run_cli(['sources', 'disable', 'cur-02'])
+        self.assertEqual(self.stored()['source_selection']['selected_ids'],
+                         list(source_catalog.DEFAULT_QUICK))
+        code, _, _ = self.run_cli(['sources', 'disable', 'cur-06'])
         self.assertEqual(code, 0)
-        self.assertEqual(self.stored()['source_selection']['download_disabled_ids'], ['cur-02'])
-        self.assertIn('cur-02', self.stored()['source_selection']['selected_ids'])
-        code, out, _ = self.run_cli(['sources', 'enable', 'cur-02'])
+        self.assertEqual(self.stored()['source_selection']['download_disabled_ids'], ['cur-06'])
+        self.assertIn('cur-06', self.stored()['source_selection']['selected_ids'])
+        code, out, _ = self.run_cli(['sources', 'enable', 'cur-06'])
         self.assertIn('Download enabled', out)
         self.assertEqual(self.stored()['source_selection']['download_disabled_ids'], [])
-        code, out, _ = self.run_cli(['sources', 'remove', 'cur-04'])
+        code, out, _ = self.run_cli(['sources', 'remove', 'cur-22'])
         self.assertIn('Removed from the set', out)
-        self.assertNotIn('cur-04', self.stored()['source_selection']['selected_ids'])
-        self.assertNotIn('cur-04', self.stored()['sources'])
+        self.assertNotIn('cur-22', self.stored()['source_selection']['selected_ids'])
+        self.assertNotIn('cur-22', self.stored()['sources'])
         code, out, _ = self.run_cli(['sources', 'add', 'https://mine.example/rows.csv',
                                      '--source-format', 'page-json'])
         self.assertEqual(code, 0)
@@ -872,7 +891,8 @@ class SourceApiTests(unittest.TestCase):
         self.assertIn('/sources', self.client.get('/status').json()['endpoints'])
         filtered = self.client.get('/sources?state=has_data&limit=50').json()
         self.assertEqual([row['id'] for row in filtered['sources']], ['cur-01'])
-        self.assertEqual(self.client.get('/sources?set=quick&limit=50').json()['total'], 8)
+        self.assertEqual(self.client.get('/sources?set=quick&limit=50').json()['total'],
+                         len(source_catalog.DEFAULT_QUICK))
         self.assertEqual(self.client.get('/sources?limit=0').status_code, 400)
         self.assertEqual(self.client.get('/sources?state=bogus').status_code, 400)
         self.assertEqual(self.client.get('/sources/not-a-source').status_code, 404)

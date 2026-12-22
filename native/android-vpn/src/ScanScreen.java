@@ -28,35 +28,68 @@ final class ScanScreen extends Screen {
     @Override String title() { return t("add_scan"); }
 
     @Override void build() {
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
         if (seed != null) {
             series.add(seed);
             seed = null;
         }
-        words = ui.message(page, progress(), Ui.IDLE);
         if (app.hasCamera()) {
             SurfaceView view = new SurfaceView(app);
             view.setContentDescription(t("scan_view"));
             android.util.DisplayMetrics screen = app.getResources().getDisplayMetrics();
             boolean upright = screen.heightPixels >= screen.widthPixels;
             int wide = upright ? screen.widthPixels - ui.dp(32) : Math.min(screen.widthPixels - ui.dp(32), screen.heightPixels);
-            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(wide, upright ? wide * 4 / 3 : wide * 3 / 4);
+            // The corners of the picture are round, and the bright ones above it show where the code belongs.
+            android.widget.FrameLayout frame = new android.widget.FrameLayout(app);
+            frame.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(android.view.View v, android.graphics.Outline outline) { outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), ui.dp(26)); }
+            });
+            frame.setClipToOutline(true);
+            frame.addView(view, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            android.view.View corners = new android.view.View(app);
+            corners.setBackground(p.line("scan", 240, 0xFF4BF0AE));
+            frame.addView(corners, new android.widget.FrameLayout.LayoutParams(wide * 3 / 5, wide * 3 / 5, android.view.Gravity.CENTER));
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(wide, upright ? wide * 11 / 10 : wide * 3 / 4);
             place.topMargin = ui.dp(8);
             place.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-            page.addView(view, place);
+            page.addView(frame, place);
             camera = new CodeCamera(view, this::read, () -> app.say(t("scan_broken"), Ui.BAD));
-        } else if (refused) {
-            ui.message(page, t("scan_refused"), Ui.WAIT);
-            ui.button(page, t("scan_settings"), Ui.PRIMARY, () -> app.launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", app.getPackageName(), null)), -1, "error_generic"));
         } else {
-            ui.label(page, t("scan_permission"), 16);
-            ui.button(page, t("scan_allow"), Ui.PRIMARY, app::askForCamera);
-            if (!asked) {
-                asked = true;
-                page.post(app::askForCamera);
+            p.emblem(page, "scan", Parts.GREEN);
+            p.lead(page, t(refused ? "scan_refused" : "scan_permission"), true);
+            if (refused) {
+                p.main(page, t("scan_settings"), () -> app.launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", app.getPackageName(), null)), -1, "error_generic"));
+            } else {
+                p.main(page, t("scan_allow"), app::askForCamera);
+                if (!asked) {
+                    asked = true;
+                    page.post(app::askForCamera);
+                }
             }
         }
-        ui.button(page, t("scan_picture"), Ui.SECONDARY, () -> app.pick("image/*"));
+        words = p.lead(page, "", true);
+        words.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        words.setPadding(p.dp(8), p.dp(16), p.dp(8), p.dp(4));
+        tell(progress(), Ui.IDLE);
+        LinearLayout other = p.group(page);
+        p.row(other, "picture", Parts.PURPLE, t("scan_picture"), () -> pick("image/*"));
+        p.row(other, "file", Parts.BLUE, t("add_file"), () -> pick("*/*"));
+        p.calm();
+    }
+
+    private boolean picture;
+
+    private void pick(String type) {
+        picture = type.startsWith("image");
+        app.pick(type);
+    }
+
+    private void tell(String text, int tone) {
+        words.setVisibility(text.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        Ui.put(words, text);
+        words.setTextColor(ui.tone(tone));
     }
 
     @Override void allowed(boolean granted) {
@@ -72,6 +105,7 @@ final class ScanScreen extends Screen {
     @Override void turned() { if (camera != null) redraw(); }
 
     @Override void leave() {
+        AddScreen.given = false;
         if (camera != null) camera.end();
         camera = null;
         super.leave();
@@ -97,17 +131,18 @@ final class ScanScreen extends Screen {
         last = text;
         page.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         if (!QrSeries.recognized(text)) {
+            AddScreen.given = true; // the camera of this page has read it
             app.take(text, false);
             return;
         }
         QrSeries.Seen seen = series.add(text);
         switch (seen) {
-            case OTHER_SERIES: ui.tell(words, t("scan_other"), Ui.BAD); return;
-            case NEWER_VERSION: ui.tell(words, Problem.text("newer_task"), Ui.BAD); return;
-            case DAMAGED: case NOT_A_PART: ui.tell(words, t("scan_again"), Ui.WAIT); return;
+            case OTHER_SERIES: tell(t("scan_other"), Ui.BAD); return;
+            case NEWER_VERSION: tell(Problem.text("newer_task"), Ui.BAD); return;
+            case DAMAGED: case NOT_A_PART: tell(t("scan_again"), Ui.WAIT); return;
             default:
         }
-        ui.tell(words, progress(), Ui.GOOD);
+        tell(progress(), Ui.GOOD);
         if (series.complete()) finish();
     }
 
@@ -133,6 +168,10 @@ final class ScanScreen extends Screen {
 
     /** A code as a picture, for example one that came in a message to this same phone. */
     @Override void picked(Uri document) {
+        if (!picture) {
+            app.openFile(document);
+            return;
+        }
         MainActivity owner = app;
         run(() -> read(owner, document), null, new Look.Answer<String>() {
             @Override public void done(String text) {

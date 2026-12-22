@@ -27,7 +27,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class TunnelService extends VpnService {
-    private static final String CHANNEL = "tunnel", LOST = "lost";
+    private static final String CHANNEL = "tunnel", LOST = "lost", SEEN = "seen";
     static final String CONNECT = "vpn.connect";
     static final String STOP = "vpn.stop";
     /** The button of a notice: connect with the saved choice, without the window of the app. */
@@ -44,6 +44,8 @@ public final class TunnelService extends VpnService {
     private static String[] notes = {IDLE}; // names of texts about the private pool and about the end of a session
     /** What the screen may say about an open session. Read on main, after `changed` ran. */
     static Health health = Health.OFF;
+    /** What sites see through the connection of now, or null until somebody has told. Never written to a file. */
+    static Exit exit;
     private static String lastKey; // of the node that worked last, never written to a file
     private static Network silentDns; // where the encrypted resolvers do not answer, or null
     static boolean usesBackup, usesCellularOnly;
@@ -89,6 +91,12 @@ public final class TunnelService extends VpnService {
             ? "\n" + Lang.t("pool_apps_inside") + "\n" + live.request.names() : "";
     }
     static boolean starting() { return queued != null; }
+
+    /** The server that has carried the last connection, or null. */
+    static String lastKey() { return lastKey; }
+
+    /** How many servers of the saved choice the core has tested in this start. */
+    static int tested() { return live == null || live.report == null ? 0 : live.report.delays.size(); }
 
     /** The person looks at the screen, so check the connection now instead of at the next interval. */
     static void look() {
@@ -146,6 +154,23 @@ public final class TunnelService extends VpnService {
         manager.notify(2, notice.build());
     }
 
+    /**
+     * No server works any more, and the connection goes on without one. That happens by itself and mostly in a pocket,
+     * so the page alone would not do.
+     */
+    static void visible(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
+        PendingIntent stop = PendingIntent.getService(context, 0, new Intent(context, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
+        manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
+            .setContentTitle(Lang.t("note_visible")).setContentText(Lang.t("note_visible_more"))
+            .setStyle(new Notification.BigTextStyle().bigText(Lang.t("note_visible_more"))).setContentIntent(screen(context))
+            .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build());
+    }
+
+    /** A server hides the address again, or nothing runs, so visible() is no longer true. */
+    static void hidden(Context context) { context.getSystemService(NotificationManager.class).cancel(3); }
+
     // What the service needs to know after Android has ended the process: "on" while a session runs, and "last",
     // the kind of the last one: with a key, "alone" without a server, or "pool".
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("service", MODE_PRIVATE); }
@@ -197,7 +222,7 @@ public final class TunnelService extends VpnService {
         try {
             OpenStore saved = OpenStore.load(this);
             // Without keys only a person who has already done so goes on without a server: sites see their address.
-            if (saved.state.nodes.isEmpty() && !"alone".equals(memory(this).getString("last", null))) {
+            if (saved.state.nodes.isEmpty() && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }
@@ -316,12 +341,14 @@ public final class TunnelService extends VpnService {
         worker.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
         memory(this).edit().putBoolean("on", false).apply();
+        hidden(this);
         // "Block connections without VPN" goes on without this service.
         if (isLockdownEnabled()) {
             stopped = Arrays.copyOf(stopped, stopped.length + 1);
             stopped[stopped.length - 1] = "note_blocked";
         }
         usesBackup = usesCellularOnly = false;
+        exit = null;
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
         if (changed == null && !stopped[0].equals(IDLE)) { // on the screen the main page says it
@@ -464,7 +491,7 @@ public final class TunnelService extends VpnService {
             if (nodes != null) {
                 worked |= phase() == Phase.WORKS;
                 health = Health.of(nodes, phase(), report, health, now());
-                if (health.state == Health.State.CONNECTED) lastKey = nodes.nodes.get(report.now).key;
+                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
             }
             publish(index, words);
             if (nodes != null) ReserveKeeper.consider(TunnelService.this);
@@ -479,6 +506,7 @@ public final class TunnelService extends VpnService {
             nodes = next;
             memory(TunnelService.this).edit().putString("last", kind(next)).apply();
             worked = false;
+            exit = null;
             health = Health.OFF; // the next words are about the new choice, not about a lost connection
             renew();
             return true;
@@ -486,6 +514,9 @@ public final class TunnelService extends VpnService {
 
         private void reported(OpenNodes.Report fresh) {
             report = fresh;
+            exit = fresh.exit;
+            if (exit != null && fresh.now >= 0 && fresh.now < nodes.nodes.size())
+                Known.seen(TunnelService.this, nodes.nodes.get(fresh.now).key, exit.country);
             if (fresh.silentDns) silentDns = asked;
             else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;
             if (live == this && phase() == Phase.WORKS) status(0, "note_dns_works");
@@ -507,6 +538,7 @@ public final class TunnelService extends VpnService {
         @Override void probe(Pool.Selection choice, Network network) {
             if (revoked) return;
             report = null; // it described another network or another choice
+            exit = null;
             asked = network;
             // One executor. CoreSession kills and waits for the previous
             // child before the next child can receive this same TUN.

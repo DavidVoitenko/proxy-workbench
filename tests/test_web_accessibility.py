@@ -7,6 +7,7 @@ import unittest
 from urllib.parse import urlsplit
 
 from tests.offline_guard import offline_network
+from tests.web_support import folded
 
 
 UI = Path(__file__).resolve().parents[1] / 'proxy_workbench' / 'ui'
@@ -108,6 +109,7 @@ class KeyboardBrowserTests(unittest.TestCase):
 
         attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, attempts, [])
+        self.enterContext(folded())
         pw = self.enterContext(sync_playwright())
         browser = pw.chromium.launch(channel='chrome', headless=True, args=[
             '--disable-background-networking', '--disable-component-update', '--disable-sync',
@@ -157,7 +159,7 @@ class KeyboardBrowserTests(unittest.TestCase):
         for key in ('Tab', 'Tab', 'Enter'):
             press(key)
         self.assertTrue(page.locator('#page-scan h1:focus').count())
-        page.wait_for_selector('#quick-start[open]:not([hidden])')
+        page.wait_for_selector('#quick-run')
 
         def tab_to(selector, steps=32, backwards=False):
             for _ in range(steps):
@@ -175,11 +177,14 @@ class KeyboardBrowserTests(unittest.TestCase):
         self.assertEqual(page.locator('.lang-menu-item:focus').get_attribute('data-code'), 'ru')
         press('Escape')
         self.assertTrue(page.locator('#lang-toggle:focus').count())
-        tab_to('#quick-goal')
-        press('m')  # Native select typeahead for "My website", including on macOS.
         tab_to('#quick-url')
         page.keyboard.type('http://127.0.0.1:1/')
-        tab_to('#quick-run')
+        # The purpose stands behind "More settings", which opens from the keyboard too.
+        tab_to('#shell-check-options > summary')
+        press('Enter')
+        tab_to('#quick-goal')
+        press('m')  # Native select typeahead for "My website", including on macOS.
+        tab_to('#quick-run', backwards=True)
         press('Enter')
         page.wait_for_selector('#quick-copy:focus')
         press('Enter')
@@ -202,6 +207,8 @@ class KeyboardBrowserTests(unittest.TestCase):
             if tab != 'scan':
                 page.locator(f'[data-tab="{tab}"]').press('Enter')
                 self.assertEqual(page.locator(f'#page-{tab} h1:focus').count(), 1)
+                page.locator(f'#shell-{tab}-more > summary').press('Enter')
+                self.assertTrue(page.locator(f'#shell-{tab}-more').evaluate('fold => fold.open'))
             if tab == 'results':
                 table = page.locator('#page-results .table-focus-card > .table-wrap')
                 for axis in ('overflowY', 'overflowX'):

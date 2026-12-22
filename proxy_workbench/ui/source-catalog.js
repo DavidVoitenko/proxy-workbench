@@ -213,7 +213,7 @@ async function loadCatalogDetail(sourceId) {
     node.innerHTML = `
       <div class="dialog-heading">
         <h2>${esc(t('cat.detailTitle'))}: ${esc(row.name)}</h2>
-        <button class="button light" data-catalog-close>✕</button>
+        <button class="button light" aria-label="${esc(t('common.close'))}" data-catalog-close>${typeof pwIcon === 'function' ? pwIcon('x', 16) : '×'}</button>
       </div>
       <p class="hint">${esc(t('cat.noLiveness'))}</p>
       <div class="catalog-detail-grid">

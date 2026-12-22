@@ -172,7 +172,7 @@ Nadie puede garantizar una forma de salir de una red así. Depende del operador 
 
 ### Proxies
 
-- **[Listas gratuitas](docs/start/find-free-proxies.es.md).** Hay 106 listas públicas activadas desde el principio y puede añadir las suyas.
+- **[Listas gratuitas](docs/start/find-free-proxies.es.md).** Hay 80 listas públicas activadas desde el principio y puede añadir las suyas.
 - **[Sus proxies, escritos de cualquier forma](docs/start/own-proxy.es.md).** Pegue una línea, una tabla, un mensaje del proveedor o un enlace.
 - **[Conectar a una VPN mediante proxies gratuitos](docs/start/free-proxies-vpn.es.md).** La aplicación se conecta solo si sus sitios se abren a través del proxy.
 - **[Comprobar sus sitios](docs/start/check-my-list.es.md).** Haga solicitudes reales tantas veces como quiera y compruebe que la respuesta sea la esperada.

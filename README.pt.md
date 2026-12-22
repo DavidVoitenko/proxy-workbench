@@ -172,7 +172,7 @@ Ninguém pode prometer uma saída dessa rede. Depende da operadora e da região 
 
 ### Proxies
 
-- **[Listas grátis](docs/start/find-free-proxies.pt.md).** 106 listas públicas já vêm ativadas, e você pode adicionar as suas.
+- **[Listas grátis](docs/start/find-free-proxies.pt.md).** 80 listas públicas já vêm ativadas, e você pode adicionar as suas.
 - **[Seus proxies em qualquer formato](docs/start/own-proxy.pt.md).** Cole uma linha, tabela, mensagem do serviço ou link.
 - **[Uma VPN por proxies grátis](docs/start/free-proxies-vpn.pt.md).** O aplicativo só conecta se seus sites abrirem pelo proxy.
 - **[Testes nos seus sites](docs/start/check-my-list.pt.md).** Faça pedidos de verdade quantas vezes quiser e confira se a resposta é a esperada.

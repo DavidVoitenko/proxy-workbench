@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+from dataclasses import replace
 import ipaddress
 import sys
 import time
@@ -19,16 +20,20 @@ from .service_jobs import Reported, blocking, code_of
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False, hide_address=False)
+               auto=False, hide_address=False, country='')
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
                       without_server=True)
+#: What a person has asked for and the way without a server cannot keep: the setting -> why the way is left out.
+KEPT = dict(hide_address='address_visible', kill_switch='kill_switch_needs_server', device='device_needs_server')
 _PLATFORMS = {'darwin': 'macos', 'win32': 'windows'}
 _LIVE = 200                         # the longest list that a session keeps whole, see `runtime.LIVE_MAX`
 _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline='reconnecting')
 # Why our switch cannot return the settings when somebody else has changed them, or another network is in use.
 _FOREIGN = ('settings_changed', 'scope_changed', 'unsupported_settings', 'pac_in_use')
+#: The person's own nodes are of no use now, so the servers of strangers may help.
+_NEXT = ('no_working_node', 'sites_not_open', 'invalid_node')
 
 
 def _warp(node):
@@ -41,6 +46,11 @@ def _warp(node):
     return node.server.endswith('.cloudflareclient.com')
 
 
+def broken_promise(settings):
+    """Why the way without a server must not be chosen for these settings, or None. Only the person can take them back."""
+    return next((code for name, code in KEPT.items() if settings.get(name)), None)
+
+
 class Connection:
     """The one session of the service. The steps run one after another in the background."""
 
@@ -48,12 +58,17 @@ class Connection:
         self._service, self.session, self._turn = service, None, asyncio.Lock()
         self.generation, self.starting, self.stopping = 0, False, False
         self.settings, self.wants_system, self._retry = dict(OPTIONS), False, 0.0
+        self._wanted = self.settings                # What the last start asked for, while it is still in progress.
         self.code = self.reason = None              # Why the last start failed.
         self._refused = False                       # The system or the person said no to the proxy settings.
         self._helper = self._system = self._pinned = self._seen = None
+        self._left = None                           # the settings before the present ones
         self._why = self._asking = None             # Why every node of a running session stopped answering.
+        self._late = None                           # Waits for an answer to the password window of the system.
         self._used = frozenset()
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
+        self._spare = False                         # None of the person's own nodes answered: strangers help out.
+        self._opening = False                       # The first way is open, but not yet the one that was asked for.
 
     # What a person asked for, checked before anything starts
 
@@ -88,7 +103,7 @@ class Connection:
 
     def _allowed(self, settings):
         return self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
-                                    only=settings.get('only'))
+                                    only=settings.get('only'), country=settings.get('country', ''))
 
     def candidates(self, settings):
         """Every node that these settings allow, whether it opens the sites or not."""
@@ -119,6 +134,8 @@ class Connection:
         if not nodes and settings.get('only') == 'found':
             raise UnblockError('public_nodes_need_consent' if self.candidates({**settings, 'allow_public': True})
                                else 'no_free_proxies')
+        if not nodes and settings.get('country') and self._service.usable(settings['allow_public'], country=''):
+            raise UnblockError('no_server_there')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
         if not nodes and not without:
@@ -130,10 +147,35 @@ class Connection:
         profile.build(nodes, options, mixed_port=1, control_port=2, secret='-')
         return nodes, options
 
+    def _stranger(self, *idents):
+        """Whether one of these ids or keys belongs to a server of a stranger."""
+        return any({node.key, node.key[:16]} & {*idents} for node in self._service.usable(True, country='')
+                   if node.source != 'personal')
+
+    def _order(self, nodes, settings):
+        """What to try one after the other: (nodes, settings). The automatic choice takes the fastest of the person's
+        own nodes, and never leaves them for a faster stranger. Strangers come when no own node answers, and then an
+        own one that answers again takes over.
+        """
+        chosen = self._service.private.get('selected')     # A stranger the person has named is no reserve.
+        own = [node for node in nodes if node.source == 'personal' or node.key[:16] == chosen]
+        others = [node for node in nodes if node.source != 'personal' and node.key[:16] != chosen]
+        if (settings['strategy'] != 'auto' or settings['chain'] or not others
+                or not any(node.source == 'personal' for node in own)):
+            return [(nodes, settings)]
+        return [(own, settings)][self._spare:] + [([*own, *others], {**settings, 'strategy': 'fallback'})]
+
     # Commands, called by request threads
 
     def start(self, settings, changes=None):
         """Start or replace the settings of a running session. `changes` are the choices to remember."""
+        chosen = self._service.private.get('selected')
+        if not (settings['allow_public'] or settings.get('only') or settings.get('without_server')):
+            if self.session is not None and self.settings['allow_public'] and not settings['chain']:
+                if chosen and self._stranger(chosen):
+                    self._service.private.forget('selected')    # The consent is taken back, and the choice with it.
+            elif self._stranger(*(settings['chain'] or [chosen])):
+                raise UnblockError('public_nodes_need_consent')     # Another server would be taken in silence.
         try:
             self.prepare(settings)
         except UnblockError as exc:
@@ -165,9 +207,10 @@ class Connection:
         if (session := self.session) is not None:
             session.decline()               # A window of the system that still waits asks about the old wish.
         self.code = self.reason = None
-        self._refused = False
+        self._refused = self._spare = False
         if self.session is None:
             self.settings = dict(settings)
+        self._wanted = dict(settings)
         self.generation += 1
         self.starting = True
         self._service.loop.submit(self._start(self.generation, dict(settings)))
@@ -180,8 +223,17 @@ class Connection:
 
     def select(self, ident):
         """Pin a node, now or for the next start. None returns to the automatic choice."""
+        running = self.session is not None
+        if running and ident and not self.settings['allow_public'] and self._stranger(ident):
+            if not self._service.options()['allow_public']:
+                raise UnblockError('public_nodes_need_consent')     # `start` asks the same when nothing runs yet.
+            self.settings = {**self.settings, 'allow_public': True}
         self._service.private.set(selected=ident)
-        if self.session is not None and not self.starting:
+        settings = self._wanted if self.starting else self.settings
+        if ident and (running or self.starting) and settings['strategy'] == 'manual' and not settings['chain']:
+            self.generation += 1                # A constant server is the only one in its session.
+            self._service.loop.submit(self._start(self.generation, dict(settings)))
+        elif running and not self.starting:
             self._service.loop.soon(self._choose())
 
     async def _choose(self):
@@ -242,14 +294,23 @@ class Connection:
             try:
                 port = await self._bypass(settings['use_desync'], settings.get('plain'))
                 nodes, options = await blocking(self.prepare, settings, port)
-                self.settings, self._why = settings, None
+                self._left, self.settings, self._why = before, settings, None
                 self._used = frozenset(node.key for node in nodes) or self._keys(settings)
                 self._tell_left_out(settings)
-                sites, watch = self._service.sites.wanted(settings), self._service.sites
-                if sites and nodes and not settings['chain']:
-                    nodes = await blocking(watch.choose, nodes, settings, options, lambda: self.stopping
-                                           or generation != self.generation, first=first)
-                state = await (self._open(nodes, options) if first else self._reload(nodes, options))
+                sites, watch, self._opening = self._service.sites.wanted(settings), self._service.sites, first
+                state, steps = None, self._order(nodes, settings) if nodes else [(nodes, settings)]
+                for nodes, now in steps:
+                    last = now is steps[-1][1]
+                    self._spare = now is not settings
+                    try:
+                        state = await self._connect(nodes, now, port, sites, lambda: (
+                            self.stopping or generation != self.generation), first)
+                    except UnblockError as exc:
+                        if last or exc.code not in _NEXT or generation != self.generation:
+                            raise
+                        continue
+                    if last or state['state'] != 'no_node' or generation != self.generation:
+                        break
                 if generation != self.generation:
                     if fallback:
                         self.settings = before      # The next step compares with what works now.
@@ -260,10 +321,12 @@ class Connection:
                     await self._reload(*await blocking(self.prepare, before, await self._bypass(True)))
                     raise reason
                 if first and state['state'] != 'on':
-                    raise await self._reason(state)
+                    raise await self._reason(state, constant=settings['strategy'] == 'manual' and not settings['chain']
+                                             and bool(self._service.private.get('selected')))
                 if first and sites and settings['chain'] and any((await watch.live(sites, self.session.port)).values()):
                     raise UnblockError('sites_not_open')    # Two servers can only be tried together.
                 await self._pin(settings, first)
+                self._opening = False
                 if generation != self.generation:
                     return
                 # A new list of nodes must not ask again what the system or the person has refused.
@@ -273,16 +336,46 @@ class Connection:
                 self.code = self.reason = None
             except Exception as exc:
                 code, reason = code_of(exc, 'start')
-                if first or code in ('no_nodes', 'public_nodes_need_consent'):
+                if first or code in ('no_nodes', 'public_nodes_need_consent', 'node_unavailable'):
                     await self._end()
                 elif generation == self.generation:
                     self.settings = before          # A failed reload keeps the old ones.
+                    if self._pinned and settings['strategy'] == 'manual' and self._service.private.get('selected'):
+                        self._service.private.set(selected=self._pinned)
                 if generation == self.generation:   # Otherwise the person has already asked for something else.
                     self.code, self.reason = code, reason
                     self._service.event(code, reason=reason)
             finally:
                 if generation == self.generation:
-                    self.starting = False
+                    self.starting = self._opening = False
+
+    async def _connect(self, nodes, settings, port, sites, stopped, first):
+        """Open a session with these nodes, or give them to the one that runs. Returns its state."""
+        options, chosen = self.options(settings, port, nodes), self._service.private.get('selected')
+        if sites and nodes and not settings['chain']:
+            nodes = await blocking(self._service.sites.choose, nodes, settings, options, stopped, first=first)
+        elif self._spare and len(nodes) > _LIVE:
+            nodes = await self._shorter(nodes, stopped)
+        if self._spare and len(nodes) <= 40:    # An own node that is back takes over within a minute.
+            options = replace(options, interval=min(options.interval, 60))
+        if settings['strategy'] == 'manual' and not settings['chain']:
+            # The first answer opens the way, so nobody else may be there to give it.
+            nodes = [node for node in nodes if chosen in (None, node.key[:16])]
+            if not nodes:
+                raise UnblockError('node_unavailable')      # Turned off, or gone with its subscription.
+        running = self.session is not None and self.session.state()['state'] != 'off'
+        return await (self._reload(nodes, options) if running else self._open(nodes, options))
+
+    async def _shorter(self, nodes, stopped):
+        """A session keeps only the working nodes of a long list. Here the own ones have to stay, to take over again."""
+        from . import controller
+        own = [node for node in nodes if node.source == 'personal'][:_LIVE // 2]
+        others = [node for node in nodes if node.source != 'personal']
+        if not self.captured():                 # Inside a whole-computer VPN a test would measure that VPN.
+            url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
+            rows = await blocking(controller.check, self._service.data, others, want=20, cancelled=stopped, **url)
+            others = [row.node for row in controller.rank(rows) if row.ok] or others
+        return [*own, *others][:_LIVE]
 
     async def _open(self, nodes, options):
         self.session = self._service.session(self.settings)
@@ -293,9 +386,15 @@ class Connection:
         if system is not None and system.personal and public:
             await blocking(system.disable)      # It was turned on for the owner's nodes only.
         self.session.kill_switch = self.settings['kill_switch']
-        return await blocking(self.session.reload, nodes, options)
+        return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
 
-    async def _reason(self, state):
+    def _may_finish(self):
+        """Whether open pages may end on the servers that the search leaves, unless they are no longer wanted."""
+        now, before = self.settings, self._left
+        return bool(now.get('ladder') and before) and (before['hide_address'] or not now['hide_address']) and (
+            not before['allow_public'] or self._service.options()['allow_public'])
+
+    async def _reason(self, state, constant=False):
         """The error of a start that found nothing. A short list is asked once more for the exact reasons."""
         if state['state'] == 'offline':
             return UnblockError('offline')
@@ -303,7 +402,8 @@ class Connection:
             return UnblockError('core_crashed')
         code = await self._ask() if len(state['nodes']) <= 10 else None
         # A server that answers and refuses: the network is fine and another key is needed.
-        return UnblockError('auth') if code == 'auth' else Reported('no_working_node', code)
+        return UnblockError('auth') if code == 'auth' else Reported(
+            'node_unavailable' if constant else 'no_working_node', code)
 
     async def _ask(self):
         """The common reason of all nodes, or None when they differ."""
@@ -311,6 +411,9 @@ class Connection:
         if self.session is not None:
             with suppress(UnblockError):
                 rows = await blocking(self.session.test)
+                if not self.captured():         # Else the question would go through the very connection that failed.
+                    from .service_proxies import explain
+                    rows = await explain(self._service, rows, lambda: self.stopping)
                 await blocking(self._service.remember, rows)
         codes = {row.code for row in rows}
         return codes.pop() if len(codes) == 1 else None
@@ -329,23 +432,52 @@ class Connection:
                 await blocking(session.select, None)
             return
         row = next((row for row in state['nodes'] if row['id'] == chosen), None)
-        if row is None and self._service.sites.wanted(settings):
-            return self._service.private.forget('selected')     # It does not open the sites the person needs.
+        if row is None and settings['strategy'] == 'manual' and not first:
+            return                              # `select` has begun a session for it.
         if row is None:
-            node = next((node for node in self._service.usable(settings['allow_public'])
+            node = next((node for node in self._service.usable(settings['allow_public'], country='')
                          if node.key[:16] == chosen and self._fits(node, settings)), None)
             if node is None:
                 return self._service.private.forget('selected')
-            # A long list was shortened to its working nodes. Continue with those and the chosen one.
+            # A long list was shortened to its working nodes, or a stranger was chosen while own nodes work.
+            # Continue with those and the chosen one.
             kept = {row['id'] for row in state['nodes'][:_LIVE - 1]}
-            nodes = [node, *(item for item in self._service.usable(settings['allow_public']) if item.key[:16] in kept)]
-            await self._reload(nodes, self.options(settings, self._helper and self._helper[1], nodes))
-        elif first and row['code'] not in (None, 'not_checked'):
-            if settings['strategy'] == 'manual':
+            nodes = [node, *(item for item in self._service.usable(settings['allow_public'], country='')
+                              if item.key[:16] in kept)]
+            options = self.options(settings, self._helper and self._helper[1], nodes)
+            if self._service.sites.wanted(settings):
+                try:
+                    await blocking(self._service.sites.choose, [node], settings, options, lambda: self.stopping, first=False)
+                except UnblockError:
+                    return await self._unavailable(node.name)     # It does not open the sites the person needs.
+            await self._reload(nodes, options)
+            row = next((row for row in session.state()['nodes'] if row['id'] == chosen), None)
+        # The first answer of any node opens the way. The chosen one has to give its own before "connected" is said.
+        constant = settings['strategy'] == 'manual'
+        if row is None or row['code'] == 'not_checked' or not (first or constant) and row['code'] is not None:
+            row = await self._measure(chosen) or row
+        if row is None or row['code'] is not None:
+            if constant and first:
                 raise UnblockError('node_unavailable')
-            return self._service.private.forget('selected')     # A dead choice must not break an automatic start.
-        if state['selected'] != chosen:
+            if not constant:                    # A dead choice must not break an automatic connection.
+                return await self._unavailable(row and row['name'])
+        if session.state()['selected'] != chosen:
             await blocking(session.select, chosen)
+
+    async def _measure(self, ident):
+        """A new result of one node of the session, or None when it cannot be asked now."""
+        with suppress(UnblockError):
+            for row in await blocking(self.session.test, [ident]):
+                await blocking(self._service.remember, [row])
+        return next((row for row in self.session.state()['nodes'] if row['id'] == ident), None)
+
+    async def _unavailable(self, name):
+        """The chosen server does not work, and the automatic choice goes on. The person is told."""
+        self._service.private.forget('selected')
+        self._pinned = None
+        if self.session.state()['selected'] != 'auto':
+            await blocking(self.session.select, None)
+        self._service.event('node_unavailable', name)
 
     async def _bypass(self, wanted, plain=False):
         """The local helper that opens sites without a server. It lives as long as the session.
@@ -397,6 +529,13 @@ class Connection:
         system, marks = self._system, self._service.marks
         if system is None:
             return                          # The note, if there is one, belongs to an earlier connection.
+        if system.status()['state'] == 'stopping':      # The system still waits for a password.
+            if not told:
+                self._service.event('system_proxy_failed', reason='recovery_pending')
+            self._late = asyncio.ensure_future(self._answered(system))
+            return
+        if self._earlier(system):
+            return                          # The note belongs to it, and nothing has changed since.
         if system.status()['state'] == 'recovery':
             code = system.status()['code']
             with suppress(ProxyError, OSError):
@@ -406,6 +545,19 @@ class Connection:
                     self._service.event('system_proxy_failed', reason=code)
                 return
         marks.forget('system_proxy')
+
+    async def _answered(self, system):
+        """Forget the note when the settings come back after all. A new switch has a note of its own."""
+        while (state := system.status()['state']) == 'stopping':
+            await asyncio.sleep(self._service.tick)
+        # After a refusal at the start there is an error, and nothing was changed.
+        if state in ('off', 'error') and not self._earlier(system) and self._system in (None, system):
+            self._service.marks.forget('system_proxy')
+
+    @staticmethod
+    def _earlier(system):
+        """Whether another switch of ours still waits for a password."""
+        return system.status().get('holder') == system._manager.owner
 
     def unsettled(self):
         """Whether no live switch owns the note about the system settings."""
@@ -430,6 +582,11 @@ class Connection:
                 return self.renew()
         if state['state'] == 'on':
             self._why = None
+        elif (state['state'] == 'no_node' and not self._spare and not self.starting and not self.settings.get('without_server')
+              and len(self._order(self.candidates(self.settings), self.settings)) > 1):
+            self._spare = True                  # The last own node has died. Strangers help until one is back.
+            self.renew()
+            return
         elif (state['state'] == 'no_node' and self._why is None and len(state['nodes']) <= 10
               and (self._asking is None or self._asking.done())):
             self._asking = asyncio.ensure_future(self._explain())
@@ -489,7 +646,7 @@ class Connection:
             if self._service.options()['strategy'] != 'manual':
                 self._service.private.forget('selected')
         self.session = self._helper = self._system = self._pinned = None
-        self._left_out = frozenset()
+        self._left_out, self._spare, self._opening = frozenset(), False, False
         if helper is not None:
             await helper[0].close()
         await self._service.connected(None)
@@ -503,7 +660,7 @@ class Connection:
             looking = self._service.auto.running
             phase = 'checking' if looking or self.starting and self._service.sites.busy else (
                 'starting' if self.starting else 'stopped')
-        elif row['state'] == 'starting' or self.starting and row['state'] in ('no_node', 'offline'):
+        elif row['state'] == 'starting' or self._opening or self.starting and row['state'] in ('no_node', 'offline'):
             phase = 'checking' if row['nodes'] else 'starting'
         else:
             phase = _PHASES.get(row['state']) or ('blocked' if session.kill_switch else 'reconnecting')
@@ -525,10 +682,14 @@ class Connection:
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
         captured = ours or running and self.captured(settings)
+        if not ours and captured and row and row['state'] == 'restarting':
+            # Between two cores only the kill switch holds the computer, and it lets the bypass through.
+            captured = session.kill_switch and not (settings['use_desync'] and settings['mode'] == 'blocked')
         sites = 'direct' if not captured else 'connection' if on else 'closed'
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
-            code=self.code or ('auth' if running and not on and self._why == 'auth' else None), reason=self.reason,
+            code=self.code or ('auth' if running and not on and self._why == 'auth' else None),
+            reason=self.reason or (self._why or None if running and not on and str(self._why).startswith('proxy_') else None),
             way=way if on else None, sites=sites,
             address_hidden=self._hidden(settings, way, current, tool) if on else None,
             checks=self._service.sites.rows(), device=on and settings['device'],

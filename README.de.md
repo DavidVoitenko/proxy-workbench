@@ -172,7 +172,7 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 
 ### Proxys
 
-- **[Kostenlose Listen](docs/start/find-free-proxies.de.md).** 106 öffentliche Listen sind von Anfang an eingeschaltet. Sie können eigene hinzufügen.
+- **[Kostenlose Listen](docs/start/find-free-proxies.de.md).** 80 öffentliche Listen sind von Anfang an eingeschaltet. Sie können eigene hinzufügen.
 - **[Ihre Proxys in jedem Format](docs/start/own-proxy.de.md).** Fügen Sie eine Zeile, Tabelle, Nachricht des Anbieters oder einen Link ein.
 - **[VPN über kostenlose Proxys](docs/start/free-proxies-vpn.de.md).** Die App verbindet nur, wenn sich Ihre Webseiten über den Proxy öffnen.
 - **[Prüfungen Ihrer Webseiten](docs/start/check-my-list.de.md).** Echte Anfragen, so oft Sie möchten, mit der Antwort, die Sie erwarten.

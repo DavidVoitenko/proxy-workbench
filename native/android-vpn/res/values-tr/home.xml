@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">Ana sayfa</string>
+    <string name="face_countries">Ülkeler</string>
+    <string name="face_welcome">Engellenen siteleri açın</string>
+    <string name="face_free">Ücretsiz. Kayıt ve ayar gerekmez.</string>
+    <string name="face_tap">Tek dokunuş</string>
+    <string name="face_auto">Sunucu otomatik seçilir</string>
+    <string name="face_switch">Sunucu kesilirse kendisi değiştirir</string>
+    <string name="face_start">Başla</string>
+    <string name="face_off">VPN kapalı</string>
+    <string name="face_fastest">En hızlı</string>
+    <string name="face_country">Ülke</string>
+    <string name="face_home_connecting">Sunucu aranıyor</string>
+    <string name="face_progress">%2$s içinde %1$s</string>
+    <string name="face_way_title">Ücretsiz sunucular</string>
+    <string name="face_risk">Başkaları paylaşıyor. Siteler ve videolar için uygun. Parolalar ve bankacılık için kullanmayın.</string>
+    <string name="face_way_fast">Anladım, bağlan</string>
+    <string name="face_way_own">Başkalarının sunucuları olmadan</string>
+    <string name="face_download">İndirme</string>
+    <string name="face_upload">Yükleme</string>
+    <string name="face_exit">Siteler adresiniz yerine %1$s görüyor</string>
+    <string name="face_home_weak">Bağlantı zayıf, yeniden bağlanılıyor</string>
+    <string name="face_home_stopped">Henüz bağlanamadık</string>
+    <string name="face_home_own">Sunucularım</string>
+    <string name="face_cut">Ağ uzun indirmeleri kesiyor.</string>
+    <string name="face_find">Ülke ara</string>
+    <string name="face_empty">Henüz sunucu yok</string>
+    <string name="face_discover">Sunucu bul</string>
+    <string name="face_nothing">Ülke bulunamadı</string>
+    <string name="face_route_all">Tüm siteler sunucuyu kullanır.</string>
+    <string name="face_route_blocked">Sadece engellenen siteler sunucuyu kullanır.</string>
+    <string name="face_unknown">Çıkış adresi doğrulanmadı</string>
+</resources>

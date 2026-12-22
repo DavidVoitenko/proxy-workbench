@@ -172,7 +172,7 @@ Nikt nie może obiecać, że uda się ominąć takie ograniczenia. To zależy od
 
 ### Proxy
 
-- **[Darmowe listy](docs/start/find-free-proxies.pl.md).** 106 publicznych list jest już w aplikacji. Możesz dodać własne.
+- **[Darmowe listy](docs/start/find-free-proxies.pl.md).** 80 publicznych list jest już w aplikacji. Możesz dodać własne.
 - **[Własne proxy w różnych formatach](docs/start/own-proxy.pl.md).** Wklej wiersz, tabelę, wiadomość od sprzedawcy albo link.
 - **[VPN przez darmowe proxy](docs/start/free-proxies-vpn.pl.md).** Aplikacja połączy się tylko wtedy, gdy potrzebne Ci strony otwierają się przez proxy.
 - **[Sprawdzanie wybranych stron](docs/start/check-my-list.pl.md).** Rzeczywiste zapytania, tyle razy, ile chcesz, z oczekiwanym wynikiem.

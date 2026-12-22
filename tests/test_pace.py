@@ -1,0 +1,670 @@
+"""The pace of new connections. No test here leaves this computer: routers, addresses and clocks are imitated."""
+import asyncio
+import heapq
+import itertools
+import json
+from pathlib import Path
+import socket
+import tempfile
+import threading
+import time
+from types import SimpleNamespace
+import unittest
+from unittest import mock
+
+import httpcore
+import httpx
+
+from proxy_workbench import pace, pipeline, probe_http, probe_transport
+
+
+def until(ready, timeout=5):
+    end = time.monotonic() + timeout
+    while not (found := ready()):
+        if time.monotonic() > end:
+            raise AssertionError('timeout')
+        time.sleep(.005)
+    return found
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.now, self.answers, self.asked, self.real_knock = 1000.0, {}, [], pace.knock
+        self.others = 'open', .05               # What an address says that is not in `answers`.
+
+        def knock(addresses, timeout):
+            self.asked.append(tuple(addresses))
+            found = {address: self.answers.get(address, self.others) for address in addresses}
+            self.now += max(took for _, took in found.values())
+            return found
+        for patch in (mock.patch.object(pace, 'knock', knock),
+                      mock.patch.object(pace, 'surroundings', lambda: ('192.168.1.1', False)),
+                      mock.patch.object(pace, 'answer_time', lambda gateway, timeout=.7: .002)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+
+    def pace(self, **options):
+        found = pace.Pace(lambda: self.now, threads=False)
+        found._watch = lambda: None             # The thread is tested on its own.
+        for name, value in options.items():
+            setattr(found, name, value)
+        return found
+
+    def dial(self, item, how, took=.1, address=None, wait=True):
+        while wait and (delay := item._ask(1)):
+            self.now += delay
+        began = item.begin()
+        self.now += took
+        near = item.end(began, how, address)
+        if how == 'open':
+            item.closed()
+        return began, near
+
+
+class AccountTests(Case):
+    def test_only_connections_through_the_router_count(self):
+        for host in ('127.0.0.1', '::1', 'localhost', '192.168.1.1', '10.1.2.3', '100.64.0.1', 'fe80::1%en0', '[::1]'):
+            self.assertFalse(pace.outside(host), host)
+        for host in ('8.8.8.8', '2606:4700:4700::1111', '[2606:4700:4700::1111]', 'example.org'):
+            self.assertTrue(pace.outside(host), host)
+        self.assertTrue(pace.proxy_outside('socks5://user:pass@8.8.8.8:1080'))
+        self.assertFalse(pace.proxy_outside('http://127.0.0.1:8080'))
+
+    def test_a_silent_address_keeps_its_row_for_two_minutes_and_a_reset_one_for_ten_seconds(self):
+        item = self.pace()
+        self.dial(item, 'silent', 2)
+        self.dial(item, 'open')
+        self.dial(item, 'refused')
+        self.assertEqual(item.state()['rows'], 3)
+        self.now += 11
+        self.assertEqual(item.state()['rows'], 1)
+        self.now += 110
+        self.assertEqual(item.state()['rows'], 0)
+
+    def test_an_unknown_router_gets_a_moderate_number_and_then_no_more_than_comes_back(self):
+        item, began = self.pace(), self.now
+        for _ in range(pace.START):
+            self.dial(item, 'silent', 0)
+        self.assertLess(self.now - began, 20)
+        self.assertGreater(item._ask(1), 0)
+        self.now = began + 125                  # The first ones are gone from the table.
+        self.assertLess(item.state()['rows'], pace.START)
+        self.assertEqual(item._ask(1), 0)
+
+    def test_it_rises_while_addresses_answer_and_rows_come_back(self):
+        item, began = self.pace(), self.now
+        for number in range(4000):
+            self.dial(item, 'open' if number % 3 == 0 else 'silent', 0, ('8.8.8.8', number))
+        self.assertGreater(item.room, 2 * pace.START)
+        self.assertLess(self.now - began, 30)
+        self.assertGreater(item.rate, 2 * pace.RATE)
+        self.assertLessEqual(item.rate, pace.RATE_MOST)
+        self.assertEqual(item.falls, 0)
+
+    def test_traffic_of_the_person_never_waits_and_the_checks_leave_it_room(self):
+        item = self.pace()
+        for number in range(200):
+            self.dial(item, 'open', 0, ('8.8.8.8', number))
+        for _ in range(100):
+            item.end(item.begin(own=True), 'open')
+        self.assertGreater(item._ask(1), .5)
+        self.assertEqual(item._ask(1, first=True), 0)           # Nor does an address that has answered already.
+        self.assertFalse(item.strange)
+
+    def test_the_persons_own_connection_goes_first(self):
+        item, began = self.pace(quiet_here=True), self.now
+        for number in range(60):
+            self.dial(item, 'open', 0, ('8.8.8.8', number))
+        self.assertGreater(self.now - began, 4)
+        waiting = [item.begin() for _ in range(pace.QUIET['half'])]
+        self.now += 1
+        self.assertGreater(item._ask(1), 0)
+        item.end(waiting[0], 'silent')
+        self.assertEqual(item._ask(1), 0)
+
+    def test_a_busy_router_answers_late_and_nothing_rises(self):
+        item = self.pace()
+        item._best = .002
+        for took in (.003, .4, .5, .6):
+            item._answers.append(took)
+        self.assertTrue(item._slow())
+        item._answers.append(.004)
+        self.assertFalse(item._slow())
+
+
+class FullTests(Case):
+    def filled(self, **options):
+        item = self.pace(**options)
+        item.share(self.folder.name)
+        item._place('192.168.1.1', False)
+        for number in range(300):
+            self.dial(item, 'open' if number % 3 == 0 else 'silent', .01, ('8.8.8.8', number % 150))
+        self.now += 1
+        self.asked.clear()
+        return item
+
+    def lost(self, item, began, near=False, after=3):
+        """The verdict, when the line is well again after so many looks at it."""
+        looks, real = [], item._witnesses
+
+        def witnesses(*args):
+            looks.append(1)
+            if len(looks) > after:
+                self.others, self.answers = ('open', .05), {}
+            return real(*args)
+        item._witnesses = witnesses
+        with mock.patch.object(pace.time, 'sleep', lambda seconds: setattr(self, 'now', self.now + seconds)):
+            return item.lost_blocking(began, near)
+
+    def test_a_refusal_faster_than_the_way_out_comes_from_the_router(self):
+        item = self.filled()
+        rows = item.state()['rows']
+        began, near = self.dial(item, 'refused', .001)
+        self.assertTrue(near)
+        self.others = 'refused', .001
+        self.assertTrue(self.lost(item, began, near))
+        self.assertEqual((item.full, item.falls), (False, 1))
+        self.assertLessEqual(item.limit, rows)          # Its table was full, so the account has an end now.
+        self.assertLess(item.room, .81 * rows)
+
+    def test_everything_stops_while_nothing_gets_through(self):
+        item = self.filled()
+        self.others = 'silent', 1.5
+        item._fall(1.0, False)
+        self.assertEqual((item._ask(1), item._ask(1, first=True)), (.05, .05))
+        self.now += 1
+        self.assertEqual(item._ask(1), .05)
+        self.others = 'open', .05
+        self.now += 1
+        item._ask(1)
+        self.assertFalse(item.full)
+
+    def test_an_ordinary_refusal_and_an_ordinary_silence_are_about_the_address(self):
+        item = self.filled()
+        began, near = self.dial(item, 'refused', .08)
+        self.assertEqual((near, item.lost_blocking(began, near)), (False, False))
+        began, _ = self.dial(item, 'silent', 2)
+        self.assertFalse(item.lost_blocking(began))
+        self.assertEqual((item.falls, self.asked), (0, []))
+
+    def test_what_failed_long_before_the_trouble_is_not_repeated(self):
+        item = self.filled()
+        item._troubles.append([self.now + 50, self.now + 60])
+        self.assertFalse(item._judge(self.now, False, self.now + 2))
+        self.assertTrue(item._judge(self.now + 49, False, self.now + 51))
+        self.assertFalse(item._judge(self.now + 61, False, self.now + 63))
+
+    def many(self, item, how, count=pace.WINDOW, took=.1):
+        times = [item.begin() for _ in range(count)]
+        self.now += took
+        for began in times:
+            item.end(began, how)
+        self.now += 1
+        return times[0]
+
+    def test_many_refusals_from_afar_mean_that_it_was_too_fast(self):
+        """A provider refuses a few hops away. The rate falls to what got through, and the account of rows stays."""
+        item = self.filled()
+        began = self.many(item, 'refused')
+        self.assertTrue(item.strange)
+        self.others = 'refused', .02
+        rate = item.rate
+        self.assertTrue(self.lost(item, began, after=1))
+        self.assertLess(item.rate, rate / 1.3)
+        self.assertGreaterEqual(item.rate, pace.RATE_LEAST)
+        self.assertEqual((item.limit, item.room), (None, pace.START))
+        self.assertGreater(item.knee, 0)
+
+    def test_many_silent_at_once_are_a_sign_too(self):
+        item = self.filled()
+        began = self.many(item, 'silent')
+        self.assertTrue(item.strange)
+        self.others = 'silent', 1.5
+        self.assertTrue(self.lost(item, began))
+        self.assertIsNotNone(item.limit)                # It took its time, so a table was full.
+
+    def test_addresses_that_refuse_by_themselves_cost_no_time(self):
+        item = self.filled()
+        began = self.many(item, 'refused')
+        self.assertFalse(item.lost_blocking(began))     # The witnesses are well.
+        asked = len(self.asked)
+        for _ in range(5):
+            self.assertFalse(item.lost_blocking(self.many(item, 'refused')))
+        self.assertEqual((item.falls, len(self.asked)), (0, asked))
+
+    def test_without_witnesses_going_slowly_in_vain_ends(self):
+        item = self.pace()
+        for _ in range(12):
+            began = self.many(item, 'refused')
+            item._ask(1)
+            while item.full:
+                self.now += 1
+                item._ask(1)
+        self.assertGreaterEqual(item.falls, 1)
+        falls = item.falls
+        for _ in range(5):
+            self.many(item, 'refused')
+            item._ask(1)
+        self.assertEqual(item.falls, falls)
+        self.assertGreater(began, 0)
+
+    def test_an_address_has_a_say_after_its_second_answer(self):
+        item = self.filled()
+        item._good = type(item._good)((('8.8.8.8', number), 1) for number in range(20))
+        self.assertEqual(item._witnesses(), (0.0, False))
+        self.assertEqual(sorted(item._good.values())[-pace.ASKED:], [2] * pace.ASKED)
+        for name, count in item._good.items():          # Those that have answered once are gone, the others are well.
+            if count == 1:
+                self.answers[name] = 'silent', 1.5
+        self.assertEqual(item._witnesses()[0], 0)
+
+    def test_a_witness_that_has_gone_by_itself_is_forgotten(self):
+        item = self.filled()
+        gone = list(item._good)[-1]
+        item._good = type(item._good)((name, 2) for name in list(item._good)[-pace.ASKED:])
+        self.answers = {gone: ('silent', 1.5)}
+        self.assertLess(item._witnesses()[0], pace.LOST)
+        self.assertNotIn(gone, item._good)
+
+    def test_witnesses_that_have_all_gone_do_not_stop_the_search(self):
+        item = self.filled()
+        began = self.many(item, 'silent')
+        self.others, start = ('silent', 1.5), self.now
+        self.assertTrue(self.lost(item, began, after=999))
+        self.assertLess(self.now - start, pace.PATIENCE + 5)
+        self.assertEqual((item.full, len(item._good)), (False, 0))
+
+    def test_the_router_is_remembered_and_another_one_starts_anew(self):
+        item = self.filled()
+        item._fall(1.0, True)
+        self.now += 1
+        item._ask(1)
+        saved = json.loads((Path(self.folder.name) / 'pace.json').read_text())
+        self.assertNotIn('192.168.1.1', json.dumps(saved))
+        later = self.pace()
+        later.share(self.folder.name)
+        later._place('192.168.1.1', False)
+        self.assertEqual((later.limit, later.room), (item.limit, max(pace.LEAST, .8 * item.limit)))
+        self.assertEqual((later.knee, later.rate), (round(item.knee, 1), max(pace.RATE_LEAST, .9 * round(item.rate, 1))))
+        later._place('10.0.0.1', False)
+        self.assertEqual((later.limit, later.room), (None, pace.START))
+
+    def test_a_good_router_is_remembered_too(self):
+        item = self.filled()
+        item.proven = 5000
+        item.flush()
+        later = self.pace()
+        later.share(self.folder.name)
+        later._place('192.168.1.1', False)
+        self.assertEqual(later.room, 5000)
+
+    def test_damaged_files_do_no_harm(self):
+        for name, content in (('pace.json', b'{"routers": [1]}'), ('pace.json', b'\xff'), ('pace.bin', b'\xff' * 5000)):
+            (Path(self.folder.name) / name).write_bytes(content)
+            item = self.pace()
+            item.share(self.folder.name)
+            item._place('192.168.1.1', False)
+            self.assertEqual(item._ask(1), 0, name)
+            item.flush()
+
+    def test_processes_keep_one_account(self):
+        first, second = self.pace(), self.pace()
+        for item in (first, second):
+            item.share(self.folder.name)
+            item._ask(1)
+        for _ in range(pace.START):
+            self.dial(first, 'silent', 0)
+        self.now += 1
+        first._ask(1)
+        self.assertGreater(second._ask(1), 0)
+        self.assertGreater(second._others[0], pace.START - 60)
+        first.quiet_here, first._witnesses = True, lambda: (1.0, False)
+        first._fall(1.0, False)
+        self.now += 1
+        first._ask(1)
+        second._ask(1)
+        self.assertEqual((second._others[2], second.quiet), (True, True))
+
+
+class Clock:
+    """Virtual time: sleeping costs nothing and wakes in order."""
+
+    def __init__(self):
+        self.now, self.waiting = 0.0, []
+
+    def __call__(self):
+        return self.now
+
+    async def sleep(self, seconds):
+        done = asyncio.get_running_loop().create_future()
+        heapq.heappush(self.waiting, (self.now + max(0, seconds), next(self.numbers), done))
+        await done
+
+    numbers = itertools.count()
+
+    async def drive(self, task):
+        while not task.done():
+            for _ in range(20):
+                await asyncio.sleep(0)
+            if self.waiting and not task.done():
+                at, _, done = heapq.heappop(self.waiting)
+                self.now = max(self.now, at)
+                if not done.done():
+                    done.set_result(None)
+        return task.result()
+
+
+class Line:
+    """The way out of a home: `rate` new connections a second with a burst, and a table of `table` rows.
+
+    What is too much is refused after `after` seconds, or lost in silence when `after` is None.
+    """
+
+    def __init__(self, clock, rate=1e9, burst=60, table=10 ** 9, after=.02):
+        self.clock, self.rate, self.burst, self.left, self.at = clock, rate, burst, burst, 0.0
+        self.table, self.after, self.rows, self.lost, self.tries = table, after, [], 0, 0
+
+    def through(self, stays):
+        now = self.clock()
+        self.left, self.at = min(self.burst, self.left + (now - self.at) * self.rate), now
+        while self.rows and self.rows[0] <= now:
+            heapq.heappop(self.rows)
+        if self.left < 1 or len(self.rows) >= self.table:
+            self.lost += 1
+            return False
+        self.left -= 1
+        heapq.heappush(self.rows, now + stays)
+        return True
+
+    async def dial(self, address, kind):
+        self.tries += 1
+        if not self.through(pace.SILENT if kind == 'silent' else pace.RESET):
+            await self.clock.sleep(2 if self.after is None else self.after)
+            return False if self.after is None else None
+        await self.clock.sleep(2 if kind == 'silent' else .1)
+        return address if kind == 'open' else None if kind == 'refused' else False
+
+    def knock(self, addresses, timeout):
+        found = {}
+        for address in addresses:
+            fine = self.through(pace.RESET)
+            found[address] = ('open', .1) if fine else ('silent', timeout) if self.after is None else ('refused', self.after)
+        self.clock.now += max(took for _, took in found.values())
+        return found
+
+
+class LineTests(unittest.TestCase):
+    """The whole behaviour in virtual time, on lines that were measured or imitated by three people."""
+
+    def run_line(self, kinds, workers=300, **options):
+        async def main():
+            clock = Clock()
+            line = Line(clock, **options)
+            item = pace.Pace(clock, clock.sleep, threads=False)
+            item._watch, item._best = lambda: None, .002
+            gate, found = asyncio.Semaphore(workers), []
+
+            async def one(number, kind):
+                async with gate:
+                    try:
+                        answer = await item.connect(lambda: line.dial((f'8.8.{number // 250}.{number % 250}', 80), kind))
+                    except pace.RouterFull:
+                        answer = 'nobody knows'
+                    found.append((kind, answer))
+
+            async def everything():
+                await asyncio.gather(*(one(number, kind) for number, kind in enumerate(kinds)))
+            with mock.patch.object(pace, 'knock', line.knock):
+                await clock.drive(asyncio.ensure_future(everything()))
+            return item, line, found, clock.now
+        return asyncio.run(main())
+
+    def kept(self, found):
+        alive = [answer for kind, answer in found if kind == 'open']
+        return sum(bool(answer) and answer != 'nobody knows' for answer in alive) / len(alive)
+
+    MIXED = ['open' if number % 4 == 0 else 'refused' if number % 9 == 0 else 'silent' for number in range(1200)]
+
+    def test_a_provider_that_refuses_what_is_too_fast(self):
+        """Measured on a real line: 60 a second pass, and of 200 two of three are refused."""
+        item, line, found, seconds = self.run_line(self.MIXED, rate=60)
+        self.assertGreater(self.kept(found), .97)       # Without a pace such a line keeps one of five.
+        self.assertGreater(item.falls, 0)
+        self.assertIsNone(item.limit)                   # It was the speed and no table.
+        self.assertLess(seconds, 2.2 * len(found) / 60)
+        self.assertLess(line.lost, .35 * line.tries)
+
+    def test_a_router_that_loses_what_is_too_fast_in_silence(self):
+        item, line, found, seconds = self.run_line(self.MIXED, rate=90, after=None)
+        self.assertGreater(self.kept(found), .95)
+        self.assertLess(seconds, 3 * len(found) / 90)
+
+    def test_a_router_with_a_small_table(self):
+        item, line, found, _ = self.run_line(self.MIXED, table=700, after=.001)
+        self.assertGreater(self.kept(found), .97)
+        self.assertLess(line.lost, 120)
+        self.assertLess(item.limit, 720)
+
+    def test_a_free_line_is_never_slowed_down(self):
+        item, line, found, seconds = self.run_line(self.MIXED)
+        self.assertEqual((item.falls, line.lost, self.kept(found)), (0, 0, 1.0))
+        self.assertLess(seconds, 14)
+
+    def test_servers_that_all_refuse_cost_seconds_and_not_minutes(self):
+        """A firewall, or a list of closed ports: nobody has ever answered, and going slowly changes nothing."""
+        item, line, found, seconds = self.run_line(['refused'] * 1200, workers=256)
+        self.assertEqual({answer for _, answer in found}, {None})
+        self.assertLess(line.tries, 1700)
+        self.assertLess(seconds, 30)
+
+    def test_a_list_that_refuses_by_itself_is_read_at_full_speed(self):
+        item, line, found, seconds = self.run_line(['refused' if number % 10 else 'open' for number in range(1200)])
+        self.assertEqual((item.falls, self.kept(found)), (0, 1.0))
+        self.assertLess(seconds, 25)
+
+
+class ReachTests(Case):
+    """One address, asked through `reach`. `script` is what the network answers in turn."""
+
+    def ask(self, script, item=None, control=('open', .05), **options):
+        item, began = item or pace.Pace(), []
+        item._watch = lambda: None
+        item._good[('8.8.4.4', 53)] = item._good[('8.8.4.4', 80)] = 2
+        self.answers = {name: control for name in item._good}
+
+        async def open_connection(host, port, **_):
+            began.append(host)
+            how = script.pop(0)
+            if how == 'router':
+                raise ConnectionRefusedError
+            await asyncio.sleep(.03)
+            if how == 'refused':
+                raise ConnectionRefusedError
+            if how == 'silent':
+                await asyncio.sleep(9)
+            writer = SimpleNamespace(get_extra_info=lambda name: ('8.8.8.8', 80) if name == 'peername' else self.sock,
+                                     transport=SimpleNamespace(abort=lambda: None))
+            return None, writer
+        self.sock = mock.Mock()
+
+        async def run():
+            return await pace.reach('8.8.8.8', 80, .1, pace=item, **options)
+        with mock.patch.object(pace.asyncio, 'open_connection', open_connection):
+            return asyncio.run(run()), began, item
+
+    def test_open_refused_and_silent(self):
+        found, began, item = self.ask(['open'])
+        self.assertEqual((found, len(began), item.state()['rows']), (True, 1, 1))
+        self.sock.setsockopt.assert_called_once_with(*pace.LINGER)
+        self.assertEqual(self.ask(['refused'])[:2], (None, ['8.8.8.8']))
+        self.assertEqual(self.ask(['silent'])[:2], (False, ['8.8.8.8']))
+
+    def test_a_refusal_by_the_router_is_repeated(self):
+        def recover(item):
+            until(lambda: item.full)
+            self.answers = {}
+        item = pace.Pace()
+        threading.Thread(target=recover, args=(item,), daemon=True).start()
+        found, began, _ = self.ask(['router', 'open'], item, control=('refused', .0005))
+        self.assertEqual((found, len(began), item.falls), (True, 2, 1), item.state())
+
+    def test_a_router_that_never_has_room_is_no_verdict(self):
+        async def lost(began, near=False):
+            return True
+        item = pace.Pace()
+        item.lost = lost
+        with self.assertRaises(pace.RouterFull):
+            self.ask(['router'] * 9, item)
+        with mock.patch.object(pace, 'reach', mock.AsyncMock(side_effect=pace.RouterFull)), \
+                self.assertRaises(pipeline.MeasurementDeferred):
+            asyncio.run(probe_transport.reachable('http://8.8.8.8:80', 1))
+
+    def test_who_waits_can_give_up(self):
+        class Enough(Exception):
+            pass
+
+        def check():
+            raise Enough
+        item = pace.Pace()
+        item._witnesses = lambda: (1.0, False)
+        item._fall(1.0, False)
+        with self.assertRaises(Enough):
+            self.ask([], item, check=check)
+        self.assertFalse(item.turn_blocking(1, lambda: True))
+
+    def test_the_home_is_not_counted(self):
+        with socket.create_server(('127.0.0.1', 0)) as server, \
+                mock.patch.object(pace.CURRENT, '_ask', side_effect=AssertionError):
+            address = server.getsockname()
+            self.assertTrue(asyncio.run(pace.reach(*address, 2)))
+            pace.connect(address, 2).close()
+        self.assertFalse(asyncio.run(pace.reach(*address, 2)))
+        self.assertIsNone(pace.CURRENT._watcher)
+
+    def test_knock_tells_open_from_refused(self):
+        with socket.create_server(('127.0.0.1', 0)) as server, socket.create_server(('127.0.0.1', 0)) as gone:
+            closed = gone.getsockname()
+            gone.close()
+            found = self.real_knock([server.getsockname(), closed], 2)
+            self.assertEqual([found[server.getsockname()][0], found[closed][0]], ['open', 'refused'])
+
+
+class ClientTests(Case):
+    """The HTTP clients of the checks behind an imitated network."""
+
+    def setUp(self):
+        super().setUp()
+        case = self
+        self.script, self.options, self.item = [], [], pace.Pace()
+        self.item._watch = lambda: None
+
+        class Network(httpcore.AsyncMockBackend):
+            async def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
+                case.options.append(list(socket_options or ()))
+                if (case.script.pop(0) if case.script else 'open') == 'router':
+                    try:
+                        raise ConnectionRefusedError
+                    except ConnectionRefusedError as exc:
+                        raise httpcore.ConnectError('refused') from exc
+                return httpcore.AsyncMockStream([b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok'])
+        self.network = Network([])
+
+    def client(self, proxy, config=None):
+        found = httpx.AsyncClient(proxy=proxy, trust_env=False)
+        next(iter(found._mounts.values()))._pool._network_backend = self.network
+        return pace.paced(found, self.item)
+
+    def test_a_connection_is_counted_once_and_closed_with_a_reset(self):
+        async def run():
+            async with self.client('http://8.8.8.8:80') as client:
+                self.assertEqual((await client.get('http://example.org/')).text, 'ok')
+                self.assertEqual(self.item.open, 1)
+        asyncio.run(run())
+        self.assertEqual((self.item.open, self.item.half, len(self.item._ends[pace.RESET])), (0, 0, 1))
+        self.assertIn(pace.LINGER, self.options[0])
+
+    def test_a_local_proxy_stays_as_it_was(self):
+        async def run():
+            async with self.client('http://127.0.0.1:80') as client:
+                await client.get('http://example.org/')
+        asyncio.run(run())
+        self.assertEqual((self.item.state()['rows'], pace.LINGER in self.options[0]), (0, False))
+
+    def check(self, lost):
+        target = dict(name='', url='http://example.org/', method='GET', headers={}, statuses=[200], contains='',
+                      sha256='')
+        config = dict(timeout=5, connect_timeout=2, max_bytes=1000)
+
+        async def verdict(began, near=False):
+            self.assertTrue(near)
+            return lost
+        self.item.lost = verdict
+        with mock.patch.object(pace, 'CURRENT', self.item):
+            return asyncio.run(probe_http.request_once('http://8.8.8.8:80', target, config, None,
+                                                       client_factory=self.client))
+
+    def test_a_request_that_the_router_refused_is_repeated(self):
+        self.script = ['router', 'open']
+        found = self.check(True)
+        self.assertTrue(found['ok'], found)
+        self.assertEqual(len(self.options), 2)
+        self.script = ['router', 'open']
+        found = self.check(False)
+        self.assertEqual((found['ok'], found['error']), (False, 'ConnectError'))
+        self.script = ['router'] * 9
+        with self.assertRaises(pipeline.MeasurementDeferred):
+            self.check(True)
+
+
+class CoreTests(Case):
+    def test_a_search_that_has_found_enough_does_not_fail_for_those_who_still_waited(self):
+        """Two batches run at once. One finds enough, and the threads of the other end while they wait for their turn."""
+        from proxy_workbench.unblock import controller
+        ended, found = threading.Event(), []
+
+        def work(name):
+            with mock.patch.object(pace.CURRENT, 'turn_blocking', lambda count, stopped: False):
+                return pace.through_core(lambda: name, '8.8.8.8', lambda _: 'open', ended.is_set)
+
+        def look(futures, **_):
+            done = {future for future in futures if future.exception(5)}
+            ended.set()                     # The other batch is ready in this very moment.
+            return done, futures - done
+        with mock.patch.object(controller, 'wait', look):
+            controller.measure(['a', 'b'], work, parallel=2, stopped=ended.is_set, found=found.append)
+        self.assertEqual(found, [])
+        # While the search goes on, the same error is a fault and stays one.
+        with self.assertRaises(InterruptedError):
+            controller.measure(['a'], work, parallel=1, stopped=lambda: False, found=found.append)
+
+    def test_connections_of_a_core_leave_rows_and_teach_the_pace(self):
+        item, runs = self.pace(), []
+
+        def work():
+            runs.append(item.open + item.half)
+            self.now += .1
+            return SimpleNamespace(code='refused' if len(runs) == 1 else None)
+        lost = [True]
+        item.lost_blocking = lambda began, stopped=None: bool(lost and lost.pop())
+        with mock.patch.object(pace, 'CURRENT', item):
+            how = lambda found: found.code or 'open'                            # noqa: E731
+            self.assertIsNone(pace.through_core(work, '8.8.8.8', how, lambda: False, 5).code)
+            self.assertEqual((runs, item.open, item.half, item.state()['rows']), ([5, 5], 0, 0, 10))
+            pace.through_core(work, '127.0.0.1', how, lambda: False, 5)
+        self.assertEqual((runs[-1], item.state()['rows']), (0, 10))
+
+    def test_the_watcher_ends_by_itself(self):
+        item = pace.Pace(lambda: self.now)
+        with mock.patch.object(pace.time, 'sleep', lambda seconds: setattr(self, 'now', self.now + 10)):
+            for _ in range(pace.WATCHED - 1):
+                item.begin()
+            self.assertIsNone(item._watcher)     # So few need no watch.
+            item.begin()
+            until(lambda: item._watcher is None and item._best == .002)
+        self.assertEqual(item.state()['room'], pace.START)
+
+
+if __name__ == '__main__':
+    unittest.main()

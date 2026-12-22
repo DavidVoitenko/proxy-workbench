@@ -285,7 +285,7 @@ From here on the manual uses the names of the advanced mode: **Scan** for **Chec
 1. Use a list you control. In **Sources** add an address without a password. For accounts with credentials use **My proxies** in a [source checkout](personal.md).
 2. In **Scan** choose an HTTPS page you have permission to check. Pick the expected status. If the page can return an error with HTTP 200, also require a short piece of text that appears only on a successful response.
 3. Start the check. Open **Results → Fresh** and expand one response. Confirm that the service responded as expected. A successful connection alone is insufficient.
-4. Copy a match or export it. If the list is short, review failures and the country filter before adding more work.
+4. Copy a match or export it. Free proxies often die within minutes: search again right before you need them. If the list is short, review failures and the country filter before adding more work.
 
 ![A results table with statuses and latency](assets/screenshots/results-dark.png)
 
@@ -1302,6 +1302,8 @@ Yes. The [Docker guide](docker.md) covers the source checkout. Set different pri
 
 ### How do I suggest a source?
 
+A new installation reads 80 lists. The **Experimental** set in **Sources** holds 32 more: in a check they had no working proxy that the 80 lack, or they take up to a minute to read. [How the search orders addresses](guide.md#-faq).
+
 Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
 
 Leave the repository field empty for the project’s GitHub page, or [choose a GitHub or Gitea repository](source-proposal.md#send-a-proposal-to-a-different-repository). Opening the draft shares it with the selected host. Submit it yourself after review.
@@ -1395,6 +1397,12 @@ Under **Results → Local check failures**, select the latest job and choose [Di
 ### Keys, results or settings are missing after a power failure
 
 A file was damaged, so the application put it aside and started a new one. Every key that could still be read is back in the list. The old files stay in the data folder: `gui-settings.damaged-…json`, `proxies.damaged-…sqlite3` and `unblock/nodes.damaged-….json`. They can contain keys and passwords, so do not send them to anyone. Delete them when nothing is missing.
+
+### A proxy I bought does not connect
+
+Paste the lines of the seller as they are, then run `proxy-workbench unblock proxies check`. It asks each proxy itself and names the reason: no answer, a wrong login, your address is not on the seller's list, the term or the traffic is over, or the proxy opens only pages without HTTPS. A failed connection names the same reason. The list shows the country that sites really see and says when the seller promised another one.
+
+With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
 
 ### Progress stalls when I measure speed
 

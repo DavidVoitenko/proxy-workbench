@@ -83,9 +83,16 @@ function toolSearchScore(entry, terms) {
 
 function findToolDestinations() {
   const entries = [];
+  const guide = $('start-guide');
+  if (document.documentElement.dataset.shellLayout === 'simple') {
+    for (const target of guide.querySelectorAll('a, [data-guide]:not([data-guide="hide"])')) {
+      entries.push({title: target.textContent, page: guide.getAttribute('aria-label'),
+        aliases: [], overview: true, target, guide: true});
+    }
+  }
   for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
-    const page = t('nav.' + tab);
+    const page = nav.querySelector('[data-i18n]')?.textContent || t('nav.' + tab);
     for (const target of $('page-' + tab).querySelectorAll('h1, h2, h3, summary, [data-tool-destination]')) {
       const hidden = target.closest('[hidden], .hidden, [data-tool-exclude]');
       if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
@@ -96,6 +103,15 @@ function findToolDestinations() {
     }
   }
   return entries;
+}
+
+// The guide and the finder can both lead into a folded section or the filter sheet.
+function revealToolTarget(target) {
+  for (let details = target.closest('details'); details; details = details.parentElement.closest('details')) {
+    details.open = true;
+  }
+  const sheet = target.closest('.shell-sheet');
+  if (sheet && !sheet.open) sheet.showModal();
 }
 
 function setupToolFinder() {
@@ -109,13 +125,23 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (entry.guide) {
+      returnFocus = null;
+      dialog.close();
+      entry.target.click();
+      const jump = $('start-guide').querySelector('[data-guide="jump"]');
+      if (jump) {
+        if (currentTab === 'unblock') showTab('scan');
+        $('start-guide').querySelector('[data-guide="jump"]').focus();
+      } else if (entry.target.dataset.guide === 'resume') open(opener);
+      else opener.focus();
+      return;
+    }
     if (!document.dispatchEvent(new CustomEvent('pwb:tool', {detail: entry, cancelable: true}))) return;
     returnFocus = null;
     dialog.close();
     showTab(entry.tab);
-    for (let details = entry.target.closest('details'); details; details = details.parentElement.closest('details')) {
-      details.open = true;
-    }
+    revealToolTarget(entry.target);
     if (!entry.target.matches('summary, button, select, [tabindex]')) entry.target.tabIndex = -1;
     entry.target.focus({preventScroll: true});
     entry.target.scrollIntoView({block: 'center', behavior: 'instant'});
@@ -148,7 +174,7 @@ function setupToolFinder() {
   }
 
   function open(from) {
-    if (dialog.open || document.querySelector('dialog[open]')) return;
+    if (!$('first-run').hidden || dialog.open || document.querySelector('dialog[open]')) return;
     returnFocus = from;
     entries = findToolDestinations();
     query.value = '';
@@ -449,16 +475,17 @@ function addTarget(target={}) {
   }
 
   const sName = (target.name || '').toLowerCase();
-  let sIcon = '🌐';
-  if (sName.includes('youtube')) sIcon = '🎬';
-  else if (sName.includes('telegram')) sIcon = '✈️';
-  else if (sName.includes('google')) sIcon = '🔍';
-  else if (sName.includes('discord')) sIcon = '💬';
-  else if (sName.includes('github')) sIcon = '🐙';
-  else if (sName.includes('cloudflare')) sIcon = '☁️';
-  else if (sName.includes('instagram')) sIcon = '📷';
-  else if (sName.includes('wiki')) sIcon = '📖';
-  else if (sName.includes('openai')) sIcon = '🤖';
+  let sIconName = 'globe';
+  if (sName.includes('youtube')) sIconName = 'play';
+  else if (sName.includes('telegram')) sIconName = 'send';
+  else if (sName.includes('google')) sIconName = 'search';
+  else if (sName.includes('discord')) sIconName = 'chat';
+  else if (sName.includes('github')) sIconName = 'gitBranch';
+  else if (sName.includes('cloudflare')) sIconName = 'cloud';
+  else if (sName.includes('instagram')) sIconName = 'camera';
+  else if (sName.includes('wiki')) sIconName = 'book';
+  else if (sName.includes('openai')) sIconName = 'cpu';
+  const sIcon = typeof pwIcon === 'function' ? pwIcon(sIconName, 16) : '';
 
   node.innerHTML = `
     <div class="target-main-row">

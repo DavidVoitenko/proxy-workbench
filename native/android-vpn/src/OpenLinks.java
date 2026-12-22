@@ -151,7 +151,7 @@ final class OpenLinks {
         .of("flag", "udp tfo mptcp global-padding authenticated-length udp-over-tcp disable-sni reduce-rtt fast-open"
             + " remote-dns-resolve udp-over-stream").of("texts", "dns allowed-ips").of("raw", "reserved");
     private static final Shape OPTIONS = new Shape()
-        .of("text", "type server uuid password token cipher flow encryption network servername sni client-fingerprint"
+        .of("map", "headers").of("text", "type server uuid username password token cipher flow encryption network servername sni client-fingerprint"
             + " fingerprint name-cert-verify plugin ip ipv6").of("number", "alterId").of("flag", "tls skip-cert-verify").of("texts", "alpn")
         .of("raw", "port plugin-opts").with("reality-opts", REALITY).with("ech-opts", ECH)
         .with("ws-opts", new Shape().of("text", "path early-data-header-name").of("number", "max-early-data")
@@ -734,7 +734,9 @@ final class OpenLinks {
         if (mark <= 0 || link.length() > 65536) throw bad("invalid_link");
         String scheme = link.substring(0, mark).toLowerCase(Locale.ROOT);
         boolean meeting = scheme.matches("(?:hy2|hysteria2)\\+realm(?:\\+http)?");
-        String kind = scheme.equals("hy2") || meeting ? "hysteria2" : scheme.equals("wg") ? "wireguard" : scheme;
+        String kind = scheme.equals("hy2") || meeting ? "hysteria2" : scheme.equals("wg") ? "wireguard" : scheme.equals("https") ? "http"
+            : scheme.equals("socks") || scheme.equals("socks5h") ? "socks5" : scheme;
+        boolean proxy = kind.equals("http") || kind.equals("socks5");
         if (!OpenNodes.FIELDS.containsKey(kind)) throw bad("unsupported_type");
         String body = link.substring(mark + 3), name = "", query = "";
         if (body.indexOf('#') >= 0) {
@@ -762,7 +764,9 @@ final class OpenLinks {
         }
         String user = "";
         int at = body.lastIndexOf('@');
-        if (at < 0 && (kind.equals("vless") || kind.equals("vmess") || kind.equals("ss"))) {
+        // A web page or the address of a list, and no proxy.
+        if (kind.equals("http") && !body.substring(at + 1).matches("[^/]*:[0-9]+/?")) throw bad("invalid_link");
+        if (at < 0 && (kind.equals("vless") || kind.equals("vmess") || kind.equals("ss") || kind.equals("socks5") && body.indexOf(':') < 0)) {
             body = text(base64(unquote(body).replaceFirst("/$", "")));
             if (body.trim().startsWith("{")) return vmess(body, name);
             if (!kind.equals("ss")) shadowrocket(q);
@@ -771,7 +775,7 @@ final class OpenLinks {
         } else if (at >= 0) {
             user = body.substring(0, at);
         }
-        if (at < 0 && !kind.equals("hysteria2") && !kind.equals("wireguard")) throw bad("invalid_credentials");
+        if (at < 0 && !proxy && !kind.equals("hysteria2") && !kind.equals("wireguard")) throw bad("invalid_credentials");
         Map<String, Object> o = map("type", kind);
         endpoint(o, body.substring(at + 1).replaceFirst("/.*$", ""), kind.equals("wireguard") ? "51820"
             : Arrays.asList("hysteria2", "tuic", "anytls").contains(kind) ? "443" : "");
@@ -780,6 +784,7 @@ final class OpenLinks {
             o.put("ports", number);
             o.put("port", number.split("[,;:-]")[0]);
         }
+        if (proxy && (scheme.equals("https") || on(q.get("tls")))) o.put("tls", true);
         if (at >= 0) account(o, kind, user, q);
         return finish(o, q, name);
     }
@@ -787,7 +792,7 @@ final class OpenLinks {
     /** The part before "@". Passwords may hold a colon, so only the first one splits. */
     private static void account(Map<String, Object> o, String kind, String user, Map<String, String> q) {
         String plain = unquote(user);
-        if (user.indexOf(':') < 0 && (kind.equals("ss") || kind.equals("tuic"))) {
+        if (user.indexOf(':') < 0 && (kind.equals("ss") || kind.equals("tuic") || kind.equals("socks5"))) {
             if (plain.indexOf(':') < 0) {
                 try {
                     String packed = text(base64(plain));
@@ -808,6 +813,9 @@ final class OpenLinks {
         } else if (kind.equals("vless") || kind.equals("vmess")) { // Shadowrocket puts the cipher first.
             o.put("uuid", second.isEmpty() ? first : second);
             if (!second.isEmpty()) q.putIfAbsent("scy", first);
+        } else if (kind.equals("socks5") || kind.equals("http")) {
+            o.put("username", first);
+            o.put("password", second);
         } else {
             o.put(kind.equals("wireguard") ? "private-key" : "password", plain);
         }
@@ -857,7 +865,8 @@ final class OpenLinks {
         } else if (kind.equals("ss")) {
             shadowsocksQuery(o, q);
         }
-        if (stream || !kind.equals("ss") && !kind.equals("wireguard")) security(o, q);
+        boolean proxy = kind.equals("socks5") || kind.equals("http");
+        if (stream || !kind.equals("ss") && !kind.equals("wireguard") && (!proxy || Boolean.TRUE.equals(o.get("tls")))) security(o, q);
         if (stream) transport(o, q);
         if (q.getOrDefault("fm", "").trim().startsWith("{")) masks(o, Json.read(q.get("fm")));
         for (Map.Entry<String, String> entry : q.entrySet()) {
@@ -866,7 +875,7 @@ final class OpenLinks {
             if (COPIED.containsKey(key) && OpenNodes.FIELDS.get(kind).contains(key) && entry.getValue() != null
                     && !entry.getValue().isEmpty()) o.putIfAbsent(key, entry.getValue());
         }
-        o.putIfAbsent("udp", true);
+        if (!proxy) o.putIfAbsent("udp", true); // sellers' proxies carry TCP, and an app that knows it at once does not wait
         if (kind.equals("vmess")) o.putIfAbsent("packet-encoding", "xudp");
         return make(o, name != null && !name.isEmpty() ? name : first(q, "remarks", "remark"));
     }

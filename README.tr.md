@@ -172,7 +172,7 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 
 ### Proxy’ler
 
-- **[Ücretsiz listeler](docs/start/find-free-proxies.tr.md).** Başlangıçta 106 herkese açık liste etkin; kendi listenizi de ekleyebilirsiniz.
+- **[Ücretsiz listeler](docs/start/find-free-proxies.tr.md).** Başlangıçta 80 herkese açık liste etkin; kendi listenizi de ekleyebilirsiniz.
 - **[Kendi proxy’lerinizi farklı biçimlerde ekleyin](docs/start/own-proxy.tr.md).** Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.
 - **[Ücretsiz proxy’ler üzerinden VPN](docs/start/free-proxies-vpn.tr.md).** Uygulama, siteleriniz proxy üzerinden açıldığında bağlanır.
 - **[Sitelerinizde kontrol](docs/start/check-my-list.tr.md).** Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.

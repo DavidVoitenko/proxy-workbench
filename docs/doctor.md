@@ -11,6 +11,8 @@ python -m proxy_workbench doctor --data ./data
 
 The Windows console build accepts `proxy-workbench-cli.exe doctor`. The command does not start the desktop app. It runs locally by default and reports each problem with a short action. Exit code 0 means all requested checks passed, 1 means at least one check failed, and 2 means invalid command syntax.
 
+For launch failures, see [when the application does not start](#when-the-application-does-not-start) and [builds without a console](#builds-without-a-console).
+
 ## Plan an upgrade of a stopped database
 
 **After 3.2.0, from source.** Before running the new application on your

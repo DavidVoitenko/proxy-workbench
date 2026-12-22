@@ -1184,6 +1184,47 @@ class SessionTests(SessionCase):
         session.reload([node('a'), node('b')], Options())
         self.assertFalse(self.closed(sock, .1))
 
+    def test_open_connections_finish_on_a_server_that_still_works(self):
+        """A download must not be cut because another server is better now."""
+        self.health(a=1, b=30)
+        session = self.session(timing=replace(FAST, probe=60, finish=.6))
+        a, b = node('a'), node('b')
+        port = session.start([a, b], Options())['port']
+        self.wait(lambda: self.current(session) == 'a')
+        sock = self.hold(port)
+        session.select('b')                             # The same list, another choice.
+        self.assertEqual((self.current(session), request(port)), ('b', 'b'))
+        self.assertFalse(self.closed(sock, .2))
+        self.assertTrue(self.closed(sock), 'some seconds, and not for ever')
+        session.select('auto')
+        self.wait(lambda: self.current(session) == 'a')
+
+        sock = self.hold(port)
+        session.reload([b], Options(), finish=True)     # The search moves to servers of another list.
+        self.assertEqual(self.current(session), 'b')
+        self.assertFalse(self.closed(sock, .2))
+        self.assertTrue(self.closed(sock))
+        self.wait(lambda: not session._leaving)
+
+    def test_a_server_that_is_no_longer_wanted_is_left_at_once(self):
+        self.health(a=1, b=30)
+        session = self.session(timing=replace(FAST, probe=60, finish=30))
+        port = session.start([node('a')], Options())['port']
+        sock = self.hold(port)
+        session.reload([node('b')], Options())          # Taken out of the list, or its consent taken back.
+        self.assertTrue(self.closed(sock))
+
+    def test_the_first_lost_answer_is_told_once(self):
+        self.health(a=1, b=30)
+        session = self.session(timing=replace(FAST, failures=10 ** 6))
+        session.start([node('a'), node('b')], Options())
+        self.wait(lambda: self.current(session) == 'a')
+        before = self.names(session).count('probe_failed')
+        self.health(b=30)
+        self.wait(lambda: session._failed >= 3)
+        self.assertEqual(self.names(session).count('probe_failed'), before + 1)
+        self.assertEqual(self.current(session), 'a')
+
     def test_select_by_id_and_back(self):
         self.health(a=1, b=30)
         session = self.session()

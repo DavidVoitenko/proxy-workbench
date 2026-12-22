@@ -172,7 +172,7 @@ Nessuno può garantire una via d’uscita da una rete così. Dipende dall’oper
 
 ### Proxy
 
-- **[Elenchi gratuiti](docs/start/find-free-proxies.it.md).** 106 elenchi pubblici sono già attivi; puoi aggiungere i tuoi.
+- **[Elenchi gratuiti](docs/start/find-free-proxies.it.md).** 80 elenchi pubblici sono già attivi; puoi aggiungere i tuoi.
 - **[Proxy tuoi, in qualsiasi formato](docs/start/own-proxy.it.md).** Incolla una riga, una tabella, un messaggio del fornitore o un link.
 - **[Una VPN tramite proxy gratuiti](docs/start/free-proxies-vpn.it.md).** L’app si connette solo se i tuoi siti si aprono attraverso il proxy.
 - **[Controlli sui tuoi siti](docs/start/check-my-list.it.md).** Richieste vere, ripetute quando vuoi, con la risposta che ti aspetti.

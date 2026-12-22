@@ -160,11 +160,11 @@ function renderSources(report, urls, keys=[], quality={}) {
       } else if (row.blocked && row.blocked >= row.rows) {
         statusBadge = `<span class="badge status-badge warn"><span class="badge-icon">⊘</span> ${esc(t('report.statusBlocked'))}</span>`;
       } else {
-        statusBadge = `<span class="badge status-badge pass"><span class="badge-icon">✓</span> ${esc(t('report.statusDone'))}</span>`;
+        statusBadge = `<span class="badge status-badge pass"><span class="badge-icon">${typeof pwIcon === 'function' ? pwIcon('check', 12) : '✓'}</span> ${esc(t('report.statusDone'))}</span>`;
       }
     } else {
       const errText = row.error || t('report.statusError');
-      statusBadge = `<span class="badge status-badge fail" title="${esc(row.error || '')}"><span class="badge-icon">✕</span> ${esc(errText.length > 20 ? errText.slice(0, 19) + '…' : errText)}</span>`;
+      statusBadge = `<span class="badge status-badge fail" title="${esc(row.error || '')}"><span class="badge-icon">${typeof pwIcon === 'function' ? pwIcon('x', 12) : '×'}</span> ${esc(errText.length > 20 ? errText.slice(0, 19) + '…' : errText)}</span>`;
     }
 
     const blockedBadge = (row.blocked && row.blocked > 0)

@@ -172,7 +172,7 @@ Personne ne peut garantir une solution sur ce type de réseau. Cela dépend de l
 
 ### Proxys
 
-- **[Listes gratuites](docs/start/find-free-proxies.fr.md).** 106 listes publiques sont activées d’emblée. Vous pouvez en ajouter.
+- **[Listes gratuites](docs/start/find-free-proxies.fr.md).** 80 listes publiques sont activées d’emblée. Vous pouvez en ajouter.
 - **[Vos proxys, quel que soit leur format](docs/start/own-proxy.fr.md).** Collez une ligne, un tableau, un message du fournisseur ou un lien.
 - **[Un VPN par des proxys gratuits](docs/start/free-proxies-vpn.fr.md).** L’application ne se connecte que si vos sites s’ouvrent par le proxy.
 - **[Vérifications sur vos sites](docs/start/check-my-list.fr.md).** De vraies requêtes, répétées autant que vous le souhaitez, avec la réponse attendue.

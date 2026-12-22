@@ -120,6 +120,21 @@ func TestOrderedDNS(t *testing.T) {
 }
 
 // Only the home network's own DNS knows its devices, and no other server should learn their names.
+// The addresses of servers for a day when no resolver answers any more.
+func TestAddressesOfServers(t *testing.T) {
+	names := &ordered{Resolver: fixed{"one.example": "198.51.100.7", "home.example": "192.168.1.1", "fake.example": "198.18.0.5"}, gate: new(gate)}
+	found := addresses(names, []string{"one.example", "home.example", "fake.example", "none.example"})
+	if len(found) != 1 || found["one.example"] != "198.51.100.7" {
+		t.Fatal(found)
+	}
+	for address, good := range map[string]bool{"8.8.8.8": true, "::ffff:8.8.8.8": true, "2606:4700::1111": false, "10.0.0.1": false, "100.64.0.1": false,
+		"127.0.0.1": false, "0.0.0.0": false, "224.0.0.1": false, "255.255.255.255": false, "169.254.1.1": false} {
+		if public(netip.MustParseAddr(address)) != good {
+			t.Error(address)
+		}
+	}
+}
+
 func TestHomeDevices(t *testing.T) {
 	for host, want := range map[string]bool{"router.lan": true, "NAS.Local.": true, "lan": true, "a.b.home.arpa": true,
 		"wlan": false, "lan.example": false, "home.arpa.example": false, "": false} {
