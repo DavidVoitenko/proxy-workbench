@@ -1,91 +1,141 @@
+<!-- Generated. Edit packaging/readme/ja.yml and run python packaging/readme/build.py -->
+
 # Proxy Workbench
 
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+**本当に使えるプロキシを見つける無料アプリです。次のバージョンからは、お住まいの場所でブロックされているサイトも開けます。** お使いのパソコンで動き、応答するサーバーやプロキシを見つけて、ブラウザーやほかのプログラムの通信をそこに通します。オープンソースで、アカウントは要りません。
 
 [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · **日本語** · [简体中文](README.zh-CN.md)
 
-[ダウンロード](#333-をダウンロード) · [ユーザーガイド](docs/manual.en.md) · [機能マップ · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](docs/vpn-personal.md) · [今後の予定](docs/next.md#en)
+<table>
+<tr>
 
-*上のマニュアルへのリンクは英語版を開きます。*
+<td width="50%" valign="top">
 
-**使いたいサービスで実際に動く無料プロキシを見つけましょう。**
+### 使えるプロキシを見つける
 
-リストを用意する必要はありません。Proxy Workbench は公開ソースからアドレスを集め、選んだサービスに実際のリクエストを送り、期待どおりの応答を返したプロキシだけを残します。応答時間と、チェックに失敗した理由も確認できます。条件に合ったアドレスはエクスポートするか、1 つのローカルゲートウェイ経由で利用できます。自分のプロキシをインポートすることもできます。
+プロキシは、あなたのリクエストを別のアドレスからサイトに届けます。動作テスト、スクリプト、自宅サーバー向けです。
 
-**[デモを試す](https://davidvoitenko.github.io/proxy-workbench/demo.html)　·　[3.3.3 をダウンロード](#333-をダウンロード)　·　[Android で VPN を設定](docs/personal-vpn-android.md)**
+**1.** **スキャン → クイックスタート**を開き、プロキシの用途を選ぶか、テストしてもよいサイトを入力します。
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/results-dark.png" alt="各プロキシの応答時間とチェック結果を表示する Proxy Workbench の結果テーブル" width="900"></a>
+**2.** **検索してチェック**を押します。アプリが公開リストのアドレスを、最長 3 分間テストします。
 
-*スクリーンショットをクリックすると、サンプルデータで画面を試せます。*
+**3.** **コピー**を押すか、**ローテーションゲートウェイ**にあるアドレス 1 つを、お使いのプログラムに設定します。
+
+**[デモを試す →](https://davidvoitenko.github.io/proxy-workbench/demo.html)**
+
+</td>
+
+<td width="50%" valign="top">
+
+### ブロックされたサイトを開く
+
+ニュースやメッセージアプリなどのサービスが、お使いのネットワークで開けないときに使います。
+
+**3.3.3 では、まだ使えません。** この機能が目的なら、まだダウンロードしないでください。次のバージョンでは、こうなります：
+
+**1.** **自由なインターネット**にキーを貼り付けて、**キーを追加**を押します。キーとは、VPN サービスや知人、自分のサーバーから受け取る `vless://…` のような 1 行の文字列です。
+
+**2.** **接続**（初回は**ダウンロードして接続**）を押して、**接続しました**と表示されるまで待ちます。
+
+**3.** キーがないときは、**キーを持っていません**を押して、別の方法を選びます。
+
+**[どのように動くかを見る →](docs/start/i-have-a-key.md)**
+
+</td>
+
+</tr>
+</table>
+
+**[3.3.3 をダウンロード](#download)** · [ユーザーガイド](docs/manual.en.md) · [すべてのガイド](docs/README.md) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)
+
+## できること
+
+### 使えるプロキシを見つける
+
+- **[集める](docs/start/find-free-proxies.md)。** 106 件の公開リストが最初からオンになっています。[自分のリスト](docs/start/check-my-list.md)や有料プロキシも追加できます。
+- **チェックする。** テストしてもよいサイトに実際のリクエストを送り、応答時間と国、失敗したときは毎回その理由を表示します。パソコンや NAS で、スケジュールに沿ってチェックすることもできます。
+- **[使う](docs/start/one-address.md)。** 1 つのアドレス `127.0.0.1:8899` で HTTP と SOCKS5 を受け付け、プロキシを自動で入れ替えます。TXT、CSV、JSON に書き出せます。
+- **[自動化する](docs/start/api-mcp-n8n.md)。** スクリプト、AI エージェント、n8n から使えます。
+
+### ブロックされたサイトを開く (次のバージョン)
+
+- **[キーとサブスクリプション](docs/start/i-have-a-key.md)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、WireGuard に対応しています。アプリがいちばん速いものを使い、使えなくなったら切り替えます。
+- **サイトを選べます。** キーに通すものは、自分で決められます：すべて、一覧に入れたサイトだけ、一覧に入れたサイト（銀行など）以外のすべて。
+- **[キーがないとき](docs/start/no-key.md)。** 一部のサイトを直接開く、[Telegram](docs/start/telegram.md) のメッセージをまた使えるようにする、Cloudflare WARP、公開サーバー、Tor（Tor Browser のインストールが必要）を使う、といった方法があります。
+- **[サイトが開かない理由](docs/start/site-does-not-open.md)。** 考えられる理由と、役に立つ可能性がある方法を示します。[許可されたサイトしか開けない](docs/start/allowed-sites-only.md)場合についても説明しています。
+- **[自分のサーバー](docs/start/own-server.md)。** Debian か Ubuntu の入ったサーバーを借ります。アプリは変更する内容をすべて表示してから、サーバーを設定します。
+- **スマホと家族。** [Android](docs/start/phone-android.md)、[iPhone](docs/start/phone-iphone.md)、[USB メモリーに入れたアプリ](docs/start/without-internet.md)。プロバイダーが外からの接続を通す場合は、[あなたのインターネットを身近な人に](docs/start/help-relatives.md)使ってもらえます。
+- **[うまくいきませんか？](docs/start/it-does-not-work.md)** 表示されたメッセージを探して、何を押せばよいかを確認してください。
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/results-dark.png" alt="すべてのプロキシの応答時間とチェック結果が並ぶ、Proxy Workbench の結果の表" width="900"></a>
+
+*プロキシをチェックした結果です。 スクリーンショットをクリックすると、サンプルデータで画面を試せます。*
+
+<a id="download"></a>
 
 ## 3.3.3 をダウンロード
 
-Windows 版と Mac 版には Python が含まれています。更新する前にワークスペースをバックアップしてください。
+Windows と Mac では、ほかに何もインストールする必要はありません。 更新する方は、先に[データのコピーを保存](docs/storage.md#copy-a-workspace-in-desktop)してください。
 
-> **Mac 版と Windows 版の 3.3.3 には発行元の署名がありません。** ダウンロードしたファイルを開く前に、その SHA-256 を、信頼できる情報源にある同じリリース・同じファイル名の値と 64 文字すべて照合してください。チェックサムが見つからない場合、一致しない場合、または警告が消えない場合は、**ファイルを開かないでください**。チェックサムが一致しても、発行元が確認されたことにはなりません。[システムの警告が表示されたときの対処](docs/download-warnings.md#if-your-system-warns-about-a-download)
+> **3.3.3 の Mac 版と Windows 版には、発行元の署名がありません。** そのため、Windows と macOS が警告を表示します。 まず、ファイルがすり替えられていないことを確認してください。SHA-256 は 64 文字からなるファイルの「指紋」で、[SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) にあるそのファイルの行と一致していなければなりません。 チェックサムが見つからないとき、または違うときは、**ファイルを開かないでください**。 チェックサムが一致しても、発行元が確認されたことにはなりません。 [システムが警告を表示したときの対処](docs/download-warnings.md#if-your-system-warns-about-a-download)
 
 <details>
 <summary>SHA-256 の確認方法</summary>
 
+`FILE` の部分をファイル名に置き換えてください。
+
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
-macOS · `shasum -a 256 'FILE'`
+macOS · `shasum -a 256 'FILE'`<br>
+Linux · `sha256sum 'FILE'`
 
 </details>
 
+お使いのシステムの行で、最初のファイルを選んでください。Mac のチップやプロセッサの名前は、Apple メニューの**このMacについて**に表示されます。
+
 | システム | ダウンロード |
 | --- | --- |
-| Windows x64 | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [ポータブル版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
-| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
-| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
-| Android 10+ · ARM64 · Workbench VPN | [APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
-| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [セットアップ](docs/manual.en.md#install) |
+| Windows（x64、ほとんどのパソコン） | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [ポータブル版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
+| Mac、Apple のチップ（M1 以降） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
+| Mac、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
+| Android 10 以降（ARM64、ほとんどのスマホ）. 3.3.3 では表示がロシア語のみで、ご自分の Trojan/TLS サーバーが必要です | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
+| Linux、Python 3.11 以降 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [インストール手順](docs/manual.en.md#install) |
 
 [すべてのファイル](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz)
 
-## クイックスタート
+## 約束できないこと
 
-1. **ソース**で最初から選択されている公開ソースを使うか、自分の HTTP、HTTPS、SOCKS4、SOCKS5 アドレスを追加します。パスワード付きのプロキシは**自分のプロキシ**に保存してください。
-2. サイトと期待する応答を設定し、チェックを開始します。**結果 → 有効**で行を開くと、試行ごとの結果を確認できます。
-3. 条件に合ったアドレスをエクスポートするか、[ローカルゲートウェイ](docs/manual.en.md#gateway)を起動して、そのアドレスをアプリに入力します。
+- どのネットワークでも使える方法はありません。許可されたサイトしか開けない場所では、サーバーのアドレス、地域、通信会社によって結果が変わります。
+- このプロジェクトはサーバーを運営せず、キーも売りません。公開サーバーと無料プロキシを運営しているのは、見知らぬ人です。それらを通しているときは、絶対にパスワードを入力したり、銀行のサイトを開いたりしないでください。
+- 匿名になるわけではありません。サーバーの持ち主には、あなたがどのサイトを開いたかが見えます。また、サーバーを貸している会社は、たいてい誰が借りているかを知っています。
+- チェックの合格は、そのサイトで、その時点で使えたという意味です。
+- VPN やブロックされたサイトについての法律は、国によって違い、変わることもあります。自分に何が当てはまるかを、先に確認してください。
+- すべてを実際のネットワークでテストしたわけではありません。Android アプリは、実際のスマホで一度も試していません。これまでの結果（ロシア語）：[プロキシ](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)、[VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)。
 
-## できること
+## プライバシー
 
-- **ソースを見つけて比較。** 新規インストールでは、対応する 106 の公開ソースが有効になっています。自分のリストを追加し、どのソースからほかにはない動作中のアドレスが得られるか、結果がどのくらいの間使えるかを確認できます。
-- **実際の用途に合わせてチェック。** テストを許可されているサービスを 1 つ以上チェックします。成功の条件をステータスまたは期待する内容で決め、応答時間と失敗の詳細を比較し、再チェックで結果を新しく保ちます。合格という結果は、そのサービスとそのチェックにだけ当てはまります。
-- **確認済みのアドレスを活用。** 結果を絞り込んでエクスポートしたり、ローカルの HTTP/SOCKS5 ゲートウェイを使ったり、Docker を使って NAS でチェックを実行したりできます。連携にはローカル API、MCP、n8n を利用できます。Android 用の Workbench VPN は、自分のサーバーに接続するための別アプリです。VPN サーバーは提供しません。
+アカウントも、利用状況の分析も、自動のエラー報告もありません。キーと結果は、お使いのパソコンに残ります。<br>
+接続先のサイト、サーバー、プロキシには、あなたのリクエストが見えます。[くわしく](docs/privacy.md)
 
-## AI エージェント、n8n、スクリプトから使う
+## 開発者の方へ
 
-- **AI エージェント用の MCP サーバー。** 18 のツールで、プールとゲートウェイの状態やジョブの進行状況を確認できます。明示的に許可した場合は、非公開のチェック、または承認された実行を 1 回だけ行うこともできます。既定では読み取り専用で、エージェントごとにリクエスト数の上限があります。通信先は `127.0.0.1` で動作中の Proxy Workbench だけです。
-  クライアントの設定、ツール、制限: [MCP ガイド](docs/mcp-status.md)
-- **n8n のコミュニティノード。** セルフホストの n8n に `n8n-nodes-proxy-workbench` をインストールします（Settings → Community nodes）。ゲートウェイの監視、トリガー、チェック、実行状況の確認ができます。[n8n ガイド](docs/n8n.md)
-- **あらゆるアプリやスクリプト。** ローテーションゲートウェイ `127.0.0.1:8899`（1 つのポートで HTTP と SOCKS5 に対応）を指定するか、[ローカル API](docs/api.md) や [Docker イメージ](docs/docker.md)を使います。
+- **[API](docs/api.md)。** ローカルの HTTP でチェックを開始し、結果を読み取れます。
+- **[MCP](docs/mcp-status.md)。** AI エージェント用のローカルサーバーです。最初の設定では読み取り専用です。
+- **[n8n](docs/n8n.md)。** コミュニティノード `n8n-nodes-proxy-workbench` です。
+- **[Docker](docs/docker.md)。** サーバーや NAS で動く、チェッカー、API、ゲートウェイです。
+- **[コマンドライン](docs/guide.md)。** Python パッケージでは `proxy-workbench --help`、Windows では、セットアップ中に PATH への追加を選んだ場合に `proxy-workbench-cli --help` が使えます。
 
-## 3.3.3 の新機能
-
-- **Android 用 VPN。** デスクトップアプリで自分の Trojan/TLS サーバーを選び、1 つのファイルでスマートフォンに移せます。リストは既定で暗号化されます。[Workbench VPN を設定する](docs/personal-vpn-android.md)
-- **ゲートウェイのポートはそのまま。** Windows でネットワークを切り替えても、各アプリのプロキシ設定を変更する必要はありません。
-- **Windows では Alt+Tab で操作。** Windows 11 ARM64 で通知領域にアイコンが表示されない場合は、Proxy Workbench のウィンドウに切り替えてください。画面を開く、ゲートウェイを開始または一時停止する、終了するといった操作ができます。
-
-## 機能マップ
-
-196 項目のうち、**129 項目は検証済み**、**24 項目は実装済みで検証待ち**です。数字をクリックすると、該当する機能、テストした環境、残りの作業を確認できます。インタラクティブマップはロシア語です。
-
-| 分野 | [検証済み](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [検証待ち](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [着手済み](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [未着手](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [延期](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [対象外](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [主要機能](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core) | [54](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=verified) | [7](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=review) | [2](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=partial) | 0 | 0 | [1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=limited) |
-| [拡張機能](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra) | [22](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=verified) | [4](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=review) | [4](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=partial) | [1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=open) | 0 | [3](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=limited) |
-| [VPN と関連ツール](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn) | [53](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=verified) | [13](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=review) | [8](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=partial) | 0 | [5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=deferred) | [19](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=limited) |
-| **[全 196 項目](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** | **[129](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified)** | **[24](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review)** | **[14](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)** | **[1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open)** | **[5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred)** | **[23](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited)** |
-
-**VPN とデバイス。** Android 10+ ARM64 用の Workbench VPN を使うには、自分のサーバーが必要です。サーバーは付属していません。パソコンでシステム全体のトンネルを使うには、別のサービスが必要です。[個人用の接続](docs/vpn-personal.md) · [デバイスプロファイル](docs/vpn-devices.md) · [VPN の 31 項目 · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 ## 開発に参加する
 
-初めての方は、[初心者向けの課題](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)から選んでください。それぞれに、関係するファイルと結果の確認方法が書かれています。質問やアイデアは [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) に英語またはロシア語でお寄せください。手順は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
+初めての方は、[good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) から選んでください。どの課題にも、関係するファイルと、結果の確認方法が書かれています。質問やアイデアは、[Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) に英語かロシア語でお寄せください。手順は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
 
-協力してくださった皆さん、ありがとうございます。
+協力してくださったすべての方に感謝します：
 
-[![貢献者](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
+[![協力してくださった方々](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
 
-[すべてのガイド](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [プライバシー](docs/privacy.md) · [変更履歴](CHANGELOG.md) · [開発に参加する](CONTRIBUTING.md) · [MIT](LICENSE)
+## ライセンス
+
+[MIT](LICENSE)。Android アプリには、別のライセンス [GPL-3.0](native/android-vpn/LICENSE) が適用されます。
+
+[変更履歴](CHANGELOG.md) · [今後の予定](docs/next.md#en)

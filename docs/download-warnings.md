@@ -2,18 +2,92 @@
 
 [English](#if-your-system-warns-about-a-download)
 
-**Остановитесь и не запускайте файл.** Оставьте защиту включённой. Если система уже изолировала или удалила файл, оставьте решение в силе. Сохраните название предупреждения, имя файла, версию и ссылку на выпуск. Предупреждение само по себе не доказывает ошибку антивируса.
+Сборки Proxy Workbench для Windows и Mac пока выходят без подписи издателя, то есть платного удостоверения разработчика. Поэтому система предупредит вас, даже если файл настоящий. Сначала сверьте файл, потом откройте. Не получается сверить? Попросите того, кто разбирается, а до этого файл не открывайте.
 
-Установщики 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 и 3.1.0 выпущены без подписи издателя. Для 3.2.0 используйте [отдельный список из 12 файлов](checksums-v3.2.0.txt), включая `SHA256SUMS`. [Команда проверки](signing.md#release-320) работает без сети. Для ручной сверки найдите в доверенном источнике SHA-256 именно для вашей версии и архитектуры. В выпусках с контрольными суммами на Windows ищите файл с тем же именем и окончанием `.sha256`, на macOS — строку с именем образа в `SHA256SUMS-macos-arm64` или `SHA256SUMS-macos-x86_64`. Если записи нет, не открывайте файл.
+| Что вы видите | Что это значит |
+| --- | --- |
+| **Windows:** «Система Windows защитила ваш компьютер», «Неизвестный издатель» | Обычное предупреждение о файле без подписи. Пройдите три шага ниже. |
+| **Mac:** «Файл не был открыт», «Apple не удалось подтвердить, что файл не содержит вредоносного ПО, которое может нанести вред Вашему Mac» | Звучит страшно, но это тоже обычное предупреждение. Оно значит, что Apple не проверяла программу, а не что в ней нашли вирус. Пройдите три шага ниже. |
+| **Mac:** «Вредоносное ПО заблокировано», «содержит вредоносное ПО», «повредит ваш компьютер» | **Остановитесь.** Файл не открывайте и защиту не выключайте. Переходите к разделу [«Если что-то не так»](#если-что-то-не-так). |
+| **Антивирус** назвал вирус или удалил файл | **Остановитесь.** Сделайте то же самое. |
 
-В папке загрузки замените `FILE` точным именем файла и выполните команду для вашей системы. Сравните все 64 символа без учёта регистра.
+Файл для Android подписан ключом проекта, но телефон всё равно может предупредить, что приложение не из магазина. Что делать на телефоне, написано в [отдельной инструкции](start/phone-android.ru.md).
+
+### Шаг 1. Скачайте с нужной страницы
+
+Откройте [страницу загрузки](https://davidvoitenko.github.io/proxy-workbench/download.ru.html) и нажмите на файл для своей системы. Он скачается с `github.com/DavidVoitenko/proxy-workbench`, так и должно быть. Не берите файл с других сайтов и из чатов.
+
+Браузер придержал файл и пишет, что его редко скачивают или не удалось проверить? Откройте список загрузок и в меню рядом с файлом выберите «Сохранить». Браузер называет файл опасным или вирусом? Остановитесь.
+
+### Шаг 2. Сверьте сумму
+
+Контрольная сумма — это строка из 64 букв и цифр, как отпечаток пальца у файла. Ваш компьютер посчитает её сам, а вы найдёте такую же на странице выпуска.
+
+1. Откройте окно для команд. **Windows:** нажмите «Пуск», введите `powershell` и нажмите Enter. **Mac:** нажмите Cmd и пробел, введите `Терминал` и нажмите Enter.
+2. Введите команду для своей системы и нажмите Enter. Менять в ней ничего не нужно.
+
+   Windows:
+
+   ```powershell
+   Get-FileHash ~\Downloads\*workbench* | Format-List
+   ```
+
+   Mac:
+
+   ```sh
+   shasum -a 256 ~/Downloads/*workbench*
+   ```
+
+   Mac может спросить, пустить ли Терминал в папку «Загрузки». Разрешите. Если Mac не даёт вставить команду, наберите её руками.
+3. Появится строка из 64 букв и цифр: в Windows после слова `Hash`, на Mac перед именем файла. Выделите её мышью и скопируйте.
+4. Откройте в браузере [страницу выпусков](https://github.com/DavidVoitenko/proxy-workbench/releases) и найдите свою версию. Если список файлов под ней свёрнут, раскройте его целиком.
+5. Нажмите Ctrl+F (на Mac Cmd+F) и вставьте строку. Большие и маленькие буквы не важны.
+
+**Браузер нашёл её рядом с именем вашего файла?** Файл такой же, как на странице проекта, по дороге его не подменили. Переходите к шагу 3.
+
+**Не нашёл?** Не открывайте файл. Удалите его и скачайте ещё раз. Если строка снова не нашлась, [напишите нам](#если-что-то-не-так).
+
+Сумма не говорит, кто сделал файл и безопасен ли он. Здесь вы доверяете проекту и его странице на GitHub.
+
+Файл лежит в другой папке? Откройте в ней окно для команд и впишите точное имя файла вместо `FILE`, кавычки оставьте:
 
 - Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`
 - Терминал macOS · `shasum -a 256 'FILE'`
 
-Сверьте адрес [страницы выпусков проекта](https://github.com/DavidVoitenko/proxy-workbench/releases), версию, платформу и архитектуру. Если у файла есть цифровая подпись, проверьте издателя. Если выпуск содержит подтверждение происхождения, сверьте его с ожидаемым репозиторием и коммитом по [инструкции](signing.md#verify-the-build-origin).
+Те же суммы записаны в файле `SHA256SUMS` на странице выпуска. Чтобы его открыть, щёлкните по нему правой кнопкой, выберите «Открыть с помощью», затем Блокнот или TextEdit.
 
-Если сумма отличается, происхождение не удалось подтвердить или предупреждение осталось, не продолжайте установку. Передайте специалисту по безопасности текст предупреждения и сведения о выпуске без самого файла, личных данных и ключей.
+### Шаг 3. Откройте файл
+
+**Windows**
+
+1. Запустите скачанный файл. Появится синее окно «Система Windows защитила ваш компьютер».
+2. Нажмите **Подробнее**. Появятся имя файла и слова «Неизвестный издатель».
+3. Нажмите **Выполнить в любом случае**. Откроется установщик, он на английском.
+4. Нажимайте **Next**, потом **Install** и **Finish**. Программа откроется как страница в браузере. Дальше её можно найти в меню «Пуск»: Proxy Workbench.
+
+Кнопки нет, а Windows пишет об интеллектуальном управлении приложениями? Эта защита не пускает программы без подписи. Не выключайте её ради нас. Возьмите другой компьютер или [телефон Android](start/phone-android.ru.md).
+
+**Mac**
+
+1. Откройте скачанный образ и перетащите Proxy Workbench в папку «Программы».
+2. Откройте приложение. Mac напишет, что не смог его проверить. Нажмите **Готово**, а не «Переместить в Корзину».
+3. Откройте меню Apple → **Системные настройки** → **Конфиденциальность и безопасность** и прокрутите вниз до раздела «Безопасность».
+4. Рядом с сообщением о Proxy Workbench нажмите **Все равно открыть** и подтвердите. Эта кнопка видна около часа после шага 2.
+5. Mac попросит пароль от компьютера. Его спрашивает сама система, чтобы убедиться, что это вы. Программа пароля не видит. Если пароль от компьютера просит сайт или человек, не давайте.
+
+Приложение откроется как страница в браузере. Больше Mac спрашивать не будет, до следующего обновления. [Так же описывает этот порядок Apple](https://support.apple.com/ru-ru/guide/mac-help/mh40616/mac).
+
+### Если что-то не так
+
+- **Антивирус нашёл угрозу.** Запишите её название, имя файла и версию. Предупреждение ещё не доказывает, что в файле вирус, и не доказывает обратного. Не добавляйте файл в исключения. Пришлите эти сведения в [обсуждения проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions), без личных данных и ключей. Понадобится бесплатная регистрация на GitHub, писать можно по-русски. Сам файл прикладывать не нужно.
+- **Сумма не совпала два раза подряд.** Файл не открывайте. Напишите туда же, откуда вы его скачали.
+- **Файл прислали или принесли на флешке.** Сумму всё равно берите со страницы выпусков, а не у того, кто дал файл. GitHub у вас не открывается? Тогда берите файл только у того, кого знаете лично, и попросите его сверить сумму заранее.
+- **Файла `SHA256SUMS` на странице нет.** У старых выпусков сумма лежит рядом с файлом: то же имя с окончанием `.sha256`, а для Mac `SHA256SUMS-macos-arm64` или `SHA256SUMS-macos-x86_64`. Нет и их? Возьмите более новый выпуск.
+- **Компьютер рабочий.** Спросите того, кто за него отвечает.
+
+### Для тех, кто проверяет подробнее
+
+Установщики 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 и 3.1.0 выпущены без подписи издателя. Для 3.2.0 есть [отдельный список из 12 файлов](checksums-v3.2.0.txt), включая `SHA256SUMS`, и [команда проверки](signing.md#release-320), которая работает без сети. Если у файла есть цифровая подпись, проверьте издателя. Если выпуск содержит подтверждение происхождения, сверьте его с ожидаемым репозиторием и коммитом по [инструкции](signing.md#verify-the-build-origin).
 
 ### Проверка выпуска через GitHub
 
@@ -56,18 +130,92 @@ python packaging/check_download.py proxy-workbench-VERSION-macos-arm64.dmg SHA25
 
 # If your system warns about a download
 
-**Stop and leave the file unopened.** Keep security protections enabled. If the system quarantined or removed the file, leave that decision in place. Record the alert name, filename, version and release link. A warning alone does not establish a false positive.
+The Windows and Mac builds of Proxy Workbench have no publisher signature yet, which is a paid proof of who the developer is. So your system warns you even when the file is genuine. Compare the file first, then open it. You cannot manage the comparison? Ask someone who can, and do not open the file until then.
 
-The 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 use the [separate list covering all 12 files](checksums-v3.2.0.txt), including `SHA256SUMS`. The [verification command](signing.md#release-320) works offline. For a manual check, obtain the SHA-256 from a trusted source for the same version and architecture. For releases that include checksums, look for the matching Windows filename with `.sha256` appended or the exact disk image name in `SHA256SUMS-macos-arm64` or `SHA256SUMS-macos-x86_64`. If there is no matching entry, leave the file unopened.
+| What you see | What it means |
+| --- | --- |
+| **Windows:** “Windows protected your PC”, “Unknown publisher” | The usual warning about a file without a signature. Follow the three steps below. |
+| **Mac:** “Not Opened”, “Apple could not verify … is free of malware that may harm your Mac” | It sounds frightening, but this is the usual warning too. It means that Apple has not checked the app, not that a virus was found. Follow the three steps below. |
+| **Mac:** “Malware Blocked”, “contains malware”, “will damage your computer” | **Stop.** Do not open the file and do not turn your protection off. Go to [If something is wrong](#if-something-is-wrong). |
+| **Your antivirus** names a virus or removes the file | **Stop.** Do the same as above. |
 
-In the download folder, replace `FILE` with the exact filename and run the command for your system. Compare all 64 characters, ignoring case.
+The Android file is signed with the project's own key, but the phone may still warn you that the app is not from the store. The [phone guide](start/phone-android.md) says what to do there.
+
+### Step 1. Download from the right page
+
+Open the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html) and click the file for your system. It comes from `github.com/DavidVoitenko/proxy-workbench`, as it should. Do not take the file from other sites or from chats.
+
+The browser holds the file back and says that it is rarely downloaded or not verified? Open the list of downloads and choose “Keep” in the menu next to the file. The browser calls the file dangerous or a virus? Stop.
+
+### Step 2. Compare the checksum
+
+A checksum is a line of 64 letters and digits, like a fingerprint of the file. Your computer works it out, and you look for the same line on the release page.
+
+1. Open a window for commands. **Windows:** click Start, type `powershell` and press Enter. **Mac:** press Cmd and Space, type `Terminal` and press Enter.
+2. Type the command for your system and press Enter. You do not have to change anything in it.
+
+   Windows:
+
+   ```powershell
+   Get-FileHash ~\Downloads\*workbench* | Format-List
+   ```
+
+   Mac:
+
+   ```sh
+   shasum -a 256 ~/Downloads/*workbench*
+   ```
+
+   The Mac may ask whether Terminal may look into the Downloads folder. Allow it. If the Mac does not let you paste the command, type it by hand.
+3. You see a line of 64 letters and digits: after the word `Hash` on Windows, before the name of the file on a Mac. Select it with the mouse and copy it.
+4. In the browser, open the [releases page](https://github.com/DavidVoitenko/proxy-workbench/releases) and find your version. If the list of files under it is shortened, open all of it.
+5. Press Ctrl+F (Cmd+F on a Mac) and paste the line. Capital and small letters do not matter.
+
+**The browser found it next to the name of your file?** The file is the same as on the page of the project, and nobody replaced it on the way. Go to step 3.
+
+**Not found?** Do not open the file. Delete it and download it again. If the line is not found again, [tell us](#if-something-is-wrong).
+
+A checksum does not say who made the file or whether it is safe. Here you trust the project and its page on GitHub.
+
+Is the file in another folder? Open the window for commands there and put the exact name of the file instead of `FILE`. Keep the quotes:
 
 - Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`
 - macOS Terminal · `shasum -a 256 'FILE'`
 
-Check the [project releases page](https://github.com/DavidVoitenko/proxy-workbench/releases), version, platform and architecture. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](signing.md#verify-the-build-origin) against the expected repository and commit.
+The same checksums are in the file `SHA256SUMS` on the release page. To open it, right-click it, choose “Open with” and then Notepad or TextEdit.
 
-If the digest differs, the origin is uncertain or the warning persists, stop the installation. Share the warning text and release details with your security team. Keep the file, personal details and keys private.
+### Step 3. Open the file
+
+**Windows**
+
+1. Start the downloaded file. A blue window says “Windows protected your PC”.
+2. Click **More info**. You see the name of the file and the words “Unknown publisher”.
+3. Click **Run anyway**. The installer opens.
+4. Click **Next**, then **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu under Proxy Workbench.
+
+There is no such button, and Windows mentions Smart App Control? This protection does not let programs without a signature in. Do not turn it off for us. Use another computer or an [Android phone](start/phone-android.md).
+
+**Mac**
+
+1. Open the downloaded disk image and drag Proxy Workbench to the Applications folder.
+2. Open the app. The Mac says that it could not verify it. Click **Done**, not “Move to Trash”.
+3. Open the Apple menu → **System Settings** → **Privacy & Security** and scroll down to “Security”.
+4. Next to the message about Proxy Workbench, click **Open Anyway** and confirm. This button stays there for about an hour after step 2.
+5. The Mac asks for the password of your computer. The system itself asks, to make sure that it is you. The app does not see the password. If a site or a person asks for it, do not give it.
+
+The app opens as a page in your browser. The Mac does not ask again until the next update. [Apple describes the same steps](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+
+### If something is wrong
+
+- **The antivirus found a threat.** Write down its name, the filename and the version. The alert alone does not prove that the file has a virus, and it does not prove the opposite. Do not add an exception for the file. Post these details in the [project discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) without personal data or keys. You need a free GitHub account. You do not need to attach the file.
+- **The checksum differed twice in a row.** Do not open the file. Post in the same place and say where you downloaded it.
+- **Somebody sent you the file or brought it on a USB stick.** Still take the checksum from the releases page, not from that person. GitHub does not open for you? Then take the file only from someone you know in person, and ask them to compare the checksum first.
+- **There is no `SHA256SUMS` on the page.** Older releases keep the checksum next to the file: the same name with `.sha256` at the end, and for a Mac `SHA256SUMS-macos-arm64` or `SHA256SUMS-macos-x86_64`. None of these either? Take a newer release.
+- **It is a work computer.** Ask the person who is responsible for it.
+
+### If you want to check more
+
+The 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 there is a [separate list covering all 12 files](checksums-v3.2.0.txt), including `SHA256SUMS`, and a [verification command](signing.md#release-320) that works offline. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](signing.md#verify-the-build-origin) against the expected repository and commit.
 
 ### Check a release through GitHub
 

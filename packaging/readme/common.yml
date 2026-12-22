@@ -1,0 +1,182 @@
+# Facts shared by every README. Text lives in <language>.yml.
+# The version comes from proxy_workbench/branding.py and the number of lists from source-catalog.json.
+
+# The first release with the "Open internet" tab. Older versions get a note instead of a promise.
+open_internet_since: "3.4.0"
+
+# In the order of the language line. The first one is README.md, the rest are README.<code>.md.
+languages:
+  - code: en
+    name: English
+  - code: ru
+    name: Русский
+  - code: uk
+    name: Українська
+  - code: pl
+    name: Polski
+  - code: de
+    name: Deutsch
+  - code: fr
+    name: Français
+  - code: es
+    name: Español
+  - code: pt
+    name: Português
+  - code: it
+    name: Italiano
+  - code: tr
+    name: Türkçe
+  - code: ja
+    name: 日本語
+  - code: zh-CN
+    name: 简体中文
+
+screenshot:
+  default: docs/assets/screenshots/results-dark.png
+  ru: docs/assets/screenshots/ru/results-dark.png
+
+# A string uses [text](@name). A language without its own page gets the default one.
+# {version} works in links too.
+links:
+  site:
+    default: "https://davidvoitenko.github.io/proxy-workbench/"
+  demo:
+    default: "https://davidvoitenko.github.io/proxy-workbench/demo.html"
+  map:
+    default: "https://davidvoitenko.github.io/proxy-workbench/roadmap.html"
+  map_vpn:
+    default: "https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel"
+  warnings:
+    default: "docs/download-warnings.md#if-your-system-warns-about-a-download"
+    ru: docs/download-warnings.md
+  sums:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v{version}/SHA256SUMS"
+  backup:
+    default: "docs/storage.md#copy-a-workspace-in-desktop"
+  manual:
+    default: docs/manual.en.md
+    ru: docs/manual.ru.md
+  install:
+    default: "docs/manual.en.md#install"
+    ru: "docs/manual.ru.md#install"
+  start_site:
+    default: docs/start/site-does-not-open.md
+    ru: docs/start/site-does-not-open.ru.md
+  start_key:
+    default: docs/start/i-have-a-key.md
+    ru: docs/start/i-have-a-key.ru.md
+  start_nokey:
+    default: docs/start/no-key.md
+    ru: docs/start/no-key.ru.md
+  start_telegram:
+    default: docs/start/telegram.md
+    ru: docs/start/telegram.ru.md
+  start_allowed:
+    default: docs/start/allowed-sites-only.md
+    ru: docs/start/allowed-sites-only.ru.md
+  start_offline:
+    default: docs/start/without-internet.md
+    ru: docs/start/without-internet.ru.md
+  start_server:
+    default: docs/start/own-server.md
+    ru: docs/start/own-server.ru.md
+  start_android:
+    default: docs/start/phone-android.md
+    ru: docs/start/phone-android.ru.md
+  start_iphone:
+    default: docs/start/phone-iphone.md
+    ru: docs/start/phone-iphone.ru.md
+  start_relatives:
+    default: docs/start/help-relatives.md
+    ru: docs/start/help-relatives.ru.md
+  start_trouble:
+    default: docs/start/it-does-not-work.md
+    ru: docs/start/it-does-not-work.ru.md
+  start_find:
+    default: docs/start/find-free-proxies.md
+    ru: docs/start/find-free-proxies.ru.md
+  start_list:
+    default: docs/start/check-my-list.md
+    ru: docs/start/check-my-list.ru.md
+  start_address:
+    default: docs/start/one-address.md
+    ru: docs/start/one-address.ru.md
+  start_scripts:
+    default: docs/start/api-mcp-n8n.md
+    ru: docs/start/api-mcp-n8n.ru.md
+  guides:
+    default: docs/README.md
+  privacy:
+    default: docs/privacy.md
+    ru: docs/privacy.ru.md
+  api:
+    default: docs/api.md
+  mcp:
+    default: docs/mcp-status.md
+  n8n:
+    default: docs/n8n.md
+  docker:
+    default: docs/docker.md
+  cli:
+    default: docs/guide.md
+    ru: docs/guide.ru.md
+  plans:
+    default: "docs/next.md#en"
+    ru: "docs/next.md#ru"
+  changelog:
+    default: CHANGELOG.md
+  contributing:
+    default: CONTRIBUTING.md
+    ru: CONTRIBUTING.ru.md
+    uk: CONTRIBUTING.uk.md
+  license:
+    default: LICENSE
+  license_android:
+    default: native/android-vpn/LICENSE
+  issues:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue"
+  discussions:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/discussions"
+
+# Every file must belong to the release, see release_provenance.asset_names.
+# `system`, `soon` and `text` are keys of <language>.yml, `label` is the same in every language.
+# `soon` is a note that stays until open_internet_since.
+downloads:
+  - system: system.windows
+    files:
+      - text: asset.installer
+        name: "proxy-workbench-{version}-windows-x64-setup.exe"
+      - text: asset.portable
+        name: "proxy-workbench-{version}-windows-x64-portable.zip"
+  - system: system.mac_arm
+    files:
+      - label: DMG
+        name: "proxy-workbench-{version}-macos-arm64.dmg"
+      - label: ZIP
+        name: "proxy-workbench-{version}-macos-arm64.zip"
+  - system: system.mac_intel
+    files:
+      - label: DMG
+        name: "proxy-workbench-{version}-macos-x86_64.dmg"
+      - label: ZIP
+        name: "proxy-workbench-{version}-macos-x86_64.zip"
+  - system: system.android
+    soon: system.android.soon
+    files:
+      - label: Workbench VPN (APK)
+        name: "workbench-vpn-{version}-android-arm64.apk"
+      - label: SHA-256
+        name: "workbench-vpn-{version}-android-arm64.apk.sha256"
+  - system: system.linux
+    since: "3.4.0"
+    files:
+      - label: AppImage x86_64
+        name: "proxy-workbench-{version}-linux-x86_64.AppImage"
+      - label: AppImage ARM64
+        name: "proxy-workbench-{version}-linux-arm64.AppImage"
+  - system: system.python
+    files:
+      - label: Python wheel
+        name: "proxy_workbench-{version}-py3-none-any.whl"
+      - text: asset.setup
+        link: install
