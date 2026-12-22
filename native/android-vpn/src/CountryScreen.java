@@ -24,12 +24,10 @@ final class CountryScreen extends Screen {
             Model.hunt(app, code, null, false);
             return;
         }
-        if (app.top() instanceof CountryScreen) return; // two fingers on two rows
-        app.open(new CountryScreen(code));
-        begin(app, code);
-    }
-
-    private static void begin(MainActivity app, String code) {
+        CountryScreen now = app.top() instanceof CountryScreen ? (CountryScreen) app.top() : null;
+        if (now != null && now.code.equals(code)) return;
+        if (now == null) app.open(new CountryScreen(code));
+        else app.replace(new CountryScreen(code)); // a country near by, or two fingers on two rows
         Countries.Stage stage = Model.place(app, code).stage;
         if (stage == Countries.Stage.REST || stage == Countries.Stage.VAIN) Model.hunt(app, code, null, false);
         else if (stage == Countries.Stage.HERE && !code.equals(Model.country(app))) Model.stay(app, code);
@@ -91,7 +89,7 @@ final class CountryScreen extends Screen {
         TextView word = p.headline(state, t("health_connected"), 26);
         word.setTextColor(ui.good());
         word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        if (now.hidden) p.lead(state, Face.word("exit", title()), true);
+        if (now.hidden) p.lead(state, t("address_hidden"), true); // the headline has the country already
         if (now.vain) p.hint(state, "help", Face.word("no_other"), Parts.AMBER);
         p.second(state, Face.word("other"), () -> Model.hunt(app, code, null, true));
     }
@@ -123,10 +121,7 @@ final class CountryScreen extends Screen {
         p.section(state, Face.word("near"));
         LinearLayout near = p.column(state);
         for (Countries.Country item : now.near) {
-            LinearLayout row = p.bare(near, () -> {
-                app.replace(new CountryScreen(item.code));
-                begin(app, item.code);
-            });
+            LinearLayout row = p.bare(near, () -> open(app, item.code));
             p.flag(row, item.code, p.narrow() ? 38 : 44);
             p.text(row, item.name(), CountriesScreen.detail(item));
             p.arrow(row);
