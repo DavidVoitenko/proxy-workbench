@@ -176,7 +176,7 @@ Future<void> main() async {
 
   try {
     final request = await client
-        .getUrl(Uri.parse('[https://example.org/](https://example.org/)'))
+        .getUrl(Uri.parse('https://example.org/'))
         .timeout(const Duration(seconds: 15));
     final response = await request.close().timeout(const Duration(seconds: 15));
     final body = await response.transform(utf8.decoder).join();
