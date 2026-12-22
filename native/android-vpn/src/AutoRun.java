@@ -104,6 +104,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** Remembered. What runs moves there at once, otherwise the next search uses it. */
     static void choose(MainActivity app, String code) {
+        if (RUN.active()) RUN.adopt(app);
         if (RUN.search.moving()) RUN.back(); // the last country had no time to answer
         String before = country(app);
         SharedPreferences.Editor edit = prefs(app).edit().putString("country", code);
@@ -170,7 +171,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         previous = before;
         previousPick = prefs(context).getString("auto_pick", null);
         boolean good = ownsSession && TunnelService.health.good();
+        if (good) hides(TunnelService.health); // nobody has watched a session that Android has started
         hid &= ownsSession; // without a session nothing was hidden, and the person looks at the page now
+        shown(false);
         remember(good ? "watch" : "search"); // after a restart in between the connection that works goes on
         if (good) search.move();
         else if (ownsSession && (origin.hide || hid)) search.resume(); // another try in vain must not open the traffic
@@ -187,6 +190,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         String mode = prefs(owner).getString("auto", null);
         if (RUN.active()) return; // a search in this process takes the session over in update()
         OpenNodes state = store.state;
+        // The phone has gone on without a server by itself, and nobody has pressed anything since. The notification of that
+        // moment is gone with the restart.
+        if (state.mode == OpenNodes.Mode.ALONE && prefs(owner).getBoolean("shown", false)) TunnelService.visible(owner);
         String wanted = wanted(owner, state);
         boolean elsewhere = wanted != null && (state.index() < 0 || !wanted.equals(Known.place(owner, state.nodes.get(state.index()))));
         if (mode == null && !elsewhere) return;
@@ -217,6 +223,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     static void cancel(MainActivity app) {
         RUN.window = new WeakReference<>(app);
+        if (RUN.active()) RUN.adopt(app);
         if (!RUN.search.giveUp()) RUN.search.cancel();
         RUN.missed = null;
         RUN.refresh();
@@ -387,6 +394,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             return;
         }
         if (!active()) return;
+        adopt(app);
         // Android may start the always-on VPN while the search has no session yet. It is the same choice, so both go on together.
         if (search.running() && TunnelService.openSession()) ownsSession = true;
         Way before = search.current(), chosen = search.chosen();
@@ -471,7 +479,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private void hides(Health health) {
         Exit exit = TunnelService.exit;
         boolean now = health.state == Health.State.CONNECTED && saved.state.everything && (exit == null || !Boolean.FALSE.equals(exit.hidden));
-        if (now && !hid) TunnelService.hidden(context);
+        if (now && !hid) {
+            shown(false);
+            TunnelService.hidden(context);
+        }
         hid = now;
     }
 
@@ -625,9 +636,44 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         return true;
     }
 
+    /**
+     * The person has changed something on a page, and the session has taken it over. That ends neither the search nor the
+     * watch, or a server that is lost later would not be replaced. Only another server, or none, is a choice of its own,
+     * and from now on it is the one to watch.
+     */
+    private void adopt(MainActivity app) {
+        if (app == null || app.store == null || MessageDigest.isEqual(saved.identity(), app.store.identity())) return;
+        OpenNodes next = app.store.state;
+        boolean same = next.mode == saved.state.mode && Objects.equals(next.picked, saved.state.picked);
+        if (!same && !TunnelService.openSession()) return; // update() ends the search
+        saved = app.store;
+        if (same) {
+            // Whatever a search in vain puts back must not take the new settings away.
+            try {
+                if (origin != null) origin = origin.mode == OpenNodes.Mode.PICKED ? AutoWay.pick(next, origin, origin.index()) : next.choose(origin.mode, null);
+            } catch (OpenNodes.Failure gone) { origin = next; }
+            return;
+        }
+        clearWork();
+        origin = null;
+        shown(false);
+        TunnelService.hidden(context);
+        hid = next.mode != OpenNodes.Mode.ALONE && next.everything;
+        ownsSession = true;
+        search.watch(AutoWay.of(next));
+        applied = search.chosen();
+        remember("watch");
+        watchLimits(PEEK_MS);
+    }
+
+    /** Remembers that sites see the phone after a change that nobody has asked for, also for the next start of the phone. */
+    private void shown(boolean silently) { prefs(context).edit().putBoolean("shown", silently).apply(); }
+
     /** A running session takes the choice over also without the window. Only the first start needs it, for the permission. */
     private void apply(OpenNodes choice) {
         MainActivity app = activity();
+        adopt(app);
+        if (!search.running()) return; // the person has chosen meanwhile
         if (app == null ? !TunnelService.openSession() : app.starting()) {
             pending = choice;
             pendingWay = search.current();
@@ -659,6 +705,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         denied = false;
         if (hid && choice.mode == OpenNodes.Mode.ALONE) {
             hid = false;
+            shown(true);
             TunnelService.visible(context);
         }
         if (app == null) return;
