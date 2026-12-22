@@ -1,5 +1,7 @@
 <!-- Generated. Edit packaging/readme/fr.yml and run python packaging/readme/build.py -->
 
+<img src="docs/assets/icon.png" alt="" width="96" height="96">
+
 # Proxy Workbench
 
 **Une seule application gratuite pour deux choses : ouvrir les sites bloqués là où vous vivez et trouver des proxys qui fonctionnent vraiment.** Elle tourne sur votre ordinateur, trouve un serveur ou un proxy qui répond et y fait passer votre navigateur et vos autres programmes. Open source, sans compte.
@@ -60,7 +62,7 @@ Un proxy transmet vos demandes à un site depuis une autre adresse. Pour les tes
 
 ### Trouver des proxys qui fonctionnent
 
-- **[Collecter](docs/start/find-free-proxies.md).** 80 listes publiques sont activées dès le départ. Ajoutez [votre propre liste](docs/start/check-my-list.md) et des proxys payants.
+- **[Collecter](docs/start/find-free-proxies.md).** 112 listes publiques sont activées dès le départ. Ajoutez [votre propre liste](docs/start/check-my-list.md) et des proxys payants.
 - **Vérifier.** Le temps de réponse, le pays et la raison de chaque échec, grâce à de vraies requêtes vers des sites que vous avez le droit de tester. La vérification peut aussi être programmée, sur un ordinateur ou un NAS.
 - **[Utiliser](docs/start/one-address.md).** Une seule adresse, `127.0.0.1:8899`, accepte HTTP et SOCKS5 et change de proxy pour vous. Export en TXT, CSV ou JSON.
 - **[Automatiser](docs/start/api-mcp-n8n.md).** Scripts, agents IA et n8n.

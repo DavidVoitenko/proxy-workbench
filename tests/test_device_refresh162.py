@@ -239,7 +239,7 @@ class DeviceRefresh(unittest.TestCase):
         self.assertEqual(rejected, ['status', 'revoke-all'])
 
         held = []
-        self.page.route('**' + PANEL, held.append, times=1)
+        self.page.route('**' + PANEL, lambda item: held.append(item), times=1)
         with self.page.expect_request(lambda r: r.url.endswith(PANEL) and
                                       r.post_data_json['action'] == 'refresh-status'):
             self.summary.click()

@@ -27,10 +27,14 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
     -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
 )
-# Servers for the first press where no list can be downloaded, chosen by release/seeds.py on the day of a release.
+# Servers for the first press where no list can be downloaded, chosen by release/seeds.py on the day of a release, or
+# else those that the desktop has in its package.
 seeds="$out/seed_servers.json"
-if [ -f "${SEEDS:-}" ]; then
+desktop=../../proxy_workbench/unblock/seed_servers.json
+if [ -f "${SEEDS:-}" ] && ! grep -q '"open":\[\]' "$SEEDS"; then
   cp "$SEEDS" "$seeds"
+elif [ -f "$desktop" ]; then
+  cp "$desktop" "$seeds"
 else
   printf '{"schema":1,"open":[],"limited":{}}\n' > "$seeds"
   if [ "$mode" = release ]; then echo '::warning::The app has no servers of its own: set SEEDS to a file of release/seeds.py' >&2; fi

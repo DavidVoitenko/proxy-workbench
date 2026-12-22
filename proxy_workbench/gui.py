@@ -34,6 +34,7 @@ import httpx as httpx
 from .branding import (PRODUCT_ID, PRODUCT_NAME, PRODUCT_VERSION, REQUEST_PROFILES as REQUEST_PROFILES,
                         SOURCE_CATALOG_URL as SOURCE_CATALOG_URL, SOURCES_URL as SOURCES_URL)
 from . import proxytool as core
+from .formats import CLASH_TYPES
 from .maintenance import clear_runtime as clear_runtime, exclusive_lock as exclusive_lock
 from .reputation import normalize_zones as normalize_zones
 from . import anonymity as anonymity
@@ -49,7 +50,7 @@ from . import apikeys
 from . import core as admission
 from . import exportsvc
 from . import gateway
-from . import gateway_recovery, gui_rechecks
+from . import gateway_password, gateway_recovery, gui_rechecks
 from .i18n import tr, utf8_output, state_detail_text as state_detail_text
 from . import paths
 from . import personal
@@ -297,7 +298,8 @@ class App(
         self._selection_collection_key = secrets.token_bytes(32)
         # The gateway password is a separate secret: the GUI session token must
         # never travel into a QR code or a phone profile.
-        self.gateway_token = secrets.token_urlsafe(24)
+        self.gateway_token = gateway_password.load(self.data)
+        self.gateway_password_given = False
         self.geo_cache = (None, None)
         self.asn_cache = (None, None)
         self.mutex = threading.RLock()
@@ -939,6 +941,12 @@ class Handler(
                 empty_at_publish = (status.get('empty_export') is True and status.get('exported') == 0)
                 if status.get('stale') and not (empty_at_publish and name in EMPTY_SAFE_DOWNLOADS):
                     return self.respond(410, dict(error='Снимок экспорта устарел; выполните перепроверку.'))
+                kinds = (status.get('breakdown') or {}).get('protocols') or {}
+                if name == 'clash.yaml' and kinds and not kinds.keys() & CLASH_TYPES.keys():
+                    # Such a file would block everything in Clash.
+                    return self.respond(409, dict(code='clash_unsupported', error=(
+                        'Clash понимает только HTTP и SOCKS5, а среди найденных таких прокси нет. '
+                        'Выберите протокол SOCKS5 или HTTP и повторите поиск.')))
                 try:
                     target = core.export_file(self.app.data/'exports', name, generation=snapshot.generation)
                     with target.open('rb') as handle:
@@ -1119,8 +1127,8 @@ def main(argv=None):
                         help=tr('адрес LAN-адаптера для --lan; без --lan он отвергается, а не игнорируется',
                                 'LAN adapter address for --lan; without --lan it is refused, not ignored'))
     parser.add_argument('--gateway-token', default=os.environ.get('PROXY_WORKBENCH_GATEWAY_TOKEN'),
-                        help=tr('пароль ротирующего прокси; свой для каждого запуска, не пароль интерфейса',
-                                'rotating proxy password; its own per run, never the interface password'))
+                        help=tr('пароль ротирующего прокси; без параметра приложение само создаёт его и сохраняет',
+                                'rotating proxy password; without it the application makes one and keeps it'))
     parser.add_argument('--no-gateway', action='store_true', help=tr('не запускать ротирующий прокси', 'do not start the rotating proxy'))
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
@@ -1134,11 +1142,10 @@ def main(argv=None):
         if server is None:
             return
         # A gateway launched without an explicit password uses the independent
-        # credential created for this instance, including when started over LAN.
-        password = args.gateway_token
-        if not args.no_gateway and not password:
-            password = server.app.gateway_token
-        return _serve_interface(server, args, stopping, update_checked, password)
+        # credential saved in this data folder. LAN gets one for this launch only.
+        if args.gateway_token:
+            server.app.gateway_token, server.app.gateway_password_given = args.gateway_token, True
+        return _serve_interface(server, args, stopping, update_checked, args.gateway_token)
 
 
 def _serve_interface(server, args, stopping, update_checked, gateway_token):
@@ -1210,7 +1217,6 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
                         interface = args.gateway_host
                     server.app._open_gateway(addresses, interface=interface, password=gateway_token)
                 else:
-                    server.app.gateway_token = gateway_token
                     server.app._open_gateway()
         except (OSError, ValueError) as exc:
             print(tr(f'Ротирующий прокси не запущен: {exc}. Проверьте порт и адрес.',

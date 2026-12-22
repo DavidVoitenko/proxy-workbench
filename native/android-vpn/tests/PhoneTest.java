@@ -415,6 +415,48 @@ public final class PhoneTest {
         }
     }
 
+    /** GitHub alone: without its list a release is not complete, and a file with another checksum is refused. */
+    private static void sums(File target, Updates.Apk installed) throws Exception {
+        Web web = new Web();
+        web.pages.put(Updates.GITHUB.latest, Updates.PROJECT + "/releases/tag/v3.4.0");
+        Updates.Found found = Updates.check(installed.code, Arrays.asList(Updates.GITHUB), web);
+        String file = Updates.PACKAGE + " 3.4.0 ours", list = Updates.PROJECT + "/releases/download/v3.4.0/SHA256SUMS";
+        StringBuilder sum = new StringBuilder();
+        for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(file.getBytes(StandardCharsets.UTF_8))) sum.append(String.format("%02x", b));
+        String name = Updates.fileName("3.4.0"), other = "0".repeat(64) + "  proxy-workbench-3.4.0.zip\n";
+        web.pages.put(Updates.GITHUB.file("3.4.0"), file);
+        for (String text : new String[]{null, other, "<html>", sum + "  " + name + ".sha256\n", sum + " " + name, "1".repeat(64) + "  " + name}) {
+            if (text != null) web.pages.put(list, text);
+            refuse("mirrors_failed", () -> Updates.download(found, installed, target, web, web));
+            expect(!target.exists());
+        }
+        for (String text : new String[]{other + sum + "  " + name + "\n", sum.toString().toUpperCase(java.util.Locale.ROOT) + " *" + name + "\r\n" + other}) {
+            web.pages.put(list, text);
+            same(Updates.download(found, installed, target, web, web).version, "3.4.0");
+        }
+        web.pages.put(Updates.GITHUB.file("3.4.0"), file + "x"); // changed on its way
+        refuse("mirrors_failed", () -> Updates.download(found, installed, target, web, web));
+        expect(!target.exists());
+    }
+
+    private static void steps() {
+        long day = 24 * 60 * 60_000L;
+        for (boolean free : new boolean[]{false, true}) for (boolean silent : new boolean[]{false, true}) for (boolean here : new boolean[]{false, true}) {
+            same(Updates.next(false, here, 0, free, silent, false), Updates.Step.NOTHING);
+            same(Updates.next(true, here, 9 * day, free, silent, true), Updates.Step.NOTHING);  // never while a connection is being made
+        }
+        same(Updates.next(true, false, 0, true, true, false), Updates.Step.TAKE);
+        same(Updates.next(true, false, 0, false, true, false), Updates.Step.TELL);              // mobile data belongs to the person
+        for (boolean free : new boolean[]{false, true}) {
+            same(Updates.next(true, true, 0, free, true, false), Updates.Step.NIGHT);
+            same(Updates.next(true, true, 3 * day, free, true, false), Updates.Step.ASK);       // some phones never rest
+            same(Updates.next(true, true, 0, free, false, false), Updates.Step.ASK);            // Android 11 and older
+        }
+        expect(!Updates.unseen(false, false, false, false) && Updates.unseen(true, false, false, true) && Updates.unseen(true, true, true, false));
+        expect(!Updates.unseen(true, true, true, true));    // "always hide my address": a few seconds without the VPN would show it
+        expect(!Updates.unseen(true, true, false, false));  // the private pool would not come back
+    }
+
     private static void updates() throws Exception {
         Map<String, Object> places = Json.object(desktop.get("mirrors")), urls = Json.object(places.get("urls"));
         Updates.Mirror gitlab = Updates.gitlab(Json.string(places, "gitlab")), own = Updates.own(Json.string(places, "own"));
@@ -452,6 +494,8 @@ public final class PhoneTest {
 
         File target = work.resolve("new.apk").toFile();
         refuse("mirrors_failed", () -> Updates.download(found, installed, target, web, web));
+        sums(work.resolve("sums.apk").toFile(), installed);
+        steps();
         // The first mirror gives a file of a stranger with the right name and version.
         web.pages.put(gitlab.file("3.4.0"), name + " 3.4.0 theirs");
         refuse("unverified", () -> Updates.download(found, installed, target, web, web));

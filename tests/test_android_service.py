@@ -61,15 +61,29 @@ class Service(unittest.TestCase):
         self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
                          r'nodes\.isEmpty\(\) && \(saved\.state\.hide \|\| !"alone"\.equals')
 
-    def test_a_restart_of_the_phone_is_told_and_starts_nothing(self):
-        receiver = ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').find('receiver')
+    def test_a_restart_of_the_phone_is_told_and_only_an_update_starts_the_vpn_again(self):
+        receiver = next(row for row in ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').findall('receiver') if row.get(NS + 'name') == '.Restarted')
         self.assertEqual(receiver.get(NS + 'exported'), 'false')
         self.assertEqual({row.get(NS + 'name').rsplit('.', 1)[1] for row in receiver.iter('action')},
                          {'BOOT_COMPLETED', 'MY_PACKAGE_REPLACED'})
-        told = self.method('static void restarted(Context context)')
+        told = self.method('static void restarted(Context context, boolean updated)')
         self.assertIn('memory.getBoolean("on", false)', told)
         self.assertIn('warn(', told)
-        self.assertNotRegex(told, r'start(?:Foreground)?Service')
+        self.assertEqual(len(re.findall(r'start(?:Foreground)?Service', told)), 1)
+        self.assertRegex(told, r'if \(updated && open && !"vpn"\.equals\(Look\.link\(context\)\)\) \{\s+try \{\s+context\.startForegroundService')
+        self.assertLess(told.index('memory.getBoolean("on", false)'), told.index('startForegroundService'))
+        source = (PHONE / 'src/Restarted.java').read_text(encoding='utf-8')
+        self.assertIn('boolean updated = Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);', source)
+        self.assertIn('TunnelService.restarted(context, updated);', source)
+
+    def test_an_update_never_ends_a_connection_that_is_being_made(self):
+        source = (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8')
+        self.assertIn('private static boolean connecting() { return TunnelService.starting() || AutoRun.view().running(); }', source)
+        night = source[source.index('private static void night('):source.index('static void install(')]
+        self.assertLess(night.index('connecting()'), night.index('install(context)'))
+        page = (PHONE / 'src/UpdateScreen.java').read_text(encoding='utf-8')
+        page = page[page.index('private void install() {'):]
+        self.assertLess(page.index('app.starting() || AutoRun.view().running()'), page.index('AutoUpdate.install(owner)'))
 
     def test_the_address_is_never_shown_silently(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')

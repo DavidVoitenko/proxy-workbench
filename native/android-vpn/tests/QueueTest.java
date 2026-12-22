@@ -76,13 +76,19 @@ public final class QueueTest {
         same(names(seeds.limited("aa")), "made reality ws tls plain");
         same(names(seeds.limited("bb")), "reality ws tls plain");
         expect(Seeds.read("{\"schema\":2,\"open\":[]}").open().nodes.isEmpty() && Seeds.NONE.limited("aa").isEmpty());
+        // The file of the desktop has another shape and says the country in letters.
+        seeds = Seeds.read("{\"schema\":1,\"nodes\":[{\"name\":\"JP \u00B7 1.2.3.4\",\"options\":{\"type\":\"trojan\",\"server\":\"1.2.3.4\",\"port\":443,\"password\":\"x\"}},"
+            + "{\"name\":\"NL \u00B7 5.6.7.8\",\"limited\":true,\"options\":{\"type\":\"trojan\",\"server\":\"5.6.7.8\",\"port\":8443,\"password\":\"x\"}},{\"name\":\"x\",\"options\":{\"type\":\"hysteria\",\"server\":\"1.1.1.1\",\"port\":1}}]}");
+        expect(seeds.open().nodes.size() == 1 && "JP".equals(Flag.code(seeds.open().nodes.get(0).name)) && seeds.limited("tr").size() == 2);
+        expect("NL".equals(Flag.code(seeds.limited("").get(0).name)));
         // The file of a build, when there is one.
         String file = System.getenv("PWB_SEEDS");
         if (file == null) return;
         Path path = Paths.get(file);
         Seeds real = Seeds.read(new String(Files.readAllBytes(path), StandardCharsets.UTF_8));
         System.out.println("Seeds of this build: " + real.open().nodes.size());
-        List<?> rows = Json.list(Json.read(new String(Files.readAllBytes(path), StandardCharsets.UTF_8)), "open");
+        java.util.Map<String, Object> document = Json.read(new String(Files.readAllBytes(path), StandardCharsets.UTF_8));
+        List<?> rows = document.containsKey("nodes") ? real.open().nodes : Json.list(document, "open");
         expect(real.open().nodes.size() * 10 >= rows.size() * 9); // a new spelling in a list must not stop a release
     }
 

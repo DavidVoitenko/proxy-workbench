@@ -13,7 +13,7 @@ import ipaddress
 import re
 import ssl
 
-from .model import FIELDS, Node, UnblockError, port
+from .model import FIELDS, MAX_ITEMS, MAX_TEXT, Node, UnblockError, port
 
 
 #: What broken input raises inside the parsers. Callers replace it with a code.
@@ -165,6 +165,9 @@ def on(value):
 
 
 def _typed(value, kind, field):
+    # What `Node.build` refuses anyway. An alias in a file can show one long value to every entry.
+    if type(value) in (str, list, dict) and len(value) > (MAX_TEXT if type(value) is str else MAX_ITEMS):
+        raise UnblockError('invalid_field', field)
     if isinstance(kind, dict):
         return _table(value, kind, field)
     if kind == 'raw':
@@ -181,7 +184,7 @@ def _typed(value, kind, field):
         text, form = text.strip(' +' if field in _RANGES else None), _FORMS.get(field)
         if not text or (form.fullmatch(text) if form else '\n' not in text or field == 'private-key'):
             return _ordered(text) if text and field in _RANGES else text
-    if kind == 'number' and type(value) is not bool:
+    if kind == 'number' and type(value) in (str, int, float):
         if type(value) is float and value.is_integer() or re.fullmatch(r'\s*-?\d{1,18}\s*', str(value)):
             value = int(value)
         if type(value) is int and (0 <= value < 1 << 31 or value == -1 and field == 'h-keep-alive-period'):
@@ -253,14 +256,14 @@ def seconds(value):
     if type(value) is int or value in (None, ''):
         return value
     units = {'ms': 0.001, 's': 1, 'm': 60, 'h': 3600}
-    return int(sum(float(number) * units[unit] for number, unit in re.findall(r'([\d.]+)(ms|s|m|h)', value)))
+    return int(sum(float(number) * units[unit] for number, unit in re.findall(r'(?<![\d.])([\d.]+)(ms|s|m|h)', value)))
 
 
 def literal(text):
     """True for an IP address, `[ipv6]` included. The core refuses other brackets and names of interfaces."""
-    inner = re.fullmatch(r'\[(.*:.*)\]', text)
+    inner = text[1:-1] if text[:1] == '[' and text[-1:] == ']' and ':' in text else text
     try:
-        return bool(ipaddress.ip_address(inner[1] if inner else text)) and '%' not in text
+        return bool(ipaddress.ip_address(inner)) and '%' not in text
     except ValueError:
         return False
 

@@ -100,6 +100,7 @@ _EXCLUDED_ENTRY_REASONS = {
     'personal.sqlite3-journal': 'personal_sqlite_not_portable',
     'gui-schedules.json': 'service_or_schedule_excluded',
     'gui-gateway.json': 'service_or_schedule_excluded',
+    'gateway-password.json': 'raw_secret_file_excluded',
     'gui-annotations.json': 'annotations_excluded',
     'gui-service-sets.json': 'service_sets_excluded',
     'gui-scope-exclusions.json': 'scope_exclusions_excluded',

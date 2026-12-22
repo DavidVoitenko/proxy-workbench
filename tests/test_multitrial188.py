@@ -302,7 +302,7 @@ class SeriesBrowser(unittest.TestCase):
         other = self.area.get_by_role('combobox', name='Saved HTTPS profile · 2', exact=True)
         expect(other).to_be_disabled()
         first.select_option(self.profile)
-        expect(other.locator(f'option[value="{self.profile}"]')).to_be_disabled()
+        expect(other.locator(f'option[value="{self.profile}"]')).to_have_js_property('disabled', True)
         other.select_option(self.second)
         for label in ('Alpha','Beta'):
             self.area.get_by_role('checkbox', name=label, exact=True).check()
@@ -385,7 +385,7 @@ class SeriesBrowser(unittest.TestCase):
         self.assertEqual(self.called, [chrome.TARGET]*2 + [self.target]*2)
         # Reject nested non-numeric fields, even if the outer response matches.
         downloads = []
-        self.page.on('download', downloads.append)
+        self.page.on('download', lambda item: downloads.append(item))
         complete['rows'][0]['latency_ms']['extra'] = 'private'
         self.page.route(chrome.TRIAL, lambda route: route.fulfill(json=dict(
             schema='provider-trial/1', action='series-export', filename='provider-series-anonymized.json',

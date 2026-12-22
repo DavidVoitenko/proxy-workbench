@@ -165,7 +165,7 @@ final class Known {
             || !AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context) || fresh(context, ReserveKeeper.metered(context) ? 3 * DAY_MS : DAY_MS)) return;
         next = now + HOUR_MS / 4;
         Context app = context.getApplicationContext();
-        Look.Download task = download = new Look.Download(app, state, 60_000, null).onlyServer();
+        Look.Download task = download = new Look.Download(app, state, 60_000, null).through(state.nodes.get(state.index()), true);
         new Thread(() -> {
             renew(app, false, task, () -> download == task && AutoRun.strangers(app));
             MAIN.post(() -> { if (download == task) download = null; });

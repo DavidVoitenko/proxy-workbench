@@ -148,13 +148,8 @@ final class Look {
         private final long limitMs;
         private volatile Look running;
         private volatile boolean cancelled;
+        private OpenNodes.Node carrier;
         private boolean only;
-
-        /** Lists come through the server that carries the traffic and in no other way, so their hosts do not see this phone. */
-        Download onlyServer() {
-            only = true;
-            return this;
-        }
 
         /** `progress` receives the bytes so far on the main thread, or is null. */
         Download(Context context, OpenNodes keys, long limitMs, LongConsumer progress) {
@@ -162,6 +157,16 @@ final class Look {
             this.keys = keys;
             this.limitMs = limitMs;
             this.progress = progress;
+        }
+
+        /**
+         * The server that carries the session now. It is asked first, so the other side sees its address and not the one of
+         * this phone. `alone`: when it fails, nothing else is tried, for a person whose address must stay hidden.
+         */
+        Download through(OpenNodes.Node server, boolean alone) {
+            carrier = server;
+            only = alone;
+            return this;
         }
 
         void cancel() {
@@ -178,7 +183,11 @@ final class Look {
             task.put("Follow", follow);
             look.request.put("Fetch", task);
             List<Object> nodes = new ArrayList<>();
-            for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node.outbound());
+            if (carrier != null) {
+                task.put("Through", true);
+                if (only) task.put("Only", true);
+                nodes.add(carrier.outbound());
+            } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node.outbound());
             look.request.put("Nodes", nodes);
             look.target = target;
             look.progress = progress;
@@ -211,7 +220,8 @@ final class Look {
             task.put("Only", only);
             look.request.put("Lists", task);
             List<Object> nodes = new ArrayList<>();
-            for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
+            if (carrier != null) nodes.add(carrier.outbound());
+            else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
             look.request.put("Nodes", nodes);
             look.taken = taken;
             running = look;

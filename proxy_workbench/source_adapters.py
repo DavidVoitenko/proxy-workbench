@@ -900,7 +900,7 @@ def _line(body, profile, page_context, limits):
             continue
         if "#" in value:
             # "1.2.3.4:8080 # HTTP [ID]": a trailing comment is a note.
-            value = re.split(r"\s+#", value, maxsplit=1)[0]
+            value = re.split(r"\s#", value, maxsplit=1)[0].rstrip()
         if first_token:
             # "address<tab>free-form note" is the one shape a line list uses;
             # only the leading token is the address.
@@ -912,7 +912,8 @@ def _line(body, profile, page_context, limits):
                 continue
             value = match.group(1)
         if legacy_kind == "text":
-            flat = re.sub(r"<[^>]*>", " ", value)
+            tags, close, rest = value.rpartition(">")       # A "<" without an end would be read to the end each time.
+            flat = re.sub(r"<[^>]*>", " ", tags + close) + rest
             addresses = re.findall(r"(?:(?:https?|socks[45]h?)://)?(\d{1,3}(?:\.\d{1,3}){3})(?::|\s+)(\d{2,5})(?!\d)", flat, re.I)
             if not addresses:
                 continue
