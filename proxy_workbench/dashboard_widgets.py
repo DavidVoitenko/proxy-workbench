@@ -1009,12 +1009,7 @@ def read_manifest(out_dir):
     return doc
 
 
-def _within(path, parent):
-    try:
-        path.relative_to(parent)
-        return True
-    except ValueError:
-        return False
+_within = home_metrics._within
 
 
 def _validate_out_dir(out_dir, *, data_dir=None, protected_paths=()):

@@ -209,13 +209,7 @@ def _log(result, **fields):
     print(json.dumps(dict(result=result, **fields)), flush=True)
 
 
-def _positive(low):
-    def parse(value):
-        number = int(value)
-        if number < low:
-            raise ValueError
-        return number
-    return parse
+_positive = alerts._positive
 
 
 def _label(value):
