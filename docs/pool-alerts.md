@@ -53,7 +53,7 @@ An unreadable or invalid state file stops the command with exit code 2 instead o
 
 Example output:
 
-```json
+```jsonl
 {"result": "status", "state": "below", "available": 1, "minimum": 5}
 {"result": "alert", "state": "below", "previous": "healthy", "available": 1, "minimum": 5}
 ```
