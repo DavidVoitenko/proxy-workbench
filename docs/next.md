@@ -4,7 +4,27 @@
 
 [English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#скачать-333)
 
-## Что планируем улучшить
+## Куда развиваемся дальше
+
+Главная цель: **одна кнопка, которая открывает интернет на любом устройстве в доме.** Компьютер и телефон Android уже есть. Дальше по очереди:
+
+| Что | Зачем | С чего начнём |
+| --- | --- | --- |
+| **Телевизор** | Открывать видео и приложения, которых нет в вашей стране | Версия Workbench VPN для Android TV и Google TV с управлением с пульта. Для других телевизоров: через роутер или компьютер. |
+| **PlayStation, Xbox, Nintendo Switch** | На приставку нельзя поставить VPN | Компьютер или телефон раздаёт приставке уже защищённую сеть. Отдельно проверим игры: задержку, голосовой чат, тип NAT. |
+| **Роутер** | Один раз настроил, и работает всё в доме | Пакет для OpenWrt с той же кнопкой, затем другие роутеры. |
+| **Своё приложение для iPhone и Apple TV** | Чтобы не искать чужие приложения | Нужна платная учётная запись разработчика Apple. |
+| **Расширение для браузера** | Когда программу поставить нельзя, например на рабочем компьютере | Chrome, Firefox и Edge, одна кнопка и список сайтов. |
+| **Режим для игр** | Меньше задержка, рабочий голос | Выбор сервера по задержке и потерям, поддержка UDP, проверка до запуска игры. |
+| **Проверенный список каждый час** | Первый рабочий прокси за секунды | Сервер проекта проверяет открытые списки и отдаёт программе подписанный результат. Чужой трафик через него не идёт. |
+| **Карта: что и где работает** | Знать заранее, какой способ сработает у вашего оператора | Добровольные отчёты без адресов и имён, сводка по странам. |
+| **Семейный сервер** | Один сервер на всех близких, без настройки у них | Приглашение ссылкой, лимиты, смена адреса, если старый закрыли. |
+| **Магазины приложений** | Установка в один шаг и обновления сами | F-Droid, Google Play, Microsoft Store, Homebrew. |
+| **Независимая проверка безопасности** | Чтобы доверять не на слово | Внешний аудит VPN и приложения Android, открытый отчёт. |
+
+Это планы, а не обещания: дат нет, порядок может измениться. [Предложить своё или взять задачу](https://github.com/DavidVoitenko/proxy-workbench/issues).
+
+## Что доделываем сейчас
 
 [Карта всех 196 пунктов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Требуют проверки](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Начаты](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [Отложены](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
@@ -30,7 +50,27 @@
 
 <a id="en"></a>
 
-## What we’re working on
+## Where we go next
+
+The goal: **one button that opens the internet on every device at home.** Computers and Android phones are here already. Next in line:
+
+| What | Why | First step |
+| --- | --- | --- |
+| **TV** | Open video and apps that are missing in your country | Workbench VPN for Android TV and Google TV, made for the remote. Other TVs through a router or a computer. |
+| **PlayStation, Xbox, Nintendo Switch** | A console cannot install a VPN | A computer or phone shares a network that is already protected. Games get their own tests: delay, voice chat, NAT type. |
+| **Router** | Set up once, and the whole home works | A package for OpenWrt with the same button, then other routers. |
+| **Our own app for iPhone and Apple TV** | No need to look for other apps | This needs a paid Apple developer account. |
+| **Browser extension** | For computers where nothing can be installed | Chrome, Firefox and Edge, one button and a list of sites. |
+| **Game mode** | Less delay, working voice | Choice of a server by delay and loss, UDP, a check before the game starts. |
+| **A checked list every hour** | The first working proxy within seconds | A server of the project checks the open lists and hands the app a signed result. Nobody's traffic goes through it. |
+| **A map of what works where** | Know beforehand which way works with your operator | Voluntary reports without addresses or names, a summary by country. |
+| **Family server** | One server for everybody close to you, nothing to set up for them | An invitation by link, limits, a new address when the old one is closed. |
+| **App stores** | One step to install, updates by themselves | F-Droid, Google Play, Microsoft Store, Homebrew. |
+| **Independent security review** | Trust that does not rest on our word | An outside audit of the VPN and the Android app with a public report. |
+
+These are plans, not promises: there are no dates, and the order may change. [Suggest your own or take a task](https://github.com/DavidVoitenko/proxy-workbench/issues).
+
+## What we’re finishing now
 
 [Interactive tracker in Russian](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Needs verification](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [In progress](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
