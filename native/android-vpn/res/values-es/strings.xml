@@ -248,6 +248,10 @@
     <string name="step_sites">Abriendo sitios</string>
     <string name="note_visible">Los sitios vuelven a ver tu dirección</string>
     <string name="note_visible_more">Ningún servidor responde ahora, así que los sitios se abren sin él.</string>
+    <string name="error_socks4">Es SOCKS4 y aquí no funciona. Pide al vendedor SOCKS5 o HTTP.</string>
+    <string name="error_telegram">Este proxy funciona solo dentro de Telegram. Abre el enlace allí.</string>
+    <string name="error_brackets">Pon la dirección IPv6 entre corchetes: [2001:db8::1]:1080.</string>
+    <string name="proxy_open">Un proxy no cifra: tu proveedor sigue viendo qué sitios abres</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Como en el teléfono</string>
     <string name="license">Software libre con licencia GPL-3.0. Núcleo: Mihomo 1.19.35.</string>

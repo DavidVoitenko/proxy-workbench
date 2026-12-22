@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -275,6 +276,12 @@ func nodes(t *testing.T) []map[string]any {
 		map[string]any{"type": "tuic", "uuid": testUUID, "password": "Example-Key1", "sni": "example.com", "skip-cert-verify": true, "alpn": []string{"h3"}})
 	add(map[string]any{"type": "anytls", "users": login, "certificate": certificate, "private-key": private},
 		map[string]any{"type": "anytls", "password": "Example-Key1", "sni": "example.com", "skip-cert-verify": true})
+	account := []any{map[string]any{"username": "bob", "password": "Example-Key1"}}
+	add(map[string]any{"type": "socks", "users": account}, map[string]any{"type": "socks5", "username": "bob", "password": "Example-Key1"})
+	add(map[string]any{"type": "http", "users": account}, map[string]any{"type": "http", "username": "bob", "password": "Example-Key1"})
+	// One long key as the login and nothing behind it.
+	add(map[string]any{"type": "http", "users": []any{map[string]any{"username": "long-key", "password": ""}}},
+		map[string]any{"type": "http", "username": "long-key", "headers": map[string]any{"Proxy-Authorization": "Basic bG9uZy1rZXk6"}})
 	return result
 }
 
@@ -541,6 +548,12 @@ func TestOpenCheckProcess(t *testing.T) {
 		if row[0] > working && row[1] != -1 {
 			t.Error("a refused node was tested", row)
 		}
+	}
+	// A proxy read as the other kind is silent, so the test of both readings finds the right one.
+	socks, web := maps.Clone(list[working-3]), maps.Clone(list[working-2])
+	socks["type"], web["type"] = "http", "socks5"
+	if f, _ = check(openRequest{Nodes: []map[string]any{socks, web}, Pick: -1}); f.result != '!' {
+		t.Fatal("a proxy of another kind passed", f)
 	}
 	if f, _ = check(openRequest{Nodes: list[working:], Pick: -1}); f.result != '!' {
 		t.Fatal("dead nodes passed", f)

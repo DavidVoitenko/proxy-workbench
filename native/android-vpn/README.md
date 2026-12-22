@@ -9,7 +9,7 @@ independent parts:
 
 * [**Open internet**](#open-internet-mode) is the main page. It opens blocked sites and works
   without a server, with your own nodes (VLESS with Reality, VMess, Trojan,
-  Shadowsocks, Hysteria2, TUIC, WireGuard and AmneziaWG, AnyTLS) or with an
+  Shadowsocks, Hysteria2, TUIC, WireGuard and AmneziaWG, AnyTLS, SOCKS5 and HTTP proxies) or with an
   https subscription.
 * **A private pool** of one to eight Trojan/TLS servers with a strict DNS
   check. Everything below that mentions a pool, a server number or a DNS
@@ -141,6 +141,20 @@ internet under that setting. After changing it, disconnect and connect again.
 
 A running session never goes on without its key. If the last key is deleted, or the way
 without a server is chosen while the address must stay hidden, the session ends and says so.
+
+### Proxies of sellers
+
+`ProxyLines` reads SOCKS5 and HTTP proxies in every spelling that the desktop knows: `host:port:login:password`,
+`login:password@host:port`, a letter with labels, cells below each other, a table, JSON, `socks5://`, `tg://socks` and
+a `curl` command. `tests/desktop/proxies.json` holds the answers of the desktop, and `ProxyLinesTest` compares them.
+
+* A line without a scheme is SOCKS5 or HTTP, and only the proxy knows. The app tests both readings and shows one server.
+  The one that answers is saved. Without an answer both are saved, and the first connection removes the wrong one.
+* `https://` is a proxy behind TLS, or an HTTP proxy that opens HTTPS sites. Both are tried in the same way.
+* SOCKS4, a proxy for Telegram alone and an IPv6 address without brackets are refused with a sentence about it.
+* A proxy without TLS hides nothing from the provider, and the page of the new server says so.
+* UDP is refused for these servers, so apps take TCP at once.
+* A proxy in a public list is never taken: its owner and the network could read along.
 
 ### What "connected" means
 
@@ -348,7 +362,7 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.

@@ -424,6 +424,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         }
         if (chosen != search.chosen() && search.chosen() != null) {
             if (AutoWay.strange(search.chosen()) && saved != null && saved.state.picked != null) ReserveKeeper.worked(context, saved.state.picked);
+            if (search.chosen() == Way.OWN && saved != null) settle(app);
             SharedPreferences.Editor edit = prefs(context).edit().putString("last_way", search.chosen().name()).putString("auto", "watch");
             if (search.mark(Way.OWN) == AutoWay.Mark.FAILED) edit.putInt("tired_keys", ownKeysHash());
             edit.apply();
@@ -473,6 +474,17 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         denied = true;
         if (!search.quiet() || !search.giveUp()) use(search.current());
         return false;
+    }
+
+    /** The proxy that works has shown its kind. The session keeps its list, so nothing starts again. */
+    private void settle(MainActivity app) {
+        String key = TunnelService.lastKey();
+        OpenNodes less = key == null ? saved.state : saved.state.settled(key);
+        if (less == saved.state) return;
+        try {
+            saved = OpenStore.save(context, saved, less);
+            if (app != null) app.store = saved;
+        } catch (Exception later) { /* both readings stay, and the core tests them again */ }
     }
 
     /** What sites see through the connection that works now. Only blocked sites on a server hide nothing. */

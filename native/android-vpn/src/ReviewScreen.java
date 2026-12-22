@@ -41,6 +41,7 @@ final class ReviewScreen extends Screen {
         if (list.nodes.size() == 1) one(p, list.nodes.get(0));
         else many(p);
         if (!list.strangers.isEmpty()) p.hint(page, "people", t("public_short"), Parts.AMBER);
+        if (list.nodes.stream().anyMatch(OpenNodes.Node::open)) p.hint(page, "globe", t("proxy_open"), Parts.AMBER);
         boolean nothing = known == list.nodes.size() && address == null;
         if (nothing) p.hint(page, "check", t("review_known"), Parts.GREEN);
         p.main(page, t(nothing ? "servers" : "review_add"), () -> { if (nothing) app.replace(new KeysScreen()); else add(); });
@@ -104,7 +105,7 @@ final class ReviewScreen extends Screen {
 
     private void tell() {
         if (state == null) return;
-        int alive = answers == null ? 0 : answers.alive(), all = list.nodes.size();
+        int alive = answers == null ? 0 : list.alive(tested, answers), all = list.nodes.size();
         String text = checking && alive == 0 ? t("review_checking") : answers == null ? ""
             : all > 1 ? t("review_works_of", alive, all) : alive > 0 ? t("review_works") : t("review_silent");
         if (all == 1 && alive > 0) for (int ms : answers.delays.values()) if (ms > 0) text += " · " + Countries.Speed.of(ms).word();
@@ -154,6 +155,7 @@ final class ReviewScreen extends Screen {
     private void add() {
         OpenNodes state = app.state();
         OpenNodes next;
+        OpenNodes.Import list = answers == null ? this.list : this.list.settled(tested, answers);
         try { next = address == null ? state.add(list) : state.subscribe(list, address); }
         catch (OpenNodes.Failure failure) {
             app.say(Problem.text(failure.code), Ui.BAD);

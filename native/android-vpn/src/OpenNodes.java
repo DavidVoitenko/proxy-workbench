@@ -82,6 +82,8 @@ final class OpenNodes {
             + " allowed-ips remote-dns-resolve dns amnezia-wg-option");
         accept("anytls", COMMON + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts"
             + " idle-session-check-interval idle-session-timeout min-idle-session");
+        accept("socks5", COMMON + " username password tls skip-cert-verify fingerprint name-cert-verify");
+        accept("http", COMMON + " username password tls headers sni skip-cert-verify fingerprint name-cert-verify");
     }
 
     private static final Map<String, String> REQUIRED = new HashMap<>();
@@ -128,7 +130,7 @@ final class OpenNodes {
         return text.toLowerCase(Locale.ROOT);
     }
 
-    private static long port(Object value) {
+    static long port(Object value) {
         if (value instanceof String && ((String) value).matches("[0-9]{1,5}")) value = Long.valueOf((String) value);
         require(value instanceof Long && (Long) value >= 1 && (Long) value <= 65535, "invalid_port");
         return (Long) value;
@@ -244,7 +246,7 @@ final class OpenNodes {
                 if (options.get(place) instanceof String && !((String) options.get(place)).isEmpty()) name = (String) options.get(place);
             if (options.containsKey("ip") && kind.equals("tuic")) return this; // it dials that address already
             boolean secure = Boolean.TRUE.equals(options.get("tls")) || options.containsKey("reality-opts")
-                || !Arrays.asList("vless", "vmess", "ss", "wireguard").contains(kind);
+                || !Arrays.asList("vless", "vmess", "ss", "wireguard", "socks5", "http").contains(kind);
             Map<String, Object> next = new LinkedHashMap<>(options);
             next.put("server", address);
             next.remove("ip-version");
@@ -285,6 +287,35 @@ final class OpenNodes {
 
         String kind() { return (String) options.get("type"); }
 
+        /** A proxy of a seller, and no server of a VPN. */
+        boolean proxy() { return kind().equals("socks5") || kind().equals("http"); }
+
+        /** Nothing hides from the network which sites are opened through it. */
+        boolean open() { return proxy() && !Boolean.TRUE.equals(options.get("tls")); }
+
+        /** The same proxy, read as another kind. */
+        boolean twin(Node other) {
+            for (String field : new String[]{"server", "port", "username", "password"})
+                if (!java.util.Objects.equals(options.get(field), other.options.get(field))) return false;
+            return proxy() && other.proxy() && !key.equals(other.key);
+        }
+
+        /** One that ProxyLines has read, as this kind. */
+        private static Node of(ProxyLines.Row row, String kind, boolean second) {
+            boolean secure = kind.equals("https"), lone = row.user != null && (row.word == null || row.word.isEmpty()) && !kind.equals("socks5");
+            Map<String, Object> raw = OpenLinks.map("type", secure ? "http" : kind, "server", row.host, "port", (long) row.port);
+            if (row.user != null) {
+                raw.put("username", row.user);
+                raw.put("password", row.word == null ? "" : row.word);
+            }
+            if (secure) raw.put("tls", true);
+            // The core leaves a login without a password out, but sellers with one long key use exactly that.
+            if (lone) raw.put("headers", Collections.singletonMap("Proxy-Authorization",
+                "Basic " + java.util.Base64.getEncoder().encodeToString((row.user + ":").getBytes(StandardCharsets.UTF_8))));
+            String place = (row.host.indexOf(':') < 0 ? row.host : "[" + row.host + "]") + ":" + row.port;
+            return build(raw, (row.country == null ? "" : Flag.draw(row.country) + " ") + place + (second ? " HTTP" : ""));
+        }
+
         /** True when anyone on the path could present another certificate. */
         boolean unverified() {
             return Boolean.TRUE.equals(options.get("skip-cert-verify")) && options.get("fingerprint") == null;
@@ -313,19 +344,51 @@ final class OpenNodes {
         final int skipped;
         final String subscription;
         final Set<String> strangers; // keys of nodes from public lists
+        /** Second readings: a line without a scheme is SOCKS5 or HTTP, and only the proxy knows. See settled(). */
+        final List<Node> second;
 
         private Import(List<Node> nodes, int skipped, String subscription, Set<String> strangers) {
+            this(nodes, skipped, subscription, strangers, Collections.emptyList());
+        }
+
+        private Import(List<Node> nodes, int skipped, String subscription, Set<String> strangers, List<Node> second) {
+            this.second = second;
             this.nodes = nodes;
             this.skipped = skipped;
             this.subscription = subscription;
             this.strangers = strangers;
         }
 
-        /** The same nodes, taken from a list that anybody can publish. */
+        /** The same nodes, taken from a list that anybody can publish. A proxy of a stranger is not taken: he and the network could read along. */
         Import ofStrangers() {
+            List<Node> closed = new ArrayList<>(nodes);
+            closed.removeIf(Node::proxy);
+            require(!closed.isEmpty(), "nothing_recognized");
             Set<String> keys = new HashSet<>();
-            for (Node node : nodes) keys.add(node.key);
-            return new Import(nodes, skipped, null, keys);
+            for (Node node : closed) keys.add(node.key);
+            return new Import(Collections.unmodifiableList(closed), skipped + nodes.size() - closed.size(), null, keys);
+        }
+
+        /** The nodes that have answered in a test of OpenNodes.EMPTY.add(this), each proxy once in whichever reading. */
+        int alive(OpenNodes tested, Report report) {
+            Set<String> alive = report.alive(tested);
+            int count = 0;
+            for (Node node : nodes) if (alive.contains(node.key) || second.stream().anyMatch(other -> other.twin(node) && alive.contains(other.key))) count++;
+            return count;
+        }
+
+        /** After that test: each proxy as the kind that has answered. One that has not keeps both readings for a better day. */
+        Import settled(OpenNodes tested, Report report) {
+            if (second.isEmpty()) return this;
+            Set<String> alive = report.alive(tested);
+            List<Node> known = new ArrayList<>(), open = new ArrayList<>();
+            for (Node node : nodes) {
+                Node other = null;
+                for (Node next : second) if (next.twin(node)) other = next;
+                known.add(other != null && !alive.contains(node.key) && alive.contains(other.key) ? other : node);
+                if (other != null && !alive.contains(node.key) && !alive.contains(other.key)) open.add(other);
+            }
+            return new Import(Collections.unmodifiableList(known), skipped, subscription, strangers, open);
         }
     }
 
@@ -340,13 +403,18 @@ final class OpenNodes {
         require(input.length() <= MAX_BYTES, "too_large");
         String text = input.replace("\uFEFF", "").trim();
         require(!text.isEmpty(), "nothing_recognized");
-        if (text.startsWith("{")) {
+        if (text.startsWith("{") && text.contains("\"" + FORMAT + "\"")) {
             Map<String, Object> document = Json.read(text);
             require(document.containsKey(FORMAT), "unsupported_format");
             return document(document);
         }
         if (text.toLowerCase(Locale.ROOT).contains("[interface]"))
             return unique(WireGuardFile.nodes(text), 0, null);
+        if (!onlyLinks(text)) {
+            Import proxies = proxies(text);
+            if (proxies != null) return proxies;
+        }
+        require(!text.startsWith("{"), "unsupported_format");
         if (text.contains("://")) return lines(text);
         require(!Pattern.compile("(?m)^proxies:").matcher(text).find(), "unsupported_format");
         String decoded;
@@ -354,6 +422,37 @@ final class OpenNodes {
         catch (IllegalArgumentException invalid) { throw new Failure("nothing_recognized"); }
         require(decoded.contains("://"), "nothing_recognized");
         return lines(decoded);
+    }
+
+    private static final Pattern LINK = Pattern.compile("(?i)\\s*(?:#|//|(?:vless|vmess|trojan|ssr?|hysteria2?|hy2|tuic|anytls|wireguard|wg)(?:\\+[a-z+]{1,12})?://)");
+
+    /** A list of servers may have a million signs and needs no search for the letters of sellers. */
+    private static boolean onlyLinks(String text) {
+        for (String line : text.split("[\r\n]+")) if (!line.trim().isEmpty() && !LINK.matcher(line).lookingAt()) return false;
+        return true;
+    }
+
+    /** Proxies of a seller, with links of servers beside them. Null when there is none. */
+    private static Import proxies(String text) {
+        ProxyLines.Found found;
+        try { found = ProxyLines.read(text); }
+        catch (StackOverflowError hostile) { return null; }
+        if (found.rows.isEmpty() && found.skipped.isEmpty()) return null;
+        List<Node> nodes = new ArrayList<>(), second = new ArrayList<>();
+        int skipped = found.skipped.size();
+        for (ProxyLines.Row row : found.rows) {
+            nodes.add(Node.of(row, row.kind == null ? "socks5" : row.kind, false));
+            // "https://" is a proxy behind TLS, or an HTTP proxy that opens HTTPS sites.
+            if (row.kind == null || row.kind.equals("https")) second.add(Node.of(row, "http", true));
+        }
+        for (String line : found.rest.split("\n")) if (line.contains("://")) {
+            try { nodes.add(OpenLinks.parse(line.trim())); }
+            catch (Failure unsupported) { skipped++; }
+        }
+        // Nothing but one that cannot work here, and the person can do something about it.
+        if (nodes.isEmpty()) throw new Failure((String) found.skipped.get(0)[1]);
+        Import list = unique(nodes, skipped, null);
+        return new Import(list.nodes, list.skipped, null, Collections.emptySet(), second);
     }
 
     private static Import document(Map<String, Object> document) {
@@ -461,8 +560,10 @@ final class OpenNodes {
         if (links.subscription != null) return subscribe(links, links.subscription);
         List<Node> all = new ArrayList<>(nodes);
         all.addAll(links.nodes);
+        all.addAll(links.second);
         Set<String> keys = new HashSet<>(own);
         for (Node node : links.nodes) keys.add(node.key);
+        for (Node node : links.second) keys.add(node.key);
         return replace(all, keys, subscription, marks(links));
     }
 
@@ -476,6 +577,12 @@ final class OpenNodes {
 
     /** Without one node. Its place in the mode goes to the automatic choice. */
     OpenNodes remove(String key) { return only(node -> !node.key.equals(key)); }
+
+    /** A proxy that carries the connection now shows which of its two readings is right. The other one goes. */
+    OpenNodes settled(String key) {
+        for (Node node : nodes) if (node.key.equals(key) && node.proxy()) return nodes.stream().anyMatch(node::twin) ? only(other -> !other.twin(node)) : this;
+        return this;
+    }
 
     /** With these nodes and no others. */
     OpenNodes only(Predicate<Node> wanted) {
@@ -689,6 +796,14 @@ final class OpenNodes {
         }
 
         int alive() { return (int) delays.values().stream().filter(delay -> delay > 0).count(); }
+
+        /** Keys of the nodes that have answered in this test. */
+        Set<String> alive(OpenNodes tested) {
+            Set<String> keys = new HashSet<>();
+            for (Map.Entry<Integer, Integer> row : delays.entrySet())
+                if (row.getValue() > 0 && row.getKey() >= 0 && row.getKey() < tested.nodes.size()) keys.add(tested.nodes.get(row.getKey()).key);
+            return keys;
+        }
     }
 
     // ---- Subscription ----
