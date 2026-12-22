@@ -443,8 +443,8 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
 `FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
-a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
-Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
+a scanned or pasted text is, `Problem`, which turns a code into words, `Project` (links to GitHub, the rules of the one invitation and the form for an error) and `Lang`.
+Android parts: `Invite` places that invitation on the main page, `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.
 
 `MainActivity` is the only window. It keeps a stack of pages, each a subclass of
@@ -1055,6 +1055,9 @@ The pages have not run on a phone or an emulator yet, so check each of them by h
   file manager. Share the text of a key to the app.
 * Install an older signed build, connect, and let it update from a release: on Android 10 or 11 by the notification, on 12 or newer
   while the phone lies idle on Wi-Fi. The VPN must come back, and the notification must not appear twice for one version.
+* Open every row of **More → About the project** and the button **Report on GitHub** after `adb shell am crash`: the browser
+  must show the page or the filled form, and nothing may be posted. Install the app once from a browser and once from a file
+  manager, and look whether the first connection shows the line about GitHub.
 * Send the APK over Bluetooth. Turn on the hotspot, use **Open the page** and download both
   files with another phone. Leave the app and verify that the page stops answering.
 * Install an update from the page **Update the app** and from a bundle. Verify that a file with

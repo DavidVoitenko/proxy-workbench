@@ -81,7 +81,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) работает на устройствах ARM64 с Android 10 и новее. [Перенесите зашифрованный пул из Desktop](vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Проверено на виртуальном Android 13. Физические телефоны и мобильная сеть ещё требуют проверки.
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) работает на устройствах ARM64 с Android 10 и новее. [Перенесите зашифрованный пул из Desktop](vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Проверено на виртуальном Android 13. Физические телефоны и мобильная сеть ещё требуют проверки. Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](personal-vpn-android.md#коротко-по-русски).
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](device-bundle.md#check-a-hiddify-core-import).
 

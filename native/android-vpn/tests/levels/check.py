@@ -28,6 +28,9 @@ ALLOWED = {
     ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getStatus'),
     ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getTimestamp'),
     ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getTraceInputStream'),
+    ('Invite$Source.handed', 'android/content/pm/PackageManager.getInstallSourceInfo'),
+    ('Invite$Source.handed', 'android/content/pm/InstallSourceInfo.getInstallingPackageName'),
+    ('Invite$Source.handed', 'android/content/pm/InstallSourceInfo.getPackageSource'),
 }
 MOVED = 'ExternalSyntheticApiModelOutline'
 

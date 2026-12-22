@@ -19,16 +19,16 @@ final class ProjectScreen extends Screen {
         p.row(open, "share", Parts.GREEN, t("project_tell"), () -> app.open(new LinkScreen()));
         p.row(open, "report", Parts.PURPLE, t("menu_report"), t("project_report"), "", () -> app.open(new ReportScreen()));
         door(p, open, "update", Parts.AZURE, "project_versions", "", Project.VERSIONS);
-        door(p, open, "code", Parts.BLUE, "project_code", "", Project.PAGE);
+        door(p, open, "link", Parts.BLUE, "project_code", "", Project.PAGE);
 
         p.section(page, t("project_account"));
+        p.note(page, Lang.join(t("project_public"), t("project_safer"))).setPadding(p.dp(8), 0, p.dp(8), 0); // before the first tap
         LinearLayout account = p.group(page);
         door(p, account, "star", Parts.AMBER, "project_star", "project_star_hint", Project.PAGE);
         door(p, account, "check", Parts.GREEN, "project_vote", "project_vote_hint", Project.IDEAS);
         door(p, account, "language", Parts.PINK, "project_words", "project_words_hint", Project.WORDS);
         door(p, account, "list", Parts.AZURE, "project_list", "project_list_hint", Project.LIST);
         door(p, account, "help", Parts.RED, "project_bug", "", Project.BUG);
-        p.note(page, Lang.join(t("project_public"), t("project_safer"))).setPadding(p.dp(8), p.dp(12), p.dp(8), 0);
 
         TextView about = p.note(page, "Workbench VPN " + app.version() + "\n" + t("license"));
         about.setTextSize(15);

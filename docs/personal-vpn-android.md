@@ -189,8 +189,10 @@ code that starts with `pwb-entry://task/`. Open it on a phone in that network, o
 
 ### Share the app
 
-**More → Share the app** shows a code at once. A phone camera that reads it opens the download
-page, so that phone needs internet. Without internet there are two other ways:
+**More → Share the app** shows a code at once. A phone camera that reads it opens the project on GitHub, where the newest
+version for every system is, so that phone needs internet. **Send the link** hands the same address with a short text to any app.
+
+**GitHub does not open?** is the second way, for a phone without internet or where GitHub is closed:
 
 * **Send as a file** hands the installed APK to Bluetooth, Quick Share or a messenger.
 * **Share over Wi-Fi** opens a page for a phone in your Wi-Fi or hotspot. It
@@ -208,7 +210,10 @@ the developers of this app signed it.
 ### Tell what works, and update
 
 * **More → Help → Share what works here** makes a short text without addresses,
-  names or keys. You see every letter of it first, and nothing is sent by itself.
+  names or keys. You see every letter of it first, and nothing is sent by itself. While you are connected, the text is
+  ready at once: choose the operator and tap **Show the text**. **Open the form on GitHub** takes it to the browser, and you send
+  it there yourself. **Share** gives it to any other app and needs no account. For a country or a server that the text has
+  no name for there is a **Short form on GitHub** with a few choices.
 * The app updates by itself. Once a day, and when you open it, it asks `github.com` for a newer version: through
   your server while you are connected, otherwise directly. On Wi-Fi without a data limit it downloads the file at once,
   on mobile data only when you tap **Download** in **More → Update**.
@@ -222,6 +227,23 @@ the developers of this app signed it.
   it came from. If the project site is blocked, enter another address under **More details**: a GitLab project
   or an https folder with `updates.json` and the APK. Such an address needs no list, but the signature always counts.
 * **Update automatically** on the same page turns all of this off. Then only the button looks for a new version.
+
+### The project on GitHub
+
+The app comes from an open project, and **More → About the project** has all of its doors. Everything in the app works without
+GitHub, and nothing is given in return for taking part.
+
+* **Without an account:** tell a friend, share what works here, look at the new versions and at the source code.
+* **With a GitHub account:** give a star, suggest an idea or vote for one, improve a phrase of a translation, send a list of open
+  proxies or servers, or report a problem.
+
+Every row opens a page in your browser. The app itself never signs in, posts, votes or gives a star. **What you do on GitHub is
+visible to everybody, next to your account name.** If that is dangerous where you live, just tell a friend.
+
+The main page asks for a star once: below everything else, after your third connection that has held for a minute, and not on the
+first day. Any answer ends it for good, **Not now** too, and so does a connection in which you have seen it and left it. If the app came
+to you as a file from somebody, one line in the first connection says that new versions and the source code are on GitHub.
+Android tells a file from a download only since version 13. Before it, the line can also appear after a download.
 
 ### What the app can see and keep
 
@@ -241,7 +263,8 @@ system log. After you copy a link, it stays in the clipboard until you copy
 something else.
 
 If the app closes because of an error, its next start says so. **Show what happened**
-opens a short text without sites, servers or addresses, and **Copy** takes it. The
+opens a short text without sites, servers or addresses, and **Copy** takes it. **Report on GitHub** opens the form for
+errors in the browser with that text in it: add what you did, read it and send it yourself. Everybody can see it there. The
 same text stays on the page **Help** for 14 days. The app never sends it.
 
 The app fits a small screen, the largest font, both themes and a turned
@@ -295,12 +318,22 @@ phone, and every control has a name for TalkBack.
   ответит одной фразой и предложит одну кнопку. Причина — в **Подробнее**.
 * **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
   **Проверить** и отправьте ответ обратно.
-* **Поделиться приложением** — покажите код, отправьте приложение файлом или раздайте по Wi-Fi.
-  Код открывает страницу загрузки, поэтому на том телефоне нужен интернет. Свои серверы добавляются
-  кнопкой **Изменить**, пароль к ним назовите лично.
+* **Поделиться приложением** — покажите код или нажмите **Отправить ссылку**. Откроется страница проекта на GitHub, там
+  всегда новая версия, поэтому на том телефоне нужен интернет. **GitHub не открывается?** — отправьте приложение
+  файлом или раздайте по Wi-Fi. Свои серверы добавляются кнопкой **Изменить**, пароль к ним назовите лично.
 * **Мне передали файл** — откройте `.pwopen` или `.pwb`.
 * **Рассказать, что здесь работает** — текст без адресов и имён, сначала
-  прочитайте его сами.
+  прочитайте его сами. Если вы подключены, он готов сразу: выберите оператора и нажмите **Показать текст**. На GitHub
+  его отправляете вы сами, а **Поделиться** передаёт его в любое другое приложение без аккаунта.
+* **О проекте** — звезда, идеи и голоса, перевод, списки, сообщение об ошибке. Всё открывается в браузере, само
+  приложение ничего не публикует и не ставит. Всё, что вы делаете на GitHub, видно всем рядом с именем аккаунта. Если там, где
+  вы живёте, это опасно, просто расскажите другу: приложение полностью работает и без GitHub.
+* Главная страница попросит звезду один раз: в самом низу, после третьего подключения, которое продержалось минуту, и не в
+  первый день. Любой ответ, и **Не сейчас** тоже, убирает просьбу навсегда. Если приложение вам передали файлом, при первом
+  подключении одна строка скажет, что новые версии и исходный код — на GitHub. До Android 13 она может появиться и
+  после обычной загрузки.
+* **Приложение закрылось с ошибкой** — при следующем запуске посмотрите текст, скопируйте его или нажмите **Сообщить на
+  GitHub**. Откроется форма с этим текстом, отправляете её вы сами.
 * **Обновление** — приложение обновляется само: раз в день и при запуске спрашивает о новой версии, по Wi-Fi скачивает её сразу.
   На Android 10 и 11 установку всегда подтверждаете вы. Подпись файла должна совпасть с подписью установленного
   приложения. Выключается на той же странице.
