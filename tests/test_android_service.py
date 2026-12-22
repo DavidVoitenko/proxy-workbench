@@ -58,8 +58,11 @@ class Service(unittest.TestCase):
         self.assertLess(start.index('connection != null || starting()'), start.index('again('))
         self.assertLess(start.index('connection != null || starting()'), start.index('closeTunnel()'))
         # Without keys the person's address may be shown only to somebody who has chosen that.
-        self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
-                         r'nodes\.isEmpty\(\) && \(saved\.state\.hide \|\| !"alone"\.equals')
+        self.assertRegex(self.method('private static boolean bare(Context context, OpenNodes state)'),
+                         r'nodes\.isEmpty\(\) && \(state\.hide \|\| !"alone"\.equals')
+        self.assertRegex(self.method('private VpnRequest again(boolean killed)'), r'if \(bare\(this, saved\.state\)\) \{[^}]*return null;')
+        # The button of the quick settings opens the window in the same case instead of ending without a word.
+        self.assertIn('!bare(context, ', self.method('static boolean startable(Context context)'))
 
     def test_a_restart_of_the_phone_is_told_and_only_an_update_starts_the_vpn_again(self):
         receiver = next(row for row in ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').findall('receiver') if row.get(NS + 'name') == '.Restarted')
