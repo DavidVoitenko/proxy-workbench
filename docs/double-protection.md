@@ -56,8 +56,9 @@ Up to four pairs are kept. When a server stops answering, the next pair takes ov
 
 On 22 and 23 December 2026 we tried the public lists on one busy computer.
 
-- A first connection took about 16 seconds and left three spare pairs.
-- A 3 MB file came at 33–39 Mbit/s through two servers and at 39–40 Mbit/s through one. The first answer took 0.3 seconds instead of 0.2.
+- A first connection took 16 seconds, and 58 seconds while the computer was heavily overloaded. Each left three spare pairs.
+- A 3 MB file came at 24–39 Mbit/s through two servers and at 39–40 Mbit/s through one. One of the four downloads through two servers got no answer.
+- The system showed connections only to first servers. None of the 42 second servers that were tried was contacted directly.
 - With the present rules about half of the servers in the lists can be a second one. Out of 40 such servers 21 had a first server of another owner, and 7 of these pairs opened every test site and showed another country. The application tries up to 48 at once.
 
 The lists change every hour, so your numbers will differ.
