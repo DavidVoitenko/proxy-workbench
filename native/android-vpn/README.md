@@ -243,6 +243,30 @@ The nodes, the subscription address and the choices are encrypted with their
 own Android Keystore key in the app's no-backup directory. **Delete all keys**
 removes the file and the key.
 
+### Servers of strangers
+
+`engine/guard.go` stands in `relay`, through which everything for the group goes, so no rule can forget it. A session request names the
+positions of strangers (`Strangers`), and own servers never meet any of this.
+
+* A connection to one of `plainPorts` ends in the process. On ports 80 and 8080 a small server answers: a GET on port 80 gets a 307 to
+  `https://` when that host has a valid certificate there, everything else a page of explanation in the language of the person (`Notice`).
+  On other ports the first word of a connection is read, and an HTTP method ends it. The chain of a new connection is looked at again,
+  because the group may move meanwhile. `P` and `p` on the control socket open and close all this until the process ends, and `Plain` in the
+  request tells the next process.
+* `pilot.watch` looks at certificates: once for every new server, and every 5 to 10 minutes while over 64 KiB have come since.
+  `examine` stops at the first genuine site. Two false ones for sites in `Proven` (recognised on this phone in the last 30 days) or
+  through another server are `forged`. Without such evidence it is `doubt`, and after three of these in a row (`Tired`) `unclear`. An
+  expired certificate never counts.
+* After `forged` or `doubt` the relay refuses the node, its connections are closed, and `Bad` keeps it out of the next processes.
+  `Safety` stores a part of its hash for good after `forged`, or for this run of the app after `doubt`, and `AutoRun.betrayed` begins
+  the next search without the usual 15 seconds.
+* `Safety.asks` keeps strangers (and the way without a server) out while an own server exists and the person has not answered. The
+  request then lists all strangers as `Bad`, so the core cannot take a spare one by itself.
+* `Safety.lines` is the list "What is protected now". A tick needs a report of this connection. "Pages without encryption are stopped" comes
+  from a request to `stop.invalid` that has to be answered by this very process.
+
+`Node.closed` keeps servers without encryption and addresses of home networks out of every list, seed, reserve and saved choice.
+
 ### The search for a way
 
 `AutoWay` is the ladder and `AutoRun` its hands. The ways are the person's own keys, public
@@ -268,6 +292,7 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   foreign connections after the first kilobytes, and such a server opens no page. It has to do only when no
   better one answers within ten seconds. When it shows later, the search moves on three times at most, and never to
   the way without a server.
+* `Whole` also opens one of `siteURLs`, or a second one when the first refuses. A server through which neither opens counts as cut.
 * On a slow line, where a greeting takes over 2.5 seconds, the core repeats the test with four servers at a time and 12 seconds
   for each, and the step gets 35 seconds more.
 * A captive portal ends the search before it begins (`sign_in`), and the second press searches anyway. After a search in
@@ -416,7 +441,7 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Proof` (what the core says about certificates), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.

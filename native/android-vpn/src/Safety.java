@@ -8,6 +8,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -38,6 +39,7 @@ final class Safety {
     private static Fact<Boolean> plainClosed; // the core has stopped a page without encryption, as a trial
     private static Fact<Boolean> left;        // a server has shown false certificates. True when that is certain
     private static int stopped, raised, before, beforeRaised; // of this core, and of those before it in the same connection
+    private static long stoppedAt;            // SystemClock.elapsedRealtime() of the last one
     private static boolean lockdown;          // "Block connections without VPN" of Android, as Android says it
 
     private static volatile boolean open;     // pages without encryption, until the end of the connection
@@ -85,7 +87,7 @@ final class Safety {
         Set<String> closed = new HashSet<>(bad(context));
         synchronized (doubtful) { closed.addAll(doubtful); }
         return Proof.guarded(request, nodes, closed, AutoRun.asks(context, nodes), memory(context).getString("proven", ""), day(), doubts, open,
-            Lang.t("safe_page_title"), Lang.t("safe_page_text"));
+            Lang.t("safe_home_stopped"), Lang.t("safe_page_text"));
     }
 
     /** Another core starts, and it counts from zero. */
@@ -120,12 +122,13 @@ final class Safety {
     }
 
     static void heard(Context context, OpenNodes nodes, OpenNodes.Report report) {
+        if (report.stopped > stopped) stoppedAt = SystemClock.elapsedRealtime();
         stopped = report.stopped;
         raised = report.raised;
         if (report.now >= 0 && report.now < nodes.nodes.size()) {
             about(nodes.nodes.get(report.now).key);
             Boolean hidden = report.exit == null ? null : report.exit.hidden;
-            if (hidden != null && (address == null || address.value != hidden)) address = new Fact<>(hidden);
+            if (hidden != null && (address == null || !address.value.equals(hidden))) address = new Fact<>(hidden);
         }
         Proof proof = report.proof;
         if (proof == null || proof.at < 0 || proof.at >= nodes.nodes.size()) return;
@@ -194,6 +197,8 @@ final class Safety {
     static boolean plain() { return open; }
     static boolean lockdown() { return lockdown; }
     static int stopped() { return before + stopped; }
+    /** Somebody may be looking for the reason now. Apps in the background ask as well, so this is only for a moment. */
+    static boolean recent() { return stopped > 0 && SystemClock.elapsedRealtime() - stoppedAt < 120_000; }
     static int raised() { return beforeRaised + raised; }
     static int condemned(Context context) { return bad(context).size(); }
 
@@ -209,6 +214,8 @@ final class Safety {
         }
     }
 
+    private static String at(Context context, String more, long time) { return Lang.join(more, at(context, time)); }
+
     private static String at(Context context, long time) {
         return Lang.t("safe_at", android.text.format.DateFormat.getTimeFormat(context).format(new java.util.Date(time)));
     }
@@ -217,16 +224,18 @@ final class Safety {
     static List<Line> lines(Context context, boolean everything) {
         List<Line> lines = new java.util.ArrayList<>();
         Health health = TunnelService.health;
-        if (left != null) lines.add(new Line(Line.BAD, Lang.t(left.value ? "safe_left" : "safe_left_doubt"), at(context, left.at)));
+        if (left != null) lines.add(new Line(Line.BAD, Lang.t(left.value ? "safe_left" : "safe_left_doubt"), Lang.t(left.value ? "safe_left_more" : "safe_left_doubt_more")));
         if (health.state != Health.State.CONNECTED) return lines;
         if (address == null) lines.add(new Line(Line.WAIT, Lang.t("safe_address_wait"), ""));
         else if (!address.value) lines.add(new Line(Line.BAD, Lang.t("safe_address_bad"), at(context, address.at)));
-        else lines.add(new Line(Line.GOOD, Lang.t(everything ? "safe_address" : "safe_address_some"), at(context, address.at)));
+        else if (everything) lines.add(new Line(Line.GOOD, Lang.t("safe_address"), at(context, address.at)));
+        else lines.add(new Line(Line.GOOD, Lang.t("safe_address_some"), at(context, Lang.t("safe_address_some_more"), address.at)));
         if (!health.stranger) return lines; // the rest is about servers of strangers
         if (certificates == null) lines.add(new Line(Line.WAIT, Lang.t("safe_certificates_wait"), ""));
         else if (certificates.value.equals("genuine")) lines.add(new Line(Line.GOOD, Lang.t("safe_certificates"), at(context, certificates.at)));
-        else lines.add(new Line(Line.BAD, Lang.t(certificates.value.equals("partly") ? "safe_certificates_partly" : "safe_certificates_unclear"), at(context, certificates.at)));
-        if (open) lines.add(new Line(Line.BAD, Lang.t("safe_plain_open"), ""));
+        else lines.add(new Line(Line.BAD, Lang.t(certificates.value.equals("partly") ? "safe_certificates_partly" : "safe_certificates_unclear"),
+            at(context, Lang.t("safe_browser"), certificates.at)));
+        if (open) lines.add(new Line(Line.BAD, Lang.t("safe_plain_open"), Lang.t("safe_plain_open_more")));
         else if (plainClosed != null && plainClosed.value) lines.add(new Line(Line.GOOD, Lang.t("safe_plain_closed"), at(context, plainClosed.at)));
         else lines.add(new Line(plainClosed == null ? Line.WAIT : Line.BAD, Lang.t(plainClosed == null ? "safe_plain_wait" : "safe_plain_unproven"), ""));
         if (opened != null) {

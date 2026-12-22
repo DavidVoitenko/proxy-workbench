@@ -65,6 +65,7 @@ type robber struct {
 	real, own *mint
 	evil      atomic.Bool
 	late      atomic.Bool // certificates of the right issuer that have expired
+	odd       string      // a site whose issuer the phone does not know
 	mu        sync.Mutex
 	read      bytes.Buffer // everything that came without encryption
 	targets   []string
@@ -108,7 +109,7 @@ func (r *robber) HandleTCPConn(conn net.Conn, m *C.Metadata) {
 		return // has no encrypted page
 	}
 	by := r.real
-	if r.evil.Load() && m.Host != "test.example" { // he knows the test page of the app and leaves it alone
+	if m.Host == r.odd || r.evil.Load() && m.Host != "test.example" { // he knows the test page of the app and leaves it alone
 		by = r.own
 	}
 	secure := tls.Server(conn, &tls.Config{Certificates: []tls.Certificate{*by.sign(m.Host, r.late.Load())}, NextProtos: []string{"http/1.1"}})
@@ -316,6 +317,19 @@ func TestExamine(t *testing.T) {
 	if word := look(nil); word != "genuine" {
 		t.Fatal(word)
 	}
+	// A phone that does not know every issuer must not lose good servers, but a site that it has known before counts.
+	robbers[0].odd = "two.example"
+	for range 10 {
+		if word := look(nil); word != "genuine" {
+			t.Fatal("an unknown issuer has cost a good server", word)
+		}
+	}
+	for tries := 0; look(nil, 0, 1, 2) != "partly"; tries++ { // the order of the sites is a matter of chance
+		if tries == 50 {
+			t.Fatal("one false certificate was never noticed")
+		}
+	}
+	robbers[0].odd = ""
 	robbers[0].late.Store(true) // the clock of the phone is wrong
 	if word := look(other, 0, 1, 2); word != "silent" {
 		t.Fatal("an expired certificate has condemned a server", word)

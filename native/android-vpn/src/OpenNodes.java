@@ -96,6 +96,8 @@ final class OpenNodes {
     private static final Pattern HOST = Pattern.compile("(?=.{1,253}$)(?!-)[A-Za-z0-9_-]{1,63}(?<!-)"
         + "(?:\\.(?!-)[A-Za-z0-9_-]{1,63}(?<!-))*\\.?");
     private static final Pattern NUMBERS = Pattern.compile("[0-9.]+");
+    /** Besides the near ones, no server in the internet has such an address. The core itself uses 198.18.0.0/15. */
+    private static final String[] NOWHERE = {"0.0.0.0/8", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4", "::/127"};
     private static final Pattern HOME = Pattern.compile("\\.(?:localhost|localdomain|local|internal|lan|home|corp|home\\.arpa)$");
     private static final Pattern IPV4 = Pattern.compile(
         "(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:\\.(?!$)|$)){4}");
@@ -318,7 +320,7 @@ final class OpenNodes {
         /** False for this phone, its network and other addresses outside the internet. A name without a dot is looked up at home. */
         private static boolean remote(Object server) {
             String name = String.valueOf(server).replaceFirst("\\.$", "").toLowerCase(Locale.ROOT);
-            if (literal(name)) return !TunnelRoutes.near(name);
+            if (literal(name)) return !TunnelRoutes.near(name, NOWHERE);
             return name.indexOf('.') > 0 && !HOME.matcher(name).find() && !name.matches("(?:0x[0-9a-f]+|\\d+)(?:\\.(?:0x[0-9a-f]+|\\d+)){0,3}");
         }
 

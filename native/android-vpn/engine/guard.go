@@ -355,45 +355,49 @@ func witness(dial dialing, site string, wait time.Duration) string {
 
 // examine looks at sites through a node until one of them is genuine, or two of them are not. An expired certificate
 // says nothing: the clock of the phone may be wrong. A false one counts only for a site that this phone has already
-// recognised (known) or recognises through another server (control), because the phone itself may not know an issuer.
+// recognised (known) or recognises through another server (control), because an old phone does not know every issuer.
 func examine(through, control dialing, known []int, wait time.Duration) (word string, good []int) {
-	var forged []int
+	var sure, strange []int
 	for _, at := range dice.Perm(len(watchedSites)) {
 		switch witness(through, watchedSites[at], wait) {
 		case "ok":
 			good = append(good, at)
 		case "untrusted", "mismatch":
-			forged = append(forged, at)
-		}
-		if len(good) > 0 && len(forged) == 0 || len(forged) == 2 {
-			break
-		}
-	}
-	switch {
-	case len(forged) == 1 && len(good) == 0:
-		return "unclear", nil
-	case len(forged) == 1:
-		return "partly", good
-	case len(forged) == 0:
-		return map[bool]string{true: "genuine", false: "silent"}[len(good) > 0], good
-	}
-	sure, same := 0, 0
-	for _, at := range forged {
-		if slices.Contains(known, at) {
-			sure++
-		} else if control != nil {
-			switch witness(control, watchedSites[at], wait) {
-			case "ok":
-				sure++
-			case "untrusted", "mismatch":
-				same++
+			if slices.Contains(known, at) {
+				sure = append(sure, at)
+			} else {
+				strange = append(strange, at)
 			}
 		}
+		if len(sure) == 2 {
+			return "forged", nil
+		}
+		if len(good) > 0 && len(sure) == 0 {
+			return "genuine", good
+		}
+	}
+	if len(good) > 0 {
+		return "partly", good
+	}
+	if len(sure)+len(strange) < 2 {
+		return map[bool]string{true: "unclear", false: "silent"}[len(sure)+len(strange) == 1], nil
+	}
+	same := false
+	for _, at := range strange {
+		if control == nil || len(sure) == 2 {
+			break
+		}
+		switch witness(control, watchedSites[at], wait) {
+		case "ok":
+			sure = append(sure, at)
+		case "untrusted", "mismatch":
+			same = true
+		}
 	}
 	switch {
-	case sure == len(forged):
+	case len(sure) >= 2:
 		return "forged", nil
-	case same > 0:
+	case same:
 		return "unclear", nil // another server shows the same, so the reason is not this one
 	}
 	return "doubt", nil

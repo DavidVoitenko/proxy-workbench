@@ -45,13 +45,10 @@ final class TunnelRoutes {
         cover(upper, bits + 1, route);
     }
 
-    /** Addresses that no server in the internet has: the list above, this phone itself and what the core uses inside. */
-    private static final String[] NOWHERE = {"0.0.0.0/8", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4", "::/127"};
-
-    /** Whether a literal address stays inside this phone or its network. */
-    static boolean near(String literal) {
+    /** Whether a literal address stays inside this phone or its network, or belongs to one of the other blocks. */
+    static boolean near(String literal, String... others) {
         byte[] address = bytes(literal); // an IPv4 address inside IPv6 comes out as IPv4
-        for (String[] list : new String[][]{NEAR, NOWHERE}) for (String near : list) {
+        for (String[] list : new String[][]{NEAR, others}) for (String near : list) {
             String[] parts = near.split("/");
             byte[] base = bytes(parts[0]);
             if (base.length == address.length && same(base, address, Integer.parseInt(parts[1]))) return true;

@@ -74,6 +74,36 @@ Servers of other people are free, and strangers run them. The owner sees which s
 Never enter passwords or open your bank through them. You decide about them at the first press of the
 big button and can change it under **More → For experienced people**.
 
+### Protection from bad servers
+
+**More → Protection from bad servers** has two parts. **What is protected now** shows only what was checked in the present
+connection, each line with its time: which address sites see, whether known sites are genuine, whether pages without
+encryption are stopped, and which of YouTube, Discord and Instagram open. Without a check there is no tick.
+
+The rest works by itself, for servers of strangers only. Your own server is never touched.
+
+* **Pages without encryption are stopped.** The owner of the server could read and change a page that begins with `http://`.
+  When the site has the same page with encryption, the browser goes there by itself. Otherwise it says that the page was
+  stopped. Unprotected mail, file transfer, terminals and remote screens are stopped too (ports 21, 23, 25, 80, 110, 143, 389, 587,
+  1883, 5900 and 8080, and web pages on any other port). Turn the switch off to open all of them until you disconnect. The app asks
+  first, and the next connection is closed again.
+* **A server that replaces sites is left.** While you use the connection, the app checks every 5 to 10 minutes whether a known
+  site shows its own certificate. After two false ones nothing goes through this server any more, the app never uses it again
+  and looks for another one at once. A wrong clock of the phone is no reason, and neither is a site that the phone has not
+  recognised before.
+* **A server that does not encrypt is not taken** from the public lists, and neither is an address inside a home network.
+* **Before the first connection** a server has to open YouTube, Discord or Instagram, not only a small test page. One through
+  which none of them opens is used only when nothing better answers within ten seconds.
+* **Ask before another person's server.** If you have a server of your own and it stops answering, everything stays closed. The
+  app keeps trying it and asks whether to connect a free server of strangers. When your server is back, it is used again.
+  Turn the switch off if the app may change over without asking.
+* **If Android closes the app**, sites open without protection until the VPN is back. Only the setting **Block connections without VPN**
+  of Android prevents that. The page shows whether it is on and opens the right place. Apps that you left outside the VPN, such as a
+  bank, have no internet under this setting.
+
+What this does not do: the owner of a stranger's server still sees which sites you open and when. A server that replaces one
+rare site only is not noticed here. Your browser warns you then, so do not go on past that warning.
+
 ### What the main page says
 
 | Status | Meaning |
@@ -275,6 +305,31 @@ phone, and every control has a name for TalkBack.
 Серверы других людей бесплатные, их держат незнакомцы: сайты и видео смотреть можно, но не вводите пароли
 и не открывайте банк. Близкий, у которого сайты открываются свободно, может поделиться своим интернетом:
 **Ещё → Для опытных → Попросить близкого поделиться**.
+
+**Ещё → Защита от плохих серверов** показывает, что проверено в этом подключении и когда: какой адрес видят сайты, настоящие
+ли известные сайты, останавливаются ли незащищённые страницы и открываются ли YouTube, Discord и Instagram. Нет проверки —
+нет и галочки. Остальное работает само и только на чужих серверах, ваш собственный сервер не затрагивается:
+
+* **Незащищённые страницы останавливаются.** Страницу, которая начинается с `http://`, владелец сервера мог бы прочитать и
+  изменить. Если у сайта есть такая же страница с шифрованием, браузер сам перейдёт на неё, если нет — скажет, что страница
+  остановлена. Почта, передача файлов, терминалы и удалённые экраны без защиты тоже останавливаются (порты 21, 23, 25, 80, 110,
+  143, 389, 587, 1883, 5900 и 8080, а веб-страницы — на любом порту). Переключатель открывает всё это до отключения. Приложение сначала
+  спросит, а в следующем подключении они снова закрыты.
+* **С сервера, который подменяет сайты, приложение уходит.** Пока вы пользуетесь подключением, оно раз в 5–10 минут проверяет, свой ли
+  сертификат показывает известный сайт. После двух чужих через этот сервер больше ничего не идёт, приложение никогда его не
+  возьмёт и сразу ищет другой. Неверные часы телефона не причина, как и сайт, который телефон раньше не узнавал.
+* **Сервер без шифрования** из открытых списков не берётся, как и адрес внутри домашней сети.
+* **До первого подключения** через сервер должен открыться YouTube, Discord или Instagram, а не только маленькая проверочная
+  страница. Если не открылся ни один, такой сервер берётся, только когда за десять секунд не ответил никто лучше.
+* **Спрашивать перед чужим сервером.** Если у вас есть свой сервер и он перестал отвечать, всё остаётся закрытым. Приложение
+  продолжает его пробовать и спрашивает, подключить ли бесплатный сервер незнакомых людей. Когда ваш вернётся, снова
+  работает он. Выключите переключатель, если спрашивать не нужно.
+* **Если Android закроет приложение**, сайты откроются без защиты, пока VPN не вернётся. От этого спасает только настройка Android
+  **Блокировать соединения без VPN**. Страница показывает, включена ли она, и открывает нужное место. Приложения вне VPN, например
+  банк, с этой настройкой остаются без интернета.
+
+Чего это не даёт: владелец чужого сервера по-прежнему видит, какие сайты вы открываете и когда. Подмену только одного
+редкого сайта приложение не заметит. Тогда предупредит браузер, и пропускать такое предупреждение нельзя.
 
 По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Какие сайты через VPN** можно выбрать
 **Только заблокированные**: остальные откроются напрямую и увидят ваш адрес. Банки и государственные приложения,

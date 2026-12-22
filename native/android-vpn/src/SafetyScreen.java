@@ -32,7 +32,7 @@ final class SafetyScreen extends Screen {
             LinearLayout list = p.group(page);
             for (Safety.Line line : lines) {
                 LinearLayout row = p.bare(list, null);
-                p.tile(row, line.kind == Safety.Line.GOOD ? "check" : line.kind == Safety.Line.WAIT ? "clock" : "help",
+                p.tile(row, line.kind == Safety.Line.GOOD ? "check" : line.kind == Safety.Line.WAIT ? "clock" : "close",
                     line.kind == Safety.Line.GOOD ? Parts.GREEN : line.kind == Safety.Line.WAIT ? Parts.AZURE : Parts.AMBER, 40);
                 p.text(row, line.title, line.hint);
             }
@@ -76,7 +76,7 @@ final class SafetyScreen extends Screen {
             LinearLayout row = p.tall(p.bare(page, null));
             p.tile(row, "check", Parts.GREEN, 46);
             p.text(row, Lang.t("safe_locked"), Lang.t("safe_locked_hint"));
-        } else p.row(page, "power", Parts.AMBER, Lang.t("safe_unlocked"), Lang.t("safe_unlocked_hint"), "", app::vpnSettings);
+        } else p.tall(p.row(page, "power", Parts.AMBER, Lang.t("safe_unlocked"), Lang.t("safe_unlocked_hint"), "", app::vpnSettings));
 
         p.section(page, Lang.t("safe_limits"));
         p.note(page, Lang.t("safe_limits_hint"));

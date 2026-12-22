@@ -175,7 +175,7 @@ final class HomeScreen extends Screen {
             lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (compact ? 176 : 219) : (compact ? 244 : 284));
         }
         String code = on ? now.country : Model.country(app);
-        String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
+        String key = (pool ? TunnelService.status() : "") + Safety.recent() + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
             Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
         if (!key.equals(content)) {
@@ -274,6 +274,7 @@ final class HomeScreen extends Screen {
             caution.setGravity(Gravity.CENTER);
             caution.setTextColor(ui.warn());
         }
+        if (Safety.recent()) Face.action(ui,ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new SafetyScreen())),"shield",t("safe_home_stopped"),true);
     }
 
     private void searching() {
