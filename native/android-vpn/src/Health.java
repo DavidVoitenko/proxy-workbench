@@ -106,16 +106,15 @@ final class Health {
     /** One short line for the main screen. */
     String title() { return Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT)); }
 
-    /** What it means and what to do, without a promise that nobody has checked. */
-    String detail() {
-        String closed = Lang.t(ordinary ? "health_ordinary_open" : "health_all_closed");
+    /** For the notification, where the title alone does not tell what to do. Empty where it does. */
+    private String detail() {
         switch (state) {
-            case OFF: return "";
-            case CONNECTED: return cut || stranger ? (stranger ? Lang.t("health_stranger") : "") + (stranger && cut ? "\n" : "") + (cut ? Lang.t("health_cut") : "")
-                : Lang.t("health_connected_more");
-            case BYPASS: return Lang.t("health_bypass_more", String.join(", ", sites));
-            case SEARCHING: case NO_KEY: case UNCLEAR: return Lang.join(Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT) + "_more"), closed);
-            default: return Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT) + "_more");
+            case CONNECTED: return Lang.join(stranger ? Lang.t("health_stranger") + "." : "", cut ? Lang.t("health_cut") : "");
+            case BYPASS: return cut ? Lang.t("health_cut") : "";
+            case NO_KEY: return Lang.join(Lang.t("health_no_key_more"), Lang.t(ordinary ? "health_ordinary_open" : "health_all_closed"));
+            case ALLOWED_ONLY: return Lang.t("health_allowed_only_more");
+            case BYPASS_FAILS: return Lang.t("health_bypass_fails_more");
+            default: return "";
         }
     }
 
@@ -124,6 +123,7 @@ final class Health {
         String text = title();
         if (state == State.CONNECTED) text += " · " + Lang.quoted(server) + " · " + Lang.t("ms", ms);
         else if (state == State.BYPASS) text += " · " + String.join(", ", sites);
-        return cut || stranger || state == State.NO_KEY || state == State.ALLOWED_ONLY || state == State.BYPASS_FAILS ? text + ". " + detail() : text;
+        String detail = detail();
+        return detail.isEmpty() ? text : text + ". " + detail;
     }
 }

@@ -17,7 +17,9 @@ public final class TextsTest {
     private static final Pattern LITERAL = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""), NAME = Pattern.compile("[a-z][a-z0-9]*(?:_[a-z0-9]+)*"),
         CYRILLIC = Pattern.compile("[А-Яа-яЁёІіЇїЄєҐґ]");
     private static final Pattern HELPER = Pattern.compile("(?<![\\w.])(?:main|more|also|row|choice)\\(\"(\\w+)\"");
-    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ|schlüssel|clave|\\bclés?\\b|chiav|キー|klucz|chave|anahtar|密钥");
+    /** A person knows a server. Only the private pool has a key, which encrypts its file. */
+    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ(?!ен|а?ть|и(?:те|ть|л))|schlüssel|\\bclaves?\\b|\\bclés?\\b|\\bchiav[ei]\\b|キー|klucz|\\bchaves?\\b|anahtar|密钥");
+    private static final Pattern DU = Pattern.compile("(?U)\\b(?:[Dd]u|[Dd]ein\\w*|[Dd]ich|[Dd]ir|Schalte|Prüfe|Gib|Öffne|Tippe|Wähle|Starte|Versuche|Füge)\\b");
     /** The pool and the USB proxy are for people who know keys. The rest belongs to the main page and to the notification, which still have them. */
     private static final String OLD_WORDS = "(?:pool|usb|health|home|fail|way|route)_.*";
     /** Texts of buttons, which must stay readable in three lines of a button on a screen of 320 dp. */
@@ -58,12 +60,30 @@ public final class TextsTest {
         return result;
     }
 
+    /** Face.word("off") shows face_off. Its names leave the code, or a forgotten text "off" would pass for a shown one. */
+    private static String faces(String code, Set<String> shown) {
+        Matcher call = Pattern.compile("Face\\.word\\((?!String )").matcher(code);
+        Matcher line = Pattern.compile("\\bline\\(col,\"\\w+\",\"(\\w+)\"\\)").matcher(code); // the rows of the welcome page
+        while (line.find()) shown.add("face_" + line.group(1));
+        StringBuilder rest = new StringBuilder();
+        int from = 0;
+        while (call.find()) {
+            String argument = argument(code, call.end() - 1);
+            Matcher names = LITERAL.matcher(argument);
+            while (names.find()) shown.add("face_" + names.group(1));
+            rest.append(code, from, call.end());
+            from = call.end() + argument.length();
+        }
+        return rest.append(code.substring(from)).toString();
+    }
+
     private static void code(Map<String, String> english) throws Exception {
         Set<String> literals = new TreeSet<>();
         Pattern call = Pattern.compile("(?<![\\w.])(?:Lang\\.)?t\\((?!String )"), button = Pattern.compile("\\.button\\(\\w+, (?=t\\()");
         for (File file : sources()) {
             String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             String code = text.replaceAll("(?m)^\\s*(?://|\\*|/\\*).*$", "");
+            code = faces(code, literals);
             expect(!CYRILLIC.matcher(code).find(), "A text outside of the resources in " + file);
             Matcher all = LITERAL.matcher(code);
             while (all.find()) literals.add(all.group(1));
@@ -121,9 +141,10 @@ public final class TextsTest {
             expect(english.containsKey("help_" + name(help)), "No text for " + help);
             shown("help_" + name(help), 40);
         }
-        // A newcomer has never heard of a key.
-        for (String language : Texts.LANGUAGES) for (java.util.Map.Entry<String, String> row : Texts.load(language).entrySet())
-            expect(row.getKey().matches(OLD_WORDS) || !KEY.matcher(row.getValue()).find(), "A key in " + language + " " + row.getKey());
+        for (String language : Texts.LANGUAGES) for (java.util.Map.Entry<String, String> row : Texts.load(language).entrySet()) {
+            expect(row.getKey().startsWith("pool_") || !KEY.matcher(row.getValue()).find(), "A key in " + language + " " + row.getKey());
+            expect(!language.equals("de") || !DU.matcher(row.getValue()).find(), "Not \"Sie\" in " + row.getKey());
+        }
         for (String name : new String[]{"home_retry", "home_key", "give_hotspot", "menu_always"}) shown(name, BUTTON);
         for (String code : SiteCheck.CODES) expect(english.containsKey("why_" + code), "No text for " + code);
         for (String action : SiteCheck.ACTIONS) expect(english.containsKey("advice_" + action), "No text for " + action);
