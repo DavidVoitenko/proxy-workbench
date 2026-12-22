@@ -551,7 +551,6 @@ def _inspect_source_state(
     if missing_managed:
         conflicts.append({'code': 'missing_managed_file', 'files': missing_managed})
 
-    # Inspect gui-settings.json
     settings_doc: dict[str, Any] | None = None
     settings_raw_bytes: bytes | None = None
     if 'gui-settings.json' in file_hashes:

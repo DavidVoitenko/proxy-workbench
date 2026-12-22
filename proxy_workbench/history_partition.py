@@ -476,7 +476,7 @@ def evaluate(data, conn, db_path, now, *, marked, retention_days=RETENTION_DAYS,
     if not include_superseded_checks and (not archive or not conn.execute(
         'SELECT 1 FROM membership WHERE collection_id=? LIMIT 1', (orphan_evidence.ARCHIVE,)
     ).fetchone()):
-        # A normal preview with no archived members needs no history index.
+        # No history index needed for this empty-archive preview.
         count = conn.execute('SELECT count(*) FROM observations').fetchone()[0]
         if not structure_ok:
             blockers.append('unsupported_database_structure')

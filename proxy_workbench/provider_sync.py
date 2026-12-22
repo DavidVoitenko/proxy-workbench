@@ -148,7 +148,7 @@ def _minutes(value):
 
 
 def _save_schedule(conn, source, minutes, rate_floor=None):
-    # Called inside the same transaction as the corresponding account write.
+    # Shares the account-write transaction.
     conn.execute("""CREATE TABLE IF NOT EXISTS provider_schedule(
         source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE,
         interval_minutes INTEGER NOT NULL CHECK(interval_minutes BETWEEN 15 AND 1440),

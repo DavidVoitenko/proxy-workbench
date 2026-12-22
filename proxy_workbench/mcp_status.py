@@ -808,7 +808,7 @@ class Monitor:
         digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         with self._lock:
             self._searches[code] = (job_id, digest, limit)
-        # Replayed receipts have the original state. Ask job_status for current progress.
+        # Replays return the original state; job_status has current progress.
         return dict(job_id=job_id, accepted=True)
 
     def _select_matches(self, country, limit):

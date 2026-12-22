@@ -375,8 +375,7 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
                         'TLS failed after CONNECT. Protocol order implies the tunnel opened. '
                         'No separate CONNECT reply was recorded.', lang)
     action = title = None
-    # The generic 5xx catalogue action assigns blame to the target, even
-    # when only the proxy replied. A single attempt cannot establish that.
+    # A single 5xx may come from the proxy, so do not blame the target.
     if help_code and help_code not in _UNAVAILABLE_CODES.values():
         help_entry = diagnostics.help_for(help_code, lang=lang or i18n.LANG)
         if help_entry.known:
