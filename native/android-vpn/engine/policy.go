@@ -194,6 +194,7 @@ type openRequest struct {
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
+	Slow         bool // a check in this network a moment ago needed the patient pace
 	Whole        bool // of a check: a server that answers also has to carry more than the first kilobytes
 }
 
@@ -469,7 +470,15 @@ func runOpen(conn *net.UnixConn, fd int) {
 	}
 	conn.SetDeadline(time.Time{})
 	guard(conn, r.CellularOnly || fd == checkOnly, nil)
+	r.settle()
 	r.serve(conn, fd)
+}
+
+// settle gives every test of this process more time. The server that a patient check has found would look dead otherwise.
+func (r openRequest) settle() {
+	if r.Slow {
+		nodeTimeout = patient().limit
+	}
 }
 
 func validDomains(domains []string) bool {

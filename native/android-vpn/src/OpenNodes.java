@@ -738,11 +738,11 @@ final class OpenNodes {
      * `silentDns` comes from the last report about the same network.
      */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns) {
-        return request(check, resolvers, prefer, country, silentDns, false);
+        return request(check, resolvers, prefer, country, silentDns, false, false);
     }
 
     /** `whole`: a server that answers in a check also has to carry more than the first kilobytes. That costs some traffic. */
-    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole) {
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
         if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
@@ -761,6 +761,7 @@ final class OpenNodes {
         request.put("Country", country);
         request.put("CellularOnly", false);
         if (whole) request.put("Whole", true);
+        if (slow) request.put("Slow", true); // a check in this network a moment ago needed more time for every answer
         byte[] body = Json.text(request).getBytes(StandardCharsets.US_ASCII);
         return ByteBuffer.allocate(4 + body.length).putInt(body.length).put(body).array();
     }

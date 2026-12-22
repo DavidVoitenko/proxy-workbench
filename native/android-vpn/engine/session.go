@@ -260,7 +260,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}()
 	}
 	nodes, proxies, refused := r.prepare(only)
-	cuts, crawling := map[int]*atomic.Bool{}, false
+	cuts, crawling, speed := map[int]*atomic.Bool{}, r.Slow, pace{parallel, 2 * parallel, nodeTimeout}
+	if r.Slow {
+		speed.lanes, speed.most = patient().lanes, patient().most
+	}
 	if fd == checkOnly && r.Whole {
 		for at, proxy := range proxies {
 			cuts[at] = new(atomic.Bool)
@@ -308,7 +311,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			usual := func(int) string { return testURL }
 			ctx, calm := context.WithCancel(context.Background())
 			var answered, late atomic.Bool
-			if fd == checkOnly && len(list) > 0 && slowNow != nil {
+			if fd == checkOnly && !r.Slow && len(list) > 0 && slowNow != nil {
 				go func() {
 					// Only while nothing has answered: a server that works is quick enough.
 					if slowNow() && !answered.Load() {
@@ -317,7 +320,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 					}
 				}()
 			}
-			found := survey(ctx, nodeTimeout, list, usual, want, func(rows []tested) {
+			found := surveyed(ctx, speed, list, usual, want, func(rows []tested) {
 				if slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
 					answered.Store(true)
 				}
@@ -325,9 +328,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			}, r.Prefer-1)
 			calm()
 			if late.Load() && !slices.ContainsFunc(found, func(row tested) bool { return row.delay > 0 }) {
-				crawling = true
+				crawling, speed = true, patient()
+				openRequest{Slow: true}.settle()
 				show(nil) // the search gives this line more time
-				found = surveyed(context.Background(), patient(), list, usual, want, show, r.Prefer-1)
+				found = surveyed(context.Background(), speed, list, usual, want, show, r.Prefer-1)
 			}
 			rows = append(rows, found...)
 		}

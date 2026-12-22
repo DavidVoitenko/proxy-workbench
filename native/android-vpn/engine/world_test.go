@@ -387,6 +387,16 @@ func TestCheckIsPatientOnSlowLine(t *testing.T) {
 	if !slices.ContainsFunc(reports, func(r report) bool { return r.Slow && len(r.Rows) == 0 }) {
 		t.Fatal("the search has not heard that it takes longer", reports)
 	}
+	// The session on that line knows it from the check, or the found server would look dead.
+	swap(t, &nodeTimeout, 600*time.Millisecond)
+	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true})
+	if event, ok := s.next().(report); !ok || event.Real != 0 {
+		t.Fatal("the line is not slow enough for a session", event)
+	}
+	s.stop()
+	openRequest{Slow: true}.settle()
+	s = start(t, openRequest{Nodes: list, Pick: 0, Everything: true})
+	s.until("a page over the slow line", working(0))
 }
 
 // The computer that builds the app asks which servers of the lists answer.

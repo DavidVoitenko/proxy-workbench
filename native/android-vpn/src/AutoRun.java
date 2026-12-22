@@ -16,9 +16,7 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import java.lang.ref.WeakReference;
 import java.security.MessageDigest;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -970,6 +968,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         boolean strange = AutoWay.strange(way);
         total = list.nodes.size();
         int[] cut = {-1}; // the best server through which no page loads
+        Set<OpenNodes.Node> alive = new java.util.LinkedHashSet<>(); // those through which one may
         CoreSession[] mine = {null};
         CoreSession run = mine[0] = checking = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + 80_000, report -> {
             if (report.slow) search.patient();
@@ -979,14 +978,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                 return;
             }
             done = report.delays.size();
-            List<OpenNodes.Node> alive = new ArrayList<>();
             int best = -1, delay = Integer.MAX_VALUE, spare = -1, second = Integer.MAX_VALUE;
             for (Map.Entry<Integer, Integer> row : report.delays.entrySet()) {
                 if (row.getKey() >= list.nodes.size()) continue;
                 Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
                 if (strange && row.getValue() <= 0) silent.add(list.nodes.get(row.getKey()).key);
                 if (row.getValue() <= 0) continue;
-                alive.add(list.nodes.get(row.getKey()));
                 // The order of the reserve says more than a delay: approved addresses are its first ones.
                 int rank = way == Way.RESERVE ? row.getKey() : row.getValue();
                 if (strange && report.cuts.contains(row.getKey())) {
@@ -994,19 +991,24 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                         spare = row.getKey();
                         second = rank;
                     }
-                } else if (rank < delay) {
-                    best = row.getKey();
-                    delay = rank;
+                } else {
+                    alive.add(list.nodes.get(row.getKey()));
+                    if (rank < delay) {
+                        best = row.getKey();
+                        delay = rank;
+                    }
                 }
             }
-            if (strange && !alive.isEmpty()) ReserveKeeper.alive(context, alive);
             if (best < 0 && spare >= 0) {
                 // It has to do only when no better one answers soon.
                 if (cut[0] < 0) main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) take(list, cut[0]); }, CUT_MS);
                 cut[0] = spare;
                 sight = new Queue.Sight(sight.noDatagrams, true);
             }
-            if (best >= 0) take(list, best);
+            if (best >= 0) {
+                if (strange) ReserveKeeper.alive(context, alive);
+                take(list, best);
+            }
             refresh();
         }, null, result -> {
             if (checking != mine[0]) return;
