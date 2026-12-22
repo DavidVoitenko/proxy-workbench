@@ -38,6 +38,9 @@
       try { localStorage.setItem(modeKey, preference); } catch {}
     }
     mode.setAttribute('aria-pressed', String(advanced));
+    if (document.documentElement) {
+      document.documentElement.dataset.shellMode = advanced ? 'advanced' : 'simple';
+    }
     for (const nav of document.querySelectorAll('.nav[data-tab]')) {
       if (!basic.has(nav.dataset.tab)) nav.hidden = !advanced;
     }
@@ -51,6 +54,7 @@
       }
     }
     if (!advanced && !basic.has(currentTab)) showTab('scan');
+    if (typeof Event === 'function') document.dispatchEvent?.(new Event('pwb:mode'));
   }
 
   function words() {
@@ -71,7 +75,8 @@
     const preset = target();
     const custom = Boolean(goal.value && !preset);
     $('quick-address').hidden = !custom;
-    address.required = custom;
+    const isSimple = document.documentElement?.dataset?.shellMode === 'simple';
+    address.required = custom && !isSimple;
     address.disabled = !custom;
     const hint = preset ? [preset.url, 'HTTP ' + preset.statuses.join(', ')] : [];
     if (goal.value === 'telegram') hint.push(t('scenario.telegramHint'));
@@ -151,10 +156,15 @@
   function configure() {
     let service = target();
     if (!service) {
-      let url;
-      try { url = new URL(address.value.trim()); } catch { throw Error(t('error.urlRequired')); }
-      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw Error(t('error.urlRequired'));
-      service = {name: url.hostname, url: url.href, statuses: [200]};
+      const raw = address.value.trim();
+      if (!raw && document.documentElement?.dataset?.shellMode === 'simple' && TARGET_PRESETS.length) {
+        service = TARGET_PRESETS[0];
+      } else {
+        let url;
+        try { url = new URL(raw); } catch { throw Error(t('error.urlRequired')); }
+        if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw Error(t('error.urlRequired'));
+        service = {name: url.hostname, url: url.href, statuses: [200]};
+      }
     }
     const current = getSettings();
     return {...current, ...presets.quick, targets: [{method:'GET', headers:{}, ...service}],

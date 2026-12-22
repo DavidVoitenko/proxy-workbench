@@ -501,11 +501,21 @@ function animateNumber(element, targetValue, format = fmt) {
 }
 
 let toastHideTimer;
+let pwToasterInstance = null;
 
 function toast(message, error=false) {
   if (message === null || message === undefined) return;
   const text = String(message).trim();
   if (!text) return; // NEVER show with empty text
+
+  const kitHost = $('pw-toaster');
+  if (kitHost && globalThis.PWKit?.createToaster) {
+    if (!pwToasterInstance) {
+      pwToasterInstance = PWKit.createToaster(kitHost, {maxVisible: 2, duration: 3600});
+    }
+    pwToasterInstance.show({message: text, tone: error ? 'trouble' : 'success', duration: error ? 7000 : 3600});
+    return;
+  }
 
   clearTimeout(toastTimer);
   clearTimeout(toastHideTimer);
@@ -515,7 +525,8 @@ function toast(message, error=false) {
   node.classList.remove('toast-hiding');
   node.className = error ? 'error' : '';
   node.style.pointerEvents = 'none'; // Never block clicks
-  node.innerHTML = `<span class="toast-icon">${error ? '✕' : '✓'}</span><span class="toast-msg">${esc(text)}</span><span class="toast-progress"></span>`;
+  const ico = typeof pwIcon === 'function' ? pwIcon(error ? 'alert' : 'check', 14) : (error ? '!' : '✓');
+  node.innerHTML = `<span class="toast-icon">${ico}</span><span class="toast-msg">${esc(text)}</span><span class="toast-progress"></span>`;
   node.hidden = false;
 
   // Restart CSS animation for smooth slide down + fade

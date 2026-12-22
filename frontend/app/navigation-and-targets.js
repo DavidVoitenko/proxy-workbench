@@ -456,16 +456,17 @@ function addTarget(target={}) {
   }
 
   const sName = (target.name || '').toLowerCase();
-  let sIcon = '🌐';
-  if (sName.includes('youtube')) sIcon = '🎬';
-  else if (sName.includes('telegram')) sIcon = '✈️';
-  else if (sName.includes('google')) sIcon = '🔍';
-  else if (sName.includes('discord')) sIcon = '💬';
-  else if (sName.includes('github')) sIcon = '🐙';
-  else if (sName.includes('cloudflare')) sIcon = '☁️';
-  else if (sName.includes('instagram')) sIcon = '📷';
-  else if (sName.includes('wiki')) sIcon = '📖';
-  else if (sName.includes('openai')) sIcon = '🤖';
+  let sIconName = 'globe';
+  if (sName.includes('youtube')) sIconName = 'play';
+  else if (sName.includes('telegram')) sIconName = 'send';
+  else if (sName.includes('google')) sIconName = 'search';
+  else if (sName.includes('discord')) sIconName = 'chat';
+  else if (sName.includes('github')) sIconName = 'gitBranch';
+  else if (sName.includes('cloudflare')) sIconName = 'cloud';
+  else if (sName.includes('instagram')) sIconName = 'camera';
+  else if (sName.includes('wiki')) sIconName = 'book';
+  else if (sName.includes('openai')) sIconName = 'cpu';
+  const sIcon = typeof pwIcon === 'function' ? pwIcon(sIconName, 16) : '';
 
   node.innerHTML = `
     <div class="target-main-row">

@@ -192,14 +192,14 @@ function renderFreshnessBadge(row) {
 
 function renderRowMarks(row) {
   const bits = [];
-  if (row.favorite) bits.push('<span class="row-mark mark-favorite" title="★">★</span>');
+  if (row.favorite) bits.push(`<span class="row-mark mark-favorite" title="${esc(t('personal.favorite'))}">${typeof pwIcon === 'function' ? pwIcon('star', 13) : '★'}</span>`);
   const tags = Array.isArray(row.tags) ? row.tags : [];
   for (const tag of tags) {
     bits.push(`<button type="button" class="button text chip row-mark mark-tags" data-result-tag="${esc(tag)}"
       aria-label="${esc(t('personal.byTag', {tag}))}">${esc(tag)}</button>`);
   }
   if (row.note) bits.push(`<button type="button" class="button text chip row-mark mark-note" data-edit-marks
-    aria-label="${esc(t('edit.open', {proxy:row.proxy}))}" title="${esc(String(row.note))}">✎</button>`);
+    aria-label="${esc(t('edit.open', {proxy:row.proxy}))}" title="${esc(String(row.note))}">${typeof pwIcon === 'function' ? pwIcon('edit', 13) : '✎'}</button>`);
   return bits.join('');
 }
 
