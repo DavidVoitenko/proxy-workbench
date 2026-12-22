@@ -28637,6 +28637,15 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     mask-image: linear-gradient(#000 46%, transparent 98%);
   }
   [data-shell-layout="simple"] main { overflow-x: clip; }
+  /* The night scene of the Internet page begins at the upper edge of the window, under the header.
+     In the light theme dark words need a light header, so there the scene begins below it. */
+  [data-theme="dark"][data-shell-layout="simple"] #page-unblock { --ob-top: -96px !important; }
+  [data-theme="dark"][data-shell-layout="narrow"] #page-unblock { --ob-top: calc(-1 * var(--top-height) - 16px) !important; }
+  [data-shell-layout="narrow"] #page-unblock { --ob-bleed: var(--gutter) !important; }
+  [data-theme="light"]:is([data-shell-layout="simple"], [data-shell-layout="narrow"]) main:has(#page-unblock.active.ob-ready) > header::before {
+    inset-block: 0 !important; background: var(--bg-app) !important; opacity: 1 !important;
+  }
+  @media (768px <= width < 1100px) { [data-shell-layout="simple"] #tool-finder-label { display: none !important; } }
 
   /* ---------- Glass ---------- */
   .shell-surface-card, .shell-source-groups, .shell-proxy, #shell-working, .shell-settings-rows, .shell-state-slot {
@@ -29005,6 +29014,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     .shell-row-copy { width: 50px !important; height: 50px !important; }
   }
   @media (width < 360px) {
+    aside.sidebar nav button.nav { padding: 0 !important; }
+    aside.sidebar nav button.nav > span[data-i18n] { font-size: 9.6px !important; letter-spacing: -.035em !important; }
     .shell-host.pw-proxy-host { font-size: 14.5px !important; }
     .shell-flag.pw-proxy-flag { width: 36px !important; height: 36px !important; font-size: 13px !important; }
     .shell-proxy-main { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 6px 9px; padding-inline: 10px 6px; }
