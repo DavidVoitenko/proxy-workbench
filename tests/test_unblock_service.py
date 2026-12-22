@@ -95,7 +95,7 @@ class Session:
         if self.now:
             self.on_event(dict(event='node_found', name=self.now.name))
 
-    def reload(self, nodes, options):
+    def reload(self, nodes, options, finish=False):
         self.nodes, self.options = tuple(nodes), options
         self.log.append('reload')
         self.settle()

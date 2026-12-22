@@ -30,6 +30,9 @@ FRESH, PERIOD = 600.0, 300.0
 WANT, FEW = 5, 3                    # nodes that are enough to start with, and too few to go on with
 MANY = 30                           # longer lists are first reduced to the nodes that answer at all
 _ORDINARY = 60
+#: Many sites stand behind this company, and it refuses many servers of strangers: 140 of 375 that opened everything
+#: else. A server through which it opens comes first.
+BEHIND = 'www.cloudflare.com'
 _TOGETHER = 6                       # visits at once through one node: a free proxy drops more than that
 _TLS = frozenset({'untrusted', 'mismatch', 'expired', 'not_tls'})
 _LOCATION = re.compile(r'(?m)^loc=([A-Z]{2})\r?$')
@@ -67,6 +70,7 @@ class Seen:
 
     node: Node
     sites: dict = field(default_factory=dict)
+    behind: bool | None = None          # Whether `BEHIND` opened. It is no condition, only a better place.
 
     @property
     def ok(self):
@@ -224,6 +228,11 @@ def row(site, ok, code):
     return dict(site=site, ok=ok, code=code, **({} if preset is None else dict(service=preset.preset_id)))
 
 
+def _how(seen):
+    """What the connections to the server came to. Another code than silence is an answer that passed it."""
+    return 'silent' if set(seen.sites.values()) <= {'site_unreachable'} else 'open'
+
+
 class _Scan(controller._Scan):
     """The temporary cores of the ordinary test, with a visit of each site in the place of a ping."""
 
@@ -239,14 +248,25 @@ class _Scan(controller._Scan):
         core.listen(port)
 
         def look(user, node):
-            return Seen(node, asyncio.run(visits(self.network(port, (user, password)), self.sites, self.timeout,
-                                                 lambda site, code: self.on_site(node, site, code))))
+            more = [BEHIND] if node.source == 'public' and BEHIND not in self.sites else []
+            found = asyncio.run(visits(self.network(port, (user, password)), [*self.sites, *more], self.timeout,
+                                       lambda site, code: site in self.sites and self.on_site(node, site, code)))
+            return Seen(node, {site: found[site] for site in self.sites}, found[BEHIND] is None if more else None)
 
         def work(user):
             # The core opens one connection to the server for each site.
             node = named[user]
-            return pace.through_core(lambda: look(user, node), node.server, len(self.sites), self.stopped)
+            return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped, len(self.sites))
         controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found)
+
+
+    def found(self, result):
+        # A server that is refused by half of the web does not count towards the goal while others are left.
+        if getattr(result, 'behind', None) is False and result.ok:
+            with self._lock:
+                if not self.stopped() and result.node.key not in self.results:
+                    self.want += self.want < 3 * WANT
+        super().found(result)
 
 
 class Sites:
@@ -258,6 +278,7 @@ class Sites:
     def __init__(self, service):
         self._service, self._lock = service, threading.Lock()
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
+        self._behind = {}                       # node key -> whether `BEHIND` opened
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
         self._held = None                       # The same while another way is being tried, see `aside`.
         self.done = self.total = 0
@@ -411,7 +432,10 @@ class Sites:
             # In a network with an approved list only an address on that list helps: the wizard explains it.
             raise Reported('sites_not_open', 'whitelist_only' if self._service.limits() else None)
         order = {node.key: index for index, node in enumerate(nodes)}
-        return tuple(sorted(good, key=lambda node: order[node.key]))
+        good.sort(key=lambda node: (self._behind.get(node.key) is False, order[node.key]))
+        better = [node for node in good if self._behind.get(node.key) is not False]
+        # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
+        return tuple(better if len(better) >= min(FEW, want) else good)
 
     def _look(self, nodes, sites, options, stopped, want, in_order=False):
         from . import profile, runtime
@@ -427,6 +451,8 @@ class Sites:
             self.done += 1
             if isinstance(row, Seen):
                 self.keep(row.node, row.sites)
+                if row.behind is not None:
+                    self._behind[row.node.key] = row.behind
             else:                               # The core itself did not take the key.
                 self.keep(row.node, dict.fromkeys(sites, row.code or 'invalid'))
 
@@ -437,10 +463,8 @@ class Sites:
         with controller.Cores(self._service.data) as cores:
             if len(nodes) > MANY:
                 url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
-                away = [node for node in nodes if pace.outside(node.server)]
-                with pace.CURRENT.batch(len(away), stopped):
-                    rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
-                                            cores=cores, **url)
+                rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
+                                        cores=cores, **url)
                 self._service.remember(rows)
                 # `check` keeps the order it got. For the reserve that says more than a delay.
                 nodes = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])

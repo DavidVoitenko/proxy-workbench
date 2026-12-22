@@ -43,6 +43,7 @@ class Timing:
     restart: tuple = (.5, 1, 2, 4, 8, 15, 30)
     stable: float = 60.0            # A core that lived this long starts the pauses over.
     wake: float = 15.0              # A wall clock jump between two ticks means sleep.
+    finish: float = 8.0             # Open connections may end on a server that still works after the traffic has left it.
 
 
 # -- session ---------------------------------------------------------------
@@ -121,6 +122,7 @@ class Session:
         self._traffic, self._base, self._closer = Traffic(), Traffic(), None
         self._failed = self._restarts = self._crashes = self._scans = self._mute = 0
         self._next, self._signal, self._sweep_now, self._seek = 0.0, None, False, False
+        self._leaving = []              # (time, core, connections) that may still end on a server we have left
         self._instance = secrets.token_hex(16)
 
     # -- public ------------------------------------------------------------
@@ -181,8 +183,11 @@ class Session:
         if thread is not None and thread is not threading.current_thread():
             thread.join(30)
 
-    def reload(self, nodes, options=None):
-        """Replace nodes and options on the same port. A failed reload keeps the old ones."""
+    def reload(self, nodes, options=None, *, finish=False):
+        """Replace nodes and options on the same port. A failed reload keeps the old ones.
+
+        With `finish` open connections have some seconds to end, also on a server that is not in the new list.
+        """
         self._running()
         options = self._accept(options if options is not None else self._options)
         pool = _pool(nodes)
@@ -197,7 +202,7 @@ class Session:
                 if self._make_device and getattr(options, 'tun', False) != getattr(self._options, 'tun', False):
                     self._exchange(pool, live, options, device)
                 else:
-                    self._apply(pool, live, options)
+                    self._apply(pool, live, options, finish)
             except UnblockError:
                 if device is not None and device is not self._device:
                     device.close()
@@ -586,7 +591,7 @@ class Session:
         if self._barrier is None:
             raise UnblockError('port_unavailable')
 
-    def _apply(self, pool, live, options):
+    def _apply(self, pool, live, options, finish=False):
         """The same for a running core. The port stays open and unrelated connections survive."""
         core = self._core
         with self._lock:
@@ -621,7 +626,25 @@ class Session:
                 self._chosen = None
         if keep or self.kill_switch:
             core.controller.select(OPEN, keep or REJECT)
-        core.controller.close_connections(OPEN, keep=keep)
+        # Who has left the list may have left it because nobody may use him any more.
+        welcome = before is not None and (finish or before.key in {node.key for node in pool})
+        self._leave(core, keep, welcome and self._state == 'on' and not self._failed)
+
+    def _leave(self, core, keep, finish):
+        """Close what does not go through `keep`. With `finish` it has some seconds to end by itself."""
+        if not finish:
+            core.controller.close_connections(OPEN, keep=keep)
+        elif left := core.controller.others(OPEN, keep):
+            self._leaving.append((time.monotonic() + self.timing.finish, core, left))
+
+    def _see_off(self, core):
+        now, waiting = time.monotonic(), []
+        for row in self._leaving:
+            if row[1] is core and row[0] <= now:
+                core.controller.close_rows(row[2])
+            elif row[1] is core:
+                waiting.append(row)
+        self._leaving = waiting
 
     def _return(self, core):
         # The core already runs the useless new configuration.
@@ -726,6 +749,8 @@ class Session:
             return self._restart(core)
         if time.monotonic() - core.started > self.timing.stable:
             self._crashes = 0
+        if self._leaving:
+            self._see_off(core)
         if not online:
             if self._state != 'offline':
                 self._enter('offline', 'offline')
@@ -917,7 +942,7 @@ class Session:
         with self._lock:
             self._current = after
         if after is not None and before != after:
-            controller.close_connections(OPEN, keep=after)
+            self._leave(self._core, after, before is not None and before not in broken and not self._failed)
             if before is not None:
                 self._event('switched', self._node(after))
         elif after is None and broken:
@@ -977,6 +1002,8 @@ class Session:
                 return self._passed(core, delay)
             self._failed += 1
             self._next = time.monotonic() + self.timing.retry
+            if self._failed == 1:           # The owner of the session can look at the network meanwhile.
+                self._event('probe_failed', self._node(self._current))
             if self._failed < self.timing.failures:
                 return
             self._event('node_failed', self._node(self._current))

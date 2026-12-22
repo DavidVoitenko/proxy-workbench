@@ -51,7 +51,7 @@ from collections import OrderedDict as OrderedDict
 from datetime import date as date
 from pathlib import Path as Path
 
-from . import personal_dial, route_policy, secrets as secretstore, socks4, tls
+from . import pace, personal_dial, route_policy, secrets as secretstore, socks4, tls
 from .api import is_loopback
 from .auth_backoff import AuthBackoff
 from .gateway_stats import GatewayStats
@@ -382,7 +382,8 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
             reader, writer = await connect_address.open_stream(int(proxy_port), limit=MAX_HEAD, **options)
         else:
             connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
-            reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD, **options)
+            async with pace.dialing(connect_host, own=True):
+                reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD, **options)
     except ConnectionRefusedError:
         # Only the private listener pins an already vetted proxy address.
         # Refusals during DNS or the later target handshake are ambiguous.

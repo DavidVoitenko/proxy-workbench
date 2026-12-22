@@ -1,28 +1,32 @@
-"""One pace of new connections for the whole application, chosen by what the home router takes.
+"""One pace of new connections for the whole application, chosen by what this network takes.
 
-A router keeps a row for every connection that passes it, and the table has an end: 512 rows in an old one, tens
-of thousands in a good one. An address that never answers holds its row for about two minutes after we have given
-up on it, and most addresses of public lists never answer. When the table is full, the router refuses everybody at
-home, not only us. So what counts is not how many connections are open but how many rows they have left behind.
+Two things have an end. A home router keeps a row for every connection that passes it: 512 rows in an old one, tens
+of thousands in a good one, and an address that never answers holds its row for about two minutes after we have
+given up on it. And a router or a provider lets only so many new connections through in a second: on a real line
+60 a second lost one in eleven, 80 lost four in ten and 200 two of three. Above either limit everybody at home is
+refused or waits in vain, and a fast check calls living proxies dead.
 
-The pace keeps an account of these rows. It starts with a moderate number that fits an old router and goes on
-while addresses keep answering. It rises only when the next seconds give rows back, so a router that turns out to
-be full has room again at once. It stops when the router refuses, or when many addresses fall silent at once and
-those that have just answered are silent too.
-What failed at such a moment says nothing about the address: `lost` tells so, and the caller asks again.
+So there is an account of the rows we have left behind, and a rate. Both rise while addresses answer: rows only as
+fast as others come back, the rate quickly up to the last loss and slowly beyond it. Signs of trouble are a refusal
+faster than the way out, far more refusals than usual, and far fewer answers than usual. Then the witnesses are
+asked, addresses that have answered twice. If most of them are silent, new connections stop until they answer again
+and go on slower. What failed at such a moment says nothing about the address: `lost` tells so, and it is asked again.
+If the witnesses are well, the many refusals come from the addresses themselves, and nobody waits for them any more.
 
-Addresses inside the home do not pass the router. For them nothing here waits or counts.
+Addresses inside the home pass no router. For them nothing here waits or counts.
 """
 from __future__ import annotations
 
 import asyncio
 from collections import OrderedDict, deque
+from concurrent.futures import Future
 from contextlib import asynccontextmanager, contextmanager, suppress
 import hashlib
 import ipaddress
 import json
 import os
 from pathlib import Path
+import random
 import secrets
 import selectors
 import socket
@@ -37,18 +41,30 @@ from weakref import WeakKeyDictionary
 SILENT, RESET = 120.0, 10.0
 #: Rows without any knowledge of this router. An old one with 1024 keeps a third of them for the family.
 START, LEAST = 600, 120
+#: No table is smaller. Below it a loss is never taken for a full one.
+SMALLEST = 300
 #: New connections per second. The half-open ones follow from it: a silent address is given up after 2 or 3 seconds.
-RATE, RATE_LEAST, RATE_MOST = 40.0, 5.0, 200.0
+RATE, RATE_LEAST, RATE_MOST = 50.0, 15.0, 400.0
+#: Quickly up to this part of the rate that got through at the last loss, slowly beyond it. Seconds between two steps.
+KNEE, FAST, SLOW, STEP, LONG = .8, 1.25, 1.06, 1.0, 3.0
 #: While the person's own connection is on, on battery, or in a network paid by volume.
 QUIET = dict(room=400, rate=12.0, half=24)
 #: Rise only when this many rows come back within `RESET` seconds.
 RETURNING = 20
-REPEATS, CONTROLS, KEPT_S = 3, 3, 7 * 86400
+REPEATS, KEPT_S = 3, 7 * 86400
 #: Whoever answers does it within `SOON` seconds. So many of the last attempts are compared with the usual share.
-SOON, WINDOW, FEWER = .7, 40, .4
+SOON, WINDOW, FEWER, REFUSED = .7, 40, .5, .45
+#: Ask so many witnesses, and believe them when this part is lost, or half of fewer. One alone has no say.
+ASKED, FEW, LOST = 8, 3, .3
+#: Seconds between two looks. A line that is well again at one of the first `BRIEFLY` looks was too fast and not full.
+ROUND, BRIEFLY = .5, 2
+#: Give up on witnesses that stay silent with no new connections at all.
+PATIENCE = 45.0
+#: From this rate on a refusal is asked once more: some come from the line, and nobody can tell which.
+DOUBT, SETTLE = 30.0, 1.0
 #: A few connections cannot fill anything. From this number on the router and the battery are watched.
 WATCHED = 20
-_SLOTS, _ROW = 64, struct.Struct('<IdddB')                  # pid, time, rows, half-open, flags
+_SLOTS, _ROW = 64, struct.Struct('<IddddB')                 # pid, time, rows, half-open, speed, flags
 _QUIET, _FULL = 1, 2
 #: A closed socket sends a reset: the row of the router and our own port are free again at once.
 LINGER = (socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('HH' if sys.platform == 'win32' else 'ii', 1, 0))
@@ -74,8 +90,11 @@ def _numeric(host, port):
 
 
 class Pace:
-    def __init__(self, clock=time.monotonic):
-        self._clock, self._lock, self._turns = clock, threading.RLock(), WeakKeyDictionary()
+    """Used by every thread and loop of the process. `threads` off answers the witnesses in place, for a test."""
+
+    def __init__(self, clock=time.monotonic, sleep=asyncio.sleep, threads=True):
+        self._clock, self._sleep, self._threads = clock, sleep, threads
+        self._lock, self._turns = threading.RLock(), WeakKeyDictionary()
         self._folder = self._slot = self._watcher = None
         self._shared, self._own_salt = float('-inf'), secrets.token_hex(16)
         self._forget()
@@ -83,17 +102,21 @@ class Pace:
     def _forget(self):
         """Another network has another router."""
         self.half, self.open, self._ends = 0, 0, {SILENT: deque(), RESET: deque()}
-        self.room, self.rate, self.proven, self.limit = float(START), RATE, 0, None
+        self.room, self.rate, self.proven, self.limit, self.knee = float(START), RATE, 0, None, None
         self.quiet_here = self.quiet_there = self.quiet_power = False
-        self.full = False                               # The router has no room at this moment.
+        self.full = False                               # Nothing gets through at this moment.
         self.falls = self._count = 0
         self._troubles = deque(maxlen=16)               # [from, to] of such moments. `to` is None in the present one.
-        self._next = self._proof = self._raised = self._faster = float('-inf')
-        self._good, self._near = OrderedDict(), deque(maxlen=8)
-        self._last, self._seen, self._hits, self._starts = deque(maxlen=WINDOW), 0, 0, OrderedDict()
+        self._next = self._proof = self._raised = self._faster = self._asked = float('-inf')
+        self._good, self._near = OrderedDict(), deque(maxlen=8)         # {address: how often it has answered}
+        self._last, self._usual, self._starts = deque(maxlen=WINDOW), dict(all=0, refused=0, answered=0), OrderedDict()
+        self._speeds, self._again, self._accepted, self._fell = deque(maxlen=900), 0.0, 0.0, None
+        self._looks, self._fell_before = 0, None
+        self._guess = None                              # when `limit` was only concluded and not told by the router
         self._others = 0.0, 0, False                    # rows, half-open and "full" of the other processes
+        self._beside = 0.0                              # their new connections a second
         self._looking, self._gateway, self._answers = None, None, deque(maxlen=3)
-        self._best, self._router, self._used_at, self._asked = None, None, float('-inf'), float('-inf')
+        self._best, self._router, self._used_at = None, None, float('-inf')
 
     # The account
 
@@ -103,15 +126,22 @@ class Pace:
                 row.popleft()
         return self.open + self.half + sum(map(len, self._ends.values()))
 
-    def begin(self):
-        """A connection to the outside starts now. Returns its time for `end` and `lost`."""
+    def begin(self, own=False):
+        """A connection to the outside starts now. Returns its time for `end` and `lost`.
+
+        `own` is the traffic of the person. It never waits, and the checks leave it its part of the rate.
+        """
         with self._lock:
             self.half += 1
             self._count += 1
             self._used_at = now = self._clock()
             while now in self._starts:          # The clock of Windows makes steps of 16 ms.
                 now += 1e-6
-            self._starts[now] = False
+            if own:
+                self._next = max(self._next, now - .5) + 1 / self.rate
+            else:
+                self._starts[now] = 'silent'
+            self._speeds.append(now)
         self._watch()
         return now
 
@@ -123,10 +153,7 @@ class Pace:
             if how == 'open':
                 self.open += 1
                 if address:
-                    self._good[address] = now
-                    self._good.move_to_end(address)
-                    while len(self._good) > 16:
-                        self._good.popitem(last=False)
+                    self._answered(address)
             elif how == 'refused':
                 # An answer that is faster than the way to the internet comes from the router itself.
                 near = now - began <= self.nearness
@@ -136,30 +163,23 @@ class Pace:
                     self._ends[RESET].append(now + RESET)
             else:
                 self._ends[SILENT].append(now + SILENT)
-            answered = how == 'open' or how == 'refused' and not near
-            if answered:
+            if how == 'open':
                 self._proof = max(self._proof, began)
-                if began in self._starts:
-                    self._starts[began] = True
+            if began in self._starts:
+                self._starts[began] = how
             return near
-
-    @property
-    def _hush(self):
-        """Far fewer addresses answer than usual, and they have nothing in common but the router."""
-        while self._starts and next(iter(self._starts)) <= self._clock() - SOON:
-            answered = self._starts.popitem(last=False)[1]
-            self._last.append(answered)
-            self._seen, self._hits = self._seen + 1, self._hits + answered
-            if self._seen >= 1000:              # The present list counts more than an earlier one.
-                self._seen, self._hits = self._seen / 2, self._hits / 2
-        return len(self._last) == WINDOW and self._seen >= 2 * WINDOW and (
-            sum(self._last) / WINDOW < FEWER * self._hits / self._seen)
 
     def closed(self, reset=True):
         with self._lock:
             self.open -= 1
             life = RESET if reset else SILENT
             self._ends[life].append(self._clock() + life)
+
+    def _answered(self, address):
+        self._good[address] = self._good.get(address, 0) + 1
+        self._good.move_to_end(address)
+        while len(self._good) > 64:
+            self._good.popitem(last=False)
 
     @property
     def nearness(self):
@@ -169,20 +189,77 @@ class Pace:
     def quiet(self):
         return self.quiet_here or self.quiet_there or self.quiet_power
 
+    @property
+    def speed(self):
+        """New connections a second just now."""
+        now = self._clock()
+        recent = [at for at in self._speeds if at > now - 2]
+        return len(recent) / max(.5, now - recent[0]) if recent else 0.0
+
+    # The signs
+
+    def _ripe(self):
+        """Move the attempts that have had time to answer into the window."""
+        ripe = self._clock() - SOON
+        while self._starts and next(iter(self._starts)) <= ripe:
+            how = self._starts.popitem(last=False)[1]
+            self._last.append(how)
+            usual = self._usual
+            usual['all'] += 1
+            usual['refused'] += how == 'refused'
+            usual['answered'] += how != 'silent'
+            if usual['all'] >= 1000:            # The present list counts more than an earlier one.
+                self._usual = {name: count / 2 for name, count in usual.items()}
+
+    def _share(self, *kinds):
+        return sum(how in kinds for how in self._last) / WINDOW
+
+    @property
+    def strange(self):
+        """Far more refusals or far fewer answers than usual. The addresses have nothing in common but this line."""
+        self._ripe()
+        count, usual = self._usual['all'], self._usual
+        if len(self._last) < WINDOW:
+            return False
+        refused = self._share('refused')
+        if refused < self._accepted / 2:
+            self._accepted = refused            # Another list, whose addresses do not refuse by themselves.
+        if refused > max(REFUSED, 1.5 * self._accepted):
+            return True
+        return count >= 2 * WINDOW and self._share('open', 'refused') < FEWER * usual['answered'] / count
+
+    def _loss(self, unknown):
+        """The part of the last attempts that the line has lost, by the counts."""
+        usual = self._usual
+        if len(self._last) < WINDOW or not usual['answered']:
+            return min(1.0, unknown)
+        refused = (self._share('refused') - self._accepted) / (1.01 - self._accepted)
+        silent = 1 - self._share('open', 'refused') * usual['all'] / usual['answered']
+        return min(1.0, max(0.0, refused, silent))
+
     # Waiting for a turn
 
-    def _ask(self, count):
+    def _ask(self, count, first=False):
         """0 when `count` more connections may start, else the seconds until it is worth asking again."""
         with self._lock:
             now = self._clock()
             self._exchange(now)
             rows, half, stopped = self._others
-            if self.full or stopped:
+            if self.full:
+                if now >= self._again:
+                    self._look()                # Whoever waits asks whether it is over.
+                return .05 if self.full else .001
+            if stopped:
                 return .1
-            if self._hush and self._asked < now - 1 and self._good:
-                self._look()                    # Better to wait for its answer than to fill the router further.
-                return .02
-            room, rate, most = self.room, self.rate, max(16, 3 * self.rate)
+            if self.strange and self._asked < now - 1:
+                self._look()                    # Better to wait for its answer than to lose more.
+                if self.full or self._looking is not None:
+                    return .02
+            if first:                           # Who has answered already goes ahead of those who may be nobody.
+                self._next = max(self._next, now - .5) + count / self.rate
+                return 0
+            # Two processes share the rate, and none of them starves.
+            room, rate, most = self.room, max(self.rate - self._beside, self.rate / 3), max(16, 3 * self.rate)
             if self.quiet:
                 room, rate, most = min(room, QUIET['room']), min(rate, QUIET['rate']), QUIET['half']
             if self.half + half >= most:
@@ -192,17 +269,27 @@ class Pace:
                 return .05
             if self._next > now:
                 return self._next - now
-            if self._next > now - .5 and now - self._faster >= 1:
-                # The rate is what holds us, and everything answers as before.
-                self.rate, self._faster = min(RATE_MOST, self.rate * (1.3 if self._proof > now - 2 else 1)), now
-            self._next = max(self._next, now - .1) + count / rate
-            self.proven = max(self.proven, int(min(rows, room))) if self._proof > now - 1 else self.proven
+            near = self.knee is not None and self.rate > KNEE * self.knee
+            if self._next > now - .5 and now - self._faster >= (LONG if near else STEP):
+                # The rate is what holds us. It rises when the witnesses have just answered, and not on hope.
+                if self._proof > now - 2 and not self.strange and not self._slow() and self.rate < RATE_MOST:
+                    if self.rate >= DOUBT and self._asked < self._faster + .5 and len(self._good) >= ASKED:
+                        self._look()
+                    if not self.full and (self.rate < DOUBT or self._asked > self._faster or len(self._good) < ASKED):
+                        self._faster, self.rate = now, min(RATE_MOST, self.rate * (SLOW if near else FAST))
+                if self.full:
+                    return .05
+            self._next = max(self._next, now - .5) + count / rate
+            if self._proof > now - 1:
+                self.proven = max(self.proven, int(min(rows, room)))
             return 0
 
     def _rise(self, now, wanted):
         """One step more, if an address has answered at the present height and rows are about to come back."""
-        if self.quiet or self._hush or self._slow() or self._proof <= self._raised or now - self._proof > 2:
+        if self.quiet or self.strange or self._slow() or self._proof <= self._raised or now - self._proof > 2:
             return False
+        if self._guess is not None and now - self._guess > 30:
+            self._guess, self.limit = now, 1.25 * self.limit    # A wrong conclusion must not hold for ever.
         if self.limit is not None and wanted > .8 * self.limit:
             return False
         returning = sum(len(row) - sum(1 for _ in _later(row, now + RESET)) for row in self._ends.values())
@@ -211,22 +298,33 @@ class Pace:
         self.room, self._raised = max(self.room, wanted) + max(10, .03 * wanted), now
         return True
 
-    async def turn(self, count=1, check=None):
-        """Wait until `count` more connections fit, in the order of asking. `check` may raise to give up."""
+    async def turn(self, count=1, check=None, first=False):
+        """Wait until `count` more connections fit, in the order of asking. `check` may raise to give up.
+
+        With `first` it goes ahead of the queue, for an address that has answered already.
+        """
+        if first:
+            while delay := self._ask(count, True):
+                if check is not None:
+                    check()
+                await self._sleep(min(delay, .25))
+            return
         loop = asyncio.get_running_loop()
         with self._lock:
             lock = self._turns.get(loop) or self._turns.setdefault(loop, asyncio.Lock())
         self._watch()
         async with lock:
+            if check is not None:
+                check()
             while delay := self._ask(count):
+                await self._sleep(min(delay, .25))
                 if check is not None:
                     check()
-                await asyncio.sleep(min(delay, .25))
 
-    def turn_blocking(self, count=1, stopped=None):
+    def turn_blocking(self, count=1, stopped=None, first=False):
         """The same for a thread. False when `stopped()` came first."""
         self._watch()
-        while delay := self._ask(min(count, LEAST)):
+        while delay := self._ask(min(count, LEAST), first):
             if stopped is not None and stopped():
                 return False
             time.sleep(min(delay, .25))
@@ -234,13 +332,14 @@ class Pace:
 
     @contextmanager
     def batch(self, count, stopped=None):
-        """`count` connections that somebody else opens, such as a core. Each leaves a row behind."""
-        if count and self.turn_blocking(count, stopped):
-            self._watch()
+        """`count` connections that somebody else opens, such as a core. Each leaves a row. Waits only with `stopped`."""
+        if count and stopped is not None:
+            self.turn_blocking(count, stopped)
         with self._lock:
             began = self._used_at = self._clock()
             self.open += count
             self._count += count
+        self._watch()
         try:
             yield began
         finally:
@@ -250,125 +349,200 @@ class Pace:
 
     # Whose fault it was
 
+    async def connect(self, dial, check=None):
+        """`dial()` answers True or an address, False for silence, None for a refusal, and closes what it has opened.
+
+        Repeated while the line is at fault. Raises `RouterFull` when it never is well.
+        """
+        losses = doubts = 0
+        while True:
+            await self.turn(check=check)
+            began, how, answer, doubtful = self.begin(), 'silent', False, self.speed >= DOUBT
+            try:
+                answer = await dial()
+                how = 'open' if answer else 'refused' if answer is None else 'silent'
+            finally:
+                near = self.end(began, how, answer if type(answer) is tuple else None)
+            if answer:
+                self.closed()
+                return True
+            if await self.lost(began, near):
+                losses += 1
+                if losses > REPEATS:
+                    raise RouterFull
+            elif how == 'refused' and doubtful and not doubts:
+                doubts = 1                      # Some of these come from a busy line. Nobody can tell which.
+                await self._sleep(SETTLE)
+            else:
+                return answer
+
     async def lost(self, began, near=False):
-        """Whether the router has lost the connection that was begun at `began`. Returns when it has room again."""
+        """Whether the line has lost the connection that was begun at `began`. Returns when it is well again."""
         ended = self._clock()
         while True:
             verdict = self._judge(began, near, ended)
-            if verdict is not None:
-                while verdict and (self.full or self._others[2]):
-                    await asyncio.sleep(.05)
-                    with self._lock:
-                        self._exchange(self._clock())
-                return verdict
-            await asyncio.wrap_future(self._look())
+            if verdict is None:
+                future = self._look()
+                if future is not None:
+                    await asyncio.wrap_future(future)
+                continue
+            while verdict and (self.full or self._others[2]):
+                await self._sleep(.05)
+                self._attend_trouble()
+            return verdict
 
     def lost_blocking(self, began, near=False, stopped=None):
         ended = self._clock()
         while (verdict := self._judge(began, near, ended)) is None:
-            self._look().result()
+            if (future := self._look()) is not None:
+                future.result()
         while verdict and self.full and not (stopped is not None and stopped()):
             time.sleep(.05)
+            self._attend_trouble()
         return verdict
 
+    def lost_since(self, began):
+        """What is already known about the time since `began`, without a wait."""
+        with self._lock:
+            return any(end is None or end >= began for _, end in self._troubles)
+
+    def _attend_trouble(self):
+        with self._lock:
+            now = self._clock()
+            self._exchange(now)
+            if self.full and now >= self._again:
+                self._look()
+
     def _judge(self, began, near, ended):
+        """True or False when it is known, None when the witnesses have to say it."""
         with self._lock:
             if any(start <= ended and (end is None or end >= began) for start, end in self._troubles):
                 return True
-            if self._proof >= began and not near and not self._hush:
-                return False                    # Somebody who started later has got an answer.
             if self._asked >= began:
-                return False                    # The controls answered after it.
-            if not self._good:                  # Nobody has answered yet, so there is nobody to ask.
-                if near and len(self._near) >= 4 and self._near[-4] > max(self._proof, self._clock() - 1):
-                    self._fall()
+                return False                    # The witnesses answered after it.
+            if near:
+                if len(self._good) >= 2:
+                    return None
+                if len(self._near) >= 4 and self._near[-4] > max(self._proof, self._clock() - 1):
+                    self._fall(1.0, True)       # Nobody has answered yet, so there is nobody to ask.
                     return True
                 return False
-            return None
+            if self.strange:
+                return None
+            return False
 
     def _look(self):
-        """One question to the controls for everybody who waits. Its answer changes what `_judge` says."""
-        from concurrent.futures import Future
+        """One question to the witnesses for everybody who waits. Returns a future, or None when it is done."""
         with self._lock:
             if self._looking is not None:
                 return self._looking
             self._looking = future = Future()
 
         def work():
-            began = self._clock()
+            began, answer = self._clock(), None
             try:
-                fine = self._controls()
-                with self._lock:
-                    if fine:
-                        self._asked = max(self._asked, began)
-                    else:
-                        self._fall()
+                answer = self._witnesses()
             finally:
                 with self._lock:
                     self._looking = None
+                    self._said(began, answer)
                 future.set_result(None)
-        threading.Thread(target=work, name='pace-look', daemon=True).start()
-        return future
+        if self._threads:
+            threading.Thread(target=work, name='pace-look', daemon=True).start()
+            return future
+        work()
+        return None
 
-    def _controls(self, timeout=1.5):
-        """Whether addresses that have just answered still do."""
+    def _witnesses(self, timeout=1.5):
+        """(the part that is lost, whether the router itself refused), or None when nobody can tell."""
         with self._lock:
-            names, near = list(self._good)[-2 * CONTROLS:], self.nearness
-        answers = {}
-        for part in (names[-CONTROLS:], names[:-CONTROLS]):
-            answers.update(knock(part, timeout) if part else {})
-            if any(how == 'refused' and took <= near for how, took in answers.values()):
-                return False
-            if all(how != 'silent' for how, _ in answers.values()):
-                break
-        silent = [name for name, (how, _) in answers.items() if how == 'silent']
-        fine = 2 * len(silent) < len(answers) or len(answers) < 2       # One alone can have gone by itself.
+            twice = [name for name, count in self._good.items() if count > 1]
+            names = random.sample(twice, min(ASKED, len(twice)))
+            if len(names) < ASKED:              # The latest that have answered once. This is their second time.
+                names += [name for name, count in reversed(self._good.items()) if count == 1][:ASKED - len(names)]
+            near, tried = self.nearness, {name for name in names if self._good[name] > 1}
+        if len(names) < 2:
+            return None
+        answers = knock(names, timeout)
+        if any(how == 'refused' and took <= near for how, took in answers.values()):
+            return 1.0, True
+        believed = tried if len(tried) >= FEW else set(names)
+        lost = sum(answers[name][0] != 'open' for name in believed) / len(believed)
+        fine = lost <= (LOST if len(believed) >= ASKED else .5)
         with self._lock:
-            for name in silent if fine else ():
-                self._good.pop(name, None)
-        return fine
+            for name, (how, _) in answers.items():
+                if how == 'open':
+                    self._answered(name)
+                elif fine:
+                    self._good.pop(name, None)  # It has gone by itself.
+        return 0.0 if fine else lost, False
 
-    def _fall(self):
-        """The router is full. Stop, remember the height, and go on lower when it answers again."""
-        with self._lock:
-            if self.full:
-                return
-            now = self._clock()
-            start = now - 2 if self._hush else min(now, max(self._proof, now - 2))
-            # What was begun since then may have no row. The account still keeps it: too low would fill the router again.
-            rows = self._rows(now) + self._others[0] - sum(at >= start for at in self._starts)
-            self.full, self.falls = True, self.falls + 1
-            self._troubles.append([start, None])
+    def _said(self, began, answer):
+        """What the witnesses said, together with the signs."""
+        now = self._clock()
+        if self.full:
+            self._again, self._looks = now + ROUND, self._looks + 1
+            if answer is None or not answer[0]:
+                self._recover(now)
+            elif now - self._fell[0] > (PATIENCE if len(self._good) >= ASKED else 10):
+                self._good.clear()              # They may have gone for good. Go on slowly and find others.
+                self._recover(now)
+            return
+        if answer is None:                      # Nobody to ask. Many refusals at once are enough of a sign by themselves.
+            if self._share('refused') > max(REFUSED, 1.5 * self._accepted) and len(self._last) == WINDOW:
+                if self.rate <= 1.5 * RATE_LEAST:
+                    self._accepted = self._share('refused')     # Going slowly has not changed it.
+                else:
+                    return self._fall(self._share('refused'), False)
+            self._asked = max(self._asked, began)
+            return
+        if answer[0]:
+            return self._fall(*answer)
+        if self.strange:
+            if self._share('refused') > REFUSED:
+                self._accepted = max(self._accepted, self._share('refused'))    # These addresses refuse by themselves.
             self._last.clear()
-            self._starts.clear()
-            self.limit = max(LEAST, int(min(rows, self.limit or rows)))
-            self.room, self.rate = max(LEAST, .8 * self.limit), max(RATE_LEAST, self.rate / 2)
-            self.proven = min(self.proven, int(self.room))
-            self._shared = float('-inf')
-            self._exchange(now)
-        self.flush()
-        threading.Thread(target=self._recover, name='pace-recover', daemon=True).start()
+        self._asked = max(self._asked, began)
 
-    def _recover(self):
-        began, fine = time.monotonic(), 0
-        while fine < 2:
-            time.sleep(.5)
-            if self._controls():
-                fine += 1
-            else:
-                fine = 0
-                if time.monotonic() - began > (45 if len(self._good) >= CONTROLS else 10):
-                    # They may have gone for good. Go on slowly and find others.
-                    with self._lock:
-                        self._good.clear()
-                    break
-        with self._lock:
-            self.full = False
-            if self._troubles:
-                self._troubles[-1][1] = self._clock()
-            self._proof = self._raised = self._clock()
-            self._shared = float('-inf')
-            self._exchange(self._clock())
+    def _fall(self, lost, router):
+        """Stop, and remember where it was. How it goes on is decided when the line is well again."""
+        if self.full:
+            return
+        now, speed = self._clock(), self.speed
+        start = min(now, max(now - 2, self._proof if router else float('-inf')))
+        # What was begun since then may have no row. The account still keeps it: too low would fill the router again.
+        rows = self._rows(now) + self._others[0] - sum(at >= start for at in self._speeds)
+        self.full, self.falls = True, self.falls + 1
+        self._again, self._looks = now + ROUND, 0
+        self._troubles.append([start, None])
+        self._fell = now, speed, self._loss(lost), int(rows), router
+        self._shared = float('-inf')
+        self._exchange(now)
+
+    def _recover(self, now):
+        _, speed, lost, rows, router = self._fell
+        before, self._fell_before = self._fell_before, (speed, rows)
+        # A full table ends at the same number of rows also when it is filled more slowly. A line that was only too
+        # fast is well at once, and the next time there are other numbers.
+        again = (before is not None and rows > SMALLEST and speed < .8 * before[0]
+                 and abs(rows - before[1]) < .2 * before[1])
+        if router or rows > SMALLEST and (again or self._looks > BRIEFLY):
+            self.limit = max(LEAST, min(rows, self.limit or rows))
+            self.room, self._guess = max(LEAST, .8 * self.limit), None if router else now
+        elif self._guess is not None and rows < .7 * self.limit:
+            self.limit = self._guess = None     # It was no table: the line is lost much earlier now.
+        through = 1.1 * (1 - lost) * speed
+        if not again:
+            self.knee = max(RATE_LEAST, through)
+        self.rate = max(RATE_LEAST, min(self.rate / 1.4, max(through, self.rate / 2)))
+        self.proven = min(self.proven, int(self.room))
+        self.full, self._troubles[-1][1] = False, now
+        self._last.clear()
+        self._starts.clear()
+        self._asked = self._proof = self._raised = self._faster = now
+        self._next, self._shared = max(self._next, now), float('-inf')
+        self._exchange(now)
+        self.flush()
 
     # The router and the computer
 
@@ -415,7 +589,8 @@ class Pace:
                 self._used_at, self._count = self._clock(), WATCHED
             fresh, self._router, self._gateway, self.quiet_power = self._router is None, router, gateway, power
             if fresh and router and (known := self._memory().get(router)):
-                self.proven, self.limit = known['proven'], known['limit']
+                self.proven, self.limit, self.knee = known['proven'], known['limit'], known['knee']
+                self.rate = min(RATE_MOST, max(RATE_LEAST, .9 * known['rate']))
                 # Straight to what this router has carried before, and never near to where it was full.
                 self.room = max(self.room, self.proven)
                 if self.limit:
@@ -442,10 +617,11 @@ class Pace:
         return {}
 
     def _memory(self):
-        """{router: {proven, limit, at}} of the last week."""
-        rows = self._read().get('routers')
-        return {name: row for name, row in rows.items() if type(row) is dict and type(row.get('proven')) is int
-                and type(row.get('limit')) in (int, type(None)) and type(row.get('at')) in (int, float)
+        """{router: {proven, limit, rate, knee, at}} of the last week."""
+        rows, numbers = self._read().get('routers'), (int, float)
+        return {name: row for name, row in rows.items() if type(row) is dict
+                and all(type(row.get(key)) in numbers for key in ('proven', 'rate', 'at'))
+                and all(type(row.get(key)) in (*numbers, type(None)) for key in ('limit', 'knee'))
                 and 0 <= time.time() - row['at'] < KEPT_S} if type(rows) is dict else {}
 
     def flush(self):
@@ -454,7 +630,9 @@ class Pace:
             if self._router is None or self._folder is None or not self._folder.is_dir():
                 return
             rows = self._memory()
-            rows[self._router] = dict(proven=self.proven, limit=self.limit, at=int(time.time()))
+            knee = self.knee and round(self.knee, 1)
+            rows[self._router] = dict(proven=self.proven, limit=self.limit and int(self.limit), rate=round(self.rate, 1), knee=knee,
+                                      at=int(time.time()))
             rows = dict(sorted(rows.items(), key=lambda row: row[1]['at'])[-20:])
             text = json.dumps(dict(salt=self._salt(), routers=rows))
         temporary = self._folder / f'.pace-{secrets.token_hex(6)}'
@@ -489,8 +667,8 @@ class Pace:
             if not free:
                 return
             self._slot = min(free, key=lambda index: (index - os.getpid()) % _SLOTS)
-        there, half, full, quiet = 0.0, 0, False, False
-        for index, (_, at, count, open_now, flags) in enumerate(rows):
+        there, half, beside, full, quiet = 0.0, 0, 0.0, False, False
+        for index, (_, at, count, open_now, speed, flags) in enumerate(rows):
             age = stamp - at
             if index == self._slot or not 0 <= age < SILENT:
                 continue
@@ -498,17 +676,19 @@ class Pace:
             there += min(max(count, 0), 1e6) * (1 if age < 2 else 1 - age / SILENT)
             if age < 2:
                 half += int(min(max(open_now, 0), 1e4))
+                beside += min(max(speed, 0), 1e4)
                 full, quiet = full or bool(flags & _FULL), quiet or bool(flags & _QUIET)
-        self._others, self.quiet_there = (there, half, full), quiet
+        self._others, self._beside, self.quiet_there = (there, half, full), beside, quiet
         file.seek(self._slot * _ROW.size)
-        file.write(_ROW.pack(os.getpid(), stamp, self._rows(now), self.half,
+        file.write(_ROW.pack(os.getpid(), stamp, self._rows(now), self.half, self.speed,
                              _QUIET * self.quiet_here | _FULL * self.full))
 
     def state(self):
         """For a page or a log: numbers only."""
         with self._lock:
             return dict(rows=self._rows(self._clock()), half_open=self.half, room=int(self.room), rate=round(self.rate),
-                        limit=self.limit, full=self.full, falls=self.falls, quiet=self.quiet)
+                        knee=self.knee and round(self.knee), limit=self.limit and int(self.limit), full=self.full, falls=self.falls,
+                        quiet=self.quiet, known=len(self._good))
 
 
 def _later(row, moment):
@@ -591,56 +771,67 @@ class RouterFull(OSError):
 async def reach(host, port, timeout, *, check=None, pace=None):
     """Whether anything accepts a connection there, None after a refusal by the address itself.
 
-    Waits for its turn, closes at once, and repeats what the router has lost.
+    Waits for its turn, closes at once, and repeats what the line has lost.
     """
-    pace = pace or CURRENT
-    away = outside(host)
-    for _ in range(REPEATS + 1):
-        if away:
-            await pace.turn(check=check)
-        began, how, name = pace.begin() if away else 0.0, 'silent', None
+    async def dial():
         try:
             async with asyncio.timeout(timeout):
                 _, writer = await asyncio.open_connection(host, port)
-            how, name = 'open', _numeric(host, port) or writer.get_extra_info('peername')
         except TimeoutError:
-            pass
+            return False
         except ConnectionRefusedError:
-            how = 'refused'
-        finally:
-            near = away and pace.end(began, how, name and name[:2])
-        if how == 'open':
-            with suppress(OSError, AttributeError):
-                writer.get_extra_info('socket').setsockopt(*LINGER)
-            writer.transport.abort()
-            if away:
-                pace.closed()
-            return True
-        if not away or not await pace.lost(began, near):
-            return None if how == 'refused' else False
-    raise RouterFull
+            return None
+        with suppress(OSError, AttributeError):
+            writer.get_extra_info('socket').setsockopt(*LINGER)
+        writer.transport.abort()
+        return _numeric(host, port) or tuple((writer.get_extra_info('peername') or ())[:2]) or True
+    if outside(host):
+        return await (pace or CURRENT).connect(dial, check)
+    answer = await dial()
+    return answer and True
 
 
-def through_core(work, server, count, stopped):
-    """`work()` makes a core open `count` connections to the server. In a thread; repeated when the router lost them."""
+def through_core(work, server, how, stopped, count=1):
+    """`work()` makes a core open `count` connections to the server. In a thread, repeated when the line lost them.
+
+    `how(result)` is `open`, `refused` or `silent`: the core knows it, and the account learns from it.
+    """
     if not outside(server):
         return work()
-    for _ in range(REPEATS):
-        with CURRENT.batch(count, stopped) as began:
-            found = work()
-        if found.ok or stopped() or not CURRENT.lost_blocking(began, stopped=stopped):
-            break
-    return found
+    losses = doubts = 0
+    while True:
+        CURRENT.turn_blocking(count, stopped)
+        with CURRENT.batch(count - 1):
+            began, said, doubtful = CURRENT.begin(), 'silent', CURRENT.speed >= DOUBT
+            try:
+                found = work()
+                said = how(found)
+            finally:
+                CURRENT.end(began, said)
+                if said == 'open':
+                    CURRENT.closed(reset=False)
+        if said == 'open' or stopped():
+            return found
+        if CURRENT.lost_blocking(began, stopped=stopped) and losses < REPEATS:
+            losses += 1
+        elif said == 'refused' and doubtful and not doubts:
+            doubts = 1
+            time.sleep(SETTLE)
+        else:
+            return found
 
 
 @asynccontextmanager
-async def dialing(host, pace=None):
-    """Count one connection that is opened inside, for code with sockets of its own. Its end counts as an ordinary one."""
+async def dialing(host, pace=None, own=False):
+    """Count one connection that is opened inside, for code with sockets of its own. Its end counts as an ordinary one.
+
+    With `own` it is the traffic of the person, such as that of the gateway.
+    """
     if not outside(host):
         yield
         return
     pace, how = pace or CURRENT, 'silent'
-    began = pace.begin()
+    began = pace.begin(own)
     try:
         yield
         how = 'open'
@@ -676,19 +867,8 @@ def connect(address, timeout, pace=None):
 
 def paced(client, pace=None):
     """Count the connections of an HTTPX client or transport and close them at once. Returns the same object."""
-    import httpcore
-
-    pace = pace or CURRENT
-    transports = [getattr(client, '_transport', client), *getattr(client, '_mounts', {}).values()]
-    for pool in (getattr(item, '_pool', None) for item in transports):
-        backend = getattr(pool, '_network_backend', None)
-        if backend is None:
-            continue
-        if isinstance(getattr(backend, 'inner', None), httpcore.AsyncNetworkBackend):
-            backend.inner = _backend(backend.inner, pace)       # SOCKS4 speaks inside of its own.
-        else:
-            pool._network_backend = _backend(backend, pace)
-    return client
+    from .pace_http import wrap
+    return wrap(client, pace or CURRENT)
 
 
 def attempt_of(exc):
@@ -698,64 +878,3 @@ def attempt_of(exc):
             return found
         exc = exc.__cause__ or exc.__context__
     return None
-
-
-def _backend(inner, pace):
-    import httpcore
-
-    class Stream(httpcore.AsyncNetworkStream):
-        def __init__(self, stream, ended=None):
-            self.stream, self.ended = stream, ended or []
-
-        async def read(self, *args, **options):
-            return await self.stream.read(*args, **options)
-
-        async def write(self, *args, **options):
-            return await self.stream.write(*args, **options)
-
-        async def start_tls(self, *args, **options):
-            return Stream(await self.stream.start_tls(*args, **options), self.ended)
-
-        def get_extra_info(self, info):
-            return self.stream.get_extra_info(info)
-
-        async def aclose(self):
-            try:
-                await self.stream.aclose()
-            finally:
-                if not self.ended:
-                    self.ended.append(True)
-                    pace.closed()
-
-    class Backend(httpcore.AsyncNetworkBackend):
-        async def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
-            if not outside(host):
-                return await inner.connect_tcp(host, port, timeout=timeout, local_address=local_address,
-                                               socket_options=socket_options)
-            began, how, name, failure = pace.begin(), 'silent', None, None
-            try:
-                stream = await inner.connect_tcp(host, port, timeout=timeout, local_address=local_address,
-                                                 socket_options=[*(socket_options or ()), LINGER])
-                how, name = 'open', _numeric(host, port) or stream.get_extra_info('server_addr')
-            except httpcore.ConnectError as exc:
-                failure, cause = exc, exc
-                while cause is not None and how == 'silent':
-                    if isinstance(cause, ConnectionRefusedError):
-                        how = 'refused'
-                    cause = cause.__cause__ or cause.__context__
-                raise
-            except httpcore.ConnectTimeout as exc:
-                failure = exc
-                raise
-            finally:
-                near = pace.end(began, how, name and tuple(name[:2]))
-                if failure is not None:
-                    failure.pace = began, near
-            return Stream(stream)
-
-        async def connect_unix_socket(self, path, timeout=None, socket_options=None):
-            return await inner.connect_unix_socket(path, timeout=timeout, socket_options=socket_options)
-
-        async def sleep(self, seconds):
-            await inner.sleep(seconds)
-    return Backend()

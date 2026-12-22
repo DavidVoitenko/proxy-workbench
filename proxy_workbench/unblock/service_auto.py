@@ -2,7 +2,8 @@
 
 The ladder goes from what a person owns to the servers of strangers. A step counts only when every needed site
 opens through it, tested before anything is switched on; while one step is tested the next one gets ready.
-Strangers' servers take one literal consent. What worked is remembered per network, as a salted hash.
+Strangers' servers take one literal consent. Whoever has given it expects a server, so for him the way without one
+comes after them. What worked is remembered per network, as a salted hash.
 
 A network that lets only approved sites through cannot download anything. The reserve is for that day: live
 public servers, collected while the network is still open. Whether one gets through is only known in that network.
@@ -19,6 +20,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import re
 import secrets
 import threading
 import time
@@ -32,6 +34,8 @@ from .service_tools import agreed, given
 
 
 WAYS = ('own', 'without_server', 'public', 'proxies', 'reserve', 'tor')
+#: The same after the yes to servers of strangers.
+WITH_SERVERS = ('own', 'public', 'without_server', 'proxies', 'reserve', 'tor')
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
 BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=45.0, tor=60.0)
 RESERVE_SOURCES = ('igareck-ru-whitelist', 'zieng2-ru-whitelist', 'myappvpn-mobile', 'linspisok-lte', 'igareck-ru-mobile')
@@ -48,6 +52,8 @@ LOOK_AGAIN, TWICE, NO_RETURN = 120.0, 15.0, 900.0
 SILENCE = 8.0
 #: Under limits a step that needs a foreign address gets this long: somebody may be waiting at a bus stop.
 LIMITED = 20.0
+#: Public servers that are read from the lists, and with a choice of a country, where most of them are elsewhere.
+LISTED, LISTED_FOR_COUNTRY = 600, 5000
 _NETWORKS = 20
 
 
@@ -210,8 +216,14 @@ class Reserve:
                     await self.refresh()
 
 
+class Address(str):
+    """An address as sites see it, with the country where they see it."""
+
+    country = None
+
+
 async def exit_address(proxy=None):
-    """The address that sites see, directly or through `proxy`. None when it is not clear.
+    """The `Address` that sites see, directly or through `proxy`. None when it is not clear.
 
     Cloudflare's resolver tells it. The search asks that host anyway, so nobody new learns anything. Behind WARP
     the answer proves nothing: Cloudflare knows the real address there. The result is never stored or shown.
@@ -223,8 +235,15 @@ async def exit_address(proxy=None):
             reply = await client.get('https://1.1.1.1/cdn-cgi/trace')
         rows = dict(line.partition('=')[::2] for line in reply.text.splitlines()) if reply.status_code == 200 else {}
         if rows.get('warp', 'off') == 'off':
-            return str(ipaddress.ip_address(rows.get('ip', '')))
+            found = Address(ipaddress.ip_address(rows.get('ip', '')))
+            if re.fullmatch('[A-Z]{2}', place := rows.get('loc', '')) and place != 'XX':
+                found.country = place
+            return found
     return None
+
+
+#: Faults of one server that opens every site: it shows the person's own address, or is in another country.
+_ONE = ('address_visible', 'other_country')
 
 
 class _Skip(Exception):
@@ -251,6 +270,8 @@ class Auto:
         self._direct, self._exit = None, (None, None)       # (network, address), (node id, whether it hides)
         self._installing, self._halt, self._waited = None, threading.Event(), 0.0   # The download of the component.
         self._detour = self._single = False     # The present way was chosen under limits. The own entry is left out.
+        self._plain = self._country = None      # Settings without anything where nothing is closed. The exit's country.
+        self._doubting = False
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
 
     # What the page shows
@@ -298,7 +319,7 @@ class Auto:
                 raise asyncio.CancelledError
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
             self._last, self._failures, self.running, self.way = job, 0, True, None
-            self.code, self.steps = None, _rows()
+            self.code, self.steps = None, _rows(self._order())
             connection.code = connection.reason = None
             service.sites.clear()
             service.wake()
@@ -407,7 +428,8 @@ class Auto:
         had = connection.session is not None
         while True:
             self._changed = False
-            self.running, self.way, self.code, self.steps, self.network = True, None, None, _rows(), None
+            self.running, self.way, self.code, self.steps, self.network = True, None, None, _rows(self._order()), None
+            self._plain = None
             self._again = self._dead = 0.0
             climb = self._climbing = asyncio.ensure_future(self._climb(first))
             try:
@@ -453,11 +475,13 @@ class Auto:
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
-        service, self._single = self._service, False
+        self._single = False
         look = asyncio.ensure_future(self._look())
         self._ready['network'] = look
         self._ready['direct'] = asyncio.ensure_future(self._ask_direct())
-        remembered, left = self._remembered(), list(WAYS)
+        remembered, left = self._remembered(), list(self._order())
+        if self._consent:                       # The way without a server is a fallback here, however well it worked.
+            remembered, first = (None if way == 'without_server' else way for way in (remembered, first))
         own = self._keys()
         self._own = frozenset(node.key for node in own)
         fresh = not own or self._promising(own)
@@ -474,6 +498,8 @@ class Auto:
                 self.network = await look
                 if self.network == 'limited':
                     left = self._under_limits(left)
+                    if (bypass := self._ready.pop('without_server', None)) is not None:
+                        bypass.cancel()
             way = left.pop(0)
             self._mark(way, 'trying')
             self._note = None
@@ -491,24 +517,38 @@ class Auto:
                 if code in ('core_missing', 'core_crashed', 'device_refused', 'other_vpn'):
                     return code, None           # Another way has the same trouble.
             else:
-                self._mark(way, 'chosen', self._note)
-                for item in left:
-                    self._mark(item, 'skipped')
-                self.way, self._place = way, service.network()
-                if self.network is None and look.done():
-                    self.network = look.result()
-                self._remember(way)
-                if way in ('public', 'reserve') and (current := service.connection.view()['current']):
-                    await blocking(service.reserve.mark, current['id'])
-                service.sites.soon(20)          # More nodes for the day when the first ones stop.
-                return None, None
+                return await self._chosen(way, left)
         self.network = self.network or await look
+        if self._plain is not None:             # No server works, and the sites open as they are. That is not a failure.
+            with suppress(UnblockError):
+                await self._connect('without_server', self._plain)
+                self._note = 'already_open'
+                return await self._chosen('without_server', ())
         if self.network == 'limited':
             return 'entry_needed', None
         failed = {row['code'] for row in self.steps if row['state'] == 'failed'}
         if self.network != 'offline' and self._settings['must_open'] and 'sites_not_open' in failed:
             return 'sites_not_open', None       # Servers answer, and the sites of the person do not open there.
-        return 'nothing_worked', 'offline' if self.network == 'offline' else None
+        # With a choice of a country the person can also take back that choice.
+        return 'nothing_worked', 'offline' if self.network == 'offline' else (
+            'no_server_there' if self._settings['country'] else None)
+
+    async def _chosen(self, way, left):
+        service, look = self._service, self._ready.get('network')
+        self._mark(way, 'chosen', self._note)
+        for item in left:
+            self._mark(item, 'skipped')
+        self.way, self._place = way, service.network()
+        if self.network is None and look is not None and look.done():
+            self.network = look.result()
+        self._remember(way)
+        if way in ('public', 'reserve') and (current := service.connection.view()['current']):
+            await blocking(service.reserve.mark, current['id'])
+        service.sites.soon(20)                  # More nodes for the day when the first ones stop.
+        return None, None
+
+    def _order(self):
+        return WITH_SERVERS if self._consent else WAYS
 
     def _under_limits(self, left):
         """The order where only approved sites open. Whatever else is on the list has to be reached from abroad."""
@@ -541,7 +581,7 @@ class Auto:
             try:
                 return await self._connect(way, extra)
             except UnblockError as exc:
-                if exc.code not in ('no_working_node', 'auth', 'sites_not_open', 'address_visible'):
+                if exc.code not in ('no_working_node', 'auth', 'sites_not_open', *_ONE):
                     raise
                 if chain := extra.get('chain'):         # The pair answers, and the sites stay closed behind it.
                     if all(node.key[:16] in chain for node in self._keys()):
@@ -551,9 +591,9 @@ class Auto:
                 if not extra.get('only') or time.monotonic() - begun - self._waited + waited > BUDGET[way]:
                     raise
                 nodes = self._service.usable(True, only=extra['only'])
-                if exc.code == 'address_visible':       # Only this one is in the person's own network.
+                if exc.code in _ONE:                    # Only this one, the others may be well.
                     nodes = [node for node in nodes if node.key[:16] == exc.detail]
-                self._service.sites.drop(nodes, exc.code if exc.code == 'address_visible' else 'site_unreachable')
+                self._service.sites.drop(nodes, exc.code if exc.code in _ONE else 'site_unreachable')
 
     def _keys(self):
         return list(self._service.usable(False, only='keys'))
@@ -566,6 +606,8 @@ class Auto:
     def _prepare(self, ways):
         """Get the coming steps ready, if the person has agreed to them and the network is not known to forbid it."""
         jobs = dict(public=self._collect, proxies=self._find_proxies)
+        if not self._settings['hide_address']:
+            jobs['without_server'] = self._bypass       # Its look needs no server and takes a while.
         # A search for proxies is work for others too, so it begins only when it is the very next step.
         for way in ways[:1] + [way for way in ways[1:2] if way == 'public']:
             if way in jobs and self._consent and way not in self._ready and self.network not in ('limited', 'offline'):
@@ -687,18 +729,37 @@ class Auto:
 
     async def _step_without_server(self):
         """The bypass, if it opens every needed site. A site that opens as it is needs nothing more."""
-        from .desync import DEFAULTS
         if self._settings['hide_address']:
             raise _Skip('address_visible')      # However well it opens the sites, they see who asks.
         if self.network == 'limited':
             raise _Skip('whitelist_only')
+        needed, sites = self._settings['needed'], self._service.sites
+        strategy, found = await (self._ready.pop('without_server', None) or self._bypass())
+        settings = {**WITHOUT_SERVER, 'domains': domains([*needed, *BLOCKED])}
+        if strategy is None and any(found.values()):
+            sites.show(needed, found)
+            raise UnblockError('sites_not_open')
+        if strategy is None:                    # Nothing is closed here.
+            settings['plain'] = True
+            if self._consent:                   # The person has asked for a server all the same.
+                self._plain = settings
+                raise _Skip('already_open')
+            self._note = 'already_open'         # No stranger has to see anything.
+        else:
+            self._service.private.set(desync=strategy.to_dict())
+        sites.show(needed, dict.fromkeys(needed))
+        return settings
+
+    async def _bypass(self):
+        """(strategy that opens every needed site or None, the sites as they were). Shows and saves nothing.
+
+        All sites open and no strategy: nothing is closed here.
+        """
+        from .desync import DEFAULTS
         needed, service, busy = self._settings['needed'], self._service, self._downloading
         saved = service.strategy()
         order = [saved, *(item for item in DEFAULTS if item != saved)]
-        # Only listed names take the bypass. The sites that must open are the test: nobody who has named
-        # Instagram expects YouTube to stay closed because of that.
-        names = domains([*needed, *BLOCKED])
-        settings, chosen, found, opened = {**WITHOUT_SERVER, 'domains': names}, None, {}, False
+        chosen, found, opened = None, {}, False
         plain = asyncio.ensure_future(self.probe(None, needed))
         self._ready['plain'] = plain            # Cancelled together with everything else.
         with suppress(TimeoutError):
@@ -715,20 +776,15 @@ class Auto:
                     if chosen is not None:
                         break
         if plain.done() and not plain.cancelled() and not any(plain.result().values()):
-            self._note = 'already_open'         # Nothing is closed here. No stranger has to see anything.
-            service.sites.show(needed, dict.fromkeys(needed))
-            return {**settings, 'plain': True}
+            return None, dict.fromkeys(needed)
         opened = opened or plain.done() and not plain.cancelled() and None in plain.result().values()
         plain.cancel()
         if chosen is None and busy and not opened:
             await self._component()             # Not even an open site came: the download has filled a slow line.
-            return await self._step_without_server()
+            return await self._bypass()
         if chosen is None:
-            service.sites.show(needed, found or dict.fromkeys(needed, 'site_unreachable'))
-            raise UnblockError('sites_not_open')
-        service.sites.show(needed, dict.fromkeys(needed))
-        service.private.set(desync=chosen.to_dict())
-        return settings
+            return None, found if any(found.values()) else dict.fromkeys(needed, 'site_unreachable')
+        return chosen, dict.fromkeys(needed)
 
     async def probe(self, strategy, sites):
         """The sites through a bypass of its own: {site: None or code}. None as the strategy changes nothing."""
@@ -759,7 +815,8 @@ class Auto:
         from . import public_nodes
         store = self._service.store
         away = await blocking(store.unwanted)
-        found = await public_nodes.collect(self._service.fetch(), consent=True, limit=600, exclude=away)
+        limit = LISTED_FOR_COUNTRY if self._settings['country'] else LISTED
+        found = await public_nodes.collect(self._service.fetch(), consent=True, limit=limit, exclude=away)
         await blocking(store.save_public, found.nodes, replace=found.complete)
 
     async def _step_proxies(self):
@@ -778,7 +835,8 @@ class Auto:
         _, usable, _ = await blocking(service.proxies.rows)
         if not usable:
             sites = self._settings['must_open'] or list(SITES[:1])
-            await service_proxies.search(service, sites, '', 10, lambda: generation != self._generation, seconds=SEARCH)
+            await service_proxies.search(service, sites, self._settings['country'], 10,
+                                         lambda: generation != self._generation, seconds=SEARCH)
         await service_proxies.take(service, None, 60, tested=False)
 
     async def _wait(self, way, seconds):
@@ -856,6 +914,8 @@ class Auto:
             ident = self._exit[0]
             await connection.stop()             # It works, but not for what the person has asked for.
             raise UnblockError('address_visible', ident)
+        if await self._elsewhere():
+            raise UnblockError('other_country', self._exit[0])
 
     # Whose address the sites see
 
@@ -870,19 +930,29 @@ class Auto:
         """Whether the present node shows another address: True, False, or None when nobody can tell."""
         view = self._service.connection.view()
         ident, task = view['current'] and view['current']['id'], self._ready.get('direct')
-        self._exit = ident, None
+        self._exit, self._country = (ident, None), None
         if view['way'] in (None, 'without_server') or ident is None:
             return None
         if task is not None:
             with suppress(Exception):
                 await asyncio.shield(task)
         await self._ask_direct()                # Nothing to do when it is known for this network.
-        if self._direct is None or self._direct[0] != self._service.network():
+        known = self._direct is not None and self._direct[0] == self._service.network()
+        if not known and not self._settings['country']:
             return None
         found = await exit_address(f'http://127.0.0.1:{view["port"]}')
         if self._exit[0] == ident:
-            self._exit = ident, None if found is None else found != self._direct[1]
+            self._exit = ident, None if found is None or not known else found != self._direct[1]
+            self._country = getattr(found, 'country', None)
         return self._exit[1]
+
+    async def _elsewhere(self):
+        """Whether the sites see the present server in another country than the chosen one. Its list learns that."""
+        ident, wanted = self._exit[0], self._settings['country']
+        if ident is None or not wanted or self._country in (None, wanted):
+            return False
+        await blocking(self._service.private.merge, 'seen', **{ident: self._country})
+        return True
 
     def hidden(self, ident):
         """What was measured for this node, or None."""
@@ -890,9 +960,10 @@ class Auto:
 
     async def _follow(self):
         """The connection has moved to another node. It has to hide the address as well, if that was asked for."""
-        if await self._measure() is False and self._settings['hide_address']:
+        code = 'address_visible' if await self._measure() is False and self._settings['hide_address'] else None
+        if code or await self._elsewhere():
             with suppress(UnblockError):
-                self._service.sites.drop([self._service.find(self._exit[0])], 'address_visible')
+                self._service.sites.drop([self._service.find(self._exit[0])], code or 'other_country')
             await self._search(self.way)
 
     # Memory of networks
@@ -928,6 +999,20 @@ class Auto:
     def lost(self):
         """The bypass no longer opens a needed site."""
         self._dead = self._dead or time.monotonic() - PATIENCE
+
+    async def doubt(self):
+        """The server has not answered once. The network is looked at now, before two more failures condemn it.
+
+        When only approved sites open any more, the way for that begins at once and not after half a minute.
+        """
+        if self.running or self.way is None or self.network == 'limited' or self._doubting:
+            return
+        self._doubting = True
+        try:
+            if await self._look(0) == 'limited' and not self.running and self.way is not None:
+                self.lost()
+        finally:
+            self._doubting = False
 
     def tick(self):
         """Once a second. Goes on with the ladder when the chosen way has died."""
@@ -1028,13 +1113,14 @@ class Auto:
             return
         self._single = True                     # The way back leads to one server or to none, not to the pair.
         try:
-            for way in ('own', 'without_server'):
+            for way in self._order()[:3 if self._consent else 2]:
                 if await self._prefer(way):
                     self._detour = False
                     return self._service.event('whitelist_off')
         finally:
-            if (plain := self._ready.pop('plain', None)) is not None:
-                plain.cancel()
+            for task in self._ready.values():
+                task.cancel()
+            self._ready = {}
         self._peek = time.monotonic() + NO_RETURN
 
     async def _prefer(self, way):
@@ -1050,7 +1136,7 @@ class Auto:
                 self.lost()                     # It opened in the test and not in use. The ladder goes on.
             return False
         connection.code, self.way = None, way
-        self.steps = [dict(way=item, state='chosen' if item == way else 'skipped', code=None) for item in WAYS]
+        self.steps = [dict(way=item, state='chosen' if item == way else 'skipped', code=None) for item in self._order()]
         self._remember(way)
         return True
 
@@ -1076,15 +1162,17 @@ async def _surely(work):
 
 def _tuned(settings):
     """To hide the address everything has to go through the server, not only the listed sites."""
-    return {**settings, 'mode': 'all'} if settings['hide_address'] and settings['mode'] == 'blocked' else dict(settings)
+    hidden = settings['hide_address'] or bool(settings['country'])      # Another country is another address.
+    return {**settings, 'hide_address': hidden, 'mode': 'all' if hidden and settings['mode'] == 'blocked' else settings['mode']}
 
 
-def _rows():
-    return [dict(way=way, state='waiting', code=None) for way in WAYS]
+def _rows(order=WAYS):
+    return [dict(way=way, state='waiting', code=None) for way in order]
 
 
 @job('auto.start', key='auto', allow_public=(bool, None), remember=(bool, True), must_open=(list, None),
-     system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None))
+     system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None),
+     country=(str, None))
 async def auto_start(service, job, remember, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
 

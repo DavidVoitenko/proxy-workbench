@@ -20,7 +20,7 @@ from .service_jobs import Reported, blocking, code_of
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False, hide_address=False)
+               auto=False, hide_address=False, country='')
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -55,6 +55,7 @@ class Connection:
         self.code = self.reason = None              # Why the last start failed.
         self._refused = False                       # The system or the person said no to the proxy settings.
         self._helper = self._system = self._pinned = self._seen = None
+        self._left = None                           # the settings before the present ones
         self._why = self._asking = None             # Why every node of a running session stopped answering.
         self._used = frozenset()
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
@@ -283,7 +284,7 @@ class Connection:
             try:
                 port = await self._bypass(settings['use_desync'], settings.get('plain'))
                 nodes, options = await blocking(self.prepare, settings, port)
-                self.settings, self._why = settings, None
+                self._left, self.settings, self._why = before, settings, None
                 self._used = frozenset(node.key for node in nodes) or self._keys(settings)
                 self._tell_left_out(settings)
                 sites, watch, self._opening = self._service.sites.wanted(settings), self._service.sites, first
@@ -375,7 +376,13 @@ class Connection:
         if system is not None and system.personal and public:
             await blocking(system.disable)      # It was turned on for the owner's nodes only.
         self.session.kill_switch = self.settings['kill_switch']
-        return await blocking(self.session.reload, nodes, options)
+        return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
+
+    def _may_finish(self):
+        """Whether open pages may end on the servers that the search leaves, unless they are no longer wanted."""
+        now, before = self.settings, self._left
+        return bool(now.get('ladder') and before) and (before['hide_address'] or not now['hide_address']) and (
+            not before['allow_public'] or self._service.options()['allow_public'])
 
     async def _reason(self, state, constant=False):
         """The error of a start that found nothing. A short list is asked once more for the exact reasons."""
