@@ -3226,13 +3226,17 @@
     connection.append(el('recover'), el('core-file'), el('main-actions'), el('must'), el('must-checks'), el('facts'));
     el('alerts').append(el('main-message'));
     el('core-note').classList.add('ob-sr');
-    el('more-keys').append(el('mine-list'), el('mine-proxy').querySelector('[data-ob-job]'), el('mine-proxy-message'));
+    // Behind the one door for a proxy: a field, a button and the answer. Everything else is folded.
+    el('own-answer').before(el('mine-proxy').querySelector('[data-ob-job]'));
+    el('own-more').append(el('add-only'));
+    el('own-else').append(el('mine-list'), el('mine-proxy-message'));
+    el('own-else').hidden = false;
     el('add-run').className = 'ob-go';
     el('add-only').className = 'ob-quiet';
-    el('add').querySelector('label').dataset.i18n = 'workspace.unblock.home.field';
-    el('add').querySelector('label').textContent = label('home.field');
-    el('text-hint').dataset.i18n = 'workspace.unblock.home.paste';
-    write(el('text-hint'), label('home.paste'));
+    delete el('add').querySelector('label').dataset.i18n;
+    delete el('text-hint').dataset.i18n;
+    // These belong to experienced people, so they stand with the server and the log.
+    el('more').append(el('invite'), el('tor'), el('help'), el('volunteer'));
     el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
     deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
     el('hero').querySelector('h2').after(el('public-mark'));
@@ -3254,19 +3258,19 @@
         if (id === 'routes') link.append(el('routes-now'));
         section.before(link);
       }
-      sheets.set(id, {parent: parent?.id.slice(3), title: () => id === 'more-keys' ? label('own.title') : id === 'why' ? label('home.site') : title.textContent});
+      sheets.set(id, {parent: parent?.id.slice(3), title: () => id === 'more-keys' ? label('own.mine') : id === 'why' ? label('home.site') : title.textContent});
       section.classList.remove('card');
       section.open = false;
       body.append(section);
     }
-    const add = button('home.key', null, 'ob-row');
-    add.dataset.i18n = 'workspace.unblock.home.key';
+    const add = button('own.link', null, 'ob-row');
+    add.dataset.i18n = 'workspace.unblock.own.link';
     add.dataset.obOpen = 'more-keys';
     el('mine').querySelector('summary').after(add);
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai', 'own-return']) el(id).hidden = false;
+    for (const id of ['countries', 'ai']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
@@ -3328,7 +3332,8 @@
       (target || el('panel-title')).focus({preventScroll: true});
       if (target) target.scrollIntoView({block: 'nearest', behavior: 'instant'});
       if (id === 'more-keys') {
-        showOwn(focus === 'text' ? ownWay || 'bought' : '');
+        renderOwn();
+        if (!focus) el('text').focus({preventScroll: true});
         loadOwnProxies();
       }
     } else {
@@ -3356,7 +3361,7 @@
   function placeMainMessage() {
     const msg = el('main-message');
     const trouble = !inWays && !sheet && Boolean(notices.get('main')) && !el('hero').hidden;
-    const host = sheet === 'more-keys' ? el('more-keys') : trouble ? el('hero').querySelector('.ob-hero-text') : el('alerts');
+    const host = sheet === 'more-keys' ? el('own-answer') : trouble ? el('hero').querySelector('.ob-hero-text') : el('alerts');
     if (!host || host.contains(msg)) return;
     if (trouble) el('again').before(msg);
     else host.append(msg);
@@ -3625,13 +3630,15 @@
     const first = !trying || (trying.way === 'without_server' && !servers) || (trying.way === 'own' && !auto().network && !trying.total);
     const network = first && !chosen ? 'active' : 'done', serving = network === 'done' && !chosen ? 'active' : chosen ? 'done' : 'waiting';
     const counted = serving === 'active' && trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
+    // One number at a time: nothing can be tried before the missing part of the application is here.
+    const loading = auto().installing || (auto().running && !view.core?.installed);
     const items = [{id: 'network', status: network, label: label('step.network')},
-      {id: 'servers', status: serving, label: label('step.servers'), statusText: counted ? label('progress', counted) : '', progress: counted ? counted.done / counted.total : null},
+      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label('step.servers'), statusText: counted && !loading ? label('progress', counted) : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
-    if (auto().installing || (auto().running && !view.core?.installed)) {
+    if (loading) {
       const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
       items.splice(1, 0, {id: 'component', status: 'active', label: label('step.component'), progress: job ? job.done / job.total : null,
-        statusText: job ? label('progress', {done: size(job.done || 0), total: size(job.total)}) : downloadSize()});
+        statusText: partText(job)});
     }
     // The ring never runs back: each way that has ended counts as a whole one.
     const ways = rows.filter(row => row.way !== 'without_server' && row.state !== 'skipped'), over = ways.filter(ended).length;
@@ -3639,10 +3646,16 @@
     return {items, ring: chosen ? .96 : network === 'active' ? .06 : .1 + .8 * Math.min(1, share)};
   }
   let friendly, friendlyOrder = '';
+  const partText = job => Number(job?.total) > 0 ? label('progress', {done: size(job.done || 0), total: size(job.total)}) : downloadSize();
+  function partSteps(job) {
+    const progress = Number(job.total) > 0 ? job.done / job.total : null;
+    return {items: [{id: 'component', status: 'active', label: label('step.component'), progress, statusText: partText(job)}, {id: 'open', status: 'waiting', label: label('step.open')}], ring: .06 + .5 * (progress || 0)};
+  }
   function renderSteps(searching) {
-    el('progress').hidden = !searching || !list(auto().steps).length;
+    const part = searching && !auto().running && jobs().findLast(item => item.action === 'core.install' && item.state === 'running');
+    el('progress').hidden = !searching || (!part && !list(auto().steps).length);
     if (el('progress').hidden) return null;
-    const {items, ring} = searchSteps(), order = items.map(item => item.id).join();
+    const {items, ring} = part ? partSteps(part) : searchSteps(), order = items.map(item => item.id).join();
     if (friendly && friendlyOrder === order) items.forEach(item => friendly.update(item.id, {prefix: '', ...item}));
     else {
       friendly?.destroy();
@@ -3697,6 +3710,7 @@
     placeMainMessage();
     ring = renderSteps(searching);
     el('helps').hidden = !pictured || offline;
+    el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-fastest').hidden = limitedHere || !wantedCountry();
@@ -4171,8 +4185,7 @@
     else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', ...next} : {key: 'addedDuplicate', ...next});
     renderHero();
     if (area === 'main') {
-      if (homeReady && sheet === 'more-keys' && !skipped.length && !some) goTo('', false, true);
-      el('connect').focus({preventScroll: true});
+      if (!homeReady) el('connect').focus({preventScroll: true});
     }
     return true;
   }
@@ -4530,7 +4543,8 @@
     el('have-file').hidden = homeReady;
     const useAddAndConnect = !running() && (homeReady || Boolean(view?.core?.installed));
     el('add-only').hidden = !useAddAndConnect;
-    write(el('add-run'), useAddAndConnect ? (downloadSize() ? label('addAndConnect') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('addAndConnect')) : label('add'));
+    const go = label(homeReady ? 'own.check' : 'addAndConnect');
+    write(el('add-run'), useAddAndConnect ? (downloadSize() ? go + ' · ' + label('plusDownload', {size: downloadSize()}) : go) : label('add'));
     if (homeReady) {
       if (page.hasAttribute('data-ob-disabled')) {
         if (sheet || inWays) goTo('', false, true);
@@ -4701,22 +4715,10 @@
 
   // ---- Own servers: three questions instead of one empty field ------------------
 
-  let ownWay = '';
-  function showOwn(way) {
-    ownWay = way;
-    el('own-start').hidden = Boolean(way);
-    el('own-entry').hidden = !way;
-    el('own-open').hidden = way !== 'friend';
-    write(el('add').querySelector('label'), label(way ? `own.${way}Hint` : 'home.field'));
-    delete el('add').querySelector('label').dataset.i18n;
-    if (way) el('text').focus({preventScroll: true});
-  }
   function renderOwn() {
     show('own-art', 'server', sheet === 'more-keys');
-    const count = ownKeys().length;
-    el('own-list').hidden = !count;
-    write(el('own-list'), label('own.list', {count}));
-    if (el('add').querySelector('label').textContent !== label(ownWay ? `own.${ownWay}Hint` : 'home.field')) write(el('add').querySelector('label'), label(ownWay ? `own.${ownWay}Hint` : 'home.field'));
+    write(el('add').querySelector('label'), label('own.paste'));
+    write(el('text-hint'), label('own.example', {line: quoted('203.0.113.5:8080:login:password')}));
   }
 
   // ---- Which sites ------------------------------------------------------------
@@ -5455,7 +5457,7 @@
       const none = !ids.length && !reserve;
       el('android-code').hidden = el('android-secret').hidden = none;
       el('android-turn').hidden = true;
-      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {more: quoted(label('phone.app.more')), own: quoted(label('own.title')), friend: quoted(label('own.friend'))}));
+      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {more: quoted(label('phone.app.more'))}));
       write(el('android-done'), label(none ? 'phone.goOn' : 'phone.scanned'));
       if (none) return;
       const reply = await act('share', {ids, client: app.id, ...(reserve && {reserve: true})}), codes = list(reply.codes).length ? list(reply.codes) : [reply.qr_svg];
@@ -6647,7 +6649,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       // Proxies alone are worth a look first: then the reason is exact, and nothing is switched on in vain.
       const checked = proxies && nodes().filter(item => item.source !== 'public').every(item => proxyKinds.has(item.kind));
       if (checked && !await checkProxies(proxies, 'main')) return;
-      if (shouldConnect && enabledKeys().length) await connect({}, true);
+      if (!shouldConnect || !enabledKeys().length) return;
+      if (homeReady && sheet === 'more-keys') goTo('', false, true);
+      await connect({}, true);
     });
   });
   submit('core-file-form', installFromFile);
@@ -6661,7 +6665,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('find-private', () => findWay(false));
   click('find-cancel', closeConsent);
   click('help-fastest', () => chooseCountry('', false));
-  click('help-network', () => el('help-network').setAttribute('aria-expanded', String(el('help-network').getAttribute('aria-expanded') !== 'true')));
   click('again', () => findsWay() ? openAuto() : connect({}, true));
   click('device-switch', async () => {
     deviceAsked = session().device !== true;
@@ -6687,11 +6690,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('android-done', () => goAndroid(3));
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
-  for (const [id, way] of [['own-bought', 'bought'], ['own-friend', 'friend'], ['own-seller', 'seller']]) click(id, () => showOwn(way));
-  click('own-return', () => {
-    showOwn('');
-    el('own-bought').focus({preventScroll: true});
-  });
   click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
   el('country-find').addEventListener('input', renderCountries);
