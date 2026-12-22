@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="trouble_no_network">ネットワークがありません。Wi-Fi かモバイルデータをオンにしてください。</string>
+    <string name="trouble_no_internet">ネットワークはありますが、インターネットが応答しません。</string>
+    <string name="trouble_only_approved">このネットワークでは今、許可されたサイトしか開けません。</string>
+    <string name="trouble_country_silent">この国のサーバーは今どれも応答しません。</string>
+    <string name="trouble_servers_silent">今はどのサーバーも応答しません。</string>
+    <string name="trouble_blocked">インターネットは使えますが、試した方法はすべてこのネットワークにブロックされました。</string>
+    <string name="trouble_other_vpn">別の VPN がオンです。先にオフにしてください。</string>
+    <string name="trouble_not_allowed">接続するには Android での許可が必要です。</string>
+    <string name="trouble_ended">接続がオフになりました。</string>
+    <string name="trouble_no_space">保存できませんでした。空き容量を確認してください。</string>
+    <string name="trouble_damaged">保存したサーバーを読み込めません。</string>
+    <string name="trouble_unknown">接続できませんでした。</string>
+    <string name="help_retry">もう一度試す</string>
+    <string name="help_other_network">別のネットワークを選ぶ</string>
+    <string name="help_fastest">最速の国を使う</string>
+    <string name="help_ask_friend">友だちからサーバーをもらう</string>
+    <string name="help_own_server">自分のサーバーを追加</string>
+    <string name="help_allow_others">公開サーバーを使う</string>
+    <string name="help_settings">VPN の設定を開く</string>
+    <string name="help_reset">削除してやり直す</string>
+    <string name="step_network">ネットワークを確認中</string>
+    <string name="step_servers">使えるサーバーを探しています</string>
+    <string name="step_sites">サイトを開いています</string>
+    <string name="rate_kb">%1$s KB/s</string>
+    <string name="rate_mb">%1$s MB/s</string>
+</resources>

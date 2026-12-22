@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="trouble_no_network">Pas de réseau. Activez le Wi-Fi ou les données mobiles.</string>
+    <string name="trouble_no_internet">Le réseau est là, mais internet ne répond pas.</string>
+    <string name="trouble_only_approved">Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant.</string>
+    <string name="trouble_country_silent">Aucun serveur de ce pays ne répond pour l’instant.</string>
+    <string name="trouble_servers_silent">Aucun serveur ne répond pour l’instant.</string>
+    <string name="trouble_blocked">Internet fonctionne, mais ce réseau bloque tout ce que nous avons essayé.</string>
+    <string name="trouble_other_vpn">Un autre VPN est activé. Désactivez-le d’abord.</string>
+    <string name="trouble_not_allowed">Android a besoin de votre autorisation pour se connecter.</string>
+    <string name="trouble_ended">La connexion a été coupée.</string>
+    <string name="trouble_no_space">Enregistrement impossible. Vérifiez l’espace libre.</string>
+    <string name="trouble_damaged">Les serveurs enregistrés sont illisibles.</string>
+    <string name="trouble_unknown">Connexion impossible.</string>
+    <string name="help_retry">Réessayer</string>
+    <string name="help_other_network">Choisir un autre réseau</string>
+    <string name="help_fastest">Prendre le pays le plus rapide</string>
+    <string name="help_ask_friend">Recevoir le serveur d’un ami</string>
+    <string name="help_own_server">Ajouter mon serveur</string>
+    <string name="help_allow_others">Utiliser des serveurs publics</string>
+    <string name="help_settings">Ouvrir les réglages VPN</string>
+    <string name="help_reset">Supprimer et recommencer</string>
+    <string name="step_network">Vérification du réseau</string>
+    <string name="step_servers">Recherche d’un serveur qui fonctionne</string>
+    <string name="step_sites">Ouverture des sites</string>
+    <string name="rate_kb">%1$s Ko/s</string>
+    <string name="rate_mb">%1$s Mo/s</string>
+</resources>

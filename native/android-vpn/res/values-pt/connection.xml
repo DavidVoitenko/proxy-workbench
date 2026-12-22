@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="trouble_no_network">Sem rede. Ative o Wi-Fi ou os dados móveis.</string>
+    <string name="trouble_no_internet">Há rede, mas a internet não responde.</string>
+    <string name="trouble_only_approved">Nesta rede, agora só abrem sites autorizados.</string>
+    <string name="trouble_country_silent">Nenhum servidor deste país responde agora.</string>
+    <string name="trouble_servers_silent">Nenhum servidor responde agora.</string>
+    <string name="trouble_blocked">A internet funciona, mas esta rede bloqueia tudo o que tentamos.</string>
+    <string name="trouble_other_vpn">Outra VPN está ativa. Desative-a primeiro.</string>
+    <string name="trouble_not_allowed">O Android precisa da sua permissão para conectar.</string>
+    <string name="trouble_ended">A conexão foi desligada.</string>
+    <string name="trouble_no_space">Não foi possível salvar. Verifique o espaço livre.</string>
+    <string name="trouble_damaged">Não foi possível ler os servidores salvos.</string>
+    <string name="trouble_unknown">Não foi possível conectar.</string>
+    <string name="help_retry">Tentar de novo</string>
+    <string name="help_other_network">Escolher outra rede</string>
+    <string name="help_fastest">Usar o país mais rápido</string>
+    <string name="help_ask_friend">Receber um servidor de um amigo</string>
+    <string name="help_own_server">Adicionar meu servidor</string>
+    <string name="help_allow_others">Usar servidores públicos</string>
+    <string name="help_settings">Abrir configurações de VPN</string>
+    <string name="help_reset">Apagar e recomeçar</string>
+    <string name="step_network">Verificando a rede</string>
+    <string name="step_servers">Procurando um servidor que funcione</string>
+    <string name="step_sites">Abrindo sites</string>
+    <string name="rate_kb">%1$s KB/s</string>
+    <string name="rate_mb">%1$s MB/s</string>
+</resources>
