@@ -7,9 +7,7 @@ const TOOL_TILES = {
     one: ['checkCircle', 'green', '#ob-text'],
     list: ['table', 'green', '#proxies'],
     site: ['search', 'amber', '#ob-host'],
-    speed: ['bolt', 'amber', '#ob-check-speed | #speedtest-url'],
-    clean: ['shield', 'blue', '#ob-check-address | #exit-screen button'],
-    leaks: ['lock', 'violet', '#ob-check-leaks'],
+    check: ['bolt', 'green', '#ob-check > summary | #speedtest-url'],
     bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],
     nothing: ['help', 'blue', '#diag-losses-box > summary'],
   },
@@ -68,7 +66,7 @@ const TOOL_TILES = {
     ports: ['layers', 'blue', '#group-ports button'],
     portcheck: ['search', 'rose', '#connection-review button'],
     providers: ['scale', 'green', '#personal-providers button'],
-    blocklist: ['ban', 'rose', '#blocklist-panel button'],
+    blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
     appsec: ['flask', 'violet', '#appsec-tools summary'],
     volunteer: ['users', 'amber', '#ob-volunteer > summary'],
     backup: ['save', 'blue', '#backup-create'],
@@ -171,7 +169,7 @@ async function toolPlace(entry) {
   }
   const target = find(), words = target.textContent.trim();
   const own = !target.closest('[data-tool-for]') && {list: {sources: t('sources.use'), page: t('shell.scan'), button: t('shell.find')},
-    speed: target.id === 'speedtest-url' && {button: t('monitor.start')}, alerts: {}, n8n: {}}[entry.name];
+    alerts: {}, n8n: {}}[entry.name];
   // One of several answers counts only after the button of its form.
   const save = target.matches('[type="radio"], [type="checkbox"]') && target.form?.querySelector('[type="submit"]');
   if (save) return {find, hint: t('alltools.choose', {choice: (target.labels[0].querySelector('b') || target.labels[0]).firstChild.textContent.trim(), button: save.textContent.trim()})};

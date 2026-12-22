@@ -29224,6 +29224,11 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 #page-unblock #ob-check > .ob-quiet { width: 100%; }
 #page-unblock .ob-check-who > summary { padding: 6px 0; font-size: 15px; }
 
+/* Before the first check the panel only says what it looks at. The button with its price is in sight. */
+#ob-check[data-asks] :is(.ob-dial, .ob-check-facts, .ob-check-advice, .ob-check-word, .ob-check-act, #ob-check-cost) { display: none !important; }
+#ob-check[data-asks] .ob-check-card { opacity: 1; }
+#page-unblock #ob-check > .ob-go { width: 100%; }
+
 /* The dial: the same dark glass and green light as the round button */
 .ob-dial { position: relative; width: min(100%, 270px); margin: 2px auto -10px; }
 .ob-dial svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -29234,7 +29239,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 .ob-dial-line { stroke: url("#ob-dial-paint"); stroke-width: 13; }
 .ob-dial-glow { stroke: #2ee6a0; stroke-width: 20; opacity: .34; filter: blur(9px); }
 .ob-dial-tip { fill: #effff8; filter: drop-shadow(0 0 7px #5ff0b8); }
-.ob-dial-mark { fill: #9fc0b5; font-size: 11px; font-weight: 560; text-anchor: middle; dominant-baseline: middle; }
+.ob-dial-mark { fill: #9fc0b5; font-size: 13px; font-weight: 560; text-anchor: middle; dominant-baseline: middle; }
 #page-unblock .ob-dial p { position: absolute; inset: 0 0 auto; height: 112%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; margin: 0; pointer-events: none; }
 .ob-dial p b { font-size: 46px; font-weight: 740; line-height: 1; letter-spacing: -.03em; color: #f1fff9; font-variant-numeric: tabular-nums; }
 .ob-dial p b[data-long] { font-size: 34px; }
@@ -29817,6 +29822,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #ob-panel details:not(.ob-group, .ob-section, .ob-fold) > summary { font: 600 16px/1.4 var(--font) !important; }
   @media (width < 768px) { #ob-panel :is(.ob-actions, .button-row) > .button:not(.compact) { flex: 1 1 100%; } }
 }
+
 /* ==========================================================================
    The page with all tools, the line "Try this too" under the simple pages and
    the way back from a place that a tile has opened. It uses the glass, the

@@ -304,10 +304,10 @@
           </section>
         </div>
         <p class="ob-check-note" id="ob-check-note" role="status"></p>
-        <button type="button" class="ob-quiet" id="ob-check-again" data-i18n="workspace.unblock.check.again">Check again</button>
+        <button type="button" class="ob-quiet" id="ob-check-again"><span id="ob-check-again-word" data-i18n="workspace.unblock.check.again">Check again</span><small id="ob-check-again-size"></small></button>
         <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
-        <p class="hint" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
-        <details class="ob-check-who">
+        <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
+        <details class="ob-check-who" id="ob-check-who">
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
           <p class="hint" data-i18n="workspace.unblock.check.whoText">Cloudflare measures the speed.</p>
         </details>

@@ -3671,7 +3671,7 @@
       el('place').title = [speed(current.latency_ms), nameOf(current)].filter(Boolean).join(' · ');
     }
     renderFlow(on);
-    el('check-open').hidden = !window.pwbCheck || searching || reconnecting || problem;
+    el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
     write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     const seen = on ? addressHidden() : null;
     el('shield').hidden = seen === null;

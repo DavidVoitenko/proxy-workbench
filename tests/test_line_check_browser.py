@@ -1,5 +1,6 @@
 """Opt-in Chrome checks of "Speed and cleanliness": the panel of the page Internet and the signs in the list of proxies."""
 import os
+import re
 import time
 from types import SimpleNamespace
 import unittest
@@ -47,8 +48,37 @@ class LineCheck(unittest.TestCase):
         self.page.goto('about:blank')
         self.page.goto(f'http://127.0.0.1:{self.server.server.server_port}/#{tab}')
 
+    def panel(self):
+        """Open the panel, which starts nothing by itself."""
+        pill = self.page.locator('#ob-check-open')
+        self.page.locator('#ob-home-ways').wait_for()
+        if pill.is_visible():
+            return pill.click()
+        self.page.locator('#ob-home-ways').click()               # Without a connection the start page has no button for it.
+        self.page.locator('#ob-ways [data-ob-open=check]').click()
+
+    def begin(self):
+        self.panel()
+        self.page.get_by_role('button', name='Check speed and cleanliness').click()
+
     def asked(self, action):
         return [call for call in self.stub.calls if call['action'] == action]
+
+    def test_the_panel_names_the_price_and_who_is_asked_before_it_begins(self):
+        from playwright.sync_api import expect
+        self.connect()
+        self.line()
+        for width, height in ((1440, 900), (412, 915)):
+            with self.subTest(width=width):
+                self.show('unblock', width, height)
+                self.panel()
+                start = self.page.locator('#ob-check-again')
+                expect(start).to_have_text(re.compile('Check speed and cleanliness.*Up to 25 MB', re.S))
+                expect(start).to_be_in_viewport()
+                expect(self.page.locator('#ob-check-who')).to_contain_text('Cloudflare')
+                expect(self.page.locator('#ob-check-who p')).to_be_visible()
+                self.page.wait_for_timeout(700)
+                self.assertEqual(self.asked('check.line'), [])
 
     def test_one_press_fills_three_cards(self):
         from playwright.sync_api import expect
@@ -57,17 +87,19 @@ class LineCheck(unittest.TestCase):
         for width, height in ((1440, 900), (412, 915), (360, 800)):
             with self.subTest(width=width):
                 self.show('unblock', width, height)
-                self.page.locator('#ob-check-open').click()
+                self.begin()
                 expect(self.page.locator('#ob-check-speed .ob-check-word')).to_have_text('Excellent', timeout=9000)
                 expect(self.page.locator('#ob-check-speed')).to_contain_text('Enough for 4K video')
-                expect(self.page.locator('#ob-check-address .ob-check-word')).to_have_text('Clean')
+                # On no list, and still no ordinary address: that is not called clean.
+                expect(self.page.locator('#ob-check-address .ob-check-word')).to_have_text('Seen as VPN')
+                expect(self.page.locator('#ob-check-address')).to_have_attribute('data-tone', 'warn')
                 expect(self.page.locator('#ob-check-address')).to_contain_text('Example Hosting')
                 expect(self.page.locator('#ob-check-leaks .ob-check-word')).to_have_text('No leaks')
                 self.assertEqual(self.page.locator('.ob-check-act:visible').count(), 0)
                 self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), width)
                 self.assertLessEqual(self.page.locator('#ob-panel').evaluate('item => item.scrollWidth - item.clientWidth'), 0)
                 self.page.locator('#ob-close').click()
-                expect(self.page.locator('#ob-check-last')).to_have_text('48 Mbit/s · clean')
+                expect(self.page.locator('#ob-check-last')).to_have_text('48 Mbit/s · seen as VPN')
         self.assertEqual(self.stub.refused, [])
 
     def test_a_running_check_shows_the_speed_of_this_moment_and_can_be_stopped(self):
@@ -77,7 +109,7 @@ class LineCheck(unittest.TestCase):
         self.stub.replies['cancel'] = dict(ok=True)
         self.line(running=True, speed=dict(state='running', part='down', now=37.4, delay_ms=84), address=waiting, leaks=waiting)
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
+        self.begin()
         expect(self.page.locator('#ob-check-now')).to_have_text('37', timeout=9000)
         expect(self.page.locator('#ob-check-phase')).to_have_text('download, Mbit/s')
         expect(self.page.locator('#ob-check-address .ob-check-word')).to_have_text('In a moment')
@@ -94,7 +126,7 @@ class LineCheck(unittest.TestCase):
         # The question to the browser takes its time: nothing answers it here.
         self.page.add_init_script('window.RTCPeerConnection = class { createDataChannel() {} createOffer() { return new Promise(() => {}); } close() {} }')
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
+        self.begin()
         self.page.locator('#ob-check-stop').click()
         expect(self.page.locator('#ob-check-stop')).to_be_hidden()
         expect(self.page.locator('#ob-check-again')).to_be_visible(timeout=9000)
@@ -115,7 +147,7 @@ class LineCheck(unittest.TestCase):
             return dict(ok=True, proxies=None, line=old if len(looks) < 4 else new)
         self.stub.replies['check.now'] = now
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
+        self.begin()
         expect(self.page.locator('#ob-check-speed .ob-check-word')).to_have_text('Excellent', timeout=9000)
 
     def test_a_connection_that_is_not_ready_is_named(self):
@@ -124,7 +156,7 @@ class LineCheck(unittest.TestCase):
         stopped = dict(state='stopped')
         self.line(code='not_ready', speed=stopped, address=stopped, leaks=stopped)
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
+        self.begin()
         expect(self.page.locator('#ob-check-note')).to_contain_text('not ready yet', timeout=9000)
         self.assertEqual(self.page.locator('#ob-check .ob-check-word').all_text_contents(), ['not checked'] * 3)
 
@@ -133,7 +165,7 @@ class LineCheck(unittest.TestCase):
         self.line('none', leaks=dict(LEAKS, rows=dict(address='open', dns='open', ipv6='none', webrtc='open'), verdict='open'))
         self.stub.state['options']['hide_address'] = True
         self.show('unblock', 360, 800)
-        self.page.locator('#ob-check-open').click()
+        self.panel()
         expect(self.page.locator('#ob-check-note')).to_contain_text('your real address')
         self.page.wait_for_timeout(500)
         self.assertEqual(self.asked('check.line'), [])
@@ -145,9 +177,9 @@ class LineCheck(unittest.TestCase):
         self.connect()
         self.line(address=dict(ADDRESS, verdict='listed', lists=['DroneBL']))
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
+        self.begin()
         card = self.page.locator('#ob-check-address')
-        expect(card.locator('.ob-check-word')).to_have_text('On black lists', timeout=9000)
+        expect(card.locator('.ob-check-word')).to_have_text('On a blocklist', timeout=9000)
         expect(card).to_contain_text('DroneBL')
 
         def select(body):
@@ -156,7 +188,7 @@ class LineCheck(unittest.TestCase):
             return dict(ok=True)
         self.stub.replies['select'] = select
         card.get_by_role('button', name='Another server').click()
-        expect(card.locator('.ob-check-word')).to_have_text('Clean', timeout=12000)
+        expect(card.locator('.ob-check-word')).to_have_text('Seen as VPN', timeout=12000)
         self.assertEqual([call['id'] for call in self.asked('select')], ['n2'])
         self.assertEqual(len(self.asked('check.line')), 2)
 
@@ -166,7 +198,7 @@ class LineCheck(unittest.TestCase):
         self.line(address=dict(ADDRESS, verdict='listed', lists=['DroneBL']))
         self.stub.replies['select'] = dict(ok=False, code='no_working_node')
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
+        self.begin()
         self.page.locator('#ob-check-address').get_by_role('button', name='Another server').click(timeout=15000)
         expect(self.page.locator('#ob-check-note')).to_contain_text('could not move to another server', timeout=15000)
         expect(self.page.locator('#ob-check-again')).to_be_visible()
@@ -179,7 +211,7 @@ class LineCheck(unittest.TestCase):
         self.stub.replies['check.line'] = dict(ok=False, code='busy')
         self.stub.replies['cancel'] = dict(ok=True)
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
+        self.begin()
         expect(self.page.locator('#ob-check-now')).to_have_text('37', timeout=15000)
         self.page.locator('#ob-check-stop').click()
         self.page.wait_for_timeout(300)
@@ -191,7 +223,7 @@ class LineCheck(unittest.TestCase):
         self.line(speed=dict(state='failed'), address=dict(ADDRESS, verdict='unknown', asked=0, known=False, kind=None, signs=[]),
                   leaks=dict(LEAKS, rows=dict(address='ok', dns='unknown', ipv6='ok', webrtc='unknown'), verdict='partly'))
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
+        self.begin()
         expect(self.page.locator('#ob-check-speed .ob-check-word')).to_have_text('Did not work', timeout=9000)
         expect(self.page.locator('#ob-check-now')).to_have_text('—')
         expect(self.page.locator('#ob-check-address .ob-check-word')).to_have_text('Not clear')
@@ -203,7 +235,7 @@ class LineCheck(unittest.TestCase):
         from playwright.sync_api import expect
         self.line('none', leaks=dict(LEAKS, rows=dict(address='open', dns='open', ipv6='none', webrtc='open'), verdict='open'))
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
+        self.begin()
         expect(self.page.locator('#ob-check-what')).to_contain_text('You are not connected')
         card = self.page.locator('#ob-check-leaks')
         expect(card.locator('.ob-check-word')).to_have_text('You are visible', timeout=9000)
@@ -230,14 +262,14 @@ class LineCheck(unittest.TestCase):
         cards = self.page.locator('.shell-proxy')
         expect(cards).to_have_count(3)
         self.assertEqual(self.page.locator('.shell-sign').count(), 0)
-        expect(self.page.locator('#shell-check-clean')).to_be_disabled()
+        expect(self.page.locator('#shell-check-clean')).to_be_hidden()          # Nothing to choose from before the first check.
 
         def start(body):
             self.stub.replies['check.now'] = dict(ok=True, line=None, proxies=dict(job='p1', state='done', done=3, total=3, rows=found))
             return dict(ok=True, job='p1')
         self.stub.replies['check.proxies'] = start
         self.page.locator('#shell-check-run').click()
-        expect(cards.nth(1)).to_contain_text('on black lists', timeout=9000)
+        expect(cards.nth(1)).to_contain_text('on a blocklist', timeout=9000)
         self.assertEqual(self.asked('check.proxies')[0]['proxies'], names)
         expect(cards.nth(0)).to_contain_text('clean')
         expect(cards.nth(2).locator('.shell-sign')).to_have_text(['did not answer'])
