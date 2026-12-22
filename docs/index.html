@@ -7,6 +7,19 @@
   <meta name="description" content="Discover free proxy candidates. Proxy Workbench checks HTTP and SOCKS proxies against your own or authorized URLs, and explains failures.">
   <title>Free proxy finder and checker for your own site · Proxy Workbench</title>
   <link rel="canonical" href="https://davidvoitenko.github.io/proxy-workbench/">
+  <link rel="alternate" hreflang="en" href="https://davidvoitenko.github.io/proxy-workbench/">
+  <link rel="alternate" hreflang="ru" href="https://davidvoitenko.github.io/proxy-workbench/index.ru.html">
+  <link rel="alternate" hreflang="uk" href="https://davidvoitenko.github.io/proxy-workbench/index.uk.html">
+  <link rel="alternate" hreflang="pl" href="https://davidvoitenko.github.io/proxy-workbench/index.pl.html">
+  <link rel="alternate" hreflang="de" href="https://davidvoitenko.github.io/proxy-workbench/index.de.html">
+  <link rel="alternate" hreflang="fr" href="https://davidvoitenko.github.io/proxy-workbench/index.fr.html">
+  <link rel="alternate" hreflang="es" href="https://davidvoitenko.github.io/proxy-workbench/index.es.html">
+  <link rel="alternate" hreflang="pt" href="https://davidvoitenko.github.io/proxy-workbench/index.pt.html">
+  <link rel="alternate" hreflang="it" href="https://davidvoitenko.github.io/proxy-workbench/index.it.html">
+  <link rel="alternate" hreflang="tr" href="https://davidvoitenko.github.io/proxy-workbench/index.tr.html">
+  <link rel="alternate" hreflang="ja" href="https://davidvoitenko.github.io/proxy-workbench/index.ja.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://davidvoitenko.github.io/proxy-workbench/index.zh-CN.html">
+  <link rel="alternate" hreflang="x-default" href="https://davidvoitenko.github.io/proxy-workbench/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Proxy Workbench">
   <meta property="og:url" content="https://davidvoitenko.github.io/proxy-workbench/">
@@ -67,6 +80,11 @@
     .nav-list a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; }
     .nav-list a:hover { color: var(--text); }
     .nav-list .nav-github { color: var(--accent); }
+    .languages { border-bottom: 1px solid rgba(159, 197, 202, .13); }
+    .languages ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0 auto; padding: 10px 0; list-style: none; font-size: 13px; }
+    .languages a { color: var(--muted); text-decoration: none; }
+    .languages a:hover { color: var(--text); text-decoration: underline; }
+    .languages [aria-current] { color: var(--text); font-weight: 700; }
     .hero { text-align: center; padding: 52px 0 24px; }
     .eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 16px; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
     .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 15px var(--accent); }
@@ -211,12 +229,27 @@
           <li><a href="#api">API</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="manual.en.html">Manual</a></li>
-          <li><a lang="ru" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md">Русский</a></li>
           <li><a class="nav-github" href="https://github.com/DavidVoitenko/proxy-workbench">GitHub ↗</a></li>
         </ul>
       </nav>
     </div>
   </header>
+  <nav class="languages" aria-label="Languages">
+    <ul class="shell">
+      <li><a href="./" lang="en" hreflang="en" aria-current="page">English</a></li>
+      <li><a href="index.ru.html" lang="ru" hreflang="ru">Русский</a></li>
+      <li><a href="index.uk.html" lang="uk" hreflang="uk">Українська</a></li>
+      <li><a href="index.pl.html" lang="pl" hreflang="pl">Polski</a></li>
+      <li><a href="index.de.html" lang="de" hreflang="de">Deutsch</a></li>
+      <li><a href="index.fr.html" lang="fr" hreflang="fr">Français</a></li>
+      <li><a href="index.es.html" lang="es" hreflang="es">Español</a></li>
+      <li><a href="index.pt.html" lang="pt" hreflang="pt">Português</a></li>
+      <li><a href="index.it.html" lang="it" hreflang="it">Italiano</a></li>
+      <li><a href="index.tr.html" lang="tr" hreflang="tr">Türkçe</a></li>
+      <li><a href="index.ja.html" lang="ja" hreflang="ja">日本語</a></li>
+      <li><a href="index.zh-CN.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li>
+    </ul>
+  </nav>
 
   <main id="main">
     <div class="shell">

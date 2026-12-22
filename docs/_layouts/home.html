@@ -1,0 +1,468 @@
+{% assign t = site.data.home[page.lang] %}<!doctype html>
+<html lang="{{ page.lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b121b">
+  <meta name="description" content="{{ t.head_description | escape }}">
+  <title>{{ t.head_title }}</title>
+  <link rel="canonical" href="https://davidvoitenko.github.io/proxy-workbench/index.{{ page.lang }}.html">
+  {% for item in site.data.languages %}<link rel="alternate" hreflang="{{ item.code }}" href="https://davidvoitenko.github.io/proxy-workbench/{% unless item.code == 'en' %}{{ item.home }}{% endunless %}">
+  {% endfor %}<link rel="alternate" hreflang="x-default" href="https://davidvoitenko.github.io/proxy-workbench/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Proxy Workbench">
+  <meta property="og:url" content="https://davidvoitenko.github.io/proxy-workbench/index.{{ page.lang }}.html">
+  <meta property="og:title" content="{{ t.head_title | escape }}">
+  <meta property="og:description" content="{{ t.head_description | escape }}">
+  <meta property="og:image" content="https://davidvoitenko.github.io/proxy-workbench/assets/social-preview.png?v=3.3.3">
+  <meta property="og:image:alt" content="{{ t.head_image_alt | escape }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ t.head_title | escape }}">
+  <meta name="twitter:description" content="{{ t.head_description | escape }}">
+  <meta name="twitter:image" content="https://davidvoitenko.github.io/proxy-workbench/assets/social-preview.png?v=3.3.3">
+  <meta name="twitter:image:alt" content="{{ t.head_image_alt | escape }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c181e'/%3E%3Cpath d='M15 23 32 14l17 9-17 9-17-9Zm0 9 17 9 17-9M15 41l17 9 17-9' fill='none' stroke='%2339d9ae' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b121b;
+      --surface: #111c28;
+      --surface-strong: #152331;
+      --border: #263747;
+      --text: #edf6f7;
+      --muted: #a8bdc8;
+      --accent: #48e3b7;
+      --accent-deep: #0d7763;
+      --shadow: 0 28px 90px rgba(0, 0, 0, .42);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 50% -10%, #15382f 0, transparent 32rem), var(--bg);
+      color: var(--text);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:hover { color: #a5ffdf; }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 3px; }
+    img { max-width: 100%; }
+    code, pre { font: .91em/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    code { overflow-wrap: anywhere; }
+    .shell { width: min(100% - 40px, 1160px); margin-inline: auto; }
+    .skip-link {
+      position: absolute; left: 16px; top: -100px; z-index: 10;
+      padding: 10px 16px; background: var(--accent); color: #082019;
+      border-radius: 8px; font-weight: 700;
+    }
+    .skip-link:focus { top: 12px; }
+    .site-header { border-bottom: 1px solid rgba(159, 197, 202, .13); }
+    .site-header .shell { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 78px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-size: 14px; font-weight: 800; letter-spacing: .09em; white-space: nowrap; }
+    .brand:hover { color: var(--text); }
+    .brand-mark { display: grid; place-items: center; width: 37px; height: 37px; background: #12392e; border: 1px solid #217e64; border-radius: 11px; color: var(--accent); box-shadow: 0 0 25px rgba(39, 214, 154, .2); }
+    .brand-mark svg { display: block; width: 22px; height: 22px; }
+    .nav-list { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 25px; list-style: none; margin: 0; padding: 0; }
+    .nav-list a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+    .nav-list a:hover { color: var(--text); }
+    .nav-list .nav-github { color: var(--accent); }
+    .languages { border-bottom: 1px solid rgba(159, 197, 202, .13); }
+    .languages ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0 auto; padding: 10px 0; list-style: none; font-size: 13px; }
+    .languages a { color: var(--muted); text-decoration: none; }
+    .languages a:hover { color: var(--text); text-decoration: underline; }
+    .languages [aria-current] { color: var(--text); font-weight: 700; }
+    .hero { text-align: center; padding: 52px 0 24px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 16px; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 15px var(--accent); }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 940px; margin: 0 auto 18px; font-size: clamp(2.6rem, 6vw, 4.75rem); line-height: 1.06; letter-spacing: -.065em; }
+    h1 span { color: var(--accent); }
+    .hero-lead { max-width: 660px; margin: 0 auto; color: var(--muted); font-size: clamp(1rem, 1.7vw, 1.15rem); }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 24px 0 18px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 11px 19px; border: 1px solid #3a5261; border-radius: 11px; color: var(--text); text-decoration: none; font-size: 14px; font-weight: 750; transition: border-color .2s, background-color .2s, transform .2s; }
+    .button:hover { color: var(--text); background: #1a2a37; border-color: #7997a3; transform: translateY(-1px); }
+    .button.primary { background: var(--accent); border-color: var(--accent); color: #082219; }
+    .button.primary:hover { background: #a1ffdc; border-color: #a1ffdc; color: #082219; }
+    .hero-facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; padding: 0; margin: 0; list-style: none; color: var(--muted); font-size: 13px; }
+    .hero-facts li::before { content: "✓"; color: var(--accent); font-weight: 900; margin-right: 7px; }
+    .showcase { max-width: 1050px; margin: 36px auto 0; }
+    .window { border: 1px solid #345163; padding: 7px; border-radius: 19px; background: linear-gradient(135deg, #254b49, #132231 50%, #153c35); box-shadow: var(--shadow); }
+    .window img { display: block; width: 100%; height: auto; border-radius: 12px; background: #101923; }
+    figcaption { color: var(--muted); text-align: center; font-size: 13px; margin-top: 13px; }
+    .section { padding-top: 100px; scroll-margin-top: 24px; }
+    .section-heading { max-width: 730px; margin-bottom: 28px; }
+    .section-kicker { margin: 0 0 11px; color: var(--accent); text-transform: uppercase; font-size: 12px; font-weight: 800; letter-spacing: .14em; }
+    h2 { margin-bottom: 12px; font-size: clamp(2rem, 4.3vw, 3.1rem); line-height: 1.12; letter-spacing: -.045em; }
+    .section-heading p:last-child { color: var(--muted); font-size: 17px; margin-bottom: 0; }
+    .step-grid, .workspace-grid, .benefit-grid, .install-grid { display: grid; gap: 15px; }
+    .step-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .workspace-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .benefit-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .install-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .card { min-width: 0; padding: 24px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(145deg, var(--surface), #101923); }
+    .card h3 { margin: 0 0 9px; font-size: 18px; line-height: 1.3; letter-spacing: -.02em; }
+    .card p { color: var(--muted); font-size: 14px; margin-bottom: 0; }
+    .step-number { display: inline-grid; place-items: center; width: 32px; height: 32px; margin-bottom: 25px; border: 1px solid #2da888; background: #133a32; border-radius: 9px; color: var(--accent); font: 800 13px/1 ui-monospace, monospace; }
+    .workspace-card { display: flex; flex-direction: column; min-height: 184px; }
+    .workspace-card .icon { color: var(--accent); font-size: 25px; line-height: 1; margin-bottom: 22px; }
+    .workspace-card h3 { font-size: 16px; }
+    .workspace-card p { line-height: 1.5; }
+    .preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .preview-grid figure { margin: 0; }
+    .preview-grid img { display: block; width: 100%; height: auto; border: 1px solid #345163; border-radius: 13px; box-shadow: 0 14px 40px #0004; background: var(--surface); }
+    .preview-grid figcaption { margin-top: 10px; }
+    .callout { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; padding: 33px; border: 1px solid #285d53; border-radius: 20px; background: radial-gradient(circle at 100% 0, #185443, transparent 52%), var(--surface); }
+    .callout h2 { margin-bottom: 13px; }
+    .callout p { color: var(--muted); margin-bottom: 0; }
+    .callout-list { margin: 0; padding-left: 22px; color: var(--muted); }
+    .callout-list li { padding: 5px 0; }
+    .callout-list strong { color: var(--text); }
+    .install-notice { margin-bottom: 20px; padding: 20px 22px; border: 1px solid #2b4a56; border-radius: 16px; background: linear-gradient(145deg, var(--surface-strong), var(--surface)); }
+    .notice-kicker { margin: 0 0 12px; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    .notice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; margin-bottom: 14px; }
+    .notice-grid p { margin: 0; font-size: 13.5px; line-height: 1.55; }
+    .notice-commands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-bottom: 14px; }
+    .notice-cmd { min-width: 0; padding: 10px 12px; border: 1px solid #293d49; border-radius: 10px; background: #09111a; font-size: 13px; }
+    .notice-cmd span { display: block; margin-bottom: 4px; color: var(--muted); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .notice-cmd code { color: #d3f8e5; }
+    .notice-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding-top: 12px; border-top: 1px solid rgba(159, 197, 202, .14); font-size: 13.5px; font-weight: 700; }
+    .notice-meta a { text-decoration: none; }
+    .notice-meta a:hover { text-decoration: underline; }
+    .install-card { display: flex; flex-direction: column; padding: 20px; scroll-margin-top: 24px; overflow-wrap: break-word; }
+    .install-card .platform { color: var(--accent); font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; margin-bottom: 10px; }
+    .install-card h3 { margin-bottom: 9px; font-size: 17px; }
+    .install-card p { flex: 1; font-size: 13.5px; line-height: 1.5; }
+    .install-links { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+    .install-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 36px; padding: 7px 11px; border: 1px solid #355060; border-radius: 9px; background: #142230; color: var(--text); text-decoration: none; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.25; transition: border-color .2s, background-color .2s, color .2s; }
+    .install-btn:hover { color: var(--text); background: #1b2f40; border-color: var(--accent); text-decoration: none; }
+    .install-btn.primary { background: rgba(72, 227, 183, .13); border-color: #2f8c74; color: #c8ffec; }
+    .install-btn.primary:hover { background: rgba(72, 227, 183, .22); border-color: var(--accent); color: #eefef8; }
+    .install-sublinks { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(159, 197, 202, .12); font-size: 12.5px; font-weight: 650; }
+    .install-sublinks a { text-decoration: none; }
+    .install-sublinks a:hover { text-decoration: underline; }
+    .install-footnote { margin: 16px 0 0; padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; background: rgba(17, 28, 40, .65); font-size: 13.5px; line-height: 1.55; }
+    .code-panel { display: grid; grid-template-columns: .85fr 1.15fr; gap: 30px; padding: 32px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+    .code-panel p { color: var(--muted); margin-bottom: 15px; }
+    .code-panel pre { margin: 0; padding: 22px; background: #09111a; border: 1px solid #293d49; border-radius: 12px; color: #d3f8e5; overflow-x: auto; white-space: pre; }
+    .fine-print { color: var(--muted); font-size: 14px; }
+    .fine-print strong { color: var(--text); }
+    .site-footer { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 20px; margin-top: 100px; padding: 29px 0 42px; border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+    .site-footer p { margin: 0; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 8px 21px; }
+    .site-footer a { color: var(--text); text-decoration: none; }
+    .site-footer a:hover { color: var(--accent); text-decoration: underline; }
+    @media (max-width: 1100px) {
+      .install-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 980px) {
+      .workspace-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero { padding-top: 44px; }
+    }
+    @media (max-width: 760px) {
+      .install-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .install-card:last-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 700px) {
+      .site-header .shell { align-items: flex-start; flex-direction: column; justify-content: center; padding-block: 16px; gap: 12px; }
+      .nav-list { justify-content: flex-start; gap: 8px 18px; }
+      .nav-list a { font-size: 13px; }
+      .hero { padding-top: 40px; }
+      .showcase { margin-top: 28px; }
+      .section { padding-top: 76px; }
+      .step-grid, .benefit-grid { grid-template-columns: 1fr; }
+      .callout, .code-panel, .notice-grid, .notice-commands { grid-template-columns: 1fr; gap: 14px; }
+      .callout, .code-panel { gap: 19px; }
+      .preview-grid { gap: 14px; }
+    }
+    @media (max-width: 520px) {
+      .shell { width: min(100% - 28px, 1160px); }
+      .brand { font-size: 12px; }
+      .nav-list { gap: 6px 15px; }
+      .hero { padding-top: 34px; }
+      h1 { font-size: clamp(2.4rem, 11vw, 3.4rem); }
+      .hero-lead { font-size: 1rem; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .hero-facts { justify-content: flex-start; text-align: left; }
+      .window { padding: 4px; border-radius: 11px; }
+      .window img { border-radius: 7px; }
+      .workspace-grid, .install-grid, .preview-grid { grid-template-columns: 1fr; }
+      .install-card:last-child { grid-column: auto; }
+      .workspace-card { min-height: 0; }
+      .card, .callout, .code-panel, .install-notice { padding: 18px; }
+      .site-footer { margin-top: 75px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .button, .install-btn { transition: none; }
+      .button:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ t.top_link1 }}</a>
+  <header class="site-header">
+    <div class="shell">
+      <a class="brand" href="index.{{ page.lang }}.html" aria-label="{{ t.top_label1 }}">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5"/></svg></span>
+        PROXY WORKBENCH
+      </a>
+      <nav aria-label="{{ t.top_label2 }}">
+        <ul class="nav-list">
+          <li>{{ t.top_li1 }}</li>
+          <li>{{ t.top_li2 }}</li>
+          <li>{{ t.top_li3 }}</li>
+          <li>{{ t.top_li4 }}</li>
+          <li>{{ t.top_li5 }}</li>
+          <li>{{ t.top_li6 }}</li>
+          <li>{{ t.top_li7 }}</li>
+          <li>{{ t.top_li8 }}</li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <nav class="languages" aria-label="{{ t.top_languages }}">
+    <ul class="shell">
+      {% for item in site.data.languages %}<li><a href="{{ item.home }}" lang="{{ item.code }}" hreflang="{{ item.code }}"{% if item.code == page.lang %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  <main id="main">
+    <div class="shell">
+      <section class="hero" aria-labelledby="hero-title">
+        <p class="eyebrow">{{ t.hero_p1 }}</p>
+        <h1 id="hero-title">{{ t.hero_h11 }}</h1>
+        <p class="hero-lead">{{ t.hero_p2 }}</p>
+        <div class="actions">
+          <a class="button primary" href="#install">{{ t.hero_link1 }} <span aria-hidden="true">↓</span></a>
+          <a class="button" href="demo.html">{{ t.hero_link2 }} <span aria-hidden="true">→</span></a>
+          <a class="button" href="roadmap.html">{{ t.hero_link3 }} <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="hero-facts" aria-label="{{ t.hero_label1 }}">
+          <li>HTTP, HTTPS, SOCKS4 &amp; SOCKS5</li>
+          <li>{{ t.hero_li1 }}</li>
+          <li>{{ t.hero_li2 }}</li>
+        </ul>
+        <figure class="showcase">
+          <div class="window"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/screenshots/scan-dark.png"><img src="assets/demo.gif" alt="{{ t.hero_alt1 }}" width="960" height="600" fetchpriority="high"></picture></div>
+          <figcaption>{{ t.hero_figcaption1 }}</figcaption>
+        </figure>
+      </section>
+
+      <section class="section" id="workflow" aria-labelledby="workflow-title">
+        <div class="section-heading">
+          <p class="section-kicker">{{ t.workflow_p1 }}</p>
+          <h2 id="workflow-title">{{ t.workflow_h21 }}</h2>
+          <p>{{ t.workflow_p2 }}</p>
+        </div>
+        <div class="step-grid">
+          <article class="card">
+            <span class="step-number" aria-hidden="true">01</span>
+            <h3>{{ t.workflow_h31 }}</h3>
+            <p>{{ t.workflow_p3 }}</p>
+          </article>
+          <article class="card">
+            <span class="step-number" aria-hidden="true">02</span>
+            <h3>{{ t.workflow_h32 }}</h3>
+            <p>./run.sh run --config service.example.json --check-as-collected --want 5 --cancel-on-goal</p>
+          </article>
+          <article class="card">
+            <span class="step-number" aria-hidden="true">03</span>
+            <h3>{{ t.workflow_h33 }}</h3>
+            <p>{{ t.workflow_p4 }}</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="workspace" aria-labelledby="workspace-title">
+        <div class="section-heading">
+          <p class="section-kicker">{{ t.workspace_p1 }}</p>
+          <h2 id="workspace-title">{{ t.workspace_h21 }}</h2>
+          <p>{{ t.workspace_p2 }}</p>
+        </div>
+        <div class="workspace-grid">
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">◎</span><h3>{{ t.workspace_h31 }}</h3><p>{{ t.workspace_p3 }}</p></article>
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">▥</span><h3>{{ t.workspace_h32 }}</h3><p>{{ t.workspace_p4 }}</p></article>
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">↻</span><h3>{{ t.workspace_h33 }}</h3><p>{{ t.workspace_p5 }}</p></article>
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">▣</span><h3>{{ t.workspace_h34 }}</h3><p>{{ t.workspace_p6 }}</p></article>
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">◇</span><h3>{{ t.workspace_h35 }}</h3><p>{{ t.workspace_p7 }}</p></article>
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">◷</span><h3>{{ t.workspace_h36 }}</h3><p>{{ t.workspace_p8 }}</p></article>
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">⚿</span><h3>{{ t.workspace_h37 }}</h3><p>{{ t.workspace_p9 }}</p></article>
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">?</span><h3>{{ t.workspace_h38 }}</h3><p>{{ t.workspace_p10 }}</p></article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="screenshots-title">
+        <div class="section-heading">
+          <p class="section-kicker">{{ t.screenshots_p1 }}</p>
+          <h2 id="screenshots-title">{{ t.screenshots_h21 }}</h2>
+          <p>{{ t.screenshots_p2 }}</p>
+        </div>
+        <div class="preview-grid">
+          <figure><img src="assets/screenshots/results-dark.png" alt="{{ t.screenshots_alt1 }}" width="1440" height="900" loading="lazy" decoding="async"><figcaption>{{ t.screenshots_figcaption1 }}</figcaption></figure>
+          <figure><img src="assets/screenshots/details-dark.png" alt="{{ t.screenshots_alt2 }}" width="1440" height="900" loading="lazy" decoding="async"><figcaption>{{ t.screenshots_figcaption2 }}</figcaption></figure>
+          <figure><img src="assets/screenshots/sources-dark.png" alt="{{ t.screenshots_alt3 }}" width="1440" height="900" loading="lazy" decoding="async"><figcaption>{{ t.screenshots_figcaption3 }}</figcaption></figure>
+          <figure><img src="assets/screenshots/gateway-dark.png" alt="{{ t.screenshots_alt4 }}" width="1440" height="900" loading="lazy" decoding="async"><figcaption>{{ t.screenshots_figcaption4 }}</figcaption></figure>
+          <figure><img src="assets/screenshots/pools-dark.png" alt="{{ t.screenshots_alt5 }}" width="1440" height="900" loading="lazy" decoding="async"><figcaption>{{ t.screenshots_figcaption5 }}</figcaption></figure>
+          <figure><img src="assets/screenshots/keys-dark.png" alt="{{ t.screenshots_alt6 }}" width="1440" height="900" loading="lazy" decoding="async"><figcaption>{{ t.screenshots_figcaption6 }}</figcaption></figure>
+        </div>
+        <p class="fine-print">{{ t.screenshots_p3 }}</p>
+      </section>
+
+      <section class="section" aria-labelledby="delivery-title">
+        <div class="callout">
+          <div>
+            <p class="section-kicker">{{ t.delivery_p1 }}</p>
+            <h2 id="delivery-title">{{ t.delivery_h21 }}</h2>
+            <p>{{ t.delivery_p2 }}</p>
+          </div>
+          <ul class="callout-list">
+            <li>{{ t.delivery_li1 }}</li>
+            <li>{{ t.delivery_li2 }}</li>
+            <li>{{ t.delivery_li3 }}</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="install" aria-labelledby="install-title">
+        <div class="section-heading">
+          <p class="section-kicker">{{ t.install_p1 }}</p>
+          <h2 id="install-title">{{ t.install_h21 }}</h2>
+          <p>{{ t.install_p2 }}</p>
+        </div>
+        <div class="install-notice" role="note" aria-label="{{ t.install_label1 }}">
+          <p class="notice-kicker">{{ t.install_p3 }}</p>
+          <div class="notice-grid">
+            <p class="fine-print">{{ t.install_p4 }}</p>
+          </div>
+          <div class="notice-commands">
+            <div class="notice-cmd"><span>Windows PowerShell</span><code>(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code></div>
+            <div class="notice-cmd"><span>{{ t.install_note1 }}</span><code>shasum -a 256 'FILE'</code></div>
+          </div>
+          <div class="notice-meta">
+            <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS">SHA256SUMS</a>
+            <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3">{{ t.install_link1 }}</a>
+          </div>
+        </div>
+        <div class="install-grid">
+          <article class="card install-card">
+            <span class="platform">{{ t.install_note2 }}</span>
+            <h3>macOS</h3>
+            <p>{{ t.install_p5 }}</p>
+            <div class="install-links">
+              <a class="install-btn primary" href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg">{{ t.install_link2 }}</a>
+              <a class="install-btn" href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg">{{ t.install_link3 }}</a>
+            </div>
+          </article>
+          <article class="card install-card">
+            <span class="platform">{{ t.install_note2 }}</span>
+            <h3>Windows x64</h3>
+            <p>{{ t.install_p6 }}</p>
+            <div class="install-links">
+              <a class="install-btn primary" href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe">{{ t.install_link4 }}</a>
+              <a class="install-btn" href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip">{{ t.install_link5 }}</a>
+            </div>
+          </article>
+          <article class="card install-card">
+            <span class="platform">Python 3.11+</span>
+            <h3>{{ t.install_h31 }}</h3>
+            <p>{{ t.install_p7 }}</p>
+            <div class="install-links">
+              <a class="install-btn primary" href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl">{{ t.install_link6 }}</a>
+              <a class="install-btn" href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz">{{ t.install_link7 }}</a>
+            </div>
+          </article>
+          <article class="card install-card">
+            <span class="platform">{{ t.install_note3 }}</span>
+            <h3>Docker</h3>
+            <p>{{ t.install_p8 }}</p>
+            <div class="install-links">
+              <a class="install-btn primary" href="docker.html">{{ t.install_link8 }}</a>
+            </div>
+          </article>
+          <article class="card install-card" id="vpn">
+            <span class="platform">Android 10+ · ARM64</span>
+            <h3>Workbench VPN</h3>
+            <p>{{ t.vpn_p1 }}</p>
+            <div class="install-links">
+              <a class="install-btn primary" href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk">{{ t.vpn_link1 }}</a>
+              <a class="install-btn" href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256">{{ t.vpn_link2 }}</a>
+            </div>
+            <div class="install-sublinks">
+              <a href="{% if page.lang == 'ru' %}vpn-preview.ru.html{% else %}personal-vpn-android.{{ page.lang }}.html{% endif %}">{{ t.vpn_link3 }}</a>
+              <a href="vpn-devices.html">{{ t.vpn_link4 }}</a>
+            </div>
+          </article>
+        </div>
+        <p class="fine-print install-footnote">{{ t.vpn_p2 }}</p>
+      </section>
+
+      <section class="section" id="api" aria-labelledby="api-title">
+        <div class="section-heading">
+          <p class="section-kicker">{{ t.api_p1 }}</p>
+          <h2 id="api-title">{{ t.api_h21 }}</h2>
+          <p>{{ t.api_p2 }}</p>
+        </div>
+        <div class="code-panel">
+          <div>
+            <h3>{{ t.api_h31 }}</h3>
+            <p>{{ t.api_p3 }}</p>
+            <a href="api.html">{{ t.api_link1 }}</a>
+          </div>
+          <pre><code>curl http://127.0.0.1:8765/v1/checks/run \
+  -H "Authorization: Bearer $PROXY_WORKBENCH_KEY" \
+  -H "Idempotency-Key: $REQUEST_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"collection_id":"work",
+       "profile_id":"office","want":5}'</code></pre>
+        </div>
+      </section>
+
+      <section class="section" id="documentation" aria-labelledby="documentation-title">
+        <div class="section-heading">
+          <p class="section-kicker">{{ t.documentation_p1 }}</p>
+          <h2 id="documentation-title">{{ t.documentation_h21 }}</h2>
+          <p>{{ t.documentation_p2 }}</p>
+          <p>{{ t.documentation_p3 }}</p>
+        </div>
+        <p class="fine-print">{{ t.documentation_note }}</p>
+        <ul>
+          <li>{{ t.documentation_li1 }}</li>
+          <li>{{ t.documentation_li2 }}</li>
+          <li>{{ t.documentation_li3 }}</li>
+          <li>{{ t.documentation_li4 }}</li>
+          <li>{{ t.documentation_li5 }}</li>
+          <li>{{ t.documentation_li6 }}</li>
+          <li>{{ t.documentation_li7 }}</li>
+          <li>{{ t.documentation_li8 }}</li>
+        </ul>
+      </section>
+
+      <section class="section" aria-labelledby="trust-title">
+        <div class="section-heading">
+          <p class="section-kicker">{{ t.trust_p1 }}</p>
+          <h2 id="trust-title">{{ t.trust_h21 }}</h2>
+        </div>
+        <div class="benefit-grid">
+          <article class="card"><h3>{{ t.trust_h31 }}</h3><p>{{ t.trust_p2 }}</p></article>
+          <article class="card"><h3>{{ t.trust_h32 }}</h3><p>{{ t.trust_p3 }}</p></article>
+          <article class="card"><h3>{{ t.trust_h33 }}</h3><p>{{ t.trust_p4 }}</p></article>
+        </div>
+      </section>
+
+    </div>
+  </main>
+  <footer class="site-footer shell">
+    <p>{{ t.footer_p1 }}</p>
+    <div class="footer-links">
+      <a href="https://github.com/DavidVoitenko/proxy-workbench">{{ t.footer_link1 }}</a>
+      <a href="https://github.com/DavidVoitenko/proxy-workbench/releases">{{ t.footer_link2 }}</a>
+      <a href="https://github.com/DavidVoitenko/proxy-workbench/issues">{{ t.footer_link3 }}</a>
+      <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md">{{ t.footer_link4 }}</a>
+    </div>
+  </footer>
+</body>
+</html>
