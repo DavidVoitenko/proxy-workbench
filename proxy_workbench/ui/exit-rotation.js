@@ -139,6 +139,7 @@
     save.disabled = busy;
     if (data.error) lines.push(text(ERRORS[data.error] || 'failed'));
     if (data.chosen === false && settings.enabled) lines.push(text('ownFirst', {count: fmt(data.own.personal)}));
+    if (!settings.enabled && data.own.personal) lines.push(text('ownOff'));
     if (settings.enabled && !data.running) lines.push(text('stopped'));
     if (live) for (const [name, tier] of Object.entries(live.tiers)) {
       if (tier.state === 'no_exits') lines.push(text('noExits', {tier: text(TIERS[name])}));

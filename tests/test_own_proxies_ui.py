@@ -1,4 +1,5 @@
 """Many own proxies on the shipped pages: a new address by the clock, a port per profile and the check by the clock."""
+import json
 import os
 import time
 import unittest
@@ -82,6 +83,16 @@ class OwnProxies(base.Desktop):
         row.get_by_role('button', name='Open a browser').click()
         self.until("document.querySelector('#ob-ports-message') !== null")
         self.assertEqual(self.last('port.browser')['id'], 'n1')
+        self.stub.replies['port.move'] = lambda body: self.many['ports']['rows'][0].update(id=body['id'], name='192.0.2.3:8080') or dict(ok=True)
+        row.get_by_role('button', name='Change the server').click()
+        change = row.locator('.own-move')
+        expect(change.locator('select')).to_be_focused()
+        change.locator('select').select_option('n3')
+        self.shot('move')
+        change.get_by_role('button', name='Save').click()
+        expect(row).to_contain_text('192.0.2.3:8080')
+        expect(change).to_have_count(0)
+        self.assertEqual({name: self.last('port.move')[name] for name in ('port', 'id')}, dict(port=19101, id='n3'))
         self.many['ports']['rows'][0].update(ok=False)
         expect(row).to_contain_text('does not answer')
         self.page.on('dialog', lambda dialog: dialog.accept())
@@ -105,6 +116,29 @@ class OwnProxies(base.Desktop):
         expect(card.get_by_role('button', name='Save', exact=True)).to_be_hidden()
         card.get_by_role('button', name='Turn off', exact=True).click()
         expect(card.get_by_role('button', name='Turn on', exact=True)).to_be_visible()
+
+    def test_a_slow_look_in_the_background_takes_no_press_away(self):
+        from playwright.sync_api import expect
+        self.context.add_init_script("localStorage.setItem('proxy-workbench-advanced-v1', 'yes')")
+        self.page.goto(self.url + '#pools')
+        card = self.page.locator('#own-watch')
+        button = card.get_by_role('button', name='Turn on', exact=True)
+        expect(button).to_be_visible()
+        looks = []
+
+        def slow(body):
+            looks.append(1)
+            old = json.loads(json.dumps(self.many))
+            time.sleep(1.5)
+            return dict(ok=True, many=old)
+        self.stub.replies['many.state'] = slow
+        end = time.monotonic() + 20
+        while not looks and time.monotonic() < end:
+            self.page.wait_for_timeout(50)
+        self.assertTrue(button.is_enabled())
+        button.click(timeout=1000)
+        expect(card).to_contain_text('412 of 500 work')
+        expect(card.get_by_role('button', name='Turn off', exact=True)).to_be_visible()
 
     def test_the_check_is_also_a_panel_of_the_internet_page(self):
         from playwright.sync_api import expect
@@ -146,6 +180,8 @@ class OwnProxies(base.Desktop):
         self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code=None)
         self.stub.state['options'] = dict(country='', must_open=[], device=False, allow_public=True)
         self.port(dict(id='n1'))
+        self.many['ports']['rows'][0].update(name='Мой очень длинный адрес для рабочего аккаунта в магазине ' + 'x' * 60, ok=False)
+        self.stub.state['nodes'][1]['name'] = 'residential-gateway-with-a-very-long-name.provider.example:10000 ' + 'y' * 40
         self.every(dict(minutes=15))
         self.watch(dict(minutes=60, least=50))
         self.open()
@@ -154,6 +190,9 @@ class OwnProxies(base.Desktop):
             self.page.goto(self.url + f'?ob=ways/{name}#unblock')
             self.page.wait_for_timeout(700)
             self.shot(name)
+            if name == 'ports':
+                self.page.get_by_role('button', name='Сменить сервер').click()
+                self.shot('move')
         self.page.goto('about:blank')
         self.page.goto(self.url + '#pools')
         self.page.wait_for_timeout(700)

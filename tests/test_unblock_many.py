@@ -457,6 +457,16 @@ class LivePortTests(base.Case):
         with self.assertRaises(OSError):
             socket.create_connection(('127.0.0.1', ports['B']), timeout=1)
 
+    def test_another_server_behind_the_same_port(self):
+        port, before = self.add('A'), len(self.exits['B'].logins)
+        self.assertIn(b' 200 ', self.get(port).splitlines()[0])
+        self.assertEqual(len(self.exits['B'].logins), before)
+        until(lambda: self.act('port.move', port=port, id=self.ident('B'))['ok'], 60)
+        until(lambda: self.service.many.ports._loaded and self.ok('state')['many']['ports']['rows'][0]['state'] == 'on', 60)
+        self.exits['A'].logins.clear()
+        self.assertIn(b' 200 ', self.get(port).splitlines()[0])
+        self.assertEqual((self.exits['A'].logins, set(self.exits['B'].logins)), ([], {'B:pw'}))
+
     def test_a_taken_port_waits_and_is_never_replaced(self):
         port = self.add('A')
         self.service.close()

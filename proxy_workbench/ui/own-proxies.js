@@ -91,7 +91,7 @@
       await kit.act('port.add', {id});
     });
   }
-  function portRow(kit, row, browser) {
+  function portRow(kit, row, browser, own) {
     const line = node('li'), name = node('strong', '', row.name || label('portGone'));
     const words = row.state === 'on' ? row.ok === false ? 'portDead' : row.ok ? 'portWorks' : 'portReady' : {busy: 'portBusy', gone: 'portNoServer', invalid: 'portInvalid'}[row.state] || 'portStarting';
     const state = node('p', 'hint', [country(row.country), label(words)].filter(Boolean).join(' · '));
@@ -100,11 +100,35 @@
     address.dir = 'ltr';
     const actions = node('div', 'ob-actions');
     if (browser && row.state === 'on') actions.append(button('portOpen', () => kit.work('ports', () => kit.act('port.browser', {id: row.id}))));
-    actions.append(button('portCopy', () => kit.work('ports', () => kit.copy('ports', row.address))),
+    actions.append(button('portCopy', () => kit.work('ports', () => kit.copy('ports', row.address))));
+    if (own.length || ports.moving === row.port) {
+      const change = button('portMove', () => {
+        ports.moving = ports.moving === row.port ? null : row.port;
+        renderPorts(kit);
+        portsRoot.querySelector(ports.moving ? '.own-move select' : `[data-port="${row.port}"] [aria-expanded]`)?.focus();
+      });
+      change.setAttribute('aria-expanded', String(ports.moving === row.port));
+      actions.append(change);
+    }
+    actions.append(
       button('portRemove', () => {
         if (confirm(label('portRemoveAsk', {address: row.address}))) kit.work('ports', () => kit.act('port.remove', {id: row.id}));
       }));
+    line.dataset.port = row.port;
     line.append(node('div', 'own-port', name, address), state, actions);
+    if (ports.moving === row.port && own.length) {
+      const server = node('select'), form = node('form', 'ob-inline own-move', node('label', '', said('span', 'portServer'), server), said('button', 'save', 'button primary'));
+      server.append(...own.map(item => new Option(item.name, item.id)));
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const id = server.value;
+        kit.work('ports', async () => {
+          await kit.act('port.move', {port: row.port, id});
+          ports.moving = null;
+        });
+      });
+      line.append(said('p', 'portMoveHint', 'hint'), form);
+    }
     return line;
   }
   function renderPorts(kit) {
@@ -112,7 +136,7 @@
     if (!state) return;
     if (!ports.list) buildPorts(kit);
     const taken = new Set(state.rows.map(row => row.id)), own = kit.nodes.filter(item => item.source === 'personal' && item.subscription !== undefined && !taken.has(item.id) && item.group !== 'found');
-    const signature = lang + JSON.stringify([state, own.map(item => [item.id, item.name])]);
+    const signature = lang + JSON.stringify([state, ports.moving, own.map(item => [item.id, item.name])]);
     if (section.dataset.signature === signature) return;
     section.dataset.signature = signature;
     const before = ports.server.value;
@@ -124,7 +148,7 @@
     ports.none.dataset.i18n = key(full ? 'portFull' : state.rows.length ? 'portAll' : 'portNone');
     write(ports.none, label(full ? 'portFull' : state.rows.length ? 'portAll' : 'portNone', {count: state.most}));
     ports.how.hidden = !state.rows.length;
-    ports.list.replaceChildren(...state.rows.map(row => portRow(kit, row, state.browser)));
+    ports.list.replaceChildren(...state.rows.map(row => portRow(kit, row, state.browser, own)));
   }
 
   window.renderOwnProxies = kit => {
@@ -140,7 +164,7 @@
     const now = node('p', 'own-now'), hint = said('p', 'watchHint', 'hint'), quiet = said('p', 'watchQuiet', 'hint');
     const form = node('form', 'own-line', node('label', '', said('span', 'watchEvery'), every, said('span', 'minutes')),
       node('label', '', said('span', 'watchLeast'), least), set, off);
-    let state = null, timer, busy = false, touched = false, problem = '';
+    let state = null, timer, busy = false, touched = false, problem = '', asked = 0;
     now.setAttribute('role', 'status');
     root.replaceChildren(...(title ? [said('h2', 'watchTitle')] : []), form, now, hint, quiet);
     root.hidden = true;
@@ -168,29 +192,41 @@
       write(now, lines.join(' '));
       now.classList.toggle('own-bad', Boolean(problem || on && !state.running && !state.offline && last?.low));
     }
+    async function ask(body) {
+      const reply = await api('/api/unblock', body, {timeoutMs: 30000});
+      if (reply?.ok !== true) throw reply;
+      return reply;
+    }
     async function send(body) {
       if (busy) return;
       busy = true;
+      asked += 1;                               // An answer that is still on its way knows nothing of this press.
       problem = '';
       draw();
       try {
-        const reply = await api('/api/unblock', body, {timeoutMs: 30000});
-        if (reply?.ok !== true) throw reply;
-        if (body.action !== 'many.state') touched = false;
-        state = body.action === 'many.state' ? reply.many.watch : state;
+        await ask(body);
+        touched = false;
       } catch {
-        if (body.action !== 'many.state') problem = label('failed');
+        problem = label('failed');
       } finally {
         busy = false;
-        draw();
-        if (body.action !== 'many.state') look();
+        await look();
       }
     }
     let seen = false;
+    // A look in the background never takes a button away from the person.
     async function look() {
       clearTimeout(timer);
-      if (seen && !document.hidden) await send({action: 'many.state'});
-      clearTimeout(timer);
+      const mine = ++asked;
+      if (seen && !document.hidden) {
+        try {
+          const reply = await ask({action: 'many.state'});
+          if (mine !== asked) return;
+          state = reply.many.watch;
+        } catch {}
+      }
+      if (mine !== asked) return;
+      draw();
       if (seen) timer = setTimeout(look, state?.running ? 1500 : 5000);
     }
     for (const item of [every, least]) item.addEventListener('input', () => { touched = true; draw(); });
