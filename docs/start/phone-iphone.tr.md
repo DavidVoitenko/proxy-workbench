@@ -26,8 +26,8 @@ Kendi iPhone uygulamamız yok. Her şeyi bilgisayarınız hazırlar, iPhone da b
 1. Bilgisayarda **Ücretsiz sunucularla** seçeneğine basıp **Sunucu bul ve kodu göster** düğmesine basın. Bilgisayar ücretsiz sunucuları arayıp denetler ve bir kod gösterir.
 2. iPhone kamerasını koda tutup sayfayı açın. Safari bağlantının gizli olmadığını söyler. Bu beklenen bir durumdur; sayfa kendi bilgisayarınızdadır. **Ayrıntıları Göster**, ardından **bu web sitesini ziyaret et** seçeneğine dokunun.
 3. Sayfa bilgileri kendisi doldurur. Yalnızca kod sorarsa bilgisayardaki kodu yazıp **Al** düğmesine dokunun.
-4. Uygulamanın adının yanındaki **{app} uygulamasını yükle** düğmesine dokunup App Store'dan indirin.
-5. Sayfaya geri dönün ve aynı adın yanındaki **{app} uygulamasına ekle** düğmesine dokunun.
+4. Uygulamanın adıyla başlayan **… uygulamasını yükle** düğmesine dokunup App Store'dan indirin.
+5. Sayfaya geri dönün ve aynı adla başlayan **… uygulamasına ekle** düğmesine dokunun.
 6. Uygulamada bağlantıyı açın. iPhone VPN ayarına izin isteyince **İzin ver** düğmesine dokunun.
 7. Daha önce açılmayan siteyi açın.
 
@@ -44,7 +44,7 @@ Bu sunucuları yabancılar işletir ve hangi siteleri açtığınızı görebili
 3. iPhone ile kodu tarayın ve sayfadaki **Adresi kopyala** düğmesine dokunun.
 4. iPhone'da **Ayarlar → Wi-Fi** bölümünü açın ve ağınızın yanındaki “i” işaretine dokunun.
 5. En alttaki **Proxy'yi Yapılandır** seçeneğini açın, **Otomatik**'i seçin, adresi **URL** alanına yapıştırıp **Kaydet** düğmesine dokunun.
-6. Sayfaya geri dönüp **Test** düğmesine dokunun.
+6. Sayfaya geri dönüp **Denetle** düğmesine dokunun.
 
 Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayar üzerinden geçmez. Telegram'ın aynı sayfada kendi düğmesi vardır. Bu yol tek telefon içindir; iki saat sonra veya bilgisayarın bağlantısı kesildikten yaklaşık bir buçuk dakika sonra sona erer. iPhone bunu size bildirmez: doğrudan internete bağlanır ve siteler kendi adresinizi görür. Devam etmek için yeni bir kod gösterip yeni adresi girin.
 
@@ -58,10 +58,12 @@ Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-p
 
 Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim verir; yabancılara göstermeyin. [Kendi sunucunuzun](i-have-a-key.tr.md) bağlantısını da aynı şekilde telefona aktarabilirsiniz.
 
+<a id="işe-yaramadıysa"></a>
+
 ## İşe yaramadıysa
 
 - **Sayfa telefonda açılmıyor.** Telefonun aynı Wi-Fi ağında olduğunu denetleyin. Misafir ağı cihazların birbirine bağlanmasını engelleyebilir.
-- **Ülkenizin App Store'unda uygulama yok.** Bilgisayarda **Başka bir uygulama seç** düğmesine basın.
+- **App Store’da uygulama yok.** Seçim, hesabınızın ülkesine bağlıdır. Bilgisayarda **Başka bir uygulama seç** düğmesine basın.
 - **Uygulama hemen para istiyor.** Geliştiricinin adını sayfadaki adla karşılaştırın; benzer adla sahte uygulamalar olabilir. Güvenilir uygulamaların bazıları da ücretlidir, bu yüzden başka birini seçin.
 - **Telefon bağlı ama siteler açılmıyor.** Kodu yeniden gösterip yeni bir liste aktarın veya ikinci yolu deneyin.
 - **Kendi proxy'niz uyumlu değil.** Bilgisayar nedenini söyler. **Başka bir uygulama seç** düğmesine basın.

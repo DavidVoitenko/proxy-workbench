@@ -32,7 +32,7 @@ Sie haben einen Proxy gekauft: Der Anbieter hat Ihnen Adresse, Port, Benutzernam
 
 ## Eine oder mehrere Adressen
 
-- **Mehrere Proxys.** Fügen Sie alle ein, einen pro Zeile. Die App nutzt den schnellsten und wechselt, wenn einer ausfällt.
+- **Mehrere Proxys.** Fügen Sie alle ein, einen pro Zeile. Die App nutzt den schnellsten und wechselt, wenn einer ausfällt. Wenn Sie kostenlose Server erlaubt haben, nimmt sie einen davon, falls keiner Ihrer Proxys antwortet.
 - **Immer dieselbe Adresse.** Öffnen Sie **Alle Wege und Einstellungen → Für Fortgeschrittene → Meine Server** und klicken Sie neben einem Proxy auf **Verwenden**. Die App bleibt dann bei diesem Proxy.
 - **Eine neue Adresse bei jeder Verbindung.** Das ist für Programme gedacht, nicht für einen Browser: [Eine Adresse für mein Programm](one-address.de.md).
 - **Eine lange Liste für Ihre Webseite prüfen.** Siehe [Meine eigene Liste prüfen](check-my-list.de.md).

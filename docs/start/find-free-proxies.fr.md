@@ -15,6 +15,8 @@ Un proxy est l’ordinateur de quelqu’un d’autre qui transmet vos demandes. 
 
 > **Vous voulez seulement ouvrir des sites bloqués ?** [Cliquez plutôt sur un seul bouton](connect.fr.md) : c’est plus simple et plus rapide.
 
+La recherche et la copie de proxys se font sur un ordinateur. Sur un téléphone Android, [le bouton](phone-android.fr.md) trouve lui-même des serveurs gratuits.
+
 **Le bouton qu’il vous faut : Chercher**
 
 ## Que faire

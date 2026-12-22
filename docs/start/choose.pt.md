@@ -13,7 +13,7 @@ order: 0
 
 Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 
-**VPN ou proxy?** A VPN passa seus sites e programas por outro servidor e esconde da sua rede o que você acessa. O proxy faz isso para um programa, mas geralmente não esconde nada da sua rede.
+**VPN ou proxy?** A VPN passa seus sites e programas por outro servidor. Sua rede vê esse servidor, mas não os sites que você acessa. Quando o aplicativo usa um proxy gratuito ou um caminho sem servidor, sua rede continua vendo os sites. O proxy faz o mesmo para um programa, geralmente sem esconder nada da sua rede.
 
 ## 1. Quero abrir sites
 
@@ -42,6 +42,11 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 - **Só alguns sites funcionam, como os bancos:** [só sites permitidos abrem](allowed-sites-only.pt.md).
 - **Um site não abre:** [descobrir o motivo](site-does-not-open.pt.md).
 - **O aplicativo não funciona:** [encontrar a mensagem](it-does-not-work.pt.md).
+
+## O aplicativo já está instalado
+
+- **Tenho um computador novo:** [leve tudo com você](new-computer.pt.md).
+- **Não preciso mais dele:** [remova o aplicativo](remove-the-app.pt.md).
 
 ## Para quem entende do assunto
 

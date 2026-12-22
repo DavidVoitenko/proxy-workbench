@@ -95,7 +95,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Sie brauchen es auf dem Handy"
-        text: "Für Android gibt es eine eigene App mit derselben Schaltfläche. Für iPhone gibt es drei Möglichkeiten: mit kostenlosen Servern, ohne App über dasselbe WLAN und mit eigenem Proxy. Auf echten Telefonen hat das noch niemand ausprobiert."
+        text: "Für Android gibt es eine eigene App mit derselben Schaltfläche. Für iPhone gibt es drei Möglichkeiten: mit kostenlosen Servern, ohne App über dasselbe WLAN und mit eigenem Proxy. Diese Möglichkeiten wurden ohne ein echtes iPhone getestet."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -140,7 +140,7 @@ open:
     path: start/site-does-not-open
   who:
     heading: "Wer was sehen kann"
-    text: "Wer den Server betreibt, sieht, welche Webseiten Sie öffnen. In der Tabelle steht, wer das jeweils ist. Sie gilt für den Browser und andere Programme, die über die Verbindung laufen."
+    text: "Wer den Server betreibt, sieht, welche Webseiten Sie öffnen. In der Tabelle steht, wer das jeweils ist. Sie gilt für den Browser und andere Programme, die über die Verbindung laufen. Anrufe im Browser und manche Programme können daran vorbeigehen. Dann sehen Webseiten Ihre eigene Adresse."
     way: "Weg"
     sees: "Wer sieht, welche Webseiten Sie öffnen"
     hides: "Sehen Webseiten Ihre IP-Adresse?"
@@ -189,17 +189,17 @@ proxies:
       title: "Sammeln"
       text: "Die öffentlichen Listen sind schon ausgewählt. Fügen Sie Ihre eigene Liste hinzu oder bezahlte Proxys mit Benutzername und Passwort. Unterstützt werden HTTP, HTTPS, SOCKS4 und SOCKS5."
       shot: open/sources
-      alt: "Die Seite „Quellen“ mit öffentlichen Listen und einem Feld für die eigene Liste"
+      alt: "Die Seite Quellen: öffentliche Listen in Gruppen, jede mit einem Schalter"
     - id: check
       title: "Prüfen"
       text: "Geben Sie die Website ein und woran die App eine richtige Antwort erkennt: an einem Statuscode oder an Wörtern auf der Seite. Sie sehen die Antwortzeit, das Land und bei jedem Fehlschlag den Grund."
       shot: open/proxy-details
-      alt: "Einzelheiten zu einem Proxy mit jedem Versuch und seinem Ergebnis"
+      alt: "Ein Proxy: Land und Geschwindigkeit, ob er Ihre Adresse verbirgt und wann er zuletzt geprüft wurde"
     - id: use
       title: "Nutzen"
       text: "Kopieren Sie die Liste, speichern Sie sie als Datei oder schalten Sie das Gateway ein. Dann braucht Ihr Programm nur eine Adresse, und die App wechselt die Proxys dahinter."
       shot: open/gateway
-      alt: "Die Gateway-Seite mit der Adresse und den Einstellungen für Programme"
+      alt: "Die Seite Gateway: eingeschaltet, mit Adresse, Login und Passwort für Programme"
   uses:
     heading: "Wo Sie die Proxys einsetzen können"
     items:
@@ -281,7 +281,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Eine eigene App, Workbench VPN, mit derselben Schaltfläche. Für Android 10 oder neuer mit ARM64, also für die meisten Telefone. Auf einem echten Telefon hat sie noch niemand ausprobiert. Die Datei ist mit dem Schlüssel dieses Projekts signiert."
+    text: "Eine eigene App, Workbench VPN, mit derselben Schaltfläche. Für Android 10 oder neuer mit ARM64, also für die meisten Telefone. Die Android-App wurde mit Android 10 und 14 im Emulator getestet und hat sich auf einem echten Telefon verbunden. In einem Netz mit echten Sperren hat sie noch niemand ausprobiert. Die Datei ist mit dem Schlüssel dieses Projekts signiert."
     permission: "Android fragt, ob der Browser Apps installieren darf. Erlauben Sie es und nehmen Sie die Erlaubnis danach wieder zurück."
     apk: "APK"
     sum: "SHA-256"

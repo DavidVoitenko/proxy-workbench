@@ -1,21 +1,21 @@
 ---
 layout: guide
 lang: fr
-title: "Retrouver Telegram sur un ordinateur"
+title: "Retrouver Telegram"
 description: "Activez les messages Telegram sans serveur ni compte, tant que l’application fonctionne."
 entrance: open
 order: 6
 ---
 
-# Retrouver Telegram sur un ordinateur
+# Retrouver Telegram
 
 [English](telegram.md)
 
-Vous n’avez pas besoin de serveur. L’application fait passer Telegram par l’adresse utilisée par son propre site web : aucun intermédiaire ne s’en mêle. Telegram chiffre lui-même vos messages, comme toujours. Cette méthode concerne les messages. Pour les appels, [connectez-vous en un clic](connect.fr.md) et activez [**Tout l’ordinateur**](whole-computer.fr.md).
+Sur un ordinateur, vous n’avez pas besoin de serveur. L’application fait passer Telegram par l’adresse utilisée par son propre site web, sans serveur appartenant à quelqu’un d’autre. Votre fournisseur peut voir cette adresse. Telegram chiffre lui-même vos messages, comme toujours. Cette méthode concerne les messages. Pour les appels, [connectez-vous en un clic](connect.fr.md) et activez [**Tout l’ordinateur**](whole-computer.fr.md).
 
 **Le bouton qu’il vous faut : Activer pour Telegram**
 
-## Que faire
+## Sur un ordinateur
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Solutions gratuites : sans serveur, Telegram** et **Telegram**.
@@ -28,7 +28,15 @@ Vous n’avez pas besoin de serveur. L’application fait passer Telegram par l�
 
 **À savoir.** Proxy Workbench ne vous demande jamais le code ni le mot de passe de votre compte Telegram.
 
-Laissez l’application ouverte pendant que vous utilisez Telegram. Vous pouvez fermer sa page dans le navigateur : elle continue de fonctionner jusqu’à ce que vous quittiez l’application (sur Mac, dans le menu près de l’horloge ; sur Windows, avec **Quitter Proxy Workbench** dans le menu Démarrer). Après chaque démarrage de l’application, réactivez-la ici. Cette méthode concerne Telegram sur cet ordinateur uniquement. Pour un téléphone, consultez les guides [Android](phone-android.fr.md) et [iPhone](phone-iphone.fr.md).
+Laissez l’application ouverte pendant que vous utilisez Telegram. Vous pouvez fermer sa page dans le navigateur : elle continue de fonctionner jusqu’à ce que vous quittiez l’application (sur Mac, dans le menu près de l’horloge ; sur Windows, avec **Quitter Proxy Workbench** dans le menu Démarrer). Après chaque démarrage de l’application, réactivez-la ici. Cette méthode concerne Telegram sur cet ordinateur uniquement.
+
+## Sur un téléphone Android
+
+1. Ouvrez [Workbench VPN](phone-android.fr.md) et touchez **Se connecter**.
+2. Attendez le message **Connecté** et regardez la ligne en dessous. Indique-t-elle un pays ? Telegram passe alors par un serveur. Ouvrez-le.
+3. La ligne indique **Sans serveur** ? D’autres sites peuvent s’ouvrir, mais pas Telegram. Touchez **Pays**, choisissez un pays et reconnectez-vous : l’application utilisera alors uniquement des serveurs.
+
+Sur un iPhone, choisissez l’une de [ces trois méthodes](phone-iphone.fr.md).
 
 ## Quand vous n’en avez plus besoin
 

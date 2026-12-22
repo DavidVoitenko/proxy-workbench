@@ -8,6 +8,7 @@ O objetivo: **um botão para abrir a internet em todos os aparelhos da casa.** J
 
 | O quê | Por quê | Primeiro passo |
 | --- | --- | --- |
+| **O celular acompanha o computador** | Um celular basta, sem precisar de computador | Encontrar proxies grátis, sites que precisam abrir, Telegram sem servidor e celulares com processador de 32 bits. |
 | **TV** | Abrir vídeos e aplicativos que não estão disponíveis no seu país | Workbench VPN para Android TV e Google TV, com controle pelo controle remoto. Nas outras TVs, usar um roteador ou computador. |
 | **PlayStation, Xbox, Nintendo Switch** | Não dá para instalar uma VPN no console | Um computador ou celular compartilha uma rede já protegida. Também vamos testar os jogos: latência, chat de voz e tipo de NAT. |
 | **Roteador** | Configurar uma vez para a casa toda funcionar | Um pacote para OpenWrt com o mesmo botão e, depois, para outros roteadores. |
@@ -17,7 +18,7 @@ O objetivo: **um botão para abrir a internet em todos os aparelhos da casa.** J
 | **Lista verificada a cada hora** | Encontrar o primeiro proxy que funciona em segundos | Um servidor do projeto verifica listas públicas e entrega ao aplicativo um resultado assinado. O tráfego de outras pessoas não passa por ele. |
 | **Mapa do que funciona em cada lugar** | Saber de antemão o que funciona com a sua operadora | Relatos voluntários sem endereços ou nomes e um resumo por país. |
 | **Servidor para a família** | Um servidor para pessoas próximas, sem configuração para elas | Convite por link, limites e um endereço novo se o antigo for bloqueado. |
-| **Lojas de aplicativos** | Instalar em uma etapa e receber atualizações automáticas | F-Droid, Google Play, Microsoft Store e Homebrew. |
+| **Lojas de aplicativos** | Instalar em uma etapa | F-Droid, Google Play, Microsoft Store e Homebrew. |
 | **Auditoria independente de segurança** | Poder confiar com base em uma avaliação | Auditoria externa da VPN e do aplicativo para Android, com relatório público. |
 
 São planos, não promessas: ainda não há datas, e a ordem pode mudar. [Sugira algo ou escolha uma tarefa](https://github.com/DavidVoitenko/proxy-workbench/issues).

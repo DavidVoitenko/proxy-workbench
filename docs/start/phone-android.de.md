@@ -13,14 +13,14 @@ order: 2
 
 Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen weder Computer noch Konto. Die App ist für Android 10 oder neuer gedacht.
 
-> **Die App ist neu.** Sie wurde noch auf keinem echten Handy geprüft. Deshalb funktioniert sie möglicherweise nicht auf Ihrem Gerät. Sie können sie jederzeit löschen.
+> **Die App ist neu.** Wir haben die Android-App in einem Emulator mit Android 10 und 14 getestet und auf einem echten Handy verbunden. In einem Netz mit echten Sperren hat sie noch niemand ausprobiert. Deshalb funktioniert sie möglicherweise nicht auf Ihrem Gerät. Sie können sie jederzeit löschen.
 
 **Die Taste, die Sie brauchen: Verbinden**
 
 ## So geht es
 
 1. Öffnen Sie auf dem Handy die [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und tippen Sie auf die Android-Datei. Ihr Name endet auf `.apk`. Laden Sie sie nur dort herunter, niemals aus einem Chat.
-2. Öffnen Sie die heruntergeladene Datei. Android fragt, ob Ihr Browser Apps installieren darf. Erlauben Sie es und tippen Sie auf **{app} installieren**.
+2. Öffnen Sie die heruntergeladene Datei. Android fragt, ob Ihr Browser Apps installieren darf. Erlauben Sie es und tippen Sie auf **Installieren**.
 3. Öffnen Sie **Workbench VPN** und tippen Sie auf **Los geht’s**, dann auf **Verbinden**.
 4. Die App fragt nach kostenlosen Servern. Tippen Sie auf **Verstanden, verbinden** oder **Ohne fremde Server**.
 5. Android warnt, dass die App Ihren Datenverkehr überwachen kann. Diese Warnung erscheint bei jedem VPN. Stimmen Sie zu.
@@ -33,11 +33,18 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 
 ## Was die App noch kann
 
+<p><img src="../assets/screenshots/open/android-countries.webp" alt="Die Seite Länder: Schnellstes und die Liste; Balken zeigen, wie schnell jedes Land antwortet" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="Die Seite Mein eigener Proxy mit der Taste Prüfen und verbinden" width="260"></p>
+
 - **Ein anderes Land.** Tippen Sie unten auf **Länder** und wählen Sie eines aus. Anfangs ist **Schnellstes Land** ausgewählt.
 - **Die Bank vom VPN ausnehmen.** Tippen Sie auf **Mehr**, dann auf **Apps über VPN** und schalten Sie die Bank in der Liste aus.
 - **Ihr eigener Proxy.** Tippen Sie auf **Mehr**, dann auf **Mein eigener Proxy**. Fügen Sie die Zeile des Anbieters ein und tippen Sie auf **Prüfen und verbinden**. [Mehr dazu](own-proxy.de.md).
+- **ChatGPT und andere KI-Dienste.** Tippen Sie auf **Mehr**, dann auf **KI-Dienste**. Wählen Sie die gewünschten Dienste aus. Die App sucht einen Server, über den Sie sie erreichen können. [Mehr dazu](ai-services.de.md)
 - **Automatisch einschalten.** Tippen Sie auf **Mehr**, dann auf **Automatisch einschalten**. Die Seite zeigt zwei Schritte in den Android-Einstellungen.
 - **Die App an jemanden in Ihrer Nähe weitergeben.** Tippen Sie auf **Mehr**, dann auf **App teilen**. Das andere Handy braucht dafür Internet. Ohne Internet wählen Sie **Über WLAN teilen** oder **Als Datei senden**.
+- **Immer Ihre Adresse verbergen.** Tippen Sie auf **Mehr**, dann auf **Seiten über VPN**, und schalten Sie **Meine Adresse immer verbergen** ein. Webseiten öffnen sich dann nur über einen Server. Schließt Android die App selbst, sehen Webseiten Ihre Adresse wieder. Dagegen hilft **Verbindungen ohne VPN blockieren** in den VPN-Einstellungen von Android.
+- **Neue Versionen bekommen.** Die App aktualisiert sich selbst. Manchmal bittet Android Sie um Bestätigung. Alles dazu finden Sie unter **Mehr** → **Aktualisierung**.
+
+Die App stellt eine Verbindung her, zeigt aber keine Proxy-Liste. Proxys finden und kopieren können Sie [am Computer](find-free-proxies.de.md).
 
 ## Wenn es nicht funktioniert
 

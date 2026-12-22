@@ -8,11 +8,11 @@
 
 **Ücretsiz VPN ve proxy’ler, tek uygulamada. Tek düğme, hesap gerekmez.**
 
-**Bağlan** düğmesine basın: uygulama çalışan bir yol bulur, kendisi bağlanır ve engellenen siteler tarayıcıda açılır.
+**Bağlan** düğmesine basın: uygulama engellenen siteleri açan bir yol bulur ve kendisi bağlanır.
 
 Windows · macOS · Linux · Android · App Store’dan uygulamayla iPhone
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=license&amp;message=MIT&amp;color=0f9d6b" alt="license" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=s%C3%BCr%C3%BCm&amp;color=0f9d6b" alt="sürüm" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=indirme&amp;color=0f9d6b" alt="indirme" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=lisans&amp;message=MIT&amp;color=0f9d6b" alt="lisans" height="20"></a>
 
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <b>Türkçe</b> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
 
@@ -51,9 +51,9 @@ Linux · `sha256sum 'FILE'`
 
 [Tüm indirmeler](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
-GitHub does not open for somebody? [Pass the app on without internet](docs/start/without-internet.tr.md).
+Birinin GitHub’a erişimi yok mu? [Uygulamayı internet olmadan ulaştırın](docs/start/without-internet.tr.md).
 
-<p align="center"><a href="docs/start/connect.tr.md"><img src="docs/assets/screenshots/open/connected.webp" alt="İnternet sayfası: ülke ve büyük yuvarlak düğmeyle bağlantı durumu" width="76%"></a> <a href="docs/start/phone-android.tr.md"><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="21%"></a></p>
+<p align="center"><a href="docs/start/connect.tr.md"><img src="docs/assets/screenshots/open/connected.webp" alt="İnternet sayfası: ülke ve büyük yuvarlak düğmeyle bağlantı durumu" width="76%"></a> <a href="docs/start/phone-android.tr.md"><img src="docs/assets/screenshots/open/android-on.webp" alt="Telefonda Workbench VPN: bağlı, ülke ve hız bilgileri" width="21%"></a></p>
 
 <table>
 <tr>
@@ -107,39 +107,39 @@ Uygulama her durumda ücretsizdir. Önce tek düğmeyi deneyin. Sabit bir adres 
 
 ## Yapabildikleri
 
-| What it can do | On the computer | On an Android phone |
+| Neler yapabilir? | Bilgisayarda | Android telefonda |
 | --- | --- | --- |
-| Open blocked sites with one button | ✓ | ✓ |
-| Choose the country | ✓ | ✓ |
-| Connect through your own proxy | ✓ | ✓ |
-| Leave the bank outside the VPN | ✓ | ✓ |
-| Find out why a site does not open | ✓ | ✓ |
-| Find a way that AI services accept | ✓ |  |
-| Bring Telegram back without a server | ✓ |  |
-| Keep a reserve of servers for networks where only approved sites open | ✓ | ✓ |
-| Find free proxies and check them on your sites | ✓ |  |
-| One address for programs, with changing proxies behind it | ✓ |  |
-| Pass the app on without internet | ✓ | ✓ |
-| Connect again after a restart | ✓ | ✓ |
-| Update itself | ✓ | ✓ |
-| API, MCP, n8n and Docker | ✓ |  |
+| Engellenen siteleri tek düğmeyle açın | ✓ | ✓ |
+| Ülkeyi seçin | ✓ | ✓ |
+| Kendi proxy’niz üzerinden bağlanın | ✓ | ✓ |
+| Bankanızı VPN dışında bırakın | ✓ | ✓ |
+| Bir sitenin neden açılmadığını öğrenin | ✓ | ✓ |
+| Yapay zekâ hizmetlerinin kabul ettiği bir yol bulun | ✓ |  |
+| Sunucusuz Telegram’ı yeniden kullanın | ✓ |  |
+| Yalnızca izin verilen sitelerin açıldığı ağlar için sunucu yedeği tutun | ✓ | ✓ |
+| Ücretsiz proxy bulun ve kendi sitelerinizde kontrol edin | ✓ |  |
+| Programlar için tek adres, arkasında değişen proxy’ler | ✓ |  |
+| Uygulamayı internet olmadan ulaştırın | ✓ | ✓ |
+| Yeniden başlatınca yeniden bağlanın | ✓ | ✓ |
+| Kendini güncellesin | ✓ | ✓ |
+| API, MCP, n8n ve Docker | ✓ |  |
 
 ### Bilgisayarınızda VPN
 
 - **[Tek düğme](docs/start/connect.tr.md).** Uygulama çalışan bir yol arar: sunucusuz, ücretsiz sunucular üzerinden veya kontrol edilmiş ücretsiz proxy’lerle.
 - **[Ülke](docs/start/connect.tr.md).** En hızlı olanı veya listedekilerden istediğiniz.
 - **[Kendi proxy’niz](docs/start/own-proxy.tr.md).** Satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın.
-- **[Sunucu çalışmazsa](docs/start/connect.tr.md),** uygulama çalışan bir sonrakine geçer.
-- **[Tüm bilgisayar veya yalnızca tarayıcı](docs/start/whole-computer.tr.md).** VPN’i hangi programların kullanacağına siz karar verirsiniz.
+- **[Sunucu çalışmazsa](docs/start/connect.tr.md),** uygulama çalışan bir sonrakine geçer. Ücretsiz sunuculara izin verdiyseniz sıradaki onlardan biri olabilir.
+- **[Tüm bilgisayar veya tarayıcı](docs/start/whole-computer.tr.md).** Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.
 - **[Hangi siteler](docs/start/whole-computer.tr.md).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.
 - **[Mutlaka açılması gereken siteler](docs/start/connect.tr.md).** En çok sekiz site yazın. Uygulama, hepsini açan bir yol üzerinden bağlanır.
-- **[Adresimi gizle](docs/start/connect.tr.md).** Uygulama, sitelerin kendi adresinizi gördüğü yolları atlar.
+- **[Adresimi her zaman gizle](docs/start/connect.tr.md).** Uygulama sunucusuz yolları atlar. **Tüm bilgisayar** kapalıysa tarayıcıdaki aramalar ve bazı programlar yine VPN’i atlayabilir.
 - **[Bağlantı kesilince çevrimdışı kal](docs/start/whole-computer.tr.md).** Başlangıçta kapalıdır. Tarayıcıdaki siteler VPN’i atlayıp açılmak yerine VPN’i bekler. Tüm programlar için **Tüm bilgisayar** seçeneğini de açın.
 - **[Yeniden başlatınca yeniden bağlanır](docs/start/connect.tr.md)** seçeneği için **Bilgisayar açıldığında bağlan** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.
 - **[Saatin yanındaki menü](docs/start/connect.tr.md)** Mac’te bulunur. Windows’ta önce **Gelişmiş mod**, ardından **Nasıl çalışır → Arka plan katmanı → Sistem tepsisi simgesini göster** seçeneklerini açıp **Uygula** düğmesine basın.
 - **[Sunucusuz site açma](docs/start/site-does-not-open.tr.md).** Uygulama site adını parçalara ayırıp yollar; bazı engeller bu adı fark etmez.
 - **[Telegram](docs/start/telegram.tr.md).** Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.
-- **[Şifreli DNS](docs/manual.en.md#open).** Ağ, aradığınız sitelerin adreslerini okuyamaz veya değiştiremez.
+- **[Şifreli DNS](docs/manual.en.md#open).** Uygulama site adreslerini korumalı bir kanaldan sorar. Orada yanıt alamazsa eskisi gibi ağınıza sorar.
 - **[Başka bir adres](docs/manual.en.md#open).** Başka bir sunucu seçin veya modeminiz, mobil proxy'niz ya da bulut sunucunuz için yeni bir adres alın.
 - **[Bir site neden açılmıyor?](docs/start/site-does-not-open.tr.md).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.
 
@@ -152,9 +152,9 @@ Uygulama her durumda ücretsizdir. Önce tek düğmeyi deneyin. Sabit bir adres 
 - **[Bir site açılmıyor mu?](docs/start/phone-android.tr.md)** Telefon nedeni kendi bulur.
 - **[Yakınınızla paylaşın](docs/start/without-internet.tr.md).** İnternet olmasa bile uygulamayı telefondan telefona aktarın.
 
-Yeni; gerçek bir telefonda henüz denenmedi.
+Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek bir telefonda bağlantı kurdu. Gerçek engellemelerin olduğu bir ağda henüz denenmedi.
 
-<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries, bars show how fast each one answers" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Telefonda Workbench VPN: bağlı, ülke ve hız bilgileri" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN, Ülkeler sayfası: çubuklar her ülkenin ne kadar hızlı yanıt verdiğini gösteriyor" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN, Kendi proxy’m sayfası: Denetle ve bağlan düğmesi" width="30%"></p>
 
 ### iPhone: üç yol
 
@@ -190,7 +190,7 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **[Sitelerinizde kontrol](docs/start/check-my-list.tr.md).** Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.
 - Her proxy’nin **[ülkesi, hızı ve yanıt süresi](docs/speed-test.md).**
 - **[Adres iletimi](docs/manual.en.md#check).** Proxy’nin kendi adresinizi siteye aktarıp aktarmadığını görün.
-- **[Sahte sertifikalar](docs/start/free-proxies-vpn.tr.md).** Sitenin sertifikasını değiştiren proxy devre dışı bırakılır.
+- **[Sahte sertifikalar](docs/start/free-proxies-vpn.tr.md).** Kontrol edilen sitenin sertifikasını değiştirdiği anlaşılan proxy devre dışı bırakılır.
 - **[Nedenler](docs/manual.en.md#check).** Her başarısızlık açıklanır: yanıt yok, parola yanlış, site reddetti ve diğerleri.
 - **[Geçmiş](docs/manual.en.md#check).** Önceki kontroller saklanır; hangi proxy’lerin dayandığını görebilirsiniz.
 - **[Zamanlama](docs/schedule-cli.md).** Uygulama, ev sunucusunda da belirlediğiniz saatlerde yeniden kontrol eder.
@@ -222,16 +222,16 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **[MCP](docs/mcp-status.md).** Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.
 - **[n8n](docs/n8n.md).** Topluluk düğümleri: `n8n-nodes-proxy-workbench`.
 - **[Docker](docs/docker.md).** Sunucu veya NAS üzerinde kontroller, API ve gateway.
-- **[Browser extension](docs/browser-extension.md)** for Chrome and Firefox. There are ready files for [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) and [Crawlee](docs/crawlee.md) too.
+- Chrome ve Firefox için **[tarayıcı eklentisi](docs/browser-extension.md)**. [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) ve [Crawlee](docs/crawlee.md) için de hazır dosyalar var.
 - **[Komut satırı](docs/guide.md).** Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.
 
 ### Kolaylık ve gizlilik
 
 - **12 dil,** koyu ve açık tema.
-- **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
+- **[Uygulama kendini günceller](docs/auto-update.md)**: önce dosyayı kontrol ederek GitHub’dan günceller. Mac’te son adımı siz tamamlarsınız; Android onay isteyebilir. Bu özelliği kapatabilirsiniz.
 - **Hesap gerekmez** ve kullanım istatistiği tutulmaz.
-- **[Her şey sizde kalır](docs/privacy.md).** Bağlantılar, ayarlar ve sonuçlar bilgisayarınızdaki tek bir klasördedir.
-- **[Başka bilgisayara taşıyın](docs/start/new-computer.md).** Uygulamayı kapatıp tüm veri klasörünü kendiniz kopyalayın. Uygulamanın kopyalama özelliği VPN bağlantılarınızı, kendi sunucularınızı ve kayıtlı proxy’leri almaz.
+- **[Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır](docs/privacy.md),** ayarlarla birlikte tek bir klasörde.
+- **[Başka bilgisayara taşıyın](docs/start/new-computer.tr.md).** Uygulamayı kapatıp tüm veri klasörünü kendiniz kopyalayın. Yerleşik kopyalama özelliği VPN bağlantılarınızı, kendi sunucularınızı ve kayıtlı proxy’leri almaz.
 
 ### Deneyimli kullanıcılar için
 
@@ -255,7 +255,7 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - **Siteleri açın:** [bu bilgisayarda](docs/start/connect.tr.md) · [Android’de](docs/start/phone-android.tr.md) · [iPhone’da](docs/start/phone-iphone.tr.md) · [kendi proxy’niz üzerinden](docs/start/own-proxy.tr.md) · [yapay zekâ hizmetleri](docs/start/ai-services.tr.md) · [Telegram](docs/start/telegram.tr.md) · [tüm bilgisayarda](docs/start/whole-computer.tr.md)
 - **Proxy’ler:** [ücretsiz olanları bulun](docs/start/find-free-proxies.tr.md) · [üzerlerinden bağlanın](docs/start/free-proxies-vpn.tr.md) · [listeyi kontrol edin](docs/start/check-my-list.tr.md) · [program için tek adres](docs/start/one-address.tr.md) · [betikler, yapay zekâ ajanları, n8n](docs/start/api-mcp-n8n.tr.md)
 - **Uygulamayı birine verin:** [internet olmadan](docs/start/without-internet.tr.md)
-- **Trouble:** [it does not work](docs/start/it-does-not-work.tr.md) · [a site does not open](docs/start/site-does-not-open.tr.md) · [only a few sites open](docs/start/allowed-sites-only.tr.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
+- **Sorun:** [çalışmıyor](docs/start/it-does-not-work.tr.md) · [bir site açılmıyor](docs/start/site-does-not-open.tr.md) · [yalnızca birkaç site açılıyor](docs/start/allowed-sites-only.tr.md) · [yeni bilgisayara taşıma](docs/start/new-computer.tr.md) · [uygulamayı kaldırma](docs/start/remove-the-app.tr.md)
 - **Deneyimli kullanıcılar için:** [kendi sunucunuz](docs/start/i-have-a-key.tr.md) · [yeni sunucu](docs/start/own-server.tr.md) · [kendi giriş sunucunuz](docs/start/own-entry-server.tr.md) · [internetinizi paylaşın](docs/start/help-relatives.tr.md)
 
 [Kullanım kılavuzu](docs/manual.en.md) · [Tüm belgeler](https://davidvoitenko.github.io/proxy-workbench/guides.tr.html) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)
@@ -267,8 +267,8 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - VPN, adresinizi sitelerden gizler; sunucunun sahibinden gizlemez.
 - Bir kontrolün başarılı olması, o sitenin o anda açıldığını gösterir.
 - VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye değişir. Sizin için geçerli olanları öğrenin.
-- The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.
-- VPN gerçek bir çekirdek, gerçek bir Ubuntu sunucusu ve gerçek Tor ağıyla denendi. Gerçek engellemelerin olduğu bir ağda veya gerçek telefonda henüz denenmedi. [Neler denendi](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+- Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek bir telefonda bağlantı kurdu. Gerçek engellemelerin olduğu bir ağda henüz denenmedi.
+- Bilgisayardaki VPN gerçek bir çekirdek, gerçek bir Ubuntu sunucusu ve gerçek Tor ağıyla denendi; gerçek engellemelerin olduğu bir ağda ise henüz denenmedi. [Neler denendi](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## Gizlilik
 
@@ -283,7 +283,7 @@ Python 3.11 ve sonrası, yerel web arayüzü ve yerel Android uygulaması. [Kodu
 
 ## Nasıl katkıda bulunabilirsiniz
 
-Did the app help you? Put a star at the top of this page: that way other people find it too.
+Uygulama işinize yaradı mı? Bu sayfanın başındaki yıldızı verin; böylece başkaları da uygulamayı bulabilir.
 
 Ülkenizde neyin çalıştığını, neyin çalışmadığını anlatın: istediğiniz dilde [Tartışmalar](https://github.com/DavidVoitenko/proxy-workbench/discussions). Kod yazmak ister misiniz? Dosyaları ve sonucu nasıl kontrol edeceğinizi belirten bir [başlangıç görevi](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) seçin. Adımlar [CONTRIBUTING.md](CONTRIBUTING.tr.md) dosyasında.
 

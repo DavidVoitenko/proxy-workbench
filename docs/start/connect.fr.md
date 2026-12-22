@@ -32,6 +32,7 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 
 - **« Pas encore ».** Internet fonctionne, mais ce réseau bloque toutes les solutions trouvées. Appuyez sur **Réessayer**.
 - **Ça n’a rien changé.** Connectez-vous à un autre Wi-Fi ou au partage de connexion d’un téléphone, puis appuyez sur **Réessayer**.
+- **« Ce réseau demande d’abord une connexion ou un paiement. »** Ouvrez un site dans le navigateur et faites le nécessaire. L’application utilisera alors ce réseau comme d’habitude.
 - **Rien ne marche.** Réessayez plus tard ou depuis un autre réseau : les serveurs gratuits vont et viennent. Si vous avez acheté un proxy, [connectez-vous avec lui](own-proxy.fr.md).
 - **Le composant ne se télécharge pas.** Appuyez de nouveau sur le bouton : le téléchargement reprendra là où il s’est arrêté.
 - **Un site ne s’ouvre toujours pas.** Appuyez sur **Un site ne s’ouvre pas ?** et [saisissez son adresse](site-does-not-open.fr.md).
@@ -42,11 +43,11 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 ## Ce que vous pouvez aussi faire
 
 - **Choisir un pays.** Appuyez sur **Pays**. Au départ, le choix est **Le plus rapide**. Une fois connecté, appuyez sur la carte avec le nom du pays.
-- **Laisser l’application faire si un serveur tombe.** Elle passe toute seule au suivant.
+- **Laisser l’application faire si un serveur tombe.** Elle passe toute seule au suivant. Si vous avez autorisé les serveurs gratuits, elle peut en choisir un qui appartient à quelqu’un d’autre, même si vous aviez commencé avec votre propre proxy.
 - **Fermer la page.** La connexion reste active. Pour vous déconnecter, rouvrez Proxy Workbench. Sur Mac, le menu près de l’horloge permet aussi de le faire.
 - **Redémarrer l’ordinateur.** Cochez **Se connecter au démarrage de l’ordinateur** dans **Toutes les méthodes et réglages → Choisir les sites passant par la connexion** : l’application démarre et se connecte de nouveau. Avec **Tout l’ordinateur** activé, appuyez vous-même sur **Se connecter** : le système demande une autorisation à chaque fois.
 - **Indiquer les sites qui doivent s’ouvrir.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Indiquer les sites qui doivent s’ouvrir** et **Quels sites doivent s’ouvrir ?** Saisissez-en jusqu’à huit et appuyez sur **Enregistrer**. L’application ne se connecte qu’avec une solution qui les ouvre tous.
-- **Toujours cacher votre adresse.** Certaines solutions ouvrent un site sans serveur, qui voit alors votre adresse. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse** et appuyez sur **Enregistrer**. L’application ignorera ces solutions.
+- **Toujours cacher votre adresse.** Certaines solutions ouvrent un site sans serveur, qui voit alors votre adresse. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse** et appuyez sur **Enregistrer**. L’application ignorera ces solutions. Les appels dans le navigateur et certains programmes peuvent tout de même contourner le VPN : activez aussi [**Tout l’ordinateur**](whole-computer.fr.md).
 
 ## Pour les utilisateurs avertis
 

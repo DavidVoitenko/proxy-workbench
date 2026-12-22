@@ -32,7 +32,7 @@ Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıc�
 
 ## Tek adres veya birden fazla adres
 
-- **Birden fazla proxy.** Hepsini, her satıra bir tane gelecek şekilde yapıştırın. Uygulama en hızlısını kullanır, çalışmazsa diğerine geçer.
+- **Birden fazla proxy.** Hepsini, her satıra bir tane gelecek şekilde yapıştırın. Uygulama en hızlısını kullanır, çalışmazsa diğerine geçer. Ücretsiz sunuculara izin verdiyseniz, sizinkilerden hiçbiri yanıt vermediğinde bunlardan birini kullanır.
 - **Her zaman aynı adres.** **Tüm yöntemler ve ayarlar → Deneyimli kullanıcılar için → Sunucularım** bölümünü açıp proxy'nin yanındaki **Kullan** düğmesine basın. Uygulama onu kullanmaya devam eder.
 - **Her bağlantıda yeni adres.** Bu, tarayıcılar için değil programlar içindir: [Programım için tek adres](one-address.tr.md).
 - **Uzun bir listeyi kendi sitenizde denetleyin.** [Kendi listemi denetle](check-my-list.tr.md) sayfasına bakın.

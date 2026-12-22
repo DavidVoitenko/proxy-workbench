@@ -25,7 +25,7 @@ Hai un elenco di proxy e vuoi sapere quali aprono il sito che ti serve.
 6. Premi **Cerca**. La riga sotto conta i proxy funzionanti.
 7. Premi **Copia** per copiarli, oppure a sinistra scegli **Proxy** per vedere la velocità di ognuno.
 
-![La pagina Sorgenti: elenchi pubblici a sinistra e il tuo elenco a destra](../assets/screenshots/open/sources.webp)
+![La pagina Fonti: gli elenchi pubblici sono raggruppati e ognuno ha un interruttore](../assets/screenshots/open/sources.webp)
 
 ## Se non ha funzionato
 

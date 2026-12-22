@@ -8,11 +8,11 @@
 
 **一个应用，免费 VPN 和免费代理。按一下就能用，不用注册。**
 
-按 **连接**：应用会自动寻找可用的连接方式。连上后，就能在浏览器中打开被屏蔽的网站。
+按 **连接**：应用会自动寻找能打开被屏蔽网站的方式，并自行连接。
 
 Windows · macOS · Linux · Android · iPhone（从 App Store 下载应用）
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=license&amp;message=MIT&amp;color=0f9d6b" alt="license" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E7%89%88%E6%9C%AC&amp;color=0f9d6b" alt="版本" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;color=0f9d6b" alt="下载量" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF%E8%AF%81&amp;message=MIT&amp;color=0f9d6b" alt="许可证" height="20"></a>
 
 <sub><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <b>简体中文</b></sub>
 
@@ -51,9 +51,9 @@ Linux · `sha256sum 'FILE'`
 
 [全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
-GitHub does not open for somebody? [Pass the app on without internet](docs/start/without-internet.zh-CN.md).
+有人打不开 GitHub？[不用互联网也能把应用传给对方](docs/start/without-internet.zh-CN.md)。
 
-<p align="center"><a href="docs/start/connect.zh-CN.md"><img src="docs/assets/screenshots/open/connected.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮" width="76%"></a> <a href="docs/start/phone-android.zh-CN.md"><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="21%"></a></p>
+<p align="center"><a href="docs/start/connect.zh-CN.md"><img src="docs/assets/screenshots/open/connected.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮" width="76%"></a> <a href="docs/start/phone-android.zh-CN.md"><img src="docs/assets/screenshots/open/android-on.webp" alt="手机上的 Workbench VPN：已连接，显示国家和速度" width="21%"></a></p>
 
 <table>
 <tr>
@@ -107,22 +107,22 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 
 ## 功能一览
 
-| What it can do | On the computer | On an Android phone |
+| 可以做什么 | 在电脑上 | 在 Android 手机上 |
 | --- | --- | --- |
-| Open blocked sites with one button | ✓ | ✓ |
-| Choose the country | ✓ | ✓ |
-| Connect through your own proxy | ✓ | ✓ |
-| Leave the bank outside the VPN | ✓ | ✓ |
-| Find out why a site does not open | ✓ | ✓ |
-| Find a way that AI services accept | ✓ |  |
-| Bring Telegram back without a server | ✓ |  |
-| Keep a reserve of servers for networks where only approved sites open | ✓ | ✓ |
-| Find free proxies and check them on your sites | ✓ |  |
-| One address for programs, with changing proxies behind it | ✓ |  |
-| Pass the app on without internet | ✓ | ✓ |
-| Connect again after a restart | ✓ | ✓ |
-| Update itself | ✓ | ✓ |
-| API, MCP, n8n and Docker | ✓ |  |
+| 按一下按钮打开被屏蔽的网站 | ✓ | ✓ |
+| 选择国家/地区 | ✓ | ✓ |
+| 通过自己的代理连接 | ✓ | ✓ |
+| 让银行网站不经过 VPN | ✓ | ✓ |
+| 查明网站为什么打不开 | ✓ | ✓ |
+| 寻找 AI 服务接受的连接方式 | ✓ |  |
+| 不经过服务器，恢复 Telegram | ✓ |  |
+| 为只能访问获准网站的网络预存服务器 | ✓ | ✓ |
+| 查找免费代理，并在您指定的网站上检测 | ✓ |  |
+| 给程序用一个地址，背后自动更换代理 | ✓ |  |
+| 不用互联网也能把应用传给别人 | ✓ | ✓ |
+| 重启后重新连接 | ✓ | ✓ |
+| 自动更新 | ✓ | ✓ |
+| API、MCP、n8n 和 Docker | ✓ |  |
 
 ### 电脑上的 VPN
 
@@ -133,7 +133,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **[整台电脑或仅浏览器](docs/start/whole-computer.zh-CN.md)。** 您可以选择哪些程序使用 VPN。
 - **[哪些网站走 VPN](docs/start/whole-computer.zh-CN.md)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
 - **[必须能打开的网站](docs/start/connect.zh-CN.md)。** 最多填写 8 个网站。应用只会通过能打开所有这些网站的方式连接。
-- **[隐藏我的地址](docs/start/connect.zh-CN.md)。** 开启后，应用会跳过所有会让网站看到您真实地址的连接方式。
+- **[始终隐藏我的地址](docs/start/connect.zh-CN.md)。** 开启后，应用会跳过不经过服务器的方式。如果没有打开 **整台电脑**，浏览器里的通话和部分程序仍可能绕过 VPN。
 - **[断线时保持离线](docs/start/whole-computer.zh-CN.md)。** 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 **整台电脑**。
 - **[重启后自动连接](docs/start/connect.zh-CN.md)**：勾选 **电脑启动时自动连接**。如果开启了 **整台电脑**，请自行点击 **连接**；系统每次都会要求您授权。
 - Mac 上可以使用**[时钟旁的菜单](docs/start/connect.zh-CN.md)**。在 Windows 上，请先开启 **高级模式**，再依次选择 **使用说明 → 后台层 → 显示系统托盘图标**，然后点击 **应用**。
@@ -152,9 +152,9 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **[网站打不开？](docs/start/phone-android.zh-CN.md)** 手机会自动查找原因。
 - **[分享给身边的人](docs/start/without-internet.zh-CN.md)。** 即使没有网络，也可以把应用从一部手机传到另一部。
 
-这是新应用，还没有人在真实手机上试用过。
+Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真实手机上成功连接。但还没有人在有实际网络屏蔽的环境中试过。
 
-<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries, bars show how fast each one answers" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="手机上的 Workbench VPN：已连接，显示国家和速度" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮" width="30%"></p>
 
 ### iPhone：三种连接方式
 
@@ -190,7 +190,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **[检查您指定的网站](docs/start/check-my-list.zh-CN.md)。** 应用会实际访问网站，您可以随时重复检查，并设定预期结果。
 - 查看每个代理的**[国家/地区、速度和响应时间](docs/speed-test.md)**。
 - **[地址是否被隐藏](docs/manual.en.md#check)。** 检查代理会不会把您的地址传给网站。
-- **[伪造证书](docs/start/free-proxies-vpn.zh-CN.md)。** 如果代理替换网站证书，应用就会排除它。
+- **[伪造证书](docs/start/free-proxies-vpn.zh-CN.md)。** 如果检测到代理替换了受检网站的证书，应用就会排除它。
 - **[失败原因](docs/manual.en.md#check)。** 每次失败都会说明原因：没有响应、密码错误、网站拒绝连接等。
 - **[历史记录](docs/manual.en.md#check)。** 保留之前的检查结果，方便了解哪些代理能用得久。
 - **[定时检查](docs/schedule-cli.md)。** 应用会按您设定的时间重新检查，也可以在家用服务器上运行。
@@ -222,16 +222,16 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **[MCP](docs/mcp-status.md)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
 - **[n8n](docs/n8n.md)。** 社区节点 `n8n-nodes-proxy-workbench`。
 - **[Docker](docs/docker.md)。** 在服务器或 NAS 上运行检查、API 和网关。
-- **[Browser extension](docs/browser-extension.md)** for Chrome and Firefox. There are ready files for [Home Assistant](docs/home-assistant.md), [Grafana](docs/group-metrics.md) and [Crawlee](docs/crawlee.md) too.
+- 适用于 Chrome 和 Firefox 的**[浏览器扩展](docs/browser-extension.md)**。也提供 [Home Assistant](docs/home-assistant.md)、[Grafana](docs/group-metrics.md) 和 [Crawlee](docs/crawlee.md) 的现成文件。
 - **[命令行](docs/guide.md)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。
 
 ### 使用体验与隐私
 
 - **支持 12 种语言，**提供深色和浅色主题。
-- **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
+- **[应用会自动更新](docs/auto-update.md)**，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。
 - **不用注册账号**，也不统计使用情况。
-- **[数据都保存在您这里](docs/privacy.md)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。
-- **[换一台电脑继续使用](docs/start/new-computer.md)。** 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
+- **[链接和结果都保存在您的电脑上](docs/privacy.md)，**与设置一起放在同一个文件夹中。
+- **[换一台电脑继续使用](docs/start/new-computer.zh-CN.md)。** 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
 
 ### 适合有经验的用户
 
@@ -255,7 +255,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - **打开网站：**[在这台电脑上](docs/start/connect.zh-CN.md) · [在 Android 上](docs/start/phone-android.zh-CN.md) · [在 iPhone 上](docs/start/phone-iphone.zh-CN.md) · [使用自己的代理](docs/start/own-proxy.zh-CN.md) · [AI 服务](docs/start/ai-services.zh-CN.md) · [Telegram](docs/start/telegram.zh-CN.md) · [整台电脑](docs/start/whole-computer.zh-CN.md)
 - **代理：**[查找免费代理](docs/start/find-free-proxies.zh-CN.md) · [通过代理连接](docs/start/free-proxies-vpn.zh-CN.md) · [检查列表](docs/start/check-my-list.zh-CN.md) · [给程序使用的单一地址](docs/start/one-address.zh-CN.md) · [脚本、AI 代理和 n8n](docs/start/api-mcp-n8n.zh-CN.md)
 - **把应用交给别人：**[不通过互联网](docs/start/without-internet.zh-CN.md)
-- **Trouble:** [it does not work](docs/start/it-does-not-work.zh-CN.md) · [a site does not open](docs/start/site-does-not-open.zh-CN.md) · [only a few sites open](docs/start/allowed-sites-only.zh-CN.md) · [move to a new computer](docs/start/new-computer.md) · [remove the app](docs/start/remove-the-app.md)
+- **遇到问题：**[应用无法使用](docs/start/it-does-not-work.zh-CN.md) · [网站打不开](docs/start/site-does-not-open.zh-CN.md) · [只能打开少数网站](docs/start/allowed-sites-only.zh-CN.md) · [换到新电脑](docs/start/new-computer.zh-CN.md) · [卸载应用](docs/start/remove-the-app.zh-CN.md)
 - **适合有经验的用户：**[自己的服务器](docs/start/i-have-a-key.zh-CN.md) · [新建服务器](docs/start/own-server.zh-CN.md) · [自己的入口服务器](docs/start/own-entry-server.zh-CN.md) · [分享您的网络](docs/start/help-relatives.zh-CN.md)
 
 [用户指南](docs/manual.en.md) · [全部文档](https://davidvoitenko.github.io/proxy-workbench/guides.zh-CN.html) · [网站](https://davidvoitenko.github.io/proxy-workbench/)
@@ -267,8 +267,8 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - VPN 能对网站隐藏您的地址，但服务器的运营者仍然能看到。
 - 检查通过，只表示该网站在当时可以访问。
 - 不同国家对 VPN 和被屏蔽网站的规定不同。请了解当地规定。
-- The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.
-- 我们用真实的核心程序、Ubuntu 服务器和 Tor 网络测试过 VPN。还没有人在实际的网络屏蔽环境或真实手机上测试过。[测试内容](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+- Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真实手机上成功连接。但还没有人在有实际网络屏蔽的环境中试过。
+- 电脑上的 VPN 已用真实的核心程序、Ubuntu 服务器和 Tor 网络测试过，但还没有在实际的网络屏蔽环境中测试。[测试内容](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## 隐私
 
@@ -283,7 +283,7 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 
 ## 如何参与
 
-Did the app help you? Put a star at the top of this page: that way other people find it too.
+应用对您有帮助吗？请在本页顶部点个星标，让更多人也能找到它。
 
 告诉我们在您所在的国家/地区，哪些方式能用、哪些不能：[讨论区](https://github.com/DavidVoitenko/proxy-workbench/discussions)，支持任何语言。想贡献代码？请从[适合新手的问题](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)开始，每个问题都列出了涉及的文件和检查方法。操作步骤见 [CONTRIBUTING.md](CONTRIBUTING.zh-CN.md)。
 

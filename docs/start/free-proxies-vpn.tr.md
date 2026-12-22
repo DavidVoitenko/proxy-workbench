@@ -29,7 +29,7 @@ order: 8
 ## Uygulama neleri denetler
 
 - Belirttiğiniz sitenin proxy üzerinden gerçekten açılıp açılmadığını.
-- Sitenin sertifikasının değiştirilip değiştirilmediğini. Bunu yapan proxy kullanılmaz.
+- O sırada bu sitenin sertifikasını kimsenin değiştirip değiştirmediğini. Bunu yaptığı tespit edilen proxy devre dışı bırakılır.
 - Proxy'nin hâlâ çalışıp çalışmadığını. Proxy bozulursa uygulama sıradakine geçer ve az proxy kaldığında size bildirir.
 
 ## Proxy sahibinin görebildikleri

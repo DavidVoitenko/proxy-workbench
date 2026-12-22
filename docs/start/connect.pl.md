@@ -32,6 +32,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 
 - **„Jeszcze nie”.** Internet działa, ale ta sieć zablokowała wszystkie sposoby znalezione przez aplikację. Naciśnij **Spróbuj ponownie**.
 - **Nie pomogło.** Połącz się z inną siecią Wi-Fi albo z hotspotem telefonu i naciśnij **Spróbuj ponownie**.
+- **„Ta sieć wymaga najpierw zalogowania lub płatności”.** Otwórz dowolną stronę w przeglądarce i wykonaj te czynności. Aplikacja sama wznowi wyszukiwanie.
 - **Nic nie pomaga.** Spróbuj ponownie później albo połącz się z inną siecią. Darmowe serwery pojawiają się i znikają. Jeśli masz kupione proxy, [połącz się przez nie](own-proxy.pl.md).
 - **Nie można pobrać brakującego składnika.** Naciśnij przycisk ponownie. Pobieranie będzie kontynuowane od miejsca, w którym się zatrzymało.
 - **Jedna strona nadal się nie otwiera.** Naciśnij **Strona się nie otwiera?** i [wpisz jej adres](site-does-not-open.pl.md).
@@ -42,11 +43,11 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 ## Co jeszcze możesz zrobić
 
 - **Wybrać kraj.** Naciśnij **Kraj**. Na początku wybrany jest **Najszybszy**. Gdy masz połączenie, naciśnij kartę z nazwą kraju.
-- **Nie robić nic, gdy serwer przestanie działać.** Aplikacja sama przejdzie do następnego.
+- **Nie robić nic, gdy serwer przestanie działać.** Aplikacja sama przejdzie do następnego. Jeśli zezwolisz na darmowe serwery, może wybrać serwer innej osoby, nawet gdy połączenie zaczęło się od Twojego proxy.
 - **Zamknąć stronę.** Połączenie pozostanie aktywne. Aby się rozłączyć, ponownie otwórz Proxy Workbench. Na Macu możesz to zrobić również z menu obok zegara.
 - **Uruchomić komputer ponownie.** Włącz **Łącz po uruchomieniu komputera** w sekcji **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie**. Aplikacja uruchomi się wtedy i połączy ponownie. Gdy włączony jest **Cały komputer**, naciśnij **Połącz** samodzielnie: system za każdym razem poprosi o zgodę.
 - **Wskazać strony, które muszą się otwierać.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Ustaw strony, które muszą się otwierać** i **Które strony muszą się otwierać?** Wpisz maksymalnie osiem adresów i naciśnij **Zapisz**. Aplikacja połączy się tylko przez sposób, który otwiera je wszystkie.
-- **Zawsze ukrywać swój adres.** Niektóre sposoby otwierają stronę bez serwera. Wtedy strona widzi Twój adres. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Wybierz, które strony idą przez połączenie**, zaznacz **Zawsze ukrywaj mój adres** i naciśnij **Zapisz**. Aplikacja pominie wtedy te sposoby.
+- **Zawsze ukrywać swój adres.** Niektóre sposoby otwierają stronę bez serwera. Wtedy strona widzi Twój adres. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Wybierz, które strony idą przez połączenie**, zaznacz **Zawsze ukrywaj mój adres** i naciśnij **Zapisz**. Aplikacja pominie wtedy te sposoby. Połączenia w przeglądarce i niektórych programach nadal mogą ominąć VPN: włącz też [**Cały komputer**](whole-computer.pl.md).
 
 ## Dla zaawansowanych
 

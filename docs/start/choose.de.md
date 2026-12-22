@@ -13,7 +13,7 @@ order: 0
 
 Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Schritte kurz.
 
-**VPN oder Proxy?** Ein VPN leitet Ihre Webseiten und Programme über einen anderen Server. Ihr Netzwerk sieht dann nicht, was Sie öffnen. Ein Proxy macht das für ein einzelnes Programm. Meist kann Ihr Netzwerk trotzdem sehen, welche Seiten Sie besuchen.
+**VPN oder Proxy?** Ein VPN leitet Ihre Webseiten und Programme über einen anderen Server. Ihr Netz sieht dann diesen Server, aber nicht, welche Webseiten Sie öffnen. Nutzt die App einen kostenlosen Proxy oder einen Weg ohne Server, sieht Ihr Netz die Webseiten weiterhin. Ein Proxy macht dasselbe für ein Programm, verbirgt aber meist nichts vor Ihrem Netz.
 
 ## 1. Ich möchte Webseiten öffnen
 
@@ -42,6 +42,11 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Nur wenige Webseiten funktionieren, zum Beispiel Banken:** [Nur erlaubte Webseiten öffnen](allowed-sites-only.de.md).
 - **Eine Webseite lässt sich nicht öffnen:** [Den Grund herausfinden](site-does-not-open.de.md).
 - **Die App funktioniert nicht:** [Die angezeigte Meldung finden](it-does-not-work.de.md).
+
+## Die App ist schon da
+
+- **Ich habe einen neuen Computer:** [Alles mitnehmen](new-computer.de.md).
+- **Ich brauche die App nicht mehr:** [Die App entfernen](remove-the-app.de.md).
 
 ## Für erfahrene Nutzer
 

@@ -17,7 +17,23 @@ Alcune reti aprono solo i siti presenti in un elenco approvato, per esempio banc
 
 **Il pulsante che ti serve: Verifica se qui si aprono solo i siti consentiti**
 
-## Cosa fare
+## Su un telefono Android
+
+La nostra app [Workbench VPN](phone-android.it.md) controlla la rete del telefono. Non ti serve un computer.
+
+1. Spegni il Wi-Fi e qualsiasi altra VPN: ora il telefono usa la rete mobile.
+2. Apri l’app e tocca **Altro**, poi **Aiuto** e **Un sito non si apre?**.
+3. Apri **Maggiori dettagli** e tocca **Verifica se qui si aprono solo i siti consentiti**.
+4. Leggi la risposta.
+   - **«Si aprono anche altri siti. Questa rete non ha un elenco di siti consentiti».** Tocca **Home** e **Connetti**: basta il pulsante.
+   - **«In questa rete ora si aprono solo i siti autorizzati. Prova un’altra rete, come il Wi-Fi di casa».** Continua con il passo 5.
+   - **Nessuna risposta chiara.** Fai una prova: se si apre la banca ma non `wikipedia.org` e `github.com`, continua con il passo 5.
+5. Collegati a un’altra rete, per esempio al Wi-Fi di casa, e tocca **Connetti**.
+6. Non hai un’altra rete? Tocca **Connetti** qui. L’app prova i server che ha salvato in anticipo.
+
+**Prepara tutto in anticipo.** Consenti una volta i server gratuiti con **Ho capito, connetti** e apri ogni tanto l’app mentre sei connesso al Wi-Fi. Una volta al giorno aggiorna una riserva di fino a 100 server attivi, se ci sono elenchi per una rete del genere.
+
+## Su un computer
 
 1. Sul telefono spegni il Wi-Fi e qualsiasi VPN, poi attiva l’hotspot (su iPhone, **Hotspot personale**). Collega il computer: ora usa la rete mobile.
 2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
@@ -31,11 +47,11 @@ Alcune reti aprono solo i siti presenti in un elenco approvato, per esempio banc
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="Risultato della verifica dell’elenco di siti consentiti" width="440">
 
-Non hai un computer? Se sul telefono si apre il sito della tua banca, ma `wikipedia.org` e `github.com` no, probabilmente c’è un elenco di siti consentiti.
+Hai un iPhone e non hai un computer? Se sul telefono si apre il sito della tua banca, ma `wikipedia.org` e `github.com` no, probabilmente c’è un elenco di siti consentiti.
 
 ## Preparati mentre internet funziona ancora
 
-Su una rete del genere non puoi più scaricare niente, quindi l’app salva i server in anticipo.
+Su una rete del genere non puoi più scaricare niente, quindi l’app sul computer salva i server in anticipo.
 
 1. Premi una volta **Connetti** e consenti l’uso dei server gratuiti con **Capito, connetti**.
 2. Avvia l’app ogni tanto. Una volta al giorno aggiorna una riserva di fino a 200 server attivi e la salva sul computer.
@@ -49,6 +65,6 @@ Noleggi due server: uno all’estero e uno nel tuo paese. Ha un costo, e paghi a
 
 ## Se non ha funzionato
 
-- **La verifica non dà una risposta chiara.** Per ora è normale nella maggior parte dei paesi: fai una prova come al passo 4. Altrimenti aspetta qualche minuto e riprova; le restrizioni possono comparire e sparire.
+- **La verifica non dà una risposta chiara.** Per ora è normale nella maggior parte dei paesi: fai una prova come descritto sopra. Altrimenti aspetta qualche minuto e riprova; le restrizioni possono comparire e sparire.
 - **Ieri funzionava.** L’elenco cambia. Riprova con l’altra rete.
 - **Devi solo chiamare o scrivere.** Per le normali telefonate e gli SMS non serve internet.

@@ -17,9 +17,25 @@ W niektórych sieciach otwierają się tylko strony z zatwierdzonej listy, na pr
 
 **Potrzebny przycisk: Sprawdź, czy otwierają się tu tylko dozwolone strony**
 
-## Co zrobić
+## Na telefonie z Androidem
 
-1. W telefonie wyłącz Wi-Fi i każdy VPN, a potem włącz hotspot. Podłącz do niego komputer: będzie teraz korzystać z internetu komórkowego.
+Nasza aplikacja [Workbench VPN](phone-android.pl.md) sprawdza sieć bezpośrednio w telefonie. Nie potrzebujesz komputera.
+
+1. Wyłącz Wi-Fi i każdy VPN: telefon będzie teraz korzystać z internetu komórkowego.
+2. Otwórz aplikację i naciśnij **Więcej**, potem **Pomoc** i **Strona się nie otwiera?**.
+3. Otwórz **Więcej** i naciśnij **Sprawdź, czy otwierają się tu tylko dozwolone strony**.
+4. Przeczytaj odpowiedź.
+   - **„Inne strony też się otwierają. Ta sieć nie ma listy dozwolonych stron”.** Naciśnij **Start** i **Połącz**: wystarczy jeden przycisk.
+   - **„W tej sieci otwierają się teraz tylko dozwolone strony. Spróbuj innej sieci, na przykład domowego Wi-Fi”.** Przejdź do kroku 5.
+   - **Brak jasnej odpowiedzi.** Sprawdź samodzielnie: jeśli otwiera się strona banku, ale `wikipedia.org` i `github.com` nie, przejdź do kroku 5.
+5. Połącz się z inną siecią, na przykład z domowym Wi-Fi, i naciśnij **Połącz**.
+6. Nie masz innej sieci? Naciśnij tutaj **Połącz**. Aplikacja spróbuje użyć wcześniej zapisanych serwerów.
+
+**Przygotuj zawczasu.** Raz zezwól na darmowe serwery przyciskiem **Rozumiem, połącz**, a potem od czasu do czasu otwieraj aplikację przez Wi-Fi. Raz dziennie odświeża zapas do 100 działających serwerów, jeśli są listy dla takiej sieci.
+
+## Na komputerze
+
+1. W telefonie wyłącz Wi-Fi i każdy VPN, a potem włącz hotspot (na iPhonie **Hotspot osobisty**). Połącz z nim komputer: będzie teraz korzystać z internetu komórkowego.
 2. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 3. Naciśnij **Strona się nie otwiera?**
 4. Naciśnij **Sprawdź, czy otwierają się tu tylko dozwolone strony** i przeczytaj odpowiedź.
@@ -31,11 +47,11 @@ W niektórych sieciach otwierają się tylko strony z zatwierdzonej listy, na pr
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="Wynik sprawdzania, czy sieć ma listę dozwolonych stron" width="440">
 
-Nie masz pod ręką komputera? Jeśli w telefonie otwiera się strona Twojego banku, ale `wikipedia.org` i `github.com` nie, prawdopodobnie działa taka lista.
+Nie masz komputera pod ręką i używasz iPhone’a? Jeśli w telefonie otwiera się strona Twojego banku, ale `wikipedia.org` i `github.com` nie, prawdopodobnie działa taka lista.
 
 ## Przygotuj się, póki internet działa
 
-W takiej sieci nie da się już nic pobrać, dlatego aplikacja zapisuje serwery wcześniej.
+W takiej sieci nie da się już nic pobrać, dlatego aplikacja na komputerze zapisuje serwery wcześniej.
 
 1. Naciśnij raz **Połącz** i zezwól na użycie darmowych serwerów przyciskiem **Rozumiem, połącz**.
 2. Od czasu do czasu uruchamiaj aplikację. Raz dziennie odświeża ona zapas, do 200 działających serwerów, i przechowuje go na Twoim komputerze.
@@ -49,6 +65,6 @@ Wynajmujesz dwa serwery: jeden za granicą, drugi w kraju. To kosztuje, a każdy
 
 ## Jeśli się nie udało
 
-- **Sprawdzenie nie daje jasnej odpowiedzi.** W większości krajów to na razie normalne: sprawdź to samodzielnie, jak w kroku 4. W przeciwnym razie poczekaj kilka minut i spróbuj ponownie. Ograniczenia mogą się pojawiać i znikać.
+- **Sprawdzenie nie daje jasnej odpowiedzi.** W większości krajów to na razie normalne: sprawdź to samodzielnie, jak opisano wyżej. W przeciwnym razie poczekaj kilka minut i spróbuj ponownie. Ograniczenia mogą się pojawiać i znikać.
 - **Wczoraj działało.** Lista się zmienia. Jeszcze raz spróbuj połączyć się z inną siecią.
 - **Chcesz tylko zadzwonić lub napisać.** Do zwykłych rozmów telefonicznych i SMS-ów internet nie jest potrzebny.

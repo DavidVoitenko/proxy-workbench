@@ -25,7 +25,7 @@ Vous avez une liste de proxys et voulez savoir lesquels ouvrent le site dont vou
 6. Cliquez sur **Chercher**. Le compteur indique le nombre de proxys fonctionnels.
 7. Cliquez sur **Copier** pour les récupérer, ou choisissez **Proxys** à gauche pour voir leur vitesse.
 
-![La page Sources : les listes publiques à gauche et votre liste à droite](../assets/screenshots/open/sources.webp)
+![La page Sources : les listes publiques regroupées, chacune avec un interrupteur](../assets/screenshots/open/sources.webp)
 
 ## Si ça n’a pas marché
 

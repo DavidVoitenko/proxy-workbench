@@ -8,6 +8,7 @@ El objetivo: **un botón para abrir internet en todos los dispositivos de casa.*
 
 | Qué | Para qué | Primer paso |
 | --- | --- | --- |
+| **El teléfono alcanza al ordenador** | Basta con un teléfono, sin ordenador | Buscar proxies gratis, sitios que deben abrirse, Telegram sin servidor y teléfonos con procesador de 32 bits. |
 | **Televisor** | Ver vídeos y usar aplicaciones que no están disponibles en su país | Workbench VPN para Android TV y Google TV, con control desde el mando. En otros televisores: mediante un router o un ordenador. |
 | **PlayStation, Xbox, Nintendo Switch** | No se puede instalar una VPN en una consola | Un ordenador o teléfono comparte una red ya protegida con la consola. También probaremos los juegos: latencia, chat de voz y tipo de NAT. |
 | **Router** | Configurarlo una vez para que funcione en toda la casa | Un paquete para OpenWrt con el mismo botón y, después, para otros routers. |
@@ -17,7 +18,7 @@ El objetivo: **un botón para abrir internet en todos los dispositivos de casa.*
 | **Lista comprobada cada hora** | Encontrar un proxy que funcione en segundos | Un servidor del proyecto comprueba las listas abiertas y entrega a la aplicación un resultado firmado. El tráfico de nadie pasa por ese servidor. |
 | **Mapa de lo que funciona en cada lugar** | Saber de antemano qué método funciona con su operador | Informes voluntarios sin direcciones ni nombres, con un resumen por país. |
 | **Servidor familiar** | Un servidor para sus seres queridos, sin que tengan que configurarlo | Una invitación mediante enlace, límites y una dirección nueva si bloquean la anterior. |
-| **Tiendas de aplicaciones** | Instalar en un paso y recibir actualizaciones automáticamente | F-Droid, Google Play, Microsoft Store y Homebrew. |
+| **Tiendas de aplicaciones** | Instalar en un paso | F-Droid, Google Play, Microsoft Store y Homebrew. |
 | **Revisión de seguridad independiente** | Poder confiar con pruebas | Una auditoría externa de la VPN y la aplicación para Android, con un informe público. |
 
 Son planes, no promesas: no hay fechas y el orden puede cambiar. [Proponga una idea o elija una tarea](https://github.com/DavidVoitenko/proxy-workbench/issues).

@@ -23,7 +23,7 @@ order: 32
 
 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。点击 **网站打不开？**，然后点击 **这里只能打开部分网站**。应用会引导您完成七个步骤。
 
-1. **检查网络。** 关闭 VPN，并让电脑连接到[手机热点](allowed-sites-only.zh-CN.md)。点击 **用这台电脑检查**。
+1. **检查网络。** 关闭 VPN，并让电脑连接到[手机热点](allowed-sites-only.zh-CN.md#在电脑上)。点击 **用这台电脑检查**。
 2. **境外服务器。** 选择您的境外服务器，然后点击 **继续**。
 3. **服务器登记在谁名下。** 阅读提示。只有接受提示时才继续：勾选 **我了解主机商知道我是谁**，然后点击 **继续**。
 4. **租用当地服务器。** 按小时租用最便宜的一台。应用会显示一行以 `ssh-ed25519` 开头的内容；将它粘贴到订单要求填写 SSH 密钥的位置。输入新服务器的地址，然后点击 **继续**。

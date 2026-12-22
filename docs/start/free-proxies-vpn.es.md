@@ -29,7 +29,7 @@ El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción m
 ## Qué comprueba la aplicación
 
 - Que el sitio que indicó se abre de verdad a través del proxy.
-- Que nadie cambie el certificado del sitio. Si un proxy lo hace, la aplicación lo descarta.
+- Que nadie cambie el certificado de este sitio en ese momento. Si detecta que un proxy lo hace, la aplicación lo descarta.
 - Que el proxy siga funcionando. Si deja de funcionar, la aplicación prueba el siguiente y le avisa cuando quedan pocos.
 
 ## Qué puede ver el dueño del proxy

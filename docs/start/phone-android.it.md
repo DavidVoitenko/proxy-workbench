@@ -13,7 +13,7 @@ order: 2
 
 Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer né un account. È pensata per telefoni con Android 10 o successivo.
 
-> **L’app è nuova.** Non è ancora stata provata su un telefono vero e potrebbe non funzionare sul tuo. Puoi eliminarla quando vuoi.
+> **L’app è nuova.** È stata provata su un emulatore con Android 10 e 14 e ha funzionato su un telefono vero. Non è ancora stata provata su una rete con blocchi reali. Potrebbe non funzionare sul tuo telefono. Puoi eliminarla quando vuoi.
 
 **Il pulsante che ti serve: Connetti**
 
@@ -33,11 +33,18 @@ Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer 
 
 ## Cos’altro puoi fare con l’app
 
+<p><img src="../assets/screenshots/open/android-countries.webp" alt="La pagina Paesi: Il più veloce e l’elenco, con barre che mostrano la velocità di risposta di ogni paese" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="La pagina Il mio proxy con il pulsante Verifica e connetti" width="260"></p>
+
 - **Scegliere un altro paese.** Tocca **Paesi** in basso e scegli. All’inizio è selezionato **Il più veloce**.
 - **Lasciare fuori la banca.** Tocca **Altro**, poi **App che usano la VPN** e disattiva la banca nell’elenco.
 - **Il tuo proxy.** Tocca **Altro**, poi **Il mio proxy**. Incolla la riga del venditore e tocca **Verifica e connetti**. [Scopri di più](own-proxy.it.md).
+- **ChatGPT e altri servizi di IA.** Tocca **Altro**, poi **AI services**. Scegli quelli che ti servono: l’app cerca un server che li accetti. [Scopri di più](ai-services.it.md)
 - **Connetterti in automatico.** Tocca **Altro**, poi **Attiva automaticamente**.
 - **Dare l’app a qualcuno vicino.** Tocca **Altro**, poi **Condividi l'app**. Il codice richiede internet sull’altro telefono. Senza internet usa **Condividi via Wi-Fi** o **Invia come file**.
+- **Nascondere sempre il tuo indirizzo.** Tocca **Altro**, poi **Siti che usano la VPN** e attiva **Nascondi sempre il mio indirizzo**. I siti si apriranno solo tramite un server. Se Android chiude l’app da solo, vedranno di nuovo il tuo indirizzo. Per evitarlo, attiva **Blocca le connessioni senza VPN** nelle impostazioni VPN di Android.
+- **Ricevere nuove versioni.** L’app si aggiorna da sola. A volte Android ti chiede di confermare. Trovi tutto in **Altro → Aggiornamento**.
+
+L’app ti dà una connessione, non un elenco di proxy. Per trovare e copiare proxy, [usa un computer](find-free-proxies.it.md).
 
 ## Se non ha funzionato
 

@@ -15,7 +15,7 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 
 **Diesen Knopf brauchen Sie: Weg finden und verbinden**
 
-## So geht es
+## Am Computer
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen** und dann auf **Für KI-Dienste: ChatGPT, Claude, Gemini**.
@@ -25,6 +25,11 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 6. Warten Sie, bis **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird. Die App verbindet sich nur, wenn Sie alle ausgewählten Dienste erreichen können. Öffnen Sie dann den Dienst und melden Sie sich wie gewohnt an.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Die Liste der KI-Dienste mit den Prüfergebnissen" width="440">
+
+## Auf einem Android-Handy
+
+1. Öffnen Sie [Workbench VPN](phone-android.de.md) und tippen Sie auf **Mehr**, dann auf **KI-Dienste**.
+2. Wählen Sie die gewünschten Dienste aus. Die App sucht einen Server, über den Sie alle erreichen können, und verbindet sich.
 
 ## Was die Ergebnisse bedeuten
 

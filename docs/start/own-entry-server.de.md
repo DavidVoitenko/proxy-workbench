@@ -23,7 +23,7 @@ Sie brauchen [einen eigenen Server im Ausland](own-server.de.md) und Geld für e
 
 Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Eine Seite öffnet sich nicht?**, dann auf **Hier öffnen sich nur wenige Webseiten**. Die App führt Sie durch sieben Schritte.
 
-1. **Netz prüfen.** Schalten Sie jedes VPN aus und verbinden Sie den Computer mit dem [Hotspot Ihres Handys](allowed-sites-only.de.md#so-geht-es). Klicken Sie auf **Von diesem Computer prüfen**.
+1. **Netz prüfen.** Schalten Sie jedes VPN aus und verbinden Sie den Computer mit dem [Hotspot Ihres Handys](allowed-sites-only.de.md#am-computer). Klicken Sie auf **Von diesem Computer prüfen**.
 2. **Server im Ausland.** Wählen Sie Ihren Server im Ausland aus und klicken Sie auf **Weiter**.
 3. **Auf wen der Server läuft.** Lesen Sie den Hinweis. Machen Sie nur weiter, wenn Sie einverstanden sind: Aktivieren Sie **Ich verstehe, dass der Anbieter weiß, wer ich bin** und klicken Sie auf **Weiter**.
 4. **Server im eigenen Land mieten.** Bestellen Sie den günstigsten Server mit stundenweiser Abrechnung. Die App zeigt eine Zeile, die mit `ssh-ed25519` beginnt. Fügen Sie sie dort ein, wo bei der Bestellung nach einem SSH-Schlüssel gefragt wird. Geben Sie die Adresse des neuen Servers ein und klicken Sie auf **Weiter**.

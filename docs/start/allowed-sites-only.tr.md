@@ -17,25 +17,41 @@ Bazı ağlarda yalnızca onaylı listedeki siteler açılır. Bu listede bankala
 
 **İhtiyacınız olan düğme: Burada yalnızca izinli sitelerin açılıp açılmadığını denetle**
 
-## Ne yapmalısınız
+## Android telefonda
 
-1. Telefonda Wi-Fi'yi ve varsa VPN'i kapatın, sonra internet paylaşımını açın (iPhone'da **Kişisel Erişim Noktası**). Bilgisayarı telefona bağlayın; artık mobil interneti kullanıyor.
-2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
-3. **Bir site açılmıyor mu?** düğmesine basın.
-4. **Burada yalnızca izinli sitelerin açılıp açılmadığını denetle** düğmesine basın ve yanıtı okuyun.
-   - **“Bu ağda izin verilen site listesi yok.”** [Tek düğmeye basmanız](connect.tr.md) yeterli.
-   - **“Bu ağda şu anda yalnızca izin verilen siteler açılıyor.”** 5. adıma geçin.
-   - **Net yanıt yok.** Şimdilik uygulama yalnızca bir ülkedeki izin verilen siteleri tanıyor. Başka yerlerde elle deneyin: bankanız açılıyor ama `wikipedia.org` ve `github.com` açılmıyorsa 5. adıma geçin.
+[Workbench VPN](phone-android.tr.md) uygulamamız telefonun ağını doğrudan denetler. Bilgisayar gerekmez.
+
+1. Wi-Fi'yi ve diğer VPN'leri kapatın; telefon artık mobil interneti kullanır.
+2. Uygulamayı açıp **Daha fazla**, ardından **Yardım** ve **Bir site açılmıyor mu?** seçeneklerine dokunun.
+3. **Ayrıntılar** bölümünü açıp **Burada yalnızca izinli sitelerin açılıp açılmadığını denetle** seçeneğine dokunun.
+4. Yanıtı okuyun.
+   - **“Bu ağda izin verilen site listesi yok.”** **Ana sayfa** ve **Bağlan** seçeneklerine dokunun; düğmeye basmanız yeterli.
+   - **“Bu ağda şu an yalnızca izin verilen siteler açılıyor.”** 5. adıma geçin.
+   - **Net yanıt yok.** Elle deneyin: bankanız açılıyor ama `wikipedia.org` ve `github.com` açılmıyorsa 5. adıma geçin.
+5. Ev Wi-Fi'si gibi başka bir ağa bağlanıp **Bağlan** düğmesine dokunun.
+6. Başka ağ yok mu? Buradayken **Bağlan** düğmesine dokunun. Uygulama önceden kaydettiği sunucuları dener.
+
+**Önceden hazırlanın.** **Anladım, bağlan** seçeneğiyle ücretsiz sunuculara bir kez izin verin ve Wi-Fi'deyken uygulamayı ara sıra açın. Böyle bir ağın listeleri varsa, uygulama günde bir kez çalışan en fazla 100 sunuculuk yedeğini yeniler.
+
+## Bilgisayarda
+
+1. Telefonda Wi-Fi'yi ve varsa VPN'i kapatıp erişim noktasını açın (iPhone'da **Kişisel Erişim Noktası**). Bilgisayarı telefona bağlayın; artık mobil interneti kullanır.
+2. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+3. **Bir site açılmıyor mu?** seçeneğine basın.
+4. **Burada yalnızca izinli sitelerin açılıp açılmadığını denetle** seçeneğine basıp yanıtı okuyun.
+   - **“Bu ağda izin verilen site listesi yok.”** [Tek düğmeyle bağlanın](connect.tr.md).
+   - **“Bu ağda yalnızca izin verilen listedeki siteler açılıyor.”** 5. adıma geçin.
+   - **Net yanıt yok.** Uygulama şimdilik üç ülkenin izin verilen sitelerini tanıyor. Başka yerlerde elle deneyin: bankanız açılıyor ama `wikipedia.org` ve `github.com` açılmıyorsa 5. adıma geçin.
 5. Ev Wi-Fi'si gibi başka bir ağa bağlanıp **Bağlan** düğmesine basın. Ev internetinde çoğu zaman böyle bir liste olmaz.
 6. Başka ağ yok mu? Buradayken **Bağlan** düğmesine basın. Uygulama önceden kaydettiği sunucuları dener.
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="İzinli site listesi denetiminin yanıtı" width="440">
 
-Bilgisayar yanınızda değil mi? Telefonda bankanız açılıyor ama `wikipedia.org` ve `github.com` açılmıyorsa böyle bir liste olabilir.
+iPhone kullanıyor ve bilgisayar yanınızda değil mi? Telefonda bankanız açılıyor ama `wikipedia.org` ve `github.com` açılmıyorsa böyle bir liste olabilir.
 
 ## İnternet hâlâ açıkken hazırlanın
 
-Böyle bir ağda artık hiçbir şey indirilemez. Bu nedenle uygulama sunucuları önceden kaydeder.
+Böyle bir ağda artık hiçbir şey indirilemez. Bu nedenle bilgisayardaki uygulama sunucuları önceden kaydeder.
 
 1. Bir kez **Bağlan** düğmesine basın ve **Anladım, bağlan** düğmesiyle ücretsiz sunuculara izin verin.
 2. Uygulamayı ara sıra çalıştırın. Günde bir kez, en fazla 200 çalışan sunucudan oluşan yedeği yeniler ve bilgisayarınızda saklar.
@@ -49,6 +65,6 @@ Biri yurt dışında, diğeri ülkenizde olmak üzere iki sunucu kiralarsınız.
 
 ## İşe yaramadıysa
 
-- **Denetim net yanıt vermiyor.** Şimdilik çoğu ülkede bu normaldir: 4. adımda anlatıldığı gibi elle deneyin. Olmazsa birkaç dakika bekleyip yeniden deneyin; kısıtlamalar gelip gidebilir.
+- **Denetim net yanıt vermiyor.** Şimdilik çoğu ülkede bu normaldir: yukarıda anlatıldığı gibi elle deneyin. Olmazsa birkaç dakika bekleyip yeniden deneyin; kısıtlamalar gelip gidebilir.
 - **Dün çalışıyordu.** Liste değişmiş olabilir. Başka ağı yeniden deneyin.
 - **Yalnızca aramanız veya mesaj yazmanız gerekiyor.** Normal telefon görüşmeleri ve SMS için internet gerekmez.

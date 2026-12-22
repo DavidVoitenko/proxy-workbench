@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Potrzebujesz tego na telefonie"
-        text: "Na Androida jest osobna aplikacja z tym samym przyciskiem. Na iPhonie są trzy sposoby: z własnym serwerem, bez niego oraz bez żadnej aplikacji przez tę samą sieć Wi-Fi. Nie sprawdzono ich jeszcze na prawdziwych telefonach."
+        text: "Na Androida jest osobna aplikacja z tym samym przyciskiem. Na iPhonie są trzy sposoby: przez darmowe serwery, bez żadnej aplikacji w tej samej sieci Wi-Fi i z własnym proxy. Nie sprawdzono ich na prawdziwym iPhonie."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -139,7 +139,7 @@ open:
     path: start/site-does-not-open
   who:
     heading: "Kto co widzi"
-    text: "Ten, kto prowadzi serwer, widzi, jakie strony otwierasz. Tabela pokazuje, kto to jest. Dotyczy przeglądarki i innych programów, które korzystają z połączenia."
+    text: "Ten, kto prowadzi serwer, widzi, jakie strony otwierasz. Tabela pokazuje, kto to jest. Dotyczy przeglądarki i innych programów korzystających z połączenia. Połączenia w przeglądarce i niektórych programach mogą omijać VPN. Wtedy strony widzą Twój adres."
     way: "Sposób"
     sees: "Kto widzi, jakie strony otwierasz"
     hides: "Czy strony widzą Twój adres IP?"
@@ -188,17 +188,17 @@ proxies:
       title: "Zbierz"
       text: "Publiczne listy są już wybrane. Dodaj własną listę albo płatne proxy z loginem i hasłem. Obsługiwane są HTTP, HTTPS, SOCKS4 i SOCKS5."
       shot: open/sources
-      alt: "Sekcja „Źródła” z publicznymi listami i polem na własną listę"
+      alt: "Strona Źródła: publiczne listy w grupach, każda z przełącznikiem"
     - id: check
       title: "Sprawdź"
       text: "Podaj stronę i to, jak wygląda poprawna odpowiedź: kod statusu albo słowa na stronie. Zobaczysz czas odpowiedzi, kraj i przyczynę każdego niepowodzenia."
       shot: open/proxy-details
-      alt: "Szczegóły jednego proxy: każda próba i jej wynik"
+      alt: "Jedno proxy: kraj, szybkość, informacja, czy ukrywa Twój adres, i czas ostatniego sprawdzenia"
     - id: use
       title: "Używaj"
       text: "Skopiuj listę, zapisz ją jako plik albo włącz gateway. Wtedy Twojemu programowi wystarczy jeden adres, a proxy, które za nim stoją, zmienia aplikacja."
       shot: open/gateway
-      alt: "Sekcja „Gateway rotacyjny” z adresem i ustawieniami dla programów"
+      alt: "Strona Brama: włączona, z adresem, loginem i hasłem dla programów"
   uses:
     heading: "Dokąd możesz przekazać proxy"
     items:
@@ -280,7 +280,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Osobna aplikacja Workbench VPN z tym samym przyciskiem. Na Androida 10 lub nowszego z ARM64, czyli większość telefonów. Nie testowano jej jeszcze na prawdziwym telefonie. Plik podpisano kluczem tego projektu."
+    text: "Osobna aplikacja Workbench VPN z tym samym przyciskiem. Na Androida 10 lub nowszego z ARM64, czyli większość telefonów. Aplikację przetestowano w emulatorze z Androidem 10 i 14; udało się też połączyć na jednym prawdziwym telefonie. Nie sprawdzono jej jeszcze w sieci z rzeczywistymi blokadami. Plik podpisano kluczem tego projektu."
     permission: "Android zapyta, czy przeglądarka może instalować aplikacje. Zezwól na to, a po instalacji cofnij zezwolenie."
     apk: "APK"
     sum: "SHA-256"

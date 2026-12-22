@@ -29,7 +29,7 @@ Quando non trova niente di meglio, il pulsante **Connetti** prova già i proxy g
 ## Cosa controlla l’app
 
 - Che il sito indicato si apra davvero tramite il proxy.
-- Che nessuno sostituisca il certificato del sito. L’app esclude i proxy che lo fanno.
+- Che nessuno sostituisca in quel momento il certificato del sito. Se l’app rileva che un proxy lo fa, lo esclude.
 - Che il proxy funzioni ancora. Quando smette, l’app passa al successivo e ti avvisa se ne restano pochi.
 
 ## Cosa vede il proprietario del proxy

@@ -1,21 +1,21 @@
 ---
 layout: guide
 lang: ja
-title: "パソコンで Telegram を使えるようにする"
+title: "Telegram を使えるようにする"
 description: "アプリの起動中、サーバーやアカウントを用意せず Telegram のメッセージを使います。"
 entrance: open
 order: 6
 ---
 
-# パソコンで Telegram を使えるようにする
+# Telegram を使えるようにする
 
 [English](telegram.md)
 
-サーバーは必要ありません。アプリは Telegram の公式サイトが使うアドレスを通して通信するため、間に知らない人のサーバーは入りません。メッセージはいつもどおり Telegram 自身が暗号化します。この方法はメッセージ用です。通話には[ボタン 1 つで接続](connect.ja.md)し、[パソコン全体](whole-computer.ja.md)を選んでください。
+パソコンではサーバーは必要ありません。アプリは Telegram の公式サイトが使うアドレスを通して通信するため、ほかの人のサーバーは経由しません。通信事業者にはそのアドレスがわかります。メッセージはいつもどおり Telegram 自身が暗号化します。この方法はメッセージ用です。通話には[ボタン 1 つで接続](connect.ja.md)し、[**パソコン全体**](whole-computer.ja.md)をオンにしてください。
 
 **使うボタン：Telegram 用にオンにする**
 
-## 手順
+## パソコンで
 
 1. Proxy Workbench を開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. **すべての方法と設定**、**無料で使う：サーバー不要、Telegram**、**Telegram**の順に押します。
@@ -28,7 +28,15 @@ order: 6
 
 **知っておいてください。** Proxy Workbench が Telegram アカウントの確認コードやパスワードを尋ねることはありません。
 
-Telegram を使う間はアプリを起動したままにします。ブラウザーのページは閉じてもかまいません。Mac では時計の近くにあるメニューから、Windows ではスタートメニューの**Proxy Workbench を終了**からアプリを終了するまで動き続けます。アプリを起動するたびに、ここでもう一度オンにしてください。この設定はこのパソコンの Telegram だけに適用されます。スマホでは[Android](phone-android.ja.md)または[iPhone](phone-iphone.ja.md)を確認してください。
+Telegram を使う間はアプリを起動したままにします。ブラウザーのページは閉じてもかまいません。Mac では時計の近くにあるメニューから、Windows ではスタートメニューの**Proxy Workbench を終了**からアプリを終了するまで動き続けます。アプリを起動するたびに、ここでもう一度オンにしてください。この設定はこのパソコンの Telegram だけに適用されます。
+
+## Androidスマホで
+
+1. [Workbench VPN](phone-android.ja.md)を開き、**接続**をタップします。
+2. **接続しました**と表示されたら、その下の行を確認します。国名が表示されていますか？その場合は Telegram もサーバー経由で接続します。Telegram を開いてください。
+3. **サーバーなし**と表示されていますか？ほかのサイトは開いても、Telegram は開かないことがあります。**国**をタップして国を選び、もう一度接続します。これでアプリはサーバーだけを使います。
+
+iPhoneでは[3つの方法](phone-iphone.ja.md)から選んでください。
 
 ## 使わなくなったら
 

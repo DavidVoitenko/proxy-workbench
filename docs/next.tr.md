@@ -8,6 +8,7 @@ Amacımız: **evdeki her cihazda interneti tek düğmeyle açmak.** Bilgisayarla
 
 | Ne | Neden | İlk adım |
 | --- | --- | --- |
+| **Telefon bilgisayarın yerini alsın** | Bilgisayar olmadan yalnızca telefon yeterli olsun | Ücretsiz proxy bulma, mutlaka açılması gereken siteler, sunucusuz Telegram ve 32 bit işlemcili telefonlar. |
 | **Televizyon** | Ülkenizde kullanılamayan videoları ve uygulamaları açmak | Kumandayla kullanılacak Workbench VPN sürümünü Android TV ve Google TV için hazırlamak. Diğer televizyonlarda yönlendirici veya bilgisayar üzerinden kullanmak. |
 | **PlayStation, Xbox, Nintendo Switch** | Oyun konsoluna VPN kurulamaz | Bilgisayar veya telefon, korumalı bağlantıyı konsolla paylaşır. Oyunları ayrıca gecikme, sesli sohbet ve NAT türü açısından kontrol ederiz. |
 | **Yönlendirici** | Bir kez kurup evdeki tüm cihazlarda kullanmak | Aynı düğmenin bulunduğu bir OpenWrt paketi, ardından diğer yönlendiriciler. |
@@ -17,7 +18,7 @@ Amacımız: **evdeki her cihazda interneti tek düğmeyle açmak.** Bilgisayarla
 | **Saatte bir yenilenen, kontrol edilmiş liste** | İlk çalışan proxy’yi saniyeler içinde bulmak | Proje sunucusu açık listeleri kontrol eder ve uygulamaya imzalı bir sonuç gönderir. Başkalarının trafiği bu sunucudan geçmez. |
 | **Nerede neyin çalıştığını gösteren harita** | Operatörünüzde hangi yolun işe yarayacağını önceden bilmek | Adres ve ad içermeyen gönüllü bildirimler, ülkelere göre özet. |
 | **Aile sunucusu** | Yakınlarınızın ayar yapmasına gerek kalmadan tek sunucu kullanmak | Bağlantıyla davet, kullanım sınırları ve eski adres kapatılırsa yeni adres. |
-| **Uygulama mağazaları** | Tek adımda kurup güncellemeleri otomatik almak | F-Droid, Google Play, Microsoft Store, Homebrew. |
+| **Uygulama mağazaları** | Tek adımda kurmak | F-Droid, Google Play, Microsoft Store, Homebrew. |
 | **Bağımsız güvenlik incelemesi** | Söylediklerimize dayanarak güvenmek zorunda kalmamak | VPN ve Android uygulaması için dışarıdan denetim ve herkese açık rapor. |
 
 Bunlar söz değil, plan: tarih yok ve sıralama değişebilir. [Öneri sunun veya bir görev alın](https://github.com/DavidVoitenko/proxy-workbench/issues).

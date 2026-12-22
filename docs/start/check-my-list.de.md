@@ -25,7 +25,7 @@ Sie haben eine Liste mit Proxys und möchten wissen, welche davon die gewünscht
 6. Klicken Sie auf **Suchen**. Die Zeile darunter zählt die funktionierenden Proxys.
 7. Klicken Sie auf **Kopieren**, um sie zu übernehmen, oder wählen Sie links **Proxys**, um die Geschwindigkeit der einzelnen Proxys zu sehen.
 
-![Die Seite Quellen: links offene Listen, rechts Ihre eigene Liste](../assets/screenshots/open/sources.webp)
+![Die Seite Quellen: öffentliche Listen in Gruppen, jede mit einem Schalter](../assets/screenshots/open/sources.webp)
 
 ## Wenn es nicht geklappt hat
 

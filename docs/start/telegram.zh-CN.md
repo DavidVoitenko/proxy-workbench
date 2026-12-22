@@ -1,21 +1,21 @@
 ---
 layout: guide
 lang: zh-CN
-title: "在电脑上恢复 Telegram"
+title: "恢复 Telegram"
 description: "应用运行时，无需服务器或账户即可恢复 Telegram 消息。"
 entrance: open
 order: 6
 ---
 
-# 在电脑上恢复 Telegram
+# 恢复 Telegram
 
 [English](telegram.md)
 
-您不需要服务器。应用会通过 Telegram 官网使用的地址连接 Telegram，中间不会经过其他人。消息仍由 Telegram 像往常一样加密。此方法适用于收发消息。要打电话，请[一键连接](connect.zh-CN.md)，并开启[**整台电脑**](whole-computer.zh-CN.md)。
+在电脑上不需要服务器。应用通过 Telegram 官网使用的地址连接 Telegram，不经过别人的服务器。您的网络服务商能看到这个地址。消息仍由 Telegram 像往常一样加密。此方法适用于收发消息。要打电话，请[一键连接](connect.zh-CN.md)，并开启[**整台电脑**](whole-computer.zh-CN.md)。
 
 **需要的按钮：为 Telegram 开启**
 
-## 操作步骤
+## 在电脑上
 
 1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，然后点击 **免费方式：无需服务器、Telegram** 和 **Telegram**。
@@ -28,7 +28,15 @@ order: 6
 
 **请留意。** Proxy Workbench 绝不会向您索要 Telegram 账户的验证码或密码。
 
-使用 Telegram 时，请让应用保持运行。您可以关闭浏览器中的应用页面；只有退出应用后才会停止：Mac 上在时钟旁的菜单中退出；Windows 上从“开始”菜单选择 **退出 Proxy Workbench**。每次启动应用后，都要在这里重新开启。这只适用于这台电脑上的 Telegram。手机请看 [Android](phone-android.zh-CN.md) 或 [iPhone](phone-iphone.zh-CN.md)。
+使用 Telegram 时，请让应用保持运行。您可以关闭浏览器中的应用页面；只有退出应用后才会停止：Mac 上在时钟旁的菜单中退出；Windows 上从“开始”菜单选择 **退出 Proxy Workbench**。每次启动应用后，都要在这里重新开启。这只适用于这台电脑上的 Telegram。
+
+## 在 Android 手机上
+
+1. 打开 [Workbench VPN](phone-android.zh-CN.md)，点按 **连接**。
+2. 等到显示 **已连接**，查看下方一行文字。如果那里显示了国家名称，说明 Telegram 会通过服务器连接，请打开 Telegram。
+3. 如果显示 **不使用服务器**，其他网站可能可以打开，但 Telegram 仍可能无法连接。点按 **国家**，选择一个国家并重新连接；这时应用只会使用服务器。
+
+iPhone 用户可以试试[这三种方法](phone-iphone.zh-CN.md)。
 
 ## 不再需要时
 

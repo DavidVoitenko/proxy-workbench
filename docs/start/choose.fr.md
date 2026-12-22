@@ -13,7 +13,7 @@ order: 0
 
 Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en quelques mots.
 
-**VPN ou proxy ?** Un VPN fait passer vos sites et vos programmes par un autre serveur. Votre réseau ne voit pas les sites que vous ouvrez. Un proxy fait la même chose pour un seul programme, mais ne cache généralement pas vos visites à votre réseau.
+**VPN ou proxy ?** Un VPN fait passer vos sites et vos programmes par un autre serveur. Votre réseau voit alors ce serveur, mais pas les sites que vous ouvrez. Avec un proxy gratuit ou une méthode sans serveur dans l’application, votre réseau voit toujours ces sites. Un proxy fait la même chose pour un seul programme, généralement sans rien cacher à votre réseau.
 
 ## 1. Je veux ouvrir des sites
 
@@ -42,6 +42,11 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 - **Seuls quelques sites fonctionnent, comme les banques :** [les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
 - **Un site ne s’ouvre pas :** [chercher pourquoi](site-does-not-open.fr.md).
 - **L’application ne fonctionne pas :** [trouver le message affiché](it-does-not-work.fr.md).
+
+## L’application est déjà installée
+
+- **J’ai un nouvel ordinateur :** [tout transférer](new-computer.fr.md).
+- **Je n’en ai plus besoin :** [supprimer l’application](remove-the-app.fr.md).
 
 ## Pour les utilisateurs avertis
 

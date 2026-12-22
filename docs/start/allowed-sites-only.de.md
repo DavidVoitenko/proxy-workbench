@@ -17,7 +17,23 @@ In manchen Netzen öffnen sich nur Webseiten aus einer genehmigten Liste, zum Be
 
 **Diesen Knopf brauchen Sie: Prüfen, ob hier nur erlaubte Webseiten laden**
 
-## So geht es
+## Auf einem Android-Handy
+
+Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem Handy. Sie brauchen keinen Computer.
+
+1. Schalten Sie das WLAN und jedes andere VPN aus. Das Handy nutzt jetzt das mobile Internet.
+2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Hilfe** und **Eine Seite öffnet sich nicht?**
+3. Öffnen Sie **Mehr erfahren** und tippen Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden**.
+4. Lesen Sie die Antwort.
+   - **„Andere Webseiten laden auch. Dieses Netz hat keine Liste erlaubter Seiten“**. Tippen Sie auf **Start** und **Verbinden**. Das genügt.
+   - **„In diesem Netz öffnen sich gerade nur erlaubte Seiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause“**. Weiter mit Schritt 5.
+   - **Keine eindeutige Antwort.** Prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
+5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und tippen Sie auf **Verbinden**.
+6. Sie haben kein anderes Netz? Tippen Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.
+
+**Im Voraus vorbereiten**. Erlauben Sie kostenlose Server einmal mit **Verstanden, verbinden** und öffnen Sie die App ab und zu im WLAN. Einmal am Tag erneuert sie ihren Vorrat mit bis zu 100 erreichbaren Servern, sofern es Listen für so ein Netz gibt.
+
+## Am Computer
 
 1. Schalten Sie am Handy das WLAN und jedes VPN aus. Schalten Sie dann den Hotspot ein (beim iPhone heißt er **Persönlicher Hotspot**). Verbinden Sie den Computer damit. Er nutzt jetzt das mobile Internet.
 2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
@@ -31,11 +47,11 @@ In manchen Netzen öffnen sich nur Webseiten aus einer genehmigten Liste, zum Be
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="Die Antwort auf die Prüfung, ob es eine Liste erlaubter Webseiten gibt" width="440">
 
-Kein Computer in der Nähe? Wenn sich Ihre Bank am Handy öffnet, `wikipedia.org` und `github.com` aber nicht, sieht das nach so einer Liste aus.
+Sie haben ein iPhone und keinen Computer zur Hand? Wenn sich Ihre Bank am Handy öffnet, `wikipedia.org` und `github.com` aber nicht, sieht das nach so einer Liste aus.
 
 ## Bereiten Sie sich vor, solange das Internet noch offen ist
 
-In so einem Netz kann nichts mehr heruntergeladen werden. Deshalb speichert die App Server im Voraus.
+In so einem Netz kann nichts mehr heruntergeladen werden. Deshalb speichert die App auf dem Computer Server im Voraus.
 
 1. Klicken Sie einmal auf **Verbinden** und erlauben Sie kostenlose Server mit **Verstanden, verbinden**.
 2. Starten Sie die App von Zeit zu Zeit. Einmal am Tag füllt sie den Vorrat mit bis zu 200 erreichbaren Servern auf und speichert sie auf Ihrem Computer.
@@ -49,6 +65,6 @@ Sie mieten zwei Server: einen im Ausland und einen im eigenen Land. Das kostet G
 
 ## Wenn es nicht geklappt hat
 
-- **Die Prüfung ist nicht eindeutig.** Das ist in den meisten Ländern bisher normal. Prüfen Sie es wie in Schritt 4 selbst. Andernfalls warten Sie ein paar Minuten und versuchen Sie es noch einmal. Die Beschränkungen kommen und gehen.
+- **Die Prüfung ist nicht eindeutig.** Das ist in den meisten Ländern bisher normal. Prüfen Sie es wie oben selbst. Andernfalls warten Sie ein paar Minuten und versuchen Sie es noch einmal. Die Beschränkungen kommen und gehen.
 - **Gestern ging es noch.** Die Liste ändert sich. Versuchen Sie es noch einmal über das andere Netz.
 - **Sie möchten nur telefonieren oder schreiben.** Für normale Anrufe und SMS brauchen Sie kein Internet.

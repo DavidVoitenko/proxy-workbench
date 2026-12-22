@@ -15,6 +15,8 @@ Un proxy è il computer di qualcun altro che inoltra le tue richieste. Il sito v
 
 > **Vuoi solo aprire i siti bloccati?** È più semplice e veloce [premere un pulsante](connect.it.md).
 
+Trovare e copiare proxy è possibile su un computer. Su un telefono Android, [il pulsante](phone-android.it.md) trova da solo i server gratuiti.
+
 **Il pulsante che ti serve: Cerca**
 
 ## Cosa fare

@@ -15,7 +15,7 @@ AI サービスのページが表示されても、国や接続元のアドレ�
 
 **使うボタン：方法を探して接続**
 
-## 手順
+## パソコンで
 
 1. Proxy Workbench を開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. **すべての方法と設定**を押し、続けて**AI サービス用：ChatGPT、Claude、Gemini**を選びます。
@@ -25,6 +25,11 @@ AI サービスのページが表示されても、国や接続元のアドレ�
 6. **接続しました**または**オン（サーバーなし）**と表示されるまで待ちます。選んだサービスすべてが利用できるときだけ接続します。その後、サービスを開いていつもどおりサインインします。
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="AI サービスの一覧と確認結果" width="440">
+
+## Androidスマホで
+
+1. [Workbench VPN](phone-android.ja.md)で**その他**、**AI サービス**の順にタップします。
+2. 使いたいサービスを選びます。アプリがすべてのサービスに使えるサーバーを探して接続します。
 
 ## 結果の見方
 

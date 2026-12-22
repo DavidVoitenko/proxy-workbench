@@ -29,7 +29,7 @@ Die Taste **Verbinden** probiert kostenlose Proxys bereits aus, wenn nichts Bess
 ## Was die App prüft
 
 - Ob sich die angegebene Webseite tatsächlich über den Proxy öffnen lässt.
-- Ob jemand das Zertifikat der Webseite austauscht. Solche Proxys werden aussortiert.
+- Ob jemand in diesem Moment das Zertifikat dieser Webseite austauscht. Ein Proxy, bei dem das auffällt, wird aussortiert.
 - Ob der Proxy noch funktioniert. Fällt er aus, nimmt die App den nächsten und weist Sie darauf hin, wenn nur noch wenige übrig sind.
 
 ## Was der Betreiber eines Proxys sieht

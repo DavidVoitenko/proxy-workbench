@@ -44,7 +44,7 @@ Serwery prowadzą nieznajome osoby i widzą, jakie strony otwierasz. Nie wpisuj 
 3. Zeskanuj go iPhone’em, a na stronie naciśnij **Skopiuj adres**.
 4. Na iPhonie otwórz **Ustawienia → Wi-Fi** i naciśnij ikonę „i” obok swojej sieci.
 5. Na samym dole otwórz **Konfiguruj proxy**, wybierz **Automatycznie**, wklej adres w polu **URL** i naciśnij **Zapisz**.
-6. Wróć na stronę i naciśnij **Test**.
+6. Wróć na stronę i naciśnij **Sprawdź**.
 
 Ta metoda działa w Safari i większości aplikacji. Połączenia, gry, poczta i niektóre komunikatory łączą się z pominięciem komputera. Telegram ma na tej samej stronie własny przycisk. Ta metoda działa na jednym telefonie i kończy się po dwóch godzinach albo po około półtorej minuty od utraty połączenia przez komputer. iPhone Cię o tym nie powiadomi: połączenie przejdzie wtedy bezpośrednio do internetu, a strony zobaczą Twój adres. Aby korzystać dalej, pokaż nowy kod i wpisz nowy adres.
 
@@ -61,7 +61,7 @@ Od tej pory telefon działa bez komputera. Kod daje dostęp do Twojego proxy, wi
 ## Jeśli się nie udało
 
 - **Strona nie otwiera się w telefonie.** Sprawdź, czy telefon korzysta z tej samej sieci Wi-Fi. Sieć dla gości często odseparowuje urządzenia.
-- **W App Store w Twoim kraju nie ma aplikacji.** Na komputerze naciśnij **Wybierz inną aplikację**.
+- **W App Store nie ma tej aplikacji.** Wybór zależy od kraju ustawionego na Twoim koncie. Na komputerze naciśnij **Wybierz inną aplikację**.
 - **Aplikacja od razu prosi o pieniądze.** Sprawdź, czy nazwa dewelopera zgadza się z nazwą na stronie. Istnieją podobne aplikacje, a niektóre uczciwe również są płatne. Możesz wybrać inną.
 - **Telefon jest połączony, ale strony się nie otwierają.** Pokaż kod ponownie i przekaż nową listę albo skorzystaj z drugiego sposobu.
 - **Twoje proxy nie pasuje.** Komputer poda przyczynę. Naciśnij **Wybierz inną aplikację**.

@@ -1,21 +1,21 @@
 ---
 layout: guide
 lang: tr
-title: "Bilgisayarda Telegram'ı yeniden açın"
+title: "Telegram'ı yeniden açın"
 description: "Uygulama çalışırken Telegram mesajlarını sunucu ve hesap olmadan etkinleştirin."
 entrance: open
 order: 6
 ---
 
-# Bilgisayarda Telegram'ı yeniden açın
+# Telegram'ı yeniden açın
 
 [English](telegram.md)
 
-Sunucu gerekmez. Uygulama, Telegram'ı kendi sitesinin kullandığı adres üzerinden taşır; araya kimse girmez. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yöntem mesajlar içindir. Aramalar için [tek düğmeyle bağlanın](connect.tr.md) ve [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın.
+Bilgisayarda sunucu gerekmez. Uygulama Telegram'ı kendi sitesinin kullandığı adres üzerinden taşır; başkasının sunucusu kullanılmaz. İnternet sağlayıcınız bu adresi görebilir. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yöntem mesajlar içindir. Aramalar için [tek düğmeyle bağlanın](connect.tr.md) ve [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın.
 
 **İhtiyacınız olan düğme: Telegram için aç**
 
-## Ne yapmalısınız
+## Bilgisayarda
 
 1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Ücretsiz yollar: sunucusuz, Telegram** ve **Telegram** seçeneklerine basın.
@@ -28,7 +28,15 @@ Sunucu gerekmez. Uygulama, Telegram'ı kendi sitesinin kullandığı adres üzer
 
 **Bilmeniz gereken bir şey var.** Proxy Workbench sizden Telegram hesabınızın kodunu veya parolasını istemez.
 
-Telegram'ı kullanırken uygulamayı çalışır durumda tutun. Tarayıcıdaki sayfasını kapatabilirsiniz; uygulamadan çıkana kadar çalışır. Mac'te saat yanındaki menüden, Windows'ta Başlat menüsündeki **Proxy Workbench'ten çık** seçeneğiyle çıkabilirsiniz. Uygulamayı her başlattığınızda burada yeniden açın. Bu yalnızca bu bilgisayardaki Telegram içindir. Telefon için [Android](phone-android.tr.md) veya [iPhone](phone-iphone.tr.md) sayfasına bakın.
+Telegram'ı kullanırken uygulamayı çalışır durumda tutun. Tarayıcıdaki sayfasını kapatabilirsiniz; uygulamadan çıkana kadar çalışır. Mac'te saat yanındaki menüden, Windows'ta Başlat menüsündeki **Proxy Workbench'ten çık** seçeneğiyle çıkabilirsiniz. Uygulamayı her başlattığınızda burada yeniden açın. Bu yalnızca bu bilgisayardaki Telegram içindir.
+
+## Android telefonda
+
+1. [Workbench VPN](phone-android.tr.md) uygulamasını açıp **Bağlan** seçeneğine dokunun.
+2. **Bağlandı** yazmasını bekleyip altındaki satıra bakın. Bir ülke adı görünüyor mu? Telegram sunucu üzerinden çalışır; uygulamayı açın.
+3. Satırda **Sunucusuz** mu yazıyor? Diğer siteler açılabilir ama Telegram açılmayabilir. **Ülkeler** seçeneğine dokunup bir ülke seçin ve yeniden bağlanın; uygulama artık yalnızca sunucuları kullanır.
+
+iPhone'da [bu üç yoldan birini](phone-iphone.tr.md) kullanın.
 
 ## Artık ihtiyacınız kalmadığında
 

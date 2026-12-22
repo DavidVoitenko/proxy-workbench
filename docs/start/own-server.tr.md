@@ -37,6 +37,8 @@ Deneyimli kullanıcılar içindir. Başka bir ülkede küçük bir sunucu kirala
 
 **Bilmeniz gereken bir şey var.** Barındırma şirketi ödemeyi kimin yaptığını bilir; adresiniz ileride engellenebilir. `id_ed25519` dosyası sunucunuzu açar. Bu dosyayı kimseye göndermeyin.
 
+<a id="işe-yaramadıysa"></a>
+
 ## İşe yaramadıysa
 
 - **“Sunucuyla işlem yapılamadı.”** Adresi denetleyin. Bazı şirketlerde `root` yerine başka bir kullanıcı adı kullanılır; örneğin **Kullanıcı** alanına `ubuntu` yazın.

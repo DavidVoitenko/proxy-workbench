@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Telefonda kullanmak istiyorsunuz"
-        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone için üç yol bulunuyor: ücretsiz sunucularla, aynı Wi-Fi üzerinden uygulama olmadan ve kendi proxy’nizle. Henüz gerçek telefonlarda denenmediler."
+        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone için üç yol bulunuyor: ücretsiz sunucularla, aynı Wi-Fi üzerinden uygulama olmadan ve kendi proxy’nizle. Gerçek bir iPhone’da denenmediler."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -139,7 +139,7 @@ open:
     path: start/site-does-not-open
   who:
     heading: "Kim neyi görebilir"
-    text: "Sunucuyu işleten kişi veya şirket, hangi siteleri açtığınızı görür. Bunun kim olduğu tabloda yazıyor. Tablo, tarayıcı ve bağlantıyı kullanan diğer programlar için geçerlidir."
+    text: "Sunucuyu işleten kişi veya şirket, hangi siteleri açtığınızı görür. Bunun kim olduğu tabloda yazıyor. Tablo, tarayıcı ve bağlantıyı kullanan diğer programlar için geçerlidir. Tarayıcıdaki aramalar ve bazı programlar VPN’i atlayabilir; o zaman siteler kendi adresinizi görür."
     way: "Yol"
     sees: "Hangi siteleri açtığınızı kim görür"
     hides: "Siteler IP adresinizi görür mü?"
@@ -188,17 +188,17 @@ proxies:
       title: "Toplayın"
       text: "Herkese açık listeler zaten seçilidir. Kendi listenizi veya kullanıcı adı ve parola isteyen ücretli proxy’leri ekleyin. HTTP, HTTPS, SOCKS4 ve SOCKS5 desteklenir."
       shot: open/sources
-      alt: "Kaynaklar sayfası: herkese açık listeler ve kendi listeniz için bir alan"
+      alt: "Kaynaklar sayfası: gruplar hâlinde herkese açık listeler ve her biri için bir anahtar"
     - id: check
       title: "Kontrol edin"
       text: "Siteyi ve doğru yanıtın nasıl olması gerektiğini yazın: bir durum kodu veya sayfada geçen sözcükler. Yanıt süresini, ülkeyi ve her başarısızlığın nedenini görürsünüz."
       shot: open/proxy-details
-      alt: "Bir proxy’nin ayrıntıları: her deneme ve sonucu"
+      alt: "Bir proxy: ülkesi ve hızı, adresinizi gizleyip gizlemediği ve son kontrol zamanı"
     - id: use
       title: "Kullanın"
       text: "Listeyi kopyalayın, dosya olarak kaydedin veya gateway’i açın. Gateway açıkken programınıza tek bir adres yeter, arkasındaki proxy’leri uygulama değiştirir."
       shot: open/gateway
-      alt: "Gateway sayfası: adresi ve programlar için ayarlar"
+      alt: "Gateway sayfası açık: programların kullanacağı adres, kullanıcı adı ve parola"
   uses:
     heading: "Proxy’leri nerede kullanabilirsiniz"
     items:
@@ -280,7 +280,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Aynı düğmeye sahip ayrı bir uygulama: Workbench VPN. Çoğu telefonun kullandığı ARM64 işlemcili Android 10 ve üzeri içindir. Henüz gerçek bir telefonda denenmedi. Dosya bu projenin anahtarıyla imzalanmıştır."
+    text: "Aynı düğmeye sahip ayrı bir uygulama: Workbench VPN. Çoğu telefonun kullandığı ARM64 işlemcili Android 10 ve üzeri içindir. Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek bir telefonda bağlantı kurdu. Gerçek engellemelerin olduğu bir ağda henüz denenmedi. Dosya bu projenin anahtarıyla imzalanmıştır."
     permission: "Android, tarayıcının uygulama yüklemesine izin verip vermediğinizi sorar. İzin verin, kurulumdan sonra bu izni geri alın."
     apk: "APK"
     sum: "SHA-256"

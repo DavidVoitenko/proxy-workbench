@@ -29,7 +29,7 @@ Le bouton **Se connecter** essaie déjà des proxys gratuits si aucune meilleure
 ## Ce que l’application vérifie
 
 - Que le site indiqué s’ouvre bien avec le proxy.
-- Que personne ne remplace le certificat du site. L’application écarte les proxys qui le font.
+- Que personne n’intercepte la connexion vers ce site à ce moment-là en remplaçant son certificat. L’application écarte tout proxy qu’elle surprend à le faire.
 - Que le proxy fonctionne encore. S’il tombe, l’application passe au suivant et vous prévient s’il en reste peu.
 
 ## Ce que voit le propriétaire du proxy

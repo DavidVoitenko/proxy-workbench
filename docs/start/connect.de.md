@@ -32,6 +32,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken eine Taste, und di
 
 - **„Noch nicht“.** Das Internet funktioniert, aber dieses Netzwerk blockiert alle Verbindungen, die die App gefunden hat. Drücken Sie **Erneut versuchen**.
 - **Es hat nicht geholfen.** Verbinden Sie sich mit einem anderen WLAN oder mit dem Hotspot eines Handys. Drücken Sie dann **Erneut versuchen**.
+- **„Dieses Netz verlangt zuerst eine Anmeldung oder Zahlung.“** Öffnen Sie eine beliebige Webseite im Browser und erledigen Sie das. Die Suche läuft von selbst weiter.
 - **Nichts hilft.** Versuchen Sie es später oder in einem anderen Netz noch einmal: Kostenlose Server kommen und gehen. Haben Sie einen Proxy gekauft, [verbinden Sie sich darüber](own-proxy.de.md).
 - **Der fehlende Bestandteil wird nicht geladen.** Drücken Sie die Taste noch einmal. Der Download wird an der Stelle fortgesetzt, an der er abgebrochen ist.
 - **Eine Webseite lässt sich weiterhin nicht öffnen.** Drücken Sie **Eine Seite öffnet sich nicht?** und [geben Sie die Adresse ein](site-does-not-open.de.md).
@@ -42,11 +43,11 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken eine Taste, und di
 ## Was Sie noch tun können
 
 - **Ein Land auswählen.** Drücken Sie **Land**. Anfangs ist **Das schnellste** ausgewählt. Während Sie verbunden sind, drücken Sie auf die Karte mit dem Ländernamen.
-- **Nichts tun, wenn ein Server ausfällt.** Die App wechselt selbst zum nächsten.
+- **Nichts tun, wenn ein Server ausfällt.** Die App wechselt selbst zum nächsten. Wenn Sie kostenlose Server erlaubt haben, kann sie auch dann einen fremden Server nehmen, wenn Sie mit Ihrem eigenen Proxy angefangen haben.
 - **Das Fenster schließen.** Die Verbindung bleibt bestehen. Zum Trennen öffnen Sie Proxy Workbench erneut. Auf dem Mac geht das auch über das Menü neben der Uhr.
 - **Den Computer neu starten.** Aktivieren Sie unter **Alle Wege und Einstellungen → Wählen, welche Seiten über die Verbindung gehen** die Option **Beim Start des Computers verbinden**. Dann startet die App und verbindet sich erneut. Wenn **Ganzer Computer** eingeschaltet ist, drücken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Zustimmung.
 - **Webseiten angeben, die erreichbar sein müssen.** Drücken Sie **Alle Wege und Einstellungen**, dann **Seiten festlegen, die sich öffnen müssen** und **Welche Webseiten müssen sich öffnen?** Geben Sie bis zu acht ein und drücken Sie **Speichern**. Die App verbindet sich nur über einen Weg, der alle diese Seiten öffnet.
-- **Ihre Adresse immer verbergen.** Manche Wege öffnen eine Webseite ohne Server. Dann sieht die Webseite Ihre eigene Adresse. Drücken Sie **Alle Wege und Einstellungen**, dann **Wählen, welche Seiten über die Verbindung gehen**, aktivieren Sie **Meine Adresse immer verbergen** und drücken Sie **Speichern**. Die App überspringt diese Wege dann.
+- **Ihre Adresse immer verbergen.** Manche Wege öffnen eine Webseite ohne Server. Dann sieht die Webseite Ihre eigene Adresse. Drücken Sie **Alle Wege und Einstellungen**, dann **Wählen, welche Seiten über die Verbindung gehen**, aktivieren Sie **Meine Adresse immer verbergen** und drücken Sie **Speichern**. Die App überspringt diese Wege dann. Anrufe im Browser und manche Programme können trotzdem am VPN vorbeigehen. Schalten Sie zusätzlich [**Ganzer Computer**](whole-computer.de.md) ein.
 
 ## Für erfahrene Nutzer
 

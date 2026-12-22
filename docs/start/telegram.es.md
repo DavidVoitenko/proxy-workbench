@@ -1,21 +1,21 @@
 ---
 layout: guide
 lang: es
-title: "Recupere Telegram en un ordenador"
+title: "Recupere Telegram"
 description: "Active los mensajes de Telegram sin servidor ni cuenta, mientras la aplicación esté abierta."
 entrance: open
 order: 6
 ---
 
-# Recupere Telegram en un ordenador
+# Recupere Telegram
 
 [English](telegram.md)
 
-No necesita un servidor. La aplicación hace pasar Telegram por la dirección que usa su propio sitio web, así que nadie se interpone. Telegram cifra sus mensajes por sí mismo, como siempre. Esta opción sirve para los mensajes. Para las llamadas, [conéctese con un botón](connect.es.md) y active [**Todo el ordenador**](whole-computer.es.md).
+En un ordenador no necesita servidor. La aplicación hace pasar Telegram por la dirección que usa su propio sitio web, sin usar servidores de otras personas. Su proveedor puede ver esa dirección. Telegram cifra sus mensajes por sí mismo, como siempre. Esta opción sirve para los mensajes. Para las llamadas, [conéctese con un botón](connect.es.md) y active [**Todo el ordenador**](whole-computer.es.md).
 
 **El botón que necesita: Activar para Telegram**
 
-## Qué hacer
+## En un ordenador
 
 1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Todas las opciones y ajustes**, luego **Opciones gratis: sin servidor, Telegram** y **Telegram**.
@@ -28,7 +28,15 @@ No necesita un servidor. La aplicación hace pasar Telegram por la dirección qu
 
 **Una cosa que debe saber.** Proxy Workbench nunca le pide un código ni la contraseña de su cuenta de Telegram.
 
-Mantenga la aplicación abierta mientras use Telegram. Puede cerrar su página en el navegador: seguirá funcionando hasta que cierre la aplicación (en Mac, desde el menú junto al reloj; en Windows, con **Salir de Proxy Workbench** en el menú Inicio). Cada vez que abra la aplicación, vuelva a activarlo aquí. Esto solo sirve para Telegram en este ordenador. Para un teléfono, consulte [Android](phone-android.es.md) o [iPhone](phone-iphone.es.md).
+Mantenga la aplicación abierta mientras use Telegram. Puede cerrar su página en el navegador: seguirá funcionando hasta que cierre la aplicación (en Mac, desde el menú junto al reloj; en Windows, con **Salir de Proxy Workbench** en el menú Inicio). Cada vez que abra la aplicación, vuelva a activarlo aquí. Esto solo sirve para Telegram en este ordenador.
+
+## En un teléfono Android
+
+1. Abra [Workbench VPN](phone-android.es.md) y pulse **Conectar**.
+2. Espere a que aparezca **Conectado** y mire la línea de abajo. ¿Indica un país? Entonces Telegram pasa por un servidor. Ábralo.
+3. ¿La línea dice **Sin servidor**? Puede que otros sitios se abran, pero Telegram no. Pulse **Países**, elija un país y vuelva a conectarse: así la aplicación usará solo servidores.
+
+En un iPhone, pruebe una de [estas tres opciones](phone-iphone.es.md).
 
 ## Cuando ya no lo necesite
 

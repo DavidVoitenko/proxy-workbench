@@ -17,6 +17,8 @@ Proxy to komputer innej osoby, który przekazuje Twoje zapytania dalej. Strona w
 
 **Potrzebny przycisk: Szukaj**
 
+Znajdowanie i kopiowanie proxy działa na komputerze. Na telefonie z Androidem [przycisk](phone-android.pl.md) sam znajduje darmowe serwery.
+
 ## Co zrobić
 
 1. Otwórz Proxy Workbench i wybierz po lewej **Test**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).

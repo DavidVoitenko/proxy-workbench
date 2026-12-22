@@ -25,7 +25,7 @@ Bir proxy listeniz var ve listedekilerden hangilerinin ihtiyacınız olan siteyi
 6. **Bul** düğmesine basın. Alttaki satır çalışan proxy'leri sayar.
 7. Proxy'leri almak için **Kopyala** düğmesine basın veya her birinin hızını görmek için soldan **Proxy** bölümünü seçin.
 
-![Kaynaklar sayfası: solda açık listeler, sağda kendi listeniz](../assets/screenshots/open/sources.webp)
+![Kaynaklar sayfası: gruplar hâlindeki genel listeler, her birinin yanında bir anahtar](../assets/screenshots/open/sources.webp)
 
 ## İşe yaramadıysa
 

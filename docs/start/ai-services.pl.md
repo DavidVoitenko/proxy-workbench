@@ -15,7 +15,7 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 
 **Potrzebny przycisk: Znajdź sposób i połącz**
 
-## Co zrobić
+## Na komputerze
 
 1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Dla usług AI: ChatGPT, Claude, Gemini**.
@@ -25,6 +25,11 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 6. Poczekaj na komunikat **Połączono** albo **Włączone, bez serwera**. Aplikacja połączy się dopiero wtedy, gdy wszystkie wybrane usługi wpuszczą Cię. Potem otwórz usługę i zaloguj się jak zwykle.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Lista usług AI z wynikami sprawdzania" width="440">
+
+## Na telefonie z Androidem
+
+1. W aplikacji [Workbench VPN](phone-android.pl.md) naciśnij **Więcej**, a potem **Usługi AI**.
+2. Wybierz potrzebne usługi. Aplikacja znajdzie serwer, który pozwoli korzystać z nich wszystkich, i połączy się.
 
 ## Co oznaczają wyniki
 

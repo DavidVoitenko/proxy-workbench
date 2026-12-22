@@ -13,14 +13,14 @@ order: 2
 
 Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap gerekmez. Android 10 ve sonraki sürümler içindir.
 
-> **Uygulama yeni.** Henüz gerçek bir telefonda denenmediği için sizin telefonunuzda çalışmayabilir. İstediğiniz zaman silebilirsiniz.
+> **Uygulama yeni.** Android uygulaması Android 10 ve 14 yüklü bir emülatörde denendi ve gerçek bir telefonda bağlandı. Gerçek engellemelerin olduğu bir ağda henüz denenmedi. Sizin telefonunuzda çalışmayabilir. İstediğiniz zaman silebilirsiniz.
 
 **Size gereken düğme: Bağlan**
 
 ## Ne yapmalısınız
 
 1. Telefonunuzdan [indirme sayfasını](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) açıp Android dosyasına dokunun. Dosya adı `.apk` ile biter. Yalnızca bu sayfadan indirin, sohbetten gelen dosyaları kullanmayın.
-2. İnen dosyayı açın. Android, tarayıcınızın uygulama yüklemesine izin verip vermeyeceğini sorar. İzin verin ve **{app} uygulamasını yükle** düğmesine dokunun.
+2. İnen dosyayı açın. Android, tarayıcınızın uygulama yüklemesine izin verip vermeyeceğini sorar. İzin verin ve **Yükle** düğmesine dokunun.
 3. **Workbench VPN** uygulamasını açın. Önce **Başla**, sonra **Bağlan** düğmesine dokunun.
 4. Uygulama ücretsiz sunucuları kullanıp kullanmayacağınızı sorar. **Anladım, bağlan** veya **Başkalarının sunucuları olmadan** seçeneğine dokunun.
 5. Android uygulamanın trafiğinizi izleyebileceği konusunda uyarır. Her VPN için bu uyarı çıkar. Kabul edin.
@@ -33,11 +33,20 @@ Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap 
 
 ## Uygulamada başka neler yapabilirsiniz
 
+<p><img src="../assets/screenshots/open/android-countries.webp" alt="Ülkeler sayfası: En hızlı seçeneği ve liste, çubuklar her ülkenin ne kadar hızlı yanıt verdiğini gösteriyor" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="Kendi proxy’m sayfası ve Denetle ve bağlan düğmesi" width="260"></p>
+
 - **Başka ülke seçin.** Alttaki **Ülkeler** düğmesine dokunup ülke seçin. Başlangıçta **En hızlı** seçilidir.
 - **Bankayı VPN dışında bırakın.** **Daha fazla**, ardından **VPN kullanan uygulamalar** seçeneğine dokunup listedeki bankanın anahtarını kapatın.
 - **Kendi proxy'niz.** **Daha fazla**, ardından **Kendi proxy’m** seçeneğine dokunun. Satıcının gönderdiği satırı yapıştırıp **Denetle ve bağlan** düğmesine dokunun. [Ayrıntılı bilgi](own-proxy.tr.md).
+- **ChatGPT ve diğer yapay zekâ hizmetleri.** **Daha fazla**, ardından **Yapay zekâ hizmetleri** seçeneğine dokunun. İhtiyacınız olanları seçin; uygulama hepsinin kabul ettiği bir sunucu bulur. [Ayrıntılı bilgi](ai-services.tr.md)
 - **Otomatik açın.** **Daha fazla**, ardından **Otomatik aç** seçeneğine dokunun. Sayfada Android ayarlarında yapmanız gereken iki adım gösterilir.
 - **Uygulamayı yakındaki biriyle paylaşın.** **Daha fazla**, ardından **Uygulamayı paylaşın** seçeneğine dokunun. Diğer telefonun kodu kullanabilmesi için internet gerekir. İnternet yoksa **Wi-Fi ile paylaş** veya **Dosya olarak gönder** seçeneğini kullanın.
+- **Adresinizi her zaman gizleyin.** **Daha fazla**, ardından **VPN kullanan siteler** seçeneğine dokunup **Adresimi her zaman gizle** ayarını açın. Siteler yalnızca sunucu üzerinden açılır. Android uygulamayı kendi kendine kapatırsa siteler adresinizi yeniden görür. Android VPN ayarlarındaki **VPN olmadan bağlantıları engelle** seçeneği bunu önler.
+- **Yeni sürümleri alın.** Uygulama kendini günceller. Bazen Android onayınızı ister. Tüm güncelleme bilgileri **Daha fazla → Güncelleme** bölümündedir.
+
+Uygulama size proxy listesi değil, bağlantı sağlar. Proxy bulup kopyalamak için [bilgisayar kullanın](find-free-proxies.tr.md).
+
+<a id="işe-yaramadıysa"></a>
 
 ## İşe yaramadıysa
 

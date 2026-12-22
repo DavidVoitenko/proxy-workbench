@@ -23,7 +23,7 @@ Necesita [su propio servidor en el extranjero](own-server.es.md) y dinero para u
 
 Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download). Pulse **¿No se abre un sitio?** y después **Aquí solo se abren algunos sitios**. La aplicación le guiará por siete pasos.
 
-1. **Compruebe la red.** Desactive cualquier VPN y conecte el ordenador al [punto de acceso de su teléfono](allowed-sites-only.es.md#qué-hacer). Pulse **Comprobar desde este ordenador**.
+1. **Compruebe la red.** Desactive cualquier VPN y conecte el ordenador al [punto de acceso de su teléfono](allowed-sites-only.es.md#en-un-ordenador). Pulse **Comprobar desde este ordenador**.
 2. **Un servidor en el extranjero.** Elija su servidor en el extranjero y pulse **Continuar**.
 3. **A nombre de quién está el servidor.** Lea la advertencia. Continúe solo si la acepta: marque **Entiendo que el proveedor sabe quién soy** y pulse **Continuar**.
 4. **Alquile un servidor dentro del país.** Contrate el más barato, por horas. La aplicación muestra una línea que empieza por `ssh-ed25519`: péguela donde el pedido solicite una clave SSH. Escriba la dirección del servidor nuevo y pulse **Continuar**.

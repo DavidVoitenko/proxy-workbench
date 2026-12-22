@@ -29,7 +29,7 @@ Przycisk **Połącz** już próbuje darmowych proxy, gdy nie znajdzie nic lepsze
 ## Co sprawdza aplikacja
 
 - Czy wskazana przez Ciebie strona naprawdę otwiera się przez proxy.
-- Czy ktoś nie podmienia certyfikatu strony. Takie proxy zostaje odrzucone.
+- Czy nikt w danej chwili nie podmienia certyfikatu tej strony. Proxy, które zostanie na tym przyłapane, jest odrzucane.
 - Czy proxy nadal działa. Gdy przestanie, aplikacja przejdzie do następnego i poinformuje Cię, jeśli zostanie ich niewiele.
 
 ## Co widzi właściciel proxy

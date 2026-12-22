@@ -13,7 +13,7 @@ order: 0
 
 Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 
-**VPN mi, proxy mi?** VPN, site ve programlarınızı başka bir sunucu üzerinden internete bağlar ve ağınızın hangi siteleri açtığınızı görmesini engeller. Proxy de benzer şekilde çalışır ama yalnızca tek bir program için kullanılır. Genellikle ağınızdan gizlemez.
+**VPN mi, proxy mi?** VPN, sitelerinizi ve programlarınızı başka bir sunucu üzerinden internete bağlar. Ağınız hangi siteleri açtığınızı değil, o sunucuyu görür. Uygulama ücretsiz proxy veya sunucusuz bir yol kullandığında ağınız siteleri görmeye devam eder. Proxy de benzer şekilde çalışır ama genellikle ağınızdan hiçbir şeyi gizlemeden yalnızca tek bir program için kullanılır.
 
 ## 1. Siteler açılsın istiyorum
 
@@ -42,6 +42,11 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 - **Yalnızca bankalar gibi birkaç site çalışıyor:** [yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md).
 - **Bir site açılmıyor:** [nedenini bulun](site-does-not-open.tr.md).
 - **Uygulama çalışmıyor:** [karşılaştığınız mesajı bulun](it-does-not-work.tr.md).
+
+## Uygulama zaten yüklü
+
+- **Yeni bir bilgisayarım var:** [her şeyi yanıma alın](new-computer.tr.md).
+- **Artık ihtiyacım yok:** [uygulamayı kaldırın](remove-the-app.tr.md).
 
 ## Deneyimli kullanıcılar için
 

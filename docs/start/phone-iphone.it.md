@@ -44,7 +44,7 @@ Questi server sono gestiti da sconosciuti, che vedono quali siti apri. Non inser
 3. Scansionalo con l’iPhone e tocca **Copia l’indirizzo** nella pagina.
 4. Sull’iPhone apri **Impostazioni → Wi-Fi** e tocca la «i» accanto alla tua rete.
 5. In fondo, apri **Configura proxy**, scegli **Automatico**, incolla l’indirizzo in **URL** e tocca **Salva**.
-6. Torna alla pagina e tocca **Verifica**.
+6. Torna alla pagina e tocca **Controlla**.
 
 Funziona con Safari e la maggior parte delle app. Chiamate, giochi, posta e alcune app di messaggistica passano fuori dal computer. Telegram ha un pulsante apposito nella stessa pagina. Funziona su un solo telefono e scade dopo due ore, oppure dopo circa un minuto e mezzo dalla disconnessione del computer. L’iPhone non te lo segnala: poi si collega direttamente a internet e i siti vedono il tuo indirizzo. Per continuare, mostra un nuovo codice e inserisci il nuovo indirizzo.
 
@@ -61,7 +61,7 @@ Da quel momento il telefono funziona senza il computer. Il codice dà accesso al
 ## Se non ha funzionato
 
 - **La pagina non si apre sul telefono.** Controlla che sia sulla stessa rete Wi-Fi. Spesso una rete per gli ospiti separa i dispositivi.
-- **Nell’App Store del tuo paese non trovi l’app.** Sul computer premi **Scegli un’altra app**.
+- **Nell’App Store non trovi l’app.** La selezione dipende dal paese del tuo account. Sul computer premi **Scegli un’altra app**.
 - **L’app chiede subito di pagare.** Confronta il nome dello sviluppatore con quello sulla pagina: esistono app simili. Anche alcune app affidabili sono a pagamento, quindi puoi sceglierne un’altra.
 - **Il telefono è connesso, ma i siti non si aprono.** Mostra di nuovo il codice e trasferisci un elenco aggiornato, oppure prova il secondo metodo.
 - **Il tuo proxy non è compatibile.** Il computer te lo dice e spiega il motivo. Premi **Scegli un’altra app**.

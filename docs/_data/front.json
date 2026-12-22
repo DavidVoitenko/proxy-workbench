@@ -801,7 +801,7 @@
     "start/connect.uk.html"
    ],
    "vpn.whole": [
-    "Увесь комп’ютер чи лише браузер",
+    "Увесь комп’ютер чи браузер",
     "start/whole-computer.uk.html"
    ],
    "vpn.sites": [
@@ -813,7 +813,7 @@
     "start/connect.uk.html"
    ],
    "vpn.hide": [
-    "Приховати мою адресу",
+    "Завжди приховувати мою адресу",
     "start/connect.uk.html"
    ],
    "vpn.offline": [
@@ -1021,7 +1021,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "Розширення для браузера",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -1033,7 +1033,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "Застосунок оновлюється сам",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -1041,12 +1041,12 @@
     ""
    ],
    "comfort.stored": [
-    "Усе залишається у вас",
+    "Ваші посилання й результати залишаються на комп’ютері",
     "privacy.html"
    ],
    "comfort.move": [
     "Перехід на інший комп’ютер",
-    "start/new-computer.html"
+    "start/new-computer.uk.html"
    ],
    "expert.own": [
     "Підключити власний сервер",
@@ -1107,7 +1107,7 @@
     "start/connect.pl.html"
    ],
    "vpn.whole": [
-    "Cały komputer czy tylko przeglądarka",
+    "Cały komputer czy przeglądarka",
     "start/whole-computer.pl.html"
    ],
    "vpn.sites": [
@@ -1119,7 +1119,7 @@
     "start/connect.pl.html"
    ],
    "vpn.hide": [
-    "Ukryj mój adres",
+    "Zawsze ukrywaj mój adres",
     "start/connect.pl.html"
    ],
    "vpn.offline": [
@@ -1327,7 +1327,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "Rozszerzenie do przeglądarki",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -1339,7 +1339,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "Aplikacja aktualizuje się sama",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -1347,12 +1347,12 @@
     ""
    ],
    "comfort.stored": [
-    "Wszystko zostaje u Ciebie",
+    "Twoje linki i wyniki zostają na komputerze",
     "privacy.html"
    ],
    "comfort.move": [
     "Przenieś dane na inny komputer",
-    "start/new-computer.html"
+    "start/new-computer.pl.html"
    ],
    "expert.own": [
     "Podłącz własny serwer",
@@ -1413,7 +1413,7 @@
     "start/connect.de.html"
    ],
    "vpn.whole": [
-    "Der ganze Computer oder nur der Browser",
+    "Der ganze Computer oder der Browser",
     "start/whole-computer.de.html"
    ],
    "vpn.sites": [
@@ -1425,7 +1425,7 @@
     "start/connect.de.html"
    ],
    "vpn.hide": [
-    "Meine Adresse verbergen",
+    "Meine Adresse immer verbergen",
     "start/connect.de.html"
    ],
    "vpn.offline": [
@@ -1633,7 +1633,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "Browser-Erweiterung",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -1645,7 +1645,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "Die App aktualisiert sich selbst",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -1653,12 +1653,12 @@
     ""
    ],
    "comfort.stored": [
-    "Alles bleibt bei Ihnen",
+    "Ihre Links und Ergebnisse bleiben auf Ihrem Computer",
     "privacy.html"
    ],
    "comfort.move": [
     "Auf einen anderen Computer umziehen",
-    "start/new-computer.html"
+    "start/new-computer.de.html"
    ],
    "expert.own": [
     "Eigenen Server verbinden",
@@ -1719,7 +1719,7 @@
     "start/connect.fr.html"
    ],
    "vpn.whole": [
-    "Tout l’ordinateur ou seulement le navigateur",
+    "Tout l’ordinateur ou le navigateur",
     "start/whole-computer.fr.html"
    ],
    "vpn.sites": [
@@ -1731,7 +1731,7 @@
     "start/connect.fr.html"
    ],
    "vpn.hide": [
-    "Masquer mon adresse",
+    "Toujours masquer mon adresse",
     "start/connect.fr.html"
    ],
    "vpn.offline": [
@@ -1939,7 +1939,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "Extension de navigateur",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -1951,7 +1951,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "L’application se met à jour toute seule",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -1959,12 +1959,12 @@
     ""
    ],
    "comfort.stored": [
-    "Tout reste chez vous",
+    "Vos liens et vos résultats restent sur votre ordinateur",
     "privacy.html"
    ],
    "comfort.move": [
     "Passer à un autre ordinateur",
-    "start/new-computer.html"
+    "start/new-computer.fr.html"
    ],
    "expert.own": [
     "Connecter votre propre serveur",
@@ -2025,7 +2025,7 @@
     "start/connect.es.html"
    ],
    "vpn.whole": [
-    "Todo el ordenador o solo el navegador",
+    "Todo el ordenador o el navegador",
     "start/whole-computer.es.html"
    ],
    "vpn.sites": [
@@ -2037,7 +2037,7 @@
     "start/connect.es.html"
    ],
    "vpn.hide": [
-    "Ocultar mi dirección",
+    "Ocultar siempre mi dirección",
     "start/connect.es.html"
    ],
    "vpn.offline": [
@@ -2245,7 +2245,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "Extensión para el navegador",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -2257,7 +2257,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "La aplicación se actualiza sola",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -2265,12 +2265,12 @@
     ""
    ],
    "comfort.stored": [
-    "Todo se queda con usted",
+    "Sus enlaces y resultados se quedan en su ordenador",
     "privacy.html"
    ],
    "comfort.move": [
     "Pasar a otro ordenador",
-    "start/new-computer.html"
+    "start/new-computer.es.html"
    ],
    "expert.own": [
     "Conectar su propio servidor",
@@ -2331,7 +2331,7 @@
     "start/connect.pt.html"
    ],
    "vpn.whole": [
-    "O computador inteiro ou só o navegador",
+    "O computador inteiro ou o navegador",
     "start/whole-computer.pt.html"
    ],
    "vpn.sites": [
@@ -2343,7 +2343,7 @@
     "start/connect.pt.html"
    ],
    "vpn.hide": [
-    "Ocultar meu endereço",
+    "Sempre ocultar meu endereço",
     "start/connect.pt.html"
    ],
    "vpn.offline": [
@@ -2551,7 +2551,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "Extensão para navegador",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -2563,7 +2563,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "O aplicativo se atualiza sozinho",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -2571,12 +2571,12 @@
     ""
    ],
    "comfort.stored": [
-    "Tudo fica com você",
+    "Seus links e resultados ficam no computador",
     "privacy.html"
    ],
    "comfort.move": [
     "Mudar para outro computador",
-    "start/new-computer.html"
+    "start/new-computer.pt.html"
    ],
    "expert.own": [
     "Conecte seu próprio servidor",
@@ -2637,7 +2637,7 @@
     "start/connect.it.html"
    ],
    "vpn.whole": [
-    "Tutto il computer o solo il browser",
+    "Tutto il computer o il browser",
     "start/whole-computer.it.html"
    ],
    "vpn.sites": [
@@ -2649,7 +2649,7 @@
     "start/connect.it.html"
    ],
    "vpn.hide": [
-    "Nascondere il mio indirizzo",
+    "Nascondere sempre il mio indirizzo",
     "start/connect.it.html"
    ],
    "vpn.offline": [
@@ -2857,7 +2857,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "estensione per il browser",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -2869,7 +2869,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "L’app si aggiorna da sola",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -2877,12 +2877,12 @@
     ""
    ],
    "comfort.stored": [
-    "Tutto resta sul tuo computer",
+    "I tuoi link e risultati restano sul computer",
     "privacy.html"
    ],
    "comfort.move": [
     "Passare a un altro computer",
-    "start/new-computer.html"
+    "start/new-computer.it.html"
    ],
    "expert.own": [
     "Connetti il tuo server",
@@ -2943,7 +2943,7 @@
     "start/connect.tr.html"
    ],
    "vpn.whole": [
-    "Tüm bilgisayar veya yalnızca tarayıcı",
+    "Tüm bilgisayar veya tarayıcı",
     "start/whole-computer.tr.html"
    ],
    "vpn.sites": [
@@ -2955,7 +2955,7 @@
     "start/connect.tr.html"
    ],
    "vpn.hide": [
-    "Adresimi gizle",
+    "Adresimi her zaman gizle",
     "start/connect.tr.html"
    ],
    "vpn.offline": [
@@ -3163,7 +3163,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "tarayıcı eklentisi",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -3175,7 +3175,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "Uygulama kendini günceller",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -3183,12 +3183,12 @@
     ""
    ],
    "comfort.stored": [
-    "Her şey sizde kalır",
+    "Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır",
     "privacy.html"
    ],
    "comfort.move": [
     "Başka bilgisayara taşıyın",
-    "start/new-computer.html"
+    "start/new-computer.tr.html"
    ],
    "expert.own": [
     "Kendi sunucunuzu bağlayın",
@@ -3249,7 +3249,7 @@
     "start/connect.ja.html"
    ],
    "vpn.whole": [
-    "パソコン全体かブラウザーだけか",
+    "パソコン全体かブラウザーか",
     "start/whole-computer.ja.html"
    ],
    "vpn.sites": [
@@ -3261,7 +3261,7 @@
     "start/connect.ja.html"
    ],
    "vpn.hide": [
-    "自分のアドレスを隠す",
+    "アドレスを常に隠す",
     "start/connect.ja.html"
    ],
    "vpn.offline": [
@@ -3469,7 +3469,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "ブラウザー拡張機能",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -3481,7 +3481,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "アプリは自動で更新",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -3489,12 +3489,12 @@
     ""
    ],
    "comfort.stored": [
-    "データは手元に保存",
+    "リンクと結果はパソコンに保存",
     "privacy.html"
    ],
    "comfort.move": [
     "別のパソコンへ移す",
-    "start/new-computer.html"
+    "start/new-computer.ja.html"
    ],
    "expert.own": [
     "自分のサーバーに接続",
@@ -3567,7 +3567,7 @@
     "start/connect.zh-CN.html"
    ],
    "vpn.hide": [
-    "隐藏我的地址",
+    "始终隐藏我的地址",
     "start/connect.zh-CN.html"
    ],
    "vpn.offline": [
@@ -3775,7 +3775,7 @@
     "docker.html"
    ],
    "auto.more": [
-    "Browser extension",
+    "浏览器扩展",
     "browser-extension.html"
    ],
    "auto.cli": [
@@ -3787,7 +3787,7 @@
     ""
    ],
    "comfort.update": [
-    "The app updates itself",
+    "应用会自动更新",
     "auto-update.html"
    ],
    "comfort.account": [
@@ -3795,12 +3795,12 @@
     ""
    ],
    "comfort.stored": [
-    "数据都保存在您这里",
+    "链接和结果都保存在您的电脑上",
     "privacy.html"
    ],
    "comfort.move": [
     "换一台电脑继续使用",
-    "start/new-computer.html"
+    "start/new-computer.zh-CN.html"
    ],
    "expert.own": [
     "连接自己的服务器",
@@ -4168,7 +4168,7 @@
   "uk": {
    "intro.alt": "Відчинена хвіртка, за нею світла стежка до сяйного глобуса; поруч ноутбук і телефон із великою круглою кнопкою живлення",
    "intro.line": "Безкоштовний VPN і проксі в одному застосунку. Одна кнопка, без облікового запису.",
-   "intro.press": "Натисніть **Підключити**: застосунок сам знайде робочий спосіб і підключиться, а заблоковані сайти відкриються у браузері.",
+   "intro.press": "Натисніть **Підключити**: застосунок сам знайде спосіб відкрити заблоковані сайти й підключиться.",
    "intro.systems": "Windows · macOS · Linux · Android · iPhone із застосунком з App Store",
    "open.title": "Відкрийте заблоковані сайти",
    "open.who": "Безкоштовний VPN для комп’ютера й телефона.",
@@ -4214,22 +4214,22 @@
    "vpn.button": "**[Одна кнопка](start/connect.uk.html).** Застосунок сам шукає спосіб: без сервера, через безкоштовні сервери або перевірені безкоштовні проксі.",
    "vpn.country": "**[Країна](start/connect.uk.html).** Найшвидша або будь-яка зі списку.",
    "vpn.proxy": "**[Власний проксі](start/own-proxy.uk.html).** Вставте рядок від продавця й натисніть **Перевірити й підключити**.",
-   "vpn.next": "**[Сервер перестав відповідати](start/connect.uk.html)?** Застосунок перейде на наступний робочий.",
-   "vpn.whole": "**[Увесь комп’ютер чи лише браузер](start/whole-computer.uk.html).** Ви вирішуєте, які програми користуються VPN.",
+   "vpn.next": "**[Сервер перестав відповідати](start/connect.uk.html)?** Застосунок перейде на наступний робочий. Якщо ви дозволили безкоштовні сервери, це може бути один із них.",
+   "vpn.whole": "**[Увесь комп’ютер чи браузер](start/whole-computer.uk.html).** Один перемикач підключає всі програми. Без нього VPN працює для браузера й більшості програм.",
    "vpn.sites": "**[Які сайти](start/whole-computer.uk.html).** Усі, лише зі списку або всі, крім них, наприклад банку.",
    "vpn.must": "**[Сайти, які мають відкриватися](start/connect.uk.html).** Укажіть до восьми сайтів — застосунок підключиться лише способом, який відкриває їх усі.",
-   "vpn.hide": "**[Приховати мою адресу](start/connect.uk.html).** Застосунок пропускатиме способи, за яких сайти бачать вашу справжню адресу.",
+   "vpn.hide": "**[Завжди приховувати мою адресу](start/connect.uk.html).** Застосунок пропускатиме способи без сервера. Без **Увесь комп’ютер** дзвінки в браузері й деякі програми все одно можуть обходити VPN.",
    "vpn.offline": "**[Не виходити в інтернет, якщо VPN від’єднався](start/whole-computer.uk.html).** Спочатку вимкнено. Тоді сайти в браузері чекатимуть на VPN, а не відкриватимуться напряму. Щоб це діяло для всіх програм, увімкніть також **Увесь комп’ютер**.",
    "vpn.restart": "**[Підключення після перезапуску](start/connect.uk.html)** відновиться, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, щоразу натискайте **Підключити** самі: система проситиме дозволу.",
    "vpn.tray": "**[Меню біля годинника](start/connect.uk.html)** на Mac. У Windows спершу ввімкніть **Розширений режим**, потім **Як це працює → Тловий шар → Показувати піктограму в системному лотку** й натисніть **Застосувати**.",
    "vpn.bypass": "**[Сайт без сервера](start/site-does-not-open.uk.html).** Застосунок надсилає назву сайту частинами, і деякі блокування її не помічають.",
    "vpn.telegram": "**[Telegram](start/telegram.uk.html).** Повідомлення знову працюють без сервера й облікового запису.",
-   "vpn.dns": "**[Зашифрований DNS](manual.en.html#open).** Мережа не зможе прочитати чи підмінити адреси сайтів, які ви шукаєте.",
+   "vpn.dns": "**[Зашифрований DNS](manual.en.html#open).** Застосунок запитує адреси сайтів захищеним каналом. Якщо там ніхто не відповість, він запитає вашу мережу, як і раніше.",
    "vpn.address": "**[Інша адреса](manual.en.html#open).** Виберіть інший сервер або отримайте нову адресу для свого модема, мобільного проксі чи хмарного сервера.",
    "vpn.why": "**[Чому сайт не відкривається](start/site-does-not-open.uk.html).** Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "Workbench VPN на телефоні: підключено, показано країну й швидкість",
+   "phone.alt_countries": "Workbench VPN: сторінка «Країни», смужки показують швидкість відповіді",
+   "phone.alt_proxy": "Workbench VPN: сторінка «Мій проксі» з кнопкою «Перевірити й підключити»",
    "android.title": "Android",
    "android.button": "**[Та сама кнопка на телефоні](start/phone-android.uk.html).** Наш застосунок, без комп’ютера й облікового запису.",
    "android.countries": "**[Країни](start/phone-android.uk.html).** Найшвидша або на ваш вибір.",
@@ -4237,7 +4237,7 @@
    "android.own": "**[Ваш власний проксі](start/phone-android.uk.html).** Вставте рядок від продавця або відскануйте код.",
    "android.site": "**[Сайт не відкривається?](start/phone-android.uk.html)** Телефон сам знайде причину.",
    "android.share": "**[Поділитися з близькою людиною](start/without-internet.uk.html).** Застосунок можна передати з телефона на телефон навіть без інтернету.",
-   "android.note": "Застосунок новий, на справжньому телефоні його ще ніхто не пробував.",
+   "android.note": "Застосунок Android перевірили в емуляторі з Android 10 і 14 та підключили на одному справжньому телефоні. У мережі зі справжніми блокуваннями його ще не пробували.",
    "iphone.title": "iPhone: три способи",
    "iphone.free": "**[Якщо у вас немає нічого свого](start/phone-iphone.uk.html).** Комп’ютер знайде безкоштовні сервери й дасть телефону список, який сам оновлюється.",
    "iphone.wifi": "**[Зовсім без застосунків](start/phone-iphone.uk.html).** iPhone виходить в інтернет через ваш комп’ютер у тій самій мережі Wi-Fi.",
@@ -4261,7 +4261,7 @@
    "find.sites": "**[Перевірка на ваших сайтах](start/check-my-list.uk.html).** Справжні запити, скільки треба разів, із потрібною вам відповіддю.",
    "find.measure": "**[Країна, швидкість і час відповіді](speed-test.html)** кожного проксі.",
    "find.anonymity": "**[Анонімність](manual.en.html#check).** Перевірте, чи передає проксі сайту вашу справжню адресу.",
-   "find.certificates": "**[Підроблені сертифікати](start/free-proxies-vpn.uk.html).** Застосунок відкине проксі, який підмінює сертифікат сайту.",
+   "find.certificates": "**[Підроблені сертифікати](start/free-proxies-vpn.uk.html).** Застосунок відкине проксі, якщо помітить, що той підмінює сертифікат перевіреного сайту.",
    "find.reasons": "**[Причини](manual.en.html#check).** Пояснюється кожна помилка: немає відповіді, неправильний пароль, відмова сайту та інше.",
    "find.history": "**[Історія](manual.en.html#check).** Попередні перевірки зберігаються — видно, які проксі працюють довше.",
    "find.schedule": "**[Розклад](schedule-cli.html).** Застосунок повторює перевірки у заданий час, зокрема на домашньому сервері.",
@@ -4285,14 +4285,14 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.",
    "auto.n8n": "**[n8n](n8n.html).** Вузли спільноти `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Перевірки, API і шлюз на сервері або NAS.",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "**[Розширення для браузера](browser-extension.html)** для Chrome і Firefox. Також є готові файли для [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) та [Crawlee](crawlee.html).",
    "auto.cli": "**[Командний рядок](guide.html).** Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.",
    "comfort.title": "Зручність і приватність",
    "comfort.languages": "**12 мов,** темна й світла теми.",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[Застосунок оновлюється сам](auto-update.html)** з GitHub і спершу перевіряє файл. На Mac останній крок за вами, а Android може попросити підтвердження. Це можна вимкнути.",
    "comfort.account": "**Без облікового запису** й без статистики використання.",
-   "comfort.stored": "**[Усе залишається у вас](privacy.html).** Посилання, налаштування й результати зберігаються в одній папці на вашому комп’ютері.",
-   "comfort.move": "**[Перехід на інший комп’ютер](start/new-computer.html).** Закрийте застосунок і самі скопіюйте всю папку даних. Вбудована копія не містить ваших посилань VPN, власних серверів і збережених проксі.",
+   "comfort.stored": "**[Ваші посилання й результати залишаються на комп’ютері](privacy.html),** в одній папці з налаштуваннями.",
+   "comfort.move": "**[Перехід на інший комп’ютер](start/new-computer.uk.html).** Закрийте застосунок і самі скопіюйте всю папку даних. Вбудована копія не містить ваших посилань VPN, власних серверів і збережених проксі.",
    "expert.title": "Для досвідчених",
    "expert.own": "**[Підключити власний сервер](start/i-have-a-key.uk.html).** Посилання й підписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard і AmneziaWG.",
    "expert.setup": "**[Новий сервер за один раз](start/own-server.uk.html).** Орендуйте сервер із Debian або Ubuntu. Застосунок покаже всі зміни й налаштує його.",
@@ -4310,7 +4310,7 @@
    "guides.open": "**Відкрити сайти:** [на цьому комп’ютері](start/connect.uk.html) · [на Android](start/phone-android.uk.html) · [на iPhone](start/phone-iphone.uk.html) · [через власний проксі](start/own-proxy.uk.html) · [сервіси ШІ](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [на всьому комп’ютері](start/whole-computer.uk.html)",
    "guides.proxies": "**Проксі:** [знайти безкоштовні](start/find-free-proxies.uk.html) · [підключитися через них](start/free-proxies-vpn.uk.html) · [перевірити список](start/check-my-list.uk.html) · [одна адреса для програми](start/one-address.uk.html) · [скрипти, ШІ-агенти, n8n](start/api-mcp-n8n.uk.html)",
    "guides.people": "**Передати застосунок:** [без інтернету](start/without-internet.uk.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.uk.html) · [a site does not open](start/site-does-not-open.uk.html) · [only a few sites open](start/allowed-sites-only.uk.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**Проблеми:** [не працює](start/it-does-not-work.uk.html) · [сайт не відкривається](start/site-does-not-open.uk.html) · [відкриваються лише кілька сайтів](start/allowed-sites-only.uk.html) · [перехід на новий комп’ютер](start/new-computer.uk.html) · [видалення застосунку](start/remove-the-app.uk.html)",
    "guides.expert": "**Для досвідчених:** [власний сервер](start/i-have-a-key.uk.html) · [новий сервер](start/own-server.uk.html) · [власний вхідний сервер](start/own-entry-server.uk.html) · [поділитися інтернетом](start/help-relatives.uk.html)",
    "guides.line": "[Посібник користувача](manual.en.html) · [Усі документи](guides.uk.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Що варто знати заздалегідь",
@@ -4319,8 +4319,8 @@
    "limits.owner": "VPN приховує вашу адресу від сайтів, але не від власника сервера.",
    "limits.checks": "Успішна перевірка стосується лише цього сайту й цієї миті.",
    "limits.laws": "Закони про VPN і заблоковані сайти різняться в різних країнах. Дізнайтеся, що дозволено там, де ви живете.",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "VPN перевірили на справжньому ядрі, сервері з Ubuntu і в мережі Tor. У мережі зі справжніми блокуваннями й на справжньому телефоні його ще ніхто не пробував. [Що перевірено](roadmap.html?list=tunnel)",
+   "limits.phone": "Застосунок Android перевірили в емуляторі з Android 10 і 14 та підключили на одному справжньому телефоні. У мережі зі справжніми блокуваннями його ще не пробували.",
+   "limits.tested": "VPN на комп’ютері перевірили зі справжнім ядром, сервером Ubuntu і справжньою мережею Tor, але й у мережі зі справжніми блокуваннями не перевіряли. [Що перевірено](roadmap.html?list=tunnel)",
    "privacy.title": "Приватність",
    "privacy.local": "Немає облікового запису, збору статистики й автоматичних звітів про збої. Посилання та результати залишаються на вашому комп’ютері.",
    "privacy.others": "Сайти, сервери й проксі, до яких ви підключаєтеся, бачать ваші запити. [Що і де зберігається](privacy.html)"
@@ -4328,7 +4328,7 @@
   "pl": {
    "intro.alt": "Otwarta furtka ogrodowa, jasna ścieżka prowadząca do świecącego globu, laptop i telefon z dużym okrągłym przyciskiem zasilania",
    "intro.line": "Darmowy VPN i darmowe proxy w jednej aplikacji. Jeden przycisk, bez konta.",
-   "intro.press": "Naciśnij **Połącz**: aplikacja sama szuka działającego sposobu i łączy się, a zablokowane strony otwierają się w przeglądarce.",
+   "intro.press": "Naciśnij **Połącz**: aplikacja sama szuka sposobu na otwarcie zablokowanych stron i się łączy.",
    "intro.systems": "Windows · macOS · Linux · Android · iPhone z aplikacją z App Store",
    "open.title": "Otwieraj zablokowane strony",
    "open.who": "Darmowy VPN na komputer i telefon.",
@@ -4374,22 +4374,22 @@
    "vpn.button": "**[Jeden przycisk](start/connect.pl.html).** Aplikacja sama szuka sposobu: bez serwera, przez darmowe serwery albo sprawdzone darmowe proxy.",
    "vpn.country": "**[Kraj](start/connect.pl.html).** Najszybszy albo dowolny inny z listy.",
    "vpn.proxy": "**[Własne proxy](start/own-proxy.pl.html).** Wklej wiersz od sprzedawcy i naciśnij **Sprawdź i połącz**.",
-   "vpn.next": "**[Gdy serwer przestanie działać](start/connect.pl.html),** aplikacja przełączy się na kolejny działający.",
-   "vpn.whole": "**[Cały komputer czy tylko przeglądarka](start/whole-computer.pl.html).** Ty wybierasz, które programy korzystają z VPN.",
+   "vpn.next": "**[Gdy serwer przestanie działać](start/connect.pl.html),** aplikacja przełączy się na kolejny działający. Jeśli zezwolisz na darmowe serwery, może wybrać jeden z nich.",
+   "vpn.whole": "**[Cały komputer czy przeglądarka](start/whole-computer.pl.html).** Jeden przełącznik obejmuje wszystkie programy. Bez niego VPN obsługuje przeglądarkę i większość programów.",
    "vpn.sites": "**[Które strony](start/whole-computer.pl.html).** Wszystkie, tylko te z listy albo wszystkie oprócz nich, na przykład strony banków.",
    "vpn.must": "**[Strony, które muszą się otwierać](start/connect.pl.html).** Podaj do ośmiu. Aplikacja połączy się tylko sposobem, który otwiera każdą z nich.",
-   "vpn.hide": "**[Ukryj mój adres](start/connect.pl.html).** Aplikacja pominie wtedy wszystkie sposoby, przy których strony widzą Twój adres.",
+   "vpn.hide": "**[Zawsze ukrywaj mój adres](start/connect.pl.html).** Aplikacja pomija wtedy sposoby bez serwera. Bez opcji **Cały komputer** połączenia w przeglądarce i niektórych programach mogą omijać VPN.",
    "vpn.offline": "**[Brak internetu po zerwaniu połączenia](start/whole-computer.pl.html).** Ta opcja jest domyślnie wyłączona. Strony w przeglądarce poczekają na VPN, zamiast otworzyć się poza nim. Dla wszystkich programów włącz też **Cały komputer**.",
    "vpn.restart": "**[Łączy ponownie po uruchomieniu komputera](start/connect.pl.html)**, jeśli zaznaczysz **Łącz po uruchomieniu komputera**. Gdy włączysz **Cały komputer**, sam naciśnij **Połącz** — system za każdym razem poprosi o zgodę.",
    "vpn.tray": "**[Menu obok zegara](start/connect.pl.html)** na Macu. W Windowsie włącz najpierw **Tryb zaawansowany**, potem **Jak to działa → Warstwa w tle → Pokaż ikonę w zasobniku systemowym**, a na końcu naciśnij **Zastosuj**.",
    "vpn.bypass": "**[Strona bez serwera](start/site-does-not-open.pl.html).** Aplikacja wysyła nazwę strony we fragmentach, których niektóre blokady nie rozpoznają.",
    "vpn.telegram": "**[Telegram](start/telegram.pl.html).** Wiadomości wracają bez serwera i bez konta w innym miejscu.",
-   "vpn.dns": "**[Szyfrowany DNS](manual.en.html#open).** Sieć nie może odczytać ani podmienić adresów wyszukiwanych stron.",
+   "vpn.dns": "**[Szyfrowany DNS](manual.en.html#open).** Aplikacja pyta o adresy stron przez chronione połączenie. Jeśli nikt tam nie odpowie, pyta sieć jak dotychczas.",
    "vpn.address": "**[Inny adres](manual.en.html#open).** Wybierz inny serwer albo uzyskaj nowy adres dla swojego modemu, proxy mobilnego lub serwera w chmurze.",
    "vpn.why": "**[Dlaczego strona się nie otwiera](start/site-does-not-open.pl.html).** Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc.",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "Workbench VPN na telefonie: połączenie, kraj i szybkość",
+   "phone.alt_countries": "Workbench VPN: strona Kraje, paski pokazują szybkość odpowiedzi",
+   "phone.alt_proxy": "Workbench VPN: strona Moje proxy z przyciskiem Sprawdź i połącz",
    "android.title": "Android",
    "android.button": "**[Ten sam przycisk w telefonie](start/phone-android.pl.html).** Nasza aplikacja, bez komputera i konta.",
    "android.countries": "**[Kraje](start/phone-android.pl.html).** Najszybszy albo wybrany przez Ciebie.",
@@ -4397,7 +4397,7 @@
    "android.own": "**[Własne proxy](start/phone-android.pl.html).** Wklej wiersz od sprzedawcy albo zeskanuj kod.",
    "android.site": "**[Strona się nie otwiera?](start/phone-android.pl.html)** Telefon sam znajdzie przyczynę.",
    "android.share": "**[Przekaż aplikację bliskiej osobie](start/without-internet.pl.html).** Można ją wysłać z telefonu na telefon nawet bez internetu.",
-   "android.note": "Aplikacja jest nowa i nikt nie wypróbował jej jeszcze na prawdziwym telefonie.",
+   "android.note": "Aplikację na Androida przetestowano w emulatorze z Androidem 10 i 14; udało się też połączyć na jednym prawdziwym telefonie. Nie sprawdzono jej jeszcze w sieci z rzeczywistymi blokadami.",
    "iphone.title": "iPhone — trzy sposoby",
    "iphone.free": "**[Bez własnego serwera](start/phone-iphone.pl.html).** Komputer znajduje darmowe serwery i przekazuje telefonowi samoodświeżającą się listę.",
    "iphone.wifi": "**[Bez żadnej aplikacji](start/phone-iphone.pl.html).** iPhone łączy się z internetem przez komputer w tej samej sieci Wi-Fi.",
@@ -4421,7 +4421,7 @@
    "find.sites": "**[Sprawdzanie wybranych stron](start/check-my-list.pl.html).** Rzeczywiste zapytania, tyle razy, ile chcesz, z oczekiwanym wynikiem.",
    "find.measure": "**[Kraj, szybkość i czas odpowiedzi](speed-test.html)** każdego proxy.",
    "find.anonymity": "**[Anonimowość](manual.en.html#check).** Sprawdź, czy proxy przekazuje stronie Twój adres.",
-   "find.certificates": "**[Podrobione certyfikaty](start/free-proxies-vpn.pl.html).** Aplikacja pomija proxy, które podmienia certyfikat strony.",
+   "find.certificates": "**[Podrobione certyfikaty](start/free-proxies-vpn.pl.html).** Aplikacja pomija proxy, które zostanie przyłapane na podmianie certyfikatu sprawdzanej strony.",
    "find.reasons": "**[Przyczyny](manual.en.html#check).** Przy każdej nieudanej próbie znajdziesz wyjaśnienie: brak odpowiedzi, złe hasło, odmowa strony i inne.",
    "find.history": "**[Historia](manual.en.html#check).** Wcześniejsze wyniki zostają, więc sprawdzisz, które proxy działają najdłużej.",
    "find.schedule": "**[Harmonogramy](schedule-cli.html).** Aplikacja ponawia testy w wybranych godzinach, także na domowym serwerze.",
@@ -4445,14 +4445,14 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Lokalny serwer dla agentów AI. Odczytuje dane, dopóki nie pozwolisz mu na więcej.",
    "auto.n8n": "**[n8n](n8n.html).** Społecznościowe węzły `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Testy, API i brama na serwerze lub NAS-ie.",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "**[Rozszerzenie do przeglądarki](browser-extension.html)** do Chrome i Firefoksa. Są też gotowe pliki dla [Home Assistant](home-assistant.html), [Grafany](group-metrics.html) i [Crawlee](crawlee.html).",
    "auto.cli": "**[Wiersz poleceń](guide.html).** Prawie wszystko działa też w terminalu: `proxy-workbench --help` w pakiecie Pythona, `proxy-workbench-cli --help` w instalatorze Windows.",
    "comfort.title": "Wygoda i prywatność",
    "comfort.languages": "**12 języków,** ciemny i jasny motyw.",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[Aplikacja aktualizuje się sama](auto-update.html)** z GitHuba i najpierw sprawdza plik. Na Macu ostatni krok wykonujesz samodzielnie, a Android może poprosić o potwierdzenie. Możesz to wyłączyć.",
    "comfort.account": "**Bez konta** i bez statystyk użycia.",
-   "comfort.stored": "**[Wszystko zostaje u Ciebie](privacy.html).** Linki, ustawienia i wyniki są w jednym folderze na komputerze.",
-   "comfort.move": "**[Przenieś dane na inny komputer](start/new-computer.html).** Zamknij aplikację i samodzielnie skopiuj cały folder danych. Wbudowana kopia nie obejmuje linków VPN, własnych serwerów ani zapisanych proxy.",
+   "comfort.stored": "**[Twoje linki i wyniki zostają na komputerze](privacy.html),** w jednym folderze razem z ustawieniami.",
+   "comfort.move": "**[Przenieś dane na inny komputer](start/new-computer.pl.html).** Zamknij aplikację i samodzielnie skopiuj cały folder danych. Wbudowana kopia nie obejmuje linków VPN, własnych serwerów ani zapisanych proxy.",
    "expert.title": "Dla zaawansowanych",
    "expert.own": "**[Podłącz własny serwer](start/i-have-a-key.pl.html).** Linki i subskrypcje: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard i AmneziaWG.",
    "expert.setup": "**[Nowy serwer w jednym kroku](start/own-server.pl.html).** Wynajmij serwer z Debianem lub Ubuntu. Aplikacja pokaże każdą zmianę i go skonfiguruje.",
@@ -4470,7 +4470,7 @@
    "guides.open": "**Otwieraj strony:** [na tym komputerze](start/connect.pl.html) · [na Androidzie](start/phone-android.pl.html) · [na iPhonie](start/phone-iphone.pl.html) · [przez własne proxy](start/own-proxy.pl.html) · [usługi AI](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [na całym komputerze](start/whole-computer.pl.html)",
    "guides.proxies": "**Proxy:** [znajdź darmowe](start/find-free-proxies.pl.html) · [połącz się przez nie](start/free-proxies-vpn.pl.html) · [sprawdź listę](start/check-my-list.pl.html) · [jeden adres dla programu](start/one-address.pl.html) · [skrypty, agenci AI, n8n](start/api-mcp-n8n.pl.html)",
    "guides.people": "**Przekaż komuś aplikację:** [bez internetu](start/without-internet.pl.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.pl.html) · [a site does not open](start/site-does-not-open.pl.html) · [only a few sites open](start/allowed-sites-only.pl.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**Problem:** [nie działa](start/it-does-not-work.pl.html) · [strona się nie otwiera](start/site-does-not-open.pl.html) · [otwiera się tylko kilka stron](start/allowed-sites-only.pl.html) · [przenieś dane na nowy komputer](start/new-computer.pl.html) · [usuń aplikację](start/remove-the-app.pl.html)",
    "guides.expert": "**Dla zaawansowanych:** [własny serwer](start/i-have-a-key.pl.html) · [nowy serwer](start/own-server.pl.html) · [własny serwer wejściowy](start/own-entry-server.pl.html) · [udostępnij internet](start/help-relatives.pl.html)",
    "guides.line": "[Podręcznik użytkownika](manual.en.html) · [Wszystkie dokumenty](guides.pl.html) · [Strona internetowa](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Co warto wiedzieć przed użyciem",
@@ -4479,8 +4479,8 @@
    "limits.owner": "VPN ukrywa Twój adres przed stronami, ale nie przed właścicielem serwera.",
    "limits.checks": "Udany test dotyczy tej strony i tej chwili.",
    "limits.laws": "Przepisy dotyczące VPN-ów i zablokowanych stron różnią się w zależności od kraju. Sprawdź, jakie obowiązują tam, gdzie mieszkasz.",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "VPN przetestowano na prawdziwym silniku, serwerze Ubuntu i w sieci Tor. Nikt nie próbował go jeszcze w sieci z rzeczywistymi blokadami ani na prawdziwym telefonie. [Co zostało sprawdzone](roadmap.html?list=tunnel)",
+   "limits.phone": "Aplikację na Androida przetestowano w emulatorze z Androidem 10 i 14; udało się też połączyć na jednym prawdziwym telefonie. Nie sprawdzono jej jeszcze w sieci z rzeczywistymi blokadami.",
+   "limits.tested": "VPN na komputerze przetestowano na prawdziwym silniku, serwerze Ubuntu i w sieci Tor, ale nie w sieci z rzeczywistymi blokadami. [Co zostało sprawdzone](roadmap.html?list=tunnel)",
    "privacy.title": "Prywatność",
    "privacy.local": "Bez konta, statystyk użycia i automatycznych raportów o awariach. Twoje linki i wyniki zostają na komputerze.",
    "privacy.others": "Strony, serwery i proxy, z których korzystasz, widzą Twoje zapytania. [Co i gdzie jest zapisywane](privacy.html)"
@@ -4488,7 +4488,7 @@
   "de": {
    "intro.alt": "Ein offenes Gartentor mit einem hellen Weg zu einem leuchtenden Globus, dazu ein Laptop und ein Telefon mit großem rundem Einschaltknopf",
    "intro.line": "Kostenloses VPN und kostenlose Proxys in einer App. Ein Knopf, kein Konto.",
-   "intro.press": "Klicken Sie auf **Verbinden**: Die App sucht selbst einen funktionierenden Weg und verbindet Sie. Gesperrte Webseiten öffnen sich dann im Browser.",
+   "intro.press": "Klicken Sie auf **Verbinden**: Die App sucht selbst einen Weg, über den gesperrte Webseiten aufgehen, und verbindet Sie.",
    "intro.systems": "Windows · macOS · Linux · Android · iPhone mit einer App aus dem App Store",
    "open.title": "Gesperrte Webseiten öffnen",
    "open.who": "Ein kostenloses VPN für Ihren Computer und Ihr Telefon.",
@@ -4534,22 +4534,22 @@
    "vpn.button": "**[Ein Knopf](start/connect.de.html).** Die App sucht selbst einen Weg: ohne Server, über kostenlose Server oder geprüfte kostenlose Proxys.",
    "vpn.country": "**[Land](start/connect.de.html).** Das schnellste oder ein anderes aus der Liste.",
    "vpn.proxy": "**[Ihr eigener Proxy](start/own-proxy.de.html).** Fügen Sie die Zeile des Anbieters ein und klicken Sie auf **Prüfen und verbinden**.",
-   "vpn.next": "**[Wenn ein Server ausfällt](start/connect.de.html),** wechselt die App zum nächsten funktionierenden.",
-   "vpn.whole": "**[Der ganze Computer oder nur der Browser](start/whole-computer.de.html).** Sie entscheiden, welche Programme das VPN nutzen.",
+   "vpn.next": "**[Wenn ein Server ausfällt](start/connect.de.html),** wechselt die App zum nächsten funktionierenden. Wenn Sie kostenlose Server erlaubt haben, kann es einer davon sein.",
+   "vpn.whole": "**[Der ganze Computer oder der Browser](start/whole-computer.de.html).** Mit einem Schalter nehmen Sie alle Programme mit. Ohne ihn bedient das VPN den Browser und die meisten Programme.",
    "vpn.sites": "**[Welche Webseiten](start/whole-computer.de.html).** Alle, nur die auf Ihrer Liste oder alle außer denen auf Ihrer Liste, zum Beispiel Ihrer Bank.",
    "vpn.must": "**[Diese Webseiten müssen sich öffnen](start/connect.de.html).** Geben Sie bis zu acht an. Die App verbindet sich nur über einen Weg, der alle öffnet.",
-   "vpn.hide": "**[Meine Adresse verbergen](start/connect.de.html).** Die App überspringt dann alle Wege, bei denen Webseiten Ihre eigene Adresse sehen.",
+   "vpn.hide": "**[Meine Adresse immer verbergen](start/connect.de.html).** Die App überspringt dann Wege ohne Server. Ohne **Ganzer Computer** können Anrufe im Browser und manche Programme weiterhin am VPN vorbeigehen.",
    "vpn.offline": "**[Offline bleiben, wenn die Verbindung abbricht](start/whole-computer.de.html).** Anfangs ist die Funktion aus. Webseiten im Browser warten dann auf das VPN, statt daran vorbei zu öffnen. Für alle Programme schalten Sie zusätzlich **Ganzer Computer** ein.",
    "vpn.restart": "**[Nach einem Neustart wieder verbinden](start/connect.de.html)**, wenn Sie **Beim Start des Computers verbinden** auswählen. Ist **Ganzer Computer** eingeschaltet, klicken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Erlaubnis.",
    "vpn.tray": "**[Menü neben der Uhr](start/connect.de.html)** auf dem Mac. Unter Windows schalten Sie zuerst **Erweiterter Modus** ein, dann **Anleitung → Der Hintergrunddienst → Systemleisten-Symbol anzeigen** und klicken auf **Anwenden**.",
    "vpn.bypass": "**[Eine Website ohne Server öffnen](start/site-does-not-open.de.html).** Die App sendet den Namen der Website in Teilen. So übersehen manche Sperren ihn.",
    "vpn.telegram": "**[Telegram](start/telegram.de.html).** Nachrichten kommen ohne Server und ohne Konto irgendwo wieder an.",
-   "vpn.dns": "**[Verschlüsseltes DNS](manual.en.html#open).** Das Netz kann die Adressen gesuchter Webseiten weder lesen noch verfälschen.",
+   "vpn.dns": "**[Verschlüsseltes DNS](manual.en.html#open).** Die App fragt die Adressen von Webseiten über einen geschützten Kanal ab. Antwortet dort niemand, fragt sie wie bisher Ihr Netz.",
    "vpn.address": "**[Eine andere Adresse](manual.en.html#open).** Nehmen Sie einen anderen Server oder eine neue Adresse für Ihr Modem, Ihren mobilen Proxy oder Cloud-Server.",
    "vpn.why": "**[Warum sich eine Website nicht öffnet](start/site-does-not-open.de.html).** Geben Sie die Adresse ein. Die App erklärt den wahrscheinlichen Grund und zeigt einen passenden Knopf.",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "Workbench VPN auf einem Telefon: verbunden, Land und Geschwindigkeit",
+   "phone.alt_countries": "Workbench VPN: die Seite Länder; Balken zeigen, wie schnell jedes Land antwortet",
+   "phone.alt_proxy": "Workbench VPN: die Seite Eigener Proxy mit der Schaltfläche Prüfen und verbinden",
    "android.title": "Android",
    "android.button": "**[Derselbe Knopf auf dem Telefon](start/phone-android.de.html).** Unsere eigene App, ohne Computer und ohne Konto.",
    "android.countries": "**[Länder](start/phone-android.de.html).** Das schnellste oder ein Land Ihrer Wahl.",
@@ -4557,7 +4557,7 @@
    "android.own": "**[Ihr eigener Proxy](start/phone-android.de.html).** Fügen Sie die Zeile des Anbieters ein oder scannen Sie einen Code.",
    "android.site": "**[Eine Website öffnet sich nicht?](start/phone-android.de.html)** Das Telefon findet den Grund selbst heraus.",
    "android.share": "**[Mit einer nahestehenden Person teilen](start/without-internet.de.html).** Die App lässt sich auch ohne Internet von Telefon zu Telefon übertragen.",
-   "android.note": "Die App ist neu und wurde noch nicht auf einem echten Telefon ausprobiert.",
+   "android.note": "Die Android-App wurde mit Android 10 und 14 im Emulator getestet und hat sich auf einem echten Telefon verbunden. In einem Netz mit echten Sperren hat sie noch niemand ausprobiert.",
    "iphone.title": "iPhone: drei Wege",
    "iphone.free": "**[Ohne etwas Eigenes](start/phone-iphone.de.html).** Der Computer findet kostenlose Server und gibt dem Telefon eine Liste, die sich selbst erneuert.",
    "iphone.wifi": "**[Ohne App](start/phone-iphone.de.html).** Das iPhone geht über Ihren Computer und dasselbe WLAN ins Internet.",
@@ -4581,7 +4581,7 @@
    "find.sites": "**[Prüfungen Ihrer Webseiten](start/check-my-list.de.html).** Echte Anfragen, so oft Sie möchten, mit der Antwort, die Sie erwarten.",
    "find.measure": "**[Land, Geschwindigkeit und Antwortzeit](speed-test.html)** jedes Proxys.",
    "find.anonymity": "**[Anonymität](manual.en.html#check).** Prüfen Sie, ob ein Proxy Ihre eigene Adresse an die Website weitergibt.",
-   "find.certificates": "**[Gefälschte Zertifikate](start/free-proxies-vpn.de.html).** Ein Proxy, der das Zertifikat einer Website austauscht, wird aussortiert.",
+   "find.certificates": "**[Gefälschte Zertifikate](start/free-proxies-vpn.de.html).** Ein Proxy, bei dem der Austausch des Zertifikats einer geprüften Website erkannt wird, wird aussortiert.",
    "find.reasons": "**[Gründe](manual.en.html#check).** Die App erklärt jeden Fehler: keine Antwort, falsches Passwort, Ablehnung durch die Website und mehr.",
    "find.history": "**[Verlauf](manual.en.html#check).** Frühere Prüfungen bleiben gespeichert. So sehen Sie, welche Proxys länger halten.",
    "find.schedule": "**[Zeitpläne](schedule-cli.html).** Die App prüft zu den von Ihnen festgelegten Zeiten erneut, auch auf einem Heimserver.",
@@ -4605,14 +4605,14 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.",
    "auto.n8n": "**[n8n](n8n.html).** Community-Nodes `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Prüfungen, API und Gateway auf einem Server oder NAS.",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "**[Browser-Erweiterung](browser-extension.html)** für Chrome und Firefox. Fertige Dateien gibt es auch für [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) und [Crawlee](crawlee.html).",
    "auto.cli": "**[Kommandozeile](guide.html).** Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.",
    "comfort.title": "Komfort und Datenschutz",
    "comfort.languages": "**12 Sprachen,** ein dunkles und ein helles Design.",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[Die App aktualisiert sich selbst](auto-update.html)** von GitHub und prüft die Datei zuerst. Auf dem Mac ist der letzte Schritt Ihre Sache, und Android fragt vielleicht nach einer Bestätigung. Sie können das ausschalten.",
    "comfort.account": "**Kein Konto** und keine Nutzungsstatistik.",
-   "comfort.stored": "**[Alles bleibt bei Ihnen](privacy.html).** Links, Einstellungen und Ergebnisse liegen in einem Ordner auf Ihrem Computer.",
-   "comfort.move": "**[Auf einen anderen Computer umziehen](start/new-computer.html).** Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.",
+   "comfort.stored": "**[Ihre Links und Ergebnisse bleiben auf Ihrem Computer](privacy.html),** zusammen mit den Einstellungen in einem Ordner.",
+   "comfort.move": "**[Auf einen anderen Computer umziehen](start/new-computer.de.html).** Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.",
    "expert.title": "Für Fortgeschrittene",
    "expert.own": "**[Eigenen Server verbinden](start/i-have-a-key.de.html).** Links und Abos: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard und AmneziaWG.",
    "expert.setup": "**[Einen neuen Server auf einmal einrichten](start/own-server.de.html).** Mieten Sie einen mit Debian oder Ubuntu. Die App zeigt jede Änderung und richtet ihn dann ein.",
@@ -4630,7 +4630,7 @@
    "guides.open": "**Webseiten öffnen:** [auf diesem Computer](start/connect.de.html) · [auf Android](start/phone-android.de.html) · [auf einem iPhone](start/phone-iphone.de.html) · [mit eigenem Proxy](start/own-proxy.de.html) · [KI-Dienste](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [auf dem ganzen Computer](start/whole-computer.de.html)",
    "guides.proxies": "**Proxys:** [kostenlose finden](start/find-free-proxies.de.html) · [über sie verbinden](start/free-proxies-vpn.de.html) · [eine Liste prüfen](start/check-my-list.de.html) · [eine Adresse für ein Programm](start/one-address.de.html) · [Skripte, KI-Agenten und n8n](start/api-mcp-n8n.de.html)",
    "guides.people": "**Die App weitergeben:** [ohne Internet](start/without-internet.de.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.de.html) · [a site does not open](start/site-does-not-open.de.html) · [only a few sites open](start/allowed-sites-only.de.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**Probleme:** [Es funktioniert nicht](start/it-does-not-work.de.html) · [Eine Website öffnet sich nicht](start/site-does-not-open.de.html) · [Nur wenige Webseiten öffnen](start/allowed-sites-only.de.html) · [Auf einen neuen Computer umziehen](start/new-computer.de.html) · [Die App entfernen](start/remove-the-app.de.html)",
    "guides.expert": "**Für Fortgeschrittene:** [eigener Server](start/i-have-a-key.de.html) · [neuer Server](start/own-server.de.html) · [eigener Eingangsserver](start/own-entry-server.de.html) · [Internet teilen](start/help-relatives.de.html)",
    "guides.line": "[Benutzerhandbuch](manual.en.html) · [Alle Dokumente](guides.de.html) · [Website](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Was Sie vor dem Start wissen sollten",
@@ -4639,8 +4639,8 @@
    "limits.owner": "Ein VPN verbirgt Ihre Adresse vor Webseiten, aber nicht vor dem Betreiber des Servers.",
    "limits.checks": "Eine bestandene Prüfung gilt für diese Website und diesen Moment.",
    "limits.laws": "Die Gesetze zu VPNs und gesperrten Webseiten unterscheiden sich von Land zu Land. Informieren Sie sich über die Regeln an Ihrem Wohnort.",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "Das VPN wurde mit einem echten Kern, einem echten Ubuntu-Server und dem echten Tor-Netz getestet. In einem Netz mit echten Sperren oder auf einem echten Telefon wurde es noch nicht ausprobiert. [Was getestet wurde](roadmap.html?list=tunnel)",
+   "limits.phone": "Die Android-App wurde mit Android 10 und 14 im Emulator getestet und hat sich auf einem echten Telefon verbunden. In einem Netz mit echten Sperren hat sie noch niemand ausprobiert.",
+   "limits.tested": "Das VPN auf dem Computer wurde mit einem echten Kern, einem echten Ubuntu-Server und dem echten Tor-Netz getestet, aber ebenfalls nicht in einem Netz mit echten Sperren. [Was getestet wurde](roadmap.html?list=tunnel)",
    "privacy.title": "Datenschutz",
    "privacy.local": "Kein Konto, keine Nutzungsanalyse und keine automatischen Absturzberichte. Ihre Links und Ergebnisse bleiben auf Ihrem Computer.",
    "privacy.others": "Webseiten, Server und Proxys, mit denen Sie sich verbinden, sehen Ihre Anfragen. [Was wo gespeichert wird](privacy.html)"
@@ -4648,7 +4648,7 @@
   "fr": {
    "intro.alt": "Un portail de jardin ouvert, un chemin lumineux vers un globe, un ordinateur portable et un téléphone avec un grand bouton rond",
    "intro.line": "VPN et proxys gratuits dans une seule application. Un bouton, sans compte.",
-   "intro.press": "Cliquez sur **Se connecter** : l’application cherche une solution qui fonctionne et se connecte toute seule. Les sites bloqués s’ouvrent ensuite dans votre navigateur.",
+   "intro.press": "Cliquez sur **Se connecter** : l’application cherche une solution pour ouvrir les sites bloqués, puis se connecte toute seule.",
    "intro.systems": "Windows · macOS · Linux · Android · iPhone avec une application de l’App Store",
    "open.title": "Ouvrir des sites bloqués",
    "open.who": "Un VPN gratuit pour votre ordinateur et votre téléphone.",
@@ -4694,22 +4694,22 @@
    "vpn.button": "**[Un bouton](start/connect.fr.html).** L’application cherche elle-même une solution : sans serveur, avec des serveurs gratuits ou avec des proxys gratuits vérifiés.",
    "vpn.country": "**[Pays](start/connect.fr.html).** Le plus rapide ou celui que vous choisissez dans la liste.",
    "vpn.proxy": "**[Votre propre proxy](start/own-proxy.fr.html).** Collez la ligne du vendeur et cliquez sur **Vérifier et se connecter**.",
-   "vpn.next": "**[Si un serveur ne répond plus](start/connect.fr.html),** l’application passe au suivant qui fonctionne.",
-   "vpn.whole": "**[Tout l’ordinateur ou seulement le navigateur](start/whole-computer.fr.html).** Vous choisissez les programmes qui utilisent le VPN.",
+   "vpn.next": "**[Si un serveur ne répond plus](start/connect.fr.html),** l’application passe au suivant qui fonctionne. Si vous avez autorisé les serveurs gratuits, elle peut en choisir un.",
+   "vpn.whole": "**[Tout l’ordinateur ou le navigateur](start/whole-computer.fr.html).** Un interrupteur fait passer tous les programmes par le VPN. Sinon, celui-ci sert au navigateur et à la plupart des programmes.",
    "vpn.sites": "**[Quels sites](start/whole-computer.fr.html).** Tous, ceux de votre liste seulement, ou tous sauf ceux de votre liste, comme votre banque.",
    "vpn.must": "**[Sites qui doivent s’ouvrir](start/connect.fr.html).** Indiquez-en jusqu’à huit. L’application ne se connecte qu’avec une solution qui les ouvre tous.",
-   "vpn.hide": "**[Masquer mon adresse](start/connect.fr.html).** L’application écarte alors toutes les solutions qui laisseraient les sites voir votre adresse.",
+   "vpn.hide": "**[Toujours masquer mon adresse](start/connect.fr.html).** L’application écarte alors les solutions sans serveur. Sans **Tout l’ordinateur**, les appels du navigateur et de certains programmes peuvent quand même passer à côté du VPN.",
    "vpn.offline": "**[Rester hors ligne si la connexion coupe](start/whole-computer.fr.html).** Désactivé au départ. Les sites du navigateur attendent alors le VPN au lieu de s’ouvrir sans lui. Pour tous les programmes, activez aussi **Tout l’ordinateur**.",
    "vpn.restart": "**[Se reconnecter après un redémarrage](start/connect.fr.html)** si vous cochez **Se connecter au démarrage de l’ordinateur**. Si **Tout l’ordinateur** est activé, cliquez vous-même sur **Se connecter** : le système demande l’autorisation à chaque fois.",
    "vpn.tray": "**[Menu près de l’horloge](start/connect.fr.html)** sur Mac. Sous Windows, activez d’abord **Mode avancé**, puis **Fonctionnement → La couche d’arrière-plan → Afficher l’icône de la barre d’état système**, et cliquez sur **Appliquer**.",
    "vpn.bypass": "**[Un site sans serveur](start/site-does-not-open.fr.html).** L’application envoie le nom du site par morceaux. Certains filtres ne le repèrent pas.",
    "vpn.telegram": "**[Telegram](start/telegram.fr.html).** Les messages passent sans serveur et sans compte ailleurs.",
-   "vpn.dns": "**[DNS chiffré](manual.en.html#open).** Le réseau ne peut ni lire ni falsifier les adresses des sites que vous recherchez.",
+   "vpn.dns": "**[DNS chiffré](manual.en.html#open).** L’application demande l’adresse des sites par un canal protégé. Si personne ne répond, elle interroge votre réseau comme avant.",
    "vpn.address": "**[Une autre adresse](manual.en.html#open).** Choisissez un autre serveur ou obtenez une nouvelle adresse pour votre modem, proxy mobile ou serveur cloud.",
    "vpn.why": "**[Pourquoi un site ne s’ouvre pas](start/site-does-not-open.fr.html).** Saisissez son adresse pour obtenir une explication simple et un bouton qui peut aider.",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "Workbench VPN sur un téléphone : connecté, avec le pays et la vitesse",
+   "phone.alt_countries": "Workbench VPN : la page Pays, des barres indiquent la vitesse de réponse",
+   "phone.alt_proxy": "Workbench VPN : la page Mon proxy avec le bouton Vérifier et se connecter",
    "android.title": "Android",
    "android.button": "**[Le même bouton sur votre téléphone](start/phone-android.fr.html).** Une application à part, sans ordinateur ni compte.",
    "android.countries": "**[Pays](start/phone-android.fr.html).** Le plus rapide ou celui que vous choisissez.",
@@ -4717,7 +4717,7 @@
    "android.own": "**[Votre propre proxy](start/phone-android.fr.html).** Collez la ligne du vendeur ou scannez un code.",
    "android.site": "**[Un site ne s’ouvre pas ?](start/phone-android.fr.html)** Le téléphone cherche lui-même la cause.",
    "android.share": "**[Partager avec un proche](start/without-internet.fr.html).** L’application passe d’un téléphone à l’autre, même sans internet.",
-   "android.note": "L’application est récente et n’a pas encore été testée sur un vrai téléphone.",
+   "android.note": "L’application Android a été testée dans un émulateur sous Android 10 et 14 et s’est connectée sur un vrai téléphone. Elle n’a pas encore été essayée dans un réseau soumis à de vrais blocages.",
    "iphone.title": "iPhone, trois façons",
    "iphone.free": "**[Sans rien à vous](start/phone-iphone.fr.html).** L’ordinateur trouve des serveurs gratuits et fournit au téléphone une liste qui se renouvelle.",
    "iphone.wifi": "**[Sans aucune application](start/phone-iphone.fr.html).** L’iPhone se connecte à internet par votre ordinateur, sur le même Wi-Fi.",
@@ -4741,7 +4741,7 @@
    "find.sites": "**[Vérifications sur vos sites](start/check-my-list.fr.html).** De vraies requêtes, répétées autant que vous le souhaitez, avec la réponse attendue.",
    "find.measure": "**[Pays, vitesse et temps de réponse](speed-test.html)** de chaque proxy.",
    "find.anonymity": "**[Fuite de votre adresse](manual.en.html#check).** Vérifiez si un proxy transmet votre adresse au site.",
-   "find.certificates": "**[Certificats falsifiés](start/free-proxies-vpn.fr.html).** L’application écarte les proxys qui remplacent le certificat d’un site.",
+   "find.certificates": "**[Certificats falsifiés](start/free-proxies-vpn.fr.html).** L’application écarte un proxy pris en flagrant délit de remplacement du certificat d’un site vérifié.",
    "find.reasons": "**[Causes des échecs](manual.en.html#check).** Chaque problème est expliqué : aucune réponse, mot de passe incorrect, refus du site, entre autres.",
    "find.history": "**[Historique](manual.en.html#check).** Les vérifications précédentes restent disponibles pour voir quels proxys durent.",
    "find.schedule": "**[Programmation](schedule-cli.html).** L’application relance les vérifications aux heures choisies, même sur un serveur à la maison.",
@@ -4765,14 +4765,14 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Un serveur local pour les agents IA. Il ne fait que lire tant que vous n’autorisez pas davantage.",
    "auto.n8n": "**[n8n](n8n.html).** Nœuds communautaires `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Vérifications, API et passerelle sur un serveur ou un NAS.",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "**[Extension de navigateur](browser-extension.html)** pour Chrome et Firefox. Des fichiers prêts à l’emploi existent aussi pour [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) et [Crawlee](crawlee.html).",
    "auto.cli": "**[Ligne de commande](guide.html).** Presque tout fonctionne aussi dans un terminal : `proxy-workbench --help` avec le paquet Python, `proxy-workbench-cli --help` avec le programme d’installation Windows.",
    "comfort.title": "Confort et confidentialité",
    "comfort.languages": "**12 langues,** un thème sombre et un thème clair.",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[L’application se met à jour toute seule](auto-update.html)** depuis GitHub, après avoir vérifié le fichier. Sur Mac, la dernière étape reste à faire par vous ; Android peut aussi vous demander confirmation. Vous pouvez désactiver cette fonction.",
    "comfort.account": "**Sans compte** et sans statistiques d’utilisation.",
-   "comfort.stored": "**[Tout reste chez vous](privacy.html).** Liens, réglages et résultats sont dans un seul dossier sur votre ordinateur.",
-   "comfort.move": "**[Passer à un autre ordinateur](start/new-computer.html).** Quittez l’application et copiez vous-même tout le dossier de données. La copie intégrée n’inclut pas vos liens VPN, vos serveurs personnels ni les proxys enregistrés.",
+   "comfort.stored": "**[Vos liens et vos résultats restent sur votre ordinateur](privacy.html),** dans un seul dossier avec les réglages.",
+   "comfort.move": "**[Passer à un autre ordinateur](start/new-computer.fr.html).** Quittez l’application et copiez vous-même tout le dossier de données. La copie intégrée n’inclut pas vos liens VPN, vos serveurs personnels ni les proxys enregistrés.",
    "expert.title": "Pour les utilisateurs avertis",
    "expert.own": "**[Connecter votre propre serveur](start/i-have-a-key.fr.html).** Liens et abonnements : VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard et AmneziaWG.",
    "expert.setup": "**[Installer un serveur en une fois](start/own-server.fr.html).** Louez-en un sous Debian ou Ubuntu. L’application montre chaque modification, puis l’installe.",
@@ -4790,7 +4790,7 @@
    "guides.open": "**Ouvrir des sites :** [sur cet ordinateur](start/connect.fr.html) · [sur Android](start/phone-android.fr.html) · [sur iPhone](start/phone-iphone.fr.html) · [avec mon propre proxy](start/own-proxy.fr.html) · [services d’IA](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [pour tout l’ordinateur](start/whole-computer.fr.html)",
    "guides.proxies": "**Proxys :** [en trouver gratuitement](start/find-free-proxies.fr.html) · [se connecter par leur intermédiaire](start/free-proxies-vpn.fr.html) · [vérifier une liste](start/check-my-list.fr.html) · [une adresse pour un programme](start/one-address.fr.html) · [scripts, agents IA, n8n](start/api-mcp-n8n.fr.html)",
    "guides.people": "**Donner l’application à quelqu’un :** [sans internet](start/without-internet.fr.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.fr.html) · [a site does not open](start/site-does-not-open.fr.html) · [only a few sites open](start/allowed-sites-only.fr.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**Un problème :** [ça ne fonctionne pas](start/it-does-not-work.fr.html) · [un site ne s’ouvre pas](start/site-does-not-open.fr.html) · [seuls quelques sites s’ouvrent](start/allowed-sites-only.fr.html) · [passer à un nouvel ordinateur](start/new-computer.fr.html) · [désinstaller l’application](start/remove-the-app.fr.html)",
    "guides.expert": "**Pour les utilisateurs avertis :** [votre propre serveur](start/i-have-a-key.fr.html) · [un nouveau serveur](start/own-server.fr.html) · [votre propre serveur d’entrée](start/own-entry-server.fr.html) · [partager votre internet](start/help-relatives.fr.html)",
    "guides.line": "[Guide d’utilisation](manual.en.html) · [Tous les documents](guides.fr.html) · [Site web](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "À savoir avant de commencer",
@@ -4799,8 +4799,8 @@
    "limits.owner": "Un VPN cache votre adresse aux sites, pas à la personne qui gère le serveur.",
    "limits.checks": "Une vérification réussie ne vaut que pour ce site, à cet instant.",
    "limits.laws": "Les lois sur les VPN et les sites bloqués varient selon les pays. Renseignez-vous sur celles qui s’appliquent chez vous.",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "Le VPN a été testé avec un vrai composant, un vrai serveur Ubuntu et le vrai réseau Tor. Il n’a pas encore été essayé sur un téléphone réel ni sur un réseau avec de vrais blocages. [Ce qui a été testé](roadmap.html?list=tunnel)",
+   "limits.phone": "L’application Android a été testée dans un émulateur sous Android 10 et 14 et s’est connectée sur un vrai téléphone. Elle n’a pas encore été essayée dans un réseau soumis à de vrais blocages.",
+   "limits.tested": "Le VPN sur ordinateur a été testé avec un vrai composant, un vrai serveur Ubuntu et le vrai réseau Tor, mais pas dans un réseau soumis à de vrais blocages non plus. [Ce qui a été testé](roadmap.html?list=tunnel)",
    "privacy.title": "Confidentialité",
    "privacy.local": "Pas de compte, de mesure d’utilisation ni de rapports de plantage automatiques. Vos liens et résultats restent sur votre ordinateur.",
    "privacy.others": "Les sites, serveurs et proxys auxquels vous vous connectez voient vos requêtes. [Où sont enregistrées les données](privacy.html)"
@@ -4808,7 +4808,7 @@
   "es": {
    "intro.alt": "Una puerta de jardín abierta y un camino luminoso hacia un globo brillante, un portátil y un teléfono con un gran botón redondo de encendido",
    "intro.line": "VPN y proxies gratis en una sola aplicación. Un botón, sin cuenta.",
-   "intro.press": "Pulse **Conectar**: la aplicación busca una opción que funcione y se conecta sola para que pueda abrir sitios bloqueados en el navegador.",
+   "intro.press": "Pulse **Conectar**: la aplicación busca una opción que abra los sitios bloqueados y se conecta sola.",
    "intro.systems": "Windows · macOS · Linux · Android · iPhone con una aplicación del App Store",
    "open.title": "Abrir sitios bloqueados",
    "open.who": "Una VPN gratis para su ordenador y su teléfono.",
@@ -4854,22 +4854,22 @@
    "vpn.button": "**[Un botón](start/connect.es.html).** La aplicación busca por sí sola una opción: sin servidor, mediante servidores gratuitos o proxies gratis comprobados.",
    "vpn.country": "**[País](start/connect.es.html).** El más rápido o cualquiera de la lista.",
    "vpn.proxy": "**[Su propio proxy](start/own-proxy.es.html).** Pegue la línea del vendedor y pulse **Comprobar y conectar**.",
-   "vpn.next": "**[Si un servidor deja de funcionar](start/connect.es.html),** la aplicación pasa al siguiente que funcione.",
-   "vpn.whole": "**[Todo el ordenador o solo el navegador](start/whole-computer.es.html).** Usted elige qué programas usan la VPN.",
+   "vpn.next": "**[Si un servidor deja de funcionar](start/connect.es.html),** la aplicación pasa al siguiente que funcione. Si ha permitido usar servidores gratis, puede ser uno de ellos.",
+   "vpn.whole": "**[Todo el ordenador o el navegador](start/whole-computer.es.html).** Con un interruptor, todos los programas usan la VPN. Si no lo activa, la VPN protege el navegador y la mayoría de los programas.",
    "vpn.sites": "**[Qué sitios](start/whole-computer.es.html).** Todos, solo los de su lista o todos salvo esos, como el banco.",
    "vpn.must": "**[Sitios que deben abrirse](start/connect.es.html).** Indique hasta ocho y la aplicación se conecta solo mediante una opción que los abra todos.",
-   "vpn.hide": "**[Ocultar mi dirección](start/connect.es.html).** La aplicación evita las opciones que dejan que los sitios vean su dirección.",
+   "vpn.hide": "**[Ocultar siempre mi dirección](start/connect.es.html).** La aplicación descarta las opciones sin servidor. Si no activa **Todo el ordenador**, las llamadas del navegador y de algunos programas aún pueden saltarse la VPN.",
    "vpn.offline": "**[Quedarse sin conexión si se corta](start/whole-computer.es.html).** Al principio está desactivado. Así, los sitios del navegador esperan a la VPN en vez de abrirse sin ella. Para todos los programas, active también **Todo el ordenador**.",
    "vpn.restart": "**[Conectarse de nuevo al reiniciar](start/connect.es.html)** si marca **Conectar al encender el ordenador**. Si está activado **Todo el ordenador**, pulse usted **Conectar**: el sistema pide permiso cada vez.",
    "vpn.tray": "**[Menú junto al reloj](start/connect.es.html)** en Mac. En Windows, active primero **Modo avanzado**; después, **Cómo funciona → La capa en segundo plano → Mostrar el icono de la bandeja del sistema**, y pulse **Aplicar**.",
    "vpn.bypass": "**[Abrir un sitio sin servidor](start/site-does-not-open.es.html).** La aplicación envía el nombre del sitio por partes y algunos filtros no lo detectan.",
    "vpn.telegram": "**[Telegram](start/telegram.es.html).** Recupere los mensajes sin servidor ni cuenta en ningún otro sitio.",
-   "vpn.dns": "**[DNS cifrado](manual.en.html#open).** La red no puede leer ni falsear las direcciones de los sitios que buscas.",
+   "vpn.dns": "**[DNS cifrado](manual.en.html#open).** La aplicación busca las direcciones de los sitios por un canal protegido. Si nadie responde, se lo pregunta a su red como antes.",
    "vpn.address": "**[Otra dirección](manual.en.html#open).** Use otro servidor o solicite una dirección nueva para su módem, proxy móvil o servidor en la nube.",
    "vpn.why": "**[Por qué no se abre un sitio](start/site-does-not-open.es.html).** Escriba la dirección y verá el motivo explicado con claridad y un botón que puede ayudarle.",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "Workbench VPN en un teléfono: conectada, el país y la velocidad",
+   "phone.alt_countries": "Workbench VPN: la página Países, con barras que indican la rapidez de respuesta de cada país",
+   "phone.alt_proxy": "Workbench VPN: la página Mi propio proxy con el botón Comprobar y conectar",
    "android.title": "Android",
    "android.button": "**[El mismo botón en el teléfono](start/phone-android.es.html).** Una aplicación nuestra, sin ordenador ni cuenta.",
    "android.countries": "**[Países](start/phone-android.es.html).** El más rápido o el que elija.",
@@ -4877,7 +4877,7 @@
    "android.own": "**[Su propio proxy](start/phone-android.es.html).** Pegue la línea del vendedor o escanee un código.",
    "android.site": "**[¿No se abre un sitio?](start/phone-android.es.html)** El teléfono encuentra el motivo por sí solo.",
    "android.share": "**[Compartir con alguien cercano](start/without-internet.es.html).** La aplicación pasa de un teléfono a otro, incluso sin internet.",
-   "android.note": "Es nueva y todavía nadie la ha probado en un teléfono real.",
+   "android.note": "La aplicación para Android se probó en un emulador con Android 10 y 14 y se conectó en un teléfono real. Todavía no se ha probado en una red con bloqueos reales.",
    "iphone.title": "iPhone, tres formas",
    "iphone.free": "**[Sin nada propio](start/phone-iphone.es.html).** El ordenador encuentra servidores gratuitos y le da al teléfono una lista que se actualiza sola.",
    "iphone.wifi": "**[Sin ninguna aplicación](start/phone-iphone.es.html).** El iPhone se conecta a internet a través de su ordenador, por la misma red Wi-Fi.",
@@ -4901,7 +4901,7 @@
    "find.sites": "**[Comprobar sus sitios](start/check-my-list.es.html).** Haga solicitudes reales tantas veces como quiera y compruebe que la respuesta sea la esperada.",
    "find.measure": "**[País, velocidad y tiempo de respuesta](speed-test.html)** de cada proxy.",
    "find.anonymity": "**[Anonimato](manual.en.html#check).** Compruebe si un proxy le revela su dirección al sitio.",
-   "find.certificates": "**[Certificados falsos](start/free-proxies-vpn.es.html).** Se descarta cualquier proxy que sustituya el certificado de un sitio.",
+   "find.certificates": "**[Certificados falsos](start/free-proxies-vpn.es.html).** Se descarta un proxy si se detecta que sustituye el certificado de un sitio comprobado.",
    "find.reasons": "**[Motivos](manual.en.html#check).** Cada fallo se explica: no responde, la contraseña es incorrecta, el sitio lo rechaza y otros motivos.",
    "find.history": "**[Historial](manual.en.html#check).** Se guardan las comprobaciones anteriores para que vea qué proxies duran más.",
    "find.schedule": "**[Programar comprobaciones](schedule-cli.html).** La aplicación vuelve a comprobarlos cuando quiera, también desde un servidor doméstico.",
@@ -4925,14 +4925,14 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Un servidor local para agentes de IA. Solo lee datos hasta que le dé permiso para hacer más.",
    "auto.n8n": "**[n8n](n8n.html).** Nodos comunitarios `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Comprobaciones, API y puerta de enlace en un servidor o NAS.",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "**[Extensión para el navegador](browser-extension.html)** para Chrome y Firefox. También hay archivos listos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) y [Crawlee](crawlee.html).",
    "auto.cli": "**[Línea de comandos](guide.html).** Casi todo funciona también en una terminal: `proxy-workbench --help` con el paquete de Python, `proxy-workbench-cli --help` con el instalador de Windows.",
    "comfort.title": "Comodidad y privacidad",
    "comfort.languages": "**12 idiomas,** tema oscuro y claro.",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[La aplicación se actualiza sola](auto-update.html)** desde GitHub y comprueba el archivo primero. En Mac, el último paso lo hace usted; Android puede pedirle confirmación. Puede desactivar esta opción.",
    "comfort.account": "**Sin cuenta** ni estadísticas de uso.",
-   "comfort.stored": "**[Todo se queda con usted](privacy.html).** Los enlaces, ajustes y resultados se guardan en una carpeta de su ordenador.",
-   "comfort.move": "**[Pasar a otro ordenador](start/new-computer.html).** Cierre la aplicación y copie usted mismo toda la carpeta de datos. La copia integrada no incluye sus enlaces VPN, servidores propios ni proxies guardados.",
+   "comfort.stored": "**[Sus enlaces y resultados se quedan en su ordenador](privacy.html),** en una carpeta junto con los ajustes.",
+   "comfort.move": "**[Pasar a otro ordenador](start/new-computer.es.html).** Cierre la aplicación y copie usted mismo toda la carpeta de datos. La copia integrada no incluye sus enlaces VPN, servidores propios ni proxies guardados.",
    "expert.title": "Para usuarios con experiencia",
    "expert.own": "**[Conectar su propio servidor](start/i-have-a-key.es.html).** Enlaces y suscripciones: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard y AmneziaWG.",
    "expert.setup": "**[Configurar un servidor nuevo de una vez](start/own-server.es.html).** Alquile uno con Debian o Ubuntu. La aplicación le muestra cada cambio y lo configura.",
@@ -4950,7 +4950,7 @@
    "guides.open": "**Abrir sitios:** [en este ordenador](start/connect.es.html) · [en Android](start/phone-android.es.html) · [en iPhone](start/phone-iphone.es.html) · [con mi propio proxy](start/own-proxy.es.html) · [servicios de IA](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [en todo el ordenador](start/whole-computer.es.html)",
    "guides.proxies": "**Proxies:** [encontrar gratis](start/find-free-proxies.es.html) · [conectarse a través de ellos](start/free-proxies-vpn.es.html) · [comprobar una lista](start/check-my-list.es.html) · [una dirección para un programa](start/one-address.es.html) · [scripts, agentes de IA y n8n](start/api-mcp-n8n.es.html)",
    "guides.people": "**Dar la aplicación a alguien:** [sin internet](start/without-internet.es.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.es.html) · [a site does not open](start/site-does-not-open.es.html) · [only a few sites open](start/allowed-sites-only.es.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**Problemas:** [no funciona](start/it-does-not-work.es.html) · [no se abre un sitio](start/site-does-not-open.es.html) · [solo se abren unos pocos sitios](start/allowed-sites-only.es.html) · [pasar a otro ordenador](start/new-computer.es.html) · [desinstalar la aplicación](start/remove-the-app.es.html)",
    "guides.expert": "**Para usuarios con experiencia:** [su propio servidor](start/i-have-a-key.es.html) · [un servidor nuevo](start/own-server.es.html) · [su propio servidor de entrada](start/own-entry-server.es.html) · [compartir su internet](start/help-relatives.es.html)",
    "guides.line": "[Guía de usuario](manual.en.html) · [Todos los documentos](guides.es.html) · [Sitio web](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Qué conviene saber antes de empezar",
@@ -4959,8 +4959,8 @@
    "limits.owner": "Una VPN oculta su dirección a los sitios, pero no a quien administra el servidor.",
    "limits.checks": "Que una comprobación dé resultado solo indica cómo funciona ese sitio en ese momento.",
    "limits.laws": "Las leyes sobre VPN y sitios bloqueados varían según el país. Infórmese de las que se aplican donde vive.",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "La VPN se probó con un núcleo real, un servidor Ubuntu real y la red Tor real. Todavía nadie la ha probado en una red con bloqueos reales ni en un teléfono real. [Qué se ha probado](roadmap.html?list=tunnel)",
+   "limits.phone": "La aplicación para Android se probó en un emulador con Android 10 y 14 y se conectó en un teléfono real. Todavía no se ha probado en una red con bloqueos reales.",
+   "limits.tested": "La VPN del ordenador se probó con un núcleo real, un servidor Ubuntu real y la red Tor real, pero tampoco en una red con bloqueos reales. [Qué se ha probado](roadmap.html?list=tunnel)",
    "privacy.title": "Privacidad",
    "privacy.local": "Sin cuenta, estadísticas de uso ni informes de fallos automáticos. Sus enlaces y resultados se quedan en su ordenador.",
    "privacy.others": "Los sitios, servidores y proxies a los que se conecta ven sus solicitudes. [Dónde se guarda cada dato](privacy.html)"
@@ -4968,7 +4968,7 @@
   "pt": {
    "intro.alt": "Um portão aberto com um caminho iluminado até um globo brilhante, um notebook e um celular com um grande botão redondo de ligar",
    "intro.line": "VPN grátis e proxies grátis em um só aplicativo. Um botão, sem cadastro.",
-   "intro.press": "Clique em **Conectar**: o aplicativo procura uma forma que funcione, conecta sozinho e abre os sites bloqueados no navegador.",
+   "intro.press": "Pressione **Conectar**: o aplicativo procura uma forma de abrir sites bloqueados e se conecta sozinho.",
    "intro.systems": "Windows · macOS · Linux · Android · iPhone com um aplicativo da App Store",
    "open.title": "Abrir sites bloqueados",
    "open.who": "Uma VPN grátis para o computador e o celular.",
@@ -5014,22 +5014,22 @@
    "vpn.button": "**[Um botão](start/connect.pt.html).** O aplicativo procura uma forma: sem servidor, por servidores grátis ou por proxies grátis verificados.",
    "vpn.country": "**[País](start/connect.pt.html).** O mais rápido ou outro da lista.",
    "vpn.proxy": "**[Seu próprio proxy](start/own-proxy.pt.html).** Cole a linha enviada pelo vendedor e clique em **Verificar e conectar**.",
-   "vpn.next": "**[Quando um servidor para](start/connect.pt.html),** o aplicativo passa para o próximo que funciona.",
-   "vpn.whole": "**[O computador inteiro ou só o navegador](start/whole-computer.pt.html).** Você escolhe quais programas usam a VPN.",
+   "vpn.next": "**[Quando um servidor para](start/connect.pt.html),** o aplicativo passa para o próximo que funciona. Se você permitiu servidores grátis, pode ser um deles.",
+   "vpn.whole": "**[O computador inteiro ou o navegador](start/whole-computer.pt.html).** Uma opção inclui todos os programas. Sem ela, a VPN atende ao navegador e à maioria dos programas.",
    "vpn.sites": "**[Quais sites](start/whole-computer.pt.html).** Todos, só os da sua lista ou todos menos eles, como o banco.",
    "vpn.must": "**[Sites que precisam abrir](start/connect.pt.html).** Informe até oito, e o aplicativo só conecta por uma forma que abra todos eles.",
-   "vpn.hide": "**[Ocultar meu endereço](start/connect.pt.html).** O aplicativo deixa de lado as formas que mostram seu endereço aos sites.",
+   "vpn.hide": "**[Sempre ocultar meu endereço](start/connect.pt.html).** O aplicativo deixa de lado as formas sem servidor. Sem **Todo o computador**, chamadas feitas pelo navegador e alguns programas ainda podem passar por fora da VPN.",
    "vpn.offline": "**[Ficar sem conexão se ela cair](start/whole-computer.pt.html).** Vem desligado. Os sites no navegador esperam pela VPN em vez de abrir sem ela. Para todos os programas, ative também **Computador inteiro**.",
    "vpn.restart": "**[Conecta de novo depois de reiniciar](start/connect.pt.html)** se você marcar **Conectar quando o computador iniciar**. Com **Computador inteiro** ativado, clique em **Conectar** você mesmo: o sistema pede autorização toda vez.",
    "vpn.tray": "**[Menu ao lado do relógio](start/connect.pt.html)** no Mac. No Windows, primeiro ative **Modo avançado**, depois **Como funciona → Camada em segundo plano → Mostrar ícone na bandeja do sistema** e clique em **Aplicar**.",
    "vpn.bypass": "**[Um site sem servidor](start/site-does-not-open.pt.html).** O aplicativo envia o nome do site em partes, e alguns filtros não percebem.",
    "vpn.telegram": "**[Telegram](start/telegram.pt.html).** As mensagens voltam a funcionar sem servidor e sem cadastro.",
-   "vpn.dns": "**[DNS criptografado](manual.en.html#open).** A rede não consegue ler nem falsificar os endereços dos sites que você procura.",
+   "vpn.dns": "**[DNS criptografado](manual.en.html#open).** O aplicativo pede os endereços dos sites por um canal protegido. Se ninguém responder por ele, pergunta à sua rede como antes.",
    "vpn.address": "**[Outro endereço](manual.en.html#open).** Use outro servidor ou peça um endereço novo para seu modem, proxy móvel ou servidor na nuvem.",
    "vpn.why": "**[Por que um site não abre](start/site-does-not-open.pt.html).** Digite o endereço para saber o motivo em palavras simples e ver um botão que pode ajudar.",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "Workbench VPN no celular: conectado, com o país e a velocidade",
+   "phone.alt_countries": "Workbench VPN: a página Países, com barras que mostram a velocidade de resposta de cada um",
+   "phone.alt_proxy": "Workbench VPN: a página Meu proxy com o botão Verificar e conectar",
    "android.title": "Android",
    "android.button": "**[O mesmo botão no celular](start/phone-android.pt.html).** Um aplicativo nosso, sem computador nem cadastro.",
    "android.countries": "**[Países](start/phone-android.pt.html).** O mais rápido ou o que você escolher.",
@@ -5037,7 +5037,7 @@
    "android.own": "**[Seu próprio proxy](start/phone-android.pt.html).** Cole a linha enviada pelo vendedor ou leia um código.",
    "android.site": "**[Um site não abre?](start/phone-android.pt.html)** O celular procura o motivo sozinho.",
    "android.share": "**[Compartilhar com alguém próximo](start/without-internet.pt.html).** O aplicativo passa de um celular para outro até sem internet.",
-   "android.note": "É novo e ainda não foi testado em um celular de verdade.",
+   "android.note": "O aplicativo Android foi testado em um emulador com Android 10 e 14 e conectou em um celular de verdade. Ainda não foi testado em uma rede com bloqueios reais.",
    "iphone.title": "iPhone, três formas",
    "iphone.free": "**[Sem nada seu](start/phone-iphone.pt.html).** O computador encontra servidores grátis e dá ao celular uma lista que se atualiza sozinha.",
    "iphone.wifi": "**[Sem aplicativo](start/phone-iphone.pt.html).** O iPhone acessa a internet pelo computador, na mesma rede Wi-Fi.",
@@ -5061,15 +5061,15 @@
    "find.sites": "**[Testes nos seus sites](start/check-my-list.pt.html).** Faça pedidos de verdade quantas vezes quiser e confira se a resposta é a esperada.",
    "find.measure": "**[País, velocidade e tempo de resposta](speed-test.html)** de cada proxy.",
    "find.anonymity": "**[Anonimato](manual.en.html#check).** Veja se o proxy repassa seu endereço ao site.",
-   "find.certificates": "**[Certificados falsos](start/free-proxies-vpn.pt.html).** O aplicativo descarta proxies que trocam o certificado de um site.",
+   "find.certificates": "**[Certificados falsos](start/free-proxies-vpn.pt.html).** O aplicativo descarta um proxy quando detecta que ele trocou o certificado de um site verificado.",
    "find.reasons": "**[Motivos](manual.en.html#check).** Cada falha vem explicada: sem resposta, senha incorreta, recusa do site e outros.",
    "find.history": "**[Histórico](manual.en.html#check).** Os testes anteriores ficam salvos para você ver quais proxies duram mais.",
    "find.schedule": "**[Agendamentos](schedule-cli.html).** O aplicativo testa de novo nos horários escolhidos, inclusive em um servidor doméstico.",
    "find.paid": "**[Contas pagas](provider-adapters.html).** Carregue sua lista do serviço e compare os serviços nos seus próprios sites.",
    "find.router": "**[Fácil de usar no roteador de casa](start/find-free-proxies.pt.html).** Se o roteador recusar novas conexões, a busca fica mais lenta e tenta de novo.",
    "address.title": "Um endereço para seus programas",
-   "address.one": "**[Um endereço](start/one-address.pt.html),** `127.0.0.1:8899`, com login e senha, aceita HTTP e SOCKS5.",
-   "address.rotate": "**[Troca sozinho](exit-rotation.html)** quando a conexão falha ou a cada poucos minutos, se você ativar essa opção.",
+   "address.one": "**[Um endereço](start/one-address.pt.html),** `127.0.0.1:8899`, com login e senha, aceita HTTP e SOCKS5 e coloca um proxy que funciona atrás de cada conexão.",
+   "address.rotate": "**[Troca sozinho](exit-rotation.html)** quando a conexão falha ou a cada poucos minutos, se você ativar essa opção. Quando um site https:// recusar, pressione **Mudar agora** ou deixe o seu script pedir a troca.",
    "address.own": "**[Seus proxies e os pagos](exit-rotation.html)** também entram na lista. Os pagos têm limite diário.",
    "address.mobile": "**[Proxies móveis](exit-rotation.html).** O aplicativo acessa o link do serviço e espera pelo novo endereço.",
    "address.sticky": "**[Manter o mesmo endereço](manual.en.html#gateway).** Um nome de sessão no login mantém o mesmo proxy pelo tempo que você definir.",
@@ -5085,14 +5085,14 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Um servidor local para agentes de IA. Ele só lê até você permitir mais.",
    "auto.n8n": "**[n8n](n8n.html).** Nodes da comunidade `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Testes, API e gateway em um servidor ou NAS.",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "**[Extensão para navegador](browser-extension.html)** no Chrome e no Firefox. Também há arquivos prontos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
    "auto.cli": "**[Linha de comando](guide.html).** Quase tudo também funciona no terminal: `proxy-workbench --help` no pacote Python ou `proxy-workbench-cli --help` no instalador para Windows.",
    "comfort.title": "Conforto e privacidade",
    "comfort.languages": "**12 idiomas,** tema escuro e claro.",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[O aplicativo se atualiza sozinho](auto-update.html)** pelo GitHub e verifica o arquivo antes. No Mac, você faz a última etapa; no Android, talvez seja preciso confirmar. Você pode desativar isso.",
    "comfort.account": "**Sem cadastro** e sem estatísticas de uso.",
-   "comfort.stored": "**[Tudo fica com você](privacy.html).** Links, configurações e resultados ficam em uma pasta no seu computador.",
-   "comfort.move": "**[Mudar para outro computador](start/new-computer.html).** Feche o aplicativo e copie toda a pasta de dados. A cópia integrada não inclui seus links de VPN, servidores próprios nem proxies salvos.",
+   "comfort.stored": "**[Seus links e resultados ficam no computador](privacy.html),** em uma pasta junto com as configurações.",
+   "comfort.move": "**[Mudar para outro computador](start/new-computer.pt.html).** Feche o aplicativo e copie toda a pasta de dados. A cópia integrada não inclui seus links de VPN, servidores próprios nem proxies salvos.",
    "expert.title": "Para quem entende do assunto",
    "expert.own": "**[Conecte seu próprio servidor](start/i-have-a-key.pt.html).** Links e assinaturas: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard e AmneziaWG.",
    "expert.setup": "**[Configurar um servidor novo de uma vez](start/own-server.pt.html).** Alugue um com Debian ou Ubuntu. O aplicativo mostra cada mudança e faz a configuração.",
@@ -5110,7 +5110,7 @@
    "guides.open": "**Abrir sites:** [neste computador](start/connect.pt.html) · [no Android](start/phone-android.pt.html) · [no iPhone](start/phone-iphone.pt.html) · [com meu próprio proxy](start/own-proxy.pt.html) · [serviços de IA](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [no computador inteiro](start/whole-computer.pt.html)",
    "guides.proxies": "**Proxies:** [encontrar grátis](start/find-free-proxies.pt.html) · [conectar por eles](start/free-proxies-vpn.pt.html) · [testar uma lista](start/check-my-list.pt.html) · [um endereço para um programa](start/one-address.pt.html) · [scripts, agentes de IA, n8n](start/api-mcp-n8n.pt.html)",
    "guides.people": "**Passe o aplicativo para alguém:** [sem internet](start/without-internet.pt.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.pt.html) · [a site does not open](start/site-does-not-open.pt.html) · [only a few sites open](start/allowed-sites-only.pt.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**Problemas:** [não funciona](start/it-does-not-work.pt.html) · [um site não abre](start/site-does-not-open.pt.html) · [só alguns sites abrem](start/allowed-sites-only.pt.html) · [mudar para um computador novo](start/new-computer.pt.html) · [remover o aplicativo](start/remove-the-app.pt.html)",
    "guides.expert": "**Para quem entende do assunto:** [seu próprio servidor](start/i-have-a-key.pt.html) · [um servidor novo](start/own-server.pt.html) · [seu próprio servidor de entrada](start/own-entry-server.pt.html) · [compartilhe sua internet](start/help-relatives.pt.html)",
    "guides.line": "[Guia do usuário](manual.en.html) · [Todos os documentos](guides.pt.html) · [Site](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "O que você precisa saber antes de começar",
@@ -5119,8 +5119,8 @@
    "limits.owner": "Uma VPN oculta seu endereço dos sites, mas não de quem mantém o servidor.",
    "limits.checks": "Um teste aprovado vale para aquele site naquele momento.",
    "limits.laws": "As leis sobre VPNs e sites bloqueados variam de país para país. Informe-se sobre as regras do lugar onde você mora.",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "A VPN foi testada com um núcleo de verdade, um servidor Ubuntu de verdade e a rede Tor real. Ainda não foi testada em uma rede com bloqueio real nem em um celular de verdade. [O que foi testado](roadmap.html?list=tunnel)",
+   "limits.phone": "O aplicativo Android foi testado em um emulador com Android 10 e 14 e conectou em um celular de verdade. Ainda não foi testado em uma rede com bloqueios reais.",
+   "limits.tested": "A VPN no computador foi testada com um núcleo real, um servidor Ubuntu real e a rede Tor, mas ainda não foi testada em uma rede com bloqueios reais. [O que foi testado](roadmap.html?list=tunnel)",
    "privacy.title": "Privacidade",
    "privacy.local": "Sem cadastro, análise de uso nem relatórios automáticos de falhas. Seus links e resultados ficam no computador.",
    "privacy.others": "Os sites, servidores e proxies usados por você veem suas solicitações. [O que fica guardado e onde](privacy.html)"
@@ -5128,7 +5128,7 @@
   "it": {
    "intro.alt": "Un cancello aperto dà su un sentiero luminoso verso un globo, un portatile e un telefono con un grande pulsante rotondo",
    "intro.line": "VPN e proxy gratuiti in una sola app. Un pulsante, nessun account.",
-   "intro.press": "Premi **Connetti**: l’app cerca da sola un modo che funziona, si connette e apre i siti bloccati nel browser.",
+   "intro.press": "Premi **Connetti**: l’app cerca da sola un modo per aprire i siti bloccati e si connette.",
    "intro.systems": "Windows · macOS · Linux · Android · iPhone con un’app dall’App Store",
    "open.title": "Aprire siti bloccati",
    "open.who": "Una VPN gratuita per computer e telefono.",
@@ -5174,22 +5174,22 @@
    "vpn.button": "**[Un pulsante](start/connect.it.html).** L’app cerca da sola un modo: senza server, tramite server gratuiti o proxy gratuiti verificati.",
    "vpn.country": "**[Paese](start/connect.it.html).** Il più veloce o uno qualsiasi dell’elenco.",
    "vpn.proxy": "**[Il tuo proxy](start/own-proxy.it.html).** Incolla la riga del venditore e premi **Verifica e connetti**.",
-   "vpn.next": "**[Quando un server smette di funzionare](start/connect.it.html),** l’app passa al successivo che funziona.",
-   "vpn.whole": "**[Tutto il computer o solo il browser](start/whole-computer.it.html).** Scegli quali programmi usano la VPN.",
+   "vpn.next": "**[Quando un server smette di funzionare](start/connect.it.html),** l’app passa al successivo che funziona. Se hai consentito l’uso di server gratuiti, può passare a uno di quelli.",
+   "vpn.whole": "**[Tutto il computer o il browser](start/whole-computer.it.html).** Con un interruttore fai passare tutti i programmi dalla VPN. Senza, la VPN serve il browser e la maggior parte dei programmi.",
    "vpn.sites": "**[Quali siti](start/whole-computer.it.html).** Tutti, solo quelli nell’elenco o tutti tranne quelli, per esempio la banca.",
    "vpn.must": "**[Siti che devono aprirsi](start/connect.it.html).** Indicane fino a otto: l’app si connette solo attraverso un modo che li apre tutti.",
-   "vpn.hide": "**[Nascondere il mio indirizzo](start/connect.it.html).** L’app evita i modi in cui i siti vedrebbero il tuo indirizzo.",
+   "vpn.hide": "**[Nascondere sempre il mio indirizzo](start/connect.it.html).** L’app evita i modi senza server. Se **Tutto il computer** è disattivato, le chiamate dal browser e da alcuni programmi possono comunque passare fuori dalla VPN.",
    "vpn.offline": "**[Restare senza connessione se cade la VPN](start/whole-computer.it.html).** All’inizio è disattivato. I siti nel browser aspettano la VPN invece di aprirsi senza. Per tutti i programmi, attiva anche **Tutto il computer**.",
    "vpn.restart": "**[Riconnessione dopo il riavvio](start/connect.it.html)** se selezioni **Connetti all’avvio del computer**. Con **Tutto il computer** attivo, premi tu **Connetti**: il sistema chiede il permesso ogni volta.",
    "vpn.tray": "**[Menu accanto all’orologio](start/connect.it.html)** su Mac. Su Windows, attiva prima **Modalità avanzata**, poi **Come funziona → Il livello in background → Mostra l'icona nella barra delle applicazioni** e premi **Applica**.",
    "vpn.bypass": "**[Un sito senza server](start/site-does-not-open.it.html).** L’app invia il nome del sito a pezzi: alcuni filtri non lo riconoscono.",
    "vpn.telegram": "**[Telegram](start/telegram.it.html).** I messaggi tornano senza server e senza account altrove.",
-   "vpn.dns": "**[DNS cifrato](manual.en.html#open).** La rete non può leggere né falsificare gli indirizzi dei siti che cerchi.",
+   "vpn.dns": "**[DNS cifrato](manual.en.html#open).** L’app chiede gli indirizzi dei siti tramite un canale protetto. Se non riceve risposta, li chiede alla rete come prima.",
    "vpn.address": "**[Un altro indirizzo](manual.en.html#open).** Scegli un altro server oppure ottieni un nuovo indirizzo per il tuo modem, proxy mobile o server cloud.",
    "vpn.why": "**[Perché un sito non si apre](start/site-does-not-open.it.html).** Scrivi l’indirizzo: ricevi una spiegazione semplice e un pulsante che può aiutare.",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "Workbench VPN sul telefono: connessa, con paese e velocità",
+   "phone.alt_countries": "Workbench VPN: la pagina Paesi, con barre che mostrano la velocità di risposta",
+   "phone.alt_proxy": "Workbench VPN: la pagina Il mio proxy con il pulsante Verifica e connetti",
    "android.title": "Android",
    "android.button": "**[Lo stesso pulsante sul telefono](start/phone-android.it.html).** Un’app nostra, senza computer né account.",
    "android.countries": "**[Paesi](start/phone-android.it.html).** Il più veloce o quello che scegli.",
@@ -5197,7 +5197,7 @@
    "android.own": "**[Il tuo proxy](start/phone-android.it.html).** Incolla la riga del venditore o scansiona un codice.",
    "android.site": "**[Un sito non si apre?](start/phone-android.it.html)** Il telefono ne cerca da solo il motivo.",
    "android.share": "**[Condividere con una persona vicina](start/without-internet.it.html).** L’app passa da un telefono all’altro anche senza internet.",
-   "android.note": "È nuova: nessuno l’ha ancora provata su un telefono vero.",
+   "android.note": "L’app Android è stata provata in un emulatore con Android 10 e 14 e si è connessa su un telefono vero. Non è ancora stata provata su una rete con blocchi reali.",
    "iphone.title": "iPhone, tre modi",
    "iphone.free": "**[Senza niente di tuo](start/phone-iphone.it.html).** Il computer trova server gratuiti e dà al telefono un elenco che si aggiorna da solo.",
    "iphone.wifi": "**[Senza app](start/phone-iphone.it.html).** L’iPhone si connette a internet tramite il computer, sulla stessa rete Wi-Fi.",
@@ -5221,7 +5221,7 @@
    "find.sites": "**[Controlli sui tuoi siti](start/check-my-list.it.html).** Richieste vere, ripetute quando vuoi, con la risposta che ti aspetti.",
    "find.measure": "**[Paese, velocità e tempo di risposta](speed-test.html)** di ogni proxy.",
    "find.anonymity": "**[Il tuo indirizzo](manual.en.html#check).** Scopri se un proxy lo mostra al sito.",
-   "find.certificates": "**[Certificati falsificati](start/free-proxies-vpn.it.html).** L’app scarta i proxy che sostituiscono il certificato di un sito.",
+   "find.certificates": "**[Certificati falsificati](start/free-proxies-vpn.it.html).** L’app scarta i proxy che vengono sorpresi a sostituire il certificato di un sito controllato.",
    "find.reasons": "**[Motivi](manual.en.html#check).** Ogni errore ha una spiegazione: nessuna risposta, password errata, rifiuto del sito e altro.",
    "find.history": "**[Cronologia](manual.en.html#check).** I controlli precedenti restano, così vedi quali proxy durano.",
    "find.schedule": "**[Programmazione](schedule-cli.html).** L’app ripete i controlli agli orari scelti, anche su un server di casa.",
@@ -5245,14 +5245,14 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Un server locale per agenti IA. Legge soltanto, finché non gli dai altri permessi.",
    "auto.n8n": "**[n8n](n8n.html).** Nodi della community `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Controlli, API e gateway su un server o NAS.",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "Anche un’**[estensione per il browser](browser-extension.html)** per Chrome e Firefox. Ci sono file pronti anche per [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
    "auto.cli": "**[Riga di comando](guide.html).** Quasi tutto funziona anche dal terminale: `proxy-workbench --help` con il pacchetto Python, `proxy-workbench-cli --help` con il programma di installazione per Windows.",
    "comfort.title": "Comodità e privacy",
    "comfort.languages": "**12 lingue,** tema scuro e chiaro.",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[L’app si aggiorna da sola](auto-update.html)** da GitHub e controlla prima il file. Su Mac l’ultimo passaggio spetta a te; Android potrebbe chiederti conferma. Puoi disattivare questa funzione.",
    "comfort.account": "**Nessun account** e nessuna statistica d’uso.",
-   "comfort.stored": "**[Tutto resta sul tuo computer](privacy.html).** Link, impostazioni e risultati sono in un’unica cartella.",
-   "comfort.move": "**[Passare a un altro computer](start/new-computer.html).** Chiudi l’app e copia da te l’intera cartella dei dati. La copia integrata non include i tuoi link VPN, i server e i proxy salvati.",
+   "comfort.stored": "**[I tuoi link e risultati restano sul computer](privacy.html),** nella stessa cartella delle impostazioni.",
+   "comfort.move": "**[Passare a un altro computer](start/new-computer.it.html).** Chiudi l’app e copia da te l’intera cartella dei dati. La copia integrata non include i tuoi link VPN, i server e i proxy salvati.",
    "expert.title": "Per chi se ne intende",
    "expert.own": "**[Connetti il tuo server](start/i-have-a-key.it.html).** Link e abbonamenti: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard e AmneziaWG.",
    "expert.setup": "**[Un nuovo server, tutto in una volta](start/own-server.it.html).** Noleggiane uno con Debian o Ubuntu. L’app mostra ogni modifica e poi lo configura.",
@@ -5270,7 +5270,7 @@
    "guides.open": "**Aprire i siti:** [su questo computer](start/connect.it.html) · [su Android](start/phone-android.it.html) · [su iPhone](start/phone-iphone.it.html) · [con il mio proxy](start/own-proxy.it.html) · [servizi di IA](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [su tutto il computer](start/whole-computer.it.html)",
    "guides.proxies": "**Proxy:** [trovarne gratis](start/find-free-proxies.it.html) · [connettersi tramite proxy](start/free-proxies-vpn.it.html) · [controllare un elenco](start/check-my-list.it.html) · [un indirizzo per un programma](start/one-address.it.html) · [script, agenti IA, n8n](start/api-mcp-n8n.it.html)",
    "guides.people": "**Dare l’app a qualcuno:** [senza internet](start/without-internet.it.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.it.html) · [a site does not open](start/site-does-not-open.it.html) · [only a few sites open](start/allowed-sites-only.it.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**Problemi:** [non funziona](start/it-does-not-work.it.html) · [un sito non si apre](start/site-does-not-open.it.html) · [si aprono pochi siti](start/allowed-sites-only.it.html) · [passare a un nuovo computer](start/new-computer.it.html) · [rimuovere l’app](start/remove-the-app.it.html)",
    "guides.expert": "**Per chi se ne intende:** [il proprio server](start/i-have-a-key.it.html) · [un nuovo server](start/own-server.it.html) · [il proprio server d’ingresso](start/own-entry-server.it.html) · [condividere la connessione](start/help-relatives.it.html)",
    "guides.line": "[Guida per gli utenti](manual.en.html) · [Tutti i documenti](guides.it.html) · [Sito web](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Cosa sapere prima di iniziare",
@@ -5279,8 +5279,8 @@
    "limits.owner": "Una VPN nasconde il tuo indirizzo ai siti, ma non a chi gestisce il server.",
    "limits.checks": "Un controllo riuscito vale per quel sito e in quel momento.",
    "limits.laws": "Le leggi sulle VPN e sui siti bloccati cambiano da un paese all’altro. Informati su quelle che valgono dove vivi.",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "La VPN è stata provata con un componente reale, un server Ubuntu reale e la rete Tor reale. Nessuno l’ha ancora provata su un telefono vero o in una rete con blocchi reali. [Cosa è stato verificato](roadmap.html?list=tunnel)",
+   "limits.phone": "L’app Android è stata provata in un emulatore con Android 10 e 14 e si è connessa su un telefono vero. Non è ancora stata provata su una rete con blocchi reali.",
+   "limits.tested": "La VPN sul computer è stata provata con un componente reale, un server Ubuntu reale e la rete Tor reale, ma non ancora in una rete con blocchi reali. [Cosa è stato verificato](roadmap.html?list=tunnel)",
    "privacy.title": "Privacy",
    "privacy.local": "Nessun account, analisi d’uso o invio automatico di errori. Link e risultati restano sul tuo computer.",
    "privacy.others": "I siti, i server e i proxy a cui ti connetti vedono le tue richieste. [Cosa viene salvato e dove](privacy.html)"
@@ -5288,7 +5288,7 @@
   "tr": {
    "intro.alt": "Parlak bir yola açılan bahçe kapısı; ışık saçan bir küre, büyük yuvarlak güç düğmeli bir dizüstü bilgisayar ve telefon",
    "intro.line": "Ücretsiz VPN ve proxy’ler, tek uygulamada. Tek düğme, hesap gerekmez.",
-   "intro.press": "**Bağlan** düğmesine basın: uygulama çalışan bir yol bulur, kendisi bağlanır ve engellenen siteler tarayıcıda açılır.",
+   "intro.press": "**Bağlan** düğmesine basın: uygulama engellenen siteleri açan bir yol bulur ve kendisi bağlanır.",
    "intro.systems": "Windows · macOS · Linux · Android · App Store’dan uygulamayla iPhone",
    "open.title": "Engellenen siteleri açın",
    "open.who": "Bilgisayar ve telefon için ücretsiz VPN.",
@@ -5334,22 +5334,22 @@
    "vpn.button": "**[Tek düğme](start/connect.tr.html).** Uygulama çalışan bir yol arar: sunucusuz, ücretsiz sunucular üzerinden veya kontrol edilmiş ücretsiz proxy’lerle.",
    "vpn.country": "**[Ülke](start/connect.tr.html).** En hızlı olanı veya listedekilerden istediğiniz.",
    "vpn.proxy": "**[Kendi proxy’niz](start/own-proxy.tr.html).** Satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın.",
-   "vpn.next": "**[Sunucu çalışmazsa](start/connect.tr.html),** uygulama çalışan bir sonrakine geçer.",
-   "vpn.whole": "**[Tüm bilgisayar veya yalnızca tarayıcı](start/whole-computer.tr.html).** VPN’i hangi programların kullanacağına siz karar verirsiniz.",
+   "vpn.next": "**[Sunucu çalışmazsa](start/connect.tr.html),** uygulama çalışan bir sonrakine geçer. Ücretsiz sunuculara izin verdiyseniz sıradaki onlardan biri olabilir.",
+   "vpn.whole": "**[Tüm bilgisayar veya tarayıcı](start/whole-computer.tr.html).** Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.",
    "vpn.sites": "**[Hangi siteler](start/whole-computer.tr.html).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.",
    "vpn.must": "**[Mutlaka açılması gereken siteler](start/connect.tr.html).** En çok sekiz site yazın. Uygulama, hepsini açan bir yol üzerinden bağlanır.",
-   "vpn.hide": "**[Adresimi gizle](start/connect.tr.html).** Uygulama, sitelerin kendi adresinizi gördüğü yolları atlar.",
+   "vpn.hide": "**[Adresimi her zaman gizle](start/connect.tr.html).** Uygulama sunucusuz yolları atlar. **Tüm bilgisayar** kapalıysa tarayıcıdaki aramalar ve bazı programlar yine VPN’i atlayabilir.",
    "vpn.offline": "**[Bağlantı kesilince çevrimdışı kal](start/whole-computer.tr.html).** Başlangıçta kapalıdır. Tarayıcıdaki siteler VPN’i atlayıp açılmak yerine VPN’i bekler. Tüm programlar için **Tüm bilgisayar** seçeneğini de açın.",
    "vpn.restart": "**[Yeniden başlatınca yeniden bağlanır](start/connect.tr.html)** seçeneği için **Bilgisayar açıldığında bağlan** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.",
    "vpn.tray": "**[Saatin yanındaki menü](start/connect.tr.html)** Mac’te bulunur. Windows’ta önce **Gelişmiş mod**, ardından **Nasıl çalışır → Arka plan katmanı → Sistem tepsisi simgesini göster** seçeneklerini açıp **Uygula** düğmesine basın.",
    "vpn.bypass": "**[Sunucusuz site açma](start/site-does-not-open.tr.html).** Uygulama site adını parçalara ayırıp yollar; bazı engeller bu adı fark etmez.",
    "vpn.telegram": "**[Telegram](start/telegram.tr.html).** Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.",
-   "vpn.dns": "**[Şifreli DNS](manual.en.html#open).** Ağ, aradığınız sitelerin adreslerini okuyamaz veya değiştiremez.",
+   "vpn.dns": "**[Şifreli DNS](manual.en.html#open).** Uygulama site adreslerini korumalı bir kanaldan sorar. Orada yanıt alamazsa eskisi gibi ağınıza sorar.",
    "vpn.address": "**[Başka bir adres](manual.en.html#open).** Başka bir sunucu seçin veya modeminiz, mobil proxy'niz ya da bulut sunucunuz için yeni bir adres alın.",
    "vpn.why": "**[Bir site neden açılmıyor?](start/site-does-not-open.tr.html).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "Telefonda Workbench VPN: bağlı, ülke ve hız bilgileri",
+   "phone.alt_countries": "Workbench VPN, Ülkeler sayfası: çubuklar her ülkenin ne kadar hızlı yanıt verdiğini gösteriyor",
+   "phone.alt_proxy": "Workbench VPN, Kendi proxy’m sayfası: Denetle ve bağlan düğmesi",
    "android.title": "Android",
    "android.button": "**[Telefonda da aynı düğme](start/phone-android.tr.html).** Bilgisayar ve hesap gerektirmeyen kendi uygulamamız.",
    "android.countries": "**[Ülkeler](start/phone-android.tr.html).** En hızlı olanı veya sizin seçtiğiniz.",
@@ -5357,7 +5357,7 @@
    "android.own": "**[Kendi proxy’niz](start/phone-android.tr.html).** Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.",
    "android.site": "**[Bir site açılmıyor mu?](start/phone-android.tr.html)** Telefon nedeni kendi bulur.",
    "android.share": "**[Yakınınızla paylaşın](start/without-internet.tr.html).** İnternet olmasa bile uygulamayı telefondan telefona aktarın.",
-   "android.note": "Yeni; gerçek bir telefonda henüz denenmedi.",
+   "android.note": "Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek bir telefonda bağlantı kurdu. Gerçek engellemelerin olduğu bir ağda henüz denenmedi.",
    "iphone.title": "iPhone: üç yol",
    "iphone.free": "**[Kendinize ait bir şey olmadan](start/phone-iphone.tr.html).** Bilgisayar ücretsiz sunucuları bulur ve telefona kendini yenileyen bir liste verir.",
    "iphone.wifi": "**[Uygulama olmadan](start/phone-iphone.tr.html).** iPhone, aynı Wi-Fi üzerinden bilgisayarınızla internete çıkar.",
@@ -5381,7 +5381,7 @@
    "find.sites": "**[Sitelerinizde kontrol](start/check-my-list.tr.html).** Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.",
    "find.measure": "Her proxy’nin **[ülkesi, hızı ve yanıt süresi](speed-test.html).**",
    "find.anonymity": "**[Adres iletimi](manual.en.html#check).** Proxy’nin kendi adresinizi siteye aktarıp aktarmadığını görün.",
-   "find.certificates": "**[Sahte sertifikalar](start/free-proxies-vpn.tr.html).** Sitenin sertifikasını değiştiren proxy devre dışı bırakılır.",
+   "find.certificates": "**[Sahte sertifikalar](start/free-proxies-vpn.tr.html).** Kontrol edilen sitenin sertifikasını değiştirdiği anlaşılan proxy devre dışı bırakılır.",
    "find.reasons": "**[Nedenler](manual.en.html#check).** Her başarısızlık açıklanır: yanıt yok, parola yanlış, site reddetti ve diğerleri.",
    "find.history": "**[Geçmiş](manual.en.html#check).** Önceki kontroller saklanır; hangi proxy’lerin dayandığını görebilirsiniz.",
    "find.schedule": "**[Zamanlama](schedule-cli.html).** Uygulama, ev sunucusunda da belirlediğiniz saatlerde yeniden kontrol eder.",
@@ -5405,14 +5405,14 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.",
    "auto.n8n": "**[n8n](n8n.html).** Topluluk düğümleri: `n8n-nodes-proxy-workbench`.",
    "auto.docker": "**[Docker](docker.html).** Sunucu veya NAS üzerinde kontroller, API ve gateway.",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "Chrome ve Firefox için **[tarayıcı eklentisi](browser-extension.html)**. [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) ve [Crawlee](crawlee.html) için de hazır dosyalar var.",
    "auto.cli": "**[Komut satırı](guide.html).** Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.",
    "comfort.title": "Kolaylık ve gizlilik",
    "comfort.languages": "**12 dil,** koyu ve açık tema.",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[Uygulama kendini günceller](auto-update.html)**: önce dosyayı kontrol ederek GitHub’dan günceller. Mac’te son adımı siz tamamlarsınız; Android onay isteyebilir. Bu özelliği kapatabilirsiniz.",
    "comfort.account": "**Hesap gerekmez** ve kullanım istatistiği tutulmaz.",
-   "comfort.stored": "**[Her şey sizde kalır](privacy.html).** Bağlantılar, ayarlar ve sonuçlar bilgisayarınızdaki tek bir klasördedir.",
-   "comfort.move": "**[Başka bilgisayara taşıyın](start/new-computer.html).** Uygulamayı kapatıp tüm veri klasörünü kendiniz kopyalayın. Uygulamanın kopyalama özelliği VPN bağlantılarınızı, kendi sunucularınızı ve kayıtlı proxy’leri almaz.",
+   "comfort.stored": "**[Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır](privacy.html),** ayarlarla birlikte tek bir klasörde.",
+   "comfort.move": "**[Başka bilgisayara taşıyın](start/new-computer.tr.html).** Uygulamayı kapatıp tüm veri klasörünü kendiniz kopyalayın. Yerleşik kopyalama özelliği VPN bağlantılarınızı, kendi sunucularınızı ve kayıtlı proxy’leri almaz.",
    "expert.title": "Deneyimli kullanıcılar için",
    "expert.own": "**[Kendi sunucunuzu bağlayın](start/i-have-a-key.tr.html).** Bağlantılar ve abonelikler: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard ve AmneziaWG.",
    "expert.setup": "**[Yeni sunucuyu baştan kurun](start/own-server.tr.html).** Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.",
@@ -5430,7 +5430,7 @@
    "guides.open": "**Siteleri açın:** [bu bilgisayarda](start/connect.tr.html) · [Android’de](start/phone-android.tr.html) · [iPhone’da](start/phone-iphone.tr.html) · [kendi proxy’niz üzerinden](start/own-proxy.tr.html) · [yapay zekâ hizmetleri](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [tüm bilgisayarda](start/whole-computer.tr.html)",
    "guides.proxies": "**Proxy’ler:** [ücretsiz olanları bulun](start/find-free-proxies.tr.html) · [üzerlerinden bağlanın](start/free-proxies-vpn.tr.html) · [listeyi kontrol edin](start/check-my-list.tr.html) · [program için tek adres](start/one-address.tr.html) · [betikler, yapay zekâ ajanları, n8n](start/api-mcp-n8n.tr.html)",
    "guides.people": "**Uygulamayı birine verin:** [internet olmadan](start/without-internet.tr.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.tr.html) · [a site does not open](start/site-does-not-open.tr.html) · [only a few sites open](start/allowed-sites-only.tr.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**Sorun:** [çalışmıyor](start/it-does-not-work.tr.html) · [bir site açılmıyor](start/site-does-not-open.tr.html) · [yalnızca birkaç site açılıyor](start/allowed-sites-only.tr.html) · [yeni bilgisayara taşıma](start/new-computer.tr.html) · [uygulamayı kaldırma](start/remove-the-app.tr.html)",
    "guides.expert": "**Deneyimli kullanıcılar için:** [kendi sunucunuz](start/i-have-a-key.tr.html) · [yeni sunucu](start/own-server.tr.html) · [kendi giriş sunucunuz](start/own-entry-server.tr.html) · [internetinizi paylaşın](start/help-relatives.tr.html)",
    "guides.line": "[Kullanım kılavuzu](manual.en.html) · [Tüm belgeler](guides.tr.html) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Başlamadan önce bilmeniz gerekenler",
@@ -5439,8 +5439,8 @@
    "limits.owner": "VPN, adresinizi sitelerden gizler; sunucunun sahibinden gizlemez.",
    "limits.checks": "Bir kontrolün başarılı olması, o sitenin o anda açıldığını gösterir.",
    "limits.laws": "VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye değişir. Sizin için geçerli olanları öğrenin.",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "VPN gerçek bir çekirdek, gerçek bir Ubuntu sunucusu ve gerçek Tor ağıyla denendi. Gerçek engellemelerin olduğu bir ağda veya gerçek telefonda henüz denenmedi. [Neler denendi](roadmap.html?list=tunnel)",
+   "limits.phone": "Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek bir telefonda bağlantı kurdu. Gerçek engellemelerin olduğu bir ağda henüz denenmedi.",
+   "limits.tested": "Bilgisayardaki VPN gerçek bir çekirdek, gerçek bir Ubuntu sunucusu ve gerçek Tor ağıyla denendi; gerçek engellemelerin olduğu bir ağda ise henüz denenmedi. [Neler denendi](roadmap.html?list=tunnel)",
    "privacy.title": "Gizlilik",
    "privacy.local": "Hesap, kullanım analizi veya otomatik hata raporu yok. Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır.",
    "privacy.others": "Bağlandığınız siteler, sunucular ve proxy’ler isteklerinizi görür. [Nelerin nerede saklandığı](privacy.html)"
@@ -5448,7 +5448,7 @@
   "ja": {
    "intro.alt": "開いた庭の門から光る地球へ続く道。大きな丸い電源ボタンのあるノートパソコンとスマートフォン",
    "intro.line": "無料 VPN と無料プロキシをひとつのアプリで。ボタンひとつで使えます。アカウントも不要です。",
-   "intro.press": "**接続**を押すと、アプリが使える方法を探して自動で接続します。ブロックされたサイトをブラウザーで開けます。",
+   "intro.press": "**接続**を押すと、ブロックされたサイトを開ける方法を探し、自動で接続します。",
    "intro.systems": "Windows · macOS · Linux · Android · App Store のアプリを使う iPhone",
    "open.title": "ブロックされたサイトを開く",
    "open.who": "パソコンやスマートフォンで使える無料 VPN です。",
@@ -5494,22 +5494,22 @@
    "vpn.button": "**[ボタンひとつ](start/connect.ja.html)。** アプリが使える方法を探します。サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシを試します。",
    "vpn.country": "**[国](start/connect.ja.html)。** いちばん速い国か、一覧から選べます。",
    "vpn.proxy": "**[自分のプロキシ](start/own-proxy.ja.html)。** 販売元から届いた情報を貼り付け、**確認して接続**を押します。",
-   "vpn.next": "**[サーバーが使えなくなったら](start/connect.ja.html)、** 次に使えるサーバーへ切り替えます。",
-   "vpn.whole": "**[パソコン全体かブラウザーだけか](start/whole-computer.ja.html)。** VPN を使うプログラムを選べます。",
+   "vpn.next": "**[サーバーが使えなくなったら](start/connect.ja.html)、** 次に使えるサーバーへ切り替えます。無料サーバーを許可していれば、そのひとつに切り替わることもあります。",
+   "vpn.whole": "**[パソコン全体かブラウザーか](start/whole-computer.ja.html)。** スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。",
    "vpn.sites": "**[接続するサイト](start/whole-computer.ja.html)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。",
    "vpn.must": "**[必ず開きたいサイト](start/connect.ja.html)。** 最大 8 つ指定すると、そのすべてを開ける方法でのみ接続します。",
-   "vpn.hide": "**[自分のアドレスを隠す](start/connect.ja.html)。** サイトに自分のアドレスが見える方法を、アプリが使わないようにします。",
+   "vpn.hide": "**[アドレスを常に隠す](start/connect.ja.html)。** サーバーを使わない方法はスキップします。**パソコン全体**がオフの場合、ブラウザー内の通話や一部のプログラムは VPN を通らないことがあります。",
    "vpn.offline": "**[接続が切れたら通信を止める](start/whole-computer.ja.html)。** 初期設定ではオフです。ブラウザーのサイトは VPN 経由になるまで待ちます。すべてのプログラムで有効にするには、**パソコン全体**もオンにしてください。",
    "vpn.restart": "**[再起動後に再接続](start/connect.ja.html)**するには、**パソコン起動時に自動接続**にチェックを入れます。**パソコン全体**がオンの場合は、毎回システムの許可が必要なため、**接続**を押してください。",
    "vpn.tray": "**[時計の横のメニュー](start/connect.ja.html)**は Mac で使えます。Windows では、まず**詳細モード**をオンにし、**使い方 → バックグラウンド層 → システムトレイアイコンを表示**を選んで、**適用**を押します。",
    "vpn.bypass": "**[サーバーを使わずサイトを開く](start/site-does-not-open.ja.html)。** サイト名を分けて送るため、一部のブロックを通り抜けられることがあります。",
    "vpn.telegram": "**[Telegram](start/telegram.ja.html)。** サーバーもアカウント登録も使わずに、メッセージを受け取れます。",
-   "vpn.dns": "**[暗号化 DNS](manual.en.html#open)。** ネットワークから、調べたサイトのアドレスを読まれたり偽られたりしないようにします。",
+   "vpn.dns": "**[暗号化 DNS](manual.en.html#open)。** アプリは保護された通信でサイトのアドレスを問い合わせます。返事がなければ、これまでどおりネットワークに問い合わせます。",
    "vpn.address": "**[別のアドレス](manual.en.html#open)。** 別のサーバーを使うか、自分のモデム、モバイルプロキシ、クラウドサーバー用の新しいアドレスを取得できます。",
    "vpn.why": "**[サイトが開かない理由](start/site-does-not-open.ja.html)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "スマートフォンの Workbench VPN：接続中、国、速度",
+   "phone.alt_countries": "Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示",
+   "phone.alt_proxy": "Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン",
    "android.title": "Android",
    "android.button": "**[スマートフォンでも同じボタン](start/phone-android.ja.html)。** パソコンもアカウントも使わず、専用アプリで接続できます。",
    "android.countries": "**[国](start/phone-android.ja.html)。** いちばん速い国か、好きな国を選べます。",
@@ -5517,7 +5517,7 @@
    "android.own": "**[自分のプロキシ](start/phone-android.ja.html)。** 販売元から届いた情報を貼り付けるか、コードを読み取ります。",
    "android.site": "**[サイトが開かないとき](start/phone-android.ja.html)** は、スマートフォンが理由を調べます。",
    "android.share": "**[身近な人に渡す](start/without-internet.ja.html)。** インターネットがなくても、スマートフォンからスマートフォンへアプリを渡せます。",
-   "android.note": "新しいアプリのため、実機ではまだ試されていません。",
+   "android.note": "Android アプリは Android 10 と 14 のエミュレーターでテストし、実機 1 台で接続しました。実際にブロックがあるネットワークではまだ試していません。",
    "iphone.title": "iPhone、3 つの接続方法",
    "iphone.free": "**[自分のものを使わない](start/phone-iphone.ja.html)。** パソコンが無料サーバーを探し、自動で更新される一覧をスマートフォンに渡します。",
    "iphone.wifi": "**[アプリを使わない](start/phone-iphone.ja.html)。** iPhone を同じ Wi-Fi のパソコンにつないでインターネットを使います。",
@@ -5541,7 +5541,7 @@
    "find.sites": "**[指定したサイトでチェック](start/check-my-list.ja.html)。** 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。",
    "find.measure": "**[国、速度、応答時間](speed-test.html)**をプロキシごとに表示します。",
    "find.anonymity": "**[自分のアドレスが伝わるか](manual.en.html#check)。** プロキシ経由でアクセスしたとき、サイトに自分のアドレスが伝わるか確認できます。",
-   "find.certificates": "**[偽の証明書](start/free-proxies-vpn.ja.html)。** サイトの証明書を差し替えるプロキシは除外します。",
+   "find.certificates": "**[偽の証明書](start/free-proxies-vpn.ja.html)。** チェックしたサイトの証明書を差し替えたことが検出されたプロキシは除外します。",
    "find.reasons": "**[失敗の理由](manual.en.html#check)。** 応答なし、パスワード違い、サイト側の拒否などを説明します。",
    "find.history": "**[履歴](manual.en.html#check)。** 前のチェック結果が残るので、長く使えるプロキシがわかります。",
    "find.schedule": "**[スケジュール](schedule-cli.html)。** 自宅のサーバーでも、設定した時刻に再チェックできます。",
@@ -5565,14 +5565,14 @@
    "auto.mcp": "**[MCP](mcp-status.html)。** AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。",
    "auto.n8n": "**[n8n](n8n.html)。** コミュニティノード `n8n-nodes-proxy-workbench` を使えます。",
    "auto.docker": "**[Docker](docker.html)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "Chrome と Firefox 用の**[ブラウザー拡張機能](browser-extension.html)**もあります。[Home Assistant](home-assistant.html)、[Grafana](group-metrics.html)、[Crawlee](crawlee.html)用のファイルも用意しています。",
    "auto.cli": "**[コマンドライン](guide.html)。** ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。",
    "comfort.title": "使いやすさとプライバシー",
    "comfort.languages": "**12 言語**に対応。ダークテーマとライトテーマを選べます。",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[アプリは自動で更新](auto-update.html)**し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。",
    "comfort.account": "**アカウント不要**。利用状況の統計も集めません。",
-   "comfort.stored": "**[データは手元に保存](privacy.html)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。",
-   "comfort.move": "**[別のパソコンへ移す](start/new-computer.html)。** アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。",
+   "comfort.stored": "**[リンクと結果はパソコンに保存](privacy.html)**され、設定と同じフォルダーにまとまっています。",
+   "comfort.move": "**[別のパソコンへ移す](start/new-computer.ja.html)。** アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。",
    "expert.title": "上級者向け",
    "expert.own": "**[自分のサーバーに接続](start/i-have-a-key.ja.html)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG のリンクやサブスクリプションに対応しています。",
    "expert.setup": "**[新しいサーバーをまとめて設定](start/own-server.ja.html)。** Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。",
@@ -5590,7 +5590,7 @@
    "guides.open": "**サイトを開く：** [このパソコンで](start/connect.ja.html) · [Android で](start/phone-android.ja.html) · [iPhone で](start/phone-iphone.ja.html) · [自分のプロキシ経由で](start/own-proxy.ja.html) · [AI サービス](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [パソコン全体で](start/whole-computer.ja.html)",
    "guides.proxies": "**プロキシ：** [無料のものを探す](start/find-free-proxies.ja.html) · [プロキシ経由で接続](start/free-proxies-vpn.ja.html) · [リストをチェック](start/check-my-list.ja.html) · [プログラム用のひとつのアドレス](start/one-address.ja.html) · [スクリプト、AI エージェント、n8n](start/api-mcp-n8n.ja.html)",
    "guides.people": "**アプリを人に渡す：** [インターネットなしで](start/without-internet.ja.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.ja.html) · [a site does not open](start/site-does-not-open.ja.html) · [only a few sites open](start/allowed-sites-only.ja.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**お困りですか：** [動かない](start/it-does-not-work.ja.html) · [サイトが開かない](start/site-does-not-open.ja.html) · [一部のサイトしか開かない](start/allowed-sites-only.ja.html) · [新しいパソコンへ移す](start/new-computer.ja.html) · [アプリを削除する](start/remove-the-app.ja.html)",
    "guides.expert": "**上級者向け：** [自分のサーバー](start/i-have-a-key.ja.html) · [新しいサーバー](start/own-server.ja.html) · [自分の入口サーバー](start/own-entry-server.ja.html) · [インターネットを共有](start/help-relatives.ja.html)",
    "guides.line": "[使い方ガイド](manual.en.html) · [すべてのドキュメント](guides.ja.html) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "使い始める前に知っておきたいこと",
@@ -5599,8 +5599,8 @@
    "limits.owner": "VPN はサイトからあなたのアドレスを隠しますが、サーバーの持ち主には見えます。",
    "limits.checks": "チェックに合格しても、その時点でそのサイトが使えたことを示すだけです。",
    "limits.laws": "VPN やブロックされたサイトに関する法律は国によって異なります。お住まいの国で適用される法律を確認してください。",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "VPN は実際のコア、Ubuntu サーバー、Tor ネットワークでテストしました。実際の規制があるネットワークやスマートフォンではまだ試していません。[テスト内容](roadmap.html?list=tunnel)",
+   "limits.phone": "Android アプリは Android 10 と 14 のエミュレーターでテストし、実機 1 台で接続しました。実際にブロックがあるネットワークではまだ試していません。",
+   "limits.tested": "パソコン版 VPN は実際のコア、Ubuntu サーバー、Tor ネットワークでテストしましたが、実際にブロックがあるネットワークではまだ試していません。[テスト内容](roadmap.html?list=tunnel)",
    "privacy.title": "プライバシー",
    "privacy.local": "アカウント、利用状況の分析、自動クラッシュレポートはありません。リンクや結果はパソコンに保存されます。",
    "privacy.others": "接続先のサイト、サーバー、プロキシにはリクエストが見えます。[データの保存場所](privacy.html)"
@@ -5608,7 +5608,7 @@
   "zh-CN": {
    "intro.alt": "明亮的小路通向发光的地球仪，旁边有一扇敞开的花园门、一台笔记本电脑和一部带大圆形电源按钮的手机",
    "intro.line": "一个应用，免费 VPN 和免费代理。按一下就能用，不用注册。",
-   "intro.press": "按 **连接**：应用会自动寻找可用的连接方式。连上后，就能在浏览器中打开被屏蔽的网站。",
+   "intro.press": "按 **连接**：应用会自动寻找能打开被屏蔽网站的方式，并自行连接。",
    "intro.systems": "Windows · macOS · Linux · Android · iPhone（从 App Store 下载应用）",
    "open.title": "打开被屏蔽的网站",
    "open.who": "电脑和手机都能用的免费 VPN。",
@@ -5658,7 +5658,7 @@
    "vpn.whole": "**[整台电脑或仅浏览器](start/whole-computer.zh-CN.html)。** 您可以选择哪些程序使用 VPN。",
    "vpn.sites": "**[哪些网站走 VPN](start/whole-computer.zh-CN.html)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。",
    "vpn.must": "**[必须能打开的网站](start/connect.zh-CN.html)。** 最多填写 8 个网站。应用只会通过能打开所有这些网站的方式连接。",
-   "vpn.hide": "**[隐藏我的地址](start/connect.zh-CN.html)。** 开启后，应用会跳过所有会让网站看到您真实地址的连接方式。",
+   "vpn.hide": "**[始终隐藏我的地址](start/connect.zh-CN.html)。** 开启后，应用会跳过不经过服务器的方式。如果没有打开 **整台电脑**，浏览器里的通话和部分程序仍可能绕过 VPN。",
    "vpn.offline": "**[断线时保持离线](start/whole-computer.zh-CN.html)。** 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 **整台电脑**。",
    "vpn.restart": "**[重启后自动连接](start/connect.zh-CN.html)**：勾选 **电脑启动时自动连接**。如果开启了 **整台电脑**，请自行点击 **连接**；系统每次都会要求您授权。",
    "vpn.tray": "Mac 上可以使用**[时钟旁的菜单](start/connect.zh-CN.html)**。在 Windows 上，请先开启 **高级模式**，再依次选择 **使用说明 → 后台层 → 显示系统托盘图标**，然后点击 **应用**。",
@@ -5667,9 +5667,9 @@
    "vpn.dns": "**[加密 DNS](manual.en.html#open)。** 网络无法读取或伪造您查询的网站地址。",
    "vpn.address": "**[另一个地址](manual.en.html#open)。** 选择另一台服务器，或为自己的调制解调器、移动代理或云服务器获取新地址。",
    "vpn.why": "**[网站为什么打不开](start/site-does-not-open.zh-CN.html)。** 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。",
-   "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
-   "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
-   "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
+   "phone.alt_on": "手机上的 Workbench VPN：已连接，显示国家和速度",
+   "phone.alt_countries": "Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度",
+   "phone.alt_proxy": "Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮",
    "android.title": "Android",
    "android.button": "**[手机上也能按一下连接](start/phone-android.zh-CN.html)。** 使用我们的应用，不需要电脑，也不用注册账号。",
    "android.countries": "**[国家/地区](start/phone-android.zh-CN.html)。** 可以选择速度最快的，也可以自己挑选。",
@@ -5677,7 +5677,7 @@
    "android.own": "**[自己的代理](start/phone-android.zh-CN.html)。** 粘贴卖家发来的那一行，或扫描二维码。",
    "android.site": "**[网站打不开？](start/phone-android.zh-CN.html)** 手机会自动查找原因。",
    "android.share": "**[分享给身边的人](start/without-internet.zh-CN.html)。** 即使没有网络，也可以把应用从一部手机传到另一部。",
-   "android.note": "这是新应用，还没有人在真实手机上试用过。",
+   "android.note": "Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真实手机上成功连接。但还没有人在有实际网络屏蔽的环境中试过。",
    "iphone.title": "iPhone：三种连接方式",
    "iphone.free": "**[不用自己的资源](start/phone-iphone.zh-CN.html)。** 电脑会查找免费服务器，并生成会自动更新的手机连接列表。",
    "iphone.wifi": "**[不用安装任何应用](start/phone-iphone.zh-CN.html)。** iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。",
@@ -5701,7 +5701,7 @@
    "find.sites": "**[检查您指定的网站](start/check-my-list.zh-CN.html)。** 应用会实际访问网站，您可以随时重复检查，并设定预期结果。",
    "find.measure": "查看每个代理的**[国家/地区、速度和响应时间](speed-test.html)**。",
    "find.anonymity": "**[地址是否被隐藏](manual.en.html#check)。** 检查代理会不会把您的地址传给网站。",
-   "find.certificates": "**[伪造证书](start/free-proxies-vpn.zh-CN.html)。** 如果代理替换网站证书，应用就会排除它。",
+   "find.certificates": "**[伪造证书](start/free-proxies-vpn.zh-CN.html)。** 如果检测到代理替换了受检网站的证书，应用就会排除它。",
    "find.reasons": "**[失败原因](manual.en.html#check)。** 每次失败都会说明原因：没有响应、密码错误、网站拒绝连接等。",
    "find.history": "**[历史记录](manual.en.html#check)。** 保留之前的检查结果，方便了解哪些代理能用得久。",
    "find.schedule": "**[定时检查](schedule-cli.html)。** 应用会按您设定的时间重新检查，也可以在家用服务器上运行。",
@@ -5725,14 +5725,14 @@
    "auto.mcp": "**[MCP](mcp-status.html)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。",
    "auto.n8n": "**[n8n](n8n.html)。** 社区节点 `n8n-nodes-proxy-workbench`。",
    "auto.docker": "**[Docker](docker.html)。** 在服务器或 NAS 上运行检查、API 和网关。",
-   "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
+   "auto.more": "适用于 Chrome 和 Firefox 的**[浏览器扩展](browser-extension.html)**。也提供 [Home Assistant](home-assistant.html)、[Grafana](group-metrics.html) 和 [Crawlee](crawlee.html) 的现成文件。",
    "auto.cli": "**[命令行](guide.html)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。",
    "comfort.title": "使用体验与隐私",
    "comfort.languages": "**支持 12 种语言，**提供深色和浅色主题。",
-   "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
+   "comfort.update": "**[应用会自动更新](auto-update.html)**，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。",
    "comfort.account": "**不用注册账号**，也不统计使用情况。",
-   "comfort.stored": "**[数据都保存在您这里](privacy.html)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。",
-   "comfort.move": "**[换一台电脑继续使用](start/new-computer.html)。** 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。",
+   "comfort.stored": "**[链接和结果都保存在您的电脑上](privacy.html)，**与设置一起放在同一个文件夹中。",
+   "comfort.move": "**[换一台电脑继续使用](start/new-computer.zh-CN.html)。** 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。",
    "expert.title": "适合有经验的用户",
    "expert.own": "**[连接自己的服务器](start/i-have-a-key.zh-CN.html)。** 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。",
    "expert.setup": "**[一次设置新服务器](start/own-server.zh-CN.html)。** 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。",
@@ -5750,7 +5750,7 @@
    "guides.open": "**打开网站：**[在这台电脑上](start/connect.zh-CN.html) · [在 Android 上](start/phone-android.zh-CN.html) · [在 iPhone 上](start/phone-iphone.zh-CN.html) · [使用自己的代理](start/own-proxy.zh-CN.html) · [AI 服务](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [整台电脑](start/whole-computer.zh-CN.html)",
    "guides.proxies": "**代理：**[查找免费代理](start/find-free-proxies.zh-CN.html) · [通过代理连接](start/free-proxies-vpn.zh-CN.html) · [检查列表](start/check-my-list.zh-CN.html) · [给程序使用的单一地址](start/one-address.zh-CN.html) · [脚本、AI 代理和 n8n](start/api-mcp-n8n.zh-CN.html)",
    "guides.people": "**把应用交给别人：**[不通过互联网](start/without-internet.zh-CN.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.zh-CN.html) · [a site does not open](start/site-does-not-open.zh-CN.html) · [only a few sites open](start/allowed-sites-only.zh-CN.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
+   "guides.trouble": "**遇到问题：**[应用无法使用](start/it-does-not-work.zh-CN.html) · [网站打不开](start/site-does-not-open.zh-CN.html) · [只能打开少数网站](start/allowed-sites-only.zh-CN.html) · [换到新电脑](start/new-computer.zh-CN.html) · [卸载应用](start/remove-the-app.zh-CN.html)",
    "guides.expert": "**适合有经验的用户：**[自己的服务器](start/i-have-a-key.zh-CN.html) · [新建服务器](start/own-server.zh-CN.html) · [自己的入口服务器](start/own-entry-server.zh-CN.html) · [分享您的网络](start/help-relatives.zh-CN.html)",
    "guides.line": "[用户指南](manual.en.html) · [全部文档](guides.zh-CN.html) · [网站](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "开始前请了解",
@@ -5759,8 +5759,8 @@
    "limits.owner": "VPN 能对网站隐藏您的地址，但服务器的运营者仍然能看到。",
    "limits.checks": "检查通过，只表示该网站在当时可以访问。",
    "limits.laws": "不同国家对 VPN 和被屏蔽网站的规定不同。请了解当地规定。",
-   "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "我们用真实的核心程序、Ubuntu 服务器和 Tor 网络测试过 VPN。还没有人在实际的网络屏蔽环境或真实手机上测试过。[测试内容](roadmap.html?list=tunnel)",
+   "limits.phone": "Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真实手机上成功连接。但还没有人在有实际网络屏蔽的环境中试过。",
+   "limits.tested": "电脑上的 VPN 已用真实的核心程序、Ubuntu 服务器和 Tor 网络测试过，但还没有在实际的网络屏蔽环境中测试。[测试内容](roadmap.html?list=tunnel)",
    "privacy.title": "隐私",
    "privacy.local": "不用注册账号，不收集使用分析，也不自动发送崩溃报告。您的链接和结果都保存在电脑上。",
    "privacy.others": "您连接的网站、服务器和代理都能看到您的请求。[了解数据存放在哪里](privacy.html)"

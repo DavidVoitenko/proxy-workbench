@@ -8,6 +8,7 @@ Das Ziel: **Mit einem Knopf auf jedem Gerät zu Hause ins Internet gehen.** Comp
 
 | Was | Wozu | Erster Schritt |
 | --- | --- | --- |
+| **Das Telefon holt zum Computer auf** | Ein Telefon reicht, Sie brauchen keinen Computer | Kostenlose Proxys finden, Webseiten festlegen, die sich öffnen müssen, Telegram ohne Server und Telefone mit 32-Bit-Prozessor. |
 | **Fernseher** | Videos und Apps öffnen, die in Ihrem Land fehlen | Workbench VPN für Android TV und Google TV, mit Bedienung über die Fernbedienung. Andere Fernseher lassen sich über einen Router oder Computer verbinden. |
 | **PlayStation, Xbox, Nintendo Switch** | Auf einer Spielkonsole lässt sich kein VPN installieren | Ein Computer oder Handy teilt eine bereits geschützte Netzwerkverbindung. Für Spiele prüfen wir zusätzlich Verzögerung, Sprachchat und NAT-Typ. |
 | **Router** | Einmal einrichten, dann funktioniert es im ganzen Zuhause | Ein Paket für OpenWrt mit demselben Knopf, danach für weitere Router. |
@@ -17,7 +18,7 @@ Das Ziel: **Mit einem Knopf auf jedem Gerät zu Hause ins Internet gehen.** Comp
 | **Stündlich geprüfte Liste** | In Sekunden den ersten funktionierenden Proxy finden | Ein Server des Projekts prüft öffentliche Listen und gibt der App ein signiertes Ergebnis. Der Datenverkehr anderer läuft nicht über diesen Server. |
 | **Karte: Was wo funktioniert** | Vorher wissen, welcher Weg bei Ihrem Anbieter funktioniert | Freiwillige Berichte ohne Adressen und Namen, zusammengefasst nach Ländern. |
 | **Server für die Familie** | Ein Server für Ihre Angehörigen, ohne dass sie etwas einrichten müssen | Einladung per Link, Nutzungsgrenzen und eine neue Adresse, falls die alte gesperrt wird. |
-| **App-Stores** | Mit einem Schritt installieren und automatisch aktualisieren | F-Droid, Google Play, Microsoft Store, Homebrew. |
+| **App-Stores** | Mit einem Schritt installieren | F-Droid, Google Play, Microsoft Store, Homebrew. |
 | **Unabhängige Sicherheitsprüfung** | Vertrauen können, ohne sich auf unser Wort verlassen zu müssen | Externe Prüfung des VPN und der Android-App mit öffentlichem Bericht. |
 
 Das sind Pläne, keine Versprechen: Es gibt noch keine Termine, und die Reihenfolge kann sich ändern. [Eigenen Vorschlag machen oder eine Aufgabe übernehmen](https://github.com/DavidVoitenko/proxy-workbench/issues).

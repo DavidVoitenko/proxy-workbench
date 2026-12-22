@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Ti serve sul telefono"
-        text: "Android ha la sua app con lo stesso pulsante. Su iPhone ci sono tre modi: con server gratuiti, senza app sulla stessa rete Wi-Fi o con un proxy tuo. Nessuno li ha ancora provati su telefoni veri."
+        text: "Android ha la sua app con lo stesso pulsante. Su iPhone ci sono tre modi: con server gratuiti, senza app sulla stessa rete Wi-Fi o con un proxy tuo; sono stati provati senza un iPhone vero."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -139,7 +139,7 @@ open:
     path: start/site-does-not-open
   who:
     heading: "Chi può vedere cosa"
-    text: "Chi gestisce il server vede quali siti apri. La tabella ti dice chi è. Vale per il browser e per gli altri programmi che passano dalla connessione."
+    text: "Chi gestisce il server vede quali siti apri. La tabella ti dice chi è. Vale per il browser e per gli altri programmi che passano dalla connessione. Le chiamate dal browser e da alcuni programmi possono passare fuori dalla VPN: in quel caso i siti vedono il tuo indirizzo."
     way: "Come ti colleghi"
     sees: "Chi vede quali siti apri"
     hides: "I siti vedono il tuo indirizzo IP?"
@@ -188,17 +188,17 @@ proxies:
       title: "Raccogli"
       text: "Gli elenchi pubblici sono già selezionati. Aggiungi un tuo elenco o proxy a pagamento con nome utente e password. Vanno bene HTTP, HTTPS, SOCKS4 e SOCKS5."
       shot: open/sources
-      alt: "La pagina «Sorgenti» con gli elenchi pubblici e un campo per il tuo elenco"
+      alt: "La pagina «Sorgenti»: gli elenchi pubblici divisi in gruppi, ciascuno con un interruttore"
     - id: check
       title: "Verifica"
       text: "Inserisci il sito e com’è fatta una risposta corretta: un codice di stato o alcune parole della pagina. Vedrai il tempo di risposta, il paese e il motivo di ogni errore."
       shot: open/proxy-details
-      alt: "I dettagli di un proxy, con ogni tentativo e il suo risultato"
+      alt: "Un proxy: paese e velocità, se nasconde il tuo indirizzo e quando è stato controllato l’ultima volta"
     - id: use
       title: "Usa"
       text: "Copia l’elenco, salvalo in un file o attiva il gateway. Con il gateway al tuo programma basta un solo indirizzo: a cambiare i proxy ci pensa l’app."
       shot: open/gateway
-      alt: "La pagina del gateway con il suo indirizzo e le impostazioni per i programmi"
+      alt: "La pagina «Gateway»: è attivo e mostra indirizzo, nome utente e password per i programmi"
   uses:
     heading: "Dove puoi usare i proxy"
     items:
@@ -280,7 +280,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 10 o successivo su ARM64, cioè la maggior parte dei telefoni. Nessuno l’ha ancora provata su un telefono vero. Il file è firmato con la chiave di questo progetto."
+    text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 10 o successivo su ARM64, cioè la maggior parte dei telefoni. L’app è stata provata in un emulatore con Android 10 e 14 e si è connessa su un telefono vero. Non è ancora stata provata su una rete con blocchi reali. Il file è firmato con la chiave di questo progetto."
     permission: "Android ti chiede se il browser può installare app. Dai il permesso e, dopo l’installazione, toglilo di nuovo."
     apk: "APK"
     sum: "SHA-256"

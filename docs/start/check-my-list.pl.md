@@ -25,8 +25,7 @@ Masz listę proxy i chcesz sprawdzić, które z nich otwierają potrzebną Ci st
 6. Naciśnij **Szukaj**. Wiersz poniżej pokazuje liczbę działających proxy.
 7. Naciśnij **Kopiuj**, aby je skopiować, albo wybierz po lewej **Proxy**, aby zobaczyć szybkość każdego proxy.
 
-![Strona Źródła: otwarte listy po lewej, własna lista po prawej](../assets/screenshots/open/sources.webp)
-
+![Strona Źródła: publiczne listy w grupach, każda z przełącznikiem](../assets/screenshots/open/sources.webp)
 
 ## Jeśli się nie udało
 
@@ -34,5 +33,5 @@ Masz listę proxy i chcesz sprawdzić, które z nich otwierają potrzebną Ci st
 - **Aplikacja zatrzymała się na 20 proxy.** Na stronie **Test** otwórz **Więcej ustawień** i w polu **Zatrzymaj po znalezieniu** wpisz liczbę proxy na swojej liście.
 - **Nic nie znaleziono.** Wybierz po lewej **Proxy**, otwórz **Więcej ustawień** i wybierz **Nieudane**, aby zobaczyć przyczyny. Jeśli wiersze nie zawierają protokołu, w sekcji **Źródła** otwórz **Więcej ustawień** i zaznacz **Próbuj HTTP, SOCKS4 i SOCKS5 dla adresów bez protokołu**.
 - **Na liście są adresy, które nie należą do Ciebie.** Aplikacja pamięta adresy zebrane wcześniej.
+- **Nie wszystko udało się sprawdzić na czas.** To szybkie sprawdzanie kończy się po trzech minutach. Przy długiej liście użyj pełnego formularza w **Więcej ustawień** na stronie **Test**. Wyjaśnia go [podręcznik](../manual.en.md#check) (po angielsku).
 - **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
-- **Nie udało się sprawdzić wszystkiego na czas.** To szybkie sprawdzanie kończy się po trzech minutach. Przy długiej liście użyj pełnego formularza w **Więcej ustawień** na stronie **Test**. Wyjaśnia go [podręcznik](../manual.en.md#check) (po angielsku).

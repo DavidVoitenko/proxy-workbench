@@ -13,7 +13,7 @@ order: 0
 
 Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pasos sencillos.
 
-**¿VPN o proxy?** Una VPN lleva sus sitios y programas a través de otro servidor y oculta a su red lo que abre. Un proxy hace lo mismo con un programa, pero normalmente no oculta nada a su red.
+**¿VPN o proxy?** Una VPN lleva sus sitios y programas a través de otro servidor. Su red ve ese servidor, pero no los sitios que abre. Cuando la aplicación usa un proxy gratuito o una opción sin servidor, su red sigue viendo esos sitios. Un proxy hace lo mismo para un programa, normalmente sin ocultar nada a su red.
 
 ## 1. Quiero abrir sitios
 
@@ -43,6 +43,11 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 - **Solo funcionan algunos sitios, como los bancos:** [solo se abren los sitios permitidos](allowed-sites-only.es.md).
 - **No se abre un sitio:** [averigüe por qué](site-does-not-open.es.md).
 - **La aplicación no funciona:** [busque el mensaje que aparece](it-does-not-work.es.md).
+
+## La aplicación ya está instalada
+
+- **Tengo un ordenador nuevo:** [llévese todo](new-computer.es.md).
+- **Ya no la necesito:** [desinstale la aplicación](remove-the-app.es.md).
 
 ## Para usuarios con experiencia
 

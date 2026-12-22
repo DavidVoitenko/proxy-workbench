@@ -31,7 +31,8 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 ## İşe yaramadıysa
 
 - **“Henüz olmadı”.** İnternet çalışıyor, ancak bu ağ uygulamanın bulduğu tüm yolları engelliyor. **Yeniden dene** düğmesine basın.
-- **İşe yaramadı.** Başka bir Wi-Fi ağına veya telefonunuzun erişim noktasına bağlanıp **Yeniden dene** düğmesine basın.
+- **İşe yaramadı.** Uygulamayı açık bırakıp başka bir Wi-Fi ağına veya telefonunuzun erişim noktasına bağlanın. Uygulama yarım saat boyunca yeniden arama yapar. Olmazsa **Yeniden dene** düğmesine basın.
+- **“Bu ağda önce oturum açın veya ödeme yapın.”** Tarayıcıda bir site açıp istenenleri yapın. Arama kendiliğinden devam eder.
 - **Hiçbiri işe yaramıyor.** Daha sonra veya başka bir ağda yeniden deneyin; ücretsiz sunucular gelip gider. Satın aldığınız bir proxy varsa [onun üzerinden bağlanın](own-proxy.tr.md).
 - **Eksik parça inmiyor.** Düğmeye yeniden basın; indirme kaldığı yerden sürer.
 - **Bir site hâlâ açılmıyor.** **Bir site açılmıyor mu?** düğmesine basın ve [adresini yazın](site-does-not-open.tr.md).
@@ -42,11 +43,11 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 ## Burada yapabilecekleriniz
 
 - **Ülke seçin.** **Ülke** düğmesine basın. Başlangıçta **En hızlısı** seçilidir. Bağlıyken ülkenin adının yazdığı karta basın.
-- **Sunucu bozulunca bir şey yapmayın.** Uygulama kendiliğinden sıradaki sunucuya geçer.
+- **Sunucu bozulunca bir şey yapmayın.** Uygulama kendiliğinden sıradaki sunucuya geçer. Ücretsiz sunuculara izin verdiyseniz, kendi proxy’nizle başlamış olsanız bile uygulama yabancıların sunucularından birini kullanabilir.
 - **Sayfayı kapatın.** Bağlantı sürer. Bağlantıyı kesmek için Proxy Workbench'i yeniden açın. Mac'te saatin yanındaki menüden de kesebilirsiniz.
 - **Bilgisayarı yeniden başlatın.** **Tüm yollar ve ayarlar → Bağlantıdan geçecek siteleri seç** bölümünde **Bilgisayar açıldığında bağlan** kutusunu işaretleyin; uygulama açılır ve yeniden bağlanır. **Tüm bilgisayar** açıksa her seferinde sistem izin istediğinden **Bağlan** düğmesine kendiniz basın.
 - **Açılması gereken siteleri belirtin.** **Tüm yöntemler ve ayarlar**, ardından **Açılması gereken siteleri belirle** ve **Hangi siteler açılmalı?** düğmelerine basın. En fazla sekiz site yazıp **Kaydet** düğmesine basın. Uygulama hepsini açan bir yol üzerinden bağlanır.
-- **Adresinizi her zaman gizleyin.** Bazı yollar siteyi sunucu kullanmadan açar; bu durumda site kendi adresinizi görür. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seç** düğmesine basın. **Adresimi her zaman gizle** kutusunu işaretleyip **Kaydet** düğmesine basın. Uygulama bu yolları kullanmaz.
+- **Adresinizi her zaman gizleyin.** Bazı yollar siteyi sunucu kullanmadan açar; bu durumda site kendi adresinizi görür. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seç** düğmesine basın. **Adresimi her zaman gizle** kutusunu işaretleyip **Kaydet** düğmesine basın. Uygulama bu yolları kullanmaz. Tarayıcı aramaları ve bazı programlar yine de VPN dışından geçebilir; [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini de açın.
 
 ## Deneyimli kullanıcılar için
 

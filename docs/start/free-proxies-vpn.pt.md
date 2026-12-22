@@ -29,7 +29,7 @@ O botão **Conectar** já tenta proxies gratuitos quando não encontra uma opç�
 ## O que o aplicativo verifica
 
 - Se o site que você indicou realmente abre pelo proxy.
-- Se alguém substitui o certificado do site. O aplicativo descarta proxies que fazem isso.
+- Se o certificado deste site está sendo trocado naquele momento. Se detectar essa troca, o aplicativo descarta o proxy.
 - Se o proxy ainda funciona. Quando ele para, o aplicativo usa o próximo e avisa quando restam poucos.
 
 ## O que o dono do proxy vê

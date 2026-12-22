@@ -44,7 +44,7 @@ Ces serveurs appartiennent à des inconnus, qui voient les sites que vous ouvrez
 3. Scannez-le avec l’iPhone et touchez **Copier l’adresse** sur la page.
 4. Sur l’iPhone, ouvrez **Réglages → Wi-Fi** et touchez le « i » à côté de votre réseau.
 5. Tout en bas, ouvrez **Configurer le proxy**, choisissez **Automatique**, collez l’adresse dans **URL** et touchez **Enregistrer**.
-6. Revenez à la page et touchez **Test**.
+6. Revenez à la page et touchez **Vérifier**.
 
 Safari et la plupart des applications fonctionnent ainsi. Les appels, les jeux, les e-mails et certaines messageries ne passent pas par l’ordinateur. Telegram a son propre bouton sur la même page. Cette méthode fonctionne pour un seul téléphone et s’arrête au bout de deux heures, ou environ une minute et demie après la coupure de l’ordinateur. L’iPhone ne vous prévient pas : il se connecte alors directement et les sites voient votre adresse. Pour continuer, affichez un nouveau code et saisissez la nouvelle adresse.
 
@@ -61,7 +61,7 @@ Le téléphone fonctionnera ensuite sans l’ordinateur. Le code donne accès à
 ## Si ça n’a pas marché
 
 - **La page ne s’ouvre pas sur le téléphone.** Vérifiez que le téléphone est sur le même Wi-Fi. Un réseau invité empêche souvent les appareils de communiquer entre eux.
-- **L’application n’est pas dans l’App Store de votre pays.** Sur l’ordinateur, appuyez sur **Choisir une autre application**.
+- **L’application n’est pas dans l’App Store.** Le choix dépend du pays associé à votre compte. Sur l’ordinateur, appuyez sur **Choisir une autre application**.
 - **L’application demande de l’argent tout de suite.** Comparez le nom du développeur avec celui indiqué sur la page : il existe des imitations. Certaines applications fiables sont aussi payantes ; choisissez-en une autre.
 - **Le téléphone est connecté, mais les sites ne s’ouvrent pas.** Affichez de nouveau le code et transférez une liste à jour, ou essayez la deuxième méthode.
 - **Votre proxy ne convient pas.** L’ordinateur vous l’indique et en donne la raison. Appuyez sur **Choisir une autre application**.

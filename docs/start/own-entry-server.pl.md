@@ -23,7 +23,7 @@ Na razie aplikacja zna dozwolone strony tylko w jednym kraju i ta metoda ich wym
 
 Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [otwórz ją bezpiecznie](../download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Strona się nie otwiera?**, a potem **Otwierają się tu tylko niektóre strony**. Aplikacja przeprowadzi Cię przez siedem kroków.
 
-1. **Sprawdź sieć.** Wyłącz wszystkie VPN-y i połącz komputer z [hotspotem telefonu](allowed-sites-only.pl.md#co-zrobić). Naciśnij **Sprawdź z tego komputera**.
+1. **Sprawdź sieć.** Wyłącz wszystkie VPN-y i połącz komputer z [hotspotem telefonu](allowed-sites-only.pl.md#na-komputerze). Naciśnij **Sprawdź z tego komputera**.
 2. **Serwer za granicą.** Wybierz swój serwer za granicą i naciśnij **Dalej**.
 3. **Na czyje nazwisko jest serwer.** Przeczytaj ostrzeżenie. Idź dalej tylko wtedy, gdy się na to zgadzasz: zaznacz **Rozumiem, że dostawca wie, kim jestem** i naciśnij **Dalej**.
 4. **Wynajmij serwer w kraju.** Zamów najtańszy, z płatnością za godzinę. Aplikacja pokaże wiersz zaczynający się od `ssh-ed25519`: wklej go w polu na klucz SSH podczas zamawiania. Wpisz adres nowego serwera i naciśnij **Dalej**.

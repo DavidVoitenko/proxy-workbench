@@ -15,7 +15,7 @@ Un service d’IA peut afficher sa page, puis refuser votre pays ou votre adress
 
 **Le bouton qu’il vous faut : Trouver une solution et se connecter**
 
-## Que faire
+## Sur un ordinateur
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Pour les services d’IA : ChatGPT, Claude, Gemini**.
@@ -25,6 +25,11 @@ Un service d’IA peut afficher sa page, puis refuser votre pays ou votre adress
 6. Attendez **Vous êtes connecté** ou **Activé, sans serveur**. L’application se connecte seulement si tous les services choisis vous laissent entrer. Ouvrez ensuite le service et connectez-vous comme d’habitude.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="La liste des services d’IA et le résultat de la vérification" width="440">
+
+## Sur un téléphone Android
+
+1. Dans [Workbench VPN](phone-android.fr.md), touchez **Plus**, puis **Pour les services d’IA**.
+2. Choisissez les services dont vous avez besoin. L’application cherche un serveur qui vous donne accès à tous ces services, puis se connecte.
 
 ## Que signifient les résultats
 

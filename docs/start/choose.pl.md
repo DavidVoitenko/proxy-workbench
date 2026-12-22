@@ -13,7 +13,7 @@ order: 0
 
 Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krótkich kroków.
 
-**VPN czy proxy?** VPN kieruje strony i programy przez inny serwer. Dzięki temu Twoja sieć nie widzi, co otwierasz. Proxy działa podobnie, ale tylko dla jednego programu i zwykle nie ukrywa tego przed Twoją siecią.
+**VPN czy proxy?** VPN kieruje strony i programy przez inny serwer. Twoja sieć widzi wtedy ten serwer, ale nie wie, jakie strony otwierasz. Gdy aplikacja korzysta z darmowego proxy albo sposobu bez serwera, Twoja sieć nadal widzi te strony. Proxy działa podobnie, ale tylko dla jednego programu i zwykle nie ukrywa tego przed Twoją siecią.
 
 ## 1. Chcę otwierać strony
 
@@ -39,11 +39,16 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 
 - **Druga osoba nie może niczego pobrać:** [przekaż aplikację bez internetu](without-internet.pl.md).
 
-## Prawie nic się tu nie otwiera
+## 4. Prawie nic się tu nie otwiera
 
 - **Działają tylko niektóre strony, na przykład banki:** [otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 - **Nie otwiera się jedna strona:** [znajdź przyczynę](site-does-not-open.pl.md).
 - **Aplikacja nie działa:** [znajdź swój komunikat](it-does-not-work.pl.md).
+
+## Aplikacja już jest na komputerze
+
+- **Mam nowy komputer:** [przenieś wszystko](new-computer.pl.md).
+- **Nie jest mi już potrzebna:** [usuń aplikację](remove-the-app.pl.md).
 
 ## Dla zaawansowanych
 

@@ -13,7 +13,7 @@ order: 2
 
 El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita ordenador ni cuenta. Está pensada para teléfonos con Android 10 o posterior.
 
-> **La aplicación es nueva.** Nadie la ha probado en un teléfono real, así que puede que no funcione en el suyo. Puede borrarla cuando quiera.
+> **La aplicación es nueva.** La aplicación para Android se probó en un emulador con Android 10 y 14 y se conectó en un teléfono real. Nadie la ha probado aún en una red con bloqueos reales. Puede que no funcione en el suyo. Puede borrarla cuando quiera.
 
 **El botón que necesita: Conectar**
 
@@ -33,11 +33,18 @@ El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita or
 
 ## Qué más puede hacer la aplicación
 
+<p><img src="../assets/screenshots/open/android-countries.webp" alt="La página Países: El más rápido y la lista; las barras indican la velocidad de respuesta de cada país" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="La página Mi propio proxy con el botón Comprobar y conectar" width="260"></p>
+
 - **Elegir otro país.** Pulse **Países** abajo y elija uno. Al principio está seleccionado **El más rápido**.
 - **Dejar el banco fuera.** Pulse **Más** y después **Aplicaciones que usan la VPN**; desactive el banco en la lista.
 - **Su propio proxy.** Pulse **Más** y después **Mi propio proxy**. Pegue la línea del vendedor y pulse **Compruebe y conecte**. [Más información](own-proxy.es.md)
+- **ChatGPT y otros servicios de IA.** Pulse **Más** y después **Servicios de IA**. Elija los que necesita; la aplicación busca un servidor que los acepte. [Más información](ai-services.es.md)
 - **Activar la conexión automática.** Pulse **Más** y después **Activar automáticamente**. La página muestra dos pasos en los ajustes de Android.
 - **Compartir la aplicación con alguien cercano.** Pulse **Más** y después **Compartir la aplicación**. El otro teléfono necesita internet para usar el código. Sin internet, use **Compartir por Wi-Fi** o **Enviar como archivo**.
+- **Ocultar siempre su dirección.** Pulse **Más** y después **Sitios que usan la VPN**, y active **Ocultar siempre mi dirección**. Así, los sitios solo se abren a través de un servidor. Si Android cierra la aplicación por su cuenta, volverán a ver su dirección. Para evitarlo, active **Bloquear conexiones sin VPN** en los ajustes de VPN de Android.
+- **Obtener nuevas versiones.** La aplicación se actualiza sola. A veces Android le pide confirmación. Encontrará todo lo relacionado en **Más → Actualización**.
+
+La aplicación le da una conexión, no una lista de proxies. Para buscar y copiar proxies, [use un ordenador](find-free-proxies.es.md).
 
 ## Si no ha funcionado
 

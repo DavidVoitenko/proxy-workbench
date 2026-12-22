@@ -15,6 +15,8 @@ Un proxy es el ordenador de otra persona que reenvía sus solicitudes. El sitio 
 
 > **¿Solo quiere abrir sitios bloqueados?** Entonces [pulse un botón](connect.es.md): es más fácil y rápido.
 
+Encontrar y copiar proxies funciona en un ordenador. En un teléfono Android, [el botón](phone-android.es.md) busca servidores gratuitos por sí solo.
+
 **El botón que necesita: Buscar**
 
 ## Qué hacer

@@ -32,7 +32,7 @@ Ha comprado un proxy: el vendedor le ha enviado una dirección, un puerto, un us
 
 ## Una dirección o varias
 
-- **Varios proxies.** Péguelos todos, uno por línea. La aplicación usa el más rápido y pasa al siguiente si uno falla.
+- **Varios proxies.** Péguelos todos, uno por línea. La aplicación usa el más rápido y pasa al siguiente si uno falla. Si ha permitido servidores gratuitos, usará uno de ellos cuando ninguno de los suyos responda.
 - **Siempre la misma dirección.** Abra **Todas las opciones y ajustes → Para usuarios con experiencia → Mis servidores** y pulse **Usar** junto a un proxy. La aplicación seguirá usando ese.
 - **Una dirección nueva en cada conexión.** Es para programas, no para el navegador: [Una dirección para mi programa](one-address.es.md).
 - **Comprobar una lista larga en su sitio.** Consulte [Comprobar mi propia lista](check-my-list.es.md).

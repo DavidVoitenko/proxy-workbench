@@ -13,7 +13,7 @@ order: 0
 
 Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi passaggi semplici.
 
-**VPN o proxy?** Una VPN fa passare siti e programmi da un altro server e nasconde alla tua rete cosa apri. Un proxy fa lo stesso per un solo programma e di solito non nasconde nulla alla tua rete.
+**VPN o proxy?** Una VPN fa passare siti e programmi da un altro server. La tua rete vede quel server, ma non i siti che apri. Se l’app usa un proxy gratuito o un metodo senza server, la rete continua a vedere i siti. Un proxy fa lo stesso per un solo programma e di solito non nasconde nulla alla tua rete.
 
 ## 1. Voglio aprire i siti
 
@@ -42,6 +42,11 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 - **Si aprono solo pochi siti, per esempio le banche:** [si aprono solo i siti consentiti](allowed-sites-only.it.md).
 - **Non si apre un sito:** [scopri il motivo](site-does-not-open.it.md).
 - **L’app non funziona:** [trova il messaggio che vedi](it-does-not-work.it.md).
+
+## L’app è già installata
+
+- **Ho un computer nuovo:** [porta tutto con te](new-computer.it.md).
+- **Non mi serve più:** [rimuovi l’app](remove-the-app.it.md).
 
 ## Per chi se ne intende
 

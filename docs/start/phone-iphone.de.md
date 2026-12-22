@@ -26,8 +26,8 @@ Wir haben keine eigene iPhone-App. Ihr Computer bereitet alles vor, und das iPho
 1. Wählen Sie am Computer **Über kostenlose Server** und drücken Sie **Server finden und Code zeigen**. Der Computer sucht kostenlose Server, prüft sie und zeigt einen Code.
 2. Richten Sie die iPhone-Kamera auf den Code und öffnen Sie die Seite. Safari warnt, dass die Verbindung nicht privat ist. Das ist zu erwarten, denn die Seite liegt auf Ihrem eigenen Computer: Tippen Sie auf **Details anzeigen** und dann auf **Diese Website besuchen**.
 3. Die Seite füllt die Angaben selbst aus. Nur wenn sie nach einem Code fragt, geben Sie den vom Computer angezeigten Code ein und tippen auf **Empfangen**.
-4. Tippen Sie bei der App auf **{app} installieren** und laden Sie sie aus dem App Store.
-5. Kehren Sie zur Seite zurück und tippen Sie auf **Zu {app} hinzufügen**.
+4. Tippen Sie auf **… installieren** mit dem Namen der App und laden Sie sie aus dem App Store.
+5. Kehren Sie zur Seite zurück und tippen Sie auf **Zu … hinzufügen** mit demselben Namen.
 6. Schalten Sie die Verbindung in der App ein. Das iPhone fragt nach einer VPN-Konfiguration. Tippen Sie auf **Erlauben**.
 7. Öffnen Sie die Webseite, die vorher nicht erreichbar war.
 
@@ -61,7 +61,7 @@ Danach funktioniert das Handy ohne Computer. Über den Code kann man auf Ihren P
 ## Wenn es nicht funktioniert
 
 - **Die Seite öffnet sich auf dem Handy nicht.** Prüfen Sie, ob das Handy mit demselben WLAN verbunden ist. In einem Gastnetz können Geräte oft nicht miteinander kommunizieren.
-- **Die App ist im App Store Ihres Landes nicht verfügbar.** Drücken Sie am Computer **Andere App wählen**.
+- **Die App ist im App Store nicht verfügbar.** Welche Apps angezeigt werden, hängt vom Land Ihres Kontos ab. Drücken Sie am Computer **Andere App wählen**.
 - **Die App verlangt sofort Geld.** Vergleichen Sie den Namen des Entwicklers mit der Angabe auf der Seite. Es gibt Nachahmungen. Auch manche seriösen Apps kosten Geld; wählen Sie dann eine andere.
 - **Das Handy ist verbunden, aber Webseiten öffnen sich nicht.** Zeigen Sie den Code noch einmal an und übertragen Sie eine aktuelle Liste oder wählen Sie den zweiten Weg.
 - **Ihr eigener Proxy passt nicht.** Der Computer nennt den Grund. Drücken Sie **Andere App wählen**.

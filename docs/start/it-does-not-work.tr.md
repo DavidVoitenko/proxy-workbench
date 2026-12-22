@@ -34,6 +34,8 @@ Soldan **İnternet** bölümünü seçip büyük yazıya bakın. Ne olduğunu s�
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Denetimden sonra sunucu listesi; yanıt süreleri ve Çalışmıyor işareti -->
 
+<a id="internet-tamamen-kesildi"></a>
+
 ## İnternet tamamen kesildi
 
 Bu kısmın fotoğrafını şimdi çekin: internet yokken bu sayfayı açamazsınız.
@@ -42,6 +44,8 @@ Bu kısmın fotoğrafını şimdi çekin: internet yokken bu sayfayı açamazsı
 2. Uygulama başlamıyor mu? Proxy'yi elle kapatın.
    - **Windows:** **Ayarlar → Ağ ve İnternet → Proxy** bölümünü açın. **Elle proxy kurulumu** altında **Proxy sunucusu kullan** seçeneğini kapatın. Windows 11'de önce yanındaki düğmeye, en son da **Kaydet** düğmesine basın.
    - **Mac:** **Sistem Ayarları → Ağ** bölümünü açın, bağlantınızı seçin ve **Ayrıntılar → Proxy** bölümüne gidin. **Web proxy (HTTP)** ve **Güvenli web proxy (HTTPS)** seçeneklerini kapatıp **Tamam** düğmesine basın.
+
+<a id="insanlara-danışın"></a>
 
 ## İnsanlara danışın
 

@@ -23,9 +23,9 @@ Il vous faut [votre propre serveur à l’étranger](own-server.fr.md) et de quo
 
 Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download). Cliquez sur **Un site ne s’ouvre pas ?**, puis sur **Seuls quelques sites s’ouvrent ici**. L’application vous guide en sept étapes.
 
-1. **Vérifier le réseau.** Désactivez tout VPN et connectez l’ordinateur au [point d’accès de votre téléphone](allowed-sites-only.fr.md#que-faire). Cliquez sur **Vérifier depuis cet ordinateur**.
+1. **Vérifier le réseau.** Désactivez tout VPN et connectez l’ordinateur au [point d’accès de votre téléphone](allowed-sites-only.fr.md#sur-un-ordinateur). Cliquez sur **Vérifier depuis cet ordinateur**.
 2. **Un serveur à l’étranger.** Choisissez votre serveur à l’étranger et cliquez sur **Continuer**.
-3. **À qui appartient le serveur.** Lisez l’avertissement. Continuerz seulement si vous l’acceptez : cochez **Je comprends que le fournisseur sait qui je suis**, puis cliquez sur **Continuer**.
+3. **À qui appartient le serveur.** Lisez l’avertissement. Continuez seulement si vous l’acceptez : cochez **Je comprends que le fournisseur sait qui je suis**, puis cliquez sur **Continuer**.
 4. **Louer un serveur dans le pays.** Commandez le moins cher, avec paiement à l’heure. L’application affiche une ligne commençant par `ssh-ed25519` : collez-la à l’endroit où l’on vous demande une clé SSH. Saisissez l’adresse du nouveau serveur et cliquez sur **Continuer**.
 5. **Vérifier son adresse.** Reconnectez-vous au point d’accès du téléphone et cliquez sur **Vérifier depuis cet ordinateur**. Ce test est décisif.
    - **L’adresse passe.** Passez à l’étape 6.

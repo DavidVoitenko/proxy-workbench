@@ -8,6 +8,7 @@ Cel: **jeden przycisk, który otwiera internet na każdym urządzeniu w domu.** 
 
 | Co | Po co | Od czego zaczniemy |
 | --- | --- | --- |
+| **Telefon na równi z komputerem** | Wystarczy telefon, bez komputera | Wyszukiwanie darmowych proxy, strony, które muszą się otwierać, Telegram bez serwera i telefony z procesorem 32-bitowym. |
 | **Telewizor** | Oglądanie filmów i korzystanie z aplikacji niedostępnych w Twoim kraju | Workbench VPN na Android TV i Google TV, obsługiwany pilotem. Inne telewizory przez router lub komputer. |
 | **PlayStation, Xbox, Nintendo Switch** | Na konsoli nie da się zainstalować VPN | Komputer lub telefon udostępni konsoli już zabezpieczoną sieć. Osobno sprawdzimy gry: opóźnienie, czat głosowy i typ NAT. |
 | **Router** | Konfigurujesz raz i działa w całym domu | Pakiet dla OpenWrt z tym samym przyciskiem, później dla innych routerów. |
@@ -17,7 +18,7 @@ Cel: **jeden przycisk, który otwiera internet na każdym urządzeniu w domu.** 
 | **Sprawdzana co godzinę lista** | Pierwszy działający proxy w kilka sekund | Serwer projektu sprawdza otwarte listy i przekazuje aplikacji podpisany wynik. Nie przechodzi przez niego ruch innych osób. |
 | **Mapa: co działa i gdzie** | Z góry wiedzieć, który sposób zadziała u Twojego operatora | Dobrowolne raporty bez adresów i nazwisk oraz podsumowanie dla każdego kraju. |
 | **Serwer dla rodziny** | Jeden serwer dla bliskich, bez konfiguracji po ich stronie | Zaproszenie przez link, limity i nowy adres, gdy stary zostanie zablokowany. |
-| **Sklepy z aplikacjami** | Instalacja jednym krokiem i automatyczne aktualizacje | F-Droid, Google Play, Microsoft Store, Homebrew. |
+| **Sklepy z aplikacjami** | Instalacja jednym krokiem | F-Droid, Google Play, Microsoft Store, Homebrew. |
 | **Niezależny audyt bezpieczeństwa** | Zaufanie oparte na czymś więcej niż naszych słowach | Zewnętrzny audyt VPN i aplikacji na Androida z publicznym raportem. |
 
 To plany, nie obietnice: nie ma terminów, a kolejność może się zmienić. [Zaproponuj coś lub podejmij się zadania](https://github.com/DavidVoitenko/proxy-workbench/issues).

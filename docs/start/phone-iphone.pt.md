@@ -44,7 +44,7 @@ Esses servidores são mantidos por desconhecidos, que podem ver quais sites voc�
 3. Leia o código com o iPhone e toque em **Copiar o endereço** na página.
 4. No iPhone, abra **Definições → Wi-Fi** e toque no “i” ao lado da sua rede.
 5. No fim da página, abra **Configurar Proxy**, escolha **Automático**, cole o endereço no campo **URL** e toque em **Salvar**.
-6. Volte à página e toque em **Teste**.
+6. Volte à página e toque em **Verificar**.
 
 Isso funciona no Safari e na maioria dos aplicativos. Chamadas, jogos, e-mail e alguns mensageiros não passam pelo computador. A mesma página tem um botão próprio para o Telegram. Este método funciona em um celular e termina depois de duas horas, ou cerca de um minuto e meio depois que o computador perde a conexão. O iPhone não avisa: ele passa a acessar a internet diretamente, e os sites veem seu próprio endereço. Para continuar, mostre um código novo e informe o novo endereço.
 
@@ -61,7 +61,7 @@ Depois disso, o celular funciona sem o computador. O código dá acesso ao seu p
 ## Se não funcionar
 
 - **A página não abre no celular.** Confira se ele está na mesma rede Wi-Fi. Uma rede de convidados muitas vezes impede que os aparelhos se comuniquem.
-- **O aplicativo não está na App Store da sua região.** No computador, toque em **Escolher outro aplicativo**.
+- **A App Store não tem o aplicativo.** A seleção depende do país da sua conta. No computador, pressione **Escolher outro aplicativo**.
 - **O aplicativo pede dinheiro logo no início.** Confira se o nome do desenvolvedor é o mesmo que aparece na página: há cópias falsas. Alguns aplicativos legítimos também são pagos; nesse caso, escolha outro.
 - **O celular está conectado, mas os sites não abrem.** Mostre o código de novo e envie uma lista atualizada, ou use a segunda opção.
 - **Seu proxy não serve.** O computador explica o motivo. Toque em **Escolher outro aplicativo**.

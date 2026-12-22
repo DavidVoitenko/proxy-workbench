@@ -15,7 +15,7 @@ AI 服务可能打开了页面，却仍然拒绝您所在的地区或当前地�
 
 **需要的按钮：寻找方式并连接**
 
-## 操作步骤
+## 在电脑上
 
 1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，再点击 **用于 AI 服务：ChatGPT、Claude、Gemini**。
@@ -25,6 +25,11 @@ AI 服务可能打开了页面，却仍然拒绝您所在的地区或当前地�
 6. 等到显示 **您已连接** 或 **已开启，不经过服务器**。只有每项所选服务都允许访问时，应用才会连接。然后打开服务并照常登录。
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="显示检测结果的 AI 服务列表" width="440">
+
+## 在 Android 手机上
+
+1. 在 [Workbench VPN](phone-android.zh-CN.md) 中点按 **更多**，再点按 **AI 服务**。
+2. 选择需要的服务。应用会寻找能同时访问这些服务的服务器并连接。
 
 ## 检测结果是什么意思
 

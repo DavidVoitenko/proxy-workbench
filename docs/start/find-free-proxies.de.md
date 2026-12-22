@@ -17,6 +17,8 @@ Ein Proxy ist der Computer einer anderen Person. Er leitet Ihre Anfragen weiter.
 
 **Diesen Knopf brauchen Sie: Suchen**
 
+Das Finden und Kopieren von Proxys funktioniert am Computer. Auf einem Android-Handy [findet die Taste](phone-android.de.md) kostenlose Server von selbst.
+
 ## So geht es
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Prüfen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).

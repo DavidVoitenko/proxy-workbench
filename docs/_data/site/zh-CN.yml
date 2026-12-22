@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "要在手机上用"
-        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。目前还没有人在真实手机上试过。"
+        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理；这些方式尚未在真实 iPhone 上测试。"
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -139,7 +139,7 @@ open:
     path: start/site-does-not-open
   who:
     heading: "谁能看到什么"
-    text: "谁管理服务器，谁就能看到您打开了哪些网站。下表说明这个人是谁。这里说的是浏览器和其他经过这个连接的程序。"
+    text: "谁管理服务器，谁就能看到您打开了哪些网站。下表说明这个人是谁。这里说的是浏览器和其他经过这个连接的程序。浏览器里的通话和某些程序可能绕过它，这时网站会看到您的真实地址。"
     way: "方式"
     sees: "谁能看到您打开了哪些网站"
     hides: "网站能看到您的 IP 地址吗？"
@@ -188,17 +188,17 @@ proxies:
       title: "收集"
       text: "公开列表已经选好了。您可以添加自己的列表，或者带用户名和密码的付费代理。支持 HTTP、HTTPS、SOCKS4 和 SOCKS5。"
       shot: open/sources
-      alt: "“来源”页面：公开列表和填写您自己列表的输入框"
+      alt: "“来源”页面：公开列表分组显示，每组都有一个开关"
     - id: check
       title: "检测"
       text: "填写网站，以及正确的回应是什么样子：状态码或页面上的文字。您会看到响应时间、国家和每次失败的原因。"
       shot: open/proxy-details
-      alt: "单个代理的详细情况：每次尝试及其结果"
+      alt: "一个代理：所在国家、速度、是否隐藏您的地址，以及上次检测时间"
     - id: use
       title: "使用"
       text: "复制列表，保存成文件，或者开启网关。有了网关，您的程序只需要一个地址，背后的代理由应用更换。"
       shot: open/gateway
-      alt: "网关页面：网关的地址和供程序使用的设置"
+      alt: "“网关”页面：网关已开启，并显示地址、程序登录名和密码"
   uses:
     heading: "代理可以用在哪里"
     items:
@@ -280,7 +280,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。目前还没有人在真实手机上试过。文件使用本项目的密钥签名。"
+    text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真实手机上成功连接。但还没有人在有实际网络屏蔽的环境中试过。文件使用本项目的密钥签名。"
     permission: "Android 会问是否允许浏览器安装应用。请允许，安装完再收回这个权限。"
     apk: "APK"
     sum: "SHA-256"

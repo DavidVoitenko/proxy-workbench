@@ -23,7 +23,7 @@ Você precisa de [um servidor seu no exterior](own-server.pt.md) e dinheiro para
 
 Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). Pressione **Um site não abre?** e depois **Aqui só abrem alguns sites**. O aplicativo orienta você em sete passos.
 
-1. **Verifique a rede.** Desligue qualquer VPN e conecte o computador ao [roteador Wi-Fi do celular](allowed-sites-only.pt.md#o-que-fazer). Pressione **Verificar deste computador**.
+1. **Verificar a rede.** Desligue qualquer VPN e conecte o computador ao [roteador Wi-Fi do celular](allowed-sites-only.pt.md#no-computador). Pressione **Verificar deste computador**.
 2. **Um servidor no exterior.** Escolha o seu servidor no exterior e pressione **Continuar**.
 3. **Em nome de quem está o servidor.** Leia o aviso. Só continue se estiver de acordo: marque **Entendo que o provedor sabe quem eu sou** e pressione **Continuar**.
 4. **Alugue um servidor dentro do país.** Peça o mais barato, por hora. O aplicativo mostra uma linha que começa com `ssh-ed25519`: cole-a no campo de chave SSH do pedido. Digite o endereço do servidor novo e pressione **Continuar**.

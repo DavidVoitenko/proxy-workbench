@@ -15,16 +15,21 @@ Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize 
 
 **İhtiyacınız olan düğme: Bir yol bul ve bağlan**
 
-## Ne yapmalısınız
+## Bilgisayarda
 
 1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
-2. **Tüm yöntemler ve ayarlar**, ardından **Yapay zekâ servisleri için: ChatGPT, Claude, Gemini** düğmesine basın.
-3. İhtiyacınız olan hizmetleri seçin. ChatGPT, Claude ve Gemini zaten seçilidir; seçimi kaldırmak için hizmete basın. Ne kadar çok hizmet seçerseniz hepsi için tek adres bulmak o kadar zorlaşır.
+2. **Tüm yöntemler ve ayarlar**, ardından **Yapay zekâ servisleri için: ChatGPT, Claude, Gemini** seçeneğine basın.
+3. İhtiyacınız olan hizmetleri seçin. ChatGPT, Claude ve Gemini zaten seçilidir; seçimi kaldırmak için üzerlerine basın. Ne kadar çok hizmet seçerseniz hepsi için tek bir adres bulmak o kadar zorlaşır.
 4. **Buradan denetle** düğmesine basın. Her yerde **çalışıyor** yazıyorsa sorun ağda değildir; başka bir şey yapmanız gerekmez.
 5. **Bir yol bul ve bağlan** düğmesine basın. Uygulama önce kendi sunucularınızı dener, başkalarının sunucularını kullanmadan önce size sorar.
 6. **Bağlandınız** veya **Açık, sunucusuz** yazmasını bekleyin. Uygulama, yalnızca seçtiğiniz tüm hizmetlere erişebildiğinde bağlanır. Sonra hizmeti açıp her zamanki gibi oturum açın.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Yapay zekâ hizmetleri listesi ve denetim sonucu" width="440">
+
+## Android telefonda
+
+1. [Workbench VPN](phone-android.tr.md) uygulamasında **Daha fazla**, ardından **Yapay zekâ hizmetleri** seçeneğine dokunun.
+2. İhtiyacınız olan hizmetleri seçin. Uygulama hepsine erişim sağlayan bir sunucu bulup bağlanır.
 
 ## Sonuçlar ne anlama gelir
 

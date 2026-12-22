@@ -32,7 +32,7 @@ Hai comprato un proxy: il venditore ti ha mandato un indirizzo, una porta, un no
 
 ## Uno o più indirizzi
 
-- **Più proxy.** Incollali tutti, uno per riga. L’app usa il più veloce e passa al successivo se uno smette di funzionare.
+- **Più proxy.** Incollali tutti, uno per riga. L’app usa il più veloce e passa al successivo se uno smette di funzionare. Se hai consentito i server gratuiti, ne usa uno quando nessuno dei tuoi risponde.
 - **Sempre lo stesso indirizzo.** Apri **Tutti i metodi e le impostazioni → Per chi se ne intende → I miei server** e premi **Usa** accanto a un proxy. L’app continuerà a usare quello.
 - **Un indirizzo nuovo a ogni connessione.** Serve per i programmi, non per il browser: [Un solo indirizzo per il mio programma](one-address.it.md).
 - **Controllare una lista lunga sui tuoi siti.** Leggi [Controlla la mia lista](check-my-list.it.md).

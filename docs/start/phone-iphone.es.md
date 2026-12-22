@@ -44,7 +44,7 @@ Los servidores son de desconocidos, que pueden ver qué sitios abre. No escriba 
 3. Escanéelo con el iPhone y pulse **Copiar la dirección** en la página.
 4. En el iPhone, abra **Ajustes → Wi-Fi** y pulse la «i» junto a su red.
 5. Abajo del todo, abra **Configurar proxy**, elija **Automático**, pegue la dirección en **URL** y pulse **Guardar**.
-6. Vuelva a la página y pulse **Prueba**.
+6. Vuelva a la página y pulse **Comprobar**.
 
 Funciona con Safari y la mayoría de las aplicaciones. Las llamadas, los juegos, el correo y algunos servicios de mensajería no pasan por el ordenador. Telegram tiene su propio botón en la misma página. Sirve para un teléfono y termina al cabo de dos horas o, si el ordenador pierde la conexión, en aproximadamente un minuto y medio. El iPhone no se lo avisa: se conecta directamente a internet y los sitios ven su dirección. Para continuar, muestre un código nuevo e introduzca la nueva dirección.
 
@@ -61,7 +61,7 @@ Después, el teléfono funcionará sin el ordenador. El código da acceso a su p
 ## Si no ha funcionado
 
 - **La página no se abre en el teléfono.** Compruebe que está conectado a la misma red Wi-Fi. A menudo, una red para invitados separa los dispositivos.
-- **La aplicación no está en el App Store de su país.** Pulse **Elegir otra aplicación** en el ordenador.
+- **El App Store no tiene la aplicación.** La selección depende del país de su cuenta. Pulse **Elegir otra aplicación** en el ordenador.
 - **La aplicación le pide dinero enseguida.** Compare el nombre del desarrollador con el de la página: algunas se hacen pasar por otras. Otras aplicaciones legítimas también son de pago; elija otra.
 - **El teléfono está conectado, pero los sitios no se abren.** Muestre el código de nuevo y pase una lista actualizada, o use la segunda opción.
 - **Su propio proxy no es compatible.** El ordenador se lo indicará y explicará el motivo. Pulse **Elegir otra aplicación**.

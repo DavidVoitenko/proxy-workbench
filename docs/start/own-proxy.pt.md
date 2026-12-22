@@ -32,7 +32,7 @@ Você comprou um proxy: o vendedor enviou um endereço, uma porta, um login e um
 
 ## Um endereço ou vários
 
-- **Vários proxies.** Cole todos, um por linha. O aplicativo usa o mais rápido e troca quando ele para de funcionar.
+- **Vários proxies.** Cole todos, um por linha. O aplicativo usa o mais rápido e troca quando ele para de funcionar. Se você permitiu servidores gratuitos, ele usa um deles quando nenhum dos seus responde.
 - **Sempre o mesmo endereço.** Abra **Todos os métodos e ajustes → Para quem entende do assunto → Meus servidores** e pressione **Usar** ao lado de um proxy. O aplicativo continuará usando esse proxy.
 - **Um endereço novo a cada conexão.** Isso serve para programas, não para um navegador: [um endereço para meu programa](one-address.pt.md).
 - **Testar uma lista longa nos seus sites.** Veja [verificar minha lista](check-my-list.pt.md).

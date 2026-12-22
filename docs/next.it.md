@@ -8,6 +8,7 @@ L’obiettivo è **aprire internet con un solo pulsante su tutti i dispositivi d
 
 | Cosa | Perché | Da dove cominciamo |
 | --- | --- | --- |
+| **Il telefono raggiunge il computer** | Basta un telefono, senza computer | Trovare proxy gratuiti, aprire i siti che devono funzionare, usare Telegram senza server e supportare i telefoni con processore a 32 bit. |
 | **TV** | Aprire video e app che non sono disponibili nel tuo paese | Workbench VPN per Android TV e Google TV, con comandi dal telecomando. Per le altre TV, tramite router o computer. |
 | **PlayStation, Xbox, Nintendo Switch** | Sulle console non si può installare una VPN | Un computer o un telefono condivide una rete già protetta. Proveremo anche i giochi: ritardo, chat vocale e tipo di NAT. |
 | **Router** | Configurarlo una volta per avere internet in tutta casa | Un pacchetto per OpenWrt con lo stesso pulsante, poi per altri router. |
@@ -17,7 +18,7 @@ L’obiettivo è **aprire internet con un solo pulsante su tutti i dispositivi d
 | **Un elenco verificato ogni ora** | Trovare un proxy funzionante in pochi secondi | Un server del progetto controlla gli elenchi pubblici e invia all’app un risultato firmato. Il traffico di nessuno passa da quel server. |
 | **Una mappa di cosa funziona e dove** | Sapere in anticipo quale metodo funziona con il tuo operatore | Segnalazioni facoltative, senza indirizzi né nomi, con un riepilogo per paese. |
 | **Server per la famiglia** | Un server per tutti i tuoi cari, senza configurazioni da fare sui loro dispositivi | Un invito con un link, limiti e un nuovo indirizzo se quello vecchio viene bloccato. |
-| **Store di app** | Installare con un passaggio e ricevere gli aggiornamenti in automatico | F-Droid, Google Play, Microsoft Store e Homebrew. |
+| **Store di app** | Installare con un passaggio | F-Droid, Google Play, Microsoft Store e Homebrew. |
 | **Verifica indipendente della sicurezza** | Potersi fidare senza basarsi solo sulle nostre parole | Un controllo esterno della VPN e dell’app Android, con rapporto pubblico. |
 
 Sono piani, non promesse: non ci sono date e l’ordine può cambiare. [Proponi un’idea o scegli un’attività](https://github.com/DavidVoitenko/proxy-workbench/issues).

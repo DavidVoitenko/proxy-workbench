@@ -32,6 +32,7 @@ order: 1
 
 - **«Non ancora».** Internet funziona, ma questa rete ha bloccato tutti i modi trovati dall’app. Premi **Riprova**.
 - **Non è servito.** Connettiti a un’altra rete Wi-Fi o all’hotspot di un telefono, poi premi **Riprova**.
+- **«Questa rete chiede prima di accedere o pagare.»** Apri un sito qualsiasi nel browser e fallo lì. La ricerca continua da sola.
 - **Non funziona niente.** Riprova più tardi o con un’altra rete: i server gratuiti vanno e vengono. Se hai comprato un proxy, [collegati tramite quello](own-proxy.it.md).
 - **La parte mancante non si scarica.** Premi di nuovo il pulsante: il download riprende da dove si era fermato.
 - **Un sito continua a non aprirsi.** Premi **Un sito non si apre?** e [scrivi il suo indirizzo](site-does-not-open.it.md).
@@ -42,11 +43,11 @@ order: 1
 ## Altre cose che puoi fare
 
 - **Scegliere un paese.** Premi **Paese**. All’inizio è selezionato **Il più veloce**. Quando sei connesso, premi la scheda con il nome del paese.
-- **Lasciare che l’app cambi server.** Se uno smette di funzionare, passa da sola al successivo.
+- **Lasciare che l’app cambi server.** Se uno smette di funzionare, passa da sola al successivo. Se hai consentito i server gratuiti, può passare a quello di uno sconosciuto anche se avevi iniziato con il tuo proxy.
 - **Chiudere la pagina.** La connessione resta attiva. Per disconnetterti, riapri Proxy Workbench. Su Mac puoi farlo anche dal menu accanto all’orologio.
 - **Riavviare il computer.** Seleziona **Connetti all’avvio del computer** in **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione**: l’app si avvia e si riconnette. Se è attivo **Tutto il computer**, premi tu **Connetti**: il sistema chiede il permesso ogni volta.
 - **Indicare i siti che devono aprirsi.** Premi **Tutti i metodi e le impostazioni**, poi **Impostare quali siti devono aprirsi** e **Quali siti devono aprirsi?**. Scrivine fino a otto e premi **Salva**. L’app si connette solo tramite un modo che li apre tutti.
-- **Nascondere sempre il tuo indirizzo.** Alcuni modi aprono i siti senza un server, che così vedono il tuo indirizzo. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo** e premi **Salva**. L’app salta questi modi.
+- **Nascondere sempre il tuo indirizzo.** Alcuni modi aprono i siti senza un server, che così vedono il tuo indirizzo. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo** e premi **Salva**. L’app salta questi modi. Le chiamate nel browser e alcuni programmi possono comunque aggirare la VPN: attiva anche [**Tutto il computer**](whole-computer.it.md).
 
 
 ## Per chi se ne intende

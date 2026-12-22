@@ -32,7 +32,7 @@ Vous avez acheté un proxy : le vendeur vous a envoyé une adresse, un port, un 
 
 ## Une adresse ou plusieurs
 
-- **Plusieurs proxys.** Collez-les tous, un par ligne. L’application utilise le plus rapide et passe au suivant si l’un ne répond plus.
+- **Plusieurs proxys.** Collez-les tous, un par ligne. L’application utilise le plus rapide et passe au suivant si l’un ne répond plus. Si vous avez autorisé les serveurs gratuits, elle en utilise un si aucun des vôtres ne répond.
 - **Toujours la même adresse.** Ouvrez **Toutes les méthodes et réglages → Pour les utilisateurs avertis → Mes serveurs**, puis appuyez sur **Utiliser** à côté d’un proxy. L’application le gardera.
 - **Une nouvelle adresse à chaque connexion.** Cette solution est faite pour les programmes, pas pour le navigateur : [Une adresse pour mon programme](one-address.fr.md).
 - **Vérifier une longue liste sur votre site.** Consultez [Vérifier ma liste](check-my-list.fr.md).

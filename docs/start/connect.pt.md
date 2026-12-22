@@ -31,7 +31,8 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 ## Se não funcionar
 
 - **“Ainda não”.** A internet funciona, mas esta rede bloqueou tudo o que o aplicativo encontrou. Toque em **Tentar de novo**.
-- **Não ajudou.** Conecte-se a outra rede Wi-Fi ou ao ponto de acesso de um celular e toque em **Tentar de novo**.
+- **Não ajudou.** Deixe o aplicativo aberto e conecte-se a outra rede Wi-Fi ou ao roteador Wi-Fi de um celular. Por meia hora, o aplicativo tenta de novo sozinho. Se nada acontecer, toque em **Tentar de novo**.
+- **“Esta rede pede que você entre ou pague antes.”** Abra qualquer site no navegador e faça isso. A busca continua sozinha.
 - **Nada ajuda.** Tente de novo mais tarde ou em outra rede: proxies gratuitos aparecem e desaparecem. Se comprou um proxy, [conecte-se por ele](own-proxy.pt.md).
 - **A parte que falta não baixa.** Toque no botão de novo. O download continua de onde parou.
 - **Um site continua sem abrir.** Toque em **Um site não abre?** e [digite o endereço](site-does-not-open.pt.md).
@@ -42,11 +43,11 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 ## O que mais você pode fazer
 
 - **Escolher um país.** Toque em **País**. No início, a opção é **O mais rápido**. Enquanto estiver conectado, toque no cartão com o nome do país.
-- **Não fazer nada quando um servidor parar.** O aplicativo passa para o próximo sozinho.
+- **Não fazer nada quando um servidor parar.** O aplicativo passa para o próximo sozinho. Se você permitiu servidores gratuitos, ele pode usar o servidor de outra pessoa mesmo que tenha começado pelo seu proxy.
 - **Fechar a janela.** A conexão continua. Para desconectar, abra o Proxy Workbench de novo. No Mac, o menu perto do relógio também permite fazer isso.
 - **Reiniciar o computador.** Marque **Conectar ao ligar o computador** em **Todos os métodos e ajustes → Escolher quais sites usam a conexão**. Assim, o aplicativo inicia e conecta de novo. Com **Todo o computador** ativado, pressione **Conectar** você mesmo: o sistema pede autorização toda vez.
 - **Indicar sites que precisam abrir.** Pressione **Todos os métodos e ajustes**, depois **Definir quais sites devem abrir** e **Quais sites precisam abrir?**. Digite até oito e pressione **Salvar**. O aplicativo só conecta por um caminho que abra todos eles.
-- **Esconder sempre seu endereço.** Algumas opções abrem o site sem servidor, e então o site vê seu endereço. Pressione **Todos os métodos e ajustes**, depois **Escolher quais sites usam a conexão**, marque **Sempre ocultar meu endereço** e pressione **Salvar**. O aplicativo ignora esses caminhos.
+- **Esconder sempre seu endereço.** Algumas opções abrem o site sem servidor, e então o site vê seu endereço. Pressione **Todos os métodos e ajustes**, depois **Escolher quais sites usam a conexão**, marque **Sempre ocultar meu endereço** e pressione **Salvar**. O aplicativo ignora esses caminhos. Chamadas no navegador e alguns programas ainda podem passar fora da VPN: ative também [**Todo o computador**](whole-computer.pt.md).
 
 ## Para quem entende do assunto
 

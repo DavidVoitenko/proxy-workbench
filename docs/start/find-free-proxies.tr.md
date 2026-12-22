@@ -15,6 +15,8 @@ Proxy, isteklerinizi ileten başka birinin bilgisayarıdır. Site sizin adresini
 
 > **Engelli siteler açılsın mı istiyorsunuz?** Bunun yerine [tek düğmeye basın](connect.tr.md); daha kolay ve hızlıdır.
 
+Proxy bulup kopyalama bilgisayarda yapılır. Android telefonda [düğme](phone-android.tr.md) ücretsiz sunucuları kendisi bulur.
+
 **İhtiyacınız olan düğme: Bul**
 
 ## Ne yapmalısınız

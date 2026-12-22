@@ -23,7 +23,7 @@ Ti serve [un tuo server all’estero](own-server.it.md) e il denaro per un secon
 
 Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download). Premi **Un sito non si apre?**, poi **Qui si aprono solo alcuni siti**. L’app ti guiderà in sette passi.
 
-1. **Verifica la rete.** Spegni qualsiasi VPN e collega il computer all’[hotspot del telefono](allowed-sites-only.it.md#cosa-fare). Premi **Verifica da questo computer**.
+1. **Verifica la rete.** Spegni qualsiasi VPN e collega il computer all’[hotspot del telefono](allowed-sites-only.it.md#su-un-computer). Premi **Verifica da questo computer**.
 2. **Un server all’estero.** Scegli il server all’estero e premi **Continua**.
 3. **A nome di chi è il server.** Leggi l’avviso. Prosegui solo se accetti: seleziona **Capisco che il provider sa chi sono** e premi **Continua**.
 4. **Noleggia un server nel paese.** Ordina il più economico, pagando a ore. L’app mostra una riga che inizia con `ssh-ed25519`: incollala dove ti viene chiesta una chiave SSH. Scrivi l’indirizzo del nuovo server e premi **Continua**.
