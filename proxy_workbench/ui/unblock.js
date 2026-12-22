@@ -3670,7 +3670,7 @@
     placeMainMessage();
     ring = renderSteps(searching);
     const unrestored = Boolean(view?.recovery || view?.dns_recovery);
-    el('helps').hidden = !pictured || offline || unrestored;
+    el('helps').hidden = !pictured || offline || unrestored || networkWants() === 'home.clock';
     el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;

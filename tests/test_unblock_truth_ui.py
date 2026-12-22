@@ -4,10 +4,13 @@ from __future__ import annotations
 import itertools
 import os
 from pathlib import Path
+import tempfile
 import time
 import unittest
+from unittest import mock
 
-from tests import test_unblock_ui as base
+from tests import test_unblock_ui as base, web_support
+from tests.offline_guard import offline_network
 
 
 SERVER = dict(id='aaaaaaaaaaaaaaaa', name='Mine', kind='vless', source='personal', enabled=True, country='DE',
@@ -18,8 +21,35 @@ OTHER = dict(SERVER, id='bbbbbbbbbbbbbbbb', name='Second')
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
 class TruthPage(unittest.TestCase):
     shown = None
-    setUp, route, open, until, section, last = (getattr(base.Desktop, name) for name in (
-        'setUp', 'route', 'open', 'until', 'section', 'last'))
+    route, last = base.Desktop.route, base.Desktop.last
+
+    def setUp(self):
+        from playwright.sync_api import sync_playwright
+        from proxy_workbench.gui_panels import OwnerPanelsMixin
+        self.addCleanup(self.assertEqual, self.enterContext(offline_network()), [])
+        self.enterContext(mock.patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True))
+        self.server = web_support.ServerFixture(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        self.addCleanup(self.server.close)
+        self.url, self.stub = f'http://127.0.0.1:{self.server.server.server_port}/', base.Stub()
+        self.addCleanup(self.assertEqual, self.stub.refused, [])
+        chrome = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True, args=[
+            '--disable-background-networking', '--disable-sync', '--disable-component-update',
+            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--no-proxy-server'])
+        self.addCleanup(chrome.close)
+        # Without its movements the page is a still picture, and a busy computer draws it in time.
+        context = chrome.new_context(locale='en-US', service_workers='block', reduced_motion='reduce')
+        self.addCleanup(context.close)
+        context.route('**/*', self.route)
+        self.page, failures = context.new_page(), []
+        self.page.set_default_timeout(40000)
+        self.page.on('pageerror', lambda error: failures.append(str(error)))
+        self.addCleanup(self.assertEqual, failures, [])
+
+    def until(self, condition, limit=40):
+        end = time.monotonic() + limit
+        while not self.page.evaluate(condition):
+            self.assertLess(time.monotonic(), end, condition)
+            self.page.wait_for_timeout(100)
 
     def show(self, name, *, session=None, auto=None, truth=None, options=None, lang='en', width=1440, nodes=(SERVER, OTHER)):
         state = self.stub.state
@@ -37,21 +67,30 @@ class TruthPage(unittest.TestCase):
             since=int(time.time()) - 65, stopping=False, selected=None,
             current=dict(id=SERVER['id'], name='Mine', latency_ms=90, tool=None, source='personal', country='DE')) | (session or {})
         self.page.set_viewport_size(dict(width=width, height=1000 if width > 500 else 844))
-        if self.shown != lang:                  # The page asks for the state by itself, so one load for a language is enough.
+        if self.shown != lang:
             self.page.goto('about:blank')
-            self.page.add_init_script(f"localStorage.setItem('proxy-workbench-lang', '{lang}')")
+            self.page.add_init_script(f"try {{ localStorage.setItem('proxy-workbench-lang', '{lang}'); }} catch {{}}")
             self.page.goto(self.url + '#unblock')
-            self.until("document.querySelector('#ob-hero').dataset.phase !== 'loading'")
             self.shown = lang
-        asked = len(self.stub.calls)
-        while not any(call['action'] == 'state' for call in self.stub.calls[asked + 1:]):
-            self.page.wait_for_timeout(50)
+        else:                                   # What a return to the tab does: the page asks for the state again.
+            asked = len(self.stub.calls)
+            self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            while not any(call['action'] == 'state' for call in self.stub.calls[asked:]):
+                self.page.wait_for_timeout(50)
+        self.until("document.querySelector('#ob-hero').dataset.phase !== 'loading'")
         self.page.wait_for_timeout(400)
         if folder := os.environ.get('PW_PICTURES'):
             self.page.wait_for_timeout(900)
             self.page.screenshot(path=str(Path(folder) / f'{name}.{lang}.{width}.png'))
         wide = self.page.evaluate('document.documentElement.scrollWidth - innerWidth')
         self.assertLessEqual(wide, 0, name)
+
+    def sent(self, action, times=1):
+        end = time.monotonic() + 40
+        while self.stub.actions().count(action) < times:
+            self.assertLess(time.monotonic(), end, action)
+            self.page.wait_for_timeout(100)
+        return self.last(action)
 
     def text(self, ident):
         found = self.page.locator('#ob-' + ident)
@@ -106,17 +145,14 @@ class TruthPage(unittest.TestCase):
                   options=dict(hide_address=True), truth=dict(sealed=True))
         self.assertIn('your address must stay hidden', self.text('note'))
         self.page.locator('#ob-open-anyway').click()
-        self.until("true")
-        self.page.wait_for_timeout(300)
-        self.assertEqual(self.last('stop')['action'], 'stop')
+        self.sent('stop')
 
     def test_the_clock_has_its_button(self):
         self.show('clock', session=dict(running=False, phase='stopped', sites='direct', address_hidden=None, current=None, port=None,
                                         since=None, code='nothing_worked', reason='clock_wrong'), auto=dict(code='nothing_worked'), nodes=())
         self.assertIn('The date or the time on this computer is wrong', self.text('note'))
         self.page.locator('#ob-again').click()
-        self.page.wait_for_timeout(300)
-        self.assertEqual(self.last('clock.open')['action'], 'clock.open')
+        self.sent('clock.open')
 
     def test_hiding_the_address_includes_staying_offline(self):
         self.show('routes')
@@ -134,8 +170,7 @@ class TruthPage(unittest.TestCase):
         self.assertFalse(kill.is_checked() or kill.is_disabled())
         hide.check()
         self.page.locator('#ob-routes-save').click()
-        self.page.wait_for_timeout(400)
-        sent = self.last('start')
+        sent = self.sent('start')
         self.assertEqual((sent['hide_address'], sent['kill_switch']), (True, False), 'only the wish of the person is saved')
 
     def test_the_other_vpn_offers_only_the_browser(self):
@@ -144,7 +179,7 @@ class TruthPage(unittest.TestCase):
         self.stub.replies['start'] = lambda body: dict(ok=False, code='other_vpn') if body['device'] else dict(ok=True)
         self.page.locator('#ob-connect').click()
         self.page.get_by_role('button', name='Connect the browser only').click()
-        self.page.wait_for_timeout(300)
+        self.sent('start', 2)
         self.assertEqual((self.last('start')['device'], self.last('start')['system_proxy']), (False, True))
         self.assertNotIn('save_options', self.stub.actions(), 'the choice is the answer of the person')
 
@@ -155,6 +190,7 @@ class TruthPage(unittest.TestCase):
         self.until("document.querySelector('#ob-torrents-add')?.checkVisibility()")
         self.assertTrue(self.page.locator('#ob-torrents-run').is_hidden(), 'a server of a stranger does not fit')
         self.stub.state['nodes'] = [dict(SERVER)]
+        self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         self.until("document.querySelector('#ob-torrents-run').checkVisibility()")
         if folder := os.environ.get('PW_PICTURES'):
             self.page.screenshot(path=str(Path(folder) / 'torrents.png'))
