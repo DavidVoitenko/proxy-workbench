@@ -56,8 +56,10 @@ class Private:
         return self._values
 
     def get(self, name, default=None):
+        """A value of another type than the default is damaged too."""
         with self._lock:
-            return self._load().get(name, default)
+            value = self._load().get(name, default)
+            return value if default is None or type(value) is type(default) else default
 
     def set(self, **changes):
         """Change some values. None removes one."""
@@ -67,10 +69,18 @@ class Private:
                 save_private(self.path, values)
                 self._values = values
 
+    def forget(self, name):
+        """Remove a value. On a full disk the file catches up with the next change, but nothing here stops."""
+        with self._lock:
+            if name in self._load():
+                self._values = {key: value for key, value in self._values.items() if key != name}
+                with suppress(UnblockError):
+                    save_private(self.path, self._values)
+
     def merge(self, name, **changes):
         """Change some entries of one saved object. None removes one, and an empty object disappears."""
         with self._lock:
-            values = {**self._load().get(name, {}), **changes}
+            values = {**self.get(name, {}), **changes}
             self.set(**{name: {key: value for key, value in values.items() if value is not None} or None})
 
 
@@ -117,16 +127,21 @@ class Service:
             if self._lock is not None:
                 return self
             from ..maintenance import exclusive_lock
-            self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             lock = exclusive_lock(self.folder / 'service.lock')
             try:
+                self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
                 lock.__enter__()
             except RuntimeError:
                 raise UnblockError('already_running') from None
+            except OSError:
+                raise UnblockError('store_unwritable') from None
             self._lock = lock
             atexit.register(_close, weakref.ref(self))
             if self._want_control:
                 self._listen()
+        with suppress(UnblockError):        # Without free space the next start does it.
+            if self.store.repair():
+                self.event('keys_recovered')
         if self.marks.get('system_proxy') or self.marks.get('sharing'):
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
@@ -168,7 +183,8 @@ class Service:
         self._server = ControlServer(layout, lambda request: self.act(request.get('payload')))
         address = self._server.start()
         if address:
-            save_private(self.folder / 'owner.json', dict(address=address, token=self._server.token))
+            with suppress(UnblockError):    # On a full disk only the command line does not find us.
+                save_private(self.folder / 'owner.json', dict(address=address, token=self._server.token))
 
     async def _recover(self):
         """Finish what a crash interrupted: the system proxy first, then the router ports."""
@@ -180,7 +196,7 @@ class Service:
         with suppress(UnblockError):
             if self.marks.get('sharing'):
                 await blocking(self.friend().ports.recover)
-                self.marks.set(sharing=None)
+                self.marks.forget('sharing')
 
     async def give_back(self, *, confirmed=False, keep=False, quiet=False):
         """Return the system settings of an interrupted connection, or give up the claim to them.
@@ -200,7 +216,7 @@ class Service:
                 if confirmed:
                     raise UnblockError('system_proxy_failed') from None
                 return None
-            self.marks.set(system_proxy=None)
+            self.marks.forget('system_proxy')
             if done:
                 self.event('system_proxy_restored' if done == 'restored' else 'system_proxy_changed')
             return done

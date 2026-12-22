@@ -25,6 +25,8 @@ TEXT = {
     'https_required': ('Адрес подписки должен начинаться с https://', 'The subscription address must start with https://'),
     'unknown_node': ('Нет такого ключа. Посмотрите id: proxy-workbench unblock list',
                      'There is no such key. See the ids: proxy-workbench unblock list'),
+    'keys_recovered': ('Файл с ключами был повреждён. Всё, что в нём читалось, на месте. Проверьте список ключей.',
+                       'The file with the keys was damaged. Everything readable is still here. Check the list of keys.'),
     'already_running': ('Это уже работает.', 'This is already running.'),
     'busy': ('Папку данных занял другой процесс. Дождитесь его или закройте приложение.',
              'Another process uses the data folder. Wait for it or close the application.'),

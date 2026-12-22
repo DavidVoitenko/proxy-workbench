@@ -788,6 +788,72 @@ class OwnerTests(Case):
         self.assertEqual(self.act('state')['code'], 'disabled')
 
 
+class DamageTests(Case):
+    """Files that a power loss, another program or another version has spoiled."""
+
+    def test_damaged_files_do_not_lock_the_person_out(self):
+        self.connect('One', 'Two')
+        self.service.close()
+        folder = self.data / 'unblock'
+        keys, settings = (folder / 'nodes.json').read_bytes(), json.loads((folder / 'service.json').read_text())
+        (folder / 'nodes.json').write_bytes(keys[:-40])
+        (folder / 'service.json').write_text(json.dumps({name: ['x'] for name in {*settings, 'names', 'programs'}}))
+        self.service = self.make()
+        self.addCleanup(self.service.close)
+        self.assertEqual([row['name'] for row in self.ok('state')['nodes']], ['One'])
+        self.assertIn('keys_recovered', self.codes())
+        self.ok('add', text=link('Two', 444))
+        self.ok('rename', id=self.ident('One'), name='New')
+        self.ok('start', system_proxy=False)
+        self.phase('connected')
+        self.assertEqual(len(list(folder.glob('nodes.damaged-*.json'))), 1)
+
+    def test_a_full_disk_does_not_stop_the_recovery_after_a_crash(self):
+        self.connect('One', system_proxy=True)
+        until(lambda: self.adapter.fields)
+        port = self.view()['port']
+        # The process dies: nothing is given back and its marks stay.
+        crashed, self.service._lock = self.service._lock, None
+        crashed.__exit__(None, None, None)
+        manager = self.sessions[-1].system._manager
+        with mock.patch.object(manager.switch, '_restore', side_effect=system_proxy.ProxyError('write_failed')):
+            manager.stop()
+            manager.join(5)
+        self.assertEqual(self.adapter.fields['HTTPSPort'], port)
+        self.assertTrue(json.loads((self.data / 'unblock' / 'running.json').read_text())['system_proxy'])
+        found = self.make(control=True)
+        self.addCleanup(found.close)
+        with mock.patch.object(service, 'save_private', side_effect=UnblockError('storage_failed')):
+            self.assertTrue(found.act({'action': 'state'})['ok'])
+            until(lambda: self.adapter.fields == {})
+
+    def test_a_full_disk_does_not_break_the_end_of_a_connection(self):
+        self.connect('One', 'Two', system_proxy=True)
+        until(lambda: self.adapter.fields)
+        self.ok('select', id=self.ident('Two'))
+        with mock.patch.object(service, 'save_private', side_effect=UnblockError('storage_failed')):
+            self.ok('stop')
+            self.phase('stopped')
+            until(lambda: self.service.connection.session is None)
+            self.assertEqual(self.adapter.fields, {})
+            self.assertFalse(self.ok('state')['recovery'])
+            self.ok('start', system_proxy=False, remember=False)
+            self.phase('connected')
+        # What could not be written then is written with the next change.
+        self.ok('select', id='auto')
+        self.ok('save_options', mode='all')
+        self.assertNotIn('selected', json.loads((self.data / 'unblock' / 'service.json').read_text()))
+
+    @unittest.skipIf(os.name == 'nt' or hasattr(os, 'geteuid') and os.geteuid() == 0, 'POSIX permissions')
+    def test_a_folder_without_write_access_has_a_reason(self):
+        self.data.chmod(0o500)
+        self.addCleanup(self.data.chmod, 0o700)
+        for action in ('state', 'start', 'stop'):
+            with self.subTest(action):
+                reply = self.act(action)
+                self.assertEqual((reply['code'], reply['reason']), ('storage_failed', 'store_unwritable'))
+
+
 class ToolTests(Case):
     def test_desync(self):
         reply = self.ok('desync.start')
