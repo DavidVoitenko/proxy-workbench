@@ -3946,6 +3946,7 @@
     if (typeof saved.device === 'boolean') result.device = saved.device;
     if (typeof saved.hide_address === 'boolean') result.hide_address = saved.hide_address;
     if (typeof saved.country === 'string') result.country = saved.country;
+    if (typeof saved.tell_lost === 'boolean') result.tell_lost = saved.tell_lost;
     if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
     return result;
   }
@@ -4696,6 +4697,7 @@
     }
     el('chain').hidden = nodes().length < 2;
     el('hide-box').hidden = !('hide_address' in saved);
+    el('tell-box').hidden = !('tell_lost' in saved);
     el('reach-device').hidden = !('device' in saved) || view?.capabilities?.device === false;
     el('reach-best').hidden = view?.capabilities?.device !== true;
     // The way without a password is on, and this computer can do more.
@@ -4706,6 +4708,7 @@
     el('direct').value = saved.direct_domains.join('\n');
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     el('kill').checked = saved.kill_switch;
+    el('tell').checked = saved.tell_lost === true;
     el('strangers').checked = saved.allow_public;
     el('hide').checked = saved.hide_address === true;
     el('use-desync').checked = saved.use_desync;
@@ -4734,7 +4737,7 @@
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
       await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('kill').checked, allow_public: el('strangers').checked,
-        ...('hide_address' in options() && {hide_address: el('hide').checked}),
+        ...('hide_address' in options() && {hide_address: el('hide').checked}), ...('tell_lost' in options() && {tell_lost: el('tell').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] && pair[1] && pair[0] !== pair[1] ? pair : []});
       routesDirty = false;

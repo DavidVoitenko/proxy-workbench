@@ -27,11 +27,12 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 import weakref
 
-from .. import pace
+from .. import i18n, pace
 from .model import UnblockError
 from .portmap import load_private, save_private
 from .service_connection import OPTIONS, Connection, broken_promise
 from .service_jobs import Confirmations, Jobs, Loop, blocking, code_of, failure, report
+from .service_notices import Notices
 
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
@@ -123,6 +124,8 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = None
+        self.notices = Notices(self)
+        self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -339,6 +342,7 @@ class Service:
         name = payload.get('action') if type(payload) is dict else None
         try:
             action, fields = actions.read(payload)
+            self.notices.asked(name)
             if not action.local:
                 try:
                     self.open()
@@ -682,6 +686,7 @@ class Service:
                 self._yield()
                 self.sites.tick()
                 self.auto.tick()
+                await self.notices.tick()
                 await self.proxies.tick()
                 if time.monotonic() >= due:
                     due = time.monotonic() + 600
@@ -690,7 +695,7 @@ class Service:
                 report(exc, 'watch')
             with self._life:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
-                        and not self.auto.active):
+                        and not self.auto.active and not self.notices.pending):
                     self._watching = False
                     pace.CURRENT.quiet_here = False
                     return
@@ -870,6 +875,7 @@ class Panel:
         self.service = Service(data, control=True) if data is not None else None
         if self.service is not None:
             self.service.application = host.app
+            self.service.language = lambda: getattr(host, 'language', None) or i18n.LANG
         if self.service is not None and self.service.waiting():
             threading.Thread(target=self._recover, name='unblock-recover', daemon=True).start()
 

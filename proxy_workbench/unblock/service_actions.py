@@ -187,7 +187,7 @@ async def test(service, job, ids):
 _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), direct_domains=(list, None),
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
-                 hide_address=(bool, None), country=(str, None))
+                 hide_address=(bool, None), country=(str, None), tell_lost=(bool, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), **_SETTINGS)
