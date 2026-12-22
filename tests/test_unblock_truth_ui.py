@@ -106,6 +106,11 @@ class TruthPage(unittest.TestCase):
             past=dict(options=dict(hide_address=True), truth=dict(calls='pass')),
             partly=dict(options=dict(device=True), truth=dict(partly=True)),
             workvpn=dict(truth=dict(other_vpn=True)),
+            past_server=dict(truth=dict(calls='blocked')),
+            press=dict(session=self.CLOSED | dict(code='device_lost'), options=dict(hide_address=True),
+                       truth=dict(sealed=True, goes_on=False)),
+            exposed=dict(session=self.CLOSED | dict(sites='direct', code='nothing_worked', system_proxy=False),
+                         auto=dict(code='nothing_worked'), options=dict(hide_address=True), truth=dict(sealed=True, goes_on=True)),
             sealed=dict(session=self.CLOSED | dict(code='nothing_worked'), auto=dict(code='nothing_worked'),
                         options=dict(hide_address=True), truth=dict(sealed=True)),
             clock=dict(session=dict(running=False, phase='stopped', sites='direct', address_hidden=None, current=None, port=None,
@@ -130,9 +135,12 @@ class TruthPage(unittest.TestCase):
     def test_games_and_calls(self):
         for whole, calls, said in ((True, 'pass', 'Games and calls: they work'), (True, 'unknown', 'Games and calls: could not find out'),
                                    (False, 'pass', 'Games and calls: they work once you turn on “Entire computer”'),
+                                   (False, 'blocked', 'Games and calls: this server would not let them through Another server'),
                                    (False, 'unknown', None), (True, None, None)):
             self.show('calls', session=dict(device=whole), truth=dict(calls=calls))
-            self.assertEqual(self.text('calls'), said)
+            self.assertEqual(self.text('calls') and ' '.join(self.text('calls').split()), said)
+        self.show('calls', session=dict(device=True, strategy='manual'), truth=dict(calls='blocked'))
+        self.assertTrue(self.page.locator('#ob-calls-other').is_hidden(), 'the person has chosen this one server')
         self.show('calls', session=dict(device=True), truth=dict(calls='blocked'))
         self.assertIn('they do not get through', self.text('calls'))
         self.stub.replies['calls.server'] = lambda body: self.stub.job('calls.server', lambda: None, code='no_calls_server')
@@ -147,12 +155,25 @@ class TruthPage(unittest.TestCase):
         self.page.locator('#ob-open-anyway').click()
         self.sent('stop')
 
+    def test_what_is_open_is_never_called_closed(self):
+        for name, session, truth, said, button in (
+                ('exposed', dict(sites='direct', code='nothing_worked', system_proxy=False), dict(goes_on=True), 'see your own address', 'Disconnect'),
+                ('press', dict(code='device_lost'), dict(goes_on=False), 'Connect again', 'Disconnect: sites will see your address'),
+                ('own', dict(code='no_working_node'), dict(goes_on=True), 'As soon as it answers', 'Disconnect: sites will see your address')):
+            self.show(name, session=self.CLOSED | session, options=dict(hide_address=True), truth=dict(sealed=True) | truth,
+                      auto=dict(code='nothing_worked') if name == 'exposed' else {})
+            self.assertIn(said, self.text('note'))
+            self.assertEqual('The internet is closed' in self.page.locator('#ob-hero').inner_text(), name != 'exposed')
+            self.assertEqual(self.text('open-anyway'), button)
+
     def test_the_clock_has_its_button(self):
         self.show('clock', session=dict(running=False, phase='stopped', sites='direct', address_hidden=None, current=None, port=None,
                                         since=None, code='nothing_worked', reason='clock_wrong'), auto=dict(code='nothing_worked'), nodes=())
         self.assertIn('The date or the time on this computer is wrong', self.text('note'))
         self.page.locator('#ob-again').click()
         self.sent('clock.open')
+        self.show('clock_set', session=dict(device=True))       # The search has gone on by itself.
+        self.assertNotIn('The date or the time', self.page.locator('#page-unblock').inner_text())
 
     def test_hiding_the_address_includes_staying_offline(self):
         self.show('routes')
@@ -168,10 +189,28 @@ class TruthPage(unittest.TestCase):
             self.page.screenshot(path=str(Path(folder) / 'routes.png'))
         hide.uncheck()
         self.assertFalse(kill.is_checked() or kill.is_disabled())
+        kill.check()                            # An own wish outlives a tick that comes and goes.
+        hide.check()
+        hide.uncheck()
+        self.assertTrue(kill.is_checked())
+        kill.uncheck()
         hide.check()
         self.page.locator('#ob-routes-save').click()
         sent = self.sent('start')
         self.assertEqual((sent['hide_address'], sent['kill_switch']), (True, False), 'only the wish of the person is saved')
+        self.stub.state['options']['hide_address'] = True
+        self.page.goto(self.url + '?ob=ways/routes#unblock')
+        self.page.reload()
+        self.until("document.querySelector('#ob-hide')?.checked")
+        for _ in range(2):                      # The page asks for the state again and again.
+            asked = len(self.stub.calls)
+            self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            for _ in range(200):
+                if any(call['action'] == 'state' for call in self.stub.calls[asked:]):
+                    break
+                self.page.wait_for_timeout(50)
+            self.page.wait_for_timeout(200)
+        self.assertTrue(kill.is_checked() and kill.is_disabled())
 
     def test_the_other_vpn_offers_only_the_browser(self):
         self.show('stopped', session=dict(running=False, phase='stopped', sites='direct', address_hidden=None, current=None, port=None,
@@ -196,11 +235,17 @@ class TruthPage(unittest.TestCase):
             self.page.screenshot(path=str(Path(folder) / 'torrents.png'))
         self.stub.replies['start'] = lambda body: dict(ok=False, code='device_refused')
         self.page.locator('#ob-torrents-run').click()
-        self.until("document.querySelector('#page-unblock').textContent.includes('torrents would show your address')")
+        self.until("document.querySelector('#page-unblock').textContent.includes('they would show your address')")
         sent = self.last('start')
         self.assertEqual([sent[name] for name in ('device', 'kill_switch', 'hide_address', 'allow_public', 'remember')],
                          [True, True, True, False, False])
         self.assertNotIn('save_options', self.stub.actions())
+        self.assertEqual(self.page.get_by_role('button', name='Connect the browser only').count(), 0)
+        self.stub.replies['start'] = lambda body: dict(ok=False, code='other_vpn')
+        self.page.goto(self.url + '?ob=ways/torrents#unblock')
+        self.until("document.querySelector('#ob-torrents-run')?.checkVisibility()")
+        self.page.locator('#ob-torrents-run').click()
+        self.until("document.querySelector('#page-unblock').textContent.includes('another VPN is on. Turn it off')")
         self.assertEqual(self.page.get_by_role('button', name='Connect the browser only').count(), 0)
 
 

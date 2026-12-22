@@ -28,6 +28,12 @@ What it cannot do:
 - Calls in the browser and some programs go past the server until you turn on **Entire computer**.
 - On the very first start the app has to download a component. The internet closes only after that.
 - If the network wants a sign-in first, the app lets its page open. Until you have signed in, sites see your address.
+- With **Entire computer** on, the system or a fault can end that connection. Then only the browser stays closed, and
+  other programs go out directly. The page says so and waits for you to connect again.
+- If another program holds the proxy settings of the computer, nothing can be closed. The page then says that sites open directly.
+
+The internet also stays closed when your own server is turned off or deleted. The app asks your servers again once a
+minute, or searches further if you connected with the big button. Untick the box, and the internet opens again.
 
 Without this tick, a search for another server also keeps the internet closed. If it finds none, sites open directly,
 and the page says so. A server that you added yourself and connected by hand has no such search: turn on
@@ -38,12 +44,22 @@ and the page says so. A server that you added yourself and connected by hand has
 Games and calls use another kind of traffic (UDP). After connecting, the app sends a small question through the server.
 
 - **They work**: an answer came back.
-- **They do not get through**: the server cannot carry them, or three services stayed silent twice.
+- **They do not get through** or **This server would not let them through**: the server cannot carry them, or three
+  services stayed silent twice.
   **Another server** tries the other working servers and stays with the first that lets games and calls through.
 - **Could not find out**: the question could not be asked.
 
-Without **Entire computer** a game goes past the server, whatever this line says. The app does not change to a better
+Without **Entire computer** a game goes past the server, so it may work although the server would not let it through. The app does not change to a better
 server by itself while a call or a game is running through the present one. A dead server is replaced at once.
+
+## Torrents
+
+Open **All ways and settings → For torrents: hide my address from the others**. It needs a server or a VPN link of your
+own, because the owner of a free server would answer for your download. The app connects the entire computer. If the
+system does not allow that, the app does not connect for torrents at all. If the server stops answering, the internet closes.
+
+Connect first, then open your torrent program. This holds for one connection: after a restart of the computer or of the
+app, connect again. If the system or a fault ends the connection of the entire computer, the torrent program goes out directly.
 
 ## After the computer has started
 

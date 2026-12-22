@@ -948,7 +948,9 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   .ob-shield, .ob-device-row, #page-unblock .ob-calls { margin-bottom: 14px; }
   .ob-device-row { justify-self: stretch; text-align: start; }
   #ob-progress { margin-bottom: 16px; text-align: start; max-width: none !important; }
+  #page-unblock .ob-calls { justify-content: center; }
   #page-unblock #ob-next { width: 100%; }
+  #page-unblock #ob-open-anyway { margin-top: 12px; }
   #page-unblock #ob-next .button { flex: 1; }
   #ob-picture { width: 106%; margin-block: -12px; }
   .ob-tip { margin-top: 0; padding-left: 18px; }

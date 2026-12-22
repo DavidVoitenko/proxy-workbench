@@ -267,9 +267,9 @@
     if (code === 'clock_wrong' || String(error?.reason || '').includes('clock_wrong')) return notice(area, {key: 'home.clock', values: clockNow, tone: 'bad', buttons: [['home.clockOpen', openClock]]});
     if (code === 'sites_not_open') return notice(area, {key: 'err.sitesNotOpen', values: () => ({sites: siteNames(failedSites().length ? failedSites() : mustOpen())}), tone: 'bad', code, buttons: nextWays(error.reason)});
     // Without the whole computer a torrent program would show the address, so there is no second best.
-    if (torrents && /^(device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
+    if (torrents && /^(other_vpn|device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
       torrents = false;
-      return notice(area, {key: 'torrents.refused', tone: 'bad', code: code === 'device_refused' ? '' : code});
+      return notice(area, {key: code === 'other_vpn' ? 'torrents.otherVpn' : 'torrents.refused', tone: 'bad', code: ['device_refused', 'other_vpn'].includes(code) ? '' : code});
     }
     // Refusing the password is an answer, not a failure: the choice without a password is back.
     if (/^(device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
@@ -3603,7 +3603,10 @@
   const clockNow = () => ({now: new Intl.DateTimeFormat(lang, {dateStyle: 'long', timeStyle: 'short'}).format(new Date())});
   const openClock = () => act('clock.open').catch(error => report('main', error));
   /** Nothing opens on purpose: the address has to stay hidden, and there is no server. */
-  const sealed = () => truth().sealed === true && session().phase === 'blocked';
+  const sealed = () => truth().sealed === true && session().phase === 'blocked' && session().sites === 'closed';
+  /** Why it is closed, and whether it opens by itself. */
+  const sealedText = () => label('home.' + (session().code === 'address_visible' ? 'sealedVisible' : truth().goes_on === false ? 'sealedPress' :
+    auto().code || list(auto().steps).length ? 'sealedWhy' : 'sealedOwn'));
   let callsNone = '', torrents = false;
   /** Torrents need the whole computer, a server of the person and a closed internet after a break. Nothing less is offered. */
   function renderTorrents() {
@@ -3618,10 +3621,11 @@
     if (callsNone && callsNone !== ident) callsNone = '';
     // Without the whole computer games go past the server, so only its answer is told and what to do.
     const key = !on ? '' : looking ? 'calls.looking' : callsNone && found === 'blocked' ? 'calls.none' :
-      found === 'blocked' ? 'calls.blocked' : whole ? found && 'calls.' + found : found === 'pass' && view?.capabilities?.device ? 'calls.passOff' : '';
+      found === 'blocked' ? whole ? 'calls.blocked' : view?.capabilities?.device ? 'calls.blockedOff' : '' : whole ? found && 'calls.' + found : found === 'pass' && view?.capabilities?.device ? 'calls.passOff' : '';
     el('calls').hidden = !key;
     write(el('calls-state'), key ? label(key) : '');
-    el('calls-other').hidden = key !== 'calls.blocked' || nodes().length < 2;
+    // Who has chosen one constant server keeps it.
+    el('calls-other').hidden = !['calls.blocked', 'calls.blockedOff'].includes(key) || nodes().length < 2 || session().strategy === 'manual';
   }
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
@@ -3654,14 +3658,16 @@
     const code = countryOf(current), name = !current ? '' : code ? countryName(code) : stranger ? label('home.freeServer') : quoted(routeName(current));
     const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
     let text = '';
+    // The address has to stay hidden, and the settings of the computer are not ours: that is the news now.
+    const exposed = truth().sealed === true && phase === 'blocked' && session().sites === 'direct' && Boolean(nowText);
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants(), clockNow()) : sealed() ? label('home.sealedWhy') : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : networkWants() ? message ? '' : label(networkWants(), clockNow()) :
-      sealed() ? label(session().code === 'address_visible' ? 'home.sealedVisible' : 'home.sealedOwn') : message ? '' : full;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants(), clockNow()) : sealed() ? sealedText() : exposed ? nowText : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : networkWants() ? message ? '' : label(networkWants(), clockNow()) :
+      sealed() ? sealedText() : exposed ? nowText : message ? '' : full;
     else if (searching) text = [label('home.momentHint'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
-    else if (on && truth().other_vpn && !session().device && session().mode === 'all') text = label(stranger ? 'home.workVpnFree' : 'home.workVpn');
+    else if (on && truth().other_vpn && !session().device && session().mode === 'all' && !session().code) text = label(stranger ? 'home.workVpnFree' : 'home.workVpn');
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
     else if (on) text = full;
     else text = label('home.helloHint');
@@ -3730,6 +3736,7 @@
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
     el('open-anyway').hidden = !pictured || !running() || unrestored;
+    write(el('open-anyway'), label(session().sites === 'closed' ? 'home.openAnyway' : 'disconnect'));
     write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
@@ -3894,6 +3901,8 @@
     failed = false;
     page.removeAttribute('data-ob-disabled');
     if (notices.get('main')?.state) notice('main');
+    // The search may succeed later by itself. Why it did not before is no news then.
+    if (before && before !== 'connected' && session().phase === 'connected' && notices.get('main')?.tone === 'bad' && !keepsNews()) notice('main');
     // The reason of a failed start stays in the session, a later failure is in the events.
     if (session().phase === 'stopped' && !stopping && (before ? before !== 'stopped' : session().code)) {
       const last = session().code ? session() : list(view.events).filter(event => errorKeys.has(event.code) && !old.has(JSON.stringify(event))).at(-1);
@@ -4743,7 +4752,7 @@
   /** Hiding the address closes the internet without a server, so its tick includes the other one. */
   function showKill() {
     const hide = el('hide').checked;
-    if (hide !== el('kill').disabled) el('kill').checked = hide || (routesDirty ? el('kill').dataset.own === 'yes' : options().kill_switch);
+    el('kill').checked = hide || el('kill').dataset.own === 'yes';
     el('kill').disabled = hide;
   }
   function renderRoutes() {
@@ -4766,6 +4775,7 @@
     el('direct').value = saved.direct_domains.join('\n');
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     el('kill').checked = saved.kill_switch;
+    el('kill').dataset.own = saved.kill_switch ? 'yes' : '';
     el('strangers').checked = saved.allow_public;
     el('hide').checked = saved.hide_address === true;
     showKill();
