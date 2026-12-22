@@ -558,7 +558,7 @@ See [release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Combine saved views | [Encrypted transfer](settings-transfer.md) · [Settings and privacy](privacy.md) |
 | Export retained history | [Private CSV and repeatable measurements](research-report.md) |
 | Test your providers with equal samples | [Preview, confirm or stop a trial](provider-trial-ui.md) · [Local trial API](provider-trial.md) |
-| Compare saved provider results | [Shared observation period](provider-report.md) · [Report](provider-comparison.md) · [Seven-day outcomes by subnet and ASN](network-overlap.md) · [Local network types](network-facts.md) |
+| Compare saved provider results | [Shared observation period](provider-report.md) · [Pool snapshot report](pool-report.md) · [Report](provider-comparison.md) · [Seven-day outcomes by subnet and ASN](network-overlap.md) · [Local network types](network-facts.md) |
 | Review and import local profiles | [Profile gallery](profile-gallery.md) · [Check and import a profile bundle (Russian)](gallery-bundle.md) |
 | Check disk use on a stopped copy | [Review and undo an archive](orphans.md) · [Compact free pages into a new file](orphans.md#compact-free-pages-into-a-new-file) |
 | Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Create stopped groups from a plan](group-plan.md#creating-stopped-groups) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
