@@ -136,6 +136,16 @@ class Manifest(unittest.TestCase):
         # The reason is said only where it is true: ordinary sites may go past the VPN, or there is no network at all.
         self.assertRegex(source, r'now\.on && !TunnelService\.health\.ordinary && now\.reason != Trouble\.Reason\.NO_NETWORK && now\.reason != Trouble\.Reason\.NO_INTERNET')
 
+    def test_the_page_of_the_check_never_ends_a_connection(self):
+        # HomeScreen.press() switches off what runs. This page had that button also over a connection without a server and
+        # over a search, under the word "Connect".
+        page = (PHONE / 'src/ConnectionScreen.java').read_text(encoding='utf-8')
+        self.assertEqual(page.count('HomeScreen.press('), 1)
+        self.assertIn('if (rests) HomeScreen.press(app);', page)
+        self.assertIn('boolean resting() { return app.idle() && !AutoRun.view().running(); }', page)
+        check = (PHONE / 'src/Checkup.java').read_text(encoding='utf-8')
+        self.assertIn('return TunnelService.openSession() && TunnelService.health.good();', check)    # also without a server
+
     def test_nothing_moves_a_view_for_ever(self):
         # A View that changes its place, its size or its alpha sends an event for TalkBack with every frame. What never ends may only draw.
         endless = 0

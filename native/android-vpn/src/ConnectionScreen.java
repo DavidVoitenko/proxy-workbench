@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import android.os.SystemClock;
 import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -12,6 +13,7 @@ final class ConnectionScreen extends Screen {
     private Gauge gauge;
     private TextView numbers;
     private final Card[] cards = new Card[3];
+    private long began;         // the clock of the last start
     private Object drawn;       // what the page shows, so that a step of the speed moves only the scale
 
     /** The glass of one question. It keeps its place, and only its words and colours change. */
@@ -72,7 +74,7 @@ final class ConnectionScreen extends Screen {
         if (!on && result == null) {
             p.emblem(page, "shield", Parts.GREEN);
             p.lead(page, t("check_first"), true);
-            p.main(page, t("connect"), this::connect);
+            connecting(p);
             p.calm();
             return;
         }
@@ -89,18 +91,20 @@ final class ConnectionScreen extends Screen {
         cards[1] = new Card(p, "globe", t("check_clean"));
         cards[2] = new Card(p, "shield", t("check_leaks"));
         if (runs) p.second(page, t("check_stop"), () -> {
+            if (SystemClock.uptimeMillis() - began < 700) return; // the second tap of a quick finger, on the place of the button before
             Checkup.stop();
             redraw();
         });
         else buttons(p, result, on);
-        if (!runs && result != null) {
+        boolean own = result != null && result.clean != null && result.clean.verdict == AddressCheck.Clean.Verdict.OWN;
+        if (!runs && result != null && !own) { // about an own address nobody was asked
             LinearLayout more = p.details(page, false);
             String facts = "";
-            if (result.clean != null && result.clean.verdict != AddressCheck.Clean.Verdict.OWN) facts = result.clean.facts() + "\n";
+            if (result.clean != null) facts = result.clean.facts() + "\n";
             if (result.leaks != null && result.leaks.verdict != AddressCheck.Leaks.Verdict.OWN) facts += result.leaks.facts() + "\n";
             if (!facts.isEmpty()) p.note(more, facts.trim()).setTextIsSelectable(true);
             p.note(more, t("check_asked"));
-        } else if (result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES)).setGravity(Gravity.CENTER);
+        } else if (!runs && result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES)).setGravity(Gravity.CENTER);
         drawn = state();
         fill();
     }
@@ -108,7 +112,7 @@ final class ConnectionScreen extends Screen {
     /** One bright button: what helps now. */
     private void buttons(Parts p, Checkup.Result result, boolean on) {
         if (!on) {
-            p.main(page, t("connect"), this::connect);
+            connecting(p);
             return;
         }
         boolean other = result != null && result.here() && result.bad();
@@ -117,10 +121,16 @@ final class ConnectionScreen extends Screen {
         else p.main(page, t(result == null ? "check_start" : "again"), this::ask);
     }
 
-    private void connect() {
-        app.home("", Ui.IDLE);
-        HomeScreen.press(app);
+    /** The big button ends what runs, so this one presses it only while nothing does. The main page shows the rest. */
+    private void connecting(Parts p) {
+        p.main(page, t(resting() ? "connect" : "face_home"), () -> {
+            boolean rests = resting();
+            app.home("", Ui.IDLE);
+            if (rests) HomeScreen.press(app);
+        });
     }
+
+    private boolean resting() { return app.idle() && !AutoRun.view().running(); }
 
     private void ask() {
         if (!Checkup.possible()) {
@@ -133,6 +143,7 @@ final class ConnectionScreen extends Screen {
     }
 
     private void start() {
+        began = SystemClock.uptimeMillis();
         Checkup.start(app);
         if (Checkup.stage() == null) return; // the page has said why
         redraw();

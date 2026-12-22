@@ -36,7 +36,7 @@
     <string name="check_clean_clean_more">Выглядит как обычный адрес. Сайты должны пускать без вопросов.</string>
     <string name="check_clean_quiet">Замечаний нет</string>
     <string name="check_clean_quiet_more">В чёрных списках его нет, и никто не назвал его VPN.</string>
-    <string name="check_clean_seen">Видно, что это VPN</string>
+    <string name="check_clean_seen">Похоже на VPN</string>
     <string name="check_clean_seen_more">ChatGPT и магазины могут попросить доказать, что вы не робот.</string>
     <string name="check_clean_listed">На плохом счету</string>
     <string name="check_clean_listed_more">Некоторые сайты могут не пустить.</string>
@@ -55,7 +55,7 @@
     <string name="check_leaks_unknown">Не удалось узнать</string>
     <string name="check_leaks_unknown_more">Не на все вопросы пришёл ответ. Проверьте ещё раз позже.</string>
     <string name="check_leaks_own">Ваш адрес не скрыт</string>
-    <string name="check_leaks_own_more">Вы подключены без сервера. Так сайты открываются, но адрес виден.</string>
+    <string name="check_leaks_own_more">Сайты открываются, но видят ваш адрес.</string>
     <string name="check_line">%1$s: %2$s</string>
     <string name="check_country">Страна</string>
     <string name="check_country_two">%1$s, но одна служба называет другую: %2$s</string>
@@ -82,5 +82,5 @@
     <string name="check_state_hidden">скрыт</string>
     <string name="check_state_closed">закрыт, ничего не уходит</string>
     <string name="check_state_visible">виден</string>
-    <string name="check_asked">О скорости приложение спросило Cloudflare или Hetzner, а об адресе сервера — proxycheck.io, IPQuery, Tor Project и три чёрных списка. Нам ничего не отправляется.</string>
+    <string name="check_asked">О скорости приложение спросило Cloudflare или CacheFly, а об адресе сервера — proxycheck.io, IPQuery, Tor Project и три чёрных списка. Нам ничего не отправляется.</string>
 </resources>

@@ -58,7 +58,8 @@ final class AddressCheck {
             if (lists > 0 || Boolean.TRUE.equals(tor)) return Verdict.LISTED;
             if (known.equals("yes") || known.equals("some") || place.equals("center")) return Verdict.SEEN;
             if (!known.equals("no") || asked < 2) return Verdict.UNKNOWN; // a silent service is no praise
-            return place.isEmpty() ? Verdict.QUIET : Verdict.CLEAN;
+            // Hosting companies are often called just companies, so "sites will ask nothing" is said only of homes and phones.
+            return place.equals("home") || place.equals("mobile") ? Verdict.CLEAN : Verdict.QUIET;
         }
 
         private String name() { return "check_clean_" + verdict.name().toLowerCase(Locale.ROOT); }

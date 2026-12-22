@@ -40,6 +40,7 @@ public final class CheckTest {
         expect(clean(GOOD.replace("\"lists\":0", "\"lists\":1")).verdict == Clean.Verdict.LISTED, "On a black list");
         expect(clean(GOOD.replace("false", "true")).verdict == Clean.Verdict.LISTED, "An exit of Tor");
         expect(clean(GOOD.replace("\"home\"", "\"\"")).verdict == Clean.Verdict.QUIET, "Nobody complains, and nobody knows the place");
+        expect(clean(GOOD.replace("home", "office")).verdict == Clean.Verdict.QUIET, "A hosting company is often called a company");
         // Silence is never a good word.
         expect(clean("\"code\":\"silent\"").verdict == Clean.Verdict.UNKNOWN && clean("").verdict == Clean.Verdict.UNKNOWN, "Nobody has answered");
         expect(clean(GOOD.replace("\"no\"", "\"\"")).verdict == Clean.Verdict.UNKNOWN, "One service is silent");

@@ -55,7 +55,7 @@
     <string name="check_leaks_unknown">Could not find out</string>
     <string name="check_leaks_unknown_more">Not every question got an answer. Check again later.</string>
     <string name="check_leaks_own">Your address is not hidden</string>
-    <string name="check_leaks_own_more">You are connected without a server. It opens sites and hides nothing.</string>
+    <string name="check_leaks_own_more">Sites open, but they see your address.</string>
     <string name="check_line">%1$s: %2$s</string>
     <string name="check_country">Country</string>
     <string name="check_country_two">%1$s, but one service says %2$s</string>
@@ -82,5 +82,5 @@
     <string name="check_state_hidden">hidden</string>
     <string name="check_state_closed">closed, nothing gets out</string>
     <string name="check_state_visible">visible</string>
-    <string name="check_asked">The app asked Cloudflare or Hetzner about the speed, and proxycheck.io, IPQuery, the Tor Project and three black lists about the address of the server. Nothing is sent to us.</string>
+    <string name="check_asked">The app asked Cloudflare or CacheFly about the speed, and proxycheck.io, IPQuery, the Tor Project and three black lists about the address of the server. Nothing is sent to us.</string>
 </resources>

@@ -97,7 +97,7 @@ final class Checkup {
     }
 
     /** Only while a server or the way without one works. */
-    static boolean possible() { return TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED; }
+    static boolean possible() { return TunnelService.openSession() && TunnelService.health.good(); }
 
     static void start(MainActivity app) {
         stop();
@@ -179,7 +179,7 @@ final class Checkup {
         if (part == Stage.LEAKS) {
             known.put("everything", Model.everything(app));
             known.put("apart", (long) TunnelService.apart());
-            if (TunnelService.alone()) known.put("own", true);
+            if (bare()) known.put("own", true); // the address is no secret, so seeing it is no leak
             Boolean routes = routes(app);
             if (routes != null) known.put("routes", routes);
         }

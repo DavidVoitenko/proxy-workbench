@@ -414,7 +414,7 @@ a 16-bit length and the number of the question. A new question ends the one befo
 
 * **`speed`** takes at most 10 seconds and 25 MB: a delay, four downloads, four uploads. It reports every 200 ms. An upload counts after the
   server has confirmed it, because the buffers of the phone take bytes at once. The test files are those of `speed.cloudflare.com`, whose
-  own open-source test uses the same addresses, and of `fsn1-speed.hetzner.com`, a public page of test files. An unmeasured value is missing, never zero.
+  own open-source test uses the same addresses, and of `cachefly.cachefly.net`, the public test file of that network. The test hosts of Hetzner are not used: they close every request from a hosting address. An unmeasured value is missing, never zero.
 * **`clean`** learns the exit from `1.1.1.1` and asks [proxycheck.io](https://proxycheck.io/api/) (100 questions a day without a key),
   [IPQuery](https://ipquery.io/) (single addresses without a key; its page states no further terms), the Tor Project and three black lists that anybody
   may ask through a public resolver. Spamhaus refuses such resolvers, so it is not asked. The rules for answers of a list are those of `probe_dnsbl.py`.

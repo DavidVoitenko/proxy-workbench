@@ -80,7 +80,8 @@ type speedSource struct {
 var (
 	speedSources = []speedSource{
 		{Name: "speed.cloudflare.com", Down: "https://speed.cloudflare.com/__down?bytes=%d", Up: "https://speed.cloudflare.com/__up"},
-		{Name: "fsn1-speed.hetzner.com", Down: "https://fsn1-speed.hetzner.com/100MB.bin", Range: true},
+		// Not the files of Hetzner: its hosts closed every request that came through a public server.
+		{Name: "cachefly.cachefly.net", Down: "https://cachefly.cachefly.net/50mb.test", Range: true},
 	}
 	speedTime = 10 * time.Second // of everything together
 )
@@ -180,6 +181,7 @@ func (s *speedometer) delay(ctx context.Context, source speedSource) int {
 type lane struct {
 	count atomic.Int64
 	began atomic.Int64 // the clock of the first byte
+	torn  atomic.Bool  // a connection has ended in the middle of its piece
 	marks []mark
 }
 
@@ -227,6 +229,9 @@ func (l *lane) whole(end time.Time) int {
 	}
 	l.note(end)
 	from := l.marks[0]
+	if l.torn.Load() && end.Sub(from.at) < speedRise {
+		return 0 // some bytes in a burst before a line breaks are no speed: a filter cuts so, and "enough for 4K" would be a lie
+	}
 	if end.Sub(from.at) > 2*speedRise {
 		for _, next := range l.marks {
 			if from = next; next.at.Sub(l.marks[0].at) >= speedRise {
@@ -238,13 +243,17 @@ func (l *lane) whole(end time.Time) int {
 }
 
 // measure runs some equal pieces of work beside each other and tells the speed while they run.
-func (s *speedometer) measure(ctx context.Context, limit time.Duration, work func(context.Context, *lane), show func(int)) int {
+func (s *speedometer) measure(ctx context.Context, limit time.Duration, work func(context.Context, *lane) bool, show func(int)) int {
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	count, done := &lane{}, make(chan struct{})
 	var group sync.WaitGroup
 	for range speedLanes {
-		group.Go(func() { work(ctx, count) })
+		group.Go(func() {
+			if !work(ctx, count) {
+				count.torn.Store(true)
+			}
+		})
 	}
 	go func() { group.Wait(); close(done) }()
 	tick := time.NewTicker(speedTick)
@@ -262,34 +271,35 @@ func (s *speedometer) measure(ctx context.Context, limit time.Duration, work fun
 	}
 }
 
-func (s *speedometer) down(source speedSource) func(context.Context, *lane) {
-	return func(ctx context.Context, count *lane) {
+func (s *speedometer) down(source speedSource) func(context.Context, *lane) bool {
+	return func(ctx context.Context, count *lane) bool {
 		reply, err := s.ask(ctx, source, speedDown/speedLanes)
 		if err != nil {
-			return
+			return true // some hosts take only two connections of one address, and what the others bring is whole
 		}
 		defer reply.Body.Close()
 		body, block := io.LimitReader(reply.Body, speedDown/speedLanes), make([]byte, 32<<10)
-		for {
+		for got := 0; ; {
 			n, err := body.Read(block)
 			count.add(n)
+			got += n
 			if s.total.Add(int64(n)); err != nil {
-				return
+				return got == speedDown/speedLanes
 			}
 		}
 	}
 }
 
 // up counts a portion only after the server has confirmed it. What waits in this phone is not sent yet.
-func (s *speedometer) up(source speedSource) func(context.Context, *lane) {
+func (s *speedometer) up(source speedSource) func(context.Context, *lane) bool {
 	block := make([]byte, speedUp/speedLanes)
-	return func(ctx context.Context, count *lane) {
+	return func(ctx context.Context, count *lane) bool {
 		for left, size := len(block), speedPortion; left > 0; size *= 2 {
 			size = min(size, left)
 			began := time.Now()
 			request, err := http.NewRequestWithContext(ctx, http.MethodPost, source.Up, bytes.NewReader(block[:size]))
 			if err != nil {
-				return
+				return false
 			}
 			request.Header.Set("User-Agent", "WorkbenchVPN")
 			request.Header.Set("Content-Type", "application/octet-stream")
@@ -298,11 +308,11 @@ func (s *speedometer) up(source speedSource) func(context.Context, *lane) {
 			s.total.Add(int64(size))
 			reply, err := s.client.Do(request)
 			if err != nil {
-				return
+				return false
 			}
 			_, _ = io.CopyN(io.Discard, reply.Body, 4<<10)
 			if reply.Body.Close(); reply.StatusCode != http.StatusOK {
-				return
+				return false
 			}
 			count.add(size)
 			switch took := time.Since(began); { // a portion that is confirmed too late shows nothing
@@ -312,6 +322,7 @@ func (s *speedometer) up(source speedSource) func(context.Context, *lane) {
 				size /= 2
 			}
 		}
+		return true
 	}
 }
 
