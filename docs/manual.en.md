@@ -7,7 +7,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 # Start using Proxy Workbench
 
-[Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
+[Install](#install) · [Open sites](#open) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
 [Version 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)
 
@@ -212,6 +212,61 @@ After cancelling a [download from several mirrors](asset-catalog.md#prepare-upda
 If the [first launch after an update](update-preflight.md#first-launch-after-an-interrupted-installation) stops, keep the installation folder and [compare the data with your encrypted backup](update-preflight.md#compare-data-after-an-interrupted-update). A [partially installed Windows portable kit](portable.md#after-an-interrupted-windows-install) stays closed until recovery. The [12-file checklist](signing.md#release-320) also covers the checksum file for 3.2.0.
 
 </details>
+
+<a id="open"></a>
+
+## Open blocked sites
+
+1. Choose **Open internet** on the left and press **Connect**.
+2. The first time, answer about free servers: **Got it, connect** or **Only without other people’s servers**.
+3. Wait for **You are connected** and open the site. Press **Disconnect** when you finish.
+
+[The same with every step explained](start/connect.md) · [Not sure where to begin?](start/choose.md)
+
+The app tries the ways in this order: your own servers, a way without a server, public servers, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.
+
+> Free servers belong to strangers. The owner sees which sites you open. Do not type passwords or open your bank through them.
+
+| You want | Where |
+| --- | --- |
+| Another country | **Country**. At the start it is **The fastest one** |
+| Every program, not only the browser | The switch **Entire computer**. [Guide](start/whole-computer.md) |
+| Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
+| No site past the VPN when it breaks | The same place, **Stay offline if the connection drops** |
+| Sites that must open | **All ways and settings → Set which sites must open**, up to eight |
+| Your address always hidden | The same place, **Always hide my address** |
+| Your own server, a paid VPN or proxy | **My own server or proxy**. [Link](start/i-have-a-key.md) · [Proxy](start/own-proxy.md) · [New server](start/own-server.md) |
+| ChatGPT and other AI services | **Open AI services**. [Guide](start/ai-services.md) |
+| The reason why a site does not open | **A site does not open?** [Guide](start/site-does-not-open.md) |
+| Telegram | **All ways and settings → Connect without my own server → Telegram**. [Guide](start/telegram.md) |
+
+### On a phone
+
+- **Android** has its own app, Workbench VPN, with the same button. [Guide](start/phone-android.md)
+- **iPhone:** press **Connect a phone** on the computer. There are three ways: with your own server, without one, and without any app over the same Wi-Fi. [Guide](start/phone-iphone.md)
+
+### With other people
+
+- [Share your internet](start/help-relatives.md) with someone close.
+- [Pass the app on](start/without-internet.md) without internet.
+- **Help people you do not know.** Your computer becomes a small bridge to Tor. It is off until you turn it on, and you set the hours and the traffic. You need the program `snowflake-proxy`. The traffic is encrypted, you cannot read it.
+- **Tell what works with my operator.** The app writes a short text without addresses, names or links. Read it, then decide whether to post it. Nothing is sent by itself.
+
+### More ways and settings
+
+Open **All ways and settings** for these.
+
+- **Tor.** Needs Tor Browser on your computer. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
+- **Cloudflare WARP.** Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
+- **Psiphon.** A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
+- **Encrypted DNS.** Protects the names of the sites you look up. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
+- **Change IP address.** Takes another server, calls the link of your mobile proxy, reconnects your own modem or phone, or asks the provider of your cloud server for a new address. The provider may charge you for that.
+- **When nothing else gets through.** Two ways for experienced people: a tunnel through name lookups (DNS), which needs a server, a domain and the program `dnstt`, and a server for calls (TURN).
+- **Only a few sites open here.** The reserve and your own entry server. [Guide](start/allowed-sites-only.md)
+
+In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`.
+
+The VPN was tested with a real core, a real Ubuntu server and the real Tor network. Nobody has tried it yet in a network with real blocking or on a real phone. If something fails, see [It does not work](start/it-does-not-work.md).
 
 <a id="check"></a>
 

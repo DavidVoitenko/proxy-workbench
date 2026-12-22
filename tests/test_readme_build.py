@@ -37,8 +37,8 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertEqual(len(re.findall(r'href="README[^"]*\.md"', first)), len(TEXTS) - 1)
                 self.assertLess(first.index(COMMON['hero']['dark']), first.index('# Proxy Workbench'))
                 self.assertIn(COMMON['hero']['light'], first)
-                # Downloads, the folded warning, two ways to begin, the choice, all functions, guides, limits.
-                order = [rest.index(part) for part in ('-setup.exe)', '<details>', '<table>', '| --- | --- | --- | --- |')]
+                # The folded warning, downloads, two ways to begin, the choice, all functions, guides, limits.
+                order = [rest.index(part) for part in ('<details>', '-setup.exe)', '<table>', '| --- | --- | --- | --- |')]
                 texts = {**ENGLISH, **TEXTS[code]}
                 order += [rest.index(f'## {texts[f"{part}.title"]}\n') for part in ('features', 'guides', 'limits')]
                 self.assertEqual(order, sorted(order))

@@ -2,50 +2,50 @@
 layout: guide
 lang: en
 title: "Open blocked sites on an Android phone"
-description: "Install one app and press one button. You need no computer, key or account to start."
+description: "Install one app and press one button. You need no computer and no account."
 entrance: open
-order: 5
+order: 2
 ---
 
 # Open blocked sites on an Android phone
 
 [Русский](phone-android.ru.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **You need Workbench VPN newer than 3.3.3.** Version 3.3.3 works only with your own Trojan/TLS server and has no such button. If the [list of releases](https://github.com/DavidVoitenko/proxy-workbench/releases) has nothing newer, wait for the next one.
-<!-- {% endcomment %} -->
+The phone has its own free app, Workbench VPN. You need no computer and no account. It is made for phones with Android 10 or later.
 
-The phone has its own app, Workbench VPN. You need no computer, key or account to start. It is made for phones with Android 10 or later.
+> **The app is new.** Nobody has checked it on a real phone yet, so it may not work on yours. You can delete it at any time.
 
-> **The app is new.** Nobody has checked it on real phones yet, so it may not work on yours. You can delete it at any time.
-
-**The button you need: Turn on**
+**The button you need: Connect**
 
 ## What to do
 
 1. On the phone, open the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html) and tap the Android file. Its name ends with `.apk`. Take it only from there, never from a chat.
 2. Open the downloaded file. Android asks whether your browser may install apps. Allow it and tap **Install**.
-3. Take that permission back: in the phone settings, search for “unknown apps”, choose your browser and turn it off. Then no site can offer you an app this way.
-4. Open **Workbench VPN**, find the block **Open internet** and tap **Turn on**.
-5. Android warns that the app will be able to monitor your traffic. It says so about every VPN. Agree. The app says **Bypass is on · no server**.
-6. Open the site that did not open before.
+3. Open **Workbench VPN** and tap **Start**, then **Connect**.
+4. The app asks about free servers. Tap **Got it, connect**, or **Only without other people’s servers**.
+5. Android warns that the app can monitor your traffic. It says so about every VPN. Agree.
+6. When you see **You are connected**, open the site that did not open before.
+7. Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN on a phone says: Bypass is on, no server -->
+<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN on a phone: You are connected, the country and the speed -->
 
-This way hides the name of the site from the filter. Your IP address, the number of your connection, stays the same. So some sites also need a key.
+**One thing to know.** Free servers belong to strangers, and the owner can see which sites you open. Sites and video are fine, passwords and the bank are better without them.
 
-## Add a key, if a site still does not open
+## What else the app can do
 
-1. Copy [the key](i-have-a-key.md) on the phone.
-2. Tap **Add links or a subscription**, then **Paste from the clipboard** and **Next**. The app shows what it found. It calls a key a “node”.
-3. Tap **Add the nodes**, then **Turn on**. The app says **Connected**.
+- **Another country.** Tap **Countries** at the bottom and choose. At the start it is **The fastest one**.
+- **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**.
+- **Your own server or proxy.** Tap **More**, then **My own server**, and paste the link, scan a code or open a file. [More about it](i-have-a-key.md)
+- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and scan the two codes one after the other: the first brings the app, the second your servers.
+- **Turn on by itself.** Tap **More**, then **Turn on automatically**.
+- **Give the app to someone near you.** Tap **More**, then **Share with someone close**. It works without internet.
 
 ## If it did not work
 
 - **The phone warns about the file.** “Unknown developer” is usual for an app from outside the store. If the phone names a virus or calls the app harmful, stop and do not turn the protection off.
-- **The file does not install.** In the settings, under **About phone**, look for Android 10 or later. The version fits? Write the message down and [ask us](it-does-not-work.md).
-- **You want to see what is blocked.** Turn the app off and tap **Test the bypass**. It tries YouTube, Discord and Instagram.
+- **The file does not install.** In the settings, under **About phone**, look for Android 10 or later.
+- **“Not yet”.** Tap **Try again**, or tap **Connect to another Wi-Fi**.
+- **One site does not open.** Tap **A site does not open?** and type its address.
 - **Another VPN is on.** Android allows only one. Turn the other one off.
-- **A bank app refuses to work.** Tap **Turn off** while you use it.
-- **Only banks and state services open.** Read [Only a few allowed sites open](allowed-sites-only.md).
-- **It behaves strangely.** [Tell us what happened](it-does-not-work.md), please. It helps to fix the app for others.
+- **Only a few sites open, such as banks.** Read [Only approved sites open](allowed-sites-only.md).
+- **The app behaves strangely.** Please [tell us](it-does-not-work.md#ask-people). It helps to fix the app for others.

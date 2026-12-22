@@ -170,9 +170,7 @@ class SiteSources(unittest.TestCase):
         self.assertEqual(release['sources'], sum(item['enabled_by_default'] for item in catalog['sources']))
         shared = ROOT / 'packaging/readme/common.yml'
         if shared.is_file():
-            readme = load(shared)
-            self.assertEqual(release['next_since'], readme['open_internet_since'])
-            self.assertEqual(self.config['languages'], readme['languages'])
+            self.assertEqual(self.config['languages'], load(shared)['languages'])
 
     def test_nothing_is_loaded_from_another_site(self):
         files = [*DOCS.glob('*.html'), *(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'),

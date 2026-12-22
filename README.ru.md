@@ -22,6 +22,21 @@ Windows · macOS · Linux · Android · iPhone через приложение �
 
 Берите первый файл в своей строке. На Windows и Mac больше ничего ставить не нужно. При первом подключении программа сама докачает с GitHub ещё одну часть, около 20 МБ.
 
+<details>
+<summary>Windows или macOS предупреждает о файле? Как его проверить и открыть</summary>
+
+Сборки 4.0.0 для Mac и Windows выпущены без подписи издателя, поэтому система о них предупреждает. Сначала убедитесь, что файл не подменили: его SHA-256, «отпечаток» из 64 символов, должен совпасть со строкой этого файла в [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Не открывайте файл**, если суммы нет, она отличается или взята с незнакомого сайта. Совпадение суммы не подтверждает издателя.
+
+Вместо `FILE` впишите имя файла:
+
+Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
+macOS · `shasum -a 256 'FILE'`<br>
+Linux · `sha256sum 'FILE'`
+
+[Что делать, если система предупредила, по шагам](docs/download-warnings.md). Какой у вас Mac? Чип или процессор указан в меню Apple, пункт **Об этом Mac**. Обновляете программу? Сначала [сохраните копию данных](docs/storage.md#copy-a-workspace-in-desktop).
+
+</details>
+
 | Система | Скачать |
 | --- | --- |
 | **Windows** (x64, почти любой компьютер) | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [ZIP без установки](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
@@ -33,21 +48,6 @@ Windows · macOS · Linux · Android · iPhone через приложение �
 | Любая система с Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Установка](docs/manual.ru.md#install) |
 
 [Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
-
-<details>
-<summary>Windows или macOS предупреждает о файле? Как его проверить и открыть</summary>
-
-Сборки 4.0.0 для Mac и Windows выпущены без подписи издателя, поэтому система о них предупреждает. Сначала убедитесь, что файл не подменили: его SHA-256, «отпечаток» из 64 символов, должен совпасть со строкой этого файла в [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Не открывайте файл**, если суммы нет или она отличается. Совпадение суммы не подтверждает издателя.
-
-Вместо `FILE` впишите имя файла:
-
-Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
-macOS · `shasum -a 256 'FILE'`<br>
-Linux · `sha256sum 'FILE'`
-
-[Что делать, если система предупредила, по шагам](docs/download-warnings.md). Какой у вас Mac? Чип или процессор указан в меню Apple, пункт **Об этом Mac**. Обновляете программу? Сначала [сохраните копию данных](docs/storage.md#copy-a-workspace-in-desktop).
-
-</details>
 
 <table>
 <tr>
@@ -64,9 +64,9 @@ Linux · `sha256sum 'FILE'`
 
 **3.** Дождитесь надписи **Вы подключены** и открывайте сайт.
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.ru.png" alt="Страница «Открытый интернет»: подключено, видны страна и большая круглая кнопка"></a>
+<a href="docs/start/connect.ru.md"><img src="docs/assets/screenshots/open/connected.ru.png" alt="Страница «Открытый интернет»: подключено, видны страна и большая круглая кнопка"></a>
 
-**[Как подключиться, по шагам →](docs/start/connect.md)**
+**[Как подключиться, по шагам →](docs/start/connect.ru.md)**
 
 </td>
 
@@ -101,30 +101,32 @@ Linux · `sha256sum 'FILE'`
 | **Скорость** | Каждый раз разная. Программа берёт самый быстрый из найденных | Обычно ровная, зависит от продавца | Ровная, сервер ни с кем не делите |
 | **Кто видит, какие сайты вы открываете** | Незнакомый человек, который держит сервер | Продавец | Хостинг может видеть адреса и знает, кто платит |
 | **Для чего подходит** | Сайты, новости и видео. Не для паролей и банка | На каждый день, один постоянный адрес, нужная страна | На каждый день, почта и работа, доступ для семьи |
-| **С чего начать** | [Нажать одну кнопку](docs/start/connect.md) | [Вставить ссылку](docs/start/i-have-a-key.ru.md) или [прокси](docs/start/own-proxy.md) | [Программа настроит его сама](docs/start/own-server.ru.md) |
+| **С чего начать** | [Нажать одну кнопку](docs/start/connect.ru.md) | [Вставить ссылку](docs/start/i-have-a-key.ru.md) или [прокси](docs/start/own-proxy.ru.md) | [Программа настроит его сама](docs/start/own-server.ru.md) |
 
 ## Всё, что умеет программа
 
 ### VPN на компьютере
 
-- **[Одна кнопка](docs/start/connect.md).** Программа сама пробует ваши серверы, способ без сервера, бесплатные серверы, проверенные бесплатные прокси и Tor.
-- **[Страна](docs/start/connect.md).** Самая быстрая или любая из списка.
-- **[Сервер перестал отвечать](docs/start/connect.md)?** Программа перейдёт на следующий рабочий.
-- **[Весь компьютер или только браузер](docs/start/whole-computer.md).** Вы решаете, какие программы идут через VPN.
-- **[Какие сайты](docs/start/whole-computer.md).** Все, только из вашего списка или все, кроме них, например кроме банка.
-- **[Сайты, которые должны открываться](docs/start/connect.md).** Назовите до восьми, и программа подключится только через сервер, который открывает их все.
-- **[Скрыть мой адрес](docs/start/connect.md).** Программа пропустит способы, при которых сайты видят ваш настоящий адрес.
-- **[Не выходить в сеть без VPN](docs/start/whole-computer.md).** Если связь оборвалась, сайты ждут её возвращения. Включается по желанию.
-- **[Подключение после перезагрузки](docs/start/connect.md)** вернётся само, если вы были подключены.
-- **[Меню у часов](docs/start/connect.md).** Видно состояние, и можно отключиться, не открывая программу.
+- **[Одна кнопка](docs/start/connect.ru.md).** Программа сама пробует ваши серверы, способ без сервера, бесплатные серверы, проверенные бесплатные прокси и Tor.
+- **[Страна](docs/start/connect.ru.md).** Самая быстрая или любая из списка.
+- **[Сервер перестал отвечать](docs/start/connect.ru.md)?** Программа перейдёт на следующий рабочий.
+- **[Весь компьютер или только браузер](docs/start/whole-computer.ru.md).** Вы решаете, какие программы идут через VPN.
+- **[Какие сайты](docs/start/whole-computer.ru.md).** Все, только из вашего списка или все, кроме них, например кроме банка.
+- **[Сайты, которые должны открываться](docs/start/connect.ru.md).** Назовите до восьми, и программа подключится только через сервер, который открывает их все.
+- **[Скрыть мой адрес](docs/start/connect.ru.md).** Программа пропустит способы, при которых сайты видят ваш настоящий адрес.
+- **[Не выходить в сеть без VPN](docs/start/whole-computer.ru.md).** Если связь оборвалась, сайты ждут её возвращения. Включается по желанию.
+- **[Подключение после перезагрузки](docs/start/connect.ru.md)** вернётся само, если вы были подключены.
+- **[Меню у часов](docs/start/connect.ru.md).** Видно состояние, и можно отключиться, не открывая программу.
 - **[Свой сервер или прокси](docs/start/i-have-a-key.ru.md).** Ссылки и подписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard и AmneziaWG.
 - **[Новый сервер за один заход](docs/start/own-server.ru.md).** Арендуйте сервер с Debian или Ubuntu. Программа покажет все изменения и настроит его.
 - **[Сайт без сервера](docs/start/site-does-not-open.ru.md).** Программа отправляет имя сайта по частям, и некоторые блокировки его не замечают.
 - **[Telegram](docs/start/telegram.ru.md).** Переписка возвращается без сервера и без новых учётных записей.
-- **[Tor](docs/start/connect.md).** Нужен Tor Browser на компьютере. Есть мосты для сетей, где Tor закрыт.
-- **[Cloudflare WARP](docs/start/connect.md).** Программа получит для вас бесплатную ссылку, когда вы примете условия Cloudflare.
+- **[Tor](docs/start/connect.ru.md).** Нужен Tor Browser на компьютере. Есть мосты для сетей, где Tor закрыт.
+- **[Cloudflare WARP](docs/start/connect.ru.md).** Программа получит для вас бесплатную ссылку, когда вы примете условия Cloudflare.
 - **[Psiphon](docs/manual.ru.md#open).** Программа Psiphon, которая у вас уже есть, станет ещё одним способом.
 - **[Защищённый DNS](docs/manual.ru.md#open).** Сеть не прочитает и не подменит адреса сайтов, которые вы ищете.
+- **[Другой адрес](docs/manual.ru.md#open).** Возьмите другой сервер или получите новый адрес для своего модема, мобильного прокси или облачного сервера.
+- **[Когда не проходит ничего другое](docs/manual.ru.md#open).** Туннель через DNS или сервер для звонков (TURN), для опытных.
 - **[Почему сайт не открывается](docs/start/site-does-not-open.ru.md).** Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.
 
 ### Android
@@ -171,12 +173,12 @@ Linux · `sha256sum 'FILE'`
 ### Прокси
 
 - **[Бесплатные списки](docs/start/find-free-proxies.ru.md).** Сразу включены 106 открытых списков, можно добавить свои.
-- **[Свои прокси в любом виде](docs/start/own-proxy.md).** Вставьте строку, таблицу, сообщение продавца или ссылку.
-- **[VPN через бесплатные прокси](docs/start/free-proxies-vpn.md).** Программа подключается, только если ваши сайты открываются через прокси.
+- **[Свои прокси в любом виде](docs/start/own-proxy.ru.md).** Вставьте строку, таблицу, сообщение продавца или ссылку.
+- **[VPN через бесплатные прокси](docs/start/free-proxies-vpn.ru.md).** Программа подключается, только если ваши сайты открываются через прокси.
 - **[Проверка на ваших сайтах](docs/start/check-my-list.ru.md).** Настоящие запросы, сколько нужно раз, с ответом, которого вы ждёте.
 - **[Страна, скорость и время ответа](docs/speed-test.md)** каждого прокси.
 - **[Анонимность](docs/manual.ru.md#check).** Видно, передаёт ли прокси сайту ваш настоящий адрес.
-- **[Поддельные сертификаты](docs/start/free-proxies-vpn.md).** Прокси, который подменяет сертификат сайта, отбрасывается.
+- **[Поддельные сертификаты](docs/start/free-proxies-vpn.ru.md).** Прокси, который подменяет сертификат сайта, отбрасывается.
 - **[Причины](docs/manual.ru.md#check).** Каждый сбой объяснён: нет ответа, неверный пароль, отказ сайта и другие.
 - **[История](docs/manual.ru.md#check).** Прошлые проверки сохраняются, и видно, какие прокси живут долго.
 - **[Расписание](docs/schedule-cli.md).** Программа повторяет проверку в заданное время, в том числе на домашнем сервере.
@@ -217,11 +219,11 @@ Linux · `sha256sum 'FILE'`
 
 ## Инструкции по желаниям
 
-Не знаете, с чего начать? [Четыре вопроса приведут на нужную страницу](docs/start/choose.md).
+Не знаете, с чего начать? [Четыре вопроса приведут на нужную страницу](docs/start/choose.ru.md).
 
-- **Открыть сайты:** [на этом компьютере](docs/start/connect.md) · [на Android](docs/start/phone-android.ru.md) · [на iPhone](docs/start/phone-iphone.ru.md) · [нейросети](docs/start/ai-services.ru.md) · [Telegram](docs/start/telegram.ru.md) · [для всего компьютера](docs/start/whole-computer.md)
-- **Если есть своё:** [ссылка на VPN](docs/start/i-have-a-key.ru.md) · [прокси](docs/start/own-proxy.md) · [сервер](docs/start/own-server.ru.md)
-- **Прокси:** [найти бесплатные](docs/start/find-free-proxies.ru.md) · [подключиться через них](docs/start/free-proxies-vpn.md) · [проверить список](docs/start/check-my-list.ru.md) · [один адрес для программы](docs/start/one-address.ru.md) · [скрипты, ИИ-агенты, n8n](docs/start/api-mcp-n8n.ru.md)
+- **Открыть сайты:** [на этом компьютере](docs/start/connect.ru.md) · [на Android](docs/start/phone-android.ru.md) · [на iPhone](docs/start/phone-iphone.ru.md) · [нейросети](docs/start/ai-services.ru.md) · [Telegram](docs/start/telegram.ru.md) · [для всего компьютера](docs/start/whole-computer.ru.md)
+- **Если есть своё:** [ссылка на VPN](docs/start/i-have-a-key.ru.md) · [прокси](docs/start/own-proxy.ru.md) · [сервер](docs/start/own-server.ru.md)
+- **Прокси:** [найти бесплатные](docs/start/find-free-proxies.ru.md) · [подключиться через них](docs/start/free-proxies-vpn.ru.md) · [проверить список](docs/start/check-my-list.ru.md) · [один адрес для программы](docs/start/one-address.ru.md) · [скрипты, ИИ-агенты, n8n](docs/start/api-mcp-n8n.ru.md)
 - **Помочь другому:** [поделиться интернетом](docs/start/help-relatives.ru.md) · [передать программу без интернета](docs/start/without-internet.ru.md)
 - **Не получается:** [программа не работает](docs/start/it-does-not-work.ru.md) · [сайт не открывается](docs/start/site-does-not-open.ru.md) · [открываются только некоторые сайты](docs/start/allowed-sites-only.ru.md)
 

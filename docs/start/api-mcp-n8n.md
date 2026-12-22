@@ -4,7 +4,7 @@ lang: en
 title: "Connect a script, an AI agent or n8n"
 description: "Get a working proxy from a local address and choose the right way to connect more."
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # Connect a script, an AI agent or n8n

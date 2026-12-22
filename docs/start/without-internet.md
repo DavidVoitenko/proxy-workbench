@@ -1,50 +1,53 @@
 ---
 layout: guide
 lang: en
-title: "Pass the app and keys on without the internet"
-description: "Carry the app and your keys to another computer on a USB stick."
+title: "Pass the app on without internet"
+description: "Give the app and your servers to someone near you: over Wi-Fi, with codes or on a USB stick."
 entrance: open
-order: 11
+order: 15
 ---
 
-# Pass the app and keys on without the internet
+# Pass the app on without internet
 
 [Русский](without-internet.ru.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **You need a version newer than 3.3.3.** The number is at the bottom of the app page. If the [list of releases](https://github.com/DavidVoitenko/proxy-workbench/releases) has nothing newer, these buttons are not in the app yet.
-<!-- {% endcomment %} -->
+The other person cannot open the download page. Give them the app and working servers yourself.
 
-The other person cannot open the download page or a message with a key. Bring both on a USB stick. The keys travel in a file with a password.
+> **Somebody gives the app to you?** Take it only from a person you know. A program from a stranger can do anything on your device.
 
-> **Somebody brings you a stick?** Take it only from a person you know. A program from a stranger's stick can do anything on your computer. The one who brings it checks the app first, see step 1.
+**The button you need: Give the app and keys without internet**
 
-**The button you need: Make a file**
+## You are in one room: over Wi-Fi
 
-## On your computer
+1. Open Proxy Workbench and choose **Open internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Press **All ways and settings**, then **Share internet or hand over the app** and **Give the app and keys without internet**.
+3. In **Add the app for**, choose the system of the other device.
+4. Press **Share over Wi-Fi**. You see a code and a number.
+5. The other person connects to the same Wi-Fi, points the camera at the code and types the number.
+6. They download the app from that page and open it.
 
-1. Download the app for the other computer from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html), Windows or Mac. [Compare its checksum](../download-warnings.md#step-2-compare-the-checksum) and copy the file to the stick.
-2. In Proxy Workbench, choose **Open internet**, then **Phone and other people** and **Give the app and keys without internet**.
-3. In **Which keys to give**, choose a key, or all that work.
-4. Click **Make a file**. You see the place of a file whose name ends with `.pwopen`, and a password.
-5. Copy that file to the stick. Write the password on paper and keep it apart from the stick.
+<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: A code and a number for the other device -->
 
-<!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: The file with keys is saved and the app shows its password -->
+From an Android phone it is shorter: tap **More**, then **Share with someone close**. The Wi-Fi does not need internet, the hotspot of a phone is enough.
 
-## On the other computer
+## You carry it on a USB stick
 
-1. Copy the app from the stick and [open it safely](../download-warnings.md#step-3-open-the-file). Copy the `.pwopen` file too.
-2. Go to the same place in the app and click **I was given a file**.
-3. Press the field **The file you were given (.pwopen)** and choose the file.
-4. Type the password. Click **Check the file**, then **Add the keys and save the files**.
-5. Click **Connect**.
+1. Download the app for the other computer from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html). [Compare its checksum](../download-warnings.md#step-2-compare-the-checksum) and copy the file to the stick.
+2. In the same place of the app, choose the servers in **Which keys to give**.
+3. Press **Make a file**. You see a file whose name ends with `.pwopen`, and a password.
+4. Copy that file to the stick. Write the password on paper and keep it apart.
+5. On the other computer, copy both files from the stick and [open the app safely](../download-warnings.md#step-3-open-the-file).
+6. In the same place of the app, press **I was given a file**, choose the file and type the password.
+7. Press **Check the file**, then **Add the keys and save the files**. Now press **Connect**.
 
-The first connection still fetches about 20 MB from GitHub, so that computer needs an open network once.
+<!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: The file is saved and the app shows its password -->
+
+**One thing to know.** Whoever gets your servers uses them like you do. Give them only to people you trust.
 
 ## If it did not work
 
-- **You cannot find the saved file.** Its folder may be hidden. Click **Copy** next to the path. On a Mac, press Cmd+Shift+G in Finder and paste. On Windows, paste into the address bar of a folder, delete the name of the file at the end and press Enter.
-- **“The connection component did not download.”** GitHub is closed there. Connect that computer to another network once, for example at a friend's home.
+- **You cannot find the saved file.** Press **Copy** next to its path. On a Mac, press Cmd+Shift+G in Finder and paste. On Windows, paste into the address bar of a folder, delete the name of the file at the end and press Enter.
+- **The other computer says that a part of the app did not download.** It comes from GitHub, about 20 MB. Connect that computer to an open network once, or press **Take it from a file** and choose the `.pwopen` file, if you added the app for that system.
 - **The password does not fit.** Compare it with the paper, group by group. It never has the letters I, L, O or U.
-- **Both devices are in one room.** **Share over Wi-Fi** does the same without a stick.
-- **The other person has a phone.** Copy the Android file to the phone by cable. It [works without a key](phone-android.md). A key for an iPhone fits into [a code on your screen](phone-iphone.md).
+- **The browser warns about the certificate of the page.** That is expected: the page is on your computer. Compare the number.
+- **The other person has an iPhone.** See [Connect an iPhone](phone-iphone.md).

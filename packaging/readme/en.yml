@@ -98,6 +98,8 @@ vpn.tor: "**[Tor](@start_connect).** Needs Tor Browser on your computer. Has bri
 vpn.warp: "**[Cloudflare WARP](@start_connect).** The app gets a free link for you after you accept the terms of Cloudflare."
 vpn.psiphon: "**[Psiphon](@manual_open).** Use the Psiphon program you already have as one more way."
 vpn.dns: "**[Encrypted DNS](@manual_open).** The network cannot read or fake the addresses of the sites you look up."
+vpn.address: "**[Another address](@manual_open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server."
+vpn.last: "**[When nothing else gets through](@manual_open).** A tunnel through DNS or a server for calls (TURN), for experienced people."
 vpn.why: "**[Why a site does not open](@start_site).** Type the address and get the reason in plain words and a button that can help."
 
 android.title: "Android"

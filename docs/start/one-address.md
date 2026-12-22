@@ -4,7 +4,7 @@ lang: en
 title: "One address for my program"
 description: "Enter one address in your program, and the app changes the proxies behind it."
 entrance: proxies
-order: 14
+order: 22
 ---
 
 # One address for my program
@@ -15,21 +15,29 @@ You do not have to change proxies by hand. Enter one address in your program, on
 
 First [find free proxies](find-free-proxies.md) or [check your own list](check-my-list.md): the app needs at least one that works.
 
-> **Do not set this address in your everyday browser.** Strangers run free proxies. Never open your mail, your bank or state services through them.
-
 **The button you need: Copy address**
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Rotating Gateway** on the left. At the top you see **Online** and an address, usually `127.0.0.1:8899`.
-2. It says **Offline**? Click **Start rotating proxy**.
-3. Click **Copy address**.
-4. Open the proxy settings of your program. Choose the type **SOCKS5** or **HTTP**. Enter `127.0.0.1` as the address and `8899` as the port, or whatever the app shows.
-5. In that program, open any page that shows your IP address. It should not be your own.
+1. Open Proxy Workbench and choose **Rotating Gateway** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). At the top you see **Online** and an address, usually `127.0.0.1:8899`.
+2. It says **Offline**? Press **Start rotating proxy**.
+3. Press **Copy address**.
+4. Open the proxy settings of your program and choose the type **SOCKS5** or **HTTP**.
+5. Enter `127.0.0.1` as the address and `8899` as the port, or whatever the app shows. If your program asks for a login and password, copy them from the same page.
+6. In that program, open any page that shows your IP address. It should not be your own.
 
 ![The Rotating Gateway page before the start, with the button Start rotating proxy](../assets/screenshots/gateway-dark.png)
 
 Keep Proxy Workbench running while your program works. You may close its page in the browser. The address is open only to this computer.
+
+**One thing to know.** Strangers run free proxies. Do not set this address in your everyday browser, and never open your mail or bank through it.
+
+## When you need more
+
+- **Another address when a site refuses, or every few minutes.** See [Change the exit automatically](../exit-rotation.md).
+- **The same address for a while.** Put a session name into the login. See [the manual](../manual.en.md#gateway).
+- **One port for each country or task.** See [Group ports](../group-ports.md).
+- **Your own and paid proxies too.** Add them in [My proxies](../personal.md) and switch them on [in the same settings](../exit-rotation.md).
 
 ## If it did not work
 
