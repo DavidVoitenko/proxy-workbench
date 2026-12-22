@@ -170,10 +170,11 @@ final class ReviewScreen extends Screen {
         }
         // Whoever adds a server wants to use it, also after trying to go without one and after a search that has pinned another.
         if (next.mode == OpenNodes.Mode.PICKED && next.strangers.contains(next.picked) && !AutoRun.strangers(app)) next = next.remove(next.picked);
-        boolean two = Guard.doubled(app); // then a pair in use goes on until one with the new server has opened a page
-        if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next) && !(two && Pairs.chosen(next)))
+        // A pair in use goes on until one with the new server has opened a page.
+        boolean two = Guard.doubled(app), beside = two && Pairs.chosen(next);
+        if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next) && !beside)
             next = next.choose(OpenNodes.Mode.AUTO, null);
-        if (!app.save(next)) return;
+        if (!app.save(next, !beside)) return;
         int count = list.nodes.size(), picked = app.state().index();
         if (picked >= 0 && !two) { // the choice of one server stays, so the new ones wait
             app.home(Lang.join(t("review_added", count), t("keys_only", Lang.quoted(app.state().nodes.get(picked).name))), Ui.WAIT);
