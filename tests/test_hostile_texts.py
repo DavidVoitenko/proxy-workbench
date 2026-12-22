@@ -52,7 +52,7 @@ def pasted():
             'empty lines': '\n' * SIZE, 'empty rows of a table': repeated('', ';;;;\n'),
             'spaces in a line': line('x' + ' ' * 1000 + 'y'), 'quotes in a line': line('"' * 1000 + 'x'),
             'kinds in a line': line('http:' * 200), 'a line of kinds': repeated('', 'http:', ' x'),
-            'kinds before a label': repeated('', 'http:', ';port:80'), 'commas': repeated('port:', ',')}.items():
+            'kinds before a label': repeated('', 'http:', ';port:80'), 'commas': repeated('port:', ',', 'x')}.items():
         yield name, formats.split_plain, text
 
 

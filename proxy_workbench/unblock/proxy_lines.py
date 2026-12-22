@@ -121,7 +121,7 @@ _CARD = re.compile(r'''(?<![\w.:/@?&])["']?(?:
     |(?P<kind>(?:proxy[ _])?type|protocol|scheme|тип(?:[ ]прокси)?|протокол)
     |(?P<country>country(?:[ _]code)?|geo|location|страна|країна|гео|локация))["']?[ \t]{0,9}(?:[:=\t]\s{0,99}|[ ][–—-][ ]\s{0,9}|(?P<space>[ ])(?=\S{1,1024}[ \t]{0,9}$))
     (?:(?P<quote>["'])(?P<quoted>[^\n]{1,1024}?)(?P=quote)(?=[\s,;}\]]|$)
-    |(?P<value>\S{1,1024}?)(?=[,;|]*(?:\s|$)|[,;]["']?\w{1,20}["']?[:=]))|(?P<alone>''' + _ALONE + ')', re.I | re.X | re.M)
+    |(?P<value>\S{1,1024}?)(?=[,;|]{0,99}+(?:\s|$)|[,;]["']?\w{1,20}["']?[:=]))|(?P<alone>''' + _ALONE + ')', re.I | re.X | re.M)
 _PARTS = ('host', 'port', 'username', 'password', 'kind', 'country', 'alone')
 #: Words about a login. Where it cannot be read, the proxy is refused and not saved without it.
 _LOGIN = re.compile('login|passw|pwd|логин|логін|парол', re.I)
