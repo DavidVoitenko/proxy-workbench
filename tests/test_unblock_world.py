@@ -297,6 +297,12 @@ class FirstPress(Case):
         self.assertEqual(self.view()['current']['name'], 'Public')
         self.assertNotIn(['Packed'], self.asked)
 
+    def test_they_get_their_turn_when_every_fresh_server_is_dead(self):
+        self.packed = [stranger('Packed', 1)]
+        self.opens.add('Packed')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
+        self.assertEqual(self.view()['current']['name'], 'Packed')
+
     def test_they_bridge_a_slow_line_and_a_complete_list_takes_their_place(self):
         self.packed, self.slow = [stranger('Packed', 1)], .4
         self.opens.add('Public')

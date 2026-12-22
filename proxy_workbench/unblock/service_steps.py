@@ -202,6 +202,12 @@ class Steps:
         except UnblockError as exc:             # One dead list holds up all the others.
             if exc.code != 'timeout' or not self._early.is_set():
                 raise
+        try:
+            return await self._test('public', BUDGET['public'], allow_public=True)
+        except UnblockError as exc:
+            # Fresh is not alive: a network can close whole lists by address. Under limits the reserve had them already.
+            if exc.code != 'sites_not_open' or self._limits or not await self._packed(fresh=True):
+                raise
         return await self._test('public', BUDGET['public'], allow_public=True)
 
     async def _first(self, lists):
@@ -213,10 +219,15 @@ class Steps:
             early.cancel()
         return self._early.is_set() or lists.done() and not lists.cancelled() and not lists.exception()
 
-    async def _packed(self):
-        """Save the public servers of the package. The first complete download takes their place."""
+    async def _packed(self, fresh=False):
+        """Save the public servers of the package. The first complete download takes their place.
+
+        With `fresh` only when some of them are not on the list yet.
+        """
         from . import seed
         nodes = await blocking(seed.nodes)
+        if fresh and {node.key for node in nodes} <= {entry.node.key for entry, _ in self._service.entries()}:
+            return False
         if nodes:
             await blocking(self._service.store.save_public, nodes, replace=False)
         return bool(nodes)

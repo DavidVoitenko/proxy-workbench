@@ -581,7 +581,8 @@ class Auto(Steps):
             raise UnblockError('no_nodes')
         last = self._memory().get('node')
         checks = {entry.node.key: entry.check for entry, _ in service.entries()}
-        nodes.sort(key=lambda node: node.key[:16] != last)
+        # Those that were silent a moment ago come last: they take the most time.
+        nodes.sort(key=lambda node: (node.key[:16] != last, (checks.get(node.key) or {}).get('ok') is False))
         head = [node for node in nodes if node.key[:16] == last or (checks.get(node.key) or {}).get('ok')][:12]
         options, end = service.connection.options(settings), time.monotonic() + budget
         first = service.connection.session is None
