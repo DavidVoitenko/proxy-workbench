@@ -1,6 +1,8 @@
 """The network backend that lets HTTPX clients take part in the pace of new connections."""
 from __future__ import annotations
 
+import asyncio
+
 import httpcore
 
 from .pace import LINGER, _numeric, outside
@@ -31,7 +33,11 @@ class Stream(httpcore.AsyncNetworkStream):
         return await self.stream.write(*args, **options)
 
     async def start_tls(self, *args, **options):
-        return Stream(await self.stream.start_tls(*args, **options), self.pace, self.ended)
+        try:
+            return Stream(await self.stream.start_tls(*args, **options), self.pace, self.ended)
+        except BaseException:
+            await self.aclose()                 # Below a SOCKS proxy httpcore closes only the stream inside of this one.
+            raise
 
     def get_extra_info(self, info):
         return self.stream.get_extra_info(info)
@@ -68,6 +74,9 @@ class Backend(httpcore.AsyncNetworkBackend):
             raise
         except httpcore.ConnectTimeout as exc:
             failure = exc
+            raise
+        except asyncio.CancelledError:
+            how = 'ended'
             raise
         finally:
             near = pace.end(began, how, name and tuple(name[:2]))

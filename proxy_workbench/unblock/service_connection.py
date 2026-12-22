@@ -12,7 +12,7 @@ import ipaddress
 import sys
 import time
 
-from .model import UnblockError
+from .model import Node, UnblockError
 from .service_jobs import Reported, blocking, code_of
 
 
@@ -44,6 +44,10 @@ def _warp(node):
             address in ipaddress.ip_network(f'{four}/24') or address in ipaddress.ip_network(f'{six}/48')
             for four, six in NETWORKS)
     return node.server.endswith('.cloudflareclient.com')
+
+
+#: A server that nobody has: the address is reserved for examples. A session with it alone lets nothing through.
+NOBODY = Node.build(dict(type='trojan', server='192.0.2.1', port=443, password='-'), '-')
 
 
 def broken_promise(settings):
@@ -258,6 +262,25 @@ class Connection:
         self.generation += 1
         self._service.loop.submit(self._start(self.generation, settings))
         return True
+
+    async def without(self, ident, settings, nodes):
+        """Go on without a server that shows the address, with what ran before it. The connection never ends for it.
+
+        Ending it would take the protection away: "stay offline if the connection drops" and the system proxy. When
+        nothing is left that answers, the session refuses, as after the death of the last server.
+        """
+        async with self._turn:
+            if self.session is None or self.stopping:
+                return
+            self.generation += 1                # A start that still waits has to look again.
+            self.starting = False
+            nodes = [node for node in nodes if node.key[:16] != ident]
+            if not nodes and not settings.get('without_server'):
+                nodes = [NOBODY]
+            port = await self._bypass(settings['use_desync'], settings.get('plain'))
+            self._left, self.settings = None, dict(settings)        # Nothing may finish on the server that is left.
+            await self._reload(nodes, self.options(self.settings, port, nodes))
+            self.code = self.reason = None
 
     async def replace(self):
         """Choose the nodes again, because one of them no longer opens what the person needs."""

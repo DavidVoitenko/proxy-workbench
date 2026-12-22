@@ -1,0 +1,400 @@
+"""Put a checked download in the place of the running program, or give the old one back.
+
+Every way ends with the same promise: the program folder holds either the old version or the new one that has
+answered with its version number. The exchange itself is a rename. The administrator, the keychain and the
+settings of the computer take no part.
+"""
+from __future__ import annotations
+
+from contextlib import closing, suppress
+import ctypes
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import plistlib
+import re
+import shutil
+import sqlite3
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+
+from . import desktop, portable_profile, self_update_release as release
+from .branding import PRODUCT_NAME, PROJECT_URL
+from .self_update_release import Problem
+
+GUI, CLI, NOTE = 'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe', 'portable-README.txt'
+APP = PRODUCT_NAME + '.app'
+OLD = 'old'
+SEAL = 'portable-sha256.json'
+SMOKE_SECONDS, SETUP_SECONDS = 120, 900
+_HIDDEN = 0x08000000                    # CREATE_NO_WINDOW
+_MAC = {'PATH': '/usr/bin:/usr/sbin:/bin:/sbin', 'LC_ALL': 'C'}
+
+
+@dataclass(frozen=True)
+class Installation:
+    """How this copy got onto the computer. Without a `target` only the person can update it."""
+
+    kind: str                           # windows-setup, windows-portable, appimage, macos-app, pip, pipx, docker, other
+    target: Path | None = None          # the program file, or the bundle on a Mac
+    suffix: str = ''                    # the end of the file name in a release
+
+    def file(self, version):
+        return f'proxy-workbench-{version}-{self.suffix}'
+
+    def command(self, version):
+        """What a person types to update a copy that belongs to another tool."""
+        wheel = f'{PROJECT_URL}/releases/download/v{version}/proxy_workbench-{version}-py3-none-any.whl'
+        return {'docker': 'docker compose pull && docker compose up -d',
+                'pipx': f'pipx install --force {wheel}',
+                'pip': f'{_python()} -m pip install --upgrade {wheel}',
+                'source': 'git pull',
+                'scoop': 'scoop update proxy-workbench'}.get(self.kind, '')
+
+
+def _python():
+    return 'py' if os.name == 'nt' else 'python3'
+
+
+def detect():
+    """The installation of the running process. A copy with files we did not publish stays with its owner."""
+    if not desktop.frozen():
+        if (Path(sys.executable).parent / SEAL).is_file() or (desktop.PACKAGE.parent / SEAL).is_file():
+            return Installation('other')        # A sealed folder refuses to start after any change.
+        if os.path.exists('/.dockerenv') or os.path.exists('/run/.containerenv'):
+            return Installation('docker')
+        if desktop.desktop_profile._is_checkout(desktop.PACKAGE):
+            return Installation('source')
+        return Installation('pipx' if 'pipx' in Path(sys.prefix).parts else 'pip')
+    program = Path(sys.executable).resolve()
+    if sys.platform == 'win32':
+        if 'scoop' in {part.casefold() for part in program.parts}:
+            return Installation('scoop')
+        if program.name.casefold() not in (GUI, CLI) or (program.parent / 'proxy-workbench-install.json').exists():
+            return Installation('other')
+        target = program.with_name(GUI)
+        if (program.parent / 'unins000.exe').is_file():
+            return Installation('windows-setup', target, 'windows-x64-setup.exe')
+        return Installation('windows-portable', target, 'windows-x64-portable.zip')
+    if sys.platform == 'darwin':
+        bundle = desktop.macos_bundle()
+        arch = {'arm64': 'arm64', 'x86_64': 'x86_64'}.get(os.uname().machine)
+        if bundle is None or bundle.name != APP or arch is None:
+            return Installation('other')
+        return Installation('macos-app', bundle, f'macos-{arch}.dmg')
+    from .unblock.elevated import _image
+    image, arch = _image(), {'x86_64': 'x86_64', 'aarch64': 'arm64'}.get(os.uname().machine)
+    if image and arch:
+        return Installation('appimage', Path(image).resolve(), f'linux-{arch}.AppImage')
+    return Installation('other')
+
+
+# -- running other programs ------------------------------------------------
+
+def clean_environment(base=None):
+    """What a program of its own gets: nothing of our unpacked copy, and the libraries of the system."""
+    env = {key: value for key, value in (os.environ if base is None else base).items()
+           if not key.startswith(('_PYI_', '_MEI', 'APPIMAGE', 'APPDIR', 'ARGV0', 'OWD'))}
+    for name in ('LD_LIBRARY_PATH', 'DYLD_LIBRARY_PATH'):
+        saved = env.pop(name + '_ORIG', None)
+        if saved:
+            env[name] = saved
+        elif desktop.frozen():
+            env.pop(name, None)
+    for name, value in portable_profile.login.items():      # The home of an AppImage is inside of its own profile.
+        env.pop(name, None)
+        if value is not None:
+            env[name] = value
+    env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+    return env
+
+
+def _run(command, *, timeout=SMOKE_SECONDS, env=None, cwd=None):
+    try:
+        return subprocess.run([str(item) for item in command], stdin=subprocess.DEVNULL, capture_output=True,
+                              timeout=timeout, check=False, env=clean_environment() if env is None else env, cwd=cwd,
+                              creationflags=_HIDDEN if sys.platform == 'win32' else 0)
+    except (OSError, subprocess.SubprocessError):
+        return None                     # The system did not let it start, or it never ended.
+
+
+def answers(program, version):
+    """Whether this very file starts here and is the version it should be."""
+    done = _run([program, '--version'])
+    return done is not None and not done.returncode and re.search(
+        rb'(?<![0-9.])' + re.escape(version.encode()) + rb'(?![0-9.])', done.stdout) is not None
+
+
+def _folder(parent, name):
+    """A new private folder beside the program. A rename within one disk cannot stop in the middle."""
+    folder = parent / name
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(mode=0o700)
+    return folder
+
+
+def _patiently(move, source, target):
+    """On Windows a virus scanner holds a new program for a moment."""
+    for pause in (.3, 1, 3, 6) if sys.platform == 'win32' else ():
+        with suppress(PermissionError):
+            return move(source, target)
+        time.sleep(pause)
+    return move(source, target)
+
+
+# -- the exchange of each kind ---------------------------------------------
+
+class Exchange:
+    """One replacement of the program. `apply` leaves the new version, `undo` the old one."""
+
+    def __init__(self, place, version):
+        self.place, self.version, self.done = place, version, []
+        self.stage = place.target.parent / f'.{place.target.name}.update'
+
+    def apply(self, download):
+        try:
+            if not os.access(self.place.target.parent, os.W_OK | os.X_OK):
+                raise Problem('not_writable')
+            _folder(self.stage.parent, self.stage.name)
+            (self.stage / OLD).mkdir()
+            {'windows-setup': self._setup, 'windows-portable': self._portable,
+             'appimage': self._appimage, 'macos-app': self._mac}[self.place.kind](download)
+        except Problem:
+            self.undo()
+            raise
+        except Exception as exc:        # Whatever it was, the old files go back first.
+            self.undo()
+            raise Problem('no_space' if isinstance(exc, OSError) and release._full(exc) else 'in_use') from None
+
+    def undo(self):
+        """Put the old files back. Repeating it, or calling it before anything happened, changes nothing."""
+        left = False
+        while self.done:
+            try:
+                self.done.pop()()
+            except OSError:             # The other files go back all the same, and this one stays in the stage.
+                left = True
+        if not left:
+            self.forget()
+
+    def restore(self):
+        """The same from another process, after a new version that never came up."""
+        target, old = self.place.target, self.stage / OLD
+        try:
+            if self.place.kind == 'macos-app':
+                if not (self.stage / APP).is_dir():
+                    return False
+                _exchange(self.stage / APP, target)
+                return True
+            names = [GUI, CLI, NOTE] if sys.platform == 'win32' else [target.name]
+            found = [name for name in names if (old / name).is_file()]
+            for name in found:
+                aside = self.stage / (name + '.new')
+                aside.unlink(missing_ok=True)
+                if sys.platform == 'win32':         # The running program can be renamed, not replaced.
+                    _patiently(os.rename, target.with_name(name), aside)
+                _patiently(os.replace, old / name, target.with_name(name))
+            return target.name in found
+        except OSError:
+            return False
+
+    def forget(self):
+        shutil.rmtree(self.stage, ignore_errors=True)       # A running program on Windows goes with the next start.
+
+    def _swap(self, new, target):
+        """`new` takes the name of `target`. The old file stays in the stage, where a running program goes on."""
+        old = self.stage / OLD / target.name
+        existed = os.path.lexists(target)
+        if existed:
+            _patiently(os.rename, target, old)
+
+        def back():
+            if existed:
+                with suppress(FileNotFoundError):
+                    _patiently(os.replace, target, new)
+                _patiently(os.rename, old, target)
+            else:
+                target.unlink(missing_ok=True)
+        self.done.append(back)
+        _patiently(os.rename, new, target)
+
+    def _portable(self, download):
+        names = (GUI, CLI, NOTE)
+        with zipfile.ZipFile(download) as archive:
+            entries = {item.filename: item for item in archive.infolist()}
+            if set(entries) != set(names) or len(archive.infolist()) != len(names) or any(
+                    item.file_size > 512 * 1024 ** 2 for item in entries.values()):
+                raise Problem('bad_release')
+            for name in names:
+                with archive.open(name) as source, (self.stage / name).open('xb') as output:
+                    shutil.copyfileobj(source, output, desktop.READ_CHUNK)
+                    output.flush()
+                    os.fsync(output.fileno())
+        if not answers(self.stage / CLI, self.version):
+            raise Problem('does_not_start')
+        for name in names:
+            self._swap(self.stage / name, self.place.target.with_name(name))
+
+    def _setup(self, download):
+        """The installer cannot overwrite a running program, so a copy takes its name for the time of the setup."""
+        folder = self.place.target.parent
+        for name in (GUI, CLI):
+            if (folder / name).is_file():
+                shutil.copy2(folder / name, self.stage / name)
+                self._swap(self.stage / name, folder / name)
+        done = _run([download, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOCLOSEAPPLICATIONS', '/NOCANCEL',
+                     f'/DIR={folder}', '/PWBUPDATE=1'], timeout=SETUP_SECONDS)
+        if done is None:
+            raise Problem('system_refuses')
+        if done.returncode:
+            raise Problem('in_use')
+        if not answers(folder / CLI, self.version):
+            raise Problem('does_not_start')
+
+    def _appimage(self, download):
+        target = self.place.target
+        new = self.stage / target.name
+        shutil.copyfile(download, new)
+        new.chmod(stat.S_IMODE(target.stat().st_mode) | stat.S_IXUSR)
+        with new.open('rb') as stream:
+            os.fsync(stream.fileno())
+        if not answers(new, self.version):
+            raise Problem('does_not_start')
+        # One step instead of two: the name of the program exists at every moment.
+        os.link(target, self.stage / OLD / target.name)
+        self.done.append(lambda: os.replace(self.stage / OLD / target.name, target))
+        os.replace(new, target)
+
+    def _mac(self, download):
+        new, target = self.stage / APP, self.place.target
+        unpack(download, new, self.version)
+        if not mac_accepts(new, target):
+            raise Problem('system_refuses')
+        # The first start belongs to the person: the system may have a question about a downloaded program.
+        _exchange(new, target)
+        self.done.append(lambda: _exchange(new, target))
+
+
+# -- macOS -----------------------------------------------------------------
+
+def _tool(*command):
+    done = _run(command, env=_MAC, cwd='/')
+    return done if done is not None and not done.returncode else None
+
+
+def quarantine(file):
+    """The mark that a browser gives to a download. Without it the system would skip its own check."""
+    _tool('/usr/bin/xattr', '-w', 'com.apple.quarantine', f'0081;{int(time.time()):x};{PRODUCT_NAME};', file)
+
+
+def unpack(image, target, version):
+    """Copy the application out of the disk image, without a window of the Finder."""
+    with tempfile.TemporaryDirectory(prefix='pwb-update-', dir='/private/tmp') as folder:
+        mount = Path(folder) / 'image'
+        mount.mkdir()
+        if _tool('/usr/bin/hdiutil', 'attach', '-nobrowse', '-readonly', '-noautoopen', '-mountpoint', mount, image) is None:
+            raise Problem('bad_release')
+        try:
+            if _tool('/usr/bin/ditto', mount / APP, target) is None:
+                raise Problem('no_space')
+        finally:
+            for extra in ((), ('-force',)):
+                if _tool('/usr/bin/hdiutil', 'detach', mount, *extra) is not None:
+                    break
+    try:
+        facts = plistlib.loads((target / 'Contents/Info.plist').read_bytes())
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        raise Problem('bad_release') from None
+    if (facts.get('CFBundleIdentifier'), facts.get('CFBundleShortVersionString')) != ('org.proxyworkbench.app', version):
+        raise Problem('bad_release')
+
+
+def _team(app):
+    done = _tool('/usr/bin/codesign', '--display', '--verbose=4', app)
+    found = re.search(rb'^TeamIdentifier=([A-Z0-9]{10})$', done.stderr, re.M) if done else None
+    return found[1] if found else None
+
+
+def mac_accepts(new, current):
+    """Ask Gatekeeper itself. A signed program is followed only by one of the same developer."""
+    if _tool('/usr/bin/codesign', '--verify', '--deep', '--strict', new) is None or _tool(
+            '/usr/sbin/spctl', '--assess', '--type', 'execute', new) is None:
+        return False
+    team = _team(current)
+    return team is None or _team(new) == team
+
+
+def mac_ready(image, place, version):
+    """Whether the exchange can work, found out while the old version still runs."""
+    parent = place.target.parent
+    if '/AppTranslocation/' in str(place.target) or not os.access(parent, os.W_OK | os.X_OK):
+        return False
+    with tempfile.TemporaryDirectory(prefix='pwb-update-', dir='/private/tmp') as folder:
+        new = Path(folder) / APP
+        unpack(image, new, version)
+        return mac_accepts(new, place.target)
+
+
+def _exchange(first, second):
+    rename = getattr(ctypes.CDLL(None, use_errno=True), 'renamex_np', None)
+    if rename is None or rename(os.fsencode(first), os.fsencode(second), ctypes.c_uint(2)):     # RENAME_SWAP
+        raise OSError(ctypes.get_errno(), 'exchange')
+
+
+# -- the data --------------------------------------------------------------
+
+def copy_data(data, version):
+    """A copy of the database and the settings before the new version sees them. Two such copies are kept."""
+    from . import db
+    data = Path(data)
+    folder, reason = data / db.BACKUP_DIRNAME, f'before-update-{version}'
+    try:
+        manifest = None
+        if (data / db.DB_FILENAME).is_file():
+            manifest = db.create_backup(data / db.DB_FILENAME, folder, reason=reason, app_version=version, verify=True)
+        settings = folder / f'settings-{reason}'
+        files = [item for item in (*data.glob('*.json'), data / 'denylist.txt', *(data / 'unblock').glob('*.json'))
+                 if item.is_file() and not item.is_symlink() and item.stat().st_size < 16 * 1024 ** 2]
+        shutil.rmtree(settings, ignore_errors=True)
+        for item in files:
+            copy = settings / item.relative_to(data)
+            copy.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            shutil.copyfile(item, copy)
+            copy.chmod(0o600)
+    except (db.DbError, OSError, sqlite3.Error) as exc:
+        full = isinstance(exc, OSError) and release._full(exc) or 'disk space' in str(exc)
+        raise Problem('no_space' if full else 'backup_failed') from None
+    _keep_two(folder)
+    return str(manifest.path) if manifest else ''
+
+
+def _keep_two(folder):
+    from . import db
+    with suppress(OSError, ValueError):
+        rows = [item for item in db.list_backups(folder, local_only=True) if item.reason.startswith('before-update-')]
+        for item in sorted(rows, key=lambda row: row.created_at)[:-2]:
+            Path(item.path).unlink(missing_ok=True)
+            db.manifest_path(item.path).unlink(missing_ok=True)
+            shutil.rmtree(folder / f'settings-{item.reason}', ignore_errors=True)
+
+
+def give_data_back(data, backup):
+    """The old version cannot read a database that the new one has converted. The converted one is kept aside."""
+    from . import db
+    data = Path(data)
+    live = data / db.DB_FILENAME
+    with suppress(OSError, sqlite3.Error, desktop.UpdateError, db.DbError):
+        if not backup or not live.is_file() or (desktop.data_schema_version(data) or 0) <= db.SCHEMA_VERSION:
+            return
+        if not db.verify_backup(backup):
+            return
+        for suffix in ('', '-wal', '-shm'):
+            if (part := live.with_name(live.name + suffix)).exists():
+                os.replace(part, part.with_name(part.name + '.newer'))
+        with closing(sqlite3.connect(Path(backup).absolute().as_uri() + '?mode=ro', uri=True)) as source, closing(
+                sqlite3.connect(live)) as target:
+            source.backup(target)

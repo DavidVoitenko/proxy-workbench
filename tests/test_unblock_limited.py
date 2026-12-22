@@ -404,6 +404,52 @@ class Hiding(Case):
         self.assertNotEqual(self.view()['way'], 'without_server')
         self.assertNotIn('address_open', self.codes())
 
+    def protected(self, **options):
+        """Connected through `Good`, with everything ticked, and `Leaky` shows the address of the person."""
+        self.exits |= {None: 'my own', 'Good': 'of Good', 'Leaky': 'my own', 'Home': 'my own'}
+        self.lists = [stranger('Good', 441), stranger('Leaky', 442)]
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        self.opens.add('Good')
+        self.assertEqual(self.start(allow_public=True, hide_address=True, kill_switch=True, system_proxy=True)['result'],
+                         dict(way='public'))
+        until(lambda: self.adapter.writes)
+        self.adapter.writes.clear()
+
+    def still_protected(self):
+        self.assertEqual([len(self.sessions), self.sessions[0].log.count('stop')], [1, 0], 'the connection has not ended')
+        self.assertEqual([write for write in self.adapter.writes if not write], [], 'the system proxy was given back')
+        self.assertTrue(self.sessions[0].serving() and self.sessions[0].kill_switch)
+        self.assertNotIn('Leaky', [node.name for node in self.sessions[0].nodes])
+        self.assertNotIn('Home', [node.name for node in self.sessions[0].nodes])
+
+    def test_a_server_that_shows_the_address_does_not_end_the_protection(self):
+        """The server dies, and the next one that opens the sites stands at the home of the person."""
+        self.protected()
+        self.opens.clear()
+        self.opens.add('Leaky')
+        self.service.sites.clear()
+        self.sessions[-1].phase = 'no_node'
+        until(lambda: 'nothing_worked' in self.codes(), 20)
+        self.assertIn('address', self.asked)
+        self.still_protected()
+        self.assertIsNone(self.sessions[0].now, 'nobody carries the traffic now')
+        self.opens.add('Good')                                  # And the search goes on by itself.
+        self.service.sites.clear()
+        self.service.auto._again = time.monotonic()
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Good', 20)
+        self.still_protected()
+
+    def test_a_new_own_server_that_shows_the_address_gives_way_to_the_one_before(self):
+        self.protected()
+        self.asked.clear()
+        self.opens.add('Home')
+        self.ok('add', text=link('Home', host='home.example.net'))
+        until(lambda: self.asked.count('address') >= 1, 20)
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Good' and not self.service.connection.starting, 20)
+        time.sleep(.5)
+        self.assertEqual((self.view()['current']['name'], self.view()['address_hidden']), ('Good', True))
+        self.still_protected()
+
     def test_the_first_lost_answer_looks_at_the_network_at_once(self):
         """The limits begin: three lost answers and the usual patience would take half a minute."""
         self.opens.add('Public')

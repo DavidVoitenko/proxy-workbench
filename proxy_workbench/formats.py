@@ -33,13 +33,20 @@ def pac(proxies, limit=PAC_LIMIT):
             '}\n')
 
 
-def clash(rows, limit=CLASH_LIMIT):
+def without_clash(rows):
+    """How many of these proxies Clash cannot use. It does not know SOCKS4."""
+    return sum(split(row['proxy'])[0] not in CLASH_TYPES for row in rows)
+
+
+def clash(rows, limit=CLASH_LIMIT, left=None):
     """A complete Clash / Mihomo config with an automatic fastest-proxy group.
 
     An empty result is deliberately fail-closed.  A ``DIRECT`` member would
     silently turn a failed/expired export into an unproxied connection.
+    `left` is the number of proxies that were left out before, for the note.
     """
-    proxies = []
+    proxies, rows = [], list(rows)
+    left = without_clash(rows) if left is None else left
     for row in rows:
         scheme, host, port = split(row['proxy'])
         if scheme not in CLASH_TYPES:
@@ -50,6 +57,7 @@ def clash(rows, limit=CLASH_LIMIT):
         if len(proxies) >= limit:
             break
     lines = ['# Proxy Workbench: working proxies from the latest check, fastest picked automatically.',
+             *([f'# Left out: {left}. Clash knows HTTP and SOCKS5 proxies only.'] if left else ()),
              'mixed-port: 7890', 'allow-lan: false', 'mode: rule', 'log-level: warning']
     # JSON flow mappings are valid YAML and need no YAML library.
     if proxies:

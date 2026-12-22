@@ -61,15 +61,29 @@ class Service(unittest.TestCase):
         self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
                          r'nodes\.isEmpty\(\) && \(saved\.state\.hide \|\| !"alone"\.equals')
 
-    def test_a_restart_of_the_phone_is_told_and_starts_nothing(self):
-        receiver = ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').find('receiver')
+    def test_a_restart_of_the_phone_is_told_and_only_an_update_starts_the_vpn_again(self):
+        receiver = next(row for row in ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').findall('receiver') if row.get(NS + 'name') == '.Restarted')
         self.assertEqual(receiver.get(NS + 'exported'), 'false')
         self.assertEqual({row.get(NS + 'name').rsplit('.', 1)[1] for row in receiver.iter('action')},
                          {'BOOT_COMPLETED', 'MY_PACKAGE_REPLACED'})
-        told = self.method('static void restarted(Context context)')
+        told = self.method('static void restarted(Context context, boolean updated)')
         self.assertIn('memory.getBoolean("on", false)', told)
         self.assertIn('warn(', told)
-        self.assertNotRegex(told, r'start(?:Foreground)?Service')
+        self.assertEqual(len(re.findall(r'start(?:Foreground)?Service', told)), 1)
+        self.assertRegex(told, r'if \(updated && open && !"vpn"\.equals\(Look\.link\(context\)\)\) \{\s+try \{\s+context\.startForegroundService')
+        self.assertLess(told.index('memory.getBoolean("on", false)'), told.index('startForegroundService'))
+        source = (PHONE / 'src/Restarted.java').read_text(encoding='utf-8')
+        self.assertIn('boolean updated = Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);', source)
+        self.assertIn('TunnelService.restarted(context, updated);', source)
+
+    def test_an_update_never_ends_a_connection_that_is_being_made(self):
+        source = (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8')
+        self.assertIn('private static boolean connecting() { return TunnelService.starting() || AutoRun.view().running(); }', source)
+        night = source[source.index('private static void night('):source.index('static void install(')]
+        self.assertLess(night.index('connecting()'), night.index('install(context)'))
+        page = (PHONE / 'src/UpdateScreen.java').read_text(encoding='utf-8')
+        page = page[page.index('private void install() {'):]
+        self.assertLess(page.index('app.starting() || AutoRun.view().running()'), page.index('AutoUpdate.install(owner)'))
 
     def test_the_address_is_never_shown_silently(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
@@ -77,9 +91,23 @@ class Service(unittest.TestCase):
         # The notification is gone after a restart of the phone, and the state is not.
         self.assertIn('if (state.mode == OpenNodes.Mode.ALONE && prefs(owner).getBoolean("shown", false)) TunnelService.visible(owner);', run)
         self.assertIn('if (way == Way.WITHOUT_SERVER && hid) trial(', run)
-        note = self.method('static void visible(Context context)')
-        for part in ('IMPORTANCE_HIGH', 'setAction(STOP)', 'Lang.t("note_visible")', 'Lang.t("note_visible_more")', 'Lang.t("disconnect")'):
+        self.assertIn('visible(context, "note_visible_more")', self.method('static void visible(Context context)'))
+        note = self.method('private static void visible(Context context, String why)')
+        for part in ('IMPORTANCE_HIGH', 'setAction(STOP)', 'Lang.t("note_visible")', 'Lang.t(why)', 'Lang.t("disconnect")'):
             self.assertIn(part, note)
+        # Whoever has refused notifications would never learn of it, so nothing opens then, not even after a trial.
+        tells = self.method('static boolean tells(Context context)')
+        self.assertIn('areNotificationsEnabled()', tells)
+        self.assertIn('getNotificationChannel(SEEN)', tells)
+        self.assertIn('return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
+        self.assertIn('if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails");', run)
+
+    def test_every_connection_through_a_server_is_watched(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        follow = run[run.index('private void follow(MainActivity app)'):run.index('/** Called with every message of the service.')]
+        self.assertIn('search.watch(AutoWay.of(saved.state));', follow)
+        self.assertNotIn('strangers(', follow)      # the consent stays a question
+        self.assertIn('AutoRun.changed(this);', (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8'))
 
     def test_a_download_names_a_missing_network_and_a_foreign_vpn(self):
         look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')

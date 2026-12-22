@@ -109,6 +109,8 @@ def child_environment(home, extra=None):
                PYTHON_KEYRING_BACKEND='keyring.backends.null.Keyring')
     # Verification must never inherit the developer's real data/portable
     # overrides or migrate a previous installation into a throwaway build.
+    # A check of this very build must not end with a newer one from GitHub in its place.
+    env['PROXY_WORKBENCH_UPDATES'] = 'off'
     for name in ('PROXY_WORKBENCH_DATA', 'PROXY_WORKBENCH_CACHE', 'PROXY_WORKBENCH_LOGS',
                  'PROXY_WORKBENCH_PORTABLE', 'PROXY_WORKBENCH_PREVIOUS_DATA',
                  'PROXY_WORKBENCH_UPDATE_MANIFEST'):

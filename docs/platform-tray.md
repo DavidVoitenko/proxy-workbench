@@ -96,7 +96,7 @@ The first file that exists is used:
 
 1. `--tray-icon PATH`, `PROXY_WORKBENCH_TRAY_ICON` or the stored `icon`;
 2. a packaged `tray/tray-icon.png` or `tray/tray-icon.ico` (`desktop.resource_path`);
-3. the existing demo asset `demo/assets/social-preview.png` in the package or `docs/assets/social-preview.png` in the source tree and Windows GUI bundle.
+   Every build has the sign of the app there: a green glass sphere with a white power symbol.
 
 A non-square image is cropped to its centre square. Anything larger than 64×64 is scaled down.
 The application tints the loaded icon in memory and leaves the source file

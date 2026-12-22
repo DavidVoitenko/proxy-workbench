@@ -41,7 +41,7 @@ class WheelResources(unittest.TestCase):
     def test_every_gui_asset_is_declared(self):
         from proxy_workbench import gui
         expected = {'ui/index.html', 'ui/app.js', 'ui/style.css'}
-        expected.update('ui' + path for path, (file, _) in gui.UI_ASSETS.items() if file.parent == gui.ROOT / 'ui')
+        expected.update('ui' + path for path, (file, _) in gui.UI_ASSETS.items() if file.is_relative_to(gui.ROOT / 'ui'))
         expected.update('ui/i18n/' + pack.name for pack in (ROOT / 'proxy_workbench/ui/i18n').glob('*.js'))
         self.assertEqual(expected, {name for name in SETUP['package-data']['proxy_workbench'] if name.startswith('ui/')})
 

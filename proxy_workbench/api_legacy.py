@@ -375,6 +375,12 @@ def legacy_handler(data, host, token, service, exports, control):
                 return self.send(200, formats.pac(row['proxy'] for row in selected),
                                  'application/x-ns-proxy-autoconfig', notice)
             if url.path == '/clash':
+                selected = list(selected)
+                if selected and formats.without_clash(selected) == len(selected):
+                    # Such a file would block everything in Clash.
+                    return self.send_json(409, {'error': 'Clash knows HTTP and SOCKS5 proxies only, and none of the '
+                                                         'matching ones is of this kind.', 'code': 'clash_unsupported'},
+                                          headers=notice)
                 return self.send(200, formats.clash(selected), 'text/yaml; charset=utf-8', notice)
             if url.path == '/singbox':
                 return self.send(200, formats.singbox(selected), 'application/json; charset=utf-8', notice)
