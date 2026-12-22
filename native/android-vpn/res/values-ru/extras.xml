@@ -31,5 +31,4 @@
     <string name="must_opens">Проверено: открывается %1$s</string>
     <string name="must_closed">Сейчас не открывается: %1$s</string>
     <string name="must_none">Не нашли сервер, который открывает %1$s</string>
-    <string name="site_other">Найти сервер, который его откроет</string>
 </resources>

@@ -18,20 +18,22 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 )
 
-// ---- AI services ----
+// ---- What a server has to open ----
 //
-// The same questions and the same reading of the answers as in proxy_workbench/ai_services.py and service_sites.py. The rules
+// An ordinary site has to show its page. An AI service has a rule of its own:
+//
+// the same questions and the same reading of the answers as in proxy_workbench/ai_services.py and service_sites.py. The rules
 // come with the request, from the service catalog of the desktop. Such a service may open its page and still refuse the
 // country, so an ordinary visit says little. Nothing here signs in, uses a key or passes a check for people.
 
-// need is the rule of one service.
+// need is the rule of one service, or with Site an ordinary site and no rule.
 type need struct {
 	ID       string
+	Site     string
 	Probes   []probe
 	Refusals []refusal
 	Outside  []string // countries that its published list leaves out
 	Decides  bool     // its answers do not name the country, so that list does
-	Page     bool     // no service but a site of the person, see must.go
 }
 
 type probe struct {
@@ -47,6 +49,13 @@ const (
 	banned   = "has banned the country or region your ip address is in" // error 1009 of Cloudflare
 )
 
+// proofSites are often blocked, large, and each of another owner: the list of the desktop (blocked_sites.SITES) without its
+// neutral page. A free server has to open proofs of them. Not all: one of them may refuse every question of ours, directly
+// and through every server, and then no server at all would do.
+var proofSites = []string{"www.wikipedia.org", "www.youtube.com", "telegram.org", "www.bbc.com"}
+
+const proofs = 2
+
 // serviceTime is one step of one question, as on the desktop.
 var serviceTime = 8 * time.Second
 
@@ -59,17 +68,58 @@ func (p probe) valid() bool {
 }
 
 func (n need) valid() bool {
+	if n.Site != "" {
+		host, ok := hostName(n.Site)
+		return ok && host == n.Site && n.ID != "" && len(n.ID) <= 253 && len(n.Probes) == 0 && !n.Decides
+	}
 	return n.ID != "" && len(n.ID) <= 64 && len(n.Probes) > 0 && len(n.Probes) <= 8 && len(n.Refusals) <= 16 &&
 		!slices.ContainsFunc(n.Probes, func(p probe) bool { return !p.valid() })
 }
 
 func validNeeds(needs []need, trace string) bool {
-	return len(needs) == 0 || len(needs) <= maxNeeds && probe{URL: trace, Method: http.MethodGet, Statuses: []int{200}}.valid() &&
+	place := probe{URL: trace, Method: http.MethodGet, Statuses: []int{200}}.valid()
+	return len(needs) <= maxNeeds && (place || !slices.ContainsFunc(needs, func(n need) bool { return n.Site == "" })) &&
 		!slices.ContainsFunc(needs, func(n need) bool { return !n.valid() })
 }
 
-// counter asks one address. The text is the redirect and the page, in one line each.
+// counter asks one address. The text is the redirect and the page, in one line each. Without a method it opens the address
+// like a browser: a short page is filled up to the size at which some networks stop a connection.
 type counter func(address, method string) (visit, string)
+
+// opens visits an ordinary site and follows it to another host, as service_sites.look() does.
+func opens(site string, ask counter) (code string) {
+	name := site
+	for range 3 {
+		found, _ := ask("https://"+bracketed(name)+"/", "")
+		if code = judge(found); code != "" || found.HTTP.Target == nil || found.HTTP.Target.Host == name || found.HTTP.Target.Port != 443 {
+			return
+		}
+		name = found.HTTP.Target.Host
+	}
+	return
+}
+
+func bracketed(name string) string {
+	if strings.Count(name, ":") > 1 {
+		return "[" + name + "]"
+	}
+	return name
+}
+
+// proven tells whether enough of the sites that are often blocked open, and stops when that is certain.
+func proven(ask counter) bool {
+	found := make(chan bool, len(proofSites))
+	for _, site := range proofSites {
+		go func() { found <- opens(site, ask) == "" }()
+	}
+	good := 0
+	for left := len(proofSites); left > 0 && good < proofs && good+left >= proofs; left-- {
+		if <-found {
+			good++
+		}
+	}
+	return good >= proofs
+}
 
 func consult(dial dialing) counter {
 	return func(address, method string) (visit, string) {
@@ -94,6 +144,10 @@ func consult(dial dialing) counter {
 			return visit{TCP: "ok", TLS: outcome}, ""
 		}
 		m.expect(serviceTime)
+		if method == "" {
+			answer, _ := request(secure, m, target.Host, target.RequestURI(), true)
+			return visit{TCP: "ok", TLS: "ok", HTTP: answer}, ""
+		}
 		answer, text := inquire(secure, m, target.Host, target.RequestURI(), method)
 		return visit{TCP: "ok", TLS: "ok", HTTP: answer}, text
 	}
@@ -211,8 +265,8 @@ func (n need) asked(p probe, ask counter) (code string) {
 
 // look asks one service: its own answers, then its published list where they do not name the country.
 func (n need) look(ask counter, country func() string) string {
-	if n.Page {
-		return n.opens(ask)
+	if n.Site != "" {
+		return opens(n.Site, ask)
 	}
 	for _, p := range n.Probes {
 		if code := n.asked(p, ask); code != "" {
@@ -260,17 +314,20 @@ func answersOf(needs []need, trace string, ask counter) map[string]string {
 	return result
 }
 
-func allWork(codes map[string]string) bool {
-	for _, code := range codes {
+// serves tells whether a server does everything that this check wants of it.
+func (r openRequest) serves(ask counter) bool {
+	proof := make(chan bool, 1)
+	go func() { proof <- !r.Proof || proven(ask) }()
+	for _, code := range answersOf(r.Services, r.Trace, ask) {
 		if code != "" {
 			return false
 		}
 	}
-	return len(codes) > 0
+	return <-proof
 }
 
-// meet tests the nodes and asks the services through everyone that answers, the fast ones first. The parent takes the
-// first node through which all of them work and ends this process then.
+// meet tests the nodes and opens the wanted sites and services through everyone that answers, the fast ones first. The
+// parent takes the first node that serves them all and ends this process then.
 func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, speed pace, view func(int, []tested) report) {
 	var mu sync.Mutex
 	var rows []tested
@@ -304,7 +361,7 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, speed pace, v
 					time.Sleep(100 * time.Millisecond)
 					continue
 				}
-				work := allWork(answersOf(r.Services, r.Trace, consult(via(C.ProxyAdapter(proxies[at])))))
+				work := r.serves(consult(via(C.ProxyAdapter(proxies[at]))))
 				mu.Lock()
 				if asked++; work {
 					passed = append(passed, at)

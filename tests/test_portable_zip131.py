@@ -104,8 +104,10 @@ class ZipTests(unittest.TestCase):
         for data, module in portable_verify.ADDED.items():
             with self.subTest(data=data):
                 self.assertIn(data, portable_verify.REQUIRED)
-                # A checksum list is found by its name without the version.
-                self.assertIn(re.split(r'\d', Path(data).name)[0], files[module].decode('utf-8'))
+                if '/tray/' in data:    # No module of its release reads it: see ADDED.
+                    self.assertTrue(files[data].startswith(b'\x89PNG'))
+                else:                   # A checksum list is found by its name without the version.
+                    self.assertIn(re.split(r'\d', Path(data).name)[0], files[module].decode('utf-8'))
                 older = {name: content for name, content in files.items() if name not in (data, module)}
                 self.assertEqual(inspect(older), len(older))
                 with self.assertRaisesRegex(ValueError, 'missing files'):

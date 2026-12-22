@@ -20,7 +20,7 @@
     <string name="face_way_own">Sans serveurs tiers</string>
     <string name="face_download">Réception</string>
     <string name="face_upload">Envoi</string>
-    <string name="face_exit">Les sites voient %1$s au lieu de votre adresse</string>
+    <string name="face_exit">Pour les sites, vous êtes ici : %1$s</string>
     <string name="face_home_weak">Signal faible, reconnexion</string>
     <string name="face_home_stopped">Échec de la connexion</string>
     <string name="face_home_own">Mes serveurs</string>

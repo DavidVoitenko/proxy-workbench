@@ -217,6 +217,7 @@
     <string name="support_title">मदद</string>
     <string name="trouble_no_network">नेटवर्क नहीं है। Wi-Fi या मोबाइल डेटा चालू करें।</string>
     <string name="trouble_no_internet">नेटवर्क चालू है, पर इंटरनेट जवाब नहीं दे रहा।</string>
+    <string name="trouble_sign_in">यह नेटवर्क पहले अपने पेज पर साइन इन करने को कहता है। उसके बाद खोज अपने आप शुरू होगी।</string>
     <string name="trouble_only_approved">इस नेटवर्क पर अभी सिर्फ़ अनुमति वाली साइटें खुलती हैं।</string>
     <string name="trouble_country_silent">इस देश का कोई सर्वर अभी जवाब नहीं दे रहा।</string>
     <string name="trouble_servers_silent">कोई सर्वर अभी जवाब नहीं दे रहा।</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">सेव किए सर्वर पढ़े नहीं जा सके।</string>
     <string name="trouble_unknown">कनेक्ट नहीं हो पाया।</string>
     <string name="help_retry">फिर कोशिश करें</string>
+    <string name="help_sign_in">साइन इन करें</string>
     <string name="help_other_network">दूसरा नेटवर्क चुनें</string>
     <string name="help_fastest">सबसे तेज़ देश चुनें</string>
     <string name="help_ask_friend">किसी जान-पहचान वाले से शेयर करने को कहें</string>

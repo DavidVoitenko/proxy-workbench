@@ -31,5 +31,4 @@
     <string name="must_opens">Checked: %1$s opens</string>
     <string name="must_closed">Does not open now: %1$s</string>
     <string name="must_none">No server found that opens %1$s</string>
-    <string name="site_other">Find a server that opens it</string>
 </resources>

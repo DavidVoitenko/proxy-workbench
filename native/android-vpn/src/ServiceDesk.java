@@ -57,17 +57,17 @@ final class ServiceDesk {
     /** Everything that the next server has to serve: the ticked services and the sites. */
     static Set<String> wanted(Context context) {
         Set<String> ids = new LinkedHashSet<>(ticked(context));
-        for (String site : sites(context)) ids.add(Must.SITE + site);
+        ids.addAll(sites(context));
         return ids;
     }
 
-    /** What the server in use has last answered about them, by the names of Must. */
+    /** What the server in use has last answered about them, by their names. */
     static Map<String, String> answers(MainActivity app) { return place(server(app)).equals(place) && !"".equals(place) ? said : Collections.emptyMap(); }
 
     // ---- Answers ----
 
     /** The server that is in use now, or null while sites see this phone. */
-    private static OpenNodes.Node server(MainActivity app) {
+    static OpenNodes.Node server(MainActivity app) {
         if (!TunnelService.openSession() || TunnelService.health.state != Health.State.CONNECTED) return null;
         for (OpenNodes.Node node : app.state().nodes) if (node.key.equals(TunnelService.lastKey())) return node;
         return null;
@@ -92,13 +92,22 @@ final class ServiceDesk {
 
     static boolean asking() { return look != null; }
 
+    /** A question without a server would show the address of this phone, although the person never wants that. */
+    static boolean shows(MainActivity app) { return app.state().hide && server(app) == null; }
+
     static void ask(MainActivity app) {
+        if (look != null) return;
+        if (shows(app)) app.confirm(Lang.t("shows_address"), Lang.t("check"), () -> question(app));
+        else question(app);
+    }
+
+    private static void question(MainActivity app) {
         if (look != null) return;
         OpenNodes.Node server = server(app);
         String from = place(server);
         Services services = catalog(app);
         Set<String> all = new LinkedHashSet<>(services.ids());
-        for (String site : sites(app)) all.add(Must.SITE + site);
+        all.addAll(sites(app));
         look = Look.services(app, services.question(all), server, new Look.Answer<Map<String, Object>>() {
             @Override public void done(Map<String, Object> codes) {
                 Map<String, String> fresh = new HashMap<>();

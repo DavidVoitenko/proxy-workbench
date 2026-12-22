@@ -32,6 +32,7 @@ public final class TunnelService extends VpnService {
     static final String STOP = "vpn.stop";
     /** The button of a notice: connect with the saved choice, without the window of the app. */
     static final String AGAIN = "vpn.again";
+    static final String BARE = "vpn.bare";
     private static final String IDLE = "note_off";
     // Inside the core's own range. Every DNS request to it is answered by the core.
     private static final String CORE_DNS = "198.18.0.2";
@@ -162,8 +163,8 @@ public final class TunnelService extends VpnService {
     }
 
     /**
-     * No server works any more, and the connection goes on without one. That happens by itself and mostly in a pocket,
-     * so the page alone would not do.
+     * No server works any more, and the connection goes on without one. That happens by itself while the page is open, and
+     * the page alone is easily overlooked.
      */
     static void visible(Context context) { visible(context, "note_visible_more"); }
 
@@ -180,14 +181,33 @@ public final class TunnelService extends VpnService {
     private static void visible(Context context, String why) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
-        PendingIntent stop = PendingIntent.getService(context, 0, new Intent(context, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
             .setContentTitle(Lang.t("note_visible")).setContentText(Lang.t(why))
             .setStyle(new Notification.BigTextStyle().bigText(Lang.t(why))).setContentIntent(screen(context))
-            .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build());
+            .addAction(action(context, "disconnect", STOP)).build());
     }
 
-    /** A server hides the address again, or nothing runs, so visible() is no longer true. */
+    /**
+     * No server answers, and nobody looks at the page. The traffic stays closed until the person decides. `open`: a way without
+     * a server may be offered. A search in vain comes again and again, so only the first notice makes a sound.
+     */
+    static void closed(Context context, boolean open) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
+        String more = Lang.t(open ? "note_closed_more" : "note_closed_search");
+        Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true).setOnlyAlertOnce(true)
+            .setContentTitle(Lang.t("note_closed")).setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more))
+            .setContentIntent(screen(context));
+        if (open) notice.addAction(action(context, "note_open", BARE));
+        manager.notify(3, notice.addAction(action(context, "disconnect", STOP)).build());
+    }
+
+    private static Notification.Action action(Context context, String words, String name) {
+        return new Notification.Action.Builder(null, Lang.t(words), PendingIntent.getService(context, 0,
+            new Intent(context, TunnelService.class).setAction(name), PendingIntent.FLAG_IMMUTABLE)).build();
+    }
+
+    /** A server hides the address again, or nothing runs, so visible() and closed() are no longer true. */
     static void hidden(Context context) { context.getSystemService(NotificationManager.class).cancel(3); }
 
     // What the service needs to know after Android has ended the process: "on" while a session runs, and "last",
@@ -217,14 +237,12 @@ public final class TunnelService extends VpnService {
     }
 
     private Notification notification(String message) {
-        PendingIntent stop = PendingIntent.getService(this, 0,
-            new Intent(this, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
             .setSmallIcon(icon(this))
             .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
             .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
             .setContentIntent(screen(this))
-            .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build();
+            .addAction(action(this, "disconnect", STOP)).build();
     }
 
     private void enterForeground(String message) {
@@ -281,6 +299,10 @@ public final class TunnelService extends VpnService {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
+        if (BARE.equals(action) && connection != null) {
+            AutoRun.bare();
+            return kept();
+        }
         // Android itself starts an always-on VPN with the name of its interface.
         boolean saved = intent == null || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action);
         if (saved && (connection != null || starting())) return kept(); // it runs already, whatever the mode
@@ -338,6 +360,7 @@ public final class TunnelService extends VpnService {
             }
             live = connection = next;
             getSystemService(NotificationManager.class).cancel(2);
+            hidden(this); // of a session before this one
             memory(this).edit().putBoolean("on", true).putString("last", kind(next.nodes)).apply();
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
@@ -351,6 +374,7 @@ public final class TunnelService extends VpnService {
     }
 
     private void closeTunnel() {
+        if (connection != null) hidden(this);
         if (live == connection) live = null;
         if (connection != null) connection.close();
         connection = null;

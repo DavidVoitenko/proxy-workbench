@@ -18,6 +18,7 @@ ALLOWED = {
     ('MainActivity.fit', 'android/view/WindowInsets$Type.systemBars'),
     ('MainActivity.fit', 'android/view/WindowInsets$Type.displayCutout'),
     ('MainActivity.fit', 'android/view/WindowInsets$Type.ime'),
+    ('MainActivity.onCreate', 'android/view/Window.setDecorFitsSystemWindows'),
     ('Ui.secret', 'android/widget/TextView.setImportantForContentCapture'),
     ('AutoUpdate.give', 'android/content/pm/PackageInstaller$SessionParams.setRequireUserAction'),
     ('QuickTile.offer', 'android/app/StatusBarManager.requestAddTileService'),

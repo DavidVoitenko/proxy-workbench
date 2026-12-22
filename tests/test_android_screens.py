@@ -57,7 +57,8 @@ class Manifest(unittest.TestCase):
         theme = (PHONE / 'res/values/theme.xml').read_text(encoding='utf-8')
         dark = theme[theme.index('name="App"'):theme.index('name="Light"')]
         self.assertIn('parent="@android:style/Theme.Material.NoActionBar"', dark)
-        self.assertEqual(dark.count('@color/night'), 3)
+        self.assertEqual(dark.count('@color/night'), 1)      # the window. The bars show what is below them
+        self.assertEqual(theme.count('@android:color/transparent'), 4)
         self.assertNotIn('@color/paper', dark)
         self.assertIn('<color name="night">#080c12</color>', theme)
         source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
@@ -144,10 +145,33 @@ class Manifest(unittest.TestCase):
         source = (PHONE / 'src/HomeScreen.java').read_text(encoding='utf-8')
         page = source[source.index('private void trouble()'):]
         self.assertIn('if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);', page)
-        self.assertLess(page.index('Trouble.Help.RETRY.text()'), page.index('home_turn_off'))
+        self.assertLess(page.index('bright.text()'), page.index('home_turn_off'))
         self.assertIn('+ now.on + ":" + shut();', source)     # part of what makes the page draw itself again
         # The reason is said only where it is true: ordinary sites may go past the VPN, or there is no network at all.
         self.assertRegex(source, r'now\.on && !TunnelService\.health\.ordinary && now\.reason != Trouble\.Reason\.NO_NETWORK && now\.reason != Trouble\.Reason\.NO_INTERNET')
+
+    def test_what_matters_is_in_sight_on_a_low_screen(self):
+        # A phone of 720 x 1520 leaves the app 660 dp. The warning about a stranger's server and the first button lay below its edge.
+        home = (PHONE / 'src/HomeScreen.java').read_text(encoding='utf-8')
+        page = home[home.index('private void connected('):home.index('private void caution(')]
+        self.assertLess(page.index('country('), page.index('caution('))
+        self.assertLess(page.index('caution('), page.index('if (first) exit(code);'))
+        self.assertLess(page.index('if (first) exit(code);'), page.index('graphs();'))
+        self.assertIn('Parts.fit(page,picture,', (PHONE / 'src/WelcomeScreen.java').read_text(encoding='utf-8'))
+
+    def test_every_picture_that_the_code_names_is_there(self):
+        # They are found by name while the app runs, and a name without a file ends the app on that page.
+        drawable = {path.stem for path in (PHONE / 'res').glob('drawable*/*')}
+        calls = {'ic_': r'\bui\.(?:image|icon)\("(\w+)"', 'line_': r'(?:\bui\.line\("|\bp\.(?:row|tile|emblem|hint|square|image|line)\([^"();]*?"|p\.new Field\(\w+, "|\bFace\.action\(ui,[^;]*?, *")(\w+)"',
+                 'art_': r'(?:\bp\.art\(\w+, "|Parts\.picture\(ui, *"|\bp\.result\(\w+, ")(\w+)"', 'site_': r'\bp\.brand\("(\w+)"'}
+        seen = 0
+        for path in sorted((PHONE / 'src').glob('*.java')):
+            source = path.read_text(encoding='utf-8')
+            for prefix, pattern in calls.items():
+                for name in re.findall(pattern, source):
+                    seen += 1
+                    self.assertIn(prefix + name, drawable, path.name)
+        self.assertGreater(seen, 60)
 
     def test_nothing_moves_a_view_for_ever(self):
         # A View that changes its place, its size or its alpha sends an event for TalkBack with every frame. What never ends may only draw.

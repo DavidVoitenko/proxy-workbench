@@ -792,7 +792,9 @@ def tray_menu(status):
         lines.append(dict(label=notice['reason'], enabled=False))
     version = status.get('available_version')
     if version and status.get('url'):
-        lines.append(dict(label=say('version', version=version), enabled=True, action='version'))
+        ready = bool(status.get('update_ready'))        # Then one click is enough.
+        lines.append(dict(label=say('update' if ready else 'version', version=version), enabled=True,
+                          action='update' if ready else 'version'))
     menu = list(lines) + [dict(separator=True),
                           dict(label=say('open'), action='activate', enabled=bool(status.get('url')))]
     gateway = status.get('gateway') or {}

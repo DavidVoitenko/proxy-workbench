@@ -96,14 +96,39 @@ class Service(unittest.TestCase):
         self.assertIn('if (way == Way.WITHOUT_SERVER && hid) trial(', run)
         self.assertIn('visible(context, "note_visible_more")', self.method('static void visible(Context context)'))
         note = self.method('private static void visible(Context context, String why)')
-        for part in ('IMPORTANCE_HIGH', 'setAction(STOP)', 'Lang.t("note_visible")', 'Lang.t(why)', 'Lang.t("disconnect")'):
+        for part in ('IMPORTANCE_HIGH', 'Lang.t("note_visible")', 'Lang.t(why)', 'action(context, "disconnect", STOP)'):
             self.assertIn(part, note)
-        # Whoever has refused notifications would never learn of it, so nothing opens then, not even after a trial.
-        tells = self.method('static boolean tells(Context context)')
-        self.assertIn('areNotificationsEnabled()', tells)
-        self.assertIn('getNotificationChannel(SEEN)', tells)
-        self.assertIn('return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
+        # While nobody looks at the page nothing opens by itself, not even after a trial. A notice asks.
+        self.assertIn('return saved.state.hide || hid && TunnelService.changed == null; }', run)
+        self.assertIn('if (hid && TunnelService.changed == null && Trouble.servers(search.reason())) {', run)
+        asks = self.method('static void closed(Context context, boolean open)')
+        self.assertIn('if (open) notice.addAction(action(context, "note_open", BARE));', asks)
+        self.assertIn('action(context, "disconnect", STOP)', asks)
+        self.assertIn('setOnlyAlertOnce(true)', asks)  # the search comes back every ten minutes, also at night
         self.assertIn('if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails");', run)
+
+    def test_no_page_asks_a_site_past_the_server_without_a_question(self):
+        """With "always hide my address" such a question would show the address of the phone. The app is outside its own VPN."""
+        calls = {}
+        for path in sorted((PHONE / 'src').glob('*.java')):
+            source = path.read_text(encoding='utf-8')
+            for name in ('site', 'allowed', 'services', 'entry'):
+                if path.name != 'Look.java' and f'Look.{name}(' in source:
+                    calls.setdefault(name, []).append(path.stem)
+        # The search looks at the network itself (allowed), and an entry task is the question of another person.
+        self.assertEqual(calls, {'site': ['WhyScreen'], 'allowed': ['AutoRun', 'WhyScreen'], 'services': ['ServiceDesk', 'WhyScreen'],
+                                 'entry': ['EntryScreen']})
+        why = (PHONE / 'src/WhyScreen.java').read_text(encoding='utf-8')
+        self.assertIn('if (app.state().hide) app.confirm(t("shows_address"), t("check"), look);', why)
+        self.assertIn('if (server == null || !covered(app.state(), host)) direct(() -> measure(host));', why)
+        for name in ('measure', 'limits'):
+            started = re.findall(rf'(?<!void )(?<!\w)(?:this::)?{name}(?:\(\w+\))?(?=[);])', why)
+            self.assertTrue(started)
+            self.assertEqual(len(re.findall(rf'direct\((?:\(\) -> |this::){name}\b', why)), len(started), name)
+        desk = (PHONE / 'src/ServiceDesk.java').read_text(encoding='utf-8')
+        self.assertIn('if (shows(app)) app.confirm(', desk)
+        self.assertIn('return app.state().hide && server(app) == null;', desk)
+        self.assertIn('if (alone && app.state().hide && !agreed)', (PHONE / 'src/TestScreen.java').read_text(encoding='utf-8'))
 
     def test_every_connection_through_a_server_is_watched(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')

@@ -31,19 +31,16 @@ public final class HealthTest {
         java.util.Map<String, String> codes = new java.util.HashMap<>();
         Texts.use("ru");
         expect(Must.text(none, codes) == null && Must.text(sites, codes) == null && !Must.closed(sites, codes)); // nobody has asked
-        codes.put("site:one.example", "");
+        codes.put("one.example", "");
         codes.put("chatgpt", "site_country");
         same(Must.text(sites, codes), "Проверено: открывается \u2068one.example\u2069");
-        codes.put("site:two.example", "");
+        codes.put("two.example", "");
         same(Must.text(sites, codes), "Проверено: открывается \u2068one.example\u2069, \u2068two.example\u2069");
         expect(Must.text(none, codes) == null && !Must.closed(sites, codes));
-        codes.put("site:two.example", "site_refused");
+        codes.put("two.example", "site_refused");
         same(Must.text(sites, codes), "Сейчас не открывается: \u2068two.example\u2069");
         expect(Must.closed(sites, codes) && !Must.closed(sites.subList(0, 1), codes));
         same(Must.none(sites.subList(0, 1)), "Не нашли сервер, который открывает \u2068one.example\u2069");
-        // engine/services.go reads these names.
-        same(Json.text(Must.question("site:one.example")),
-            "{\"ID\":\"site:one.example\",\"Page\":true,\"Probes\":[{\"URL\":\"https://one.example/\",\"Method\":\"GET\",\"Contains\":\"\",\"Statuses\":[200]}]}");
     }
 
     /** Calls and games need datagrams. Without an answer the page says nothing. */

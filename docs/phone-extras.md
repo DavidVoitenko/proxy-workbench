@@ -25,7 +25,7 @@ A bank, a shop or an office site may refuse visitors from abroad. Send only this
 1. Open **More → Which sites use the VPN → More details**.
 2. Write the address under **Without the VPN, directly**, one per line, and tap **Save**. `bank.example` covers `www.bank.example` too.
 
-There is a shorter way: check the site under **A site does not open?** while you are connected. If the site opens without the server, the page offers **Open it without the VPN**.
+There is a shorter way: check the site under **A site does not open?** while you are connected. If the server in use cannot open it, the page also offers **Open it without the VPN**.
 
 - These sites see your real address. The main page says so: “except the ones you chose”.
 - **Always hide my address** is stronger. While it is on, the list waits and all sites go through the server.
@@ -39,10 +39,10 @@ There is a shorter way: check the site under **A site does not open?** while you
 1. Open **More → Which sites use the VPN → Sites that must open**.
 2. Write the addresses, one per line, and tap **Find a server that opens them**. A connection that works goes on until such a server is found.
 
-The same from the other side: when a site stays closed while you are connected, check it under **A site does not open?** and tap **Find a server that opens it**.
+For one site and one search only, check it under **A site does not open?** while you are connected. That page looks for another server too, and does not keep the site for later.
 
 - After connecting, the main page says **Checked: example.org opens**. That is what this server showed right before it was taken.
-- A refusal, a page of a filter, a page that breaks off or silence is a “no”. A page that asks whether you are human counts as open, because you can answer it.
+- A refusal, a page of a filter, a question whether you are human, a page that breaks off or silence is a “no”.
 - Only the main page of each site is asked for, without cookies or sign-in. The owner of a server sees which sites you open, as with any other visit.
 - The quick settings button and always-on VPN start with the server you used last. It was checked when it was taken, and not again at every start.
 - If no such server is found, the page says so. **Use any server** forgets these sites and connects without them. A connection that worked before goes on.

@@ -46,6 +46,7 @@ TEXTS = dict(
     network=('сеть сменилась', 'the network changed'),
     secrets=('хранилище секретов недоступно', 'the secret store is unavailable'),
     version=('Доступна версия {version}', 'Version {version} available'),
+    update=('Обновить до {version}', 'Update to {version}'),
     open=('Открыть интерфейс', 'Open the interface'),
     gatewayPause=('Приостановить шлюз', 'Pause gateway'),
     gatewayStart=('Запустить локальный шлюз', 'Start local gateway'),
