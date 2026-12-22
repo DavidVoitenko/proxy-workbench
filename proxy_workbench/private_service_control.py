@@ -84,7 +84,8 @@ def _validate(conn, folder, scope, job, config, period, report, rules, index):
         FROM job_item i JOIN observations o ON o.id=i.observation_id AND o.job_id=i.job_id
         WHERE i.job_id=? ORDER BY i.rowid""", (job.id,))
     identity = jobrunner._sample_profile_digest([
-        _NAME, str(folder), scope, job.created_at, job.finished_at, job.scope.to_json(),
+        # Desktop resolves its folder. The terminal may reach it through a linked one, such as /var on a Mac.
+        _NAME, str(folder.resolve()), scope, job.created_at, job.finished_at, job.scope.to_json(),
         config, index, period.access, [jobrunner._sample_profile_digest(list(row)) for row in entries],
     ])
     view = {'service': index + 1, 'paths': len(period.positions), 'failed_paths': len(period.failures[index]),
