@@ -10,7 +10,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 HERE = Path(__file__).resolve().parent
 SLUG = 'proxy_workbench'
 FILES = ('config.yaml', 'Dockerfile', '.dockerignore', 'panel.py', 'LICENSE', 'README.md',
-         'DOCS.md', 'CHANGELOG.md', 'translations/en.yaml', 'translations/ru.yaml')
+         'DOCS.md', 'CHANGELOG.md', 'translations/en.yaml', 'translations/ru.yaml',
+         'translations/pl.yaml')
 
 
 def package(events):

@@ -86,7 +86,8 @@ class Installation(unittest.TestCase):
             with ZipFile(archive) as release:
                 self.assertEqual(set(release.namelist()), {SLUG + '/' + name for name in (
                     '.dockerignore', 'Dockerfile', 'panel.py', 'config.yaml', 'LICENSE', 'CHANGELOG.md',
-                    'DOCS.md', 'README.md', 'translations/en.yaml', 'translations/ru.yaml')})
+                    'DOCS.md', 'README.md', 'translations/en.yaml', 'translations/ru.yaml',
+                    'translations/pl.yaml')})
                 config = workspace_yaml.loads_yaml(release.read(SLUG + '/config.yaml').decode())
                 self.assertEqual(config['slug'], SLUG)
                 self.assertIn(config['version'], archive.name)
