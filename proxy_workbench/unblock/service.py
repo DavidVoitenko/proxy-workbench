@@ -475,7 +475,7 @@ class Service:
         """
         from . import service_countries
         if only == 'reserve':
-            return service_countries.only(self, self.reserve.nodes(), country) if public else []
+            return service_countries.only(self, self.reserve.nodes(packed=True), country) if public else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -497,7 +497,7 @@ class Service:
     def find(self, ident):
         """One node by its public id, whether it is saved or belongs to a running tool."""
         tools = [tool.node for tool in list(self.tools.values()) if tool.node]
-        reserve = self.reserve.nodes() if self.connection.settings.get('only') == 'reserve' else ()
+        reserve = self.reserve.nodes(packed=True) if self.connection.settings.get('only') == 'reserve' else ()
         for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve):
             if node.key[:16] == ident:
                 return node

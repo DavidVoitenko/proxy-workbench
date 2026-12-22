@@ -91,14 +91,19 @@ class Reserve:
             self._cache = stamp, (body if type(body) is dict else {}, tuple(rows))
         return self._cache[1]
 
-    def nodes(self):
-        """In the order to try them. Until the first collection: the public servers that came with the application."""
-        if rows := self._read()[1]:
-            return [node for node, _ in rows]
-        if self._packed is None:
-            from . import seed
-            self._packed = _likely(seed.nodes(limited=True))[0]
-        return list(self._packed)
+    def nodes(self, *, packed=False):
+        """In the order to try them. `packed` adds the public servers that came with the application, until the first
+        collection. Nobody has tested those, so they are for a search here and never for somebody else.
+        """
+        body, rows = self._read()
+        nodes = [node for node, _ in rows]
+        if packed and not body.get('checked_at'):
+            if self._packed is None:
+                from . import seed
+                self._packed = _likely(seed.nodes(limited=True))[0]
+            known = {node.key for node in nodes}
+            nodes += [node for node in self._packed if node.key not in known]
+        return nodes
 
     def _worked(self):
         found = self._read()[0].get('worked')
@@ -122,10 +127,11 @@ class Reserve:
 
     def mark(self, ident):
         """This server has carried a connection. It goes before the unknown ones from now on. Blocks."""
-        body, nodes = self._read()[0], self.nodes()
-        worked = self._worked()
-        if ident not in worked and any(node.key[:16] == ident for node in nodes):
-            self.save(nodes, body.get('checked_at') or 0, [*worked, ident])
+        nodes, worked = self.nodes(), self._worked()
+        found = next((node for node in self.nodes(packed=True) if node.key[:16] == ident), None)
+        if ident not in worked and found is not None:
+            nodes += [found] if all(node.key != found.key for node in nodes) else []
+            self.save(nodes, self._read()[0].get('checked_at') or 0, [*worked, ident])
 
     def merge(self, nodes, at):
         """Take servers from a hand-off file. What is here already stays. Returns the number of new ones."""

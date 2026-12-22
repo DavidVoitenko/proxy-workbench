@@ -18,8 +18,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import vpn_distribution
-from proxy_workbench.unblock import (desync, diagnose, public_nodes, seed, service_auto, service_reserve, service_steps,
-                                     whitelist)
+from proxy_workbench.unblock import (desync, diagnose, public_nodes, seed, service_auto, service_files, service_reserve,
+                                     service_steps, whitelist)
 from proxy_workbench.unblock.desync import DnsServer, Resolver
 from proxy_workbench.unblock.model import Node, UnblockError
 from tests.test_unblock_auto import Case, stranger
@@ -105,6 +105,18 @@ class Mirrors(Lists):
         result = self.collect({'aa': (.1, lines('first.example')), 'bb': (30, b'')}, chosen)
         self.assertEqual((servers(result.nodes), self.asked), (['first.example'], ['aa', 'bb']))
 
+    def test_a_slow_line_is_not_asked_for_the_same_list_twice(self):
+        async def fetch(url):
+            self.asked.append(url)
+            for _ in range(8):
+                await asyncio.sleep(.03)
+                public_nodes.Ear.of_this_task().at = time.monotonic()
+            return lines('slow.example')
+        self.asked = []
+        chosen = sources('aa', 'bb', mirrors=('https://cc.example/x', 'https://dd.example/x'))
+        result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=chosen))
+        self.assertEqual((len(self.asked), result.complete), (2, True))
+
     def test_the_other_lists_learn_which_host_is_silent(self):
         chosen = [public_nodes.Source(name, f'https://main.example/{name}', 'links', 'https://main.example/', '2026-12-22',
                                       mirrors=(f'https://{name}.example/x',)) for name in ('aa', 'bb')]
@@ -146,7 +158,7 @@ class Mirrors(Lists):
 class Bypass(Case):
     """The download of a list where the network drops the name of its host without a word."""
 
-    def get(self, direct, through, url='https://lists.example.org/a'):
+    def get(self, direct, through, url='https://lists.example.org/a', partial=True):
         self.asked = []
 
         def fetcher(proxy=None, partial=False):
@@ -160,7 +172,7 @@ class Bypass(Case):
             return fetch
         with mock.patch.object(public_nodes, 'fetcher', fetcher), \
                 mock.patch('proxy_workbench.unblock.service._PATIENT', .05):
-            return asyncio.run(asyncio.wait_for(self.service.fetch(partial=True)(url), 3))
+            return asyncio.run(asyncio.wait_for(self.service.fetch(partial=partial)(url), 3))
 
     def test_it_begins_beside_a_silent_download(self):
         self.assertEqual(self.get((30, b''), (0, b'the list')), b'the list')
@@ -176,6 +188,22 @@ class Bypass(Case):
         with self.assertRaisesRegex(UnblockError, 'source_not_found'):
             self.get((0, UnblockError('source_not_found')), (0, b'never asked'))
         self.assertEqual(len(self.asked), 1)
+
+    def test_a_subscription_is_not_asked_for_twice_at_once(self):
+        self.assertEqual(self.get((.2, b'mine'), (0, b'other'), partial=False), b'mine')
+        self.assertEqual(self.asked, [(False, False)])
+        self.assertEqual(self.get((0, UnblockError('source_timeout')), (0, b'around'), partial=False), b'around')
+
+    def test_a_list_that_comes_slowly_does_not_need_it(self):
+        async def fetch(url):
+            for _ in range(8):
+                await asyncio.sleep(.03)
+                public_nodes.Ear.of_this_task().at = time.monotonic()
+            return b'slow'
+        with mock.patch.object(public_nodes, 'fetcher', lambda **_: fetch), \
+                mock.patch.object(desync, 'Proxy', side_effect=AssertionError), \
+                mock.patch('proxy_workbench.unblock.service._PATIENT', .05):
+            self.assertEqual(asyncio.run(self.service.fetch(partial=True)('https://lists.example.org/a')), b'slow')
 
     def test_an_address_of_this_network_never_takes_the_bypass(self):
         self.assertEqual(self.get((.2, b'mine'), (0, b'other'), 'https://192.168.1.1/a'), b'mine')
@@ -346,7 +374,19 @@ class Limited(Case):
     def test_the_likely_ones_come_first(self):
         listed = whitelist.Lists().source('sim-2026-11').entries[0].partition('/')[0]
         self.packed = [stranger('Far', 1), stranger('Near', 443, listed)]
-        self.assertEqual([node.name for node in self.service.reserve.nodes()], ['Near', 'Far'])
+        self.assertEqual([node.name for node in self.service.reserve.nodes(packed=True)], ['Near', 'Far'])
+
+    def test_a_friend_gets_only_servers_that_have_answered(self):
+        self.packed = [stranger('Packed', 1), stranger('Public', 444)]
+        self.service.save_options(dict(allow_public=True))
+        for group in ('strangers', 'reserve'):
+            with self.assertRaises(UnblockError):               # Then the page looks for some and tests them.
+                service_files._group(self.service, group)
+        self.active = False
+        self.opens.add('Public')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+        self.assertEqual([node.name for node in service_files._group(self.service, 'strangers')], ['Public'])
+        self.assertEqual({node.name for node in self.service.reserve.nodes(packed=True)}, {'Public', 'Packed'})
 
 
 class Again(Case):
@@ -401,6 +441,66 @@ class Again(Case):
         self.place = 'home'
         until(lambda: self.searches() == 2 and not self.ok('state')['auto']['running'])
         self.assertEqual((self.steps()['public'], self.sessions), (('skipped', 'consent_required'), []))
+
+    def test_a_consent_that_is_taken_back_meanwhile_counts(self):
+        self.start(allow_public=True)
+        self.ok('save_options', allow_public=False)
+        self.lists, self.active = [stranger('Public', 444)], False
+        self.opens.add('Public')
+        self.place = 'home'
+        until(lambda: self.searches() == 2 and not self.ok('state')['auto']['running'])
+        self.assertEqual((self.steps()['public'], self.sessions), (('skipped', 'consent_required'), []))
+
+    def test_a_consent_that_is_taken_back_during_a_search_ends_its_use(self):
+        self.lists, self.active, self.slow = [stranger('Public', 444)], False, 1
+        self.opens.add('Public')
+        self.service.act(dict(action='auto.start', system_proxy=False, allow_public=True))
+        until(lambda: any(type(item) is tuple and item[0] == 'collect' for item in self.asked))
+        self.ok('save_options', allow_public=False)
+        until(lambda: not self.ok('state')['auto']['running'])
+        self.assertEqual((self.steps()['public'], self.sessions), (('skipped', 'consent_required'), []))
+
+    def test_who_wants_to_hide_the_address_by_then_gets_no_way_that_shows_it(self):
+        self.start(allow_public=False)
+        self.ok('save_options', hide_address=True)
+        self.active = False
+        self.bypass.add(desync.DEFAULTS[0].name)
+        self.place = 'home'
+        until(lambda: self.searches() == 2 and not self.ok('state')['auto']['running'])
+        self.assertEqual((self.steps()['without_server'], self.view()['way']), (('skipped', 'address_visible'), None))
+
+    def downloads(self, seconds, works):
+        """A computer without the component: `works()` tells whether it can be downloaded now."""
+        installed, tries = [False], []
+        self.service.core = lambda: dict(installed=installed[0], version='v1', download_bytes=5)
+
+        def install(*_):
+            tries.append(works())
+            time.sleep(seconds)
+            if not tries[-1]:
+                raise UnblockError('download_failed')
+            installed[0] = True
+        self.enterContext(mock.patch.object(service_files, 'install_core', install))
+        return tries
+
+    def test_the_very_first_press_behind_a_page_to_sign_in(self):
+        self.portal, tries = True, self.downloads(.2, lambda: not self.portal)
+        row = self.start(allow_public=True)
+        self.assertEqual((row['code'], row['reason']), ('nothing_worked', 'sign_in_first'))     # Not "download failed".
+        self.lists, self.active = [stranger('Public', 444)], False
+        self.opens.add('Public')
+        self.portal, self.resolves = False, True
+        until(lambda: self.view()['way'] == 'public')
+        self.assertEqual(tries, [False, True])
+
+    def test_other_networks_in_vain_do_not_make_the_half_hour_longer(self):
+        self.downloads(.05, lambda: False)
+        self.assertEqual(self.start(allow_public=True)['code'], 'download_failed')
+        auto = self.service.auto
+        end = auto._until
+        for self.place in ('home', 'office'):
+            until(lambda: auto._vain is not None and auto._vain.place == self.place)
+            self.assertEqual(auto._until, end)
 
     def test_a_network_that_asks_to_sign_in_first(self):
         self.portal = True

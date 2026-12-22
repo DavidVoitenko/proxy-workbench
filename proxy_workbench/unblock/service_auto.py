@@ -109,7 +109,8 @@ class Auto(Steps):
         self._doubting, self._learn = False, []
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
         self._early = asyncio.Event()           # The servers of the first lists are saved, others are on their way.
-        self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where, until when.
+        self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
+        self._until = None                      # The end of the half hour in which another network is worth a search.
 
     # What the page shows
 
@@ -150,9 +151,7 @@ class Auto(Steps):
         gate keeps the next search out until then, or the end of this one would take that one down.
         """
         service, connection = self._service, self._service.connection
-        base = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
-        base.update(service.sites.steady(base))     # AI services end a session whose address keeps changing.
-        base['needed'] = list(settings['must_open'] or SITES)
+        base = self._based(settings)
         connection.options(_tuned(base))        # Refuses what the core would refuse later.
         self._waiting = base                    # A setting changed while we wait for the gate gets into it.
         async with self._gate:
@@ -161,7 +160,7 @@ class Auto(Steps):
             if job.stopped():                   # Pressed while the last search was still tidying up.
                 raise asyncio.CancelledError
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
-            self._last, self._failures, self.running, self.way = job, 0, True, None
+            self._last, self._failures, self.running, self.way, self._until = job, 0, True, None, None
             self._hid = self.exposed = False    # A press is the wish of the person, whatever was on before.
             self.code, self.steps = None, _rows(self._order())
             connection.code = connection.reason = None
@@ -180,6 +179,12 @@ class Auto(Steps):
             if self.code:
                 raise Reported(self.code, connection.reason)
             return dict(way=self.way)
+
+    def _based(self, settings):
+        """What the person wants, as the settings of a search."""
+        base = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
+        base.update(self._service.sites.steady(base))       # AI services end a session whose address keeps changing.
+        return {**base, 'needed': list(settings['must_open'] or SITES)}
 
     def _quiet(self, exc):
         """The search is over for the page at once. What is still being put back here is no search any more."""
@@ -237,21 +242,26 @@ class Auto(Steps):
             async with self._gate:
                 try:
                     await work()
-                except UnblockError as exc:
-                    self._quiet(exc)
                 except Exception as exc:        # Or the watch would wait for this search for ever.
-                    report(exc, 'auto')
-                    self.running = False
+                    if self.running and isinstance(exc, UnblockError):
+                        self._quiet(exc)        # A look beside a working way ends without a word, and the way stays.
+                    else:
+                        report(exc, 'auto')
+                        self.running = False
         self._task = asyncio.ensure_future(alone())
 
     async def change(self, **changes):
         """A setting of the search has changed. Look again, unless the present way fits it already."""
         if self._waiting is not None:
             self._waiting.update(changes)
+        if self.hoping and not self.running:    # The next search begins without a press, so it asks for nothing older.
+            self._base = self._based({**self._base, **changes})
+            self._settings, self._consent = _tuned(self._base), self._base['allow_public']
+            return
         if self._base is None or not self.active and not self._again:
             return
         before, self._base = self._base, {**self._base, **changes}
-        self._settings = _tuned(self._base)
+        self._settings, self._consent = _tuned(self._base), self._base['allow_public']
         if not self.running and self.way != 'without_server' and changes.keys() <= {'kill_switch', 'device'}:
             return                              # A server can keep both, and the next start will.
         if self._base == before:
@@ -284,7 +294,7 @@ class Auto(Steps):
 
     async def _search(self, first=None):
         """Climb until there is an answer. Whoever cancels this coroutine ends everything that it has begun."""
-        connection, hope = self._service.connection, self._vain
+        connection = self._service.connection
         had = connection.session is not None
         while True:
             self._changed = False
@@ -307,22 +317,24 @@ class Auto(Steps):
                 await _surely(asyncio.wait(left))
                 for task in left:               # Looked at, so that nothing complains about it later.
                     task.cancelled() or task.exception()
+            code, reason, signing = 'cancelled', None, False
             if self._installing is not None and self._installing.done():
                 install, self._installing = self._installing, None
                 if not install.cancelled() and install.exception():
-                    raise install.exception()
-            code, reason = 'cancelled', None
-            if not climb.cancelled():
+                    if self._cause != 'sign_in_first':
+                        raise install.exception()
+                    code, reason, signing = 'nothing_worked', self._cause, True     # The page of the network stopped it.
+            if not climb.cancelled() and not signing:
                 code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
             if code is not None and not had:
                 await connection.stop()         # Nothing of a failed attempt stays on.
-            if not self._changed:
+            if not self._changed or signing:
                 break
             first = None
         self.running = False
         self._detour, self._peek = code is None and self._limits, time.monotonic() + LOOK_AGAIN
         if code is None:
-            self._failures = 0
+            self._failures, self._until = 0, None
             return
         self.code = connection.code = code
         connection.reason = reason
@@ -333,7 +345,7 @@ class Auto(Steps):
             self._again = time.monotonic() + PAUSE[min(self._failures, len(PAUSE) - 1)]
             self._failures += 1
         else:
-            self._expect(hope)
+            self._expect()
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
@@ -775,17 +787,17 @@ class Auto(Steps):
             self._own = own
             self._spawn(self._prefer_own)
 
-    def _expect(self, before=None):
+    def _expect(self):
         """This press was in vain. `_hope` goes on from here when the network changes, half an hour long in all."""
         if self.code in _NO_WAY:
             now = time.monotonic()
-            self._vain = SimpleNamespace(place=self._service.network(), until=before.until if before else now + HOPE,
-                                         new=None, ask=now + SIGNED_IN)
+            self._until = self._until or time.time() + HOPE     # The other clock stands still while a laptop sleeps.
+            self._vain = SimpleNamespace(place=self._service.network(), new=None, ask=now + SIGNED_IN)
 
     def _hope(self, now):
         """The last press found no way. Another network, or a sign-in in this one, is worth the same search again."""
         vain, place = self._vain, self._service.network()
-        if now >= vain.until or self._base is None:
+        if not 0 < self._until - time.time() <= HOPE or self._base is None:
             self._vain = None
         elif not place or place == vain.place:
             vain.new = None
@@ -795,9 +807,12 @@ class Auto(Steps):
         elif vain.new is None or vain.new[0] != place:
             vain.new = place, now + SETTLED     # An address can change twice while a network comes up.
         elif now >= vain.new[1]:
-            if not self._service.core()['installed']:
-                self._install()                 # It could not be downloaded in the other network.
+            self._again_with_core()
             self._resume()
+
+    def _again_with_core(self):
+        if not self._service.core()['installed']:
+            self._install()                     # It could not be downloaded before.
 
     async def _signed_in(self):
         """The network has stopped to answer with its own page: go on from where the search had to end."""
@@ -807,6 +822,7 @@ class Auto(Steps):
             return
         if self._vain is not None and not self.running:
             self._service.finding, self.running = None, True
+            self._again_with_core()
             await self._search()
 
     def _resume(self):

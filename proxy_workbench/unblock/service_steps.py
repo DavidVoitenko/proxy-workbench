@@ -272,7 +272,7 @@ class Steps:
         self._agreed()
         if self.network == 'open':
             raise _Skip('not_needed')
-        if not self._service.reserve.nodes():
+        if not self._service.reserve.nodes(packed=True):
             raise UnblockError('reserve_empty')
         # The app knows the approved sites of one country. Elsewhere such a network looks as if there were none.
         return await self._test('reserve', LIMITED if self.network == 'offline' else BUDGET['reserve'],

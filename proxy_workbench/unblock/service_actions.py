@@ -233,8 +233,10 @@ def start(service, remember, without_server, only, **changes):
 def save_options(service, **changes):
     before = service.options()
     service.save_options(given(changes))
-    now = service.options()
-    if wishes := {name: now[name] for name in KEPT if now[name] != before[name]}:
+    now, auto = service.options(), service.auto
+    # A search that has yet to begin takes everything. One that runs has to hear at once that the consent is gone.
+    names = now if auto.hoping else (*KEPT, 'allow_public') if auto.running else KEPT
+    if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
 
 
