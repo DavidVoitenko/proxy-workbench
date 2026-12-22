@@ -33,6 +33,7 @@ LOCK = 'install.lock'
 SWITCH = 'PROXY_WORKBENCH_UPDATES'
 FIRST, HOUR, DAY = 20, 3600, version_notice.DAY
 COMES_UP = 90                           # seconds for the new version to say on its own address that it is there
+LINGER = 20                             # seconds for the old program to end after the new one has said its word
 STARTS = 2                              # how often it may start in vain before the old one returns
 SOON = frozenset(('offline', 'not_ready', 'cut'))       # a download with one of these goes on in an hour
 PASSING = frozenset(('in_use', 'no_space', 'backup_failed', 'not_writable'))
@@ -353,7 +354,7 @@ class SelfUpdate:
             return False
         self._save(ready=None, failed=None, version='', notes='', code='', installed=dict(
             version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0,
-            token=secrets.token_hex(16)))
+            token=secrets.token_hex(16), old=install.myself()))
         self._clear()
         return True
 
@@ -400,6 +401,20 @@ class SelfUpdate:
             self._save(installed=dict(row, confirmed=True))
         if self.place.target is not None:
             install.Exchange(self.place, self.current).forget()
+            if row and type(row.get('old')) is list and row['old']:
+                threading.Thread(target=self._see_off, args=(row['old'],), name='self-update-old', daemon=True).start()
+
+    def _see_off(self, rows):
+        """The old program should have ended by now. On a real Windows it stayed after an update at a login: its file could
+        not be deleted, and the next update would have found it in use. So these very processes are ended."""
+        time.sleep(LINGER)
+        with suppress(Exception):               # A row of another version or a system that says no.
+            if install.end_old([row for row in rows if len(row) == 3]):
+                time.sleep(1)
+        install.Exchange(self.place, self.current).forget()
+        row = self._state['installed']
+        if row and row.get('old'):
+            self._save(installed=dict(row, old=[]))
 
     def _reads_the_data(self):
         path = self.data / 'proxies.sqlite3'
