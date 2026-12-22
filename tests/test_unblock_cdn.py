@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import datetime
+import errno
 import gc
 import ipaddress
 import json
@@ -529,11 +530,27 @@ class ProbeTests(NetworkCase):
         self.assertEqual((edge.code, unclosed), ('ok', []))
 
     async def test_grpc_open_stream_without_trailers_is_not_a_timeout(self):
-        # The trailers never come: the answer that did arrive decides, before the deadline.
+        # The trailers never come: the answer that did arrive decides, before the deadline. It also decides
+        # when every timer of the last moment fires at once: a clock with steps of 15.6 ms, a busy computer.
         frames = cdn._frame(4, 0, 0) + cdn._frame(1, 4, 1, block(*GRPC_OK))
-        edge, _ = await self.one(node(network='grpc'), lambda _: frames, timeout=0.9)
-        self.assertEqual((edge.code, edge.status), ('ok', 200))
-        self.assertLess(edge.latency_ms, 800)
+        loop = asyncio.get_running_loop()
+        for pause in (0, 0.9):
+            def reply(_request, pause=pause):
+                loop.call_later(0.1, time.sleep, pause)
+                return frames
+            edge, _ = await self.one(node(network='grpc'), reply, timeout=0.9)
+            with self.subTest(pause=pause):
+                self.assertEqual((edge.code, edge.status), ('ok', 200))
+                self.assertLess(edge.latency_ms, 800)
+
+    async def test_latency_is_finer_than_the_clock_of_the_loop(self):
+        # On Windows before Python 3.13 that clock stands still for 15.6 ms, and good edges differ by less.
+        loop, began = asyncio.get_running_loop(), time.perf_counter()
+        for kind, reply in (('ws', upgrade), ('grpc', http2(*GRPC_OK, ('grpc-status', '0')))):
+            with mock.patch.object(loop, 'time', return_value=loop.time()):
+                edge, _ = await self.one(node(network=kind), reply)
+            self.assertEqual(edge.code, 'ok')
+            self.assertTrue(0 < edge.latency_ms < (time.perf_counter() - began) * 1000, edge)
 
     async def test_grpc_needs_http2(self):
         edge, server = await self.one(node(network='grpc'), upgrade, alpn=('http/1.1',))
@@ -588,6 +605,15 @@ class ProbeTests(NetworkCase):
             server = await self.edge(upgrade, host='::1')
         except OSError:
             self.skipTest('no IPv6 loopback')
+        loop = asyncio.get_running_loop()
+        real = loop.sock_connect
+
+        async def connect(sock, address):
+            # As parse_address() in _overlapped.c of CPython: on Windows two items are always IPv4.
+            if len(address) != (4 if sock.family == socket.AF_INET6 else 2):
+                raise OSError(errno.EINVAL, 'WSAStringToAddressW')
+            await real(sock, address)
+        loop.sock_connect = connect
         edge, = await cdn.scan(node(port=server.port), ['::1'], attempts=1, context=self.trust())
         self.assertEqual((edge.address, edge.code), ('::1', 'ok'))
         self.assertEqual(cdn.apply(node(), edge).server, '::1')
@@ -655,9 +681,11 @@ class ScanTests(NetworkCase):
         edges, _ = await self.scripted(script, addresses, concurrency=4)
         self.assertEqual((len(edges), peak), (14, 4))
         starts.clear()
+        began = time.monotonic()
         await self.scripted(script, addresses, concurrency=32)
         # 14 connections at 50 per second take 13 gaps of 20 ms; workers alone would start at once.
-        self.assertGreater(starts[-1] - starts[0], 0.25)
+        # asyncio runs a timer up to one step of its clock early, and Windows had steps of 15.6 ms.
+        self.assertGreater(starts[-1] - began, 13 / 50 - time.get_clock_info('monotonic').resolution - 1e-6)
 
     async def test_cancelling_closes_every_connection(self):
         held = []

@@ -22,8 +22,6 @@ from tests import test_invite_flow135 as invitations, test_reach_variants169 as 
 
 PORTS = (8443, 8444, 8445)
 PHONE = '10.20.30.40'
-INTEGRATED = hasattr(vpn_share.DeviceShare, 'check_ports')
-DESKTOP = INTEGRATED and 'portLinks' in web_support.APP_JS.with_name('reachability.js').read_text(encoding='utf-8')
 
 
 class Ledger(unittest.TestCase):
@@ -724,7 +722,6 @@ class Browser(unittest.TestCase):
         self.finished('failed', 'confirmed', 'confirmed')
 
 
-@unittest.skipUnless(INTEGRATED, 'vpn_share.py does not use the shared check routes yet')
 class DeviceShare(unittest.TestCase):
     """The same rules behind the real Desktop route and its subscription listener."""
     setUp = variants.Variants.setUp
@@ -793,7 +790,7 @@ class DeviceShare(unittest.TestCase):
             self.wait_closed()
         self.assertEqual(self.post('reach-status')['state'], 'confirmed')
 
-    @unittest.skipUnless(DESKTOP and os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome opt-in')
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome opt-in')
     def test_owner_switches_the_qr_and_reads_a_report_without_the_main_port(self):
         from playwright.sync_api import expect, sync_playwright
 

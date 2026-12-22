@@ -87,7 +87,9 @@ func trip(dial dialing, address string, wait time.Duration, sample bool) int {
 		}
 		stream = private
 	}
-	m.expect(wait)
+	if m.expect(wait); !sample {
+		m.end = began.Add(wait) // one limit for the whole way, a sample has its own
+	}
 	page, first := request(stream, m, target.Host, target.RequestURI(), sample)
 	if page.Status == 0 {
 		return 0
@@ -122,7 +124,7 @@ func (r openRequest) why(names *ordered, usual string) string {
 	if local == nil {
 		local = names
 	}
-	network := live{wait: nodeTimeout, roots: testRoots, ask: func(ctx context.Context, name string) answers {
+	network := live{wait: min(nodeTimeout, 4*time.Second), roots: testRoots, ask: func(ctx context.Context, name string) answers {
 		found, err := local.LookupIP(ctx, name)
 		if err != nil {
 			return answers{Outcome: sure(ctx.Err() != nil, "timeout", "dns_error")}

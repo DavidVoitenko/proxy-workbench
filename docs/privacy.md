@@ -566,3 +566,40 @@ private gateway. The registry sees the repository name and requested digests.
 Use local import to stay offline. A one-shot UDP measurement sends a random
 marker through a selected personal SOCKS5 exit to the owner's configured
 server. Importing a note sends no traffic.
+
+## Open internet
+
+Nothing here starts by itself. Each address is contacted only after you press the matching button. Your key, password and subscription address never go to the project.
+
+| What you turn on | Who sees your IP address |
+| --- | --- |
+| Connect with a key | The server from the key. Its owner also sees which sites you open and can read pages without HTTPS. |
+| First connection | `github.com`, for the 20 MB component. You can take it from a file instead. |
+| Check of a connection | `www.gstatic.com`, through the connection. |
+| "Why does this site not open?" and "Open a site without a server" | The site you typed, and encrypted DNS at `1.1.1.1`, `8.8.8.8` or `9.9.9.9`. The site sees your real address. |
+| Encrypted DNS | The service you choose: `cloudflare-dns.com`, `dns.google`, `dns.quad9.net`, `dns10.quad9.net`, `dns.adguard-dns.com`, `unfiltered.adguard-dns.com`, `dns.nextdns.io`, `doh.dns.sb`, `protective.joindns4.eu`, `unfiltered.joindns4.eu`. It sees the names you look up. |
+| Telegram | `web.telegram.org` and its numbered subdomains. |
+| Tor | The Tor network or the bridge you use. Asking for a bridge contacts `bridges.torproject.org`, if needed through `1723079976.rsc.cdn77.org`. |
+| Cloudflare WARP | `api.cloudflareclient.com`, after you accept Cloudflare’s terms. |
+| Public servers | The hosts of the lists, `raw.githubusercontent.com`, `raw.githack.com`, `gitlab.com`, `codeberg.org` and `cdn.jsdelivr.net`. Then strangers’ servers: their owners see which sites you open. |
+| Finding a working CDN address | `www.cloudflare.com`, `api.fastly.com` or `api.gcore.com` for the published ranges, then addresses of that network. |
+| A new address for your cloud server | Your provider: `api.hetzner.cloud`, `api.digitalocean.com`, `api.vultr.com`, `api.scaleway.com` or AWS. |
+| Apps for a phone | `itunes.apple.com` checks whether an app is available in your country. Buttons open `apps.apple.com` or `play.google.com`. |
+| App and keys without internet | People on the same Wi-Fi who have the code. A mirror you choose, such as `archive.org`. |
+| What works with other operators | `davidvoitenko.github.io`, to read the summary. |
+
+**The operator report is never sent automatically.** It has no addresses, keys, names or exact time. You see the whole text first. The GitHub form is public and shows your account. A file or QR code does not.
+
+**Sharing your internet:** what your guests do looks like your own activity to sites and to your provider. **A server rented inside a country** can usually be traced to the person who pays for it.
+
+Keys and subscriptions are stored in the app’s data folder, readable only by your account on this computer. They are not encrypted there.
+
+### Other new connections
+
+Export to antidetect browsers can talk to the program on this computer or to its service: `dolphin-anty-api.com`, `app.octobrowser.net` and its mirrors `app.octobrowser-mirror1.com`, `app.octobrowser-mirror1.net`, `app.octobrowser-mirror1.org`. It sends the proxies you selected, with passwords if you allowed that. ProxyBroker commands can ask `httpbin.org` or `proxyjudge.us` which headers a proxy adds.
+
+### Names in the code that are not contacted
+
+References to documentation: `docs.dolphin-anty.com`, `docs.dolphin-anty-cdn.com`, `docs.incogniton.com`, `docs.octobrowser.net`, `docs.undetectable.io`, `gologin.com`, `help.adspower.com`, `localapi-doc-en.adspower.com`, `help.kameleo.io`, `multilogin.com`, `support.morelogin.com`, `guide.morelogin.com`, `adguard-dns.io`, `developers.cloudflare.com`, `developers.google.com`, `dns.sb`, `quad9.net`, `www.joindns4.eu`, `ooni.org`, `stat.ripe.net`, `www.bamsoftware.com`, `www.happ.su`, `docs.v2raytun.com`. `schemas.xmlsoap.org` is an identifier in messages to your router.
+
+To recognise a provider’s "access denied" page, the app compares its text with these names: `10.10`, `blackhole.beeline.ru`, `block.ip.center.rt.ru`, `block.mgts.ru`, `block.rt.ru`, `blocked.akado.ru`, `blocked.mgts.ru`, `blocked.mts.ru`, `blocked.netbynet.ru`, `blocked.tinkoff.ru`, `blockpage.xl.co.id`, `erblock.crimea.com`, `forbidden.yota.ru`, `fz139.ttk.ru`, `internet-positif.org`, `internetpositif.uzone.id`, `lamanlabuh.aduankonten.id`, `lawfilter.ertelecom.ru`, `lighthouse.du.ae`, `m.megafonpro.ru`, `mercusuar.uzone.id`, `reestr.mitc.uz`, `site-blocked.ru`, `t2blocked.com`, `unblock.mts.ru`, `warning.rt.ru`.

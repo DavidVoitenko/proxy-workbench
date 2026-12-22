@@ -382,12 +382,17 @@ ADDRESSES = ('1.1.1.1', '10.0.0.1', '100.64.0.1', '100.128.0.1', '127.0.0.1', '1
              '2002:c0a8:101::1', '2002:808:808::1', '64:ff9b::808:808', '64:ff9b::a00:1', '64:ff9b:1::1', '::ffff:8.8.8.8', 'ff02::1')
 
 
+def codes():
+    texts = ('pwb-entry://task/abc', LINKS[0], handoff.qr_chunks(random.Random(5).randbytes(3000))[0], 'Ключ ' * 90)
+    return [dict(text=text, rows=[''.join('1' if cell else '0' for cell in row) for row in share.qr_matrix(text)]) for text in texts]
+
+
 def phone():
     own = 'https://files.example.net/workbench'
     places = handoff.mirrors('3.4.0', gitlab='https://gitlab.example.org/team/app/', own=own)
     name = 'workbench-vpn-3.4.0-android-arm64.apk'
     return dict(
-        bundles=bundles(), series=series(), reports=reports(), ways=ways(),
+        bundles=bundles(), series=series(), qr=codes(), reports=reports(), ways=ways(),
         public={address: portmap.allowed(address) for address in ADDRESSES},
         weeks=[[at, field_report.week_of(datetime.fromtimestamp(at, timezone.utc))]
                for at in range(1_766_404_800, 1_766_404_800 + 800 * 86400, 11 * 86400)],

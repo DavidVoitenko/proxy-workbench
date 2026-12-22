@@ -47,7 +47,7 @@ class RecordedExamples(unittest.TestCase):
 
     def test_everything_else(self):
         saved, fresh = json.loads(golden.PHONE.read_text(encoding='utf-8')), plain(golden.phone())
-        for name in ('reports', 'ways', 'public', 'weeks', 'words', 'mirrors', 'tasks'):
+        for name in ('qr', 'reports', 'ways', 'public', 'weeks', 'words', 'mirrors', 'tasks'):
             with self.subTest(name=name):
                 self.assertEqual(saved[name], fresh[name], HINT)
         self.assertEqual(json.loads((golden.ENGINE / 'tasks.json').read_text(encoding='utf-8')), plain(golden.tasks()), HINT)

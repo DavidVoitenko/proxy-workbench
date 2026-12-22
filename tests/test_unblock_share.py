@@ -21,7 +21,7 @@ import zipfile
 import zlib
 
 from proxy_workbench.unblock import ios_profile, links, profile, share, share_page
-from proxy_workbench.unblock.model import Node, UnblockError
+from proxy_workbench.unblock.model import FIELDS, Node, UnblockError
 
 
 UUID = '11111111-2222-4333-8444-555555555555'
@@ -57,6 +57,14 @@ def vmess(name='', **options):
 
 def vmess_body(link):
     return json.loads(base64.b64decode(link.removeprefix('vmess://')))
+
+
+def hysteria(name='Hy 1', **options):
+    return node('hysteria', name, **{'auth_str': 'p@ss', 'up': '50', 'down': '100', 'udp': True, **options})
+
+
+def mieru(name='M', **options):
+    return node('mieru', name, username='u', password='p/w', transport='UDP', **options)
 
 
 def codes(export):
@@ -159,6 +167,22 @@ class ExportTests(unittest.TestCase):
                    'unsupported_security') for name in ('happ', 'streisand', 'v2raytun', 'shadowrocket', 'nekobox',
                                                         'v2rayng', 'amneziavpn')),
                 ('nekobox', vmess(skip_cert_verify=True), 'unsupported_security'),
+                # Its own readers drop the seed of mKCP or connect over plain TCP instead.
+                *((name, vmess(tls=False, network='mkcp', mkcp_opts={'seed': 's'}), 'unsupported_transport')
+                  for name in ('nekobox', 'hiddify', 'amneziavpn')),
+                *((name, vless(name_cert_verify='real.example'), 'unsupported_tls')
+                  for name in ('nekobox', 'hiddify', 'shadowrocket', 'amneziavpn')),
+                *((name, node('hysteria2', password='p', realm_opts={
+                    'enable': True, 'server-url': 'https://meet.example', 'realm-id': 'r'}), 'unsupported_transport')
+                  for name in ('happ', 'v2rayng', 'nekobox', 'hiddify')),
+                ('nekobox', node('hysteria2', password='p', obfs='gecko', obfs_password='q'), 'unsupported_obfs'),
+                *((name, hysteria(protocol='wechat-video'), 'unsupported_transport') for name in ('nekobox', 'hiddify')),
+                *((name, item, 'unsupported_protocol') for name in ('happ', 'v2rayng', 'streisand', 'v2raytun')
+                  for item in (hysteria(), mieru(), node('ssr'), node('snell'))),
+                *((name, item, 'unsupported_protocol') for name in ('karing', 'sing-box')
+                  for item in (mieru(), node('ssr'), node('snell'))),
+                ('hiddify', node('ssr'), 'unsupported_protocol'), ('hiddify', node('snell'), 'no_import_form'),
+                *(('shadowrocket', item, 'no_import_form') for item in (hysteria(), mieru(), node('snell'))),
                 ('amneziavpn', vmess(servername='x.example'), 'unsupported_security'),
                 ('amneziavpn', vless(flow='xtls-rprx-vision'), 'unsupported_flow'),
                 ('amneziavpn', vless(network='http', http_opts={'path': ['/']}), 'unsupported_transport'),
@@ -170,6 +194,36 @@ class ExportTests(unittest.TestCase):
                 good = reality('good') if identifier != 'amneziawg' else tunnel('good')
                 export = share.export([item, good], identifier)
                 self.assertEqual((1, [(item.key[:16], code)]), (export.count, [tuple(s) for s in export.skipped]))
+
+    def test_the_newer_protocols_travel_in_the_words_of_each_reader(self):
+        # NekoBox: HysteriaFmt.kt. Hiddify 5.9.15: ray2sing/hysteria.go and url_schema.go. Both take whole megabits.
+        item = hysteria(ports='20000-30000,443', down='4 MBps', obfs='x', sni='s.example', alpn=['hy'])
+        for identifier, port, query in (('nekobox', '443', {'mport': ['20000-30000,443']}),
+                                        ('hiddify', '20000-30000,443', {})):
+            link, = share.export([item], identifier).links
+            head, _, tail = link.partition('?')
+            self.assertEqual(f'hysteria://a.example:{port}', head)
+            found = parse_qs(tail.partition('#')[0])
+            self.assertEqual({'auth': ['p@ss'], 'upmbps': ['50'], 'downmbps': ['32'], 'obfs': ['xplus'],
+                              'obfsParam': ['x'], 'peer': ['s.example'], 'alpn': ['hy'], **query}, found)
+        link, = share.export([mieru(port_range='2000-3000')], 'hiddify').links
+        self.assertTrue(link.startswith('mierus://u:p%2Fw@a.example?'), link)
+        found = parse_qs(urlsplit(link).query)
+        self.assertEqual((['2000-3000'], ['UDP'], None), (found['port'], found['protocol'], found.get('udp')))
+        ssr = node('ssr', 'R', cipher='aes-256-cfb', password='p', obfs='plain', protocol='origin')
+        link, = share.export([ssr], 'shadowrocket').links
+        self.assertEqual(('ssr', 'aes-256-cfb', 'p'), (links.parse_link(link).kind, *(
+            links.parse_link(link).options[key] for key in ('cipher', 'password'))))
+        # Xray and the clients around it read the name from `vcn`.
+        for item in (vless(name_cert_verify='real.example'), node('hysteria2', password='p',
+                                                                  name_cert_verify='real.example')):
+            link, = share.export([item], 'v2rayng').links
+            self.assertEqual(['real.example'], parse_qs(urlsplit(link).query)['vcn'])
+        self.assertEqual('real.example', vmess_body(
+            share.export([vmess(name_cert_verify='real.example')], 'v2rayng').links[0])['vcn'])
+        self.assertEqual(('kcp', 'srtp', 's'), tuple(vmess_body(share.export([vmess(
+            tls=False, network='mkcp', mkcp_opts={'seed': 's', 'header': 'srtp'})], 'v2rayng').links[0])[key]
+            for key in ('net', 'type', 'path')))
 
     def test_a_pinned_certificate_replaces_the_switched_off_check(self):
         link, = share.export([vless(skip_cert_verify=True, fingerprint='ab' * 32)], 'happ').links
@@ -296,6 +350,20 @@ class ProfileFileTests(unittest.TestCase):
         self.assertIn('MATCH,Open', config['rules'])
         self.assertEqual(export.file, export.subscription())
 
+    def test_every_type_of_the_core_reaches_a_clash_client(self):
+        new = [hysteria(), mieru(), node('ssr', cipher='aes-256-cfb', password='p', obfs='plain', protocol='origin'),
+               node('snell', psk='a long secret', version=4)]
+        for identifier in ('clash-mi', 'flclash', 'clash-meta'):
+            export = share.export(new, identifier)
+            self.assertEqual((4, ()), (export.count, export.skipped))
+            self.assertEqual([item.kind for item in new],
+                             [proxy['type'] for proxy in json.loads(export.file.content)['proxies']])
+            self.assertEqual(FIELDS.keys(), share.client(identifier).kinds)
+        export = share.export(new, 'sing-box')
+        self.assertEqual((1, ['unsupported_protocol'] * 3), (export.count, codes(export)))
+        found = next(item for item in json.loads(export.file.content)['outbounds'] if item['type'] == 'hysteria')
+        self.assertEqual((50, 100, 'p@ss'), (found['up_mbps'], found['down_mbps'], found['auth_str']))
+
     def test_settings_of_this_computer_do_not_travel(self):
         options = profile.Options(tun=True, lan=True, desync_port=1090, fragment='tcp', local_apps=('helper',),
                                   mode='except', direct_domains=('bank.example',))
@@ -336,7 +404,9 @@ class ProfileFileTests(unittest.TestCase):
         core = vpn_distribution.resolve_pinned(Path(TOOL_DATA))[0]
         nodes = [reality(), tunnel(), vless('ws', network='ws', ws_opts={'path': '/ws'}),
                  node('hysteria2', password='p', ports='20000-30000'), node('anytls', password='p'),
-                 node('tuic', uuid=UUID, password='p'), node('ss', cipher='aes-256-gcm', password='x')]
+                 node('tuic', uuid=UUID, password='p'), node('ss', cipher='aes-256-gcm', password='x'),
+                 hysteria(), mieru(), node('snell', psk='a long secret', version=4),
+                 node('ssr', cipher='aes-256-cfb', password='p', obfs='plain', protocol='origin')]
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'profile.yaml'
             path.write_bytes(share.export(nodes, 'clash-meta').file.content)

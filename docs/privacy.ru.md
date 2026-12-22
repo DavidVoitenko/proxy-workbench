@@ -476,3 +476,40 @@ HTTPS-ответ. Временный ключ сравнения удаляет�
 Инструмент наблюдения за группой по согласию временно собирает только имена активных назначений внутри текущей вкладки. Скачанный файл правил может раскрывать внутренние имена. Не передавайте его посторонним. Для наблюдения за сетью Workbench читает локальный файл оператора только вручную или при явно включённом режиме наблюдения.
 
 Команда `oci-cache pull` обращается к выбранному HTTPS-реестру через выбранный личный локальный шлюз. Реестр видит имя образа и запрошенные дайджесты. Для работы без сети используйте локальный импорт. Однократный замер UDP отправляет случайный маркер через явно выбранный личный SOCKS5 к собственному настроенному серверу владельца. Ручная заметка не отправляет пакетов.
+
+## Открытый интернет
+
+Само здесь ничего не запускается. Программа обращается к каждому адресу только после нажатия нужной кнопки. Ключ, пароль и адрес подписки проекту не передаются.
+
+| Что вы включаете | Кто видит ваш IP-адрес |
+| --- | --- |
+| Подключение по ключу | Сервер из ключа. Его владелец видит, какие сайты вы открываете, и может читать страницы без HTTPS. |
+| Первое подключение | `github.com`: оттуда скачивается компонент, 20 МБ. Его можно взять из файла. |
+| Проверка подключения | `www.gstatic.com`, через само подключение. |
+| «Почему не открывается сайт?» и «Открыть сайт без сервера» | Сайт, который вы ввели, и защищённый DNS по адресам `1.1.1.1`, `8.8.8.8` или `9.9.9.9`. Сайт видит ваш настоящий адрес. |
+| Защищённый DNS | Выбранная служба: `cloudflare-dns.com`, `dns.google`, `dns.quad9.net`, `dns10.quad9.net`, `dns.adguard-dns.com`, `unfiltered.adguard-dns.com`, `dns.nextdns.io`, `doh.dns.sb`, `protective.joindns4.eu`, `unfiltered.joindns4.eu`. Она видит имена сайтов, которые вы ищете. |
+| Telegram | `web.telegram.org` и его нумерованные поддомены. |
+| Tor | Сеть Tor или мост, которым вы пользуетесь. За мостом программа обращается к `bridges.torproject.org`, при необходимости через `1723079976.rsc.cdn77.org`. |
+| Cloudflare WARP | `api.cloudflareclient.com`, после того как вы примете условия Cloudflare. |
+| Публичные серверы | Сайты со списками: `raw.githubusercontent.com`, `raw.githack.com`, `gitlab.com`, `codeberg.org` и `cdn.jsdelivr.net`. Затем серверы незнакомых людей: их владельцы видят, какие сайты вы открываете. |
+| Подбор рабочего адреса CDN | `www.cloudflare.com`, `api.fastly.com` или `api.gcore.com` ради опубликованных диапазонов, затем адреса этой сети. |
+| Новый адрес облачного сервера | Ваш провайдер: `api.hetzner.cloud`, `api.digitalocean.com`, `api.vultr.com`, `api.scaleway.com` или AWS. |
+| Приложения для телефона | `itunes.apple.com` сообщает, есть ли приложение в вашей стране. Кнопки открывают `apps.apple.com` или `play.google.com`. |
+| Приложение и ключи без интернета | Люди в той же сети Wi-Fi, у которых есть код. Зеркало, которое вы выбрали, например `archive.org`. |
+| Что работает у других операторов | `davidvoitenko.github.io`, чтобы прочитать сводку. |
+
+**Отчёт об операторе никогда не отправляется сам.** В нём нет адресов, ключей, имён и точного времени. Сначала вы видите весь текст. Форма на GitHub публична и показывает вашу учётную запись. Файл и QR-код её не показывают.
+
+**Если вы делитесь интернетом,** для сайтов и провайдера действия гостей выглядят как ваши. **Сервер, арендованный внутри страны,** обычно можно связать с тем, кто за него платит.
+
+Ключи и подписки лежат в папке данных приложения. Читать их может только ваша учётная запись на этом компьютере. Там они не зашифрованы.
+
+### Другие новые соединения
+
+Выгрузка в антидетект-браузеры обращается к программе на этом компьютере или к её службе: `dolphin-anty-api.com`, `app.octobrowser.net` и зеркала `app.octobrowser-mirror1.com`, `app.octobrowser-mirror1.net`, `app.octobrowser-mirror1.org`. Передаются выбранные прокси, а с вашего разрешения и пароли. Команды ProxyBroker могут узнать у `httpbin.org` или `proxyjudge.us`, какие заголовки добавляет прокси.
+
+### Имена в коде, к которым программа не обращается
+
+Ссылки на документацию: `docs.dolphin-anty.com`, `docs.dolphin-anty-cdn.com`, `docs.incogniton.com`, `docs.octobrowser.net`, `docs.undetectable.io`, `gologin.com`, `help.adspower.com`, `localapi-doc-en.adspower.com`, `help.kameleo.io`, `multilogin.com`, `support.morelogin.com`, `guide.morelogin.com`, `adguard-dns.io`, `developers.cloudflare.com`, `developers.google.com`, `dns.sb`, `quad9.net`, `www.joindns4.eu`, `ooni.org`, `stat.ripe.net`, `www.bamsoftware.com`, `www.happ.su`, `docs.v2raytun.com`. `schemas.xmlsoap.org` — обозначение в сообщениях вашему роутеру.
+
+Чтобы узнать страницу «доступ запрещён» от провайдера, программа сравнивает её текст с этими именами: `10.10`, `blackhole.beeline.ru`, `block.ip.center.rt.ru`, `block.mgts.ru`, `block.rt.ru`, `blocked.akado.ru`, `blocked.mgts.ru`, `blocked.mts.ru`, `blocked.netbynet.ru`, `blocked.tinkoff.ru`, `blockpage.xl.co.id`, `erblock.crimea.com`, `forbidden.yota.ru`, `fz139.ttk.ru`, `internet-positif.org`, `internetpositif.uzone.id`, `lamanlabuh.aduankonten.id`, `lawfilter.ertelecom.ru`, `lighthouse.du.ae`, `m.megafonpro.ru`, `mercusuar.uzone.id`, `reestr.mitc.uz`, `site-blocked.ru`, `t2blocked.com`, `unblock.mts.ru`, `warning.rt.ru`.
