@@ -25,8 +25,9 @@ French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
 3. Wait for **Connected**. This word means that a page really came through. Below it you
    see the server, how fast it answers and whether sites see your address.
 
-The app looks for a way by itself: your own keys, no server at all, servers of other people and
-[a reserve](#when-only-approved-sites-open). When a connection stops working, the button turns
+The app looks for a way by itself: your own keys, servers of other people, no server at all and
+[a reserve](#when-only-approved-sites-open). Without a server sites see your own address, and the
+page says so. When a connection stops working, the button turns
 amber, **Weak connection**, and the app reconnects or takes another way.
 
 **You have a key.** A key is a link to a VPN server. A VPN service, a friend or your own server
@@ -43,11 +44,11 @@ all, with a flag when the name tells the country. There you can check them, dele
 exactly one. **Best available server** gives the choice back to the app. The last key cannot be deleted
 while you are connected: sites would then see your own address.
 
-**Only blocked sites use the key by default.** Other sites open directly and see
-your own address. In **Settings → Which sites go through the connection** choose
-**Everything** to hide your address from all sites. Then sites stay closed while
-no key answers. The same page adds sites to the list and leaves apps outside
-the VPN, for example banks and government sites that refuse to work with one.
+**All sites use the server by default.** They see its address and stay closed while no server
+answers. In **Settings → Which sites go through the connection** you can send only blocked sites
+through it. The others then open directly and see your own address. The same page adds sites to the
+list and leaves up to 50 apps outside the VPN, for example banks and government sites that refuse to
+work with one.
 
 ### Without a key
 

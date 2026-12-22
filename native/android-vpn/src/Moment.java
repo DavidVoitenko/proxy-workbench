@@ -59,7 +59,7 @@ class Moment {
             country = !server ? null : exit != null && exit.country != null ? exit.country : Flag.code(health.server);
             this.server = server && !health.stranger ? Flag.plain(health.server) : null;
             ms = on ? health.ms : 0;
-            hidden = server && facts.nodes.everything && exit != null && !Boolean.FALSE.equals(exit.hidden);
+            hidden = server && facts.nodes.everything && exit != null && Boolean.TRUE.equals(exit.hidden);
             serverless = on && !server;
             others = server && health.stranger;
             cut = on && health.cut;

@@ -86,18 +86,19 @@ subscription replaces its nodes and keeps those added by hand.
   own answers, and the status warns you not to enter passwords through them.
 * **Use only this key** keeps exactly the node you choose. **Check all** measures all of
   them without starting the VPN.
-* By default only blocked sites use the nodes. A built-in list covers the
-  services that are blocked most often and Telegram's networks. Other sites go
-  out directly. When a direct connection is reset or silent before the first
-  reply, the app repeats it through a node and remembers the site for an hour.
-  **Everything** in **Which sites go through the connection** sends everything through the nodes and never
-  falls back to a direct connection.
+* By default all sites use the node while one is connected, and none of them falls back to a direct
+  connection. **Only blocked sites** in **Which sites go through the connection** sends out the rest
+  directly. A built-in list covers the services that are blocked most often and Telegram's networks.
+  When a direct connection is reset or silent before the first reply, the app repeats it through a
+  node and remembers the site for an hour.
+* **Always hide my address** goes further: the app never opens sites without a node, not even when no
+  node answers. It is off by default and needs all sites on the node.
 * If the encrypted DNS servers do not answer directly, sites are resolved
   through a node. The network's own DNS then sees only the names of the node
   servers and of home devices such as `router.lan`. The app remembers until it is closed or
   the network changes that they were silent, so the next connection does not wait 2.5 seconds for them.
-* The same page adds sites for the nodes and keeps up to eight apps
-  outside the VPN, for example a bank that refuses to work with one.
+* The same page adds sites for the nodes and keeps up to 50 apps
+  outside the VPN. Banks and government services often refuse to work with one.
 * QUIC (UDP 443) is closed by default. Browsers then use TCP, where the app can
   hide the name and notice a block. When you allow it, the core reads the name in the first
   packet, so a listed site goes through the node also from a browser with its own DNS.
@@ -129,7 +130,9 @@ a session was on.
 
 **Always-on VPN** in the settings of Android starts this mode with the saved keys and rules
 after a restart of the phone, without the window of the app. Without keys it starts only if the
-last session ran without a server by choice, otherwise a notification tells what is missing.
+last session ran without a server and the address need not stay hidden, otherwise a notification
+tells what is missing. If another country was chosen since the last session, the search for it
+begins at once.
 **Block connections without VPN** closes the gaps between two starts. It also closes devices
 of the same network for everything outside the interface, so then the interface takes
 all addresses and the core passes TCP to such devices. With **Everything** their UDP stays
@@ -137,7 +140,7 @@ closed, and casting to a TV may not work. Apps that you keep outside the VPN hav
 internet under that setting. After changing it, disconnect and connect again.
 
 A running session never goes on without its key. If the last key is deleted, or the way
-without a server is chosen while **Everything** is on, the session ends and says so.
+without a server is chosen while the address must stay hidden, the session ends and says so.
 
 ### What "connected" means
 
@@ -162,6 +165,15 @@ long downloads are cut.
 
 The status **On, without a server** appears with the first test site that opens. A silent one
 is still tried for a quarter of a minute.
+
+The core then asks `1.1.1.1/cdn-cgi/trace`, once for every node in use, which address and country
+sites see, through the node and directly. It tells the app the address of the node and whether that is
+the phone's own one. The app keeps the address in memory only and remembers the country of the node.
+A direct request without an answer means that this way is closed, so the other answer came through
+the node. Behind Cloudflare WARP the answer proves nothing and is dropped.
+
+The core checks the certificates of all these pages against the roots that came with Android. A root
+that somebody has installed on the phone does not count, so a forged page is no connection.
 
 To find the reason the app greets `ya.ru`, `vk.com`, `max.ru`, `example.com`,
 `github.com`, `www.wikipedia.org`, `1.1.1.1` and `8.8.8.8` directly. It does so only
@@ -194,12 +206,21 @@ removes the file and the key.
 
 ### The search for a way
 
-`AutoWay` is the ladder and `AutoRun` its hands. The ways are the person's own keys, the way
-without a server, public servers and the reserve. The last two need the consent to servers of
-strangers. A way counts only when `Health` says that a page came through it.
+`AutoWay` is the ladder and `AutoRun` its hands. The ways are the person's own keys, public
+servers, the way without a server and the reserve. Public servers and the reserve need the consent to
+servers of strangers. A way counts only when `Health` says that a page came through it.
 
-* What has worked before goes first, but not before own keys that were added since. The way
-  without a server is skipped when all sites use a key.
+* What has worked before goes first, but not before own keys that were added since. After the consent
+  the way without a server never goes first: a person who connects expects a server, and the page says
+  honestly when sites see the phone. **Always hide my address** and a chosen country skip this way.
+* With a chosen country only its servers are tried. The country comes from what sites have seen through
+  a server, and before its first use from its name. A server that turns out to be elsewhere gives
+  way to the next one. When none works, the search ends with `COUNTRY_SILENT` and offers the fastest
+  server of any country, but never takes it by itself. If a connection worked before the change, it
+  goes on and the choice is the previous one again.
+* `Known` keeps the last public list, sealed like the keys, for the page Countries and for a day when
+  no list can be downloaded. The page downloads a new one once a day after the consent, and measures up
+  to six servers of every country on a network without a data limit.
 * A network with approved sites only puts the reserve right after the own keys. While a
   slower step runs, the app asks once in half an hour whether it is in such a network, if the
   reserve could help.
@@ -219,7 +240,7 @@ the rest. In a mobile network of any other country nothing is downloaded, and wi
 network every such region counts. A new list for another country needs no change of the code.
 The app collects it once a day after the consent, only on a network without a data limit, and only while it is on
 the screen or its VPN runs. Servers of strangers from the codes of a computer, a `.pwopen` file or
-a public list join it at once. **Delete all keys** deletes it too.
+a public list join it at once. **Delete all keys** deletes it too, and the list of `Known`.
 
 ### Pool version 2
 
@@ -309,7 +330,7 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Approved` (approved subnets), `TunnelRoutes`, `PublicLists`, `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.

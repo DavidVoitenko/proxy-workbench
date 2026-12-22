@@ -12,6 +12,9 @@ import java.util.regex.Pattern;
 final class VpnRequest {
     private static final Pattern NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+");
     static final long LIMIT_MS = 5 * 60_000L;
+    /** Apps that the open mode can leave outside. Banks and government services alone are more than a few. */
+    static final int APART = 50;
+    private static final int INSIDE = 8; // apps of the private pool
     final String ticket = UUID.randomUUID().toString();
     final int index;
     final boolean backup, cellularOnly, split;
@@ -48,7 +51,7 @@ final class VpnRequest {
         this.split = split;
         this.created = now;
         this.owner = owner;
-        for (String name : parse(split, input)) {
+        for (String name : parse(split, input, INSIDE)) {
             if (owner.equals(name) || apps.containsKey(name)) throw new IllegalArgumentException();
             Installed app = lookup.find(name);
             if (app == null || app.uid < 0 || app.uid == ownUid) throw new IllegalArgumentException();
@@ -70,7 +73,7 @@ final class VpnRequest {
     /** Every other app is covered. A listed app that is no longer installed needs no exception. */
     static VpnRequest open(byte[] state, String outside, String owner, int ownUid, Lookup lookup, long now) {
         VpnRequest request = new VpnRequest(state, owner, now);
-        for (String name : parse(!outside.isEmpty(), outside)) {
+        for (String name : parse(!outside.isEmpty(), outside, APART)) {
             if (owner.equals(name) || request.apps.containsKey(name)) throw new IllegalArgumentException();
             Installed app;
             try { app = lookup.find(name); }
@@ -80,11 +83,11 @@ final class VpnRequest {
         return request;
     }
 
-    private static String[] parse(boolean split, String input) {
+    private static String[] parse(boolean split, String input, int most) {
         if (!split && input.isEmpty()) return new String[0];
-        if (!split || input.length() > 2048) throw new IllegalArgumentException();
+        if (!split || input.length() > 256 * most) throw new IllegalArgumentException();
         String[] names = input.split(",", -1);
-        if (names.length > 8) throw new IllegalArgumentException();
+        if (names.length > most) throw new IllegalArgumentException();
         for (int i = 0; i < names.length; i++) {
             String name = names[i].replaceAll("^ +| +$", "");
             if (name.length() > 255 || !NAME.matcher(name).matches()) throw new IllegalArgumentException();
@@ -113,7 +116,7 @@ final class VpnRequest {
     void confirm(byte[] revision, int server, boolean backups, boolean mobile, boolean selected,
                  String input, long now, Lookup lookup) throws Exception {
         if (open || confirmed || index != server || backup != backups || cellularOnly != mobile || split != selected
-                || !names().equals(String.join("\n", parse(selected, input)))) throw new IllegalStateException();
+                || !names().equals(String.join("\n", parse(selected, input, INSIDE)))) throw new IllegalStateException();
         check(revision, now, lookup);
         confirmed = true;
     }

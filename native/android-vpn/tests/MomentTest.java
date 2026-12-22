@@ -69,7 +69,7 @@ public final class MomentTest {
         expect(!now.hidden && !now.serverless && !now.others && !now.cut, "Nobody has looked at the address yet");
         now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.exit = new Exit("US", "192.0.2.1", true); });
         expect(now.hidden && now.country.equals("US") && now.exit.address.equals("192.0.2.1"), "What sites see says more than the name");
-        expect(now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.exit = new Exit(null, "192.0.2.1", null); }).hidden, "The direct way is closed, so nothing else can have answered");
+        expect(!now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.exit = new Exit("US", "192.0.2.1", null); }).hidden, "Nobody has compared the addresses yet");
         expect(!now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.exit = new Exit("DE", "192.0.2.1", false); }).hidden, "A server at home");
         expect(!now(f -> { f.on = true; f.health = own; f.nodes = MINE.rules(false, false); f.exit = new Exit("US", "192.0.2.1", true); }).hidden, "Only blocked sites see the server");
         now = now(f -> { f.on = true; f.health = stranger; f.nodes = OTHERS; });

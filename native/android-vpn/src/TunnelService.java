@@ -202,7 +202,7 @@ public final class TunnelService extends VpnService {
         try {
             OpenStore saved = OpenStore.load(this);
             // Without keys only a person who has already done so goes on without a server: sites see their address.
-            if (saved.state.nodes.isEmpty() && !"alone".equals(memory(this).getString("last", null))) {
+            if (saved.state.nodes.isEmpty() && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }
@@ -327,6 +327,7 @@ public final class TunnelService extends VpnService {
             stopped[stopped.length - 1] = "note_blocked";
         }
         usesBackup = usesCellularOnly = false;
+        exit = null;
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
         if (changed == null && !stopped[0].equals(IDLE)) { // on the screen the main page says it
@@ -484,6 +485,7 @@ public final class TunnelService extends VpnService {
             nodes = next;
             memory(TunnelService.this).edit().putString("last", kind(next)).apply();
             worked = false;
+            exit = null;
             health = Health.OFF; // the next words are about the new choice, not about a lost connection
             renew();
             return true;
@@ -491,6 +493,9 @@ public final class TunnelService extends VpnService {
 
         private void reported(OpenNodes.Report fresh) {
             report = fresh;
+            exit = fresh.exit;
+            if (exit != null && fresh.now >= 0 && fresh.now < nodes.nodes.size())
+                Known.seen(TunnelService.this, nodes.nodes.get(fresh.now).key, exit.country);
             if (fresh.silentDns) silentDns = asked;
             else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;
             if (live == this && phase() == Phase.WORKS) status(0, "note_dns_works");
@@ -512,6 +517,7 @@ public final class TunnelService extends VpnService {
         @Override void probe(Pool.Selection choice, Network network) {
             if (revoked) return;
             report = null; // it described another network or another choice
+            exit = null;
             asked = network;
             // One executor. CoreSession kills and waits for the previous
             // child before the next child can receive this same TUN.

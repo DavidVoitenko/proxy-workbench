@@ -202,6 +202,7 @@ type report struct {
 	Cut   bool     `json:"cut,omitempty"`   // connections stop after the first kilobytes
 	Sites [][2]int `json:"sites,omitempty"` // test sites without a node: milliseconds, 0 silent, -2 stopped halfway
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
+	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool `json:"silent,omitempty"`
 }
@@ -219,6 +220,7 @@ func (r report) send(conn io.Writer) error {
 // Variables only for the loopback tests.
 var (
 	testURL   = "https://www.gstatic.com/generate_204"
+	traceURL  = "https://1.1.1.1/cdn-cgi/trace" // the same service as on the desktop. secureDNS asks this host anyway
 	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
 	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
 	// The kernel joins writes that follow each other too closely.

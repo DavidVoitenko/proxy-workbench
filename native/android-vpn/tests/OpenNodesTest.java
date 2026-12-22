@@ -443,6 +443,7 @@ public final class OpenNodesTest {
         OpenNodes hidden = state.rules(false, true).hide(true);
         expect(hidden.everything && hidden.hide && hidden.quic && !hidden.rules(false, true).hide && hidden.rules(true, false).hide);
         expect(OpenNodes.restore(hidden.save()).hide && !hidden.hide(false).hide && hidden.hide(false).everything);
+        expect(state.choose(OpenNodes.Mode.ALONE, null).hide(true).mode == OpenNodes.Mode.AUTO && OpenNodes.EMPTY.hide(true).mode == OpenNodes.Mode.ALONE);
         String test = state.rules(false, false).save().replace("\"hide\":false,", "");
         expect(!test.contains("hide") && OpenNodes.restore(test).everything && !OpenNodes.restore(test).hide);
         OpenNodes alone = picked.choose(OpenNodes.Mode.ALONE, key);
@@ -510,6 +511,13 @@ public final class OpenNodesTest {
 
         OpenNodes.Report report = new OpenNodes.Report("{\"now\":2,\"rows\":[[0,-1],[1,0],[2,120],[5,90]]}");
         expect(report.now == 2 && report.alive() == 2 && report.delays.get(0) == -1 && report.delays.get(3) == null);
+        expect(report.exit == null);
+        // What sites see. The core says whether it is the phone itself, and never what the phone's own address is.
+        Exit seen = new OpenNodes.Report("{\"now\":0,\"rows\":[],\"exit\":{\"ip\":\"203.0.113.5\",\"country\":\"NL\"}}").exit;
+        expect(seen.country.equals("NL") && seen.address.equals("203.0.113.5") && seen.hidden == null);
+        expect(new OpenNodes.Report("{\"now\":0,\"rows\":[],\"exit\":{\"ip\":\"2001:db8::1\",\"country\":\"T1\",\"own\":false}}").exit.country == null);
+        expect(!new OpenNodes.Report("{\"now\":0,\"rows\":[],\"exit\":{\"ip\":\"203.0.113.5\",\"own\":true}}").exit.hidden);
+        refuse("invalid_json", () -> new OpenNodes.Report("{\"now\":0,\"rows\":[],\"exit\":{\"ip\":\"page\"}}"));
         expect(new OpenNodes.Report("{\"now\":-1,\"rows\":null}").delays.isEmpty());
         System.out.println("Engine request OK");
     }
