@@ -1360,7 +1360,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ### Как изменить язык терминала?
 
-До запуска задайте `PROXY_WORKBENCH_LANG=ru` или `PROXY_WORKBENCH_LANG=en`. В PowerShell используйте `$env:PROXY_WORKBENCH_LANG = 'ru'`. В оболочке POSIX используйте `export PROXY_WORKBENCH_LANG=ru`. Язык графического интерфейса выбирается отдельно. [Задача №2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
+До запуска задайте `PROXY_WORKBENCH_LANG=ru` или `PROXY_WORKBENCH_LANG=en`. В PowerShell используйте `$env:PROXY_WORKBENCH_LANG = 'ru'`. В оболочке POSIX используйте `export PROXY_WORKBENCH_LANG=ru`. Язык графического интерфейса выбирается отдельно, и меню приложения в строке меню или в трее следует за ним. [Задача №2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
 
 ### В «Свежих» нет результатов
 

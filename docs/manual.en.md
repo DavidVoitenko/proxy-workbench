@@ -1360,7 +1360,7 @@ Leave the speed URL blank for the first pass. Measure only a small selection aga
 
 ### How do I change the terminal language?
 
-Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
+Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately, and the menu of the application in the menu bar or the tray follows it. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
 
 ### No fresh results appear
 
