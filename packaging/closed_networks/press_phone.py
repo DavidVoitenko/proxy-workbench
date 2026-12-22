@@ -38,7 +38,7 @@ def main():
     if result['connected']:
         result.update(json.loads((seat / 'connected.at').read_text()), seconds=seconds, **json.loads((seat / 'measured.json').read_text()))
     else:
-        result.update(way=None, told_after=seconds)
+        result.update(way=None, **({'told_after': seconds} if result.get('told') else {}))
     (seat / 'result.json').write_text(json.dumps(result))
 
 

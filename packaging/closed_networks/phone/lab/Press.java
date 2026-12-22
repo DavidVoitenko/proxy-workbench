@@ -217,7 +217,8 @@ public final class Press {
             StringBuilder marks = new StringBuilder();
             for (AutoWay.Way way : AutoWay.Way.values()) marks.append(way).append('=').append(view.mark(way)).append(' ');
             String now = view.current() + " chosen " + view.chosen() + " | " + marks + "| " + TunnelService.health.state
-                + (TunnelService.health.cut ? " cut" : "") + " | " + view.reason();
+                + (TunnelService.health.cut ? " cut" : "") + " | " + view.reason() + " | " + TunnelService.status().replace('\n', ' ')
+                + (app.failure.isEmpty() ? "" : " | " + app.failure) + (app.starting() ? " | asks" : "") + (service == null ? "" : " | service");
             if (!now.equals(shown)) {
                 shown = now;
                 steps.add(String.format(java.util.Locale.ROOT, "%.1f %s", took, now));

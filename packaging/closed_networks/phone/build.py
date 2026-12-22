@@ -45,6 +45,12 @@ def compile(out, android, jars):
         folder.mkdir()
     for file in (*(SOURCE / 'src').glob('*.java'), *(HERE / 'replaced').glob('*.java')):
         shutil.copyfile(file, sources / file.name)
+    # The app swallows the reasons of a refused start, because they could name an address. The laboratory prints them.
+    for name, words in (('TunnelService', ('ex',)), ('MainActivity', ('stale', 'missing', 'refused'))):
+        text = (sources / f'{name}.java').read_text('utf-8')
+        for word in words:
+            text = text.replace(f'catch (Exception {word}) {{', f'catch (Exception {word}) {{ {word}.printStackTrace(System.out);')
+        (sources / f'{name}.java').write_text(text, 'utf-8')
     compiler = [JAVA / 'javac', '-proc:none', '-nowarn', '-encoding', 'UTF-8', '-d', classes]
     subprocess.run([*compiler, '--release', '11', '-Xlint:-options', '-cp', android, *sorted(sources.glob('*.java'))], check=True)
     path = os.pathsep.join(map(str, [classes, android, *(jar for jar in jars if not jar.name.startswith('android-all-'))]))

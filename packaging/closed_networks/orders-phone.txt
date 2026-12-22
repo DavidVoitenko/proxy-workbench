@@ -1,3 +1,2 @@
 phone:open:all
 phone:names-and-freeze:all
-phone:names-and-freeze:closed
