@@ -86,6 +86,7 @@ class WiredBrowser(unittest.TestCase):
         write_export(self.home, [], rows=[export_row('http://192.0.2.1:80', 'DE'),
                                           export_row('socks4://192.0.2.3:1080')])
         self.tab('results')
+        unfold(self.page, 'results')
         self.page.locator('#results-antidetect').click()
         dialog = self.page.locator('#antidetect-dialog')
         expect(dialog.locator('#antidetect-browser')).to_have_value('adspower')
@@ -104,7 +105,7 @@ class WiredBrowser(unittest.TestCase):
         self.addCleanup(vendor.close)
         self.own()
         self.page.reload()
-        unfold(self.page, 'scan')
+        unfold(self.page, 'sources')
         area = self.page.locator('#personal-proxies')
         self.button(area, 'My proxies').click()
         opener = area.locator('#personal-antidetect')

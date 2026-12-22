@@ -217,7 +217,7 @@ class QuickStartBrowser(QuickStartFixture):
         self.assertEqual(published.status_code, 200)
         self.assertEqual(published.text.splitlines(), shown)
         self.page.locator('#quick-copy').click()
-        expect(self.page.locator('#toast .toast-msg')).to_have_text('Copied')
+        expect(self.page.locator('#pw-toaster .pw-toast-msg')).to_have_text('Copied')
         self.assertEqual(self.page.evaluate('window.copied'), '\n'.join(shown))
         self.assertEqual(self.rows.input_value(), '\n'.join(shown))
         # select_option dispatches change directly. Budget two physical clicks
@@ -282,7 +282,7 @@ class QuickStartBrowser(QuickStartFixture):
             navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
         }""")
         self.page.locator('#quick-copy').click()
-        expect(self.page.locator('#toast.error .toast-msg')).to_have_text('The browser blocked clipboard access.')
+        expect(self.page.locator('#pw-toaster [data-tone=trouble] .pw-toast-msg')).to_have_text('The browser blocked clipboard access.')
         expect(self.rows).to_be_focused()
         self.assertEqual(self.rows.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)'), short_list)
         self.assertIsNone(self.page.evaluate('window.copied'))

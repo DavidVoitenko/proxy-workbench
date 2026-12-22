@@ -464,8 +464,12 @@ def make_qr(payload, source=None):
 
 
 def unfold(page, tab):
-    """Open "More settings": the simple view keeps the further tools of a page one step behind it."""
+    """Open "More settings": the simple view keeps the further tools of a page one step behind it.
+
+    The advanced view shows them at once. A workspace with results opens in that view by itself."""
     fold = page.locator(dict(scan='#shell-check-options', results='#shell-results-more',
                              gateway='#shell-gateway-more', sources='#shell-sources-more')[tab])
-    if fold.get_attribute('open') is None:
+    # A page opened by its address closes the fold once more in its first frame, see keepFolded.
+    page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
+    if page.locator('html').get_attribute('data-shell-layout') == 'simple' and fold.get_attribute('open') is None:
         fold.locator('> summary').click()

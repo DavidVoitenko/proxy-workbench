@@ -205,6 +205,8 @@ class KeyboardBrowserTests(unittest.TestCase):
             if tab != 'scan':
                 page.locator(f'[data-tab="{tab}"]').press('Enter')
                 self.assertEqual(page.locator(f'#page-{tab} h1:focus').count(), 1)
+                page.locator(f'#shell-{tab}-more > summary').press('Enter')
+                self.assertTrue(page.locator(f'#shell-{tab}-more').evaluate('fold => fold.open'))
             if tab == 'results':
                 table = page.locator('#page-results .table-focus-card > .table-wrap')
                 for axis in ('overflowY', 'overflowX'):
