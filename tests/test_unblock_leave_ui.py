@@ -77,7 +77,7 @@ class LeaveTests(unittest.TestCase):
             if mine:
                 self.shot('receive')
             box.get_by_role('button', name='Yes, move everything' if mine else 'No, only the servers').click()
-            expect(message).to_contain_text('Moved. Servers: 12' if mine else 'Servers added: 12')
+            expect(message).to_contain_text('Moved. New servers: 12' if mine else 'Servers added: 12')
             self.assertEqual(self.last('handoff.open').get('mine'), True if mine else None)
             if mine:
                 expect(message.locator('li')).to_have_count(3)

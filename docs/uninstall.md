@@ -22,7 +22,7 @@ These stay on the old computer, and the page names the ones you have:
 - Tor and other additional programs;
 - the SSH key file of your server. Copy it yourself.
 
-What the new computer already has is not replaced. If it has no password store, your proxies go into the list of servers instead of "My proxies", and the app says so.
+Servers, subscriptions, names and lists that the new computer already has stay. The choices of the internet part, such as sites and countries, become those of the old computer. If the password store of the new computer cannot be used, your proxies go into the list of servers instead of "My proxies", and the app says so.
 
 The app for Android opens the same file and takes the servers from it.
 
@@ -30,11 +30,11 @@ The app for Android opens the same file and takes the servers from it.
 
 1. Open **Remove everything from this computer** and press **Put everything back**. The app
    - disconnects and gives the internet settings back,
-   - closes the access that you gave to others,
+   - closes the access that you gave to others, also to other devices in your network,
    - gives the former DNS settings back,
    - no longer starts with the computer.
 
-   A tick appears only after the app has looked again and found nothing of its own. A line without a tick says what is wrong or what only you can do. For example, on a Mac you remove a DNS profile yourself in the system settings.
+   A tick appears only after the app has looked again and found nothing of its own. A line without a tick says what is wrong or what only you can do. For example, on a Mac you remove a DNS profile yourself in the system settings. If you let the app write its address into the settings of git, pip or npm, a fifth step takes it out again.
 2. Your servers and passwords are still there. To delete them too, read what goes, tick **I understand** and press **Delete everything and close the app**. The app closes, deletes its folders and the passwords in the password store of the system, looks again and tells the open page what it has found. This cannot be taken back.
 3. Delete the app itself.
 
