@@ -7,7 +7,7 @@ The helpers use HTTP proxying through **127.0.0.1**. Each factory asks the liste
 ## 1. Check the pool before starting a job
 
 1. Start the local gateway and check its port. The default is 8899. Set `PROXY_WORKBENCH_GATEWAY_PORT` in the client environment if your listener uses another port.
-2. For a password-protected gateway, provide its password in `PROXY_WORKBENCH_GATEWAY_TOKEN`. If starting the GUI yourself, you can supply the same variable to the GUI and the client before starting either. The GUI otherwise creates a password for the current run. **Copy address** on the gateway screen can include it. Treat the full address as a secret. Do not paste it into code or logs. The client variable takes only the password. A control key in `PROXY_WORKBENCH_KEY` is separate and stays out of these requests.
+2. For a password-protected gateway, provide its password in `PROXY_WORKBENCH_GATEWAY_TOKEN`. If starting the GUI yourself, you can supply the same variable to the GUI and the client before starting either. The GUI otherwise creates a password at its first start and keeps it. **Copy address** on the gateway screen can include it. Treat the full address as a secret. Do not paste it into code or logs. The client variable takes only the password. A control key in `PROXY_WORKBENCH_KEY` is separate and stays out of these requests.
 3. Run this snippet in the client environment.
 
 ```python

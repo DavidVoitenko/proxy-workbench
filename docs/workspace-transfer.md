@@ -113,7 +113,7 @@ database copy use [backup and recovery](storage.md#workbench-database-backups).
 | `gui-views.json` | Transferred | Preserves view IDs, names, columns, timestamps, and portable filters. Rejects `note_q` and unknown filters. |
 | `proxies.sqlite3` collections & memberships | Transferred | Preserves stable collection IDs, names, kinds, archived state, revisions, and credential-free endpoints (`host:port` / `scheme://host:port`). |
 | `personal.pwv` | Transferred (opaque) | Copied as an opaque encrypted container with size and SHA-256 verification. Use `verify --check-vault` to test opening the restored copy. |
-| `personal.sqlite3`, OS keychain, API tokens | Excluded | Excluded and reported in `excluded_files` / `excluded_database_tables`. |
+| `personal.sqlite3`, `gateway-password.json`, OS keychain, API tokens | Excluded | Excluded and reported in `excluded_files` / `excluded_database_tables`. |
 | Measurements, network admission, GeoIP/ASN | Excluded | `results`, `observations`, unreferenced endpoints, and GeoIP/ASN/provider columns are omitted. Re-check on the destination network. |
 | Active services, schedules, pools, listeners | Excluded | `schedules`, `pools`, `gui-schedules.json`, `gui-gateway.json`, and `job*` tables are excluded. Nothing is started. |
 | Logs, runtime state, exports, backups, annotations | Excluded | Known skipped files appear in `excluded_files`. Lock files are never copied. |
