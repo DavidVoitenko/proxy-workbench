@@ -31,7 +31,11 @@ The way into this computer stays open: port 22. Its answers go past the VPN.
 - Only answers from this port pass. A connection that begins on the server does not, also from the same port.
 - Your own address does not matter. You can come back from another network.
 - If you came in over SSH and the port cannot be found, nothing is turned on. Name the port: `--open-port 22`.
-- The server has a site or another service for the internet? Name its port too: `--open-port 443`. Only TCP.
+- The server has a site or another service for the internet? Name its port too: `--open-port 443`. Only TCP, and only
+  a program of the server itself: a site in a Docker container is cut off.
+- You come in through another VPN, such as WireGuard or Tailscale? Its own packets would not leave, so the app refuses
+  `--device`. Come in over SSH directly. The service below cannot see how you will come in later.
+- The kill switch of the page keeps the same ports. The list of events on the page names them.
 - On macOS and Windows an open port cannot be kept this way. There the app refuses `--device` for a login from the internet.
 
 ## Connect together with the system
@@ -48,6 +52,9 @@ The SSH port is written into the unit, because the SSH server may start later th
 
 > **What this kill switch does not cover.** It lasts as long as the service runs. Between the start of the server and
 > the connection, and while the service restarts after a failure, the network works directly.
+
+While the service runs, do not start another `up`: it takes the same connection over, and its end is the end of the
+service too. `sudo systemctl restart proxy-workbench-vpn.service` brings it back.
 
 The state: `sudo proxy-workbench unblock status`. The reason of a refusal:
 `journalctl -u proxy-workbench-vpn.service -e`. Turn it off: `sudo systemctl disable --now proxy-workbench-vpn.service`.
@@ -85,6 +92,7 @@ order form and the command for the console of the hosting.
 
 ## What was tested
 
-The rules of the kill switch are tested in a model of the Linux routing. The check on a real kernel,
-`packaging/native_checks/way_in_linux.py`, runs on GitHub: another computer with a public address keeps its connection
-while the VPN is closed, and a connection that begins on the server does not leave.
+The rules of the kill switch are tested in a model of the Linux routing. The check on a real kernel is
+`packaging/native_checks/way_in_linux.py`, for GitHub: another computer with a public address has to keep its connection
+while the VPN is closed, and a connection that begins on the server must not leave. Nobody has tried it on a rented
+server yet, so begin with `--try-minutes 5`.

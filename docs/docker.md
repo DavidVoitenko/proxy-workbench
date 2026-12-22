@@ -24,12 +24,15 @@ A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
    | `PW_VPN_PORT` | Another port instead of 7890. |
    | `PW_VPN_STRANGERS` | `yes` if you have no key: a consent to free servers of strangers. Their owners see which sites you open. |
 
+   In `.env` put the password and the key between single quotes: `PW_VPN_KEY='…'`. Without them Docker cuts out what
+   follows a `$`.
+
 3. Start it: `docker compose -f compose.vpn.yml up -d`. The first start downloads the Mihomo component, about 20 MB, and
    compares its checksum. `docker compose -f compose.vpn.yml ps` says `healthy` when the connection works.
 4. On the device enter a proxy: the address of the server, port 7890, user `workbench` and your password.
 
-- **The password crosses your home network unencrypted.** Never open this port to the internet. The container also
-  refuses every address that is not a private one.
+- **The password crosses your home network unencrypted.** Never open this port to the internet. The container refuses
+  public addresses, but in some setups of Docker every device looks like a private one to it.
 - While no server of the VPN answers, the port is closed. Nothing goes out directly in its place.
 - It is a proxy for the devices and programs that you set up, not a VPN for the whole network by itself.
 - A reason why it does not connect: `docker compose -f compose.vpn.yml logs vpn`.

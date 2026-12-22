@@ -205,8 +205,11 @@ async def run_task(text, *, connect=None, vpn=None, link='unknown'):
 
 
 def add_key(line):
-    """The command for the console of a server that already exists. A public key is no secret."""
-    return f"umask 077; mkdir -p ~/.ssh; echo '{line}' >> ~/.ssh/authorized_keys"
+    """The command for the console of a server that already exists. A public key is no secret.
+
+    The line before may have no end, and a key glued to it would break both.
+    """
+    return f"umask 077; mkdir -p ~/.ssh; printf '\\n%s\\n' '{line}' >> ~/.ssh/authorized_keys"
 
 
 def new_identity(folder, name='entry-ssh'):

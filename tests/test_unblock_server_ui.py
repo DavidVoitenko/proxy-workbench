@@ -1,16 +1,18 @@
 """The key of a rented server is made by the page: nobody has to type two commands into a terminal."""
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
 
+from proxy_workbench.unblock.entry_wizard import add_key
 from proxy_workbench.unblock.service import Service
 from tests.test_unblock_ui import Desktop as Browser
 
 
 LINE = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPJ0Xk7cXb2m0wq7Q0q4l0Yh2nUe5z1mJxTq3c9pLs8d proxy-workbench'
-COMMAND = f"umask 077; mkdir -p ~/.ssh; echo '{LINE}' >> ~/.ssh/authorized_keys"
+COMMAND = add_key(LINE)
 
 
 class KeyPage(Browser):
@@ -51,6 +53,17 @@ del Browser
 
 
 class KeyOfTheServer(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'posix', 'the shell of a server')
+    def test_the_command_keeps_a_key_whose_line_has_no_end(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for before, wanted in ((None, [LINE]), ('ssh-ed25519 OLD somebody', ['ssh-ed25519 OLD somebody', LINE])):
+            file = home / '.ssh' / 'authorized_keys'
+            if before:
+                file.write_text(before, 'utf-8')
+            subprocess.run(['/bin/sh', '-c', COMMAND], env=dict(HOME=str(home), PATH=os.environ['PATH']), check=True, timeout=20)
+            self.assertEqual([row for row in file.read_text('utf-8').splitlines() if row], wanted)
+            self.assertEqual(file.stat().st_mode & 0o777, 0o600)
+
     def test_the_key_is_made_once_and_only_its_public_half_is_told(self):
         service = Service(Path(self.enterContext(tempfile.TemporaryDirectory())))
         self.addCleanup(service.close)
