@@ -261,7 +261,7 @@
     dns: (key, code) => ['err.busy', 'err.systemBusy'].includes(key) ? 'err.dnsOn' :
       ['err.system', 'err.pac', undefined].includes(key) || code === 'storage_error' ? 'err.dnsSystem' : '',
     'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
-    programs: (key, code) => ({invalid_app: 'programs.wrong', too_many_entries: 'programs.tooMany'}[code] || ''),
+    programs: (key, code) => ({invalid_app: 'programs.wrong', app_only_starts: 'programs.starter', too_many_entries: 'programs.tooMany'}[code] || ''),
     ads: () => adsAsked ? 'ads.failed' : ''
   };
   function report(area, error) {
@@ -4889,6 +4889,7 @@
     if (!now) return;
     el('programs-more').hidden = !listed.length || Boolean(why);
     el('programs-add').hidden = now.waits === 'system';
+    el('programs-linux').hidden = now.waits === 'system' || !String(view?.core?.platform || '').startsWith('linux');
     el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
     el('programs-hint').hidden = !el('programs-wait').hidden;     // They do not go directly while the list waits.
     write(el('programs-wait'), why ? label(why) : '');

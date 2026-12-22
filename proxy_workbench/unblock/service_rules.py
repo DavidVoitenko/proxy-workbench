@@ -12,6 +12,7 @@ from functools import lru_cache
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 import time
 
@@ -38,14 +39,39 @@ def told_apart():
     return sees_programs()
 
 
-def clean_programs(paths):
-    """Whole paths, each once. The system calls a program by the file behind a link."""
-    result = {}
+def _starter(path):
+    """Whether this Linux file only starts another one. The core sees the other one, so a rule would do nothing.
+
+    That holds for scripts and `.desktop` files, for snap, whose links all lead to `snap` itself, and for an AppImage,
+    which is a real program but runs from a folder with a new name each time.
+    """
+    if os.path.basename(path) in ('snap', 'flatpak'):
+        return True
+    try:
+        with open(path, 'rb') as handle:
+            head = handle.read(11)
+    except IsADirectoryError:
+        return True
+    except OSError:                             # Gone or not readable: the page says so, and nothing is claimed here.
+        return False
+    return head[:4] != b'\x7fELF' or head[8:10] == b'AI'
+
+
+def clean_programs(paths, saved=()):
+    """Whole paths, each once. The system calls a program by the file behind every link.
+
+    On Linux only a real program is taken. One that is `saved` stays, whatever an update has made of its file: another
+    choice of the person must not fail because of it.
+    """
+    result, linux = {}, sys.platform.startswith('linux')
     for path in paths:
         path = path.strip()
         if not path or ',' in path or not path.isprintable() or not os.path.isabs(path):
             raise UnblockError('invalid_app')
-        path = path.rstrip('/') if path.endswith('.app/') else os.path.realpath(path) if os.path.islink(path) else path
+        # /bin is a link itself on most Linux systems, so the last part alone does not tell.
+        path = path.rstrip('/') if path.endswith('.app/') else os.path.realpath(path) if linux or os.path.islink(path) else path
+        if linux and path not in saved and _starter(path):
+            raise UnblockError('app_only_starts')
         result.setdefault(os.path.normcase(path), path)
     if len(result) > MOST:
         raise UnblockError('too_many_entries')

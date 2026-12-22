@@ -1,6 +1,8 @@
 """Programs without the VPN and the list of ads: what is saved, when it counts and how it reaches a connection."""
 import os
+from pathlib import Path
 import socket
+import sys
 import time
 import unittest
 from unittest.mock import patch
@@ -23,8 +25,8 @@ class ProgramTests(Case):
     def setUp(self):
         super().setUp()
         self.enterContext(patch.object(service_rules, 'told_apart', lambda: True))
-        self.program = self.data / 'bank'
-        self.program.touch()
+        self.program = self.data.resolve() / 'bank'
+        self.program.write_bytes(b'\x7fELF' + bytes(12))
         self.path = str(self.program)
 
     def given(self):
@@ -101,6 +103,37 @@ class ProgramTests(Case):
     def test_a_stronger_protection_comes_first(self):
         options = dict(self.service.options(), direct_apps=[self.path])
         self.assertEqual([service_rules.waits({**options, 'shield': level}) for level in ('one', 'two', 'tor')], [None, 'shield', 'shield'])
+
+    @unittest.skipIf(os.name == 'nt', 'links and files of Linux')
+    def test_linux_takes_the_file_behind_every_link(self):
+        home = Path(self.path).parent
+        (home / 'usr').mkdir()
+        (home / 'usr' / 'fox').write_bytes(b'\x7fELF' + bytes(12))
+        (home / 'bin').symlink_to(home / 'usr', target_is_directory=True)          # As /bin on most systems.
+        with patch.object(sys, 'platform', 'linux'):
+            self.assertEqual(service_rules.clean_programs([str(home / 'bin' / 'fox')]), [str(home / 'usr' / 'fox')])
+
+    @unittest.skipIf(os.name == 'nt', 'links and files of Linux')
+    def test_linux_refuses_a_file_that_only_starts_another_one(self):
+        home = Path(self.path).parent
+        (home / 'fox').write_text('#!/bin/sh\nexec /usr/lib/fox/fox "$@"\n')
+        (home / 'fox.desktop').write_text('[Desktop Entry]\nExec=fox\n')
+        (home / 'tool.py').write_text('print(1)\n')
+        (home / 'snap').write_bytes(b'\x7fELF' + bytes(12))                         # A real program, and behind every /snap/bin/<name>.
+        (home / 'editor').symlink_to(home / 'snap')
+        (home / 'app.AppImage').write_bytes(b'\x7fELF\x02\x01\x01\x00AI\x02' + bytes(12))
+        with patch.object(sys, 'platform', 'linux'):
+            for name in ('fox', 'fox.desktop', 'tool.py', 'editor', 'app.AppImage', '.'):
+                self.assertEqual(self.act('save_options', direct_apps=[str(home / name)])['code'], 'app_only_starts', name)
+            self.assertEqual(self.ok('state')['options']['direct_apps'], [])
+            # An update turned a saved one into a script: any other choice still goes through, and so does its removal.
+            self.ok('save_options', direct_apps=[self.path])
+            self.program.write_text('#!/bin/sh\n')
+            self.ok('save_options', direct_apps=[self.path], country='NL')
+            self.program.unlink()
+            self.ok('save_options', direct_apps=[self.path])
+            self.assertFalse(self.rules()['programs'][0]['found'])
+            self.ok('save_options', direct_apps=[])
 
     def test_only_whole_paths_are_taken(self):
         for wrong in ('bank.exe', '', self.path + ',DIRECT', self.path + '\n'  + 'x', '../bank'):

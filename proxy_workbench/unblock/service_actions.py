@@ -217,7 +217,7 @@ def start(service, remember, without_server, only, answer_ports, listen, **chang
     if 'country' in changes:
         changes['country'] = service_countries.clean(changes['country'])
     if 'direct_apps' in changes:
-        changes['direct_apps'] = clean_programs(changes['direct_apps'])
+        changes['direct_apps'] = clean_programs(changes['direct_apps'], service.options()['direct_apps'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:

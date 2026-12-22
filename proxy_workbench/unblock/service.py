@@ -782,7 +782,7 @@ class Service:
             from .service_countries import clean
             changes = dict(changes, country=clean(changes['country']))
         if 'direct_apps' in changes:
-            changes = dict(changes, direct_apps=service_rules.clean_programs(changes['direct_apps']))
+            changes = dict(changes, direct_apps=service_rules.clean_programs(changes['direct_apps'], self.options()['direct_apps']))
         if 'avoid_countries' in changes:
             changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
         changes = service_rules.one_wish(self.options(), changes)

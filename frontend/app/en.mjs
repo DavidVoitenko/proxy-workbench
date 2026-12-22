@@ -9789,6 +9789,8 @@ export default {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'workspace.unblock.programs.linux': "Works for the program whose file you have chosen. It does not work for Snap, Flatpak and AppImage. After an update of a program that runs, it counts from its next start. A program that is not recognised goes through the VPN: your address stays hidden.",
+    'workspace.unblock.programs.starter': "This file only starts the program. Choose the program itself, usually in /usr/lib or /opt.",
     'alltools.check.words': "speed test speedtest mbit fast slow ip reputation blacklist blocklist captcha ban leak dns webrtc ipv6 clean",
     'alltools.check.line': "How fast it is, whether sites block the address and what gives you away",
     'alltools.check.title': "Speed and cleanliness",

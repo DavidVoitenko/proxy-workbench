@@ -183,6 +183,8 @@ TEXT = {
     'archive_mismatch': ('Это не тот файл: нужен архив Mihomo для этого компьютера, как он скачался.',
                          'This is another file: the Mihomo archive for this computer is needed, exactly as downloaded.'),
     'binary_missing': ('Укажите вашу программу: --program ФАЙЛ', 'Name your program: --program FILE'),
+    'app_only_starts': ('Это только запускающий файл. Выберите саму программу, обычно она лежит в /usr/lib или /opt.',
+                        'This file only starts the program. Choose the program itself, usually in /usr/lib or /opt.'),
     'program_missing': ('Такой программы нет. Проверьте путь.', 'There is no such program. Check the path.'),
     'psiphon_program_missing': ('Такой программы нет. Проверьте путь.', 'There is no such program. Check the path.'),
     'program_not_connected': ('Сначала укажите программу snowflake-proxy: --program ФАЙЛ',
