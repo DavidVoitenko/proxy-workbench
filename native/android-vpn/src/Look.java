@@ -158,6 +158,18 @@ final class Look {
             finally { running = null; }
         }
 
+        @Override public String redirect(String address) throws IOException {
+            Object location = fetch(address, 1 << 20, false, null).get("location");
+            return location instanceof String && !((String) location).isEmpty() ? (String) location : null;
+        }
+
+        @Override public void download(String address, long limit, OutputStream target) throws IOException {
+            Map<String, Object> result = fetch(address, limit, true, target);
+            if ("too_large".equals(result.get("code"))) throw new OpenNodes.Failure("too_large");
+            if (!"".equals(result.get("code"))) throw new IOException();
+            if (!Long.valueOf(200).equals(result.get("status"))) throw new OpenNodes.Failure("subscription_refused");
+        }
+
         /** IPv4 addresses of names, from the encrypted resolvers first. Without an answer the name is missing. */
         Map<String, String> addresses(java.util.Collection<String> names) {
             Look look = new Look(context, "names");
@@ -170,18 +182,6 @@ final class Look {
             } catch (IOException | RuntimeException unavailable) { /* the names stay */ }
             finally { running = null; }
             return result;
-        }
-
-        @Override public String redirect(String address) throws IOException {
-            Object location = fetch(address, 1 << 20, false, null).get("location");
-            return location instanceof String && !((String) location).isEmpty() ? (String) location : null;
-        }
-
-        @Override public void download(String address, long limit, OutputStream target) throws IOException {
-            Map<String, Object> result = fetch(address, limit, true, target);
-            if ("too_large".equals(result.get("code"))) throw new OpenNodes.Failure("too_large");
-            if (!"".equals(result.get("code"))) throw new IOException();
-            if (!Long.valueOf(200).equals(result.get("status"))) throw new OpenNodes.Failure("subscription_refused");
         }
     }
 
