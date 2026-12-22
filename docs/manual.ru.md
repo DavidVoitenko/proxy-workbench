@@ -230,6 +230,8 @@ proxy-workbench
 proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.org/health --data ./my-run
 ```
 
+В версиях новее 4.0.0 вместо `--url` можно указать готовую проверку нейросети: `run --service chatgpt --service claude` или `--service ai` для всех девяти. Страница «недоступно в вашей стране» проверку не проходит. Как подключиться через такой адрес: [нейросети](start/ai-services.ru.md).
+
 <details markdown="1">
 <summary>Поиск, личные списки и диагностика</summary>
 
