@@ -30,7 +30,7 @@ def main():
     options = {'java.io.tmpdir': seat / 'tmp', 'java.awt.headless': 'true', 'robolectric.offline': 'true',
                'robolectric.dependency.dir': built / 'libraries', 'lab.seat': seat, 'lab.core': built / 'core',
                'lab.bridge': built / 'bridge', 'lab.tun': 'phone0', 'lab.resolver': places.RESOLVER}
-    subprocess.run([Path(os.environ['JAVA_HOME']) / 'bin/java', '-Xmx1500m', *(f'-D{key}={value}' for key, value in options.items()),
+    subprocess.run([(built / 'java.path').read_text(), '-Xmx1500m', *(f'-D{key}={value}' for key, value in options.items()),
                     '-cp', os.pathsep.join(map(str, (home, built / 'classes', built / 'android.jar', *jars))),
                     'org.junit.runner.JUnitCore', 'org.proxyworkbench.vpn.Press'], cwd=seat)
     result = json.loads((seat / 'phone.json').read_text())

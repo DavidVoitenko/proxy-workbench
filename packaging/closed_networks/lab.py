@@ -332,7 +332,7 @@ class Lab:
             seat.joinpath('seed_servers.json').write_text(json.dumps(dict(schema=1, date=time.strftime('%Y-%m-%d'), nodes=packed)))
             seat.joinpath('resolv.conf').write_text('nameserver 198.18.0.2\noptions timeout:5 attempts:2\n')
             shutil.copyfile(HERE / 'measure.py', seat / 'measure.py')
-            environment.update(LAB_PHONE=str(self.tools / 'phone'), JAVA_HOME=os.environ.get('JAVA_HOME', ''))
+            environment['LAB_PHONE'] = str(self.tools / 'phone')
         elif app == 'kinds':
             command = [sys.executable, HERE / 'press_kinds.py', seat]
             seat.joinpath('servers.json').write_text(json.dumps([dict(label=row.label, options=row.options) for row in self.servers]))

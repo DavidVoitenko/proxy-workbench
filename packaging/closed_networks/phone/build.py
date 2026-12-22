@@ -66,6 +66,7 @@ def main():
     compile(out, android, jars)
     subprocess.run([out / 'aapt2', 'compile', '--dir', SOURCE / 'res', '-o', out / 'res.zip'], check=True)
     shutil.copyfile(SOURCE / 'AndroidManifest.xml', out / 'AndroidManifest.xml')
+    (out / 'java.path').write_text(str(Path(shutil.which(JAVA / 'java')).resolve()))     # sudo may choose another one later.
     subprocess.run(['go', 'build', '-mod=readonly', '-trimpath', '-tags', TAGS, '-o', out / 'core', '.'], cwd=SOURCE / 'engine', check=True,
                    env=dict(os.environ, CGO_ENABLED='0'))
 
