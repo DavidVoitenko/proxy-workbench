@@ -170,7 +170,7 @@ labels, IDs, sites or raw events, and refers to the rest of the report by
 index only. Readers of `provider-report/1` that do not know it ignore it, and
 the [provider audit](provider-audit.md) gives the same result with or without it.
 
-```
+```text
 reliability = {schema: 'provider-reliability/1', method: 'wilson', confidence: 0.95,
   metric: 'success_rate', denominator: 'checks', independence: 'assumed_not_verified',
   thresholds: {min_checks: 30, unknown_share: 0.2, unknown_gap: 0.2,
