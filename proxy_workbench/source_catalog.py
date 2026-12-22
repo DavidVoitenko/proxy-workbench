@@ -736,6 +736,11 @@ def collectable_source(item):
     return bool(item.get("collection_allowed", True))
 
 
+#: The snapshot of the default selection. No set of the catalog has this name, because the default is none of them:
+#: under "all-supported" the page called the lists that are off "new in the set".
+DEFAULT_SET = 'default'
+
+
 def default_members(catalog):
     """What a new installation reads: every usable list except those a check found empty of working proxies."""
     return [source['id'] for source in catalog['sources']
@@ -748,11 +753,21 @@ FORMER_DEFAULTS = frozenset({'0078ef9b1e9b7f5914c3f91b83d21861f382068b2dbe36d882
 
 def is_former_default(selection):
     """Whether nobody ever changed which lists are on. Paused lists are the choice of a person."""
-    if (selection.get('custom_sources') or selection.get('download_disabled_ids')
-            or any(item.get('id') != 'all-supported' for item in selection.get('sets') or [])):
+    if not isinstance(selection, dict):
         return False
-    names = '\n'.join(sorted(set(selection.get('selected_ids') or [])))
-    return hashlib.sha256(names.encode()).hexdigest() in FORMER_DEFAULTS
+    chosen, sets = selection.get('selected_ids'), selection.get('sets') or []
+    if (selection.get('custom_sources') or selection.get('download_disabled_ids')
+            or not isinstance(chosen, list) or not all(isinstance(item, str) for item in chosen)
+            or not isinstance(sets, list)
+            or any(not isinstance(item, dict) or item.get('id') != 'all-supported' for item in sets)):
+        return False
+    return hashlib.sha256('\n'.join(sorted(set(chosen))).encode()).hexdigest() in FORMER_DEFAULTS
+
+
+def is_unchanged_default(settings, catalog=None):
+    """Whether an earlier version made this selection and nobody has touched it since."""
+    return (is_legacy_default_selection(settings, catalog)
+            or isinstance(settings, dict) and is_former_default(settings.get('source_selection')))
 
 
 def default_settings(catalog=None):
@@ -762,7 +777,7 @@ def default_settings(catalog=None):
     return migrate_settings({'source_selection': {
         'schema_version': 1, 'catalog_revision': catalog['revision'],
         'selected_ids': members, 'download_disabled_ids': [], 'custom_sources': [],
-        'sets': [{'id': 'all-supported', 'members': list(members)}],
+        'sets': [{'id': DEFAULT_SET, 'members': list(members)}],
     }}, catalog)
 
 
@@ -1050,12 +1065,11 @@ def migrate_settings(settings, catalog=None, *, data_dir=None, upgrade_defaults=
         "specs": _chosen_specs(selection.get("specs")),
         "custom_sources": [normalize_custom(item) for item in selection.get("custom_sources", custom)],
     }
-    if upgrade_defaults and (is_legacy_default_selection(result, catalog)
-                             or is_former_default(result['source_selection'])):
+    if upgrade_defaults and is_unchanged_default(result, catalog):
         members = default_members(catalog)
         result['source_selection']['selected_ids'] = members
         result['source_selection']['catalog_revision'] = catalog['revision']
-        result['source_selection']['sets'] = [{'id': 'all-supported', 'members': list(members)}]
+        result['source_selection']['sets'] = [{'id': DEFAULT_SET, 'members': list(members)}]
     records = list(result["source_selection"]["custom_sources"])
     # Membership is tracked by id: comparing whole records made this quadratic in
     # the size of the selection, and the selection is what every click touches.
