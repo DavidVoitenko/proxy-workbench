@@ -5,6 +5,17 @@ need systemd and a kernel from 5.12 for the full protection. [На русско�
 
 All commands run as root, so put `sudo` before each of them. Every account keeps keys of its own.
 
+## Install
+
+You need Python 3.11 or newer; on Debian and Ubuntu also the package `python3-venv`. Take the file `.whl` from the
+[newest release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) and install it where root finds it:
+
+```sh
+sudo python3 -m venv /opt/proxy-workbench
+sudo /opt/proxy-workbench/bin/pip install ./proxy_workbench-*.whl
+sudo ln -s /opt/proxy-workbench/bin/proxy-workbench /usr/local/bin/proxy-workbench
+```
+
 ## Connect
 
 ```sh
@@ -17,7 +28,7 @@ sudo proxy-workbench unblock up --device --kill-switch --try-minutes 5
 
 `--device` leads the whole server through the VPN. `--kill-switch` keeps it offline while no server of the VPN
 answers. `--try-minutes 5` is for the first time: after five minutes everything goes back by itself, whatever happens
-to your terminal.
+to your terminal. Without it the connection lasts as long as the terminal does. For always there is the service below.
 
 ## Your SSH session stays
 

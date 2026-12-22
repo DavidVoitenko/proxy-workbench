@@ -5,6 +5,17 @@ systemd и для полной защиты ядро от 5.12. [In English](lin
 
 Все команды выполняются от root, поэтому перед каждой ставьте `sudo`. Ключи каждого пользователя лежат отдельно.
 
+## Установить
+
+Нужен Python 3.11 или новее, а на Debian и Ubuntu ещё пакет `python3-venv`. Возьмите файл `.whl` из
+[последнего выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) и установите туда, где его найдёт root:
+
+```sh
+sudo python3 -m venv /opt/proxy-workbench
+sudo /opt/proxy-workbench/bin/pip install ./proxy_workbench-*.whl
+sudo ln -s /opt/proxy-workbench/bin/proxy-workbench /usr/local/bin/proxy-workbench
+```
+
 ## Подключиться
 
 ```sh
@@ -17,6 +28,7 @@ sudo proxy-workbench unblock up --device --kill-switch --try-minutes 5
 
 `--device` ведёт через VPN весь сервер. `--kill-switch` оставляет его без сети, пока ни один сервер VPN не отвечает.
 `--try-minutes 5` нужен для первого раза: через пять минут всё вернётся само, что бы ни случилось с вашим терминалом.
+Без него подключение живёт, пока открыт терминал. Для постоянной работы есть служба, о ней ниже.
 
 ## Ваш вход по SSH остаётся
 
