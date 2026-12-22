@@ -644,6 +644,9 @@ class Connection:
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
         captured = ours or running and self.captured(settings)
+        if not ours and captured and row['state'] == 'restarting':
+            # Between two cores only the kill switch holds the computer, and it lets the bypass through.
+            captured = session.kill_switch and not (self._helper and settings['mode'] == 'blocked')
         sites = 'direct' if not captured else 'connection' if on else 'closed'
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
