@@ -1,0 +1,229 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.text.format.DateUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** One press, three answers: how fast, how sites see the address, and whether anything goes past the VPN. */
+final class ConnectionScreen extends Screen {
+    private Gauge gauge;
+    private TextView numbers;
+    private final Card[] cards = new Card[3];
+    private Object drawn;       // what the page shows, so that a step of the speed moves only the scale
+
+    /** The glass of one question. It keeps its place, and only its words and colours change. */
+    private final class Card {
+        final TextView word, advice;
+        final LinearLayout row;
+        final StepMark wheel;
+        private final Parts p;
+        private final String icon;
+        private android.widget.ImageView tile;
+
+        Card(Parts p, String icon, String title) {
+            this.p = p;
+            this.icon = icon;
+            row = p.tall(p.bare(page, null));
+            LinearLayout text = new LinearLayout(app);
+            text.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams place = Ui.share();
+            place.setMarginStart(p.dp(p.narrow() ? 12 : 16));
+            TextView name = p.words(text, title, 16, 500, ui.muted());
+            name.setAccessibilityHeading(true);
+            word = p.words(text, "", p.narrow() ? 20 : 22, 700, ui.text());
+            word.setPadding(0, p.dp(3), 0, 0);
+            word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            advice = p.words(text, "", 16, 400, ui.ink());
+            advice.setPadding(0, p.dp(4), 0, 0);
+            advice.setLineSpacing(0, 1.12f);
+            row.addView(text, place);
+            wheel = new StepMark(ui, 0);
+            wheel.active(true);
+            row.addView(wheel, new LinearLayout.LayoutParams(p.dp(26), p.dp(26)));
+        }
+
+        void show(String said, String more, int tone, boolean runs) {
+            Ui.put(word, said);
+            Ui.put(advice, more);
+            advice.setVisibility(more.isEmpty() ? View.GONE : View.VISIBLE);
+            word.setTextColor(tone == Ui.IDLE ? runs ? ui.text() : ui.muted() : ui.tone(tone));
+            wheel.setVisibility(runs ? View.VISIBLE : View.GONE);
+            if (tile != null) row.removeView(tile);
+            tile = p.tile(row, icon, tone == Ui.BAD ? Parts.RED : tone == Ui.WAIT ? Parts.AMBER : tone == Ui.GOOD || runs ? Parts.GREEN : Parts.AZURE, p.narrow() ? 42 : 48);
+            row.removeView(tile);
+            row.addView(tile, 0);
+        }
+    }
+
+    @Override String title() { return t("check_title"); }
+
+    @Override void build() {
+        drawn = null;
+        Checkup.changed = this::refresh;
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
+        Checkup.Result result = Checkup.result(app);
+        boolean on = Checkup.possible(), runs = Checkup.stage() != null;
+        if (!on && result == null) {
+            p.emblem(page, "shield", Parts.GREEN);
+            p.lead(page, t("check_first"), true);
+            p.main(page, t("connect"), this::connect);
+            p.calm();
+            return;
+        }
+        gauge = new Gauge(ui, p.flat() || p.large() ? 190 : 214);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+        place.topMargin = p.dp(4);
+        page.addView(gauge, place);
+        numbers = p.words(page, "", 17, 500, ui.ink());
+        numbers.setGravity(Gravity.CENTER);
+        numbers.setLineSpacing(0, 1.15f);
+        numbers.setFontFeatureSettings("tnum");
+        numbers.setPadding(0, p.dp(4), 0, p.dp(6));
+        cards[0] = new Card(p, "bolt", t("check_speed"));
+        cards[1] = new Card(p, "globe", t("check_clean"));
+        cards[2] = new Card(p, "shield", t("check_leaks"));
+        if (runs) p.second(page, t("check_stop"), () -> {
+            Checkup.stop();
+            redraw();
+        });
+        else buttons(p, result, on);
+        if (!runs && result != null) {
+            LinearLayout more = p.details(page, false);
+            String facts = "";
+            if (result.clean != null && result.clean.verdict != AddressCheck.Clean.Verdict.OWN) facts = result.clean.facts() + "\n";
+            if (result.leaks != null && result.leaks.verdict != AddressCheck.Leaks.Verdict.OWN) facts += result.leaks.facts() + "\n";
+            if (!facts.isEmpty()) p.note(more, facts.trim()).setTextIsSelectable(true);
+            p.note(more, t("check_asked"));
+        } else if (result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES)).setGravity(Gravity.CENTER);
+        drawn = state();
+        fill();
+    }
+
+    /** One bright button: what helps now. */
+    private void buttons(Parts p, Checkup.Result result, boolean on) {
+        if (!on) {
+            p.main(page, t("connect"), this::connect);
+            return;
+        }
+        boolean other = result != null && result.here() && result.bad();
+        if (other) p.main(page, t("check_other"), () -> app.tab(1));
+        if (other) p.second(page, t("again"), this::ask);
+        else p.main(page, t(result == null ? "check_start" : "again"), this::ask);
+    }
+
+    private void connect() {
+        app.home("", Ui.IDLE);
+        HomeScreen.press(app);
+    }
+
+    private void ask() {
+        if (!Checkup.possible()) {
+            redraw();
+            return;
+        }
+        // The files come through the VPN, and the network below it counts them.
+        if (ReserveKeeper.metered(app)) app.confirm(t("check_data", SpeedTest.MEGABYTES), t("check_start"), this::start);
+        else start();
+    }
+
+    private void start() {
+        Checkup.start(app);
+        redraw();
+        app.place(0);
+    }
+
+    private Object state() {
+        Checkup.Result result = Checkup.result(app);
+        return java.util.Arrays.asList(Checkup.stage() != null, Checkup.possible(), result == null ? 0L : result.at, result == null || result.here());
+    }
+
+    @Override void refresh() {
+        Checkup.watch(app);
+        if (app.top() != this) return;
+        if (Checkup.broken()) {
+            Checkup.seen();
+            redraw();
+            app.say(t("check_changed"), Ui.WAIT);
+            return;
+        }
+        if (drawn != null && !drawn.equals(state()) || drawn == null && Checkup.possible()) redrawHere();
+        else if (drawn != null) fill();
+    }
+
+    private void fill() {
+        Checkup.Result result = Checkup.result(app);
+        Checkup.Stage stage = Checkup.stage();
+        SpeedTest live = Checkup.live(), speed = result == null ? null : result.speed;
+        boolean measuring = stage == Checkup.Stage.SPEED;
+        if (measuring) {
+            boolean up = live != null && live.step.equals("up"), moves = live != null && live.now > 0;
+            gauge.show(moves ? SpeedTest.part(live.now) : 0, moves ? SpeedTest.digits(live.now) : "", t("check_unit"), t(up ? "check_upload" : "check_download"));
+        } else {
+            boolean known = speed != null && speed.down > 0;
+            gauge.show(known ? SpeedTest.part(speed.down) : 0, known ? SpeedTest.digits(speed.down) : "", t("check_unit"), known ? t("check_download") : "");
+        }
+        SpeedTest row = measuring ? live : speed;
+        String text = "";
+        if (row != null && row.up > 0) text = t("check_up", SpeedTest.text(row.up));
+        if (row != null && row.delay > 0) text += (text.isEmpty() ? "" : "  ·  ") + t("check_delay", t("ms", row.delay).replace(' ', '\u00A0'));
+        if (stage == null && result != null) text += (text.isEmpty() ? "" : "\n") + when(result);
+        Ui.put(numbers, text);
+        numbers.setVisibility(text.isEmpty() && stage == null ? View.GONE : View.VISIBLE);
+
+        SpeedTest.Level level = speed == null ? null : speed.level();
+        card(0, stage, speed != null, level == null ? t("check_unknown") : level.word(), level == null ? t("check_speed_unknown_more") : level.advice(),
+            level == null ? Ui.IDLE : level == SpeedTest.Level.SLOW || level == SpeedTest.Level.WEAK ? Ui.WAIT : Ui.GOOD);
+        AddressCheck.Clean clean = result == null ? null : result.clean;
+        card(1, stage, clean != null, clean == null ? "" : clean.word(), clean == null ? "" : clean.advice(), clean == null ? Ui.IDLE : tone(clean.verdict));
+        AddressCheck.Leaks leaks = result == null ? null : result.leaks;
+        card(2, stage, leaks != null, leaks == null ? "" : leaks.word(), leaks == null ? "" : leaks.advice(), leaks == null ? Ui.IDLE : tone(leaks.verdict));
+    }
+
+    private void card(int at, Checkup.Stage stage, boolean known, String word, String advice, int tone) {
+        if (known) cards[at].show(word, advice, tone, false);
+        else if (stage != null && stage.ordinal() == at) cards[at].show(t("check_running"), "", Ui.IDLE, true);
+        else cards[at].show(t(stage == null ? "check_not_yet" : "check_waits"), "", Ui.IDLE, false);
+    }
+
+    private static int tone(AddressCheck.Clean.Verdict verdict) {
+        switch (verdict) {
+            case CLEAN: case QUIET: return Ui.GOOD;
+            case SEEN: case OWN: return Ui.WAIT;
+            case LISTED: return Ui.BAD;
+            default: return Ui.IDLE;
+        }
+    }
+
+    private static int tone(AddressCheck.Leaks.Verdict verdict) {
+        switch (verdict) {
+            case NONE: return Ui.GOOD;
+            case PART: case OWN: return Ui.WAIT;
+            case OPEN: return Ui.BAD;
+            default: return Ui.IDLE;
+        }
+    }
+
+    /** The time, the country, and whether it was another server than the one in use. */
+    private String when(Checkup.Result result) {
+        String time = DateUtils.getRelativeDateTimeString(app, result.at, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0).toString();
+        String text = result.country == null ? time : time + "  ·  " + Countries.name(result.country);
+        return Checkup.possible() && !result.here() ? text + "\n" + t("check_other_was") : text;
+    }
+
+    @Override boolean working() { return Checkup.stage() != null; }
+
+    @Override void leave() {
+        Checkup.stop();
+        Checkup.changed = null;
+        super.leave();
+    }
+
+    @Override void resumed() {
+        Checkup.changed = this::refresh;
+        redrawHere();
+    }
+}

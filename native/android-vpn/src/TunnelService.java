@@ -108,6 +108,14 @@ public final class TunnelService extends VpnService {
         else if (live.session != null) live.session.look();
     }
 
+    /** A question of the page that checks the connection. False when no core can answer it. */
+    static boolean examine(int id, String kind, java.util.function.Consumer<String> answer) {
+        return live != null && live.nodes != null && live.session != null && live.session.examine(id, kind, answer);
+    }
+
+    /** The session that runs has no server at all. */
+    static boolean alone() { return live != null && live.nodes != null && (live.nodes.mode == OpenNodes.Mode.ALONE || live.nodes.nodes.isEmpty()); }
+
     static void enqueue(Context context, VpnRequest request) {
         if (starting() || active >= 0) throw new IllegalStateException();
         Intent command = new Intent(context, TunnelService.class).setAction(CONNECT)

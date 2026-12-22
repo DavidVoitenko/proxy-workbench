@@ -264,6 +264,7 @@ final class HomeScreen extends Screen {
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
         Ui.hug(line);
+        Face.action(ui,ui.pane(foot,compact ? 12 : 16,compact ? 62 : 68,() -> app.open(new ConnectionScreen())),"bolt",t("check_home"),false);
         if (now.reason != null) {
             ui.note(foot,now.reason.text()).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)

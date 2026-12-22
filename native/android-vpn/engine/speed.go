@@ -80,7 +80,6 @@ type speedSource struct {
 var (
 	speedSources = []speedSource{
 		{Name: "speed.cloudflare.com", Down: "https://speed.cloudflare.com/__down?bytes=%d", Up: "https://speed.cloudflare.com/__up"},
-		{Name: "proof.ovh.net", Down: "https://proof.ovh.net/files/100Mb.dat", Range: true},
 		{Name: "fsn1-speed.hetzner.com", Down: "https://fsn1-speed.hetzner.com/100MB.bin", Range: true},
 	}
 	speedTime = 10 * time.Second // of everything together
@@ -206,22 +205,23 @@ func (l *lane) note(at time.Time) {
 	l.marks = append(l.marks, mark{at, l.count.Load()})
 }
 
-func megabits(bytes int64, took time.Duration) float64 {
+// kilobits per second, a whole number.
+func kilobits(bytes int64, took time.Duration) int {
 	if took <= 0 || bytes <= 0 {
 		return 0
 	}
-	return math.Round(float64(bytes)*8/took.Seconds()/1e4) / 100
+	return int(float64(bytes) * 8 / 1000 / took.Seconds())
 }
 
 // now is the speed of the last second.
-func (l *lane) now(at time.Time) float64 {
+func (l *lane) now(at time.Time) int {
 	l.note(at)
 	from := l.marks[max(0, len(l.marks)-1-int(time.Second/speedTick))]
-	return megabits(l.count.Load()-from.bytes, at.Sub(from.at))
+	return kilobits(l.count.Load()-from.bytes, at.Sub(from.at))
 }
 
 // whole is the speed of all the time, without its slow beginning when enough of it is left.
-func (l *lane) whole(end time.Time) float64 {
+func (l *lane) whole(end time.Time) int {
 	if l.count.Load() < speedEnough {
 		return 0
 	}
@@ -234,11 +234,11 @@ func (l *lane) whole(end time.Time) float64 {
 			}
 		}
 	}
-	return megabits(l.count.Load()-from.bytes, end.Sub(from.at))
+	return kilobits(l.count.Load()-from.bytes, end.Sub(from.at))
 }
 
 // measure runs some equal pieces of work beside each other and tells the speed while they run.
-func (s *speedometer) measure(ctx context.Context, limit time.Duration, work func(context.Context, *lane), show func(float64)) float64 {
+func (s *speedometer) measure(ctx context.Context, limit time.Duration, work func(context.Context, *lane), show func(int)) int {
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	count, done := &lane{}, make(chan struct{})
@@ -334,14 +334,14 @@ func (s *speedometer) run(ctx context.Context, tell func(map[string]any)) {
 		if source.Up != "" {
 			left = left * 3 / 5
 		}
-		down := s.measure(ctx, left, s.down(source), func(now float64) { tell(map[string]any{"step": "down", "now": now, "delay": delay}) })
+		down := s.measure(ctx, left, s.down(source), func(now int) { tell(map[string]any{"step": "down", "now": now, "delay": delay}) })
 		if down == 0 {
 			continue // it answers and gives no file, as after too many questions
 		}
 		result["source"], result["delay"], result["down"] = source.Name, delay, down
 		if source.Up != "" {
 			up := s.measure(ctx, time.Until(s.since.Add(speedTime)), s.up(source),
-				func(now float64) { tell(map[string]any{"step": "up", "now": now, "delay": delay, "down": down}) })
+				func(now int) { tell(map[string]any{"step": "up", "now": now, "delay": delay, "down": down}) })
 			if up > 0 {
 				result["up"] = up
 			}

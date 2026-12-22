@@ -133,7 +133,10 @@ final class KeysScreen extends Screen {
         boolean picked = node.key.equals(state.picked);
         if (picked && list.getTag() == p.page) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, 24, null));
         p.flag(row, Flag.code(node.name), p.narrow() ? 40 : 46);
-        LinearLayout words = p.text(row, Lang.quoted(Flag.plain(node.name)), status(state, node));
+        String status = status(state, node);
+        double measured = Checkup.rate(p.app, node.key); // of the page "check the connection", through this very server
+        if (measured > 0) status = (status.isEmpty() ? "" : status + " · ") + SpeedTest.text(measured);
+        LinearLayout words = p.text(row, Lang.quoted(Flag.plain(node.name)), status);
         if (picked) {
             View mark = new View(p.app);
             boolean bright = list.getTag() == p.page;

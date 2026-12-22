@@ -76,8 +76,8 @@ func TestSpeed(t *testing.T) {
 	if text := strings.Join(steps, " "); text != "delay down up done" || last["source"] != "open" || refused.Load() == 0 {
 		t.Fatal(text, last)
 	}
-	down, up := last["down"].(float64), last["up"].(float64)
-	if down < 40 || down > 170 || up <= 0 || last["delay"].(int) < 1 {
+	down, up := last["down"].(int), last["up"].(int)
+	if down < 40_000 || down > 170_000 || up <= 0 || last["delay"].(int) < 1 {
 		t.Fatal(last)
 	}
 	if total := last["bytes"].(int64); total > 25_000_000 || received.Load() == 0 {
