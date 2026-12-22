@@ -633,6 +633,7 @@ class Session:
     def _leave(self, core, keep, finish):
         """Close what does not go through `keep`. With `finish` it has some seconds to end by itself."""
         if not finish:
+            self._leaving = []
             core.controller.close_connections(OPEN, keep=keep)
         elif left := core.controller.others(OPEN, keep):
             self._leaving.append((time.monotonic() + self.timing.finish, core, left))
@@ -942,7 +943,11 @@ class Session:
         with self._lock:
             self._current = after
         if after is not None and before != after:
-            self._leave(self._core, after, before is not None and before not in broken and not self._failed)
+            if before is None and self._leaving:        # A reload has given them their time already.
+                going = {ident for _, _, rows in self._leaving for ident in rows}
+                controller.close_rows([row for row in controller.others(OPEN, after) if row not in going])
+            else:
+                self._leave(self._core, after, before is not None and before not in broken and not self._failed)
             if before is not None:
                 self._event('switched', self._node(after))
         elif after is None and broken:

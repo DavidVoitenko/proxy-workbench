@@ -403,6 +403,26 @@ class Hiding(Case):
         self.assertNotEqual(self.view()['way'], 'without_server')
         self.assertNotIn('address_open', self.codes())
 
+    def test_the_first_lost_answer_looks_at_the_network_at_once(self):
+        """The limits begin: three lost answers and the usual patience would take half a minute."""
+        self.opens.add('Public')
+        self.reserve('Kept')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+        lost = dict(event='probe_failed', name='Public', node=None)
+        self.asked.clear()
+        self.sessions[-1].on_event(lost)
+        until(lambda: 'network' in self.asked)
+        time.sleep(.2)
+        self.assertEqual((self.view()['way'], self.codes().count('looking_for_another_way')), ('public', 0))
+        self.assertNotIn('probe_failed', self.codes())
+        self.active = True
+        self.opens.clear()
+        self.opens.add('Kept')
+        with mock.patch.object(service_auto, 'PATIENCE', 60):       # Only what the look says counts here.
+            self.sessions[-1].on_event(lost)
+            until(lambda: self.steps()['reserve'][0] == 'chosen', 10)
+        self.assertEqual(self.view()['current']['name'], 'Kept')
+
     def test_a_dead_way_without_a_server_is_replaced_in_the_ordinary_order(self):
         self.bypass.add(desync.DEFAULTS[0].name)
         self.start()

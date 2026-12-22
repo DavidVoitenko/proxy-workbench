@@ -569,6 +569,64 @@ class CountryTests(Case):
         self.assertEqual(self.start(allow_public=True, country='DE')['result'], dict(way='own'))
 
 
+class BehindTests(Case):
+    """Half of the web stands behind one company, and it refuses many servers of strangers."""
+
+    def scan(self, nodes, lesser, closed=(), want=3):
+        """The real scan with an imitated core. `lesser` do not open the site behind the company."""
+        visited = {}
+
+        class Core:
+            def listen(self, port):
+                pass
+
+        async def visits(network, sites, timeout, found=None):
+            visited[network] = list(sites)
+            rows = {site: 'site_refused' if network in closed or network in lesser and site == service_sites.BEHIND else None
+                    for site in sites}
+            for site, code in rows.items():
+                found(site, code)
+            return rows
+        shown = []
+        scan = service_sites._Scan(None, ['a.test', 'b.test'], timeout=1, want=want, dns=None, cancelled=None,
+                                   on_result=None, on_site=lambda node, site, code: shown.append(site),
+                                   network=lambda port, login: named[login[0]].name)
+        named = {f'n{index}': node for index, node in enumerate(nodes)}
+        scan._load, scan.parallel = lambda core, nodes, password: named, 1
+        with mock.patch.object(service_sites, 'visits', visits):
+            scan._run(Core(), nodes)
+        self.assertEqual(set(shown), {'a.test', 'b.test'}, 'the page shows only what the person needs')
+        return {row.node.name: (row.ok, row.behind) for row in scan.results.values()}, visited
+
+    def test_it_is_asked_of_strangers_and_is_no_condition(self):
+        mine = Node('Mine', parse_link(link('Mine')).options, 'personal')
+        found, visited = self.scan([mine, stranger('Good'), stranger('Lesser', 444)], {'Lesser'})
+        self.assertEqual(found, dict(Mine=(True, None), Good=(True, True), Lesser=(True, False)))
+        self.assertEqual((len(visited['Mine']), len(visited['Good'])), (2, 3))
+
+    def test_a_lesser_server_does_not_end_the_scan(self):
+        nodes = [stranger(name, 440 + index) for index, name in enumerate(('L1', 'L2', 'G1', 'G2', 'G3', 'Late'))]
+        found, _ = self.scan(nodes, {'L1', 'L2'}, want=3)
+        self.assertEqual(sum(behind for ok, behind in found.values()), 3)
+        self.assertNotIn('Late', found)
+        many = [stranger(f'L{index}', 440 + index) for index in range(40)]
+        found, _ = self.scan(many, {node.name for node in many}, want=3)
+        self.assertLessEqual(len(found), 3 * service_sites.WANT + 1, 'it has an end where nobody opens it')
+
+    def test_those_that_open_it_come_first_and_the_others_only_without_a_choice(self):
+        nodes = [stranger(name, 440 + index) for index, name in enumerate(('L1', 'G1', 'L2', 'G2', 'G3'))]
+        self.opens |= {node.name for node in nodes}
+        sites, settings = self.service.sites, {**self.service.options(), 'ladder': True, 'needed': ['a.test']}
+
+        def choose(lesser):
+            sites.clear()
+            sites._behind = {node.key: node.name not in lesser for node in nodes}
+            return [node.name for node in sites.choose(nodes, settings, None, lambda: False, budget=5, want=3)]
+        self.assertEqual(choose({'L1', 'L2'}), ['G1', 'G2', 'G3'])
+        self.assertEqual(choose({'L1', 'L2', 'G2', 'G3'}), ['G1', 'L1', 'L2', 'G2', 'G3'])
+        self.assertEqual(choose(set()), ['L1', 'G1', 'L2', 'G2', 'G3'])
+
+
 class ReserveTests(Case):
     def refresh(self, nodes, alive):
         self.lists = nodes
