@@ -1,0 +1,85 @@
+{
+  "id": "reassembling",
+  "title": "The stream is put together before it is judged. Datagrams and CDN addresses are nearly closed, borrowed names are reset.",
+  "settings": {
+    "blocked_names": [
+      "youtube.com",
+      "googlevideo.com",
+      "ytimg.com",
+      "telegram.org",
+      "t.me",
+      "bbc.com",
+      "bbci.co.uk",
+      "instagram.com",
+      "facebook.com",
+      "x.com",
+      "twitter.com",
+      "discord.com",
+      "torproject.org",
+      "cloudflare-dns.com",
+      "one.one.one.one",
+      "dns.google",
+      "dns.quad9.net",
+      "dns.adguard-dns.com"
+    ],
+    "blocked_nets": [
+      "1.1.1.1/32",
+      "1.0.0.1/32",
+      "8.8.4.4/32",
+      "9.9.9.9/32"
+    ],
+    "cdn_nets": [
+      "CDN"
+    ],
+    "hosting_nets": [
+      "HOSTING"
+    ],
+    "approved_names": [
+      "aparat.com",
+      "bale.ai",
+      "digikala.com",
+      "hcaptcha.com",
+      "www.google.com",
+      "github.com",
+      "raw.githubusercontent.com"
+    ],
+    "reassembly": "records",
+    "name_action": "reset",
+    "hops_behind": 8,
+    "tcp_ports": [
+      53,
+      80,
+      443,
+      8080,
+      8443,
+      2053,
+      2083,
+      2087,
+      2096
+    ],
+    "udp_share": 0.03,
+    "quic": "foreign",
+    "openvpn": true,
+    "wireguard": true,
+    "inside_proxies": true,
+    "cdn_packets": 6,
+    "foreign_name_resets": {
+      "Min": 2,
+      "Max": 6
+    }
+  },
+  "sources": {
+    "reassembly": "net4people/bbs #628 (summary at corpus.lantern.io): dividing the first bytes did not help, the filter puts the stream together again. One user, uncertain.",
+    "name_action": "https://github.com/net4people/bbs/issues/630, observations 5 to 8: a blocklist by name with TCP RST and no lasting penalty.",
+    "tcp_ports": "Only a few ports stayed open in January 2026: https://amnezia.org/blog/internet-censorship-in-iran-q1-2026-and-forecast (a VPN maker, likely). Which ones is a guess.",
+    "udp_share": "FOCI 2026-0016, https://www.petsymposium.org/foci/2026/foci-2026-0016.pdf: all QUIC closed, 89 to 96% of other datagrams without an answer.",
+    "quic": "FOCI 2026-0016: 100% of the first packets dropped.",
+    "cdn_packets": "https://github.com/net4people/bbs/issues/626 (2026-06-04): towards Cloudflare any other name was cut after about 6 packets. One user, likely.",
+    "approved_names": "#626 for hcaptcha.com, arXiv 2603.28753 for GitHub and Google.",
+    "foreign_name_resets": "net4people/bbs #628: resets within seconds after the REALITY handshake. The rule behind it is not known. Here a name whose site is at other addresses counts, which is a guess.",
+    "blocked_nets": "DNS: 8.8.4.4 blocked and 8.8.8.8 reachable, https://labs.ripe.net/author/bassosimone/measuring-encrypted-dns-censorship-using-ooni-probe/ (2021)."
+  },
+  "simplified": [
+    "The rule against REALITY is a guess: whoever wrote #628 saw resets and not their reason."
+  ]
+}

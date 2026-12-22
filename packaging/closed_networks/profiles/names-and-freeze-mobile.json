@@ -1,0 +1,79 @@
+{
+  "id": "names-and-freeze-mobile",
+  "title": "The mobile form: only approved addresses with approved names pass, and only port 443.",
+  "settings": {
+    "blocked_names": [
+      "youtube.com",
+      "googlevideo.com",
+      "ytimg.com",
+      "telegram.org",
+      "t.me",
+      "bbc.com",
+      "bbci.co.uk",
+      "instagram.com",
+      "facebook.com",
+      "x.com",
+      "twitter.com",
+      "discord.com",
+      "torproject.org",
+      "cloudflare-dns.com",
+      "one.one.one.one",
+      "dns.google",
+      "dns.quad9.net",
+      "dns.adguard-dns.com"
+    ],
+    "blocked_nets": [
+      "DNS_NETS"
+    ],
+    "hosting_nets": [
+      "HOSTING"
+    ],
+    "approved_names": [
+      "ya.ru",
+      "yandex.ru",
+      "vk.com",
+      "max.ru"
+    ],
+    "reassembly": "segment",
+    "name_action": "drop",
+    "hops_behind": 8,
+    "freeze_bytes": {
+      "Min": 16000,
+      "Max": 20000
+    },
+    "quic": "foreign",
+    "openvpn": true,
+    "wireguard": true,
+    "socks5": true,
+    "inside_proxies": true,
+    "approved_only": true,
+    "approved_nets": [
+      "5.255.255.0/24",
+      "87.240.132.0/24",
+      "155.212.204.0/24",
+      "51.250.113.0/24",
+      "RESOLVER_NET"
+    ],
+    "tcp_ports": [
+      443
+    ]
+  },
+  "sources": {
+    "blocked_names": "Reports about names in https://github.com/net4people/bbs/issues/490 and OONI; which names is an example, not a list of any network.",
+    "blocked_nets": "8.8.8.8 stopped answering over TCP in July 2026 (search extract, uncertain). Here all well-known encrypted DNS is closed, which is the harder case.",
+    "freeze_bytes": "https://github.com/net4people/bbs/issues/490 (2025-06-27 to 2026-10-25): connections to foreign hosting and CDN addresses freeze without a reset after about 15 to 20 KB or about 25 packets. Bytes are counted here, not packets.",
+    "hosting_nets": "https://github.com/net4people/bbs/issues/490 (2025-06-27 to 2026-10-25): Cloudflare, Hetzner, DigitalOcean, OVH.",
+    "approved_names": "https://github.com/net4people/bbs/issues/490 (2025-06-27 to 2026-10-25): lists of names that do not freeze were added later.",
+    "reassembly": "Divided first bytes open sites there, see proxy_workbench/unblock/desync_strategy.py. A model: each piece is read by itself.",
+    "quic": "proxy_workbench/unblock/diagnose.py, the word `filtered`: datagrams pass, and QUIC version 1 does not.",
+    "openvpn": "Recognition of OpenVPN and WireGuard: reports in https://github.com/net4people/bbs/issues/490 and the leaked gateway, https://www.usenix.org/system/files/sec26_slides_ablove.pdf",
+    "wireguard": "The same. The first message has 148 bytes and starts with 01 00 00 00.",
+    "socks5": "SOCKS5 is reported as actively blocked (The Moscow Times 2026-02-17, search extract, likely).",
+    "approved_only": "https://github.com/net4people/bbs/issues/516 (2026-06-11) and #650: the address decides first, then the name.",
+    "approved_nets": "Sites from ALLOWED_IN in proxy_workbench/unblock/diagnose.py, and one range of a cloud from `dense` in whitelist_data.json.",
+    "tcp_ports": "https://github.com/net4people/bbs/issues/516: only port 443 survives, REALITY on 8443 and 9443 never completes the handshake."
+  },
+  "simplified": [
+    "The set of approved sites changes with the place and the operator (#650)."
+  ]
+}
