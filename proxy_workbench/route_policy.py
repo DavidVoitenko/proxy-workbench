@@ -10,21 +10,13 @@ import re
 import sys
 from urllib.parse import urlsplit
 
+from .json_fields import unique_fields
+
 
 MAX_RULES = 256
 MAX_BYTES = 128 * 1024
 _LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
 _AUTHORITY = re.compile(r'(\[[^\[\]]+\]|[^:\[\]]+)(?::([0-9]{1,5}))?')
-
-
-def unique_fields(pairs):
-    """JSON parsers normally keep the last duplicate, including duplicate actions."""
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError('duplicate_field')
-        result[key] = value
-    return result
 
 
 def _host(text):

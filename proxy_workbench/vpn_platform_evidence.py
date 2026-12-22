@@ -31,6 +31,7 @@ import json
 import re
 import sys
 
+from .json_fields import unique_pairs
 from . import vpn_conflicts, vpn_leaks, vpn_readiness
 from .i18n import tr
 
@@ -393,12 +394,7 @@ def evaluate(document, *, now=None, max_age_days=DEFAULT_MAX_AGE_DAYS, expect_re
 
 
 def _unique(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError('duplicate key')
-        result[key] = value
-    return result
+    return unique_pairs(pairs, 'duplicate key')
 
 
 def evaluate_json(raw, **options):

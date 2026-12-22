@@ -12,6 +12,7 @@ import stat
 import struct
 import sys
 
+from .json_fields import unique_pairs
 from .vpn_exits import VpnError
 
 
@@ -28,12 +29,7 @@ def node_id(value):
 
 
 def _unique(items):
-    result = {}
-    for key, value in items:
-        if key in result:
-            raise ValueError
-        result[key] = value
-    return result
+    return unique_pairs(items)
 
 
 class LocalClient:

@@ -10,6 +10,7 @@ import tempfile
 import unicodedata
 from urllib.parse import quote
 
+from .json_fields import unique_sized_pairs
 from .personal import PersonalError
 
 
@@ -75,10 +76,7 @@ _LIBRARY_BYTES = 8192
 
 
 def _unique_keys(pairs):
-    data = dict(pairs)
-    if len(data) != len(pairs):
-        raise ValueError
-    return data
+    return unique_sized_pairs(pairs)
 
 
 def _read_bounded(path, limit):

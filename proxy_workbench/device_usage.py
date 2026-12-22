@@ -23,6 +23,7 @@ import sqlite3
 import stat
 import time
 
+from .json_fields import unique_pairs
 from . import device_meter, traffic_budget, vpn_grants
 from .i18n import tr, utf8_output
 from .vpn_exits import VpnError
@@ -1488,12 +1489,7 @@ class DeviceUsageStore:
 
 
 def _unique_pairs(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError('duplicate key')
-        result[key] = value
-    return result
+    return unique_pairs(pairs, 'duplicate key')
 
 
 def _read_vm_lab_file(path_value: str) -> dict:
