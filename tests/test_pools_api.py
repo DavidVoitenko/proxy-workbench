@@ -26,6 +26,13 @@ from proxy_workbench import proxytool as engine
 from tests.workbench_support import add_candidate, store_result
 
 _NOW = time.time()
+
+
+def setUpModule():
+    """The rows live for 15 minutes, and this module may start long after it was imported."""
+    global _NOW
+    _NOW = time.time()
+
 MINE = 'col-mine'
 THEIRS = 'col-theirs'
 PROXY = 'http://198.51.100.7:8080'

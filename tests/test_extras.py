@@ -21,6 +21,12 @@ from proxy_workbench import proxytool as p
 _NOW = time.time()
 
 
+def setUpModule():
+    """The rows expire, and this module may start long after it was imported."""
+    global _NOW
+    _NOW = time.time()
+
+
 def result_row(proxy, score=90, passes=1, checks=1):
     return dict(proxy=proxy, reliability=1, min_target_reliability=1, latency_ms=100, jitter_ms=1, score=score,
                 successes=1, requests=1, checked_at=_NOW, samples=[],
