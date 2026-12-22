@@ -9702,6 +9702,8 @@ export default {
     'workspace.unblock.home.moment': "Подождите немного",
     'workspace.unblock.home.momentHint': "Обычно это меньше минуты. Делать ничего не нужно.",
     'workspace.unblock.home.troubleWhy': "Интернет есть, но сеть закрыла все найденные серверы.",
+    'workspace.unblock.home.signIn': "Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: поиск продолжится сам.",
+    'workspace.unblock.home.namesOnly': "Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. Подключитесь к другой сети, и поиск начнётся сам.",
     'workspace.unblock.home.freeServer': "Бесплатный сервер",
     'workspace.unblock.home.fastNow': "Быстрое соединение",
     'workspace.unblock.home.normalNow': "Хорошее соединение",
