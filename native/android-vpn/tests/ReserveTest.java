@@ -31,6 +31,17 @@ public final class ReserveTest {
         if (!String.valueOf(expected).equals(String.valueOf(actual))) throw new AssertionError("Expected " + expected + "\nReceived " + actual);
     }
 
+    private static String row(String id, String region, String purpose, int nodes) {
+        return "{\"id\":\"" + id + "\",\"homepage\":\"https://a.example\",\"region\":\"" + region + "\",\"purpose\":\"" + purpose
+            + "\",\"checked\":\"2026-12-22\",\"nodes\":" + nodes + ",\"url\":\"https://a.example/" + id + "\",\"mirrors\":[],\"format\":\"links\"}";
+    }
+
+    private static List<String> names(List<PublicLists.Source> all, String country) {
+        List<String> names = new ArrayList<>();
+        for (PublicLists.Source source : Reserve.sources(all, country)) names.add(source.id);
+        return names;
+    }
+
     public static void main(String[] args) throws Exception {
         Approved approved = new Approved(read("../../proxy_workbench/unblock/" + Approved.FILE));
         int covered = 0;
@@ -71,9 +82,21 @@ public final class ReserveTest {
         expect(reserve.list.nodes.size() == Reserve.SIZE && order(reserve).startsWith("5.0.0.140 ") && order(reserve).endsWith(" 1.0.0.89"));
 
         List<PublicLists.Source> lists = PublicLists.read(read("../../proxy_workbench/unblock/public_sources.json"));
-        for (String name : Reserve.SOURCES) expect(lists.stream().anyMatch(source -> source.id.equals(name)));
+        // The catalog alone names the same lists as the desktop, and none where no list was made for such networks.
         String desktop = read("../../proxy_workbench/unblock/service_auto.py");
-        expect(desktop.contains("RESERVE_SOURCES = ('" + String.join("', '", Reserve.SOURCES) + "')"));
+        expect(desktop.contains("RESERVE_SOURCES = ('" + String.join("', '", names(lists, "")) + "')"));
+        for (PublicLists.Source source : lists) if (source.region.matches("[a-z]{2}")) {
+            boolean made = lists.stream().anyMatch(other -> other.region.equals(source.region) && other.purpose.equals("whitelist"));
+            expect(names(lists, source.region).isEmpty() != made);
+        }
+        expect(names(lists, "de").isEmpty());
+        // A list for another country needs no change here.
+        String more = "{\"sources\":[" + row("a-open", "aa", "blocked", 150) + "," + row("a-day", "aa", "whitelist", 60) + "," + row("a-small", "aa", "blocked", 90)
+            + "," + row("b-day", "bb", "whitelist", 900) + "," + row("c-open", "cc", "blocked", 9) + "," + row("world", "any", "blocked", 9) + "]}";
+        same(names(PublicLists.read(more), "aa"), "[a-day, a-small]");
+        same(names(PublicLists.read(more), "bb"), "[b-day]");
+        same(names(PublicLists.read(more), "cc"), "[]");
+        same(names(PublicLists.read(more), ""), "[a-day, a-small, b-day]");
         System.out.println("Reserve OK");
     }
 }

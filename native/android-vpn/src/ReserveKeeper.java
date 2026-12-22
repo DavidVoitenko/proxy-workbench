@@ -92,9 +92,6 @@ final class ReserveKeeper {
         SharedPreferences memory = memory(context);
         if (!AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context)
             || !Reserve.due(memory.getInt("count", 0), memory.getLong("at", 0), System.currentTimeMillis() / 1000)) return;
-        // Everybody has asked for Russia so far: no other country has such lists. Without a SIM nobody knows.
-        String country = Look.country(context);
-        if (!country.isEmpty() && !country.equals("RU")) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
         NetworkCapabilities caps = networks.getNetworkCapabilities(network);
@@ -120,7 +117,7 @@ final class ReserveKeeper {
                 Look.Download task = new Look.Download(context, OpenStore.load(context).state, 60_000, null);
                 MAIN.post(() -> { if (turn == mine) download = task; else task.cancel(); });
                 List<PublicLists.Source> all = PublicLists.read(asset(context, "public_sources.json"));
-                for (String name : Reserve.SOURCES) for (PublicLists.Source source : all) if (source.id.equals(name)) {
+                for (PublicLists.Source source : Reserve.sources(all, Look.country(context).toLowerCase(java.util.Locale.ROOT))) {
                     try { found = found.add(PublicLists.fetch(source, true, task)); }
                     catch (OpenNodes.Failure unavailable) { OpenNodes.Failure.passOn(unavailable); }
                 }

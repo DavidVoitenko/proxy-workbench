@@ -34,7 +34,7 @@
     <string name="apk_stranger">このアプリを装っていますが、署名したのは別の人です。インストールしないでください。</string>
     <string name="apps_choose">アプリを選ぶ</string>
     <string name="apps_count">選んだアプリ：%1$s。</string>
-    <string name="apps_hint">VPN では使えない銀行や行政サービスのためのものです。これらのアプリは常に直接接続します。</string>
+    <string name="apps_hint">VPN では使えない銀行や政府のサイトのためのものです。これらのアプリは常に直接接続します。</string>
     <string name="apps_limit">最大 %1$s 個のアプリを選べます。</string>
     <string name="apps_loading">アプリの一覧を作っています…</string>
     <string name="apps_reconnect">保存しました。反映するには、いったん切断して接続し直してください。</string>
@@ -131,7 +131,7 @@
     <string name="health_bypass_more">ブロックを避けて開くサイト：%1$s。サイトにはあなた自身のアドレスが見えます。</string>
     <string name="health_connected">接続しました</string>
     <string name="health_connected_more">サイトを開けます。</string>
-    <string name="health_cut">ネットワークが長いダウンロードを途中で切っています。開けないサイトがあるかもしれません。別のキーが役立つことがあります。</string>
+    <string name="health_cut">このネットワークは長いダウンロードを切断します。別のキーで改善することがあります</string>
     <string name="health_no_internet">インターネットが応答しません</string>
     <string name="health_no_internet_more">ネットワークはありますが、何も開けません。残高または Wi-Fi のログイン画面を確認してください。</string>
     <string name="health_no_key">どのキーも応答しません</string>
@@ -140,13 +140,13 @@
     <string name="health_no_network_more">Wi-Fi かモバイルデータをオンにしてください。あとはアプリが自動で接続します。</string>
     <string name="health_off">未接続</string>
     <string name="health_ordinary_open">普通のサイトは直接開き、あなたのアドレスが見えます。ブロックされたサイトは開けません。</string>
-    <string name="health_searching">接続が切れました。再接続しています…</string>
+    <string name="health_searching">接続が不安定です。再接続しています…</string>
     <string name="health_searching_more">操作は不要です。アプリが別のキーを選んでいます。</string>
     <string name="health_starting">サイトが開けるか確認しています…</string>
     <string name="health_starting_more">数秒かかります。</string>
     <string name="health_stopped">VPN が停止しました</string>
     <string name="health_stopped_more">もう一度接続してください。</string>
-    <string name="health_stranger">見知らぬ人のサーバーです。パスワードやカード情報を入力しないでください。</string>
+    <string name="health_stranger">知らない人のサーバーです。パスワードやカード情報を入力しないでください</string>
     <string name="health_unclear">接続を確認できていません</string>
     <string name="health_unclear_more">アプリが自動でもう一度確認します。</string>
     <string name="home_connecting">接続方法を検索中</string>
@@ -501,8 +501,7 @@
     <string name="usb_traffic_end">通信量の上限でプロキシが止まりました</string>
     <string name="usb_usage">送信 %1$s バイト\n受信 %2$s バイト\n残り %3$s バイト・%4$s 秒</string>
     <string name="usb_waiting">Android によるモバイルデータの確認を待っています…</string>
-    <string name="use_keys">自分のキーを使う</string>
-    <string name="vpn_no_window">Android の許可画面が表示されませんでした。別の VPN が「常時接続」に設定されているか、このスマホで VPN が禁止されている可能性があります。Android の設定を確認してください。</string>
+    <string name="vpn_no_window">Android が許可の画面を表示しませんでした。別の VPN が常時接続になっている可能性があります</string>
     <string name="vpn_not_started">VPN を開始できませんでした。もう一度お試しください。だめならスマホを再起動してください。</string>
     <string name="vpn_permission">Android が VPN の接続許可を求めます</string>
     <string name="vpn_refused">VPN が許可されませんでした。もう一度ボタンをタップし、Android の画面で許可してください。</string>
@@ -549,7 +548,6 @@
     <string name="way_fast">速く探す：他の人のサーバーも使う</string>
     <string name="way_risk">パスワードの入力や銀行アプリの利用は避けてください</string>
     <string name="way_own">自分のキーのみ、またはサーバーなし</string>
-    <string name="way_go">接続する</string>
     <string name="settings">設定</string>
     <string name="section_connection">接続</string>
     <string name="section_help">他の人を手伝う</string>
@@ -565,4 +563,19 @@
     <string name="tile_scan">スキャン</string>
     <string name="tile_file">ファイル</string>
     <string name="servers">サーバー</string>
+    <string name="home_weak">接続が不安定です</string>
+    <string name="home_weak_more">再接続しています</string>
+    <string name="home_reserve">予備のサーバーを確認中</string>
+    <string name="home_reserve_progress">予備のサーバーを確認中（%2$s 件中 %1$s 件）</string>
+    <string name="fail_network">ネットワークがありません。Wi-Fi かモバイルデータをオンにしてください</string>
+    <string name="fail_internet">ネットワークはありますが、インターネットが応答しません。残高か Wi-Fi のログインを確認してください</string>
+    <string name="fail_limited">今ここでは許可されたサイトしか開けず、回避方法はまだ見つかっていません</string>
+    <string name="fail_keys">お使いのキーが応答せず、ほかの方法もまだ見つかっていません</string>
+    <string name="fail_blocked">インターネットは使えますが、このネットワークは試した方法をすべてブロックしました</string>
+    <string name="fail_unclear">使える方法がまだ見つかっていません</string>
+    <string name="fail_consent">他の人のサーバーは設定でオフになっています</string>
+    <string name="speed_fast">速い</string>
+    <string name="speed_normal">普通</string>
+    <string name="speed_slow">遅い</string>
+    <string name="menu_always">常時接続 VPN</string>
 </resources>

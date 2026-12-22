@@ -146,7 +146,7 @@ final class KeysScreen extends Screen {
 
     static String status(OpenNodes state, OpenNodes.Node node) {
         Integer delay = delay(node.key);
-        String text = delay == null ? Lang.t("key_unchecked") : delay > 0 ? Lang.t("ms", delay) : Lang.t(delay == -2 ? "key_cut" : "key_dead");
+        String text = delay == null ? Lang.t("key_unchecked") : delay > 0 ? Lang.speed(delay) : Lang.t(delay == -2 ? "key_cut" : "key_dead");
         return state.strangers.contains(node.key) ? Lang.t("key_public") + " · " + text : text;
     }
 
@@ -189,9 +189,9 @@ final class KeysScreen extends Screen {
             }
             return true;
         });
-        String initial = node.name.isEmpty() ? "?" : node.name.substring(0, node.name.offsetByCodePoints(0, 1));
-        TextView badge = ui.label(row, initial, 16);
-        badge.setAllCaps(true);
+        String flag = Flag.of(node.name), plain = Flag.plain(node.name);
+        TextView badge = ui.label(row, flag != null ? flag : plain.isEmpty() ? "?" : plain.substring(0, plain.offsetByCodePoints(0, 1)), flag != null ? 19 : 16);
+        badge.setAllCaps(flag == null);
         badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         badge.setGravity(Gravity.CENTER);
         badge.setPadding(0, 0, 0, 0);
@@ -200,29 +200,18 @@ final class KeysScreen extends Screen {
         int side = Math.max(ui.dp(32), badge.getLineHeight());
         badge.setLayoutParams(new LinearLayout.LayoutParams(side, side));
         Integer ms = delay(node.key);
-        boolean compact = app.getResources().getConfiguration().fontScale > 1.25f || ms != null && ms <= 0;
-        String label = Lang.quoted(node.name);
+        android.content.res.Configuration config = app.getResources().getConfiguration();
+        boolean compact = config.fontScale > 1.15f || config.screenWidthDp < 360 || ms != null && ms <= 0;
+        String label = Lang.quoted(plain);
         if (compact || state.strangers.contains(node.key)) label += "\n" + status(state, node);
         name(row, label);
         if (!compact && !state.strangers.contains(node.key) && ms != null) {
-            LinearLayout speed = ui.column(row);
+            TextView speed = ui.note(row, status(state, node));
             LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(-2, -2);
             slot.setMarginEnd(ui.dp(9));
             speed.setLayoutParams(slot);
-            TextView value = ui.note(speed, status(state, node));
-            LinearLayout.LayoutParams measure = new LinearLayout.LayoutParams(-2, -2);
-            measure.gravity = Gravity.END;
-            value.setLayoutParams(measure);
-            value.setTextColor(ui.ink());
-            value.setFontFeatureSettings("tnum");
-            value.setGravity(Gravity.END);
-            if (ms > 0) {
-                View bar = new View(app);
-                bar.setBackground(ui.box(ui.emerald(), 0, 2));
-                LinearLayout.LayoutParams track = new LinearLayout.LayoutParams(ui.dp(Math.max(6, 42 - ms / 8)), ui.dp(2));
-                track.gravity = Gravity.END;
-                speed.addView(bar, track);
-            }
+            speed.setTextColor(ui.ink());
+            speed.setFontFeatureSettings("tnum");
         }
         indicator(row);
         if (!appeared && list.getChildCount() <= 12) ui.enter(row, 25 * list.getChildCount(), false);

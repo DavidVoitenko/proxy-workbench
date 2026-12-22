@@ -20,9 +20,7 @@ import java.util.function.Predicate;
 final class Reserve {
     static final int SIZE = 100;
     static final long DAY = 86_400;
-    /** The lists made for such networks. */
-    static final List<String> SOURCES = Collections.unmodifiableList(
-        java.util.Arrays.asList("igareck-ru-whitelist", "zieng2-ru-whitelist", "igareck-ru-mobile"));
+    private static final int TESTS = 200; // servers of the lists that one collection may have to test
     static final Reserve EMPTY = new Reserve(OpenNodes.EMPTY, Collections.emptySet(), Collections.emptySet(), 0);
 
     final OpenNodes list;           // in the order to try them
@@ -62,6 +60,30 @@ final class Reserve {
         document.put("pwbpool", 2L);
         document.put("nodes", rows);
         return OpenNodes.EMPTY.add(OpenNodes.parse(Json.text(document)).ofStrangers());
+    }
+
+    /**
+     * The lists that can help on such a day in this country, two small letters, or in any when nobody knows it. The
+     * catalog decides: only a region with lists made for approved networks has them, and its other small lists fill up
+     * the rest. Empty for every other country, so nothing is downloaded there in vain.
+     */
+    static List<PublicLists.Source> sources(List<PublicLists.Source> all, String country) {
+        List<PublicLists.Source> result = new ArrayList<>();
+        Set<String> regions = new LinkedHashSet<>();
+        for (PublicLists.Source source : all)
+            if (source.purpose.equals("whitelist") && (country.isEmpty() || source.region.equals(country))) regions.add(source.region);
+        for (String region : regions) {
+            int count = 0;
+            for (PublicLists.Source source : all) if (source.region.equals(region) && source.purpose.equals("whitelist")) {
+                result.add(source);
+                count += source.nodes;
+            }
+            for (PublicLists.Source source : all) if (source.region.equals(region) && !source.purpose.equals("whitelist") && count + source.nodes <= TESTS) {
+                result.add(source);
+                count += source.nodes;
+            }
+        }
+        return result;
     }
 
     /** Live servers of a new collection, the fastest first. The old ones go. */

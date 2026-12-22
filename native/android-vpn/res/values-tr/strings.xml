@@ -34,7 +34,7 @@
     <string name="apk_stranger">Bu uygulama gibi görünüyor ama başkası imzalamış. Kurmayın.</string>
     <string name="apps_choose">Uygulama seç</string>
     <string name="apps_count">Seçilen uygulama: %1$s.</string>
-    <string name="apps_hint">VPN ile çalışmayan bankalar ve devlet hizmetleri için. Bu uygulamalar internete hep doğrudan çıkar.</string>
+    <string name="apps_hint">VPN ile çalışmayan bankalar ve devlet siteleri için. Bu uygulamalar internete hep doğrudan çıkar.</string>
     <string name="apps_limit">En çok %1$s uygulama seçebilirsiniz.</string>
     <string name="apps_loading">Uygulama listesi hazırlanıyor…</string>
     <string name="apps_reconnect">Kaydedildi. Geçerli olması için bağlantıyı kesip yeniden bağlanın.</string>
@@ -131,7 +131,7 @@
     <string name="health_bypass_more">Engel aşılarak açılan: %1$s. Siteler hâlâ kendi adresinizi görür.</string>
     <string name="health_connected">Bağlandı</string>
     <string name="health_connected_more">Siteleri açabilirsiniz.</string>
-    <string name="health_cut">Ağ uzun indirmeleri kesiyor. Bazı siteler açılmayabilir, başka bir anahtar yardımcı olabilir.</string>
+    <string name="health_cut">Ağ uzun indirmeleri kesiyor, başka bir anahtar işe yarayabilir</string>
     <string name="health_no_internet">İnternet yanıt vermiyor</string>
     <string name="health_no_internet_more">Ağ var ama hiçbir şey açılmıyor. Bakiyenizi veya Wi-Fi giriş sayfasını denetleyin.</string>
     <string name="health_no_key">Hiçbir anahtar yanıt vermiyor</string>
@@ -140,13 +140,13 @@
     <string name="health_no_network_more">Wi-Fi’yi veya mobil veriyi açın. Sonra uygulama kendiliğinden bağlanır.</string>
     <string name="health_off">Bağlı değil</string>
     <string name="health_ordinary_open">Sıradan siteler doğrudan açılır ve adresinizi görür, engellenenler kapalı kalır.</string>
-    <string name="health_searching">Bağlantı koptu. Yeniden bağlanıyor…</string>
+    <string name="health_searching">Bağlantı zayıfladı, yeniden bağlanıyor…</string>
     <string name="health_searching_more">Bir şey yapmanız gerekmez: uygulama başka bir anahtar seçiyor.</string>
     <string name="health_starting">Sitelerin açıldığı denetleniyor…</string>
     <string name="health_starting_more">Bu birkaç saniye sürer.</string>
     <string name="health_stopped">VPN durdu</string>
     <string name="health_stopped_more">Yeniden bağlanın.</string>
-    <string name="health_stranger">Bu, tanımadığınız birinin sunucusu. Üzerinden parola veya kart bilgisi girmeyin.</string>
+    <string name="health_stranger">Bir yabancının sunucusu: parola veya kart bilgisi girmeyin</string>
     <string name="health_unclear">Bağlantı doğrulanmadı</string>
     <string name="health_unclear_more">Uygulama kendiliğinden yeniden denetleyecek.</string>
     <string name="home_connecting">Bağlantı aranıyor</string>
@@ -501,8 +501,7 @@
     <string name="usb_traffic_end">Vekil trafik sınırında durdu</string>
     <string name="usb_usage">Gönderilen %1$s bayt\nAlınan %2$s bayt\nKalan %3$s bayt · %4$s sn</string>
     <string name="usb_waiting">Android’in mobil veriyi doğrulaması bekleniyor…</string>
-    <string name="use_keys">Anahtarlarımı kullan</string>
-    <string name="vpn_no_window">Android izin penceresini göstermedi. Başka bir VPN her zaman açık olarak ayarlanmış veya telefon VPN’i yasaklıyor olabilir. Android ayarlarına bakın.</string>
+    <string name="vpn_no_window">Android izin penceresini göstermedi: başka bir VPN her zaman açık olabilir</string>
     <string name="vpn_not_started">VPN başlamadı. Yeniden deneyin. İşe yaramazsa telefonu yeniden başlatın.</string>
     <string name="vpn_permission">Android, VPN’i açmak için izin isteyecek</string>
     <string name="vpn_refused">Android VPN iznini almadı. Düğmeye yeniden dokunup Android penceresinde izin verin.</string>
@@ -549,7 +548,6 @@
     <string name="way_fast">Hızlı: başkalarının sunucuları da dahil</string>
     <string name="way_risk">Parola girmeyin ve banka uygulamasını açmayın</string>
     <string name="way_own">Sadece kendi anahtarlarım veya sunucusuz</string>
-    <string name="way_go">Bağlan</string>
     <string name="settings">Ayarlar</string>
     <string name="section_connection">Bağlantı</string>
     <string name="section_help">Başkalarına yardım et</string>
@@ -565,4 +563,19 @@
     <string name="tile_scan">Tara</string>
     <string name="tile_file">Dosya</string>
     <string name="servers">Sunucular</string>
+    <string name="home_weak">Bağlantı zayıfladı</string>
+    <string name="home_weak_more">Yeniden bağlanıyor</string>
+    <string name="home_reserve">Yedek sunucular kontrol ediliyor</string>
+    <string name="home_reserve_progress">Yedek sunucular kontrol ediliyor, %1$s / %2$s</string>
+    <string name="fail_network">Ağ yok: Wi-Fi’yi veya mobil veriyi açın</string>
+    <string name="fail_internet">Ağ var ama internet yanıt vermiyor: bakiyenizi veya Wi-Fi girişini kontrol edin</string>
+    <string name="fail_limited">Burada şu an yalnızca izin verilen siteler açılıyor, henüz başka yol yok</string>
+    <string name="fail_keys">Anahtarlarınız yanıt vermiyor, henüz başka yol bulunamadı</string>
+    <string name="fail_blocked">İnternet çalışıyor ama bu ağ denediğimiz tüm yolları engelledi</string>
+    <string name="fail_unclear">Henüz çalışan bir yol bulunamadı</string>
+    <string name="fail_consent">Başkalarının sunucuları ayarlarda kapalı</string>
+    <string name="speed_fast">hızlı</string>
+    <string name="speed_normal">normal</string>
+    <string name="speed_slow">yavaş</string>
+    <string name="menu_always">Her zaman açık VPN</string>
 </resources>

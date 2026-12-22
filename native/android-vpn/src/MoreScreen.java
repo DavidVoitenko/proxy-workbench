@@ -24,6 +24,7 @@ final class MoreScreen extends Screen {
         item(connection, "key", "menu_servers", () -> app.open(new KeysScreen())).setTooltipText(t("home_ready", app.state().nodes.size()));
         item(connection, "globe", "menu_sites", () -> app.open(new RoutesScreen()));
         item(connection, "apps", "apps_title", () -> app.open(new AppsScreen()));
+        item(connection, "shield", "menu_always", app::vpnSettings);
         Switch strangers = new Switch(app);
         strangers.setText(t("menu_public"));
         strangers.setTextSize(16);

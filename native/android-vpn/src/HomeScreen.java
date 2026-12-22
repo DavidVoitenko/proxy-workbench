@@ -19,7 +19,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import java.util.List;
 import java.util.Locale;
 
 /** The lens always occupies the same place. Only a verified connection gets the green light. */
@@ -31,7 +30,9 @@ final class HomeScreen extends Screen {
     private boolean landscape, active;
     private long since;
     private String footer = "";
-    private final Runnable tick = this::tick;
+    private final Runnable tick = this::tick, later = () -> { if (active) refresh(); };
+    /** A change between Wi-Fi and mobile data takes a moment, and that is no failure. */
+    private static final long CHANGE_MS = 6_000;
 
     @Override String title() { return "Workbench VPN"; }
 
@@ -60,7 +61,7 @@ final class HomeScreen extends Screen {
         }
         lens = new ConnectView(ui, this::press);
         int height = landscape ? Math.max(184, Math.min(316, config.screenHeightDp - 96))
-            : config.fontScale > 1.4f ? 224 : small ? Math.max(226, Math.min(292, config.screenHeightDp * 39 / 100)) : 332;
+            : config.fontScale > 1.4f ? 224 : small ? Math.max(226, Math.min(292, config.screenHeightDp * 36 / 100)) : 332;
         LinearLayout.LayoutParams lensPlace = new LinearLayout.LayoutParams(landscape ? 0 : -1, ui.dp(height), landscape ? 1 : 0);
         lensPlace.topMargin = landscape ? 0 : ui.dp(small ? 12 : Math.min(90, config.screenHeightDp / 19));
         body.addView(lens, lensPlace);
@@ -98,6 +99,7 @@ final class HomeScreen extends Screen {
         active = false;
         if (lens != null) lens.active(false);
         if (timer != null) timer.removeCallbacks(tick);
+        if (lens != null) lens.removeCallbacks(later);
     }
 
     @Override void resumed() {
@@ -133,19 +135,6 @@ final class HomeScreen extends Screen {
     private void addKey() { app.open(new AddScreen()); }
     private void keys() { app.open(new KeysScreen()); }
     private void why() { app.open(new WhyScreen()); }
-
-    private void take(Offer offer) {
-        switch (offer) {
-            case ADD_KEY: addKey(); break;
-            case NO_KEY: app.open(new NoKeyScreen()); break;
-            case USE_KEYS: case AUTOMATIC:
-                if (app.save(app.state().choose(OpenNodes.Mode.AUTO, null)) && app.idle()) app.connect();
-                break;
-            case REFRESH: app.open(new LoadScreen(app.state().subscription, true)); break;
-            case OTHER_ADDRESS: keys(); break;
-            default: app.networks();
-        }
-    }
 
     private void state(int mode, String title, String text) {
         lens.show(mode, AutoRun.view());
@@ -186,7 +175,7 @@ final class HomeScreen extends Screen {
         button.setCompoundDrawablePadding(ui.dp(10));
         if (actions.getOrientation() == LinearLayout.VERTICAL) {
             button.setCompoundDrawablesRelative(ui.icon(icon, 23, ui.ink()), null, null, null);
-            button.setLayoutParams(Ui.wide(0));
+            button.setLayoutParams(new LinearLayout.LayoutParams(-2, -2)); // the words stay beside their picture
         } else {
             int size = ui.dp(landscape ? 40 : 60);
             GradientDrawable disc = ui.panel(false);
@@ -201,9 +190,10 @@ final class HomeScreen extends Screen {
         }
     }
 
-    private void trouble(String why, String label, Runnable action) {
+    /** One sentence, one button that helps and a quiet one. */
+    private void trouble(String why, String label, Runnable action, String second, Runnable other) {
         state(ConnectView.TROUBLE, t("home_stopped"), why);
-        if (!footer("!" + label)) return;
+        if (!footer("!" + label + second)) return;
         actions.setOrientation(LinearLayout.VERTICAL);
         Button step = ui.button(actions, t(label), Ui.PRIMARY, action);
         step.setTextSize(17);
@@ -212,30 +202,44 @@ final class HomeScreen extends Screen {
         place.leftMargin = place.rightMargin = ui.dp(16);
         step.setLayoutParams(place);
         if (label.equals("keys_delete_all")) ui.style(step, Ui.DANGER_OUTLINED);
-        else if (!label.equals("add_key")) shortcut("add_key", this::addKey);
-        else shortcut("home_site", this::why);
+        shortcut(second, other);
+    }
+
+    private void failed(String code, OpenNodes nodes) {
+        String sentence = Offer.sentence(code, AutoWay.hasOwn(nodes)), second = Offer.second(sentence);
+        trouble(t(sentence), "home_retry", this::connect, second, second.equals("home_key") ? this::addKey : app::networks);
+    }
+
+    /** What the search does now. */
+    private String step(AutoWay search, OpenNodes nodes) {
+        AutoWay.Way way = search.current();
+        int done = AutoRun.done(), total = AutoRun.total();
+        if (way == AutoWay.Way.PUBLIC) return total > 0 ? t("home_progress", done, total) : t("home_public");
+        if (way == AutoWay.Way.RESERVE) return total > 0 ? t("home_reserve_progress", done, total) : t("home_reserve");
+        return t(way == AutoWay.Way.WITHOUT_SERVER || way == null && nodes.mode == OpenNodes.Mode.ALONE ? "home_alone" : "home_own");
+    }
+
+    private void stoppable(String word) {
+        if (!footer(word)) return;
+        actions.setOrientation(LinearLayout.VERTICAL);
+        shortcut(word, this::press);
     }
 
     private void searching(AutoWay search, OpenNodes nodes) {
-        AutoWay.Way way = search.current();
-        String line;
-        if (way == AutoWay.Way.PUBLIC) {
-            int total = AutoRun.total();
-            line = total > 0 ? t("home_progress", AutoRun.done(), total) : t("home_public");
-        } else if (way == AutoWay.Way.WITHOUT_SERVER || way == null && nodes.mode == OpenNodes.Mode.ALONE)
-            line = t("home_alone");
-        else line = t("home_own");
-        state(ConnectView.SEARCH, t("home_connecting"), line);
-        if (footer("search")) {
-            actions.setOrientation(LinearLayout.VERTICAL);
-            shortcut("cancel", this::press);
-        }
+        state(ConnectView.SEARCH, t("home_connecting"), step(search, nodes));
+        stoppable("cancel");
+    }
+
+    /** Between a connection that worked and either another one or a failure. */
+    private void weak(AutoWay search, OpenNodes nodes) {
+        state(ConnectView.WEAK, t("home_weak"), search.running() ? step(search, nodes) : t("home_weak_more"));
+        stoppable("disconnect");
     }
 
     private void connected(OpenNodes nodes, Health health) {
         boolean server = health.state == Health.State.CONNECTED;
-        String name = server ? Lang.quoted(health.server) : t("without_server");
-        state(ConnectView.ON, t("health_connected"), name + ", " + t("ms", health.ms));
+        String name = server ? Lang.quoted(Flag.named(health.server)) : t("without_server");
+        state(ConnectView.ON, t("health_connected"), name + "\u00A0· " + Lang.speed(health.ms));
         since = health.since;
         boolean wasHidden = timer.getVisibility() == View.GONE;
         timer.setVisibility(View.VISIBLE);
@@ -246,9 +250,11 @@ final class HomeScreen extends Screen {
         if (wasHidden && address.isLaidOut()) ui.enter(address, 0, false);
         Ui.put(address, t(hidden ? "address_hidden" : "address_visible"));
         address.setTooltipText(server ? t(nodes.everything ? "route_all" : "route_blocked") : t("bypass_hint"));
-        address.setCompoundDrawablesRelative(ui.icon(hidden ? "shield" : "globe", 22, hidden ? ui.emerald() : ui.ink()), null, null, null);
+        // With a large font the words take two lines, and the picture would stand far from them.
+        boolean wide = app.getResources().getConfiguration().fontScale > 1.4f;
+        address.setCompoundDrawablesRelative(wide ? null : ui.icon(hidden ? "shield" : "globe", 22, hidden ? ui.emerald() : ui.ink()), null, null, null);
         warning.setVisibility(health.stranger || health.cut ? View.VISIBLE : View.GONE);
-        if (health.stranger || health.cut) Ui.put(warning, t(health.stranger ? "way_risk" : "health_cut"));
+        if (health.stranger || health.cut) Ui.put(warning, health.detail());
         if (footer("on")) {
             boolean large = app.getResources().getConfiguration().fontScale > 1.4f;
             actions.setOrientation(large ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
@@ -260,7 +266,7 @@ final class HomeScreen extends Screen {
     }
 
     private void off(OpenNodes nodes) {
-        state(ConnectView.OFF, t("health_off"), t("home_no_keys"));
+        state(ConnectView.OFF, t("health_off"), TunnelService.closed() ? TunnelService.status() : t("home_no_keys"));
         if (nodes.nodes.isEmpty()) {
             if (footer("empty")) {
                 actions.setOrientation(LinearLayout.VERTICAL);
@@ -268,14 +274,15 @@ final class HomeScreen extends Screen {
             }
         } else {
             int index = nodes.index();
-            String name = index < 0 ? t("best_auto") : Lang.quoted(nodes.nodes.get(index).name);
+            String flag = index < 0 ? null : Flag.of(nodes.nodes.get(index).name);
+            String name = index < 0 ? t("best_auto") : Lang.quoted(Flag.named(nodes.nodes.get(index).name));
             if (!footer("server:" + name)) return;
             actions.setOrientation(LinearLayout.VERTICAL);
             Button chip = ui.quiet(actions, name, this::keys);
             chip.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
             chip.setTextSize(14);
             if (index >= 0) chip.setContentDescription(t("route_server", name));
-            chip.setCompoundDrawablesRelative(ui.icon(index < 0 ? "auto" : "globe", 20, ui.emerald()),
+            chip.setCompoundDrawablesRelative(flag != null ? null : ui.icon(index < 0 ? "auto" : "globe", 20, ui.emerald()),
                 null, ui.icon("next", 16, ui.muted()), null);
             chip.setCompoundDrawablePadding(ui.dp(9));
             chip.setBackground(ui.box(ui.surface(), ui.border(), 26));
@@ -287,7 +294,13 @@ final class HomeScreen extends Screen {
         OpenNodes nodes = app.state();
         AutoWay search = AutoRun.view();
         Health health = TunnelService.health;
-        if (search.running() || app.starting()) {
+        lens.removeCallbacks(later);
+        long changing = health.since + CHANGE_MS - SystemClock.elapsedRealtime();
+        boolean change = health.worked && health.state == Health.State.NO_NETWORK && changing > 0;
+        if (change) lens.postDelayed(later, changing);
+        if (!health.good() && (change || search.recovering() || TunnelService.openSession() && health.worked && health.busy())) {
+            weak(search, nodes);
+        } else if (search.running() || app.starting()) {
             searching(search, nodes);
         } else if (TunnelService.active >= 0 && !TunnelService.openSession()) {
             int tone = PoolScreen.tone();
@@ -300,27 +313,16 @@ final class HomeScreen extends Screen {
         } else if (TunnelService.active >= 0) {
             if (health.good()) connected(nodes, health);
             else if (health.busy() || health.state == Health.State.OFF) searching(search, nodes);
-            else {
-                List<Offer> offers = Offer.running(nodes, health);
-                if (offers.isEmpty()) trouble(health.title(), "home_retry", this::connect);
-                else trouble(health.title(), offers.get(0).label, () -> take(offers.get(0)));
-            }
+            else failed(health.state.name().toLowerCase(Locale.ROOT), nodes);
         } else if (app.store == null) {
-            trouble(t("keys_unreadable"), "keys_delete_all", () -> app.confirm(t("keys_delete_all_ask"), t("delete"), () -> KeysScreen.clear(app)));
+            trouble(t("keys_unreadable"), "keys_delete_all", () -> app.confirm(t("keys_delete_all_ask"), t("delete"), () -> KeysScreen.clear(app)),
+                "home_site", this::why);
         } else if (!app.failure.isEmpty()) {
-            if (app.locked) trouble(app.failure, "scan_settings", app::vpnSettings);
-            else trouble(app.failure, "home_retry", this::connect);
-        } else if (search.failed()) {
-            String reason = search.reason();
-            Health.State cause;
-            try { cause = Health.State.valueOf(reason.toUpperCase(Locale.ROOT)); }
-            catch (IllegalArgumentException other) { cause = Health.State.OFF; }
-            if (cause == Health.State.NO_NETWORK || cause == Health.State.NO_INTERNET)
-                trouble(t("health_" + reason), "give_hotspot", app::networks);
-            else if (cause == Health.State.ALLOWED_ONLY || cause == Health.State.NO_KEY || cause == Health.State.BYPASS_FAILS)
-                trouble(t("health_" + reason), "add_key", this::addKey);
-            else trouble(reason.equals("unclear") ? t("health_unclear") : Problem.text(reason), "home_retry", this::connect);
-        } else if (TunnelService.broke()) trouble(TunnelService.status(), "home_retry", this::connect);
+            if (app.locked) trouble(app.failure, "scan_settings", app::vpnSettings, "home_retry", this::connect);
+            else trouble(app.failure, "home_retry", this::connect, "home_key", this::addKey);
+        } else if (TunnelService.broke()) {
+            trouble(TunnelService.status(), "home_retry", this::connect, "home_key", this::addKey);
+        } else if (search.failed()) failed(search.reason(), nodes);
         else off(nodes);
     }
 

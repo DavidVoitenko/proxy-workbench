@@ -33,11 +33,14 @@ def checked(path, digest):
 def payload(apk):
     with zipfile.ZipFile(apk) as archive:
         names = archive.namelist()
-        require(len(names) == 7 and set(names) == {
-            "AndroidManifest.xml", "resources.arsc", "classes.dex",
-            "lib/arm64-v8a/libowned.so", "assets/LICENSE", "assets/public_sources.json",
-            "assets/whitelist_data.json",
-        }, "Unexpected test APK contents")
+        pictures = {f"res/{path.parent.name}/{path.name}" for path in (HERE.parents[1] / "res").glob("*/*")
+                    if not path.parent.name.startswith("values") and not path.name.startswith(".")}
+        expected = {"AndroidManifest.xml", "resources.arsc", "classes.dex",
+                    "lib/arm64-v8a/libowned.so", "assets/LICENSE", "assets/public_sources.json",
+                    "assets/whitelist_data.json"} | pictures
+        require(len(names) == len(expected) and set(names) == expected and
+                all(archive.read(name).startswith(b"\x03\x00\x08\x00") for name in pictures if name.endswith(".xml")),
+                "Unexpected test APK contents")
         return {name: hashlib.sha256(archive.read(name)).digest() for name in names}
 
 

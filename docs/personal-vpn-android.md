@@ -12,40 +12,46 @@ has only the private pool and the USB mode, and its labels are in Russian.
 
 The app speaks the language of the phone: English, Russian, German, Spanish,
 French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
-**More → Language** changes it for this app alone.
+**Settings → Language** changes it for this app alone.
 
 ## Open blocked sites
 
-A **key** is a link to a VPN server. A VPN service, a friend or your own server
-gives you one. It looks like `vless://…`, `ss://…` or `https://…`.
+1. Open the app and tap the big button.
+2. The first time choose how to connect. A tap on an answer connects at once:
+   **Faster: include other people’s servers** also tries servers of strangers. Do not enter
+   passwords or open your banking app through them. **Only my keys or no server** never does.
+   Then Android asks for the VPN permission. Agree in its window. Its warning is the same for
+   every VPN.
+3. Wait for **Connected**. This word means that a page really came through. Below it you
+   see the server, how fast it answers and whether sites see your address.
 
-1. Open the app and tap **Add a key**. Then **Paste from the clipboard**,
-   **Scan a QR code** or **Open a file**. You can also open a key from another
-   app, or send it to Workbench VPN with **Share**.
-2. Look at what was found and tap **Add**. Nothing is saved before that.
-3. Tap **Connect**. The first time Android asks for the VPN permission. Agree
-   in its window. Its warning is the same for every VPN.
-4. Wait for **Connected**. This word means that a page really came through the
-   key. A started VPN alone is shown as a check in progress.
+The app looks for a way by itself: your own keys, no server at all, servers of other people and
+[a reserve](#when-only-approved-sites-open). When a connection stops working, the button turns
+amber, **Weak connection**, and the app reconnects or takes another way.
+
+**You have a key.** A key is a link to a VPN server. A VPN service, a friend or your own server
+gives you one. It looks like `vless://…`, `ss://…` or `https://…`. Tap **I have a key**, then
+**Paste**, **Scan** or **File**. You can also open a key from another app, or send it to
+Workbench VPN with **Share**. Look at what was found and tap **Add**. Nothing is saved or
+contacted before that.
 
 The app accepts VLESS (also with Reality), VMess, Trojan, Shadowsocks, Hysteria2,
 TUIC, AnyTLS, WireGuard and AmneziaWG, a subscription address, a QR picture and
 the `.pwb` and `.pwopen` files of Proxy Workbench. With several keys it uses one
-that works and moves to another when it stops answering. **My keys** shows them
-all. There you can check them, delete one or use exactly one. A key that you have
-chosen this way stays chosen when you add others. If it stops answering, tap
-**Choose automatically again** on the main page. The last key cannot be deleted
+that works and moves to another when it stops answering. **Change server** shows them
+all, with a flag when the name tells the country. There you can check them, delete one or use
+exactly one. **Best available server** gives the choice back to the app. The last key cannot be deleted
 while you are connected: sites would then see your own address.
 
 **Only blocked sites use the key by default.** Other sites open directly and see
-your own address. In **More → Which sites go through the connection** choose
+your own address. In **Settings → Which sites go through the connection** choose
 **Everything** to hide your address from all sites. Then sites stay closed while
 no key answers. The same page adds sites to the list and leaves apps outside
-the VPN, for example a bank that refuses to work with one.
+the VPN, for example banks and government sites that refuse to work with one.
 
 ### Without a key
 
-Tap **I have no key**. There are three ways:
+The big button needs no key. For more choice tap **I have a key → I have no key**:
 
 * **Turn on without a server.** The phone hides the name of a site from a simple
   filter. It is free and needs nobody. Sites still see your own address, and a
@@ -62,15 +68,13 @@ Tap **I have no key**. There are three ways:
 
 | Status | Meaning |
 | --- | --- |
-| Connected | A page came through the key. Below it you see which key, and which sites see your own address |
-| On, without a server | The named blocked sites opened without a key |
-| It did not work without a server | The internet works, the blocked sites did not open. You need a key |
-| Connection lost. Reconnecting… | The app chooses another key. There is nothing to do |
-| No network | Turn on Wi-Fi or mobile data. **Network settings** opens both, and the app then connects by itself |
-| The internet does not answer | There is a network, but nothing opens in it. Check your balance or the Wi-Fi sign-in page |
-| Only a few sites open here | The operator lets through only sites from its list |
-| No key answers | The internet works, the keys do not. Refresh or add one |
-| Not connected, in red | Android did not give the permission. If its window did not appear at all, another VPN is probably set as always-on: tap **Open the settings** and turn that off |
+| Connected | A page came through. Below it you see the server or **No server**, its speed, and whether sites see your address |
+| Finding a way | The app tries one way after another and names the present one |
+| Weak connection | A connection that worked is being brought back. There is nothing to do |
+| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. Without a network the second button opens the network settings, otherwise **I have a key** adds one |
+
+If Android did not show its permission window at all, another VPN is probably set as always-on:
+tap **Open the settings** and turn that off.
 
 You can change the key or the rules while the VPN runs. The old connections
 close, and nothing goes out directly in between.
@@ -86,18 +90,23 @@ settings of the phone, and look for the notification of the VPN before you open 
 **After a restart of the phone or an update of the app** the VPN is off. If it was on
 before, a notification says so. Tap **Connect** in it.
 
-**Let Android start the VPN.** Open the VPN settings of Android, tap the gear next to
-Workbench VPN and turn on **Always-on VPN**. The VPN then starts after the phone is unlocked
+**Let Android start the VPN.** **Settings → Always-on VPN** opens the VPN settings of Android. Tap
+the gear next to Workbench VPN and turn on **Always-on VPN**. The VPN then starts after the phone is unlocked
 for the first time, with your saved keys and rules. **Block connections without VPN**, in the
 same place, closes the internet whenever the VPN is off, so no site sees your own
 address in between. With it, apps that you keep outside the VPN have no internet, and
 casting to a TV may stop working. The private pool never starts this way.
 
-**When only approved sites open.** In such a network nothing can be downloaded, so the app
+### When only approved sites open
+
+In such a network nothing can be downloaded, so the app
 prepares for that day. If you have allowed servers of strangers, it collects up to 100 live
 ones once a day over Wi-Fi without a data limit, while it is open or its VPN runs. Servers
 from the codes or a `.pwopen` file of a computer join them. The app tries them right after
-your own keys. Do not enter passwords through a stranger's server.
+your own keys. Where no list for such networks exists, nothing is collected. Do not enter
+passwords through a stranger's server.
+
+### Your own network
 
 **TV, printer and router.** Devices of your own network stay reachable directly while the
 VPN is on.
@@ -126,7 +135,7 @@ code that starts with `pwb-entry://task/`. Open it on a phone in that network.
 
 ### Give the app and keys without internet
 
-**More → Give the app and keys without internet** offers three ways:
+**Settings → Give the app and keys without internet** offers three ways:
 
 * **Send the app** hands the installed APK to Bluetooth, Quick Share or a
   messenger.
@@ -170,17 +179,18 @@ phone, and every control has a name for TalkBack.
 
 ## Коротко по-русски
 
-Ключ — это ссылка на сервер VPN. Её дают VPN-сервис, знакомый или ваш сервер.
+1. Нажмите большую кнопку. В первый раз выберите, как подключаться: нажатие на ответ сразу
+   подключает. Согласитесь в окне Android.
+2. Дождитесь слова **Подключено**: оно значит, что страница действительно открылась.
+   Ниже видно сервер, его скорость и то, видят ли сайты ваш адрес.
 
-1. Нажмите **Добавить ключ** и вставьте его, отсканируйте QR-код или откройте
-   файл. Проверьте, что нашлось, и нажмите **Добавить**.
-2. Нажмите **Подключить** и согласитесь в окне Android.
-3. Дождитесь слова **Подключено**: оно значит, что страница действительно открылась
-   через ключ.
+Есть ключ, то есть ссылка на сервер VPN? Нажмите **У меня есть ключ** и вставьте его,
+отсканируйте QR-код или откройте файл.
 
-Если что-то не вышло, главный экран называет причину и под ней показывает кнопку с
-подходящим действием. Окно с разрешением не появилось — скорее всего, другой VPN включён
-как постоянный: нажмите **Открыть настройки** и отключите его там.
+Если связь пропала, кнопка становится янтарной, и приложение переподключается само. Если не
+вышло, экран одной фразой говорит почему и предлагает **Попробовать ещё раз**. Окно с
+разрешением не появилось — скорее всего, другой VPN включён как постоянный: нажмите
+**Открыть настройки** и отключите его там.
 
 Если телефону не хватает памяти, Android может остановить приложение в фоне. VPN при этом
 выключится, и до нового запуска сайты увидят ваш адрес. Приложение подключится снова само, а
@@ -192,7 +202,7 @@ phone, and every control has a name for TalkBack.
 пароли и не открывайте банк: их держат незнакомые люди.
 
 По умолчанию через ключ идут только заблокированные сайты, а остальные видят ваш
-адрес. Чтобы скрыть его от всех, откройте **Ещё → Какие сайты идут через подключение**
+адрес. Чтобы скрыть его от всех, откройте **Настройки → Какие сайты идут через подключение**
 и выберите **Все**.
 
 * **Почему не открывается сайт?** — введите адрес и нажмите **Узнать**. Приложение
@@ -211,9 +221,9 @@ phone, and every control has a name for TalkBack.
 ## Private pool: scope and checks
 
 The rest of this page is about the older mode for your own Trojan/TLS servers.
-Open it with **More → For advanced users → Your own server pool**. It has a strict
+Open it with **Settings → For advanced users → Your own server pool**. It has a strict
 DNS check and blocks all covered traffic when that check fails. In Russian the
-same path is **Ещё → Для опытных → Пул своих серверов**.
+same path is **Настройки → Для опытных → Пул своих серверов**.
 
 The source supports an unsigned local arm64 build (`./build.sh`), an optional
 [disposable test build](../native/android-vpn/README.md#build-a-disposable-test-apk)
@@ -267,7 +277,7 @@ run on a phone or an emulator yet.** Their logic was tested on a computer. See t
    private local channel. Keep the 16–128 character transfer passphrase
    separate from the file and server passwords. After import, the phone
    uses its own embedded core and needs no connection to Desktop.
-5. **Import and check on the phone.** Open **More → For advanced users →
+5. **Import and check on the phone.** Open **Settings → For advanced users →
    Your own server pool**. While disconnected, tap
    **Open a file** (or **Replace the pool**), select `pool.pwb`, enter the
    passphrase and tap **Unlock** (cancel if **The open TXT…**
@@ -374,7 +384,7 @@ local file yourself.
 
 ## On the phone
 
-1. Open **More → For advanced users → Your own server pool**. While
+1. Open **Settings → For advanced users → Your own server pool**. While
    disconnected, tap **Open a file** or **Replace the pool** and choose
    the local file. For `pool.pwb`, enter the transfer phrase and tap
    **Unlock**. If the review shows **The open TXT…** when you expected
@@ -546,7 +556,7 @@ before changing it.
 ## Mobile proxy over USB
 
 **Mobile proxy over USB** is an independent foreground-only mode in
-**More → For advanced users**. It lets
+**Settings → For advanced users**. It lets
 one client on your trusted computer reach a single HTTPS service you operate
 via your phone's current mobile network. You do not need a Trojan pool.
 Mobile data charges can apply. No IP rotation, tethering or root is involved.

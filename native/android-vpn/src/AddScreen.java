@@ -21,11 +21,7 @@ final class AddScreen extends Screen {
         android.content.res.Configuration config = app.getResources().getConfiguration();
         boolean stack = config.fontScale > 1.2f || config.screenWidthDp < 350;
         if (stack) tiles.setOrientation(LinearLayout.VERTICAL);
-        tile(tiles, "paste", "tile_paste", "add_paste", 0, () -> {
-            String text = app.clipboard();
-            if (text.trim().isEmpty()) app.say(t("clipboard_empty"), Ui.WAIT);
-            else app.take(text, true);
-        });
+        tile(tiles, "paste", "tile_paste", "add_paste", 0, () -> app.clipboard(text -> app.take(text, true)));
         tile(tiles, "scan", "tile_scan", "add_scan", 1, () -> app.open(new ScanScreen(null)));
         tile(tiles, "file", "tile_file", "add_file", 2, () -> app.pick("*/*"));
         typed = ui.field(page, "", t("add_typed"), 2);

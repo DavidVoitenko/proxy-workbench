@@ -62,6 +62,8 @@ public final class TunnelService extends VpnService {
         for (int i = 0; i < words.length; i++) words[i] = Lang.t(names[from + i]);
         return Lang.join(words);
     }
+    /** "Block connections without VPN" is on, so nothing opens while this VPN is off, and status() says it. */
+    static boolean closed() { return active < 0 && notes[0].equals(IDLE) && notes.length > 1; }
     /** What the private pool does now, or null without a session. */
     static Recovery.Phase phase() { return live == null ? null : live.phase(); }
     /** The last session ended by itself, and status() says why. */
@@ -122,6 +124,9 @@ public final class TunnelService extends VpnService {
         AutoRun.changed();
     }
 
+    /** The white sign of the app. The build has no generated class with numbers of resources. */
+    private static int icon(Context context) { return context.getResources().getIdentifier("ic_layers", "drawable", context.getPackageName()); }
+
     private static PendingIntent screen(Context context) {
         return PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
     }
@@ -133,7 +138,7 @@ public final class TunnelService extends VpnService {
     private static void warn(Context context, String title, String message, boolean button) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
-        Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(android.R.drawable.stat_sys_warning).setAutoCancel(true)
+        Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true)
             .setContentTitle(title).setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
             .setContentIntent(screen(context));
         if (button) notice.addAction(new Notification.Action.Builder(null, Lang.t("connect"), PendingIntent.getForegroundService(context, 1,
@@ -160,7 +165,7 @@ public final class TunnelService extends VpnService {
         PendingIntent stop = PendingIntent.getService(this, 0,
             new Intent(this, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setSmallIcon(icon(this))
             .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
             .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
             .setContentIntent(screen(this))

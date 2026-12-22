@@ -34,7 +34,7 @@
     <string name="apk_stranger">它冒充此应用，但由他人签名。请勿安装。</string>
     <string name="apps_choose">选择应用</string>
     <string name="apps_count">已选择应用：%1$s。</string>
-    <string name="apps_hint">适用于拒绝 VPN 的银行和政务服务。这些应用始终直接上网。</string>
+    <string name="apps_hint">适用于拒绝 VPN 的银行和政府网站。这些应用始终直接上网。</string>
     <string name="apps_limit">最多可选择 %1$s 个应用。</string>
     <string name="apps_loading">正在生成应用列表…</string>
     <string name="apps_reconnect">已保存。请断开后重新连接以生效。</string>
@@ -131,7 +131,7 @@
     <string name="health_bypass_more">绕过屏蔽打开：%1$s。网站仍会看到您自己的地址。</string>
     <string name="health_connected">已连接</string>
     <string name="health_connected_more">可以打开网站了。</string>
-    <string name="health_cut">网络会中断较长的下载。部分网站可能打不开，换一个密钥也许有用。</string>
+    <string name="health_cut">网络会中断长时间下载，换一个密钥可能有用</string>
     <string name="health_no_internet">网络没有响应</string>
     <string name="health_no_internet_more">有网络，但什么都打不开。请检查余额或 Wi-Fi 登录页面。</string>
     <string name="health_no_key">没有密钥响应</string>
@@ -140,13 +140,13 @@
     <string name="health_no_network_more">请打开 Wi-Fi 或移动数据。之后应用会自动连接。</string>
     <string name="health_off">未连接</string>
     <string name="health_ordinary_open">普通网站直接打开并会看到您的地址，被屏蔽的网站仍打不开。</string>
-    <string name="health_searching">连接中断，正在重新连接…</string>
+    <string name="health_searching">连接变弱，正在重新连接…</string>
     <string name="health_searching_more">无需操作：应用正在选择其他密钥。</string>
     <string name="health_starting">正在检查网站能否打开…</string>
     <string name="health_starting_more">需要几秒钟。</string>
     <string name="health_stopped">VPN 已停止</string>
     <string name="health_stopped_more">请重新连接。</string>
-    <string name="health_stranger">这是陌生人的服务器。请勿通过它输入密码或银行卡信息。</string>
+    <string name="health_stranger">陌生人的服务器：请勿输入密码或银行卡信息</string>
     <string name="health_unclear">连接尚未确认</string>
     <string name="health_unclear_more">应用会自动再次检查。</string>
     <string name="home_connecting">正在寻找连接方式</string>
@@ -501,8 +501,7 @@
     <string name="usb_traffic_end">代理已达到流量上限并停止</string>
     <string name="usb_usage">已发送 %1$s 字节\n已接收 %2$s 字节\n剩余 %3$s 字节 · %4$s 秒</string>
     <string name="usb_waiting">正在等待 Android 确认移动数据…</string>
-    <string name="use_keys">使用我的密钥</string>
-    <string name="vpn_no_window">Android 没有显示权限窗口。可能是其他 VPN 被设为始终开启，或者手机禁止使用 VPN。请查看 Android 设置。</string>
+    <string name="vpn_no_window">Android 没有显示授权窗口：可能其他 VPN 已设为始终开启</string>
     <string name="vpn_not_started">VPN 没有启动。请重试。如果仍不行，请重启手机。</string>
     <string name="vpn_permission">Android 会请求开启 VPN 的权限</string>
     <string name="vpn_refused">没有获得 VPN 权限。请再次点按按钮，并在 Android 窗口中同意。</string>
@@ -549,7 +548,6 @@
     <string name="way_fast">快速连接：也使用他人的服务器</string>
     <string name="way_risk">请勿输入密码或打开银行应用</string>
     <string name="way_own">仅使用自己的密钥或不使用服务器</string>
-    <string name="way_go">连接</string>
     <string name="settings">设置</string>
     <string name="section_connection">连接</string>
     <string name="section_help">帮助他人</string>
@@ -565,4 +563,19 @@
     <string name="tile_scan">扫描</string>
     <string name="tile_file">文件</string>
     <string name="servers">服务器</string>
+    <string name="home_weak">连接变弱</string>
+    <string name="home_weak_more">正在重新连接</string>
+    <string name="home_reserve">正在检查备用服务器</string>
+    <string name="home_reserve_progress">正在检查备用服务器，已检查 %1$s 个，共 %2$s 个</string>
+    <string name="fail_network">没有网络：请打开 Wi-Fi 或移动数据</string>
+    <string name="fail_internet">有网络，但互联网无响应：请检查余额或 Wi-Fi 登录</string>
+    <string name="fail_limited">这里目前只能打开获准的网站，暂时没有找到绕过的方法</string>
+    <string name="fail_keys">你的密钥没有响应，暂时也没有找到其他方法</string>
+    <string name="fail_blocked">互联网可用，但此网络阻止了我们尝试的所有方法</string>
+    <string name="fail_unclear">暂时没有找到可用的方法</string>
+    <string name="fail_consent">设置中已关闭他人的服务器</string>
+    <string name="speed_fast">快</string>
+    <string name="speed_normal">正常</string>
+    <string name="speed_slow">慢</string>
+    <string name="menu_always">始终开启的 VPN</string>
 </resources>

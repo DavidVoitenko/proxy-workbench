@@ -111,7 +111,7 @@ elif [ "$mode" = release ]; then
   manifest="$out/AndroidManifest.xml"
   apk="$out/release-input.apk"
 fi
-# Only values: every text and colour ends in resources.arsc, and the APK gets no other new file.
+# Texts and colours end in resources.arsc. The pictures stay files, and release.py accepts exactly those of res/.
 "$out/aapt2" compile --dir res -o "$out/res.zip"
 "$out/aapt2" link -I "$out/android.jar" --manifest "$manifest" -o "$apk" "$out/res.zip"
 python3 - "$apk" <<'PY'

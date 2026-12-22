@@ -34,7 +34,7 @@
     <string name="apk_stranger">Sie gibt sich als diese App aus, ist aber von jemand anderem signiert. Nicht installieren.</string>
     <string name="apps_choose">Apps auswählen</string>
     <string name="apps_count">Ausgewählte Apps: %1$s.</string>
-    <string name="apps_hint">Für Banken und Behörden, die mit VPN nicht arbeiten. Diese Apps gehen immer direkt ins Internet.</string>
+    <string name="apps_hint">Für Banken und Behördenseiten, die mit VPN nicht arbeiten. Diese Apps gehen immer direkt ins Internet.</string>
     <string name="apps_limit">Sie können bis zu %1$s Apps auswählen.</string>
     <string name="apps_loading">Die Liste der Apps wird erstellt…</string>
     <string name="apps_reconnect">Gespeichert. Trennen Sie die Verbindung und verbinden Sie sich neu, damit es wirkt.</string>
@@ -131,7 +131,7 @@
     <string name="health_bypass_more">An der Sperre vorbei geöffnet: %1$s. Webseiten sehen weiter Ihre eigene Adresse.</string>
     <string name="health_connected">Verbunden</string>
     <string name="health_connected_more">Webseiten lassen sich öffnen.</string>
-    <string name="health_cut">Das Netz bricht lange Downloads ab. Manche Webseiten öffnen sich vielleicht nicht, ein anderer Schlüssel kann helfen.</string>
+    <string name="health_cut">Das Netz bricht lange Downloads ab, ein anderer Schlüssel kann helfen</string>
     <string name="health_no_internet">Das Internet antwortet nicht</string>
     <string name="health_no_internet_more">Es gibt ein Netz, aber darin öffnet sich nichts. Prüfen Sie Ihr Guthaben oder die Anmeldeseite des WLANs.</string>
     <string name="health_no_key">Kein Schlüssel antwortet</string>
@@ -140,13 +140,13 @@
     <string name="health_no_network_more">Schalten Sie WLAN oder mobile Daten ein. Danach verbindet sich die App von selbst.</string>
     <string name="health_off">Nicht verbunden</string>
     <string name="health_ordinary_open">Gewöhnliche Webseiten öffnen sich direkt und sehen Ihre Adresse, gesperrte bleiben zu.</string>
-    <string name="health_searching">Verbindung unterbrochen. Neuer Versuch…</string>
+    <string name="health_searching">Verbindung schwach, wir verbinden neu…</string>
     <string name="health_searching_more">Sie müssen nichts tun: Die App sucht einen anderen Schlüssel.</string>
     <string name="health_starting">Prüfung, ob Webseiten laden…</string>
     <string name="health_starting_more">Das dauert ein paar Sekunden.</string>
     <string name="health_stopped">Das VPN wurde beendet</string>
     <string name="health_stopped_more">Verbinden Sie sich erneut.</string>
-    <string name="health_stranger">Das ist der Server eines Fremden. Geben Sie darüber keine Passwörter oder Kartendaten ein.</string>
+    <string name="health_stranger">Server eines Fremden: Gib keine Passwörter oder Kartendaten ein</string>
     <string name="health_unclear">Die Verbindung ist nicht bestätigt</string>
     <string name="health_unclear_more">Die App prüft von selbst noch einmal.</string>
     <string name="home_connecting">Wir suchen einen Weg</string>
@@ -501,8 +501,7 @@
     <string name="usb_traffic_end">Der Proxy hat am Datenlimit gestoppt</string>
     <string name="usb_usage">Gesendet %1$s Bytes\nEmpfangen %2$s Bytes\nÜbrig %3$s Bytes · %4$s s</string>
     <string name="usb_waiting">Warten, bis Android die mobilen Daten bestätigt…</string>
-    <string name="use_keys">Meine Schlüssel verwenden</string>
-    <string name="vpn_no_window">Android hat das Fenster für die Erlaubnis nicht gezeigt. Vielleicht ist ein anderes VPN als „durchgehend aktiv“ eingestellt, oder das Handy verbietet VPNs. Sehen Sie in den Android-Einstellungen nach.</string>
+    <string name="vpn_no_window">Android hat kein Erlaubnis-Fenster gezeigt: Vielleicht ist ein anderes VPN durchgehend aktiv</string>
     <string name="vpn_not_started">Das VPN ist nicht gestartet. Versuchen Sie es erneut. Hilft das nicht, starten Sie das Handy neu.</string>
     <string name="vpn_permission">Android fragt nach der Erlaubnis für das VPN</string>
     <string name="vpn_refused">Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Taste und stimmen Sie im Fenster von Android zu.</string>
@@ -549,7 +548,6 @@
     <string name="way_fast">Schneller: auch fremde Server</string>
     <string name="way_risk">Keine Passwörter eingeben und keine Bank-App öffnen</string>
     <string name="way_own">Nur meine Schlüssel oder ohne Server</string>
-    <string name="way_go">Verbinden</string>
     <string name="settings">Einstellungen</string>
     <string name="section_connection">Verbindung</string>
     <string name="section_help">Anderen helfen</string>
@@ -565,4 +563,19 @@
     <string name="tile_scan">Scannen</string>
     <string name="tile_file">Datei</string>
     <string name="servers">Server</string>
+    <string name="home_weak">Verbindung schwach</string>
+    <string name="home_weak_more">Wir verbinden neu</string>
+    <string name="home_reserve">Wir prüfen Reserveserver</string>
+    <string name="home_reserve_progress">Reserveserver, %1$s von %2$s geprüft</string>
+    <string name="fail_network">Kein Netz: Schalte WLAN oder mobile Daten ein</string>
+    <string name="fail_internet">Netz ist da, aber das Internet antwortet nicht: Prüfe Guthaben oder WLAN-Anmeldung</string>
+    <string name="fail_limited">Hier öffnen sich gerade nur erlaubte Seiten, ein Umweg ist noch nicht gefunden</string>
+    <string name="fail_keys">Deine Schlüssel antworten nicht, ein anderer Weg ist noch nicht gefunden</string>
+    <string name="fail_blocked">Das Internet geht, aber dieses Netz sperrt alle Wege, die wir versucht haben</string>
+    <string name="fail_unclear">Noch kein funktionierender Weg gefunden</string>
+    <string name="fail_consent">Server anderer Leute sind in den Einstellungen ausgeschaltet</string>
+    <string name="speed_fast">schnell</string>
+    <string name="speed_normal">normal</string>
+    <string name="speed_slow">langsam</string>
+    <string name="menu_always">Durchgehend aktives VPN</string>
 </resources>

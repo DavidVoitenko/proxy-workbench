@@ -29,6 +29,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.SeekableByteChannel;
@@ -120,6 +121,7 @@ public final class MainActivity extends Activity {
         super.onStart();
         TunnelService.changed = this::refresh;
         TunnelService.look();
+        ReserveKeeper.consider(this);
         top().resumed();
         if (interrupted) {
             interrupted = false;
@@ -333,7 +335,10 @@ public final class MainActivity extends Activity {
         return store != null;
     }
 
-    /** Saves a change. A running session takes it over and keeps its interface, so nothing leaks in between. */
+    /**
+     * Saves a change. A running session takes it over and keeps its interface, so nothing leaks in between. False
+     * also when it was saved and the session had to end: that is no success to talk about.
+     */
     boolean save(OpenNodes next) {
         if (!readable()) return false;
         if (starting()) {
@@ -348,7 +353,10 @@ public final class MainActivity extends Activity {
             say(Problem.text(failed instanceof OpenNodes.Failure ? ((OpenNodes.Failure) failed).code : "not_saved"), Ui.BAD);
             return false;
         }
-        TunnelService.update(store.state);
+        if (!TunnelService.update(store.state)) {
+            home("", Ui.IDLE); // the session has ended rather than go on without its key, and the main page says it
+            return false;
+        }
         if (outside && TunnelService.openSession()) say(Lang.t("apps_reconnect"), Ui.WAIT);
         return true;
     }
@@ -492,10 +500,30 @@ public final class MainActivity extends Activity {
         }
     }
 
-    String clipboard() {
+    /**
+     * Hands over the text of the clipboard, or says that there is none. A copied file is read from the app that owns
+     * it, which may take its time or never answer, so that happens away from the main thread.
+     */
+    void clipboard(java.util.function.Consumer<String> then) {
         ClipData clip = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
-        CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).coerceToText(this);
-        return text == null || text.length() > OpenNodes.MAX_BYTES ? "" : text.toString();
+        ClipData.Item item = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0);
+        if (item == null || item.getText() != null || item.getUri() == null) {
+            pasted(item == null || item.getText() == null ? "" : item.getText().toString(), then);
+            return;
+        }
+        top().run(() -> {
+            try (InputStream file = getContentResolver().openInputStream(item.getUri())) {
+                return OpenLinks.text(Pool.readBytes(file, OpenNodes.MAX_BYTES));
+            }
+        }, null, new Look.Answer<String>() {
+            @Override public void done(String text) { pasted(text, then); }
+            @Override public void failed(String code) { pasted("", then); }
+        });
+    }
+
+    private void pasted(String text, java.util.function.Consumer<String> then) {
+        if (text.trim().isEmpty() || text.length() > OpenNodes.MAX_BYTES) say(Lang.t("clipboard_empty"), Ui.WAIT);
+        else then.accept(text);
     }
 
     /** Only for texts without a secret. A key leaves the phone as a sealed file or code, see GiveScreen. */
@@ -599,7 +627,7 @@ public final class MainActivity extends Activity {
             @Override public void done(Object found) {
                 if (found instanceof String) take((String) found, false);
                 else if (found instanceof Handoff) open(new ReceiveScreen((Handoff) found));
-                else if (((PoolFile) found).open != null) take(((PoolFile) found).open, true);
+                else if (((PoolFile) found).open != null) take(((PoolFile) found).open, false);
                 else open(new PasswordScreen((PoolFile) found));
             }
             @Override public void failed(String code) { say(Problem.text(code.equals("failed") ? "invalid_file" : code), Ui.BAD); }

@@ -34,7 +34,7 @@
     <string name="apk_stranger">Elle se fait passer pour cette application, mais quelqu’un d’autre l’a signée. Ne l’installez pas.</string>
     <string name="apps_choose">Choisir des applications</string>
     <string name="apps_count">Applications choisies : %1$s.</string>
-    <string name="apps_hint">Pour les banques et services publics qui refusent le VPN. Ces applications vont toujours directement sur internet.</string>
+    <string name="apps_hint">Pour les banques et les sites gouvernementaux qui refusent le VPN. Ces applications vont toujours directement sur internet.</string>
     <string name="apps_limit">Vous pouvez choisir jusqu’à %1$s applications.</string>
     <string name="apps_loading">Préparation de la liste des applications…</string>
     <string name="apps_reconnect">Enregistré. Déconnectez-vous puis reconnectez-vous pour l’appliquer.</string>
@@ -131,7 +131,7 @@
     <string name="health_bypass_more">Ouvert en contournant le blocage : %1$s. Les sites voient toujours votre propre adresse.</string>
     <string name="health_connected">Connecté</string>
     <string name="health_connected_more">Vous pouvez ouvrir des sites.</string>
-    <string name="health_cut">Le réseau coupe les longs téléchargements. Certains sites peuvent ne pas s’ouvrir, une autre clé peut aider.</string>
+    <string name="health_cut">Le réseau coupe les longs téléchargements, une autre clé peut aider</string>
     <string name="health_no_internet">Internet ne répond pas</string>
     <string name="health_no_internet_more">Il y a un réseau, mais rien ne s’y ouvre. Vérifiez votre crédit ou la page de connexion du Wi-Fi.</string>
     <string name="health_no_key">Aucune clé ne répond</string>
@@ -140,13 +140,13 @@
     <string name="health_no_network_more">Activez le Wi-Fi ou les données mobiles. L’application se connectera ensuite toute seule.</string>
     <string name="health_off">Non connecté</string>
     <string name="health_ordinary_open">Les sites ordinaires s’ouvrent directement et voient votre adresse, les sites bloqués restent fermés.</string>
-    <string name="health_searching">Connexion perdue. Nouvelle tentative…</string>
+    <string name="health_searching">Connexion faible, reconnexion…</string>
     <string name="health_searching_more">Rien à faire : l’application cherche une autre clé.</string>
     <string name="health_starting">Vérification de l’ouverture des sites…</string>
     <string name="health_starting_more">Cela prend quelques secondes.</string>
     <string name="health_stopped">Le VPN s’est arrêté</string>
     <string name="health_stopped_more">Reconnectez-vous.</string>
-    <string name="health_stranger">C’est le serveur d’un inconnu. N’y saisissez ni mots de passe ni données de carte.</string>
+    <string name="health_stranger">Serveur d’un inconnu : ne saisissez ni mots de passe ni données de carte</string>
     <string name="health_unclear">La connexion n’est pas confirmée</string>
     <string name="health_unclear_more">L’application vérifiera de nouveau toute seule.</string>
     <string name="home_connecting">Recherche en cours</string>
@@ -501,8 +501,7 @@
     <string name="usb_traffic_end">Le proxy s’est arrêté à la limite de trafic</string>
     <string name="usb_usage">Envoyés %1$s octets\nReçus %2$s octets\nRestent %3$s octets · %4$s s</string>
     <string name="usb_waiting">En attente de la confirmation des données mobiles par Android…</string>
-    <string name="use_keys">Utiliser mes clés</string>
-    <string name="vpn_no_window">Android n’a pas affiché sa fenêtre d’autorisation. Un autre VPN est peut-être réglé comme permanent, ou le téléphone interdit les VPN. Regardez dans les réglages d’Android.</string>
+    <string name="vpn_no_window">Android n’a pas affiché la demande d’autorisation : un autre VPN est peut-être permanent</string>
     <string name="vpn_not_started">Le VPN n’a pas démarré. Réessayez. Si cela n’aide pas, redémarrez le téléphone.</string>
     <string name="vpn_permission">Android demandera l’autorisation d’activer le VPN</string>
     <string name="vpn_refused">Android n’a pas reçu l’autorisation du VPN. Appuyez de nouveau sur le bouton et acceptez dans la fenêtre d’Android.</string>
@@ -549,7 +548,6 @@
     <string name="way_fast">Plus rapide : inclure les serveurs d’autres personnes</string>
     <string name="way_risk">Ne saisissez aucun mot de passe et n’ouvrez pas votre appli bancaire</string>
     <string name="way_own">Mes clés uniquement ou sans serveur</string>
-    <string name="way_go">Se connecter</string>
     <string name="settings">Réglages</string>
     <string name="section_connection">Connexion</string>
     <string name="section_help">Aider les autres</string>
@@ -565,4 +563,19 @@
     <string name="tile_scan">Scanner</string>
     <string name="tile_file">Fichier</string>
     <string name="servers">Serveurs</string>
+    <string name="home_weak">Connexion faible</string>
+    <string name="home_weak_more">Reconnexion en cours</string>
+    <string name="home_reserve">Vérification des serveurs de secours</string>
+    <string name="home_reserve_progress">Serveurs de secours, %1$s sur %2$s</string>
+    <string name="fail_network">Pas de réseau : activez le Wi-Fi ou les données mobiles</string>
+    <string name="fail_internet">Le réseau est là, mais internet ne répond pas : vérifiez le forfait ou l’accès au Wi-Fi</string>
+    <string name="fail_limited">Ici, seuls les sites autorisés s’ouvrent pour l’instant, sans contournement trouvé</string>
+    <string name="fail_keys">Vos clés ne répondent pas et aucune autre solution n’a été trouvée</string>
+    <string name="fail_blocked">Internet fonctionne, mais ce réseau a bloqué tout ce que nous avons essayé</string>
+    <string name="fail_unclear">Aucune solution n’a encore fonctionné</string>
+    <string name="fail_consent">Les serveurs d’autres personnes sont désactivés dans les réglages</string>
+    <string name="speed_fast">rapide</string>
+    <string name="speed_normal">moyen</string>
+    <string name="speed_slow">lent</string>
+    <string name="menu_always">VPN permanent</string>
 </resources>

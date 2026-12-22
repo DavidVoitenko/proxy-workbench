@@ -19,8 +19,11 @@ import org.proxyworkbench.vpn.AutoWay.Way;
 
 /** Everything is painted in lens coordinates. A unit is one hundredth of the glass radius. */
 final class ConnectView extends View {
-    static final int OFF = 0, SEARCH = 1, ON = 2, TROUBLE = 3;
+    /** WEAK: a connection that worked is being brought back. Amber like a failure, but alive. */
+    static final int OFF = 0, SEARCH = 1, ON = 2, TROUBLE = 3, WEAK = 4;
     private static final Way[] WAYS = Way.values();
+    /** Every way has an orbit of its own, evenly turned. An ellipse looks the same after half a turn. */
+    private static final float TILT = -32, TURN = 180f / WAYS.length;
     private static final Shader.TileMode CLAMP = Shader.TileMode.CLAMP;
     private final Ui ui;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -28,7 +31,7 @@ final class ConnectView extends View {
     private final Path curtain = new Path(), reveal = new Path();
     private final Mark[] marks = new Mark[WAYS.length];
     private final long[] failed = new long[WAYS.length];
-    private final float[] from = new float[4], weight = new float[4];
+    private final float[] from = new float[5], weight = new float[5];
     private boolean visible, active = true;
     private int state = -1;
     private long begin, pressedAt = -1000, releasedAt = -1000;
@@ -162,9 +165,9 @@ final class ConnectView extends View {
         float progress = motion ? fraction(now - begin, 400) : 1;
         float blend = Ui.EASE.getInterpolation(progress);
         for (int i = 0; i < weight.length; i++) weight[i] = from[i] * (1 - blend) + (i == state ? blend : 0);
-        float on = weight[ON], warm = weight[TROUBLE], search = weight[SEARCH];
+        float on = weight[ON], warm = weight[TROUBLE] + weight[WEAK], search = weight[SEARCH];
         float time = motion ? now % 120000L * .001f : 0;
-        float pulse = (float) Math.sin(time * Math.PI / 4) * (1 - warm);
+        float pulse = (float) Math.sin(time * Math.PI / (state == WEAK ? 1.2 : 4)) * (1 - weight[TROUBLE]);
         float ripple = motion ? fraction(now - pressedAt, 400) : 1;
         float release = motion ? fraction(now - releasedAt, 220) : 1;
         float depth = pressedAt > releasedAt ? fraction(now - pressedAt, 120)
@@ -175,12 +178,12 @@ final class ConnectView extends View {
         float scale = scale();
         c.scale(scale, scale);
         halo(c, ambient, 0, ui.dark ? 0 : 22, 162, 140, (ui.dark ? .48f : .69f) * (1 - warm));
-        halo(c, sunset, 0, 3, 183, 157, warm * .63f);
+        halo(c, sunset, 0, 3, 183, 157, warm * (.63f + .17f * pulse * weight[WEAK]));
         halo(c, haze, 0, 4, 172, 150, search * .37f);
         if (on > 0) aurora(c, on, pulse, state == ON ? progress : 1);
         for (int i = 0; i < WAYS.length; i++) {
             c.save();
-            c.rotate(-32 + 60 * i + pulse * 4);
+            c.rotate(TILT + TURN * i + pulse * 4);
             float a = 142 + pulse * 3, b = 115 - pulse * 2;
             if (ui.dark && warm < 1) {
                 brush(orbit, Color.WHITE, (.38f + .17f * search + .46f * on) * (1 - warm), .83f);
@@ -293,10 +296,11 @@ final class ConnectView extends View {
             if (fall == 1 || marks[i] == Mark.SKIPPED && state != ON) continue;
             float fly = winner ? progress * progress * (3 - 2 * progress) : 0;
             float alpha = (winner ? 1 - fly * fly : search) * (1 - fall);
-            double angle = (time * (10 + i * 2) / 120 + i / 6.0 + .04) * 2 * Math.PI;
+            // One speed for all keeps the ways evenly apart, each on its own orbit.
+            double angle = (time / 10 + i / (2.0 * WAYS.length) + .04) * 2 * Math.PI;
             c.save();
             c.translate(0, fall * fall * 45);
-            c.rotate(-32 + 60 * i + pulse * 4);
+            c.rotate(TILT + TURN * i + pulse * 4);
             float a = (142 + pulse * 3) * (1 - fly), b = (115 - pulse * 2) * (1 - fly);
             if (fall == 0 && !winner) {
                 for (int n = 0; n < 14; n++) {

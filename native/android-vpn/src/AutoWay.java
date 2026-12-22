@@ -72,6 +72,8 @@ final class AutoWay {
     }
 
     boolean running() { return current != null; }
+    /** A connection that has worked is lost, and another one is being looked for. After a round in vain it is a failure. */
+    boolean recovering() { return held && (running() || chosen != null && badSince >= 0 && failures == 0); }
     boolean failed() { return failed; }
     Way current() { return current; }
     Way chosen() { return chosen; }

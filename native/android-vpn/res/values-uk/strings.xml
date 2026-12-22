@@ -34,7 +34,7 @@
     <string name="apk_stranger">Видає себе за цей застосунок, але підпис чужий. Не встановлюйте.</string>
     <string name="apps_choose">Вибрати застосунки</string>
     <string name="apps_count">Вибрано застосунків: %1$s.</string>
-    <string name="apps_hint">Для банків і держпослуг, які не працюють з VPN. Ці застосунки завжди виходять в інтернет напряму.</string>
+    <string name="apps_hint">Для банків і державних сайтів, які не працюють з VPN. Ці застосунки завжди виходять в інтернет напряму.</string>
     <string name="apps_limit">Можна вибрати до %1$s застосунків.</string>
     <string name="apps_loading">Складаємо список застосунків…</string>
     <string name="apps_reconnect">Збережено. Щоб це запрацювало, відключіться й підключіться знову.</string>
@@ -131,7 +131,7 @@
     <string name="health_bypass_more">В обхід блокування відкривається: %1$s. Сайти й далі бачать вашу адресу.</string>
     <string name="health_connected">Підключено</string>
     <string name="health_connected_more">Можна відкривати сайти.</string>
-    <string name="health_cut">Мережа обриває довгі завантаження. Частина сайтів може не відкритися, допомагає інший ключ.</string>
+    <string name="health_cut">Мережа обриває довгі завантаження, допоможе інший ключ</string>
     <string name="health_no_internet">Інтернет не відповідає</string>
     <string name="health_no_internet_more">Мережа є, але в ній нічого не відкривається. Перевірте баланс або вхід у мережу Wi-Fi.</string>
     <string name="health_no_key">Жоден ключ не відповідає</string>
@@ -140,13 +140,13 @@
     <string name="health_no_network_more">Увімкніть Wi-Fi або мобільний інтернет. Далі застосунок підключиться сам.</string>
     <string name="health_off">Не підключено</string>
     <string name="health_ordinary_open">Звичайні сайти відкриваються напряму й бачать вашу адресу, заблоковані закриті.</string>
-    <string name="health_searching">Зв’язок перервався. Підключаємося знову…</string>
+    <string name="health_searching">Зв’язок ослаб, підключаємося знову…</string>
     <string name="health_searching_more">Нічого робити не треба: застосунок добирає інший ключ.</string>
     <string name="health_starting">Перевіряємо, чи відкриваються сайти…</string>
     <string name="health_starting_more">Це займе кілька секунд.</string>
     <string name="health_stopped">VPN зупинено</string>
     <string name="health_stopped_more">Підключіться знову.</string>
-    <string name="health_stranger">Це сервер незнайомця. Не вводьте через нього паролі й дані карток.</string>
+    <string name="health_stranger">Сервер незнайомця: не вводьте паролі й дані карток</string>
     <string name="health_unclear">З’єднання не підтверджено</string>
     <string name="health_unclear_more">Застосунок сам повторить перевірку.</string>
     <string name="home_connecting">Шукаємо спосіб</string>
@@ -501,8 +501,7 @@
     <string name="usb_traffic_end">Проксі зупинено за лімітом трафіку</string>
     <string name="usb_usage">Надіслано %1$s байт\nОтримано %2$s байт\nЗалишилося %3$s байт · %4$s с</string>
     <string name="usb_waiting">Очікуємо підтвердження мобільної мережі…</string>
-    <string name="use_keys">Використовувати мої ключі</string>
-    <string name="vpn_no_window">Android не показав вікно з дозволом. Можливо, інший VPN увімкнено як постійний або VPN на телефоні заборонено. Загляньте в налаштування Android.</string>
+    <string name="vpn_no_window">Android не показав вікно з дозволом: можливо, інший VPN увімкнено як постійний</string>
     <string name="vpn_not_started">VPN не запустився. Повторіть. Якщо не допоможе, перезавантажте телефон.</string>
     <string name="vpn_permission">Android попросить дозволити VPN</string>
     <string name="vpn_refused">Android не отримав дозволу на VPN. Натисніть кнопку ще раз і погодьтеся у вікні Android.</string>
@@ -549,7 +548,6 @@
     <string name="way_fast">Швидко: і сервери інших людей</string>
     <string name="way_risk">Не вводьте паролі й не відкривайте банківський застосунок</string>
     <string name="way_own">Тільки мої ключі й без сервера</string>
-    <string name="way_go">Підключитися</string>
     <string name="settings">Налаштування</string>
     <string name="section_connection">Підключення</string>
     <string name="section_help">Допомогти іншим</string>
@@ -565,4 +563,19 @@
     <string name="tile_scan">Сканувати</string>
     <string name="tile_file">Файл</string>
     <string name="servers">Сервери</string>
+    <string name="home_weak">Зв’язок ослаб</string>
+    <string name="home_weak_more">Підключаємося знову</string>
+    <string name="home_reserve">Перевіряємо запасні сервери</string>
+    <string name="home_reserve_progress">Перевіряємо запасні сервери, %1$s із %2$s</string>
+    <string name="fail_network">Немає мережі: увімкніть Wi-Fi або мобільний інтернет</string>
+    <string name="fail_internet">Мережа є, але інтернет не відповідає: перевірте баланс або вхід у Wi-Fi</string>
+    <string name="fail_limited">Тут зараз відкриваються лише дозволені сайти, і обійти це поки не вийшло</string>
+    <string name="fail_keys">Ваші ключі не відповідають, а іншого способу поки немає</string>
+    <string name="fail_blocked">Інтернет працює, але ця мережа закрила всі способи, які ми спробували</string>
+    <string name="fail_unclear">Робочого способу поки не знайшлося</string>
+    <string name="fail_consent">Сервери інших людей вимкнено в налаштуваннях</string>
+    <string name="speed_fast">швидко</string>
+    <string name="speed_normal">нормально</string>
+    <string name="speed_slow">повільно</string>
+    <string name="menu_always">Постійна VPN</string>
 </resources>

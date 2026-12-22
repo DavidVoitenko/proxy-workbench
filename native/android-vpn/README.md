@@ -13,7 +13,7 @@ independent parts:
   https subscription.
 * **A private pool** of one to eight Trojan/TLS servers with a strict DNS
   check. Everything below that mentions a pool, a server number or a DNS
-  resolver describes this part. It is behind **More → For advanced users**.
+  resolver describes this part. It is behind **Settings → For advanced users**.
 * [**USB mode**](#mobile-proxy-over-usb), on the same page, serves one approved HTTPS destination.
 
 The source supports an unsigned local APK (`./build.sh`), a disposable
@@ -25,9 +25,9 @@ only a real tag push by the repository owner; see
 
 ## Open internet mode
 
-Install the app, tap **Add a key** or **I have no key**, then **Connect**. Android
-asks for the VPN permission once. The screen says "key" for what this text calls a
-node.
+Install the app and tap the big button. The first question has two answers, with or without
+servers of strangers, and a tap on one connects. Android asks for the VPN permission once.
+The screen says "key" for what this text calls a node.
 
 **Without a server.** The phone divides the first TLS record inside the name
 of the site and sends the halves in separate TCP segments. If the network
@@ -153,7 +153,7 @@ long downloads are cut.
 | Connected | A page came through the named key |
 | On, without a server | The named blocked sites opened without a server |
 | It did not work without a server | The internet works, no blocked site opened |
-| Connection lost. Reconnecting… | The previous key is lost, another one is being chosen |
+| Weak connection, reconnecting… | A connection that worked is lost, another way is being looked for. The main page is amber then, before any failure |
 | No network | The phone has no Wi-Fi and no mobile data |
 | The internet does not answer | There is a network, nothing answers in it |
 | Only a few sites open here | Sites of the operator's list open, foreign ones are silent |
@@ -212,10 +212,12 @@ strangers. A way counts only when `Health` says that a page came through it.
   the window.
 
 **The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
-holds up to 100 live servers from the lists `igareck-ru-whitelist`, `zieng2-ru-whitelist` and
-`igareck-ru-mobile`, encrypted like the keys. Servers at approved addresses come first, then those
-that have worked. The app collects it once a day after the consent, only on a network
-without a data limit, only in a Russian or an unknown mobile network, and only while it is on
+holds up to 100 live servers, encrypted like the keys. Servers at approved addresses come first,
+then those that have worked. `public_sources.json` alone decides which lists it takes: a region
+has a reserve when some list there is made for such networks, and its other small lists fill up
+the rest. In a mobile network of any other country nothing is downloaded, and without a mobile
+network every such region counts. A new list for another country needs no change of the code.
+The app collects it once a day after the consent, only on a network without a data limit, and only while it is on
 the screen or its VPN runs. Servers of strangers from the codes of a computer, a `.pwopen` file or
 a public list join it at once. **Delete all keys** deletes it too.
 
@@ -313,10 +315,11 @@ Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFil
 hands files to other apps, `CodeCamera` gives the frames of the camera.
 
 `MainActivity` is the only window. It keeps a stack of pages, each a subclass of
-`Screen` named after what it shows, and `Ui` draws their controls. `Offer` decides which
-buttons the main page shows under a state and which steps follow a site check. It needs no
-Android, and `OfferTest` goes through every state: none is a dead end, and no advice turns
-off a key that works. Everything that
+`Screen` named after what it shows, and `Ui` draws their controls. `Offer` has the one
+sentence for every failure, the quiet button under **Try again** and the steps that follow a
+site check. It needs no Android, and `OfferTest` goes through every case: "no network" never
+sounds like a block, and no advice turns off a key that works. `Flag` reads the country from
+the name of a key, and nobody is asked for it. Everything that
 comes from outside, a link, a shared text or a file, goes through `take` and
 `openFile` and ends on a page that asks the person. A page that holds
 somebody's keys is not restored after the process was stopped. `TunnelService.update`
@@ -363,7 +366,7 @@ the APK has no other new file.
 4. **Transfer privately.** Copy only `pool.pwb` to the phone over a private
    local channel and keep the transfer passphrase separate. After import,
    Desktop is not needed.
-5. **Import and check on the phone.** Open **More → For advanced users → Your own
+5. **Import and check on the phone.** Open **Settings → For advanced users → Your own
    server pool**. Tap **Open a file** (or
    **Replace the pool**), enter the passphrase and tap **Unlock** (cancel
    if **The open TXT…** appears unexpectedly). Review the servers, enter the
@@ -560,7 +563,7 @@ existing installs of `org.proxyworkbench.vpn.test` or
 `org.proxyworkbench.vpn.acceptance`. It installs both with `-t` and runs
 the following checks inside the test app's process.
 
-1. Check the first page of a new installation, then open **More → For advanced
+1. Check the first page of a new installation, then open **Settings → For advanced
    users → Your own server pool**. Supply a temporary pending Downloads document
    with two dummy entries and a random password as the result of **Open a file**. Confirm the
    review dialog and check both server rows. The system picker UI is skipped.
@@ -846,7 +849,7 @@ IPv4, IPv6 and DNS leave only through the node, including during a change from
 Wi-Fi to mobile data. Without it confirm that an ordinary site sees your own
 address. Verify that an app marked in **Apps without the VPN** does not see a VPN.
 The test build starts in Russian so that the acceptance checks above find
-their labels. **More → Language** changes it.
+their labels. **Settings → Language** changes it.
 
 The pages have not run on a phone or an emulator yet, so check each of them by hand:
 
