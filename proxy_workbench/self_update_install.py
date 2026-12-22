@@ -137,6 +137,15 @@ def _folder(parent, name):
     return folder
 
 
+def _patiently(move, source, target):
+    """On Windows a virus scanner holds a new program for a moment."""
+    for pause in (.3, 1, 3, 6) if sys.platform == 'win32' else ():
+        with suppress(PermissionError):
+            return move(source, target)
+        time.sleep(pause)
+    return move(source, target)
+
+
 # -- the exchange of each kind ---------------------------------------------
 
 class Exchange:
@@ -157,15 +166,20 @@ class Exchange:
         except Problem:
             self.undo()
             raise
-        except (OSError, zipfile.BadZipFile, ValueError, RuntimeError) as exc:
+        except Exception as exc:        # Whatever it was, the old files go back first.
             self.undo()
             raise Problem('no_space' if isinstance(exc, OSError) and release._full(exc) else 'in_use') from None
 
     def undo(self):
         """Put the old files back. Repeating it, or calling it before anything happened, changes nothing."""
+        left = False
         while self.done:
-            self.done.pop()()
-        self.forget()
+            try:
+                self.done.pop()()
+            except OSError:             # The other files go back all the same, and this one stays in the stage.
+                left = True
+        if not left:
+            self.forget()
 
     def restore(self):
         """The same from another process, after a new version that never came up."""
@@ -182,8 +196,8 @@ class Exchange:
                 aside = self.stage / (name + '.new')
                 aside.unlink(missing_ok=True)
                 if sys.platform == 'win32':         # The running program can be renamed, not replaced.
-                    os.rename(target.with_name(name), aside)
-                os.replace(old / name, target.with_name(name))
+                    _patiently(os.rename, target.with_name(name), aside)
+                _patiently(os.replace, old / name, target.with_name(name))
             return target.name in found
         except OSError:
             return False
@@ -196,17 +210,17 @@ class Exchange:
         old = self.stage / OLD / target.name
         existed = os.path.lexists(target)
         if existed:
-            os.rename(target, old)
+            _patiently(os.rename, target, old)
 
         def back():
             if existed:
                 with suppress(FileNotFoundError):
-                    os.replace(target, new)
-                os.rename(old, target)
+                    _patiently(os.replace, target, new)
+                _patiently(os.rename, old, target)
             else:
                 target.unlink(missing_ok=True)
         self.done.append(back)
-        os.rename(new, target)
+        _patiently(os.rename, new, target)
 
     def _portable(self, download):
         names = (GUI, CLI, NOTE)
