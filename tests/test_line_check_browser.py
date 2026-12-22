@@ -160,6 +160,31 @@ class LineCheck(unittest.TestCase):
         self.assertEqual([call['id'] for call in self.asked('select')], ['n2'])
         self.assertEqual(len(self.asked('check.line')), 2)
 
+    def test_a_server_that_cannot_be_taken_is_said_in_the_panel(self):
+        from playwright.sync_api import expect
+        self.connect()
+        self.line(address=dict(ADDRESS, verdict='listed', lists=['DroneBL']))
+        self.stub.replies['select'] = dict(ok=False, code='no_working_node')
+        self.show('unblock')
+        self.page.locator('#ob-check-open').click()
+        self.page.locator('#ob-check-address').get_by_role('button', name='Another server').click(timeout=15000)
+        expect(self.page.locator('#ob-check-note')).to_contain_text('could not move to another server', timeout=15000)
+        expect(self.page.locator('#ob-check-again')).to_be_visible()
+        self.assertEqual(len(self.asked('check.line')), 1)
+
+    def test_a_check_of_another_window_is_taken_over(self):
+        from playwright.sync_api import expect
+        self.connect()
+        self.line(running=True, job='j7', speed=dict(state='running', part='down', now=37.4, delay_ms=84), address=dict(state='waiting'), leaks=dict(state='waiting'))
+        self.stub.replies['check.line'] = dict(ok=False, code='busy')
+        self.stub.replies['cancel'] = dict(ok=True)
+        self.show('unblock')
+        self.page.locator('#ob-check-open').click()
+        expect(self.page.locator('#ob-check-now')).to_have_text('37', timeout=15000)
+        self.page.locator('#ob-check-stop').click()
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.asked('cancel')[-1]['job'], 'j7')
+
     def test_no_answer_is_said_and_never_shown_as_good(self):
         from playwright.sync_api import expect
         self.connect()
