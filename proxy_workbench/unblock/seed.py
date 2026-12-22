@@ -19,13 +19,12 @@ MAX_SERVERS = 400
 
 @lru_cache(maxsize=1)
 def _data():
-    """(date, ((node, made for networks with an approved list), ...)). A damaged file is an empty one."""
+    """((node, made for networks with an approved list), ...). A damaged file is an empty one."""
     from .public_nodes import plain, public_host
     try:
-        body = json.loads(PATH.read_text('utf-8'))
-        rows, date = body['nodes'][:MAX_SERVERS], str(body['date'])
+        rows = json.loads(PATH.read_text('utf-8'))['nodes'][:MAX_SERVERS]
     except (OSError, ValueError, KeyError, TypeError):
-        return None, ()
+        return ()
     found = {}
     for row in rows:
         try:
@@ -34,15 +33,10 @@ def _data():
             continue
         if public_host(node.server) and not plain(node):    # The rule for every list of strangers.
             found.setdefault(node.key, (node, row.get('limited') is True))
-    return date, tuple(found.values())
-
-
-def date():
-    """The day on which they were collected, or None."""
-    return _data()[0]
+    return tuple(found.values())
 
 
 def nodes(limited=False):
     """In the order to try them. With `limited` those made for networks with an approved list come first."""
-    rows = _data()[1]
+    rows = _data()
     return [node for node, _ in (sorted(rows, key=lambda row: not row[1]) if limited else rows)]
