@@ -217,7 +217,7 @@
     <string name="support_title">Yardım</string>
     <string name="trouble_no_network">Ağ yok. Wi-Fi’yi veya mobil veriyi açın.</string>
     <string name="trouble_no_internet">Ağ var ama internet yanıt vermiyor.</string>
-    <string name="trouble_sign_in">Bu ağ, önce kendi sayfasında oturum açmanızı istiyor. Ardından arama kendiliğinden başlar.</string>
+    <string name="trouble_sign_in">Bu ağ önce kendi sayfasında oturum açmanızı istiyor. Ardından arama kendiliğinden başlar.</string>
     <string name="trouble_only_approved">Bu ağda şu an yalnızca izin verilen siteler açılıyor.</string>
     <string name="trouble_country_silent">Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor.</string>
     <string name="trouble_servers_silent">Şu an hiçbir sunucu yanıt vermiyor.</string>
@@ -229,7 +229,7 @@
     <string name="trouble_damaged">Kayıtlı sunucular okunamıyor.</string>
     <string name="trouble_unknown">Bağlanılamadı.</string>
     <string name="help_retry">Yeniden dene</string>
-    <string name="help_sign_in">Oturum aç</string>
+    <string name="help_sign_in">Oturum açın</string>
     <string name="help_other_network">Başka ağ seç</string>
     <string name="help_fastest">En hızlı ülkeyi kullan</string>
     <string name="help_ask_friend">Bir yakınınızdan paylaşmasını isteyin</string>
@@ -255,9 +255,9 @@
     <string name="license">GPL-3.0 lisanslı özgür yazılım. Çekirdek: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s dk</string>
     <string name="more">Daha fazla</string>
-    <string name="more_check">Check</string>
-    <string name="more_connection">Connection</string>
-    <string name="more_phone">Phone</string>
+    <string name="more_check">Denetle</string>
+    <string name="more_connection">Bağlantı</string>
+    <string name="more_phone">Telefon</string>
     <string name="ms">%1$s ms</string>
     <string name="next">İleri</string>
     <string name="next_code">Sonraki kod</string>

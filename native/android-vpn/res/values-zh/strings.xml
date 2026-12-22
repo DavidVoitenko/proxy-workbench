@@ -217,7 +217,7 @@
     <string name="support_title">帮助</string>
     <string name="trouble_no_network">没有网络。请打开 Wi-Fi 或移动数据。</string>
     <string name="trouble_no_internet">有网络，但互联网没有响应。</string>
-    <string name="trouble_sign_in">此网络要求您先在其页面上登录。之后搜索会自动开始。</string>
+    <string name="trouble_sign_in">此网络要求您先在其页面登录。之后会自动开始查找。</string>
     <string name="trouble_only_approved">此网络目前只能打开获准的网站。</string>
     <string name="trouble_country_silent">该国家/地区目前没有服务器响应。</string>
     <string name="trouble_servers_silent">目前没有服务器响应。</string>
@@ -255,9 +255,9 @@
     <string name="license">自由软件，GPL-3.0 许可。核心：Mihomo 1.19.35。</string>
     <string name="minutes">%1$s 分钟</string>
     <string name="more">更多</string>
-    <string name="more_check">Check</string>
-    <string name="more_connection">Connection</string>
-    <string name="more_phone">Phone</string>
+    <string name="more_check">检查</string>
+    <string name="more_connection">连接</string>
+    <string name="more_phone">手机</string>
     <string name="ms">%1$s 毫秒</string>
     <string name="next">下一步</string>
     <string name="next_code">下一个二维码</string>

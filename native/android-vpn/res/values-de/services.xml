@@ -6,6 +6,6 @@
     <string name="service_country">im Land dieser Adresse nicht verfügbar</string>
     <string name="service_refused">lehnt diese Adresse ab</string>
     <string name="service_silent">antwortet nicht</string>
-    <string name="trouble_services_silent">Es wurde kein Server gefunden, mit dem die gewählten Dienste funktionieren</string>
-    <string name="help_any_server">Jeder Server ist recht</string>
+    <string name="trouble_services_silent">Kein Server gefunden, mit dem die ausgewählten Dienste funktionieren</string>
+    <string name="help_any_server">Jeder Server ist geeignet</string>
 </resources>
