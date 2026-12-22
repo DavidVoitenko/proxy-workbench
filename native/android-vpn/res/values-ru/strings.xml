@@ -628,6 +628,7 @@
     <string name="check_waits">На очереди</string>
     <string name="check_not_yet">Ещё не проверяли</string>
     <string name="check_unknown">Не удалось узнать</string>
+    <string name="check_when">Проверено: %1$s</string>
     <string name="check_unit">Мбит/с</string>
     <string name="check_download">Загрузка</string>
     <string name="check_upload">Отдача</string>
@@ -639,9 +640,9 @@
     <string name="check_speed_good">Хорошо</string>
     <string name="check_speed_good_more">Хватит для видео HD и звонков.</string>
     <string name="check_speed_slow">Медленно</string>
-    <string name="check_speed_slow_more">Хватит только для сайтов и переписки. Другой сервер может быть быстрее.</string>
+    <string name="check_speed_slow_more">Хватит только для сайтов и переписки.</string>
     <string name="check_speed_weak">Очень медленно</string>
-    <string name="check_speed_weak_more">Даже сайты будут открываться долго. Выберите другой сервер.</string>
+    <string name="check_speed_weak_more">Даже сайты будут открываться долго.</string>
     <string name="check_speed_unknown_more">Проверочные файлы не открылись. Проверьте ещё раз чуть позже.</string>
     <string name="check_clean">Чистота адреса</string>
     <string name="check_clean_clean">Чистый</string>
@@ -651,7 +652,7 @@
     <string name="check_clean_seen">Видно, что это VPN</string>
     <string name="check_clean_seen_more">ChatGPT и магазины могут попросить доказать, что вы не робот.</string>
     <string name="check_clean_listed">На плохом счету</string>
-    <string name="check_clean_listed_more">Некоторые сайты могут не пустить. Выберите другой сервер.</string>
+    <string name="check_clean_listed_more">Некоторые сайты могут не пустить.</string>
     <string name="check_clean_unknown">Не удалось узнать</string>
     <string name="check_clean_unknown_more">Службы не ответили или говорят разное. Проверьте ещё раз позже.</string>
     <string name="check_clean_own">Это ваш собственный адрес</string>
@@ -663,7 +664,7 @@
     <string name="check_leaks_part">Скрыта только часть сайтов</string>
     <string name="check_leaks_part_more">Так выбрано в настройке «Какие сайты через VPN». Остальные сайты видят ваш адрес.</string>
     <string name="check_leaks_open">Есть утечка</string>
-    <string name="check_leaks_open_more">Что-то идёт мимо VPN. Подключитесь заново или выберите другой сервер.</string>
+    <string name="check_leaks_open_more">Что-то идёт мимо VPN. Подключитесь заново.</string>
     <string name="check_leaks_unknown">Не удалось узнать</string>
     <string name="check_leaks_unknown_more">Не на все вопросы пришёл ответ. Проверьте ещё раз позже.</string>
     <string name="check_leaks_own">Ваш адрес не скрыт</string>
@@ -694,5 +695,5 @@
     <string name="check_state_hidden">скрыт</string>
     <string name="check_state_closed">закрыт, ничего не уходит</string>
     <string name="check_state_visible">виден</string>
-    <string name="check_asked">О скорости приложение спросило Cloudflare и Hetzner, а об адресе сервера — proxycheck.io, IPQuery, Tor Project и три чёрных списка. Нам ничего не отправляется.</string>
+    <string name="check_asked">О скорости приложение спросило Cloudflare или Hetzner, а об адресе сервера — proxycheck.io, IPQuery, Tor Project и три чёрных списка. Нам ничего не отправляется.</string>
 </resources>

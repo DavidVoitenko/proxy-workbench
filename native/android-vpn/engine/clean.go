@@ -32,7 +32,7 @@ var (
 	blackLists = []string{"dnsbl.dronebl.org", "bl.spamcop.net", "psbl.surriel.com"}
 	// Names whose owner answers with the address of the resolver that has asked.
 	resolverNames = []string{"o-o.myaddr.l.google.com.", "whoami.ds.akahelp.net."}
-	cleanTime     = 12 * time.Second
+	cleanTime     = 14 * time.Second
 	systemPort    = "53"
 )
 

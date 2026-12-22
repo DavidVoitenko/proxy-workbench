@@ -89,8 +89,8 @@ const (
 	speedLanes   = 4
 	speedDown    = 18_000_000 // bytes, at most
 	speedUp      = 6_000_000
-	speedAnswer  = 2500 * time.Millisecond // a source that says nothing for so long is closed
-	speedRise    = time.Second             // a line needs that long to get to its speed
+	speedAnswer  = 4 * time.Second // a source that says nothing for so long is closed
+	speedRise    = time.Second     // a line needs that long to get to its speed
 	speedTick    = 200 * time.Millisecond
 	speedEnough  = 64 << 10 // less than this says nothing about a line
 	speedDelays  = 5

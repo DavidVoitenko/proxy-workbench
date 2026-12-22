@@ -210,8 +210,9 @@ final class ConnectionScreen extends Screen {
 
     /** The time, the country, and whether it was another server than the one in use. */
     private String when(Checkup.Result result) {
-        String time = DateUtils.getRelativeDateTimeString(app, result.at, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0).toString();
-        String text = result.country == null ? time : time + "  ·  " + Countries.name(result.country);
+        int parts = DateUtils.FORMAT_SHOW_TIME | (DateUtils.isToday(result.at) ? 0 : DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
+        String text = t("check_when", DateUtils.formatDateTime(app, result.at, parts));
+        if (result.country != null) text += "  ·  " + Countries.name(result.country);
         return Checkup.possible() && !result.here() ? text + "\n" + t("check_other_was") : text;
     }
 

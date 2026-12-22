@@ -628,6 +628,7 @@
     <string name="check_waits">Next</string>
     <string name="check_not_yet">Not checked yet</string>
     <string name="check_unknown">Could not find out</string>
+    <string name="check_when">Checked: %1$s</string>
     <string name="check_unit">Mbit/s</string>
     <string name="check_download">Download</string>
     <string name="check_upload">Upload</string>
@@ -639,9 +640,9 @@
     <string name="check_speed_good">Good</string>
     <string name="check_speed_good_more">Enough for HD video and calls.</string>
     <string name="check_speed_slow">Slow</string>
-    <string name="check_speed_slow_more">Enough only for sites and messages. Another server may be faster.</string>
+    <string name="check_speed_slow_more">Enough only for sites and messages.</string>
     <string name="check_speed_weak">Very slow</string>
-    <string name="check_speed_weak_more">Even sites will open slowly. Choose another server.</string>
+    <string name="check_speed_weak_more">Even sites will open slowly.</string>
     <string name="check_speed_unknown_more">The test files did not open. Check again a little later.</string>
     <string name="check_clean">Clean address</string>
     <string name="check_clean_clean">Clean</string>
@@ -651,7 +652,7 @@
     <string name="check_clean_seen">Looks like a VPN</string>
     <string name="check_clean_seen_more">ChatGPT and shops may ask you to prove that you are not a robot.</string>
     <string name="check_clean_listed">Bad reputation</string>
-    <string name="check_clean_listed_more">Some sites may refuse to open. Choose another server.</string>
+    <string name="check_clean_listed_more">Some sites may not let you in.</string>
     <string name="check_clean_unknown">Could not find out</string>
     <string name="check_clean_unknown_more">The services did not answer or do not agree. Check again later.</string>
     <string name="check_clean_own">This is your own address</string>
@@ -663,7 +664,7 @@
     <string name="check_leaks_part">Only some sites are hidden</string>
     <string name="check_leaks_part_more">You chose this in “Which sites use the VPN”. Other sites see your address.</string>
     <string name="check_leaks_open">There is a leak</string>
-    <string name="check_leaks_open_more">Something goes past the VPN. Reconnect or choose another server.</string>
+    <string name="check_leaks_open_more">Something goes past the VPN. Connect again.</string>
     <string name="check_leaks_unknown">Could not find out</string>
     <string name="check_leaks_unknown_more">Not every question got an answer. Check again later.</string>
     <string name="check_leaks_own">Your address is not hidden</string>
@@ -694,5 +695,5 @@
     <string name="check_state_hidden">hidden</string>
     <string name="check_state_closed">closed, nothing gets out</string>
     <string name="check_state_visible">visible</string>
-    <string name="check_asked">The app asked Cloudflare and Hetzner about the speed, and proxycheck.io, IPQuery, the Tor Project and three black lists about the address of the server. Nothing is sent to us.</string>
+    <string name="check_asked">The app asked Cloudflare or Hetzner about the speed, and proxycheck.io, IPQuery, the Tor Project and three black lists about the address of the server. Nothing is sent to us.</string>
 </resources>

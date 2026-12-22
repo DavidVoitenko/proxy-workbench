@@ -53,7 +53,7 @@ final class Checkup {
         }
     }
 
-    // A core that says nothing for so long is silent. It needs 10 and twice 12 seconds itself.
+    // A core that says nothing for so long is silent. It needs 10 and twice 14 seconds itself.
     private static final long[] PATIENCE_MS = {14_000, 16_000, 16_000};
     private static final int RATES = 60;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
