@@ -25,8 +25,9 @@ from .service_tools import Tool, agreed, local_path, stopper, through
 # To a phone -------------------------------------------------------------------
 
 PHONE = 'workbench-vpn'                         # the Android application of this project
-#: What `OpenNodes.java` accepts.
-_PHONE_KINDS = ('anytls', 'hysteria2', 'ss', 'trojan', 'tuic', 'vless', 'vmess', 'wireguard')
+#: What `OpenNodes.java` accepts. A proxy does not encrypt, so the phone takes `_PROXY_KINDS` only from the person.
+_PHONE_KINDS = ('anytls', 'http', 'hysteria2', 'socks5', 'ss', 'trojan', 'tuic', 'vless', 'vmess', 'wireguard')
+_PROXY_KINDS = ('http', 'socks5')
 _CODES_RESERVE = 15                             # more would be a series of codes that nobody scans to the end
 
 
@@ -106,7 +107,8 @@ def _for_phone(service, ids, reserve):
     for node in (service.find(ident) for ident in dict.fromkeys(ids)):
         code = ('public_nodes_need_consent' if node.source == 'public' and not allowed else
                 'local_only' if profile.is_local(node.server) else
-                None if node.kind in _PHONE_KINDS else 'unsupported_node')
+                'unsupported_node' if node.kind not in _PHONE_KINDS or node.source == 'public' and node.kind in _PROXY_KINDS
+                else None)
         if code:
             skipped.append(dict(id=node.key[:16], code=code))
         else:

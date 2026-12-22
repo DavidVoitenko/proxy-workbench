@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/** Why it did not work and what helps, in words that need no knowledge. */
+final class Trouble {
+    enum Reason {
+        NO_NETWORK,         // the phone has no network
+        NO_INTERNET,        // there is a network, and nothing answers in it
+        ONLY_APPROVED,      // the network opens only sites from a list
+        COUNTRY_SILENT,     // no server of the chosen country works now. Another country is never taken silently
+        SERVERS_SILENT,     // the internet works, no server answers
+        BLOCKED,            // the internet works, this network closes every way that was tried
+        OTHER_VPN,          // another VPN is on
+        NOT_ALLOWED,        // Android did not get the permission, or gave no window for it
+        ENDED,              // Android or another VPN has ended the connection
+        NO_SPACE,           // the choice could not be saved
+        DAMAGED,            // what was saved cannot be read
+        UNKNOWN;
+
+        /** One sentence about what has happened. */
+        String text() { return Lang.t("trouble_" + name().toLowerCase(Locale.ROOT)); }
+    }
+
+    /** A button. Model.take() does what it says. */
+    enum Help {
+        RETRY,              // try again
+        OTHER_NETWORK,      // Wi-Fi and mobile data, in the small window of Android
+        FASTEST,            // give up the chosen country and take the fastest server of any
+        OWN_SERVER,         // opens the page "own server"
+        ALLOW_OTHERS,       // asks for the consent to servers of other people
+        SETTINGS,           // the VPN page of Android
+        RESET;              // asks, and then deletes what cannot be read
+
+        String text() { return Lang.t("help_" + name().toLowerCase(Locale.ROOT)); }
+    }
+
+    private Trouble() { }
+
+    /** From a reason of AutoWay or a state of Health. */
+    static Reason of(String code) {
+        switch (code) {
+            case "no_network": case "network_changed": return Reason.NO_NETWORK;
+            case "no_internet": return Reason.NO_INTERNET;
+            case "allowed_only": return Reason.ONLY_APPROVED;
+            case "country_silent": return Reason.COUNTRY_SILENT;
+            case "no_key": case "subscription_unreachable": return Reason.SERVERS_SILENT;
+            case "bypass_fails": return Reason.BLOCKED;
+            case "vpn_is_on": return Reason.OTHER_VPN;
+            case "refused": return Reason.NOT_ALLOWED;
+            case "stopped": case "consent_required": return Reason.ENDED;
+            case "not_saved": return Reason.NO_SPACE;
+            case "unreadable": return Reason.DAMAGED;
+            default: return Reason.UNKNOWN;
+        }
+    }
+
+    /** After a country that does not answer, while the previous connection goes on. */
+    static final List<Help> MISSED = Arrays.asList(Help.FASTEST, Help.RETRY);
+
+    /**
+     * `country`: the person wants one country. `others`: servers of other people are allowed. `locked`: Android has refused
+     * before anybody could answer, or for the second time. Where a server can help, one's own is the last way.
+     */
+    static List<Help> help(Reason reason, boolean country, boolean others, boolean locked) {
+        switch (reason) {
+            case NO_NETWORK: case NO_INTERNET: return Arrays.asList(Help.OTHER_NETWORK, Help.RETRY);
+            case ONLY_APPROVED: return country || !others ? Arrays.asList(country ? Help.FASTEST : Help.ALLOW_OTHERS, Help.OTHER_NETWORK, Help.OWN_SERVER)
+                : Arrays.asList(Help.OTHER_NETWORK, Help.OWN_SERVER);
+            case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER);
+            case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
+            case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
+            case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
+            case DAMAGED: return Collections.singletonList(Help.RESET);
+            default: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK, Help.OWN_SERVER) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OWN_SERVER);
+        }
+    }
+}

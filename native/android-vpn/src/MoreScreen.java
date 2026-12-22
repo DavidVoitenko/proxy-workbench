@@ -1,126 +1,62 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import android.content.res.ColorStateList;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import android.widget.TextView;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
-/** Everything that the main page does not need. */
+/** Everything that the main page does not need. The first card is for somebody else. */
 final class MoreScreen extends Screen {
-    private int order;
-    private boolean appeared;
-
-    @Override String title() { return t("settings"); }
+    @Override String title() { return t("more"); }
 
     @Override void build() {
-        order = 0;
-        LinearLayout connection = group("section_connection");
-        item(connection, "key", "menu_servers", () -> app.open(new KeysScreen())).setTooltipText(t("home_ready", app.state().nodes.size()));
-        item(connection, "globe", "menu_sites", () -> app.open(new RoutesScreen()));
-        item(connection, "apps", "apps_title", () -> app.open(new AppsScreen()));
-        item(connection, "shield", "menu_always", app::vpnSettings);
-        Switch strangers = new Switch(app);
-        strangers.setText(t("menu_public"));
-        strangers.setTextSize(16);
-        strangers.setTextColor(ui.text());
-        strangers.setSwitchPadding(ui.dp(8));
-        strangers.setCompoundDrawablesRelative(ui.icon("people", 23, ui.emerald()), null, null, null);
-        strangers.setCompoundDrawablePadding(ui.dp(14));
-        strangers.setSaveEnabled(false);
-        strangers.setFilterTouchesWhenObscured(true);
-        strangers.setPaddingRelative(ui.dp(16), ui.dp(10), ui.dp(12), ui.dp(10));
-        strangers.setMinimumHeight(ui.dp(56));
-        strangers.setChecked(AutoRun.strangers(app));
-        strangers.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-            new int[]{ui.emerald(), ui.muted()}));
-        strangers.setOnCheckedChangeListener((button, checked) -> {
-            if (checked == AutoRun.strangers(app)) return;
-            if (!checked) AutoRun.strangers(app, false);
-            else {
-                button.setChecked(false);
-                app.confirm(t("way_risk"), t("allow_public"), () -> {
-                    AutoRun.strangers(app, true);
-                    button.setChecked(true);
-                });
-            }
-        });
-        separate(connection);
-        connection.addView(strangers, Ui.wide(0));
-        appear(strangers);
-
-        LinearLayout help = group("section_help");
-        item(help, "send", "menu_share", () -> app.open(new GiveScreen(null))).setTooltipText(t("give_hint"));
-        item(help, "file", "receive_title", () -> app.open(new ReceiveScreen(null)));
-        item(help, "check", "entry_title", () -> app.open(new EntryScreen(null))).setTooltipText(t("entry_row"));
-        item(help, "report", "menu_report", () -> app.open(new ReportScreen()));
-
-        LinearLayout options = group("section_app");
-        item(options, "language", "language", this::language);
-        item(options, "update", "menu_update", () -> app.open(new UpdateScreen()));
-        item(options, "advanced", "expert_title", () -> app.open(new ExpertScreen())).setTooltipText(t("expert_hint"));
-        appeared = true;
-        TextView note = ui.note(page, "Workbench VPN " + app.version() + "\n" + t("license"));
-        note.setGravity(Gravity.CENTER);
-        note.setPadding(0, ui.dp(20), 0, 0);
+        Parts p = new Parts(this);
+        p.head(title(), false, false);
+        share(p);
+        p.row(page, "apps", Parts.PURPLE, t("more_apps"), () -> app.open(new AppsScreen()));
+        p.row(page, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen()));
+        int own = Model.ownServers(app);
+        p.row(page, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? String.valueOf(own) : "", () -> app.open(new AddScreen()));
+        p.row(page, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
+        p.row(page, "language", Parts.PINK, t("language"), "", LanguageScreen.name(Locales.chosen(app), t("language_code")), () -> app.open(new LanguageScreen()));
+        p.row(page, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen()));
+        p.row(page, "update", Parts.AMBER, t("menu_update"), "", app.version(), () -> app.open(new UpdateScreen()));
+        p.quiet(page, t("expert_title"), () -> app.open(new ExpertScreen()));
     }
 
-    private LinearLayout group(String name) {
-        TextView title = ui.heading(page, t(name), 15);
-        title.setTextColor(ui.ink());
-        title.setPaddingRelative(ui.dp(10), ui.dp(18), ui.dp(10), ui.dp(8));
-        LinearLayout group = ui.column(page);
-        group.setBackground(ui.panel(false));
-        return group;
-    }
-
-    private void separate(LinearLayout group) {
-        View divider = new View(app);
-        divider.setBackgroundColor(ui.line());
-        LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1)));
-        line.setMarginStart(ui.dp(52));
-        group.addView(divider, line);
-    }
-
-    private void appear(View view) {
-        if (!appeared) ui.enter(view, 25 * order++, false);
-    }
-
-    private TextView item(LinearLayout group, String icon, String title, Runnable action) {
-        if (group.getChildCount() > 0) separate(group);
-        TextView row = ui.label(group, t(title), 16);
-        row.setCompoundDrawablesRelative(ui.icon(icon, 23, ui.emerald()), null, ui.icon("next", 18, ui.muted()), null);
-        row.setCompoundDrawablePadding(ui.dp(14));
-        row.setPaddingRelative(ui.dp(16), ui.dp(12), ui.dp(14), ui.dp(12));
-        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        ui.touch(row, action);
-        row.setMinimumHeight(ui.dp(56));
-        appear(row);
-        return row;
-    }
-
-    /** Every language in its own words, so it is found by those who need it. */
-    private String languageName(String code) {
-        if (code == null) return t("language_phone");
-        Locale locale = Locale.forLanguageTag(code);
-        String name = locale.getDisplayLanguage(locale);
-        return name.substring(0, 1).toUpperCase(locale) + name.substring(1);
-    }
-
-    private void language() {
-        List<String> names = new ArrayList<>();
-        names.add(languageName(null));
-        for (String code : Locales.CODES) names.add(languageName(code));
-        String now = Locales.chosen(app);
-        app.choose(t("language"), names, now == null ? 0 : 1 + Locales.CODES.indexOf(now), index -> {
-            Locales.choose(app, index == 0 ? null : Locales.CODES.get(index - 1));
-            app.recreate();
-        });
+    /** The emerald card. The phones lie on it and reach a little over its edge. */
+    private void share(Parts p) {
+        LinearLayout card = new LinearLayout(app);
+        boolean stack = p.large();
+        card.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPaddingRelative(p.dp(20), p.dp(16), p.dp(stack ? 20 : 12), p.dp(16));
+        card.setMinimumHeight(p.dp(152));
+        card.setBackground(new Parts.Pane(p, Parts.Pane.PROMO, 26, null));
+        card.setClipChildren(false);
+        card.setClipToPadding(false);
+        LinearLayout words = new LinearLayout(app);
+        words.setOrientation(LinearLayout.VERTICAL);
+        card.addView(words, stack ? Ui.wide(0) : Ui.share());
+        TextView title = p.words(words, t("share_title"), p.narrow() ? 21 : 24, 700, 0xFFFFFFFF);
+        title.setLetterSpacing(-.012f);
+        title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        TextView hint = p.words(words, t("share_hint"), 16, 400, 0xFFD5F7E8);
+        hint.setPadding(0, p.dp(9), 0, 0);
+        hint.setLineSpacing(0, 1.12f);
+        hint.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        ImageView phones = p.art(card, "share", p.narrow() ? 104 : 142);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(stack ? -1 : p.dp(p.narrow() ? 116 : 142), p.dp(p.narrow() ? 104 : 142));
+        phones.setLayoutParams(place);
+        p.press(card, 26, () -> app.open(new GiveScreen(null)));
+        LinearLayout.LayoutParams wide = Ui.wide(p.dp(4));
+        wide.bottomMargin = p.dp(8);
+        page.addView(card, wide);
+        card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        card.setContentDescription(Lang.join(t("share_title") + ".", t("share_hint")));
+        p.appear(card);
     }
 
     /** Pages that are restored after a change of the language, the theme or the font. The others hold somebody's data. */
@@ -140,6 +76,9 @@ final class MoreScreen extends Screen {
             case "EntryScreen": return new EntryScreen(null);
             case "ScanScreen": return new ScanScreen(null);
             case "AppsScreen": return new AppsScreen();
+            case "AutoScreen": return new AutoScreen();
+            case "LanguageScreen": return new LanguageScreen();
+            case "SupportScreen": return new SupportScreen();
             case "ExpertScreen": return new ExpertScreen();
             case "PoolScreen": return new PoolScreen();
             default: return null;

@@ -14,6 +14,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -25,7 +26,7 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 )
 
-// lookRequest carries one of four kinds: site, allowed, entry or fetch.
+// lookRequest carries one of five kinds: site, allowed, entry, fetch or names.
 type lookRequest struct {
 	Kind    string
 	Host    string // site
@@ -35,7 +36,8 @@ type lookRequest struct {
 	Task    *entryTask
 	Fetch   *fetchTask
 	Nodes   []map[string]any // fetch: used when the direct way is closed
-	// DNS of the physical network, for fetch.
+	Names   []string         // names: of servers that need an address before the resolvers are closed
+	// DNS of the physical network, for fetch and names.
 	Resolvers []string
 }
 
@@ -127,10 +129,49 @@ func runLook(conn *net.UnixConn) {
 			return
 		}
 		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+	case "names":
+		if len(r.Names) > maxNodes {
+			return
+		}
+		names, _ := openRequest{Resolvers: r.Resolvers}.install()
+		result = addresses(names, r.Names)
 	default:
 		return
 	}
 	_, _ = conn.Write(frame('R', result))
+}
+
+// addresses finds one public IPv4 address for every name. A name without one is missing.
+func addresses(names *ordered, wanted []string) map[string]string {
+	found, places := map[string]string{}, make(chan struct{}, 16)
+	var mu sync.Mutex
+	var group sync.WaitGroup
+	for _, name := range wanted {
+		group.Go(func() {
+			places <- struct{}{}
+			defer func() { <-places }()
+			ctx, cancel := context.WithTimeout(context.Background(), nodeTimeout)
+			defer cancel()
+			list, err := names.LookupIPv4(ctx, name)
+			if at := slices.IndexFunc(list, public); err == nil && at >= 0 {
+				mu.Lock()
+				defer mu.Unlock()
+				found[name] = list[at].Unmap().String()
+			}
+		})
+	}
+	group.Wait()
+	return found
+}
+
+func public(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	for _, prefix := range append(strings.Fields(private), "0.0.0.0/8", "198.18.0.0/15", "240.0.0.0/4") {
+		if netip.MustParsePrefix(prefix).Contains(ip) {
+			return false
+		}
+	}
+	return ip.Is4()
 }
 
 // explained adds to the report what a person can do, and whether the bypass opens the site here.

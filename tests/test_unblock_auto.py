@@ -135,6 +135,13 @@ class LadderTests(Case):
         source = (ROOT / 'native/android-vpn/engine/policy.go').read_text('utf-8')
         self.assertEqual(re.search(r'const listed = `([^`]*)`', source).group(1).split(), list(blocked_sites.BLOCKED))
 
+    def test_every_ai_service_that_is_checked_is_in_the_list(self):
+        presets = json.loads((ROOT / 'proxy_workbench/data/service_sets.json').read_text('utf-8'))['presets']
+        checked = {host for preset in presets for host in preset.get('access', {}).get('hosts', ())}
+        named = {'grok.com', 'x.ai', 'perplexity.ai', 'deepseek.com', 'midjourney.com', 'mistral.ai', 'copilot.microsoft.com', 'copilot.com'}
+        for host in checked | named:
+            self.assertTrue(any(('.' + host).endswith('.' + name) for name in blocked_sites.BLOCKED), host)
+
     def test_an_open_network_needs_no_stranger(self):
         self.bypass |= {None, desync.DEFAULTS[0].name}
         self.start(allow_public=True)
@@ -893,6 +900,21 @@ class PhoneTests(Case):
     def test_the_kinds_are_those_of_the_phone(self):
         source = (ROOT / 'native/android-vpn/src/OpenNodes.java').read_text('utf-8')
         self.assertEqual(sorted(set(re.findall(r'\n\s+accept\("([a-z0-9]+)"', source))), list(service_files._PHONE_KINDS))
+
+    def test_a_proxy_of_a_stranger_stays_here(self):
+        """The phone would use it by itself, and its owner and the network could read along."""
+        self.ok('save_options', allow_public=True)
+        proxy = dict(type='socks5', port=1080)
+        own, foreign = (Node.build(dict(proxy, server=host), host, source)
+                        for host, source in (('198.51.100.8', 'personal'), ('198.51.100.9', 'public')))
+        self.service.save_nodes([own])
+        self.service.store.save_public([foreign])
+        ids = [node.key[:16] for node in (own, foreign)]
+        texts = []
+        with mock.patch.object(share, 'qr_svg', lambda text: texts.append(text) or '<svg'):
+            made = self.ok('share', ids=ids, client='workbench-vpn')
+        self.assertEqual((made['count'], made['skipped']), (1, [dict(id=ids[1], code='unsupported_node')]))
+        self.assertEqual([node.server for node in handoff.unpack_nodes(handoff.join_chunks(texts)).nodes], ['198.51.100.8'])
 
     def test_codes_for_our_application(self):
         self.ok('add', text='\n'.join(link(f'Key {number}', 1000 + number) for number in range(12)))

@@ -45,9 +45,20 @@ class RecordedExamples(unittest.TestCase):
                 self.assertEqual({key: count for (_, key), count in network.used.items()},
                                  {key: len(rows) for calls in case['calls'].values() for key, rows in calls.items()}, HINT)
 
+    @unittest.skipUnless((ROOT / 'proxy_workbench/unblock/proxy_lines.py').is_file(), 'the reader of the desktop is not in this branch yet')
+    def test_spellings_of_proxies(self):
+        spec = importlib.util.spec_from_file_location('android_proxies', PHONE / 'tests/desktop/proxies.py')
+        proxies = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(proxies)
+        saved = json.loads(proxies.FILE.read_text(encoding='utf-8'))
+        self.assertGreater(len(saved), 200)
+        for row, fresh in zip(saved, plain(proxies.answers()), strict=True):
+            with self.subTest(text=row['text']):
+                self.assertEqual(row, fresh, HINT.replace('golden.py', 'proxies.py'))
+
     def test_everything_else(self):
         saved, fresh = json.loads(golden.PHONE.read_text(encoding='utf-8')), plain(golden.phone())
-        for name in ('qr', 'reports', 'ways', 'public', 'approved', 'weeks', 'words', 'mirrors', 'tasks'):
+        for name in ('qr', 'reports', 'ways', 'public', 'approved', 'pinned', 'weeks', 'words', 'mirrors', 'tasks'):
             with self.subTest(name=name):
                 self.assertEqual(saved[name], fresh[name], HINT)
         self.assertEqual(json.loads((golden.ENGINE / 'tasks.json').read_text(encoding='utf-8')), plain(golden.tasks()), HINT)

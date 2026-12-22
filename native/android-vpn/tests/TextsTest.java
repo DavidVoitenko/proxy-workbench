@@ -17,6 +17,11 @@ public final class TextsTest {
     private static final Pattern LITERAL = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""), NAME = Pattern.compile("[a-z][a-z0-9]*(?:_[a-z0-9]+)*"),
         CYRILLIC = Pattern.compile("[А-Яа-яЁёІіЇїЄєҐґ]");
     private static final Pattern HELPER = Pattern.compile("(?<![\\w.])(?:main|more|also|row|choice)\\(\"(\\w+)\"");
+    /** A person knows a server. Only the private pool has a key, which encrypts its file. */
+    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ(?!ен|а?ть|и(?:те|ть|л))|(?<!ver)schlüssel|\\bclaves?\\b|\\bclés?\\b|\\bchiav[ei]\\b|キー|klucz|\\bchaves?\\b|anahtar|密钥");
+    private static final Pattern DU = Pattern.compile("(?U)\\b(?:[Dd]u|[Dd]ein\\w*|[Dd]ich|[Dd]ir|Schalte|Prüfe|Gib|Öffne|Tippe|Wähle|Starte|Versuche|Füge)\\b");
+    /** The pool and the USB proxy are for people who know keys. The rest belongs to the main page and to the notification, which still have them. */
+    private static final String OLD_WORDS = "(?:pool|usb|health|home|fail|way|route)_.*";
     /** Texts of buttons, which must stay readable in three lines of a button on a screen of 320 dp. */
     private static final int BUTTON = 70, HEADING = 60;
 
@@ -55,13 +60,32 @@ public final class TextsTest {
         return result;
     }
 
+    /** Face.word("off") shows face_off. Its names leave the code, or a forgotten text "off" would pass for a shown one. */
+    private static String faces(String code, Set<String> shown) {
+        Matcher call = Pattern.compile("Face\\.word\\((?!String )").matcher(code);
+        Matcher line = Pattern.compile("\\bline\\(col,\"\\w+\",\"(\\w+)\"\\)").matcher(code); // the rows of the welcome page
+        while (line.find()) shown.add("face_" + line.group(1));
+        StringBuilder rest = new StringBuilder();
+        int from = 0;
+        while (call.find()) {
+            String argument = argument(code, call.end() - 1);
+            Matcher names = LITERAL.matcher(argument);
+            while (names.find()) shown.add("face_" + names.group(1));
+            rest.append(code, from, call.end());
+            from = call.end() + argument.length();
+        }
+        return rest.append(code.substring(from)).toString();
+    }
+
     private static void code(Map<String, String> english) throws Exception {
         Set<String> literals = new TreeSet<>();
         Pattern call = Pattern.compile("(?<![\\w.])(?:Lang\\.)?t\\((?!String )"), button = Pattern.compile("\\.button\\(\\w+, (?=t\\()");
         for (File file : sources()) {
             String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             String code = text.replaceAll("(?m)^\\s*(?://|\\*|/\\*).*$", "");
-            expect(!CYRILLIC.matcher(code).find(), "A text outside of the resources in " + file);
+            code = faces(code, literals);
+            // ProxyLines knows the words that sellers write. It shows none of them.
+            expect(file.getName().equals("ProxyLines.java") || !CYRILLIC.matcher(code).find(), "A text outside of the resources in " + file);
             Matcher all = LITERAL.matcher(code);
             while (all.find()) literals.add(all.group(1));
             Matcher calls = call.matcher(code);
@@ -92,7 +116,7 @@ public final class TextsTest {
             }
         }
         for (String name : english.keySet())
-            expect(literals.contains(name) || name.matches("(?:health|why|advice|region|report)_.*"), "Nothing shows " + name);
+            expect(literals.contains(name) || name.matches("(?:health|why|advice|region|report|trouble|help|step)_.*"), "Nothing shows " + name);
     }
 
     private static void shown(String name, int limit) throws Exception {
@@ -104,13 +128,25 @@ public final class TextsTest {
         }
     }
 
+    private static String name(Enum<?> value) { return value.name().toLowerCase(java.util.Locale.ROOT); }
+
     /** Names that the code puts together from the codes of other classes. */
     private static void parts(Map<String, String> english) throws Exception {
         for (Health.State state : Health.State.values()) {
             String name = "health_" + state.name().toLowerCase(java.util.Locale.ROOT);
             expect(english.containsKey(name), "No text " + name);
         }
-        for (String name : new String[]{"home_retry", "home_key", "give_hotspot", "menu_always"}) shown(name, BUTTON);
+        for (Trouble.Reason reason : Trouble.Reason.values()) expect(english.containsKey("trouble_" + name(reason)), "No text for " + reason);
+        for (Moment.Step step : Moment.Step.values()) expect(english.containsKey("step_" + name(step)), "No text for " + step);
+        for (Trouble.Help help : Trouble.Help.values()) {
+            expect(english.containsKey("help_" + name(help)), "No text for " + help);
+            shown("help_" + name(help), 40);
+        }
+        for (String language : Texts.LANGUAGES) for (java.util.Map.Entry<String, String> row : Texts.load(language).entrySet()) {
+            expect(row.getKey().startsWith("pool_") || !KEY.matcher(row.getValue()).find(), "A key in " + language + " " + row.getKey());
+            expect(!language.equals("de") || !DU.matcher(row.getValue()).find(), "Not \"Sie\" in " + row.getKey());
+        }
+        for (String name : new String[]{"help_retry", "give_hotspot", "cancel"}) shown(name, BUTTON);
         for (String code : SiteCheck.CODES) expect(english.containsKey("why_" + code), "No text for " + code);
         for (String action : SiteCheck.ACTIONS) expect(english.containsKey("advice_" + action), "No text for " + action);
         for (String region : FieldReport.REGIONS.keySet()) expect(english.containsKey("region_" + region.replace('-', '_')), "No text for " + region);
@@ -157,6 +193,9 @@ public final class TextsTest {
             }
             expect(language.equals("en") || same < 12, "Not translated in " + language + ": " + same);
             expect(texts.get("language_code").equals(language), "Wrong language code in " + language);
+            // The way to the scanner is told with names of other texts. Another word there leads nowhere.
+            for (String name : new String[]{"more", "help_own_server"}) expect(Pattern.compile("[“„«「]\\s?" + Pattern.quote(texts.get(name)) + "\\s?[”“»」]")
+                .matcher(texts.get("give_codes_hint")).find(), "No page has the name in " + language + " give_codes_hint");
         }
         for (String name : new String[]{"health_off", "health_starting", "health_connected", "health_bypass", "health_bypass_fails", "health_searching",
                 "health_no_network", "health_no_internet", "health_allowed_only", "health_no_key", "health_unclear", "health_stopped"}) shown(name, HEADING);

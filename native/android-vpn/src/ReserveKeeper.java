@@ -121,6 +121,9 @@ final class ReserveKeeper {
                     try { found = found.add(PublicLists.fetch(source, true, task)); }
                     catch (OpenNodes.Failure unavailable) { OpenNodes.Failure.passOn(unavailable); }
                 }
+                java.util.Set<String> names = new java.util.LinkedHashSet<>();
+                for (OpenNodes.Node node : found.nodes) if (!OpenNodes.literal((String) node.options.get("server"))) names.add((String) node.options.get("server"));
+                found = Reserve.pinned(found, task.addresses(names));
             } catch (Exception unavailable) { /* what has come is enough */ }
             OpenNodes list = found;
             MAIN.post(() -> {
@@ -142,7 +145,10 @@ final class ReserveKeeper {
             rows.removeIf(row -> row.getValue() <= 0 || row.getKey() < 0 || row.getKey() >= list.nodes.size());
             rows.sort(Map.Entry.comparingByValue());
             List<OpenNodes.Node> alive = new ArrayList<>();
-            for (Map.Entry<Integer, Integer> row : rows) alive.add(list.nodes.get(row.getKey()));
+            for (Map.Entry<Integer, Integer> row : rows) {
+                alive.add(list.nodes.get(row.getKey()));
+                Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
+            }
             later(() -> {
                 try {
                     Approved open = approved(context);

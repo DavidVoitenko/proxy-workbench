@@ -63,6 +63,8 @@ var fields = map[string]string{
 		" allowed-ips remote-dns-resolve dns amnezia-wg-option",
 	"anytls": commonFields + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts" +
 		" idle-session-check-interval idle-session-timeout min-idle-session",
+	"socks5": commonFields + " username password tls skip-cert-verify fingerprint name-cert-verify",
+	"http":   commonFields + " username password tls headers sni skip-cert-verify fingerprint name-cert-verify",
 }
 
 var errNode = errors.New("invalid node")
@@ -154,6 +156,10 @@ func clean(raw map[string]any, name string) (map[string]any, error) {
 	}
 	// Mihomo leaves UDP off unless asked. Without it calls and games would silently fail.
 	result := map[string]any{"udp": true}
+	if kind == "socks5" || kind == "http" {
+		// Sellers' proxies carry TCP. An app that is refused at once takes it, and one that waits does not.
+		result["udp"] = false
+	}
 	for key, value := range raw {
 		if key == "name" || value == nil {
 			continue
@@ -202,6 +208,7 @@ type report struct {
 	Cut   bool     `json:"cut,omitempty"`   // connections stop after the first kilobytes
 	Sites [][2]int `json:"sites,omitempty"` // test sites without a node: milliseconds, 0 silent, -2 stopped halfway
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
+	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool `json:"silent,omitempty"`
 }
@@ -219,6 +226,7 @@ func (r report) send(conn io.Writer) error {
 // Variables only for the loopback tests.
 var (
 	testURL   = "https://www.gstatic.com/generate_204"
+	traceURL  = "https://1.1.1.1/cdn-cgi/trace" // the same service as on the desktop. secureDNS asks this host anyway
 	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
 	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
 	// The kernel joins writes that follow each other too closely.
@@ -237,7 +245,8 @@ telegra.ph telesco.pe signal.org whispersystems.org viber.com snapchat.com linke
 soundcloud.com sndcdn.com medium.com patreon.com quora.com roblox.com rbxcdn.com bbc.com bbc.co.uk
 bbci.co.uk dw.com svoboda.org rferl.org currenttime.tv voanews.com meduza.io theins.ru novayagazeta.eu
 torproject.org proton.me protonvpn.com openai.com chatgpt.com oaistatic.com oaiusercontent.com sora.com
-anthropic.com claude.ai claude.com gemini.google.com aistudio.google.com notebooklm.google.com spotify.com
+anthropic.com claude.ai claude.com gemini.google.com aistudio.google.com notebooklm.google.com grok.com x.ai
+perplexity.ai deepseek.com midjourney.com mistral.ai copilot.microsoft.com copilot.com spotify.com
 scdn.co notion.so notion.com canva.com grammarly.com`
 
 // https://core.telegram.org/resources/cidr.txt

@@ -59,7 +59,7 @@ class Service(unittest.TestCase):
         self.assertLess(start.index('connection != null || starting()'), start.index('closeTunnel()'))
         # Without keys the person's address may be shown only to somebody who has chosen that.
         self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
-                         r'nodes\.isEmpty\(\) && !"alone"\.equals')
+                         r'nodes\.isEmpty\(\) && \(saved\.state\.hide \|\| !"alone"\.equals')
 
     def test_a_restart_of_the_phone_is_told_and_starts_nothing(self):
         receiver = ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').find('receiver')
@@ -70,6 +70,16 @@ class Service(unittest.TestCase):
         self.assertIn('memory.getBoolean("on", false)', told)
         self.assertIn('warn(', told)
         self.assertNotRegex(told, r'start(?:Foreground)?Service')
+
+    def test_the_address_is_never_shown_silently(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        self.assertRegex(run, r'if \(hid && choice\.mode == OpenNodes\.Mode\.ALONE\) \{\s+hid = false;\s+shown\(true\);\s+TunnelService\.visible\(context\);')
+        # The notification is gone after a restart of the phone, and the state is not.
+        self.assertIn('if (state.mode == OpenNodes.Mode.ALONE && prefs(owner).getBoolean("shown", false)) TunnelService.visible(owner);', run)
+        self.assertIn('if (way == Way.WITHOUT_SERVER && hid) trial(', run)
+        note = self.method('static void visible(Context context)')
+        for part in ('IMPORTANCE_HIGH', 'setAction(STOP)', 'Lang.t("note_visible")', 'Lang.t("note_visible_more")', 'Lang.t("disconnect")'):
+            self.assertIn(part, note)
 
     def test_a_download_names_a_missing_network_and_a_foreign_vpn(self):
         look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')

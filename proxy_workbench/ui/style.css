@@ -24396,6 +24396,10 @@ html[data-theme="light"] :is(.score.med, .badge.warn, .text-muted-warn) {
   color: var(--warning-hover) !important;
 }
 
+/* Small letters on their own tint need a darker ink: 4.5 on #d1e9e0 and #fbf0e4. */
+html[data-theme="light"] .ticker-item.pass .ticker-badge { color: #065f46 !important; }
+html[data-theme="light"] .badge.warn { color: #92400e !important; }
+
 /* ==========================================================================
    Open internet tab
    ========================================================================== */
@@ -25325,6 +25329,8 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   .ob-pill { margin-bottom: 12px; }
   .ob-timer { margin-top: 2px; font-size: 28px; }
   #page-unblock #ob-hide-address { margin-top: 12px; }
+  #page-unblock #ob-pill { margin-bottom: 10px; }
+  #page-unblock #ob-device-row { margin-top: 12px; }
   #page-unblock.ob-ready #ob-connect { --pw-lens-size: clamp(316px, 104cqw, 400px); margin: -34px; }
   .ob-hero[data-lens="connected"] #ob-connect { --pw-lens-size: clamp(300px, 96cqw, 372px); margin: -38px !important; }
   #page-unblock.ob-ready #ob-note { margin: 0 0 14px !important; font-size: 18px !important; }
@@ -25398,6 +25404,9 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   animation: ob-content 220ms var(--pw-ease);
 }
 @keyframes ob-content { from { opacity: 0; transform: translateX(8px); } }
+
+/* Japanese has no spaces: a line ends between phrases and not inside a word, where the browser can tell. */
+#page-unblock:lang(ja) { word-break: auto-phrase; }
 
 /* ==========================================================================
    The shared shell fits every language from 320 px up: controls wrap or turn
@@ -28653,6 +28662,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   [data-shell-layout="simple"] main > header .button svg { width: 20px !important; height: 20px !important; }
   [data-shell-layout="simple"] #theme-toggle > span { display: none !important; }
   [data-shell-layout="simple"] .sidebar-bottom { border: 0 !important; }
+  /* Hidden at once, not only when the first state arrives. */
+  [data-shell-layout="simple"] aside.sidebar .nav:is([data-tab="mobile"], [data-tab="pools"], [data-tab="keys"], [data-tab="help"]) { display: none !important; }
   [data-shell-layout="simple"] main { display: flex !important; flex-direction: column !important; }
   [data-shell-layout="simple"] main > footer { padding-top: 40px !important; }
   [data-shell-layout="simple"] #start-tab-field { opacity: .82; font-size: 13px !important; }
@@ -28921,6 +28932,13 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #shell-gateway-switch-row .pw-switch { transform: scale(1.36); transform-origin: 100% 50%; }
   .shell-home .pw-switch[aria-checked="true"] .pw-switch-track { background: var(--shell-fill) !important; }
   .shell-home-gateway:not(.on) :is(#shell-endpoint, .shell-users-card) { display: none !important; }
+  /* Until the first answer the card keeps its size and says nothing. */
+  .shell-home-gateway.waiting :is(#shell-gateway-state, #shell-gateway-hint) { width: 9ch; border-radius: 10px; background: var(--shell-edge); color: transparent !important; user-select: none; }
+  .shell-home-sources.waiting #shell-sources-summary { width: 9ch; border-radius: 10px; background: var(--shell-edge); color: transparent !important; user-select: none; }
+  .shell-home-sources.waiting .shell-source-groups { min-height: 424px; }
+  .shell-home-gateway.waiting #shell-gateway-hint { width: min(26ch, 100%); }
+  .shell-home-gateway.waiting #shell-gateway-switch-row { width: 68px; height: 38px; border-radius: 99px; background: var(--shell-edge); }
+  .shell-home-gateway.waiting #shell-gateway-switch-row > * { visibility: hidden; }
   #shell-endpoint { flex-direction: column; align-items: stretch !important; gap: 12px !important; }
   .shell-endpoint-label { font: 550 16px/1.3 var(--font); color: var(--ink-secondary); }
   #shell-endpoint .gw-endpoint-box { padding: 0 !important; border: 0 !important; background: none !important; min-height: 56px !important; }

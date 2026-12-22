@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">ホーム</string>
+    <string name="face_countries">国</string>
+    <string name="face_welcome">ブロックされたサイトを開く</string>
+    <string name="face_free">無料。登録も設定も不要。</string>
+    <string name="face_tap">ワンタップで接続</string>
+    <string name="face_auto">サーバーは自動選択</string>
+    <string name="face_switch">サーバーが切れたら自動で切り替え</string>
+    <string name="face_start">始める</string>
+    <string name="face_off">VPN はオフです</string>
+    <string name="face_fastest">最速の国</string>
+    <string name="face_country">国</string>
+    <string name="face_home_connecting">サーバーを検索中</string>
+    <string name="face_progress">%2$s 件中 %1$s 件</string>
+    <string name="face_way_title">無料サーバー</string>
+    <string name="face_risk">他の人が提供しています。サイトや動画の閲覧に使えます。パスワードの入力や銀行取引は避けてください。</string>
+    <string name="face_way_fast">同意して接続</string>
+    <string name="face_way_own">他の人のサーバーを使わない</string>
+    <string name="face_download">受信</string>
+    <string name="face_upload">送信</string>
+    <string name="face_exit">サイトにはあなたの代わりに %1$s が表示されます</string>
+    <string name="face_home_weak">接続が不安定です。再接続中</string>
+    <string name="face_home_stopped">接続できませんでした</string>
+    <string name="face_home_own">自分のサーバー</string>
+    <string name="face_cut">長いダウンロードは途中で切断されます。</string>
+    <string name="face_find">国を検索</string>
+    <string name="face_empty">まだサーバーがありません</string>
+    <string name="face_discover">サーバーを検索</string>
+    <string name="face_nothing">該当する国がありません</string>
+    <string name="face_route_all">すべてのサイトがサーバーを経由します。</string>
+    <string name="face_route_blocked">ブロックされたサイトだけがサーバーを経由します。</string>
+    <string name="face_unknown">出口のアドレスは未確認です</string>
+</resources>
