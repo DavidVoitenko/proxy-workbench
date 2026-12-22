@@ -4,7 +4,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа замечает это сама, переходит на ваш вход из двух серверов или на запас, а когда ограничение снимают, возвращается к обычному способу без разрыва. / **Mobile internet that opens only approved sites now and then.** The application notices it, moves to your own entry of two servers or to the reserve, and returns to the ordinary way without a gap when the limits end.
+- **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа замечает это сама, переходит на ваш вход из двух серверов или на запас, а когда ограничение снимают, возвращается к обычному способу. Новые страницы при этом открываются без перерыва, загрузка в сам момент перехода может оборваться. / **Mobile internet that opens only approved sites now and then.** The application notices it, moves to your own entry of two servers or to the reserve, and returns to the ordinary way when the limits end. New pages open all the time; a download may be cut at the moment of the change.
 
 ## [4.0.0] — 2026-12-22
 

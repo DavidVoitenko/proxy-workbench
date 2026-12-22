@@ -996,6 +996,7 @@ class Auto:
         """The limits may be over. Two looks have to agree, then the ordinary way takes over from the detour.
 
         The present way carries the traffic until the other one has opened everything, and stays when none does.
+        A connection that is open at the moment of the change may be cut by the core; new ones find a way always.
         """
         for pause in (0, TWICE):
             await asyncio.sleep(pause)
