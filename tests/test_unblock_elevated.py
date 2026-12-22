@@ -22,6 +22,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from types import SimpleNamespace
 import unittest
@@ -348,6 +349,17 @@ time.sleep(60)
         self.fails('interrupted', session.start, [node('a')], profile.Options(tun=True))
         self.assertEqual(session.state()['state'], 'off')
 
+    def test_another_wish_takes_the_question_back(self):
+        self.health(tun='up', a=1)
+        session, taken = self.session(), []
+        self.ask = lambda command, how: SimpleNamespace(passed=False, poll=lambda: None, cancel=lambda: taken.append(1),
+                                                        finish=int)
+        port = session.start([node('a')], profile.Options())['port']
+        threading.Timer(.5, session.decline).start()
+        self.fails('interrupted', session.reload, [node('a')], profile.Options(tun=True))
+        # The connection without the adapter goes on.
+        self.assertEqual((taken, session.state()['state'], session.state()['device'], fake.request(port)), ([1], 'on', None, 'a'))
+
     def test_other_vpn_is_noticed_before_the_question(self):
         with mock.patch.object(elevated, 'other_vpn', lambda: True):
             self.fails('other_vpn', self.session().start, [node('a')], profile.Options(tun=True))
@@ -589,7 +601,6 @@ class ConfigurationTests(unittest.TestCase):
 
 class CoreTests(unittest.TestCase):
     def test_nothing_is_said_to_a_stranger_at_the_port_of_the_core(self):
-        import threading
         # On Windows the controller has a port. Another program takes it as soon as the core has crashed.
         heard = []
         with socket.create_server(('127.0.0.1', 0)) as stranger:
@@ -1154,7 +1165,6 @@ class WindowsTests(unittest.TestCase):
             self.assertEqual(ctypes.sizeof(kind), size, kind.__name__)
 
     def test_pipe_admits_this_user_and_carries_both_ways(self):
-        import threading
         from proxy_workbench.unblock import elevated_windows as windows
         listener = windows.Listener('proxy-workbench-' + os.urandom(8).hex())
         self.addCleanup(listener.close)

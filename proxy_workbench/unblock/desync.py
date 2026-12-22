@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 import h11
 import httpx
 
+from . import desync_strategy
 from .desync_strategy import (DEFAULTS, SAMPLE, Strategy, TlsLink, capabilities, connect, failure, needs_more,
                               network_key, plan, race, sample, supported, transmit)
 from .model import UnblockError, host as valid_host, port as valid_port
@@ -37,6 +38,7 @@ _GREETING_TIME = 15
 _FLIGHT_TIME = 2
 _HALF_OPEN_TIME = 120
 _SECOND_OPINION = 1             # seconds the other resolvers get after one says that a name does not exist
+_OWN_CARD = tuple(map(ipaddress.ip_network, ('198.18.0.0/15', 'fdfe:dcba:9876::/47')))
 _LOCAL_SUFFIXES = ('.local', '.lan', '.internal', '.home.arpa', '.onion')
 
 
@@ -202,7 +204,11 @@ class Resolver:
                 rows = await asyncio.get_running_loop().getaddrinfo(name, None, type=socket.SOCK_STREAM)
         except OSError:
             return ()
-        return tuple(dict.fromkeys(row[4][0] for row in rows if '%' not in row[4][0]))
+        found = dict.fromkeys(row[4][0] for row in rows if '%' not in row[4][0])
+        if desync_strategy.outside is not None:
+            # Our own virtual card answers now, with addresses that lead back into it and from there to this proxy.
+            found = [item for item in found if not any(ipaddress.ip_address(item) in network for network in _OWN_CARD)]
+        return tuple(found)
 
     async def _ask(self, server, name):
         questions = [(_question(name, kind), kind) for kind in (1, 28)]

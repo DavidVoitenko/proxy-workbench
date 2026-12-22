@@ -776,6 +776,12 @@ class Tor:
             return False
         return not any(country in known for country in self._countries)
 
+    @property
+    def programs(self):
+        """The files that run now: Tor and its transports."""
+        run = self._run
+        return (self.installation.path, *(sorted(map(str, run.glob('pt*'))) if run else ()))
+
     def to_node(self, name='Tor', stream=None):
         """A SOCKS5 node on this computer.
 

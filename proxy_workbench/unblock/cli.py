@@ -359,6 +359,8 @@ def _up(args):
                     elif row['code'] == 'site_stopped_opening' and not client.json:
                         print(tr(f'{row["site"]} перестал открываться, пробую другой сервер.',
                                  f'{row["site"]} stopped opening, trying another server.'), flush=True)
+                    elif row['code'] == 'local_helper_needs_bypass' and not client.json:
+                        print(f'{row["name"]}: {say(TEXT, row["code"])}', flush=True)
                     elif row['code'] == 'proxies_running_low' and not client.json:
                         print(tr('Рабочих прокси почти не осталось. Найти новые: unblock proxies find',
                                  'Few working proxies are left. Find new ones: unblock proxies find'), flush=True)

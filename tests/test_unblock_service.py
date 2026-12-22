@@ -76,7 +76,7 @@ class Session:
     def __init__(self, kill_switch, on_event):
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
         self.nodes, self.phase, self.chosen, self.now, self.system, self.log = (), 'off', None, None, None, []
-        self._op, self.open_port, self.failure = threading.RLock(), True, 'timeout'
+        self._op, self.open_port, self.failure, self.code = threading.RLock(), True, 'timeout', None
 
     def start(self, nodes, options):
         self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
@@ -108,6 +108,13 @@ class Session:
         self.settle()
         return self.state()
 
+    def decline(self):
+        """Another wish while the system still asks about the first one."""
+        if self.phase == 'starting' and self.gate is not None:
+            self.phase = 'off'
+            self.log.append('decline')
+            self.gate.set()
+
     def test(self):
         self.failure = self.answer
         return [SimpleNamespace(key=node.key, delay=None, code=self.answer) for node in self.nodes]
@@ -123,7 +130,7 @@ class Session:
     def state(self):
         rows = [dict(node.public(), delay=20 if node.name in self.alive else None,
                      code=None if node.name in self.alive else self.failure) for node in self.nodes]
-        return dict(state=self.phase, nodes=rows, selected=self.chosen or 'auto', started_at=1.0,
+        return dict(state=self.phase, code=self.code, nodes=rows, selected=self.chosen or 'auto', started_at=1.0,
                     current=next((row for row in rows if self.now and row['id'] == self.now.key[:16]), None),
                     traffic=dict(up_total=3, down_total=4))
 
@@ -638,6 +645,98 @@ class ConnectionTests(Case):
         begin = time.monotonic()
         self.assertEqual(self.ok('stop'), dict(ok=True, stopping=True))
         self.assertLess(time.monotonic() - begin, 1.5)
+
+
+class DeviceTests(Case):
+    """The VPN card for the whole computer, as far as the service sees it."""
+
+    def tool(self, name, **more):
+        from proxy_workbench.unblock.model import Node
+        from proxy_workbench.unblock.service_tools import Tool
+        node = Node.build(dict(type='socks5', server='127.0.0.1', port=9000 + len(self.service.tools)), name)
+
+        async def close():
+            pass
+        self.service.loop.run(self.service.hold(name.lower(), Tool(dict, close, node=node, **more)))
+        return node
+
+    def test_a_lost_administrator_ends_the_connection_and_nothing_asks_again(self):
+        self.connect(device=True)
+        with mock.patch.object(type(self.service.auto), 'leave', autospec=True, side_effect=type(self.service.auto).leave) as leave:
+            self.sessions[0].phase, self.sessions[0].code = 'off', 'device_lost'
+            until(lambda: self.service.connection.session is None)
+            leave.assert_called()                       # A search for another way would open the window by itself.
+        view = self.phase('stopped')
+        self.assertEqual((view['code'], view['running'], len(self.sessions)), ('device_lost', False, 1))
+        self.ok('start', device=True)                   # The person connects again: a new session.
+        self.assertIsNone(self.phase('connected')['code'])
+        self.assertEqual((len(self.sessions), self.sessions[1].log), (2, ['start']))
+
+    def test_a_click_before_the_service_has_noticed_the_loss(self):
+        self.connect(device=True)
+        self.service.connection._ended = mock.AsyncMock()       # `tick` is late.
+        self.sessions[0].phase = 'off'
+        self.ok('start', device=True)
+        until(lambda: len(self.sessions) == 2 and self.sessions[1].phase == 'on')
+        self.assertNotIn('reload', self.sessions[0].log)
+
+    def test_nothing_waits_for_the_window_of_the_system(self):
+        Session.gate = threading.Event()
+        self.ok('add', text=link('One'))
+        begin = time.monotonic()
+        self.ok('start', device=True)
+        until(lambda: self.sessions and self.sessions[0].phase == 'starting')
+        for action, fields in (('state', {}), ('add', dict(text=link('Two', 444))), ('save_options', dict(kill_switch=True)),
+                               ('select', dict(id=self.ident('One')))):
+            self.ok(action, **fields)
+        # Another wish takes the old question back instead of waiting for its answer.
+        self.ok('start', device=False)
+        until(lambda: len(self.sessions) == 2)
+        self.assertEqual(self.phase('connected')['device'], False)
+        self.assertIn('decline', self.sessions[0].log)
+        self.assertLess(time.monotonic() - begin, 5)
+
+    def test_helpers_of_this_computer(self):
+        from proxy_workbench.unblock import elevated
+        known, plain = self.tool('Known', apart=lambda: dict(local_apps=['/opt/known'])), self.tool('Plain')
+        relay = self.tool('Relay', apart=lambda: dict(bypass_addresses=['192.0.2.7']))
+        Session.alive = {'One', 'Known', 'Plain', 'Relay'}
+        with mock.patch.object(elevated, 'sees_programs', lambda: True):
+            self.connect(device=True)
+            session = self.sessions[0]
+            self.assertEqual({node.name for node in session.nodes}, {'One', 'Known', 'Relay'})
+            self.assertEqual((session.options.local_apps, session.options.bypass_addresses), (('/opt/known',), ('192.0.2.7',)))
+            time.sleep(.1)
+            self.assertEqual(self.codes().count('local_helper_needs_bypass'), 1)        # Told once, and no reload for it.
+            self.assertEqual(session.log, ['start'])
+        # A system that does not tell programs apart.
+        with mock.patch.object(elevated, 'sees_programs', lambda: False):
+            self.ok('start', device=True)
+            until(lambda: {node.name for node in session.nodes} == {'One', 'Relay'})
+            self.assertEqual(session.options.local_apps, ())
+            self.assertEqual(self.act('start', device=True, chain=[known.key[:16], self.ident('One')])['code'],
+                             'local_helper_needs_bypass')
+            self.ok('stop')
+            self.phase('stopped')
+            for name in ('known', 'relay'):
+                self.service.loop.run(self.service.drop(name))
+            self.ok('remove', ids=[self.ident('One')])
+            self.assertEqual(self.act('start', device=True)['code'], 'local_helper_needs_bypass')
+        self.ok('start', device=False)                  # For the programs that use the port it is a server like any other.
+        self.assertEqual(self.phase('connected')['current']['name'], 'Plain')
+        self.assertEqual({plain.key, relay.key, known.key} & {node.key for node in self.sessions[-1].nodes}, {plain.key})
+
+    def test_what_tells_a_helper_from_other_programs(self):
+        from proxy_workbench.unblock import tor
+        from proxy_workbench.unblock.service_tools import programs
+        folder = Path(os.path.realpath(self.data))
+        for name, body in (('tor', b'\x7fELF'), ('wrapper', b'#!/bin/sh'), ('a,b', b'\x7fELF'), ('pt0', b'\x7fELF')):
+            (folder / name).write_bytes(body)
+        self.assertEqual(programs(folder / 'tor'), dict(local_apps=[str(folder / 'tor')]))
+        self.assertEqual((programs(folder / 'tor', folder / 'wrapper'), programs(folder / 'a,b')), ({}, {}))
+        client = tor.Tor.__new__(tor.Tor)
+        client.installation, client._run = SimpleNamespace(path='/x/tor'), folder
+        self.assertEqual(client.programs, ('/x/tor', str(folder / 'pt0')))
 
 
 class SystemProxyTests(Case):
