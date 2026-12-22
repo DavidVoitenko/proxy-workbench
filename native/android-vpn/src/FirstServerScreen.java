@@ -12,7 +12,7 @@ final class FirstServerScreen extends Screen {
         Parts p = new Parts(this);
         p.head(title(), false, true);
         p.lead(page, t("guard_first_hint"), false);
-        String now = Guard.first(app), other = Model.country(app);
+        String now = Shield.first(app), other = Model.country(app);
         LinearLayout list = p.group(page);
         p.choice(list, t("guard_any"), now == null, () -> take(null));
         for (Countries.Country item : Model.countries(app))
@@ -20,7 +20,7 @@ final class FirstServerScreen extends Screen {
     }
 
     private void take(String code) {
-        Guard.first(app, code);
+        Shield.first(app, code);
         app.onBackPressed();
     }
 }

@@ -177,7 +177,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Guard.version(app) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -342,6 +342,11 @@ final class HomeScreen extends Screen {
             TextView held = ui.type(foot,t("home_closed"),compact ? 17 : 19,600);
             held.setGravity(Gravity.CENTER);
             held.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
+        } else if (!now.on && !TunnelService.closed() && (now.reason == Trouble.Reason.NO_PAIR || now.reason == Trouble.Reason.NO_PAIR_CLOSED)) {
+            // "We take no weaker way" does not mean that anything holds the traffic.
+            TextView off = ui.type(foot,t("home_off_visible"),compact ? 17 : 19,600);
+            off.setGravity(Gravity.CENTER);
+            off.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
         }
         ui.button(foot,Trouble.Help.RETRY.text(),Ui.PRIMARY,() -> Model.take(app,Trouble.Help.RETRY));
         if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);

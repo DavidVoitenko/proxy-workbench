@@ -240,7 +240,7 @@ final class Known {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
         long now = SystemClock.elapsedRealtime();
-        if (Guard.doubled(context) || AutoRun.view().running() || tested != 0 && now - tested < TEST_AGAIN_MS || !CoreSession.current(networks, network, false)
+        if (Shield.doubled(context) || AutoRun.view().running() || tested != 0 && now - tested < TEST_AGAIN_MS || !CoreSession.current(networks, network, false)
             || !networks.getNetworkCapabilities(network).hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return;
         tested = now;
         Object mine = turn = new Object();
@@ -300,8 +300,15 @@ final class Known {
 
     static void measured(String key, int ms) { speeds.put(key, ms); }
 
-    /** This server has had a connection straight from this phone since the app has started. */
-    static boolean heard(String key) { return speeds.containsKey(key); }
+    /**
+     * What a server of a stranger has learned about this phone while one server was enough: see Pairs.quest. The servers that
+     * have carried a connection stay in the file, or one of them would be the first choice again after a restart.
+     */
+    static java.util.function.Function<OpenNodes.Node, Pairs.Met> met(Context context, OpenNodes saved) {
+        Worked worked = worked(context);
+        return node -> worked.contains(node.key) || node.key.equals(saved.picked) ? Pairs.Met.USED
+            : speeds.containsKey(node.key) ? Pairs.Met.TESTED : Pairs.Met.NEVER;
+    }
 
     /** Of the last test in this process, or 0. */
     static int speed(String key) { return Math.max(0, speeds.getOrDefault(key, 0)); }

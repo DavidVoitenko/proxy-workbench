@@ -153,7 +153,7 @@ final class CoreSession implements Runnable {
 
     private byte[] request() throws Exception {
         if (open != null) return Pairs.mark(open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient()),
-            quest, descriptor == null ? null : open, Guard.doubled(context));
+            quest, descriptor == null ? null : open, Shield.doubled(context));
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);

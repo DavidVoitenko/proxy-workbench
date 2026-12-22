@@ -24,6 +24,7 @@ final class WhyScreen extends Screen {
     private Parts.Field field;
     private SiteCheck site;
     private SiteCheck.Allowed allowed;
+    private boolean agreed; // the site may see this phone. Asked once on every visit of this page
 
     /** On, off or not known. An answer older than half an hour says nothing about the network of now. */
     static Boolean active() { return network == null || SystemClock.elapsedRealtime() - asked > 30 * 60_000L ? null : network.active; }
@@ -95,6 +96,12 @@ final class WhyScreen extends Screen {
         super.leave();
     }
 
+    /** The test goes past the VPN, or it would say nothing about the network. Whoever counts on a hidden address is asked first. */
+    private boolean hidden() {
+        OpenNodes state = app.state();
+        return Shield.level(app) == Shield.Level.TWO || state.hide || state.everything && TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED;
+    }
+
     private void check() {
         typed = field.text();
         String host = SiteCheck.site(typed);
@@ -102,6 +109,13 @@ final class WhyScreen extends Screen {
         if (host == null) {
             problem = Problem.text("invalid_site");
             redraw();
+            return;
+        }
+        if (!agreed && hidden()) {
+            app.confirm(t("site_direct_ask"), t("check"), () -> {
+                agreed = true;
+                check();
+            });
             return;
         }
         ask(Look.site(app, host, !app.state().nodes.isEmpty(), new Look.Answer<SiteCheck>() {
@@ -220,6 +234,6 @@ final class WhyScreen extends Screen {
         if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
         app.bare(true);
         app.home("", Ui.IDLE);
-        Guard.connect(app);
+        Shield.connect(app);
     }
 }

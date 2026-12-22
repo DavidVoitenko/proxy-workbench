@@ -99,13 +99,13 @@ final class Pairs {
         Object network = item.get("network"), alpn = item.get("alpn"), more = item.get("xhttp-opts");
         if (item.containsKey("ech-opts") || "kcp".equals(network) || alpn instanceof List && ((List<?>) alpn).contains("h3")
             || more instanceof Map && ((Map<?, ?>) more).containsKey("download-settings")) return false;
-        boolean tls = Boolean.TRUE.equals(item.get("tls")), reality = item.containsKey("reality-opts");
+        boolean tls = Boolean.TRUE.equals(item.get("tls")); // Reality has it as well, and the core leaves an empty key out
         String cipher = String.valueOf(item.get("cipher")), encryption = String.valueOf(item.getOrDefault("encryption", "none"));
         switch (String.valueOf(item.get("type"))) {
             case "trojan": case "anytls": return true;
-            case "vless": return tls || reality || !encryption.isEmpty() && !encryption.equals("none");
+            case "vless": return tls || !encryption.isEmpty() && !encryption.equals("none");
             // The password of a server from a public list is known to everybody, also to the owner of the first server.
-            case "vmess": return tls || reality || own && !Arrays.asList("none", "zero").contains(cipher);
+            case "vmess": return tls || own && !Arrays.asList("none", "zero").contains(cipher);
             case "ss": return own && !Arrays.asList("none", "plain", "dummy", "table").contains(cipher);
             case "socks5": case "http": return tls;
             default: return false;
@@ -117,6 +117,13 @@ final class Pairs {
      * in every search. Most of those that can be the second one are, because more of them fail there.
      */
     private static boolean later(OpenNodes.Node node) { return sealed(node.options, false) && "0123".indexOf(node.key.charAt(node.key.length() - 1)) < 0; }
+
+    /** What a server of a stranger knows about this phone. */
+    enum Met {
+        NEVER,
+        TESTED, // it was contacted from here in a test of many. It comes second only after all others
+        USED    // it has carried the traffic of this phone, so it is never the second one
+    }
 
     /** What the engine needs to look for a pair. */
     static final class Quest {
@@ -154,11 +161,10 @@ final class Pairs {
     /**
      * `own`: servers of the person. One of them is always half of the pair while it is not in `skip`: the second half when
      * `ownLater` and it is sealed, else the first. `others`: servers of strangers in the order to try them, or nothing without
-     * the consent. `from` and `to`: wanted countries or null. `place`: the country of a server or null. `heard`: a server that
-     * a test of single servers has contacted from here a moment ago, which comes second only after all others.
+     * the consent. `from` and `to`: wanted countries or null. `place`: the country of a server or null.
      */
     static Quest quest(List<OpenNodes.Node> own, List<OpenNodes.Node> others, boolean ownLater, String from, String to,
-                       Function<OpenNodes.Node, String> place, Predicate<OpenNodes.Node> skip, Predicate<OpenNodes.Node> heard) {
+                       Function<OpenNodes.Node, String> place, Predicate<OpenNodes.Node> skip, Function<OpenNodes.Node, Met> met) {
         List<OpenNodes.Node> firsts = new ArrayList<>(), seconds = new ArrayList<>(), mine = new ArrayList<>(), rest = new ArrayList<>();
         for (OpenNodes.Node node : own) if (!pair(node) && !skip.test(node)) mine.add(node);
         for (OpenNodes.Node node : others) if (!pair(node) && !skip.test(node)) rest.add(node);
@@ -182,7 +188,7 @@ final class Pairs {
         for (OpenNodes.Node node : rest) {
             String here = place.apply(node);
             boolean there = to != null && to.equals(here) && sealed(node.options, false), near = from != null && from.equals(here);
-            if (needSecond && !near && (there || later(node))) {
+            if (needSecond && !near && met.apply(node) != Met.USED && (there || later(node))) {
                 if (to == null || there) after.add(node);
                 else if (here == null) unknownLater.add(node);
             } else if (needFirst && !there && !later(node) || near) {
@@ -193,8 +199,8 @@ final class Pairs {
         before.addAll(unknown);
         after.addAll(unknownLater);
         List<OpenNodes.Node> told = new ArrayList<>(after);
-        told.removeIf(heard.negate());
-        after.removeIf(heard);
+        told.removeIf(node -> met.apply(node) == Met.NEVER);
+        after.removeIf(node -> met.apply(node) != Met.NEVER);
         after.addAll(told);
         if (needFirst) firsts.addAll(before.subList(0, Math.min(FIRSTS, before.size())));
         if (needSecond) seconds.addAll(after.subList(0, Math.min(SECONDS, after.size())));
@@ -211,7 +217,7 @@ final class Pairs {
             options.put(BEFORE, quest.list.nodes.get(pair.first).options);
             pairs.add(OpenNodes.Node.build(options, name(pair.from, pair.to)));
         }
-        OpenNodes.Import list = OpenNodes.parse(OpenNodes.of(pairs).export());
+        OpenNodes.Import list = OpenNodes.own(pairs);
         return without(state).add(strangers ? list.ofStrangers() : list).choose(OpenNodes.Mode.PICKED, pairs.get(0).key);
     }
 

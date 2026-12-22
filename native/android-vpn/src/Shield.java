@@ -8,13 +8,13 @@ import android.content.SharedPreferences;
  * The level of protection that the person has chosen. It holds until the person changes it: when two servers in a row
  * cannot be found, nothing falls back to one by itself.
  */
-final class Guard {
+final class Shield {
     enum Level { ONE, TWO }
 
     /** The person has agreed to one server until the next press of the big button. Never saved. */
     private static volatile boolean once;
 
-    private Guard() { }
+    private Shield() { }
 
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("guard", Context.MODE_PRIVATE); }
 
@@ -25,7 +25,21 @@ final class Guard {
 
     /** Two servers are wanted, and one carries the connection: by consent, or because the search for a pair beside it was in vain. */
     static boolean single(Context context) {
-        return level(context) == Level.TWO && (once ? TunnelService.active >= 0 : TunnelService.openSession() && TunnelService.health.good() && route() == null);
+        Health health = TunnelService.health;
+        return level(context) == Level.TWO && !bare(context) && (once ? TunnelService.active >= 0 : TunnelService.openSession() && health.good() && !health.pair);
+    }
+
+    /** Two servers are wanted, and the connection from before goes on without any: sites see this phone. */
+    static boolean bare(Context context) {
+        return level(context) == Level.TWO && TunnelService.openSession() && TunnelService.health.state == Health.State.BYPASS;
+    }
+
+    /**
+     * Whether this phone may contact a saved server itself while it looks for something else. One that can be the second of two
+     * must not hear from it, and the helpers of a download are chosen by the core without a question.
+     */
+    static boolean direct(Context context, OpenNodes.Node node) {
+        return !doubled(context) || Pairs.pair(node) || !Pairs.sealed(node.options, true) || !ownLater(context) && AutoRun.strangers(context);
     }
 
     static void again() { once = false; }
@@ -57,6 +71,7 @@ final class Guard {
      * person, a pair is looked for first: the core would refuse everything else.
      */
     static void connect(MainActivity app) {
+        if (app.idle()) once = false; // the consent was for the connection before
         if (!doubled(app)) app.connect();
         else if (Model.asked(app) || !app.idle()) AutoRun.start(app, Model.others(app));
         else app.open(new FirstScreen());
@@ -88,18 +103,19 @@ final class Guard {
 
     /**
      * The countries of the pair that carries the connection now, or null. Both were seen from outside in the search, and
-     * the second one again through the present connection.
+     * the second one again through the present connection. When that has become the country of the first one, nobody says
+     * "two countries", and the page shows only what sites see.
      */
     static String[] route() {
         Health health = TunnelService.health;
-        String[] codes = health.state == Health.State.CONNECTED ? Pairs.codes(health.server) : null;
+        String[] codes = health.pair ? Pairs.codes(health.server) : null;
         if (codes != null && TunnelService.exit != null && TunnelService.exit.country != null) codes[1] = TunnelService.exit.country;
-        return codes;
+        return codes == null || codes[0].equals(codes[1]) ? null : codes;
     }
 
     /** Changes with everything that a page says about the level. */
     static String version(Context context) {
         String[] route = route();
-        return level(context) + ":" + single(context) + ":" + (route == null ? "" : route[0] + route[1]);
+        return level(context) + ":" + single(context) + ":" + bare(context) + ":" + (route == null ? "" : route[0] + route[1]);
     }
 }

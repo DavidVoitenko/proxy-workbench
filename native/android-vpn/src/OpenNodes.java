@@ -406,6 +406,9 @@ final class OpenNodes {
         return line.length() <= 2048 && line.matches("https://[^\\s@#]+") && line.indexOf('/', 8) > 0 ? line : null;
     }
 
+    /** Servers of this phone for another list of it. Only this also takes pairs. */
+    static Import own(List<Node> nodes) { return unique(nodes, 0, null); }
+
     static Import parse(String input) {
         require(input.length() <= MAX_BYTES, "too_large");
         String text = input.replace("\uFEFF", "").trim();
@@ -480,6 +483,7 @@ final class OpenNodes {
             try {
                 Map<String, Object> raw = Json.object(item);
                 Node node = Node.build(raw, raw.get("name") instanceof String ? (String) raw.get("name") : "");
+                require(!Pairs.pair(node), "unsupported_type"); // two servers in a row are found and proven here, or they are none
                 boolean stranger = ((List<?>) strangers).contains(position);
                 require(!stranger || !node.proxy(), "unsupported_type"); // the same rule as ofStrangers()
                 nodes.add(node);

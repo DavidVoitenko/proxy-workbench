@@ -636,15 +636,19 @@
     <string name="guard_second_hint">Sites see it instead of you.</string>
     <string name="guard_any">Any</string>
     <string name="guard_own_second">Your server is the second one</string>
-    <string name="guard_own_second_hint">Sites see it. The first server hides your address from it.</string>
+    <string name="guard_own_second_hint">Sites see it. The first server hides your address from it, and learns where your server stands, but not the sites.</string>
     <string name="guard_own_first">Your server is the first one</string>
     <string name="guard_own_first_hint">It knows you, as before, but no longer the sites. Sites see the second server.</string>
     <string name="guard_own_only_first">A server of this kind can only be the first one. It knows you, as before, but no longer the sites.</string>
     <string name="guard_limits">What it does not do</string>
     <string name="guard_one_limits">A site still knows you when you sign in. Your provider sees that you use a VPN, but not which sites you open.</string>
-    <string name="guard_two_limits">A site still knows you when you sign in. Your provider sees that you use a VPN. We check that the two servers stand in different countries and networks. If one person secretly runs both, that person sees everything.</string>
+    <string name="guard_two_limits">A site still knows you when you sign in. Your provider sees that you use a VPN. We check that the servers stand in different countries and at different addresses. If one person or one company runs both, it can see everything.</string>
     <string name="guard_need_others">Free servers belong to other people. The first server sees your address, but not the sites. The second one sees the sites, but does not know who you are.</string>
     <string name="trouble_no_pair">No two servers work together right now. Connect through one server?</string>
     <string name="trouble_no_pair_closed">No two servers work together right now. You have chosen to always hide your address, so we take no weaker way.</string>
     <string name="help_one_server">Connect through one server</string>
+    <string name="guard_line_bare">No server for now</string>
+    <string name="guard_bare_hint">No two servers were found, and you go on without a server. Sites see your address.</string>
+    <string name="home_off_visible">The VPN is off now, and sites see your address.</string>
+    <string name="site_direct_ask">For this check the phone opens the site directly, past the servers. The site sees your address, and your provider sees which site it is.</string>
 </resources>

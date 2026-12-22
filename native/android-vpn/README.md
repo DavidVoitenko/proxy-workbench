@@ -306,8 +306,8 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   When Android ends the app, the search or the watch goes on with the restarted session, without
   the window.
 
-**Two servers in a row** (`Guard`, `Pairs`, `engine/double.go`). `Guard` keeps the level that the person has chosen, and
-`Guard.doubled` decides everywhere whether only a pair may carry traffic.
+**Two servers in a row** (`Shield`, `Pairs`, `engine/double.go`). `Shield` keeps the level that the person has chosen, and
+`Shield.doubled` decides everywhere whether only a pair may carry traffic.
 
 * A pair is one node of the list whose field `via` holds the first server, so the search, the watch, the reserve of the
   running core and the saved choice need no second kind of entry. The core gets both as outbounds, with `dialer-proxy` on
@@ -328,9 +328,9 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   see, and reads the connection list of the core.
 * A session with `Double` refuses every node without `via`. `Pairs.mark` sets it whenever the level is chosen, also when
   Android starts the VPN with a choice saved before. Without a pair the search ends with `no_pair`. Then `NO_PAIR` asks for
-  one server, which counts until the next press of the big button (`Guard.lower`), and with **Always hide my address**
+  one server, which counts until the next press of the big button (`Shield.lower`), and with **Always hide my address**
   `NO_PAIR_CLOSED` does not ask.
-* Every start of a saved choice goes through `Guard.connect`, and `AutoRun.adopt` begins a search at once when the person
+* Every start of a saved choice goes through `Shield.connect`, and `AutoRun.adopt` begins a search at once when the person
   changes the choice of a running session to a single server, because the core refuses that one. Two servers of the person
   are tried first (`ownKeys`). `Known.heard` puts servers of an earlier direct test last among the second ones.
 * `ReserveKeeper` and the measurements of the page Countries rest while the level is chosen: they contact servers directly.

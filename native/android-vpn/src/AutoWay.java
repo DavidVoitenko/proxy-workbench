@@ -86,7 +86,7 @@ final class AutoWay {
     static OpenNodes pick(OpenNodes saved, OpenNodes list, int index) {
         String key = list.nodes.get(index).key;
         if (list.strangers.contains(key) && !saved.strangers.contains(key))
-            saved = saved.add(OpenNodes.parse(list.export(Collections.singleton(key))).ofStrangers());
+            saved = saved.add(OpenNodes.own(Collections.singletonList(list.nodes.get(index))).ofStrangers());
         return saved.choose(OpenNodes.Mode.PICKED, key);
     }
 

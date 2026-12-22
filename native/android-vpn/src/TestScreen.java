@@ -141,7 +141,7 @@ final class TestScreen extends Screen {
             if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
             app.bare(true);
             app.home("", Ui.IDLE);
-            Guard.connect(app);
+            Shield.connect(app);
         });
         else if (closed) p.main(page, t("connect"), () -> {
             app.home("", Ui.IDLE);

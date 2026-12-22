@@ -30,7 +30,7 @@ final class Health {
     static final long FIRST_MS = 1_500;
     /** The order of siteURLs in engine/policy.go. */
     static final String[] SITES = {"YouTube", "Discord", "Instagram"};
-    static final Health OFF = new Health(State.OFF, null, false, 0, false, true, Collections.emptyList(), 0, false);
+    static final Health OFF = new Health(State.OFF, null, false, 0, false, true, Collections.emptyList(), 0, false, false);
 
     final State state;
     final String server;        // the name of the key in use, or null
@@ -41,9 +41,10 @@ final class Health {
     final List<String> sites;   // test sites that opened without a server
     final long since;           // SystemClock.elapsedRealtime() of the last change of state
     final boolean worked;       // this session has opened a page, now or before
+    final boolean pair;         // that key is two servers in a row. Its name proves nothing, because any list can use such names
 
     private Health(State state, String server, boolean stranger, int ms, boolean cut, boolean ordinary, List<String> sites, long since,
-                   boolean worked) {
+                   boolean worked, boolean pair) {
         this.state = state;
         this.server = server;
         this.stranger = stranger;
@@ -53,6 +54,7 @@ final class Health {
         this.sites = sites;
         this.since = since;
         this.worked = worked;
+        this.pair = pair;
     }
 
     /** Whether blocked sites are expected to open. */
@@ -61,14 +63,14 @@ final class Health {
     /** The app is still working on it, so the screen shows progress and not an error. */
     boolean busy() { return state == State.STARTING || state == State.SEARCHING; }
 
-    static Health stopped(long now) { return new Health(State.STOPPED, null, false, 0, false, true, Collections.emptyList(), now, false); }
+    static Health stopped(long now) { return new Health(State.STOPPED, null, false, 0, false, true, Collections.emptyList(), now, false, false); }
 
     /** The state after an event. `report` belongs to the current attempt or is null. */
     static Health of(OpenNodes nodes, Recovery.Phase phase, OpenNodes.Report report, Health before, long now) {
         boolean alone = nodes.mode == OpenNodes.Mode.ALONE, works = phase == Recovery.Phase.WORKS;
         State state;
         String server = null;
-        boolean stranger = false;
+        boolean stranger = false, pair = false;
         List<String> sites = new ArrayList<>();
         // Android names the network a moment after the start, so the first words are not "no network".
         if (phase == Recovery.Phase.WAITING) state = before.state == State.OFF || before.state == State.STOPPED
@@ -85,12 +87,13 @@ final class Health {
         if (state == State.CONNECTED) {
             server = nodes.nodes.get(report.now).name;
             stranger = nodes.strangers.contains(nodes.nodes.get(report.now).key);
+            pair = Pairs.pair(nodes.nodes.get(report.now));
         }
         if (state == State.BYPASS) for (Map.Entry<Integer, Integer> row : report.sites.entrySet())
             if (row.getValue() > 0 && row.getKey() < SITES.length) sites.add(SITES[row.getKey()]);
         boolean proven = state == State.CONNECTED || state == State.BYPASS;
         return new Health(state, server, stranger, proven ? report.real : 0, proven && report.cut, works && (alone || !nodes.everything),
-            Collections.unmodifiableList(sites), state == before.state ? before.since : now, proven || before.worked);
+            Collections.unmodifiableList(sites), state == before.state ? before.since : now, proven || before.worked, pair);
     }
 
     private static State reason(String why) {

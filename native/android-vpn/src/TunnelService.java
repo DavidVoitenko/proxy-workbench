@@ -271,6 +271,7 @@ public final class TunnelService extends VpnService {
         // Android itself starts an always-on VPN with the name of its interface.
         boolean saved = intent == null || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action);
         if (saved && (connection != null || starting())) return kept(); // it runs already, whatever the mode
+        if (saved) Shield.again(); // the consent to one server was for the connection before
         VpnRequest resumed = saved ? again(intent == null) : null;
         if (resumed == null && !CONNECT.equals(action)) {
             boolean promised = queued != null || AGAIN.equals(action);

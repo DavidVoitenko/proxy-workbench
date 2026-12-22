@@ -26,20 +26,20 @@ final class ShieldScreen extends Screen {
     @Override void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
-        Guard.Level level = Guard.level(app);
-        boolean two = level == Guard.Level.TWO;
+        Shield.Level level = Shield.level(app);
+        boolean two = level == Shield.Level.TWO;
         shown = version();
-        String[] route = Guard.route();
-        if (Guard.single(app) && !AutoRun.view().running()) {
-            p.hint(page, "help", t("guard_lowered_hint"), Parts.AMBER);
+        String[] route = Shield.route();
+        if ((Shield.single(app) || Shield.bare(app)) && !AutoRun.view().running()) {
+            p.hint(page, "help", t(Shield.bare(app) ? "guard_bare_hint" : "guard_lowered_hint"), Parts.AMBER);
             p.second(page, t("guard_search_again"), () -> {
-                Guard.again();
-                Guard.renew(app);
+                Shield.again();
+                Shield.renew(app);
                 app.home("", Ui.IDLE);
             });
         } else if (two && !Model.everything(app)) p.hint(page, "help", t("guard_some_sites"), Parts.AMBER);
-        p.answer(page, "shield", null, t("guard_one"), t("guard_one_hint"), !two, () -> choose(Guard.Level.ONE));
-        p.answer(page, "double", null, t("guard_two"), t("guard_two_hint"), two, () -> choose(Guard.Level.TWO));
+        p.answer(page, "shield", null, t("guard_one"), t("guard_one_hint"), !two, () -> choose(Shield.Level.ONE));
+        p.answer(page, "double", null, t("guard_two"), t("guard_two_hint"), two, () -> choose(Shield.Level.TWO));
         if (two && route != null) {
             LinearLayout card = p.card(page);
             Route view = new Route(ui, card, route);
@@ -55,7 +55,7 @@ final class ShieldScreen extends Screen {
         LinearLayout more = p.details(page, open);
         if (two) {
             LinearLayout choice = p.group(more);
-            String first = Guard.first(app), second = Model.country(app);
+            String first = Shield.first(app), second = Model.country(app);
             p.row(choice, "server", Parts.BLUE, t("guard_first"), t("guard_first_hint"), name(first), () -> app.open(new FirstServerScreen()));
             p.row(choice, "globe", Parts.AZURE, t("guard_second"), t("guard_second_hint"), name(second), () -> app.tab(1));
             if (Model.ownServers(app) > 0) {
@@ -64,10 +64,10 @@ final class ShieldScreen extends Screen {
                 boolean able = false;
                 for (OpenNodes.Node node : app.state().nodes)
                     able |= !app.state().strangers.contains(node.key) && !Pairs.pair(node) && Pairs.sealed(node.options, true);
-                boolean later = able && Guard.ownLater(app);
+                boolean later = able && Shield.ownLater(app);
                 p.text(own, t(later ? "guard_own_second" : "guard_own_first"), t(!able ? "guard_own_only_first" : later ? "guard_own_second_hint" : "guard_own_first_hint"));
                 if (able) p.toggle(own, later, on -> {
-                    Guard.ownLater(app, on);
+                    Shield.ownLater(app, on);
                     if (app.top() == this) page.post(this::again);
                     return true;
                 });
@@ -84,22 +84,22 @@ final class ShieldScreen extends Screen {
 
     private String name(String code) { return code == null ? t("guard_any") : Countries.name(code); }
 
-    private void choose(Guard.Level level) {
-        if (level == Guard.level(app)) return;
+    private void choose(Shield.Level level) {
+        if (level == Shield.level(app)) return;
         // One server of the person needs a second one, and that belongs to a stranger.
-        if (level == Guard.Level.TWO && (Model.asked(app) || !app.idle()) && !Model.others(app) && Model.ownServers(app) < 2) {
+        if (level == Shield.Level.TWO && (Model.asked(app) || !app.idle()) && !Model.others(app) && Model.ownServers(app) < 2) {
             app.confirm(t("guard_need_others"), t("allow_public"), () -> {
                 AutoRun.strangers(app, true);
-                Guard.choose(app, level);
+                Shield.choose(app, level);
                 redrawHere();
             });
             return;
         }
-        Guard.choose(app, level);
+        Shield.choose(app, level);
         if (app.top() == this) redrawHere();
     }
 
-    private String version() { return Guard.version(app) + AutoRun.view().running(); }
+    private String version() { return Shield.version(app) + AutoRun.view().running(); }
 
     @Override void refresh() {
         if (shown != null && !shown.equals(version()) && app.top() == this) page.post(() -> { if (!version().equals(shown)) redrawHere(); });
@@ -111,9 +111,9 @@ final class ShieldScreen extends Screen {
 
     /** The present level in one quiet line below the big button. A pair in use has a card of its own. */
     static void line(MainActivity app, Ui ui, LinearLayout foot) {
-        if (Guard.route() != null) return;
-        boolean two = Guard.level(app) == Guard.Level.TWO, single = Guard.single(app);
-        TextView line = ui.type(foot, Lang.t(single ? "guard_line_lowered" : two ? "guard_line_two" : "guard_line_one"), 16, 500);
+        if (Shield.route() != null) return;
+        boolean two = Shield.level(app) == Shield.Level.TWO, bare = Shield.bare(app), single = bare || Shield.single(app);
+        TextView line = ui.type(foot, Lang.t(bare ? "guard_line_bare" : single ? "guard_line_lowered" : two ? "guard_line_two" : "guard_line_one"), 16, 500);
         line.setTextColor(single ? ui.warn() : ui.ink());
         line.setGravity(Gravity.CENTER);
         line.setMinHeight(ui.dp(48));
@@ -131,7 +131,7 @@ final class ShieldScreen extends Screen {
 
     /** The way of the connection in the place of the row with one country. False when one server carries it. */
     static boolean route(MainActivity app, Ui ui, LinearLayout foot) {
-        String[] route = Guard.route();
+        String[] route = Shield.route();
         if (route == null) return false;
         LinearLayout pane = ui.pane(foot, 0, 91, () -> app.open(new ShieldScreen()));
         pane.setOrientation(LinearLayout.VERTICAL);

@@ -187,7 +187,7 @@ final class Look {
                 task.put("Through", true);
                 if (only) task.put("Only", true);
                 nodes.add(carrier.outbound());
-            } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node.outbound());
+            } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) && Shield.direct(context, node)) nodes.add(node.outbound());
             look.request.put("Nodes", nodes);
             look.target = target;
             look.progress = progress;
@@ -221,7 +221,8 @@ final class Look {
             look.request.put("Lists", task);
             List<Object> nodes = new ArrayList<>();
             if (carrier != null) nodes.add(carrier.outbound());
-            else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
+            else for (OpenNodes.Node node : keys.nodes)
+                if ((!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) && Shield.direct(context, node)) nodes.add(node.outbound());
             look.request.put("Nodes", nodes);
             look.taken = taken;
             running = look;

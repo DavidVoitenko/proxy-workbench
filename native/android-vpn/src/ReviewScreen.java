@@ -171,7 +171,7 @@ final class ReviewScreen extends Screen {
         // Whoever adds a server wants to use it, also after trying to go without one and after a search that has pinned another.
         if (next.mode == OpenNodes.Mode.PICKED && next.strangers.contains(next.picked) && !AutoRun.strangers(app)) next = next.remove(next.picked);
         // A pair in use goes on until one with the new server has opened a page.
-        boolean two = Guard.doubled(app), beside = two && Pairs.chosen(next);
+        boolean two = Shield.doubled(app), beside = two && Pairs.chosen(next);
         if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next) && !beside)
             next = next.choose(OpenNodes.Mode.AUTO, null);
         if (!app.save(next, !beside)) return;
@@ -182,7 +182,7 @@ final class ReviewScreen extends Screen {
         }
         boolean idle = app.idle();
         app.home(idle ? "" : t("review_added", count), Ui.GOOD);
-        if (idle || two) Guard.connect(app);
+        if (idle || two) Shield.connect(app);
         if (idle && list.nodes.stream().anyMatch(OpenNodes.Node::open)) app.say(t("proxy_open"), Ui.WAIT); // it was not read on a page that went by
     }
 }

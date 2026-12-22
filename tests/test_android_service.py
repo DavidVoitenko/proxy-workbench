@@ -99,21 +99,56 @@ class Service(unittest.TestCase):
         tells = self.method('static boolean tells(Context context)')
         self.assertIn('areNotificationsEnabled()', tells)
         self.assertIn('getNotificationChannel(SEEN)', tells)
-        self.assertIn('return saved.state.hide || Guard.level(context) == Guard.Level.TWO || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
+        self.assertIn('return saved.state.hide || Shield.level(context) == Shield.Level.TWO || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
         self.assertIn('if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails");', run)
 
     def test_one_server_never_takes_the_place_of_two(self):
         # The core refuses it, so a start that went past the search would only end in a failure.
         for path in (PHONE / 'src').glob('*.java'):
-            if path.name not in ('MainActivity.java', 'AutoRun.java', 'Guard.java'):
-                self.assertNotIn('app.connect()', path.read_text(encoding='utf-8'), path.name + ' has to use Guard.connect')
-        self.assertIn('quest, descriptor == null ? null : open, Guard.doubled(context));', (PHONE / 'src/CoreSession.java').read_text(encoding='utf-8'))
+            if path.name not in ('MainActivity.java', 'AutoRun.java', 'Shield.java'):
+                self.assertNotIn('app.connect()', path.read_text(encoding='utf-8'), path.name + ' has to use Shield.connect')
+        self.assertIn('quest, descriptor == null ? null : open, Shield.doubled(context));', (PHONE / 'src/CoreSession.java').read_text(encoding='utf-8'))
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
-        self.assertRegex(run, r'if \(Guard\.doubled\(context\) && !Pairs\.chosen\(next\)\) \{\s+applied = null;\s+search\.resume\(\);')
-        self.assertRegex(run, r'if \(Guard\.doubled\(context\)\) \{\s+pairs\(all, way, network, more\);\s+return;')
-        # A test straight from the phone would tell a second server who is here.
-        for name in ('ReserveKeeper', 'Known'):
-            self.assertIn('Guard.doubled(context)', (PHONE / f'src/{name}.java').read_text(encoding='utf-8'), name)
+        self.assertRegex(run, r'if \(Shield\.doubled\(context\) && !Pairs\.chosen\(next\)\) \{\s+applied = null;\s+search\.resume\(\);')
+        self.assertRegex(run, r'if \(Shield\.doubled\(context\)\) \{\s+pairs\(all, way, network, more\);\s+return;')
+        # A test straight from the phone would tell a second server who is here. A new page that tests servers has to decide it too.
+        for path in (PHONE / 'src').glob('*.java'):
+            source = path.read_text(encoding='utf-8')
+            if 'new CoreSession(' in source and path.name not in ('TunnelService.java', 'CheckPanel.java', 'TestScreen.java'):  # the session, the pool, a press on "Check"
+                self.assertTrue(re.search(r'Shield\.doubled\(\w+\)', source), path.name)
+        tested = (PHONE / 'src/TestScreen.java').read_text(encoding='utf-8')
+        self.assertIn('OpenNodes single = Pairs.without(state)', tested)
+
+    def test_a_download_does_not_contact_a_second_server(self):
+        look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')
+        helpers = re.findall(r'for \(OpenNodes\.Node node : keys\.nodes\)\s+if \(.*', look)
+        self.assertEqual(len(helpers), 2)
+        for row in helpers:
+            self.assertIn('Shield.direct(context, node)', row)
+        rule = (PHONE / 'src/Shield.java').read_text(encoding='utf-8')
+        self.assertIn('return !doubled(context) || Pairs.pair(node) || !Pairs.sealed(node.options, true) || !ownLater(context) && AutoRun.strangers(context);', rule)
+
+    def test_the_consent_to_one_server_ends_with_the_connection(self):
+        start = self.method('@Override public int onStartCommand(Intent intent, int flags, int startId)')
+        self.assertLess(start.index('return kept(); // it runs already'), start.index('if (saved) Shield.again();'))
+        self.assertLess(start.index('if (saved) Shield.again();'), start.index('again(intent == null)'))
+        rule = (PHONE / 'src/Shield.java').read_text(encoding='utf-8')
+        self.assertRegex(rule, r'static void connect\(MainActivity app\) \{\s+if \(app\.idle\(\)\) once = false;')
+
+    def test_the_level_is_told_from_the_connection_and_never_from_a_name(self):
+        rule = (PHONE / 'src/Shield.java').read_text(encoding='utf-8')
+        self.assertIn('health.pair ? Pairs.codes(health.server) : null;', rule)
+        self.assertIn('!health.pair);', rule)
+        self.assertIn('TunnelService.health.state == Health.State.BYPASS;', rule)
+        for path in (PHONE / 'src').glob('*.java'):
+            if path.name not in ('Pairs.java', 'Shield.java', 'Flag.java'):
+                self.assertNotIn('Pairs.codes(', path.read_text(encoding='utf-8'), path.name)
+
+    def test_a_direct_look_at_a_site_is_asked_first(self):
+        page = (PHONE / 'src/WhyScreen.java').read_text(encoding='utf-8')
+        check = page[page.index('private void check() {'):page.index('private void network() {')]
+        self.assertLess(check.index('if (!agreed && hidden()) {'), check.index('Look.site('))
+        self.assertIn('Shield.level(app) == Shield.Level.TWO || state.hide', page)
 
     def test_every_connection_through_a_server_is_watched(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')

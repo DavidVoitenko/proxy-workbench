@@ -13,6 +13,8 @@ import java.util.Set;
 
 /** Which server may stand where, and how a found pair becomes a saved choice. */
 public final class PairsTest {
+    private static final java.util.function.Function<OpenNodes.Node, Pairs.Met> NEW = node -> Pairs.Met.NEVER;
+
     private static void expect(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
 
     private static OpenNodes.Node node(String json, String name) { return OpenNodes.Node.build(Json.read(json), name); }
@@ -28,7 +30,8 @@ public final class PairsTest {
             {"{\"type\":\"vless\",\"tls\":true}", true, true}, {"{\"type\":\"vless\",\"tls\":true,\"network\":\"kcp\"}", false, false},
             {"{\"type\":\"vless\",\"tls\":true,\"alpn\":[\"h3\",\"h2\"]}", false, false}, {"{\"type\":\"vless\",\"tls\":true,\"ech-opts\":{\"enable\":true}}", false, false},
             {"{\"type\":\"vless\",\"tls\":true,\"xhttp-opts\":{\"download-settings\":{\"server\":\"a.b\"}}}", false, false},
-            {"{\"type\":\"vless\",\"reality-opts\":{\"public-key\":\"x\"}}", true, true}, {"{\"type\":\"ss\",\"cipher\":\"aes-256-gcm\"}", false, true},
+            {"{\"type\":\"vless\",\"tls\":true,\"reality-opts\":{\"public-key\":\"x\"}}", true, true},
+            {"{\"type\":\"vless\",\"reality-opts\":{\"public-key\":\"\"}}", false, false}, {"{\"type\":\"vmess\",\"cipher\":\"none\",\"reality-opts\":{\"public-key\":\"\"}}", false, false}, {"{\"type\":\"ss\",\"cipher\":\"aes-256-gcm\"}", false, true},
             {"{\"type\":\"ss\",\"cipher\":\"none\"}", false, false}, {"{\"type\":\"vmess\",\"cipher\":\"auto\"}", false, true}, {"{\"type\":\"vmess\",\"cipher\":\"zero\"}", false, false},
             {"{\"type\":\"socks5\"}", false, false}, {"{\"type\":\"http\"}", false, false}, {"{\"type\":\"http\",\"tls\":true}", true, true},
             {"{\"type\":\"hysteria2\"}", false, false}, {"{\"type\":\"wireguard\"}", false, false}};
@@ -49,7 +52,7 @@ public final class PairsTest {
         for (int i = 0; i < 400; i++) strangers.add(vless(i, i % 4 == 0 ? "JP" : i % 4 == 1 ? "PL" : i % 4 == 2 ? "DE" : "x"));
         for (int i = 0; i < 20; i++) strangers.add(node("{\"type\":\"ss\",\"server\":\"10.9.0." + (1 + i) + "\",\"port\":1,\"cipher\":\"aes-256-gcm\",\"password\":\"p" + i + "\"}", "SE"));
         java.util.function.Function<OpenNodes.Node, String> place = node -> node.name.length() == 2 ? node.name : null;
-        Pairs.Quest any = Pairs.quest(Collections.emptyList(), strangers, true, null, null, place, node -> false, node -> false);
+        Pairs.Quest any = Pairs.quest(Collections.emptyList(), strangers, true, null, null, place, node -> false, NEW);
         Set<Object> both = new HashSet<>(any.firsts());
         both.retainAll(any.seconds());
         expect(any.possible && both.isEmpty() && any.firsts().size() > 40 && any.seconds().size() > 150, "every server has one place " + any.firsts().size() + " " + any.seconds().size());
@@ -59,10 +62,10 @@ public final class PairsTest {
         for (Object at : any.firsts()) firsts.add(any.list.nodes.get(((Long) at).intValue()).key);
         List<OpenNodes.Node> other = new ArrayList<>(strangers.subList(100, 420));
         Collections.reverse(other);
-        Pairs.Quest later = Pairs.quest(Collections.emptyList(), other, true, null, null, place, node -> false, node -> false);
+        Pairs.Quest later = Pairs.quest(Collections.emptyList(), other, true, null, null, place, node -> false, NEW);
         for (Object at : later.seconds()) expect(!firsts.contains(later.list.nodes.get(((Long) at).intValue()).key), "a first server became a second one");
 
-        Pairs.Quest japan = Pairs.quest(Collections.emptyList(), strangers, true, "PL", "JP", place, node -> false, node -> false);
+        Pairs.Quest japan = Pairs.quest(Collections.emptyList(), strangers, true, "PL", "JP", place, node -> false, NEW);
         List<String> seconds = names(japan, japan.seconds()), before = names(japan, japan.firsts());
         expect(seconds.get(0).equals("JP") && !seconds.contains("PL") && !seconds.contains("DE") && seconds.contains("x"), "the country of the second one " + new HashSet<>(seconds));
         expect(before.get(0).equals("PL") && !before.contains("JP") && !before.contains("DE"), "the country of the first one " + new HashSet<>(before));
@@ -75,35 +78,36 @@ public final class PairsTest {
         OpenNodes.Node server = node("{\"type\":\"ss\",\"server\":\"192.0.2.1\",\"port\":1,\"cipher\":\"aes-256-gcm\",\"password\":\"mine\"}", "mine"),
             proxy = node("{\"type\":\"socks5\",\"server\":\"192.0.2.2\",\"port\":1,\"username\":\"a\",\"password\":\"b\"}", "bought"), second = vless(900, "mine too");
         java.util.function.Function<OpenNodes.Node, String> place = node -> null;
-        Pairs.Quest quest = Pairs.quest(Collections.singletonList(server), strangers, true, null, null, place, node -> false, node -> false);
+        Pairs.Quest quest = Pairs.quest(Collections.singletonList(server), strangers, true, null, null, place, node -> false, NEW);
         expect(names(quest, quest.seconds()).equals(Collections.singletonList("mine")) && !quest.firsts().isEmpty() && !Json.list(quest.request, "Own").isEmpty(), "the own server is the second one");
-        quest = Pairs.quest(Collections.singletonList(server), strangers, false, null, null, place, node -> false, node -> false);
+        quest = Pairs.quest(Collections.singletonList(server), strangers, false, null, null, place, node -> false, NEW);
         expect(names(quest, quest.firsts()).equals(Collections.singletonList("mine")) && quest.seconds().size() > 30, "or the first one when the person wants that");
         // Without encryption the first server would read the addresses of the sites on their way to this one.
-        quest = Pairs.quest(Collections.singletonList(proxy), strangers, true, null, null, place, node -> false, node -> false);
+        quest = Pairs.quest(Collections.singletonList(proxy), strangers, true, null, null, place, node -> false, NEW);
         expect(names(quest, quest.firsts()).equals(Collections.singletonList("bought")) && !names(quest, quest.seconds()).contains("bought"), "a plain proxy is only the first one");
-        quest = Pairs.quest(Arrays.asList(server, second), Collections.emptyList(), true, null, null, place, node -> false, node -> false);
+        quest = Pairs.quest(Arrays.asList(server, second), Collections.emptyList(), true, null, null, place, node -> false, NEW);
         expect(quest.possible && quest.firsts().size() == 1 && quest.seconds().size() == 1, "two own servers need no stranger");
-        expect(!Pairs.quest(Collections.singletonList(server), Collections.emptyList(), true, null, null, place, node -> false, node -> false).possible, "one alone is no pair");
-        quest = Pairs.quest(Collections.singletonList(server), strangers, true, null, null, place, node -> node.name.equals("mine"), node -> false);
+        expect(!Pairs.quest(Collections.singletonList(server), Collections.emptyList(), true, null, null, place, node -> false, NEW).possible, "one alone is no pair");
+        quest = Pairs.quest(Collections.singletonList(server), strangers, true, null, null, place, node -> node.name.equals("mine"), NEW);
         expect(quest.possible && !names(quest, quest.seconds()).contains("mine"), "a silent own server gives way to strangers");
         // Several servers of the person and no stranger, whichever place the person has chosen for them.
         List<OpenNodes.Node> several = Arrays.asList(server, proxy, second, vless(901, "third"));
         for (boolean later : new boolean[]{true, false}) for (int count = 2; count <= several.size(); count++) {
-            quest = Pairs.quest(several.subList(0, count), Collections.emptyList(), later, null, null, place, node -> false, node -> false);
+            quest = Pairs.quest(several.subList(0, count), Collections.emptyList(), later, null, null, place, node -> false, NEW);
             expect(quest.possible && quest.firsts().size() + quest.seconds().size() == count && !names(quest, quest.seconds()).contains("bought"), "own servers alone " + later + " " + count);
         }
-        quest = Pairs.quest(Arrays.asList(second, vless(901, "third")), Collections.emptyList(), false, null, "JP", node -> node.name.equals("third") ? "JP" : "PL", node -> false, node -> false);
+        quest = Pairs.quest(Arrays.asList(second, vless(901, "third")), Collections.emptyList(), false, null, "JP", node -> node.name.equals("third") ? "JP" : "PL", node -> false, NEW);
         expect(names(quest, quest.seconds()).equals(Collections.singletonList("third")), "the own server of the wanted country is the one that sites see");
     }
 
     /** Whoever has just had a test connection from this phone knows its address, so others come second before it. */
     private static void heard() {
         List<OpenNodes.Node> strangers = new ArrayList<>();
-        for (int i = 0; i < 100; i++) strangers.add(vless(i, i < 50 ? "told" : "new"));
-        Pairs.Quest quest = Pairs.quest(Collections.emptyList(), strangers, true, null, null, node -> null, node -> false, node -> node.name.startsWith("told"));
+        for (int i = 0; i < 100; i++) strangers.add(vless(i, i < 40 ? "told" : i < 80 ? "used" : "new"));
+        Pairs.Quest quest = Pairs.quest(Collections.emptyList(), strangers, true, null, null, node -> null, node -> false, node -> node.name.startsWith("told") ? Pairs.Met.TESTED : node.name.startsWith("used") ? Pairs.Met.USED : Pairs.Met.NEVER);
         List<String> seconds = names(quest, quest.seconds());
         expect(seconds.indexOf("told") > seconds.lastIndexOf("new") && seconds.contains("new") && names(quest, quest.firsts()).contains("told"), "servers of an earlier test come last " + seconds);
+        expect(!seconds.contains("used") && names(quest, quest.firsts()).contains("used"), "whoever has carried the traffic of this phone became the second server " + seconds);
     }
 
     private static String text(byte[] framed) {
@@ -115,7 +119,7 @@ public final class PairsTest {
         List<OpenNodes.Node> strangers = Arrays.asList(vless(1, "one"), vless(2, "two"), vless(3, "three"), vless(4, "four"));
         OpenNodes.Node server = node("{\"type\":\"ss\",\"server\":\"192.0.2.1\",\"port\":1,\"cipher\":\"aes-256-gcm\",\"password\":\"mine\"}", "mine");
         OpenNodes state = OpenNodes.of(Collections.singletonList(server)).hide(true);
-        Pairs.Quest quest = Pairs.quest(Collections.emptyList(), strangers, true, null, null, node -> null, node -> false, node -> false);
+        Pairs.Quest quest = Pairs.quest(Collections.emptyList(), strangers, true, null, null, node -> null, node -> false, NEW);
         int last = quest.list.nodes.size() - 1;
         List<Pairs.Found> found = Pairs.found(Json.list(Json.read("{\"pairs\":[{\"first\":0,\"second\":" + last + ",\"ms\":300,\"from\":\"PL\",\"to\":\"JP\"},{\"first\":1,\"second\":2,\"ms\":400,\"from\":\"DE\",\"to\":\"SE\"},"
             + "{\"first\":1,\"second\":2,\"ms\":400,\"from\":\"??\",\"to\":\"SE\"}]}"), "pairs"));
@@ -145,12 +149,12 @@ public final class PairsTest {
         expect(Json.object(Json.read(text(Pairs.mark(quest.list.request(true, Collections.emptyList()), quest, null, true))).get("Double")).containsKey("Entries"), "a search");
 
         // The password of the own server is in no list, so the core may let it be the second one.
-        Pairs.Quest mine = Pairs.quest(Collections.singletonList(server), strangers, true, null, null, node -> null, node -> false, node -> false);
+        Pairs.Quest mine = Pairs.quest(Collections.singletonList(server), strangers, true, null, null, node -> null, node -> false, NEW);
         OpenNodes with = Pairs.choice(state, mine, Collections.singletonList(new Pairs.Found(0, ((Long) mine.seconds().get(0)).intValue(), 1, "PL", "JP")), true);
         expect(Json.list(Json.object(Json.read(text(Pairs.mark(with.request(false, Collections.emptyList()), null, with, true))).get("Double")), "Own").equals(Collections.singletonList((long) with.index())), "own second");
         // A bought proxy behind TLS, with a stranger in front of it.
         OpenNodes.Node secure = node("{\"type\":\"http\",\"server\":\"192.0.2.9\",\"port\":1,\"username\":\"a\",\"password\":\"b\",\"tls\":true,\"skip-cert-verify\":true}", "bought");
-        mine = Pairs.quest(Collections.singletonList(secure), strangers, true, null, null, node -> null, node -> false, node -> false);
+        mine = Pairs.quest(Collections.singletonList(secure), strangers, true, null, null, node -> null, node -> false, NEW);
         with = Pairs.choice(OpenNodes.of(Collections.singletonList(secure)), mine, Collections.singletonList(new Pairs.Found(0, ((Long) mine.seconds().get(0)).intValue(), 1, "PL", "JP")), true);
         expect(with.nodes.size() == 2 && !with.nodes.get(with.index()).proxy() && !with.nodes.get(with.index()).unverified() && with.settled(with.picked) == with
             && OpenNodes.restore(with.save()).strangers.contains(with.picked), "a proxy as the second one");
@@ -158,6 +162,26 @@ public final class PairsTest {
             node("{\"type\":\"trojan\",\"server\":\"a.b\",\"port\":1,\"password\":\"x\",\"via\":{\"type\":\"trojan\",\"server\":\"a.b\",\"port\":1,\"password\":\"x\",\"via\":{\"type\":\"trojan\",\"server\":\"a.b\",\"port\":1,\"password\":\"x\"}}}", "");
             throw new AssertionError("a chain without an end");
         } catch (OpenNodes.Failure refused) { /* as it should be */ }
+    }
+
+    /** Any list can use the name of a pair, and a file can hold two servers that nobody has compared. */
+    private static void pretended() throws Exception {
+        String link = "vless://b831381d-6324-4d53-ad4f-8cda48b30811@198.51.100.7:443?security=tls&type=tcp#%F0%9F%87%B5%F0%9F%87%B1%20%E2%86%92%20%F0%9F%87%AF%F0%9F%87%B5";
+        OpenNodes one = OpenNodes.EMPTY.add(OpenNodes.parse(link));
+        OpenNodes.Report report = new OpenNodes.Report("{\"now\":0,\"real\":90,\"rows\":[[0,90]]}");
+        Health health = Health.of(one, Recovery.Phase.WORKS, report, Health.OFF, 1);
+        expect(Pairs.codes(health.server) != null && health.state == Health.State.CONNECTED && !health.pair, "one server with the name of a pair passes for two");
+        OpenNodes.Node half = one.nodes.get(0), other = vless(7, "x");
+        java.util.Map<String, Object> options = new java.util.LinkedHashMap<>(other.options);
+        options.put(Pairs.BEFORE, half.options);
+        OpenNodes two = OpenNodes.EMPTY.add(OpenNodes.own(Arrays.asList(OpenNodes.Node.build(options, Pairs.name("PL", "JP")), other)));
+        expect(Health.of(two, Recovery.Phase.WORKS, report, Health.OFF, 1).pair && !Health.of(two, Recovery.Phase.CHECKING, report, Health.OFF, 1).pair, "two servers");
+        OpenNodes.Import from = OpenNodes.parse(two.export());
+        expect(from.nodes.size() == 1 && from.skipped == 1 && !Pairs.pair(from.nodes.get(0)), "a file has brought a pair");
+        // Settings that are changed during a search must not lose the pair in use.
+        OpenNodes picked = two.choose(OpenNodes.Mode.PICKED, two.nodes.get(0).key);
+        OpenNodes strange = OpenNodes.EMPTY.add(OpenNodes.own(two.nodes).ofStrangers()).choose(OpenNodes.Mode.PICKED, picked.picked);
+        expect(Pairs.chosen(AutoWay.pick(OpenNodes.EMPTY, strange, strange.index())), "the pair in use was lost");
     }
 
     /** One server never takes the place of two without the person. */
@@ -187,6 +211,7 @@ public final class PairsTest {
         own();
         heard();
         choice();
+        pretended();
         question();
         System.out.println("PairsTest ok");
     }
