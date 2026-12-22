@@ -1,0 +1,79 @@
+"""A spoiled file of the data folder must not keep the application closed."""
+from contextlib import closing
+from pathlib import Path
+import json
+import sqlite3
+import tempfile
+import unittest
+
+from proxy_workbench import collection_store, damaged_files, gui, maintenance
+
+
+class DamagedFilesTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.data = Path(folder.name).resolve()
+        self.base, self.settings = self.data / 'proxies.sqlite3', self.data / 'gui-settings.json'
+
+    def names(self, pattern):
+        return [item.read_bytes() for item in sorted(self.data.glob(pattern))]
+
+    def test_a_spoiled_database_is_put_aside_and_the_application_opens(self):
+        collection_store.open_db(self.base).close()
+        good = self.base.read_bytes()
+        for name, raw in (('cut', good[:len(good) // 2]), ('zeros', bytes(5000)), ('text', b'[1, 2]' * 500)):
+            with self.subTest(name):
+                for old in self.data.glob('proxies*'):
+                    old.unlink()
+                self.base.write_bytes(raw)
+                app = gui.App(self.data)
+                self.addCleanup(app.close)
+                self.assertEqual(app.state()['damaged_files'], ['proxies.sqlite3'])
+                app.close()
+                self.assertEqual(self.names('proxies.damaged-*.sqlite3'), [raw])
+                collection_store.open_db(self.base).close()
+                self.assertEqual(damaged_files.put_aside(self.data), [])
+
+    def test_a_good_or_busy_or_strange_database_stays(self):
+        self.assertEqual(damaged_files.put_aside(self.data), [])
+        with closing(collection_store.open_db(self.base)) as connection:
+            connection.execute('BEGIN EXCLUSIVE')
+            self.assertEqual(damaged_files.put_aside(self.data), [])
+        with closing(sqlite3.connect(self.base)) as connection:
+            connection.execute('PRAGMA journal_mode=DELETE')
+            connection.execute('BEGIN EXCLUSIVE')
+            self.assertEqual(damaged_files.put_aside(self.data), [])
+            connection.execute('PRAGMA user_version=999')
+            connection.commit()
+        self.assertEqual(damaged_files.put_aside(self.data), [])
+        self.base.write_bytes(bytes(5000))
+        with maintenance.exclusive_lock(self.data / 'workbench.lock'):
+            self.assertEqual(damaged_files.put_aside(self.data), [])
+        self.assertEqual(self.names('*damaged*'), [])
+
+    def test_spoiled_settings_become_the_usual_ones(self):
+        for raw in (b'{"targets": [', bytes(100), b'[]', b''):
+            with self.subTest(raw[:4]):
+                for old in self.data.glob('gui-settings*'):
+                    old.unlink()
+                self.settings.write_bytes(raw)
+                app = gui.App(self.data)
+                self.addCleanup(app.close)
+                self.assertTrue(app.settings()['targets'])
+                app.close()
+                self.assertEqual(self.names('gui-settings.damaged-*.json'), [raw])
+        self.settings.write_text(json.dumps(dict(settings_version=99)))
+        self.assertEqual(damaged_files.put_aside(self.data), [])
+
+    def test_a_document_of_another_kind_counts_as_missing(self):
+        for name in ('gui-job.json', 'gui-progress.json', 'gui-history.json', 'gui-views.json', 'gui-sources.json',
+                     'sources-report.json', 'gui-annotations.json'):
+            (self.data / name).write_text('{"a": 1}' if name == 'gui-sources.json' else '[1, 2]')
+        app = gui.App(self.data)
+        self.addCleanup(app.close)
+        self.assertEqual((app.state()['job'], app.state()['progress']), ({}, {}))
+
+
+if __name__ == '__main__':
+    unittest.main()

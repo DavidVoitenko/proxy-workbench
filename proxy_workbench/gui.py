@@ -253,6 +253,13 @@ class App(
         except OSError:
             self.instance_lock.close()
             raise OSError('GUI already running') from None
+        from .damaged_files import put_aside
+        self.damaged_files = put_aside(self.data)
+        if self.damaged_files:
+            names = ', '.join(self.damaged_files)
+            print(tr(f'Эти файлы были повреждены, приложение начало с новых: {names}. Старые сохранены рядом.',
+                     f'These files were damaged, so the application started new ones: {names}. '
+                     'The old ones are kept next to them.'), flush=True)
         self.token = secrets.token_urlsafe(32)
         self.personal = personal.PersonalDesk(self.data)
         from .provider_allowlist_desktop import HomeMaintenance
@@ -437,6 +444,8 @@ class App(
                          all_columns=list(ALL_COLUMNS))
             if getattr(self, 'system_proxy', None) is not None:
                 state['system_proxy'] = self.system_proxy.status()
+            if getattr(self, 'damaged_files', None):
+                state['damaged_files'] = list(self.damaged_files)
             if not active and self.job.get('exit_code', 0) not in (0, 130):
                 state['progress']['phase'] = 'error'
             elif not active and state['progress'].get('phase') in ('starting', 'scanning', 'collecting', 'exporting', 'waiting'):
