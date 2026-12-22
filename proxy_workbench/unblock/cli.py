@@ -429,6 +429,9 @@ def _handoff(args):
             if reply['password']:
                 lines.append(tr(f'Пароль: {reply["password"]}. Передайте его отдельно от файла.',
                                 f'Password: {reply["password"]}. Pass it on separately from the file.'))
+            if reply['skipped']:
+                lines.append(tr(f'Не вошли ключи, которые работают только на этом компьютере: {len(reply["skipped"])}.',
+                                f'Left out, because they work only on this computer: {len(reply["skipped"])}.'))
             return client.show({key: value for key, value in reply.items() if key != 'ok'}, *lines)
         if args.what == 'join':
             texts = private_input(args.file, tr('Вставьте тексты кодов и нажмите Ctrl+D.', 'Paste the texts of the codes and press Ctrl+D.')).split()

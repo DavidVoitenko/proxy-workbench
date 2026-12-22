@@ -1075,12 +1075,17 @@ class ToolTests(Case):
         """It is a working key in the list, but its address means this computer."""
         self.ok('add', text=link('One') + '\nsocks5://127.0.0.1:9050#Tor')
         both, tor = [self.ident('One'), self.ident('Tor')], [self.ident('Tor')]
-        self.assertEqual(self.ok('handoff.create', ids=both)['nodes'], 1)
+        left = [dict(id=tor[0], code='local_only')]
+        made = self.ok('handoff.create', ids=both)
+        self.assertEqual((made['nodes'], made['skipped']), (1, left))
+        self.assertEqual(self.ok('handoff.create', ids=both[:1])['skipped'], [])
         codes = self.ok('handoff.codes', ids=both)
+        self.assertEqual(codes['skipped'], left)
         self.assertEqual(self.ok('handoff.join', texts=codes['texts'])['duplicates'], 1)
         shared = self.ok('share', ids=both, client='workbench-vpn')
-        self.assertEqual((shared['count'], shared['skipped']), (1, [dict(id=tor[0], code='local_only')]))
-        self.assertEqual(self.act('handoff.create', ids=tor)['code'], 'local_only')
+        self.assertEqual((shared['count'], shared['skipped']), (1, left))
+        for action in ('handoff.create', 'handoff.codes', 'handoff.page'):
+            self.assertEqual(self.act(action, ids=tor)['code'], 'local_only', action)
 
 
 @unittest.skipUnless(LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')

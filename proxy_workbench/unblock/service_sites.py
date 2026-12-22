@@ -89,6 +89,18 @@ class Through(diagnose_net.Network):
             return diagnose_net._socket_outcome(exc) if isinstance(exc, OSError) else 'reset', None
 
 
+class Witness(diagnose_net.Network):
+    """The ordinary network, and whether any site has answered in it. For a look that does not end in time."""
+
+    def __init__(self):
+        self.answered = False
+
+    async def visit(self, *args, **options):
+        found = await super().visit(*args, **options)
+        self.answered = self.answered or found.tls == 'ok'
+        return found
+
+
 def judge(visit):
     """None when the site opened, else what a person gets instead."""
     page = visit.http
