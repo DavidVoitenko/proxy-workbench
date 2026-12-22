@@ -224,7 +224,8 @@ def start(service, remember, without_server, only, **changes):
         service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains,
                                   'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
-    service.connection.start({**service.options(), **changes, 'only': only, 'once': not remember},
+    settings = {**service.options(), **changes}
+    service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember},
                              changes if remember else None)
 
 
@@ -234,6 +235,16 @@ def save_options(service, **changes):
     service.save_options(given(changes))
     if (wish := service.options()['hide_address']) != before:
         service.loop.submit(service.auto.change(hide_address=wish))
+
+
+@action('ai.services')
+def ai_services(service):
+    """The services that `must_open` and `sites.check` take by their id, `ai` for all, and what to say about them."""
+    from .. import ai_services as ai
+    return dict(all=ai.ALL, services=[dict(
+        id=preset.preset_id, name=preset.access.name, site=preset.access.site, source=preset.access.outside_source,
+        terms=preset.access.terms_ru and dict(ru=preset.access.terms_ru, en=preset.access.terms_en))
+        for preset in ai.services()], notes=[dict(id=name, ru=ru, en=en) for name, (ru, en) in ai.NOTES.items()])
 
 
 @action('stop')

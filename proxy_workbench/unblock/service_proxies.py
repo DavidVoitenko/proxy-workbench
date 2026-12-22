@@ -17,6 +17,8 @@ import socket
 import threading
 import time
 
+from .. import ai_services
+from ..servicecatalog import build_targets
 from .model import MAX_NAME, Node, UnblockError
 from .service_jobs import action, blocking, job
 from .service_tools import agreed, given
@@ -210,6 +212,14 @@ def _application(service):
         found.close()
 
 
+def _targets(site):
+    """What a found proxy has to pass for this site. An AI service has its own questions in the service catalog."""
+    preset = ai_services.service(site)
+    if preset is not None:
+        return build_targets([preset])
+    return [dict(name=site, url=f'https://{site}/', statuses=OPENED, method='GET', headers={})]
+
+
 def _begin(app, sites, country, want, seconds=180):
     from ..maintenance import exclusive_lock
     from . import controller
@@ -221,9 +231,8 @@ def _begin(app, sites, country, want, seconds=180):
     except RuntimeError:
         raise UnblockError('busy') from None
     settings = app.settings()
-    targets = [dict(name=site, url=f'https://{site}/', statuses=OPENED) for site in sites] or [
-        dict(name='HTTPS', url=controller.TEST_URL, statuses=[204])]
-    targets = [dict(target, method='GET', headers={}) for target in targets]
+    targets = [target for site in sites for target in _targets(site)] or [
+        dict(name='HTTPS', url=controller.TEST_URL, statuses=[204], method='GET', headers={})]
     settings.update(QUICK, targets=targets, countries=country or '', want=want, top=want,
                     source_timeout=min(15, settings['source_timeout']))
     try:
