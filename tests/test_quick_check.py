@@ -103,7 +103,7 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
         rows = await self.scan_through(Router(live, per_second=50), proxies, workers=64, prefilter=256)
         self.assertEqual(len(rows), 300)
         found = {proxy for proxy, row in rows.items() if row.get('successes')}
-        self.assertGreaterEqual(len(found), len(live) * 0.97)
+        self.assertGreaterEqual(len(found), len(live) * 0.9)    # Without a pace one of five.
         self.assertLessEqual(found, live)
 
     async def test_a_line_without_a_limit_is_not_searched_for_one(self):

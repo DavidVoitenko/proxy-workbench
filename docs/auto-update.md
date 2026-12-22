@@ -25,6 +25,7 @@ If the app starts together with the computer and an update is ready, it is insta
 | macOS app | Exchanges the app if macOS accepts the new one. Otherwise the button is **Open the file**: quit the app and drag the new one to **Applications**. |
 | pip, pipx, Scoop, source folder | Shows the command to run. |
 | Docker | Writes one line with the command to the log of `serve`. |
+| Any other build | Links to the release. |
 
 macOS accepts a downloaded app without questions only when its publisher has signed it and Apple has checked it. The current releases have no such signature, so on a Mac the last step is yours. The app does not switch this protection off or go around it. [If your system warns about a download](download-warnings.md#if-your-system-warns-about-a-download).
 

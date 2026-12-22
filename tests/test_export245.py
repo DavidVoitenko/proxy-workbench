@@ -118,4 +118,5 @@ class LocalCSVHeader(unittest.TestCase):
                 expect(self.save).to_be_disabled()
                 self.dialog.press('Escape')
                 self.opener.click()
+                self.dialog.get_by_role('combobox', name='Column 1', exact=True).wait_for()       # The new list is there.
         self.assertFalse(downloads)

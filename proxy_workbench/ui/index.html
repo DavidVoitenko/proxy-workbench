@@ -1778,6 +1778,17 @@
               <b id="percent">0.0%</b>
             </div>
 
+            <!-- Main Big Action Button -->
+            <button class="button primary full mission-btn-start" id="start">
+              <span data-i18n="monitor.start">Find and check</span> <span class="arrow-icon">↗</span>
+            </button>
+
+            <!-- Secondary Actions Row -->
+            <div class="button-row secondary-btn-row">
+              <button class="button light ghost-btn" id="resume" title="Check the remaining database addresses with current settings" data-i18n="monitor.resume" data-i18n-title="monitor.resumeTitle">Continue</button>
+              <button class="button danger mission-btn-stop" id="stop" disabled data-i18n="monitor.stop">Stop</button>
+            </div>
+
             <div class="metrics metrics-grid">
               <div class="metric-card">
                 <div class="metric-header">
@@ -1817,17 +1828,6 @@
               <span data-i18n="workspace.overlap.start">Check addresses while collecting</span>
             </label>
             <p id="check-as-collected-hint" class="hint" data-i18n="workspace.overlap.hint">Find and check can start with saved addresses while the selected lists are still loading. To continue after a stop, run it again with the same settings. Continue checks only the database.</p>
-
-            <!-- Main Big Action Button -->
-            <button class="button primary full mission-btn-start" id="start">
-              <span data-i18n="monitor.start">Find and check</span> <span class="arrow-icon">↗</span>
-            </button>
-
-            <!-- Secondary Actions Row -->
-            <div class="button-row secondary-btn-row">
-              <button class="button light ghost-btn" id="resume" title="Check the remaining database addresses with current settings" data-i18n="monitor.resume" data-i18n-title="monitor.resumeTitle">Continue</button>
-              <button class="button danger mission-btn-stop" id="stop" disabled data-i18n="monitor.stop">Stop</button>
-            </div>
 
             <!-- Balanced 2-Button Recheck Row (Never Blows Out) -->
             <div class="recheck-actions-row">
@@ -1921,7 +1921,8 @@
 
       <!-- Ultra-Compact 2-Row Toolbar -->
       <div class="results-compact-toolbar">
-        <!-- Row 1: Search, Filter Chips, Country Select, Export & Quick Downloads -->
+        <section class="tool-panel">
+        <h2 data-i18n="tools.find" data-tool-exclude>Find in the list</h2>
         <div class="results-tb-row-1">
           <!-- Search box -->
           <div class="results-tb-search">
@@ -1929,25 +1930,6 @@
             <input type="search" id="result-search" aria-label="Search by address or port" data-i18n-aria-label="filter.searchPlaceholder" data-i18n-placeholder="filter.searchPlaceholder" placeholder="Search address or port…" spellcheck="false">
           </div>
 
-          <!-- Quick Filter Chips -->
-          <div class="results-tb-filter-chips" id="results-filter-chips">
-            <button type="button" class="filter-chip active" data-filter="all" data-i18n="filter.all">All</button>
-            <button type="button" class="filter-chip" data-filter="blocked" data-i18n="filter.blocked">403, 429 or verification</button>
-            <button type="button" class="filter-chip" data-filter="transport_error" data-i18n="filter.transport_error">Connection failure</button>
-            <button type="button" class="filter-chip" data-filter="proxy_auth" data-i18n="filter.proxy_auth">Proxy authentication</button>
-            <button type="button" class="filter-chip" data-filter="rate_limit" data-i18n="filter.rate_limit">Rate limit (429)</button>
-            <button type="button" class="filter-chip" data-filter="http_5xx" data-i18n="filter.http_5xx">HTTP 5xx</button>
-            <button type="button" class="filter-chip" data-filter="reference_matched" data-i18n="workspace.integrityNow.honest">Only honest proxies</button>
-            <button type="button" class="filter-chip" data-filter="reference_changed" data-i18n="filter.reference_changed">Differs from reference</button>
-            <button type="button" class="filter-chip" data-filter="reference_unverified" data-i18n="workspace.verify.uncertain">Reference check incomplete</button>
-            <button type="button" class="filter-chip" data-filter="hash_mismatch" data-i18n="filter.hash_mismatch">SHA-256 mismatch</button>
-            <button type="button" class="filter-chip" data-filter="socks5" data-i18n="filter.socks5">SOCKS5</button>
-            <button type="button" class="filter-chip" data-filter="http" data-i18n="filter.http">HTTP/S</button>
-            <button type="button" class="filter-chip" data-filter="fast" data-i18n="filter.fast">&lt;300ms</button>
-            <button type="button" class="filter-chip" data-filter="clean" data-i18n="filter.clean">Verified clean</button>
-            <button type="button" class="filter-chip" data-filter="elite" data-i18n="filter.elite">Elite</button>
-            <button type="button" class="filter-chip" data-filter="speed" data-i18n="filter.withSpeed">Speed</button>
-          </div>
 
           <!-- Compact Country Combobox -->
           <div class="results-tb-country">
@@ -1995,30 +1977,6 @@
               </div>
             </div>
           </div>
-
-          <!-- Build Export & Quick Download Chips -->
-          <div class="results-tb-downloads">
-            <button class="button primary btn-export-main" id="export" data-i18n="results.export">Build Export</button>
-            <button class="button light chip download-chip" data-download="proxies.txt" disabled title="Standard text list (IP:Port)"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg> TXT</button>
-            <button class="button light chip download-chip" data-download="ranked.csv" disabled title="CSV spreadsheet table"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg> CSV</button>
-            <button class="button light chip download-chip" data-download="ranked.json" disabled title="Full JSON dump"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg> JSON</button>
-            <button class="button light chip download-chip" data-download="proxy.pac" disabled title="Browser auto-config"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5z"/></svg> PAC</button>
-            <button class="button light chip download-chip" data-download="clash.yaml" disabled title="Clash config"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg> Clash</button>
-            <button class="button light chip download-chip" data-download="singbox.json" disabled title="sing-box config"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg> sing-box</button>
-            <button type="button" class="button light chip" id="results-connect" data-tool-destination data-i18n="results.connectComputer" hidden>Connect the computer through these</button>
-            <button type="button" class="button light chip" id="results-antidetect" data-tool-destination aria-haspopup="dialog" data-i18n="workspace.antidetect.open">To an antidetect browser</button>
-            <!-- Hidden format downloads preserved for complete infrastructure support -->
-            <button class="button light chip download-chip hidden" data-download="http.txt" disabled>HTTP</button>
-            <button class="button light chip download-chip hidden" data-download="https.txt" disabled>HTTPS</button>
-            <button class="button light chip download-chip hidden" data-download="socks4.txt" disabled>SOCKS4</button>
-            <button class="button light chip download-chip hidden" data-download="socks5.txt" disabled>SOCKS5</button>
-            <button class="button light chip download-chip hidden" data-download="hostport.txt" disabled>hostport</button>
-            <button class="button light chip download-chip hidden" data-download="proxychains.txt" disabled>proxychains</button>
-          </div>
-        </div>
-
-        <!-- Row 2: Secondary Filter Controls & Copy Page -->
-        <div class="results-tb-row-2">
           <label class="tb-mini-field">
             <span data-i18n="tb.order">Order:</span>
             <select id="result-sort">
@@ -2030,7 +1988,6 @@
               <option value="bandwidth" data-i18n="results.byBandwidth">By bandwidth</option>
             </select>
           </label>
-
           <label class="tb-mini-field">
             <span data-i18n="tb.proto">Proto:</span>
             <select id="result-protocol">
@@ -2041,6 +1998,35 @@
               <option value="socks5">SOCKS5</option>
             </select>
           </label>
+        </div>
+        <div class="tool-chips">
+          <span class="tool-label" data-i18n="tools.quick">Show only</span>
+          <!-- Quick Filter Chips -->
+          <div class="results-tb-filter-chips" id="results-filter-chips">
+            <button type="button" class="filter-chip active" data-filter="all" data-i18n="filter.all">All</button>
+            <button type="button" class="filter-chip" data-filter="blocked" data-i18n="filter.blocked">403, 429 or verification</button>
+            <button type="button" class="filter-chip" data-filter="transport_error" data-i18n="filter.transport_error">Connection failure</button>
+            <button type="button" class="filter-chip" data-filter="proxy_auth" data-i18n="filter.proxy_auth">Proxy authentication</button>
+            <button type="button" class="filter-chip" data-filter="rate_limit" data-i18n="filter.rate_limit">Rate limit (429)</button>
+            <button type="button" class="filter-chip" data-filter="http_5xx" data-i18n="filter.http_5xx">HTTP 5xx</button>
+            <button type="button" class="filter-chip" data-filter="reference_matched" data-i18n="workspace.integrityNow.honest">Only honest proxies</button>
+            <button type="button" class="filter-chip" data-filter="reference_changed" data-i18n="filter.reference_changed">Differs from reference</button>
+            <button type="button" class="filter-chip" data-filter="reference_unverified" data-i18n="workspace.verify.uncertain">Reference check incomplete</button>
+            <button type="button" class="filter-chip" data-filter="hash_mismatch" data-i18n="filter.hash_mismatch">SHA-256 mismatch</button>
+            <button type="button" class="filter-chip" data-filter="socks5" data-i18n="filter.socks5">SOCKS5</button>
+            <button type="button" class="filter-chip" data-filter="http" data-i18n="filter.http">HTTP/S</button>
+            <button type="button" class="filter-chip" data-filter="fast" data-i18n="filter.fast">&lt;300ms</button>
+            <button type="button" class="filter-chip" data-filter="clean" data-i18n="filter.clean">Verified clean</button>
+            <button type="button" class="filter-chip" data-filter="elite" data-i18n="filter.elite">Elite</button>
+            <button type="button" class="filter-chip" data-filter="speed" data-i18n="filter.withSpeed">Speed</button>
+          </div>
+        </div>
+        </section>
+
+        <section class="tool-panel">
+        <h2 data-i18n="tools.filters" data-tool-exclude>Filters</h2>
+        <div class="results-tb-row-2">
+
 
           <label class="tb-mini-field">
             <span data-i18n="tb.anon">Anon:</span>
@@ -2106,13 +2092,35 @@
             </select>
           </label>
 
-          <div class="result-actions-end">
+        </div>
+        </section>
+
+        <section class="tool-panel">
+        <h2 data-i18n="tools.save" data-tool-exclude>Save or use the list</h2>
+          <!-- Build Export & Quick Download Chips -->
+          <div class="results-tb-downloads">
+            <button class="button primary btn-export-main" id="export" data-i18n="results.export">Build Export</button>
+            <button class="button light chip download-chip" data-download="proxies.txt" disabled title="Standard text list (IP:Port)"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg> TXT</button>
+            <button class="button light chip download-chip" data-download="ranked.csv" disabled title="CSV spreadsheet table"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg> CSV</button>
+            <button class="button light chip download-chip" data-download="ranked.json" disabled title="Full JSON dump"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg> JSON</button>
+            <button class="button light chip download-chip" data-download="proxy.pac" disabled title="Browser auto-config"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5z"/></svg> PAC</button>
+            <button class="button light chip download-chip" data-download="clash.yaml" disabled title="Clash config"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg> Clash</button>
+            <button class="button light chip download-chip" data-download="singbox.json" disabled title="sing-box config"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg> sing-box</button>
+            <button type="button" class="button light chip" id="results-connect" data-tool-destination data-i18n="results.connectComputer" hidden>Connect the computer through these</button>
+            <button type="button" class="button light chip" id="results-antidetect" data-tool-destination aria-haspopup="dialog" data-i18n="workspace.antidetect.open">To an antidetect browser</button>
+            <!-- Hidden format downloads preserved for complete infrastructure support -->
+            <button class="button light chip download-chip hidden" data-download="http.txt" disabled>HTTP</button>
+            <button class="button light chip download-chip hidden" data-download="https.txt" disabled>HTTPS</button>
+            <button class="button light chip download-chip hidden" data-download="socks4.txt" disabled>SOCKS4</button>
+            <button class="button light chip download-chip hidden" data-download="socks5.txt" disabled>SOCKS5</button>
+            <button class="button light chip download-chip hidden" data-download="hostport.txt" disabled>hostport</button>
+            <button class="button light chip download-chip hidden" data-download="proxychains.txt" disabled>proxychains</button>
             <button class="button light chip tb-copy-btn" id="copy-page">
               <span class="btn-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg></span>
               <span data-i18n="tb.copyPage">Copy page</span>
             </button>
           </div>
-        </div>
+        </section>
       </div>
 
       <details class="advanced-accordion" id="country-rules">
@@ -2175,6 +2183,7 @@
         </div>
       </details>
 
+      <div id="result-notes">
       <p class="hint" id="archive-warning" role="status" hidden></p>
       <div id="fresh-file" hidden>
         <div class="button-row">
@@ -2202,6 +2211,7 @@
       <!-- Export status feedback note -->
       <div id="export-note" class="export-note result-export-caption"></div>
       <div class="breakdown hidden" id="breakdown"></div>
+      </div>
 
       <div id="publication-expiry" hidden></div>
       <div id="quality-dashboard"></div>
@@ -2322,7 +2332,7 @@
       </div>
 
       <!-- Main Results Table (Sticky thead, 38px compact rows) -->
-      <section class="card results-card table-focus-card">
+      <section class="card results-card table-focus-card" id="results-card">
         <div class="table-wrap">
           <table class="results-table" id="result-table" data-i18n-aria-label="results.title" aria-label="Proxy ranking">
             <thead>
@@ -2435,6 +2445,7 @@
 
       <!-- Unified Command Center Hero Card -->
       <div class="gateway-unified-card">
+        <section class="card" id="gateway-main">
         <div class="gateway-top-bar">
           <div class="gateway-heading-row">
             <div class="gw-live-status-pill">
@@ -2478,6 +2489,8 @@
           <a class="button chip" id="telegram-gateway" aria-disabled="true" data-i18n="gateway.telegram">Telegram</a>
           <span class="gateway-stats" id="gateway-stats"></span>
         </div>
+
+        </section>
 
         <!-- Connection path: pool -> client -> fields -> route control -> disconnect -->
       <div class="card connect-card" id="connect-card" role="region" data-i18n-aria-label="connect.title" aria-label="Connection path">
@@ -2531,7 +2544,7 @@
       <section class="card" id="group-ports"></section>
       <section class="card" id="appsec-tools"></section>
       <!-- Split View: Config Tabs + Mobile QR Box -->
-        <div class="gw-center-split">
+        <div class="card gw-center-split" id="gateway-clients">
           <!-- Left: Quick Client Config Switchers -->
           <div class="gateway-tabs-wrap">
             <div class="gateway-tabs-nav gateway-tabs-spaced">
@@ -2783,7 +2796,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <section class="card" id="provider-trial"></section>
       <section class="card" id="profile-gallery"></section>
 
-      <div class="two-columns">
+      <div class="two-columns" id="source-lists">
         <!-- Public Lists -->
         <section class="card">
           <h2 data-i18n="sources.public">Public lists</h2>
@@ -3186,7 +3199,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </section>
 
       <!-- GeoIP Card -->
-      <section class="card geo-card">
+      <section class="card geo-card" id="geo-card">
         <div class="card-title">
           <div class="geo-title-wrap">
             <div class="geo-icon">
@@ -3605,7 +3618,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <section class="card" id="client-examples"></section>
 
       <!-- Interactive 4-Step Pipeline -->
-      <div class="help-pipeline-card card">
+      <div class="help-pipeline-card card" id="help-pipeline">
         <div class="pipeline-header">
           <div class="pipeline-header-title">
             <span class="pipeline-badge" data-i18n="help.pipelineBadge">WORKFLOW</span>
@@ -3653,7 +3666,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </div>
 
       <!-- 4 Rich Feature Cards -->
-      <div class="help-features-grid">
+      <div class="help-features-grid" id="help-features">
         <section class="card help-feature-card">
           <div class="help-card-head">
             <div class="help-step-icon-wrap icon-cyan"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></div>
@@ -3776,7 +3789,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </div>
 
       <!-- FAQ Section -->
-      <section class="card help-faq-card">
+      <section class="card help-faq-card" id="help-faq">
         <div class="faq-header">
           <div>
             <span class="faq-badge">FAQ</span>
@@ -3838,7 +3851,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </section>
 
       <!-- Balanced 2-Column Storage & Maintenance Section -->
-      <div class="help-storage-grid">
+      <div class="help-storage-grid" id="help-storage">
         <section class="card help-storage-card">
           <div class="storage-card-head">
             <span class="storage-icon"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></span>

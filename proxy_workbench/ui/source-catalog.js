@@ -55,7 +55,7 @@ function renderCatalogFacets(view) {
                     group => t(`cat.group.${group}`));
   fillCatalogSelect('catalog-set-filter', (view && view.sets || []).map(item => item.id), item => {
     const set = (view && view.sets || []).find(entry => entry.id === item);
-    return set ? `${set.name || set.id} (${set.members})` : item;
+    return set ? `${catalogSetName(set)} (${set.members})` : item;
   });
   // The support counts come from the server (`App.support_facets`) so the
   // number next to a status is the number of records that really carry it.
@@ -77,7 +77,9 @@ function renderCatalogFacets(view) {
       option.textContent = `${t(`cat.state.${value}`)} (${states[value]})`;
       node.appendChild(option);
     }
-    node.value = wanted.includes(current) ? current : '';
+    // Not a state of its own: everything in the catalogue that the application only names and never collects.
+    node.append(new Option(t('cat.state.unreadable'), 'unreadable'));
+    node.value = [...wanted, 'unreadable'].includes(current) ? current : '';
     node.dataset.filled = String(wanted.join(','));
   }
 }
@@ -88,7 +90,7 @@ function renderCatalogSets(view) {
   container.innerHTML = (view.sets || []).map(item => `
     <div class="catalog-set${item.applied ? ' applied' : ''}">
       <div class="catalog-set-main">
-        <strong title="${esc(item.id)}">${esc(item.name || item.id)}</strong>
+        <strong title="${esc(item.id)}">${esc(catalogSetName(item))}</strong>
         <span class="badge subtle">${esc(t('cat.setMembers', {count: fmt(item.members)}))}</span>
         ${item.applied ? `<span class="badge success">${esc(t('cat.choice.selected'))}</span>` : ''}
       </div>

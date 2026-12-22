@@ -186,6 +186,10 @@ reply triggers a lookup for that request. The browser never repeats
 the start action automatically. Closing Desktop stops the local status
 session. The revision counts reflect added, changed and retired IDs.
 
+Some records are only named: the application never collects from them. Choose
+**State → Other services the app does not read** to see them. Each states its
+reason, such as a paid plan, an account of its own or a client configuration.
+
 ## Network filters and saved checks
 
 To see which local country and provider

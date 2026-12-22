@@ -377,13 +377,13 @@ class SignedUpdates(unittest.TestCase):
         self.host.macos_bundle.return_value = self.home / 'Proxy Workbench.app'
         self.report = b'TeamIdentifier=ABC123DE45\n'
         self.policy = b'source=Notarized Developer ID\n'
-        self.fail = None
+        self.failing = None
         self.commands = []
 
         def probe(argv, **kwargs):
             self.commands.append(argv)
             report = self.report if '--display' in argv else self.policy if '--assess' in argv else b''
-            return CompletedProcess(argv, int(len(self.commands) == self.fail), b'', report)
+            return CompletedProcess(argv, int(len(self.commands) == self.failing), b'', report)
 
         self.run = self.enterContext(patch.object(mac, 'run', side_effect=probe))
 
@@ -432,7 +432,7 @@ class SignedUpdates(unittest.TestCase):
         self.assertIn('context:primary-signature', policy)
         self.assertIn('--assess', policy)
         for cmd in (dmg_check, ticket, policy):
-            self.assertEqual(cmd[-1], str(self.package))
+            self.assertEqual(Path(cmd[-1]), self.package.resolve())   # /var is a link to /private/var on a Mac.
         self.package.write_bytes(b'changed')
         self.run.reset_mock()
         self.assertEqual(post(native), 200)
@@ -468,10 +468,10 @@ class SignedUpdates(unittest.TestCase):
         for report in (b'Signature=adhoc\nTeamIdentifier=not set', self.report * 2, b'TeamIdentifier=AAAAAAAAA"'):
             with patch.object(self, 'report', report):
                 refused('macos_signed_app_required', 1)
-        for self.fail, code in enumerate(('macos_signed_app_required', 'macos_signed_app_required',
+        for self.failing, code in enumerate(('macos_signed_app_required', 'macos_signed_app_required',
                                           'macos_signature_failed', 'macos_ticket_failed', 'macos_policy_failed'), 1):
-            refused(code, self.fail)
-        self.fail = None
+            refused(code, self.failing)
+        self.failing = None
         for policy in (b'', b'source=Developer ID', b'source=User Override', self.policy + b'source=Other'):
             self.policy = policy
             refused('macos_policy_failed', 5)

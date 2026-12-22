@@ -112,6 +112,8 @@ if (initToast) {
 
 setupStartChoice();
 
+// @include tool-groups.js
+
 // @include narrow.js
 
 (async () => {

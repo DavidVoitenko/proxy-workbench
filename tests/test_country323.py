@@ -129,7 +129,8 @@ class DirectCountries(unittest.TestCase):
         expect(trust).not_to_be_checked()
         self.assertTrue(all(name in prompts[-1].splitlines() for name in DIRECT))
         self.assertIn('home network', prompts[-1])
-        self.assertTrue(all(item['action'] == 'status' for item in sent))
+        # The page may read its own state. Nothing was asked to be built, saved or sent.
+        self.assertEqual({item['action'] for item in sent} - {'status', 'wake-status'}, set())
         self.page.on('dialog', lambda d: (prompts.append(d.message), d.accept()))
         trust.check()
         with self.request('formats') as checked:
