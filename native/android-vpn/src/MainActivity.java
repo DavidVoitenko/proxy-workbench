@@ -160,7 +160,7 @@ public final class MainActivity extends Activity {
     Screen top() { return stack.get(stack.size() - 1); }
 
     void show(Screen screen) {
-        boolean overlay = screen instanceof FirstScreen || screen instanceof AddScreen || screen instanceof KeysScreen;
+        boolean overlay = screen instanceof FirstScreen;
         boolean changed = screen != displayed;
         // Restored sheets and sheets reached from a private page get a clean, inactive backdrop.
         if (overlay && sheet == null && !(displayed instanceof HomeScreen || displayed instanceof MoreScreen)) {
