@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import tempfile
 import unittest
@@ -84,7 +85,9 @@ def _doc_files(root: Path) -> tuple[list[Path], list[str]]:
         failures.append("docs: symlinked docs directory is not allowed")
     elif docs_dir.is_dir():
         files.extend(docs_dir.rglob("*.md"))
-    for name in ("README.md", "README.ru.md", "CONTRIBUTING.md", "CONTRIBUTING.ru.md"):
+    translated = [path.name for pattern in ("README*.md", "CONTRIBUTING*.md") for path in root.glob(pattern)]
+    integrations = [path.relative_to(root).as_posix() for path in root.glob("integrations/*/README.md")]
+    for name in sorted([*translated, *integrations]):
         candidate = root / name
         if candidate.is_symlink():
             failures.append(f"{name}: symlinked root documentation file is not allowed")
@@ -127,6 +130,12 @@ def check_doc_links(root: Path) -> list[str]:
                 continue
 
             candidate = resolved_page if not path_part else (page.parent / path_part)
+            lexical = Path(os.path.normpath(root_resolved / page.parent.relative_to(root) / path_part))
+            if path_part and not lexical.is_relative_to(root_resolved):
+                failures.append(
+                    f"{rel_page}: link resolves outside repository root ({raw_target})"
+                )
+                continue
             resolved_target = candidate.resolve()
             if not resolved_target.is_relative_to(root_resolved):
                 failures.append(

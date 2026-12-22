@@ -53,6 +53,21 @@ The command creates `proxy_workbench-0.5.2.zip` in the current directory and pri
 4. In [the app configuration directory](https://contributors.home-assistant.io/apps/guides/options/) `app_configs/local_proxy_workbench`, place a `workbench.key` file containing a single line with the key and no `Bearer` prefix. For a private certificate authority, place its public certificate `workbench-ca.pem` next to it. Without this file, the container's trusted certificate store is used. Do not copy the certificate's private key. Restrict access to the directory and backups. Other apps with access to all configurations can read these files.
 5. Save the settings, start the app, and enable showing it in the sidebar. After replacing the key, certificate, or address, restart the app. When switching servers, make sure the key belongs to that server.
 
+## Panel labels
+
+The panel text is in Russian. This guide uses English names for these labels:
+
+| In this guide | On the panel |
+| --- | --- |
+| Setup check | Проверка установки |
+| Check API again | Проверить API снова |
+| Not yet | Пока нет |
+| Available now | Доступно сейчас |
+| Shortfall | Не хватает |
+| Queue | Очередь |
+| Selected jobs and personal pool | Выбранные задания и личный пул |
+| Needs refill | Нужно пополнить |
+
 ## Updating an installed app
 
 1. Save a backup of the app together with its configuration. Note the version and active profile. When updating the events profile, choose the package built with `--events`.

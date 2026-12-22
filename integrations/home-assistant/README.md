@@ -20,4 +20,4 @@ python3 integrations/home-assistant/package.py
 
 ## Full guide
 
-See [`docs/home-assistant.md`](../../docs/home-assistant.md) (in Russian) for Supervisor installation, LXC snapshot mode, and HTTPS setup.
+See [`docs/home-assistant.md`](../../docs/home-assistant.md) for Supervisor installation, LXC snapshot mode, and HTTPS setup.
