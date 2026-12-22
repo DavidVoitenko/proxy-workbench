@@ -46,7 +46,7 @@ The way into this computer stays open: port 22. Its answers go past the VPN.
   a program of the server itself: a site in a Docker container is cut off.
 - You come in through another VPN, such as WireGuard or Tailscale? Its own packets would not leave, so the app refuses
   `--device`. Come in over SSH directly. The service below cannot see how you will come in later.
-- The kill switch of the page keeps the same ports. The list of events on the page names them.
+- The kill switch of the page keeps the same ports. The page names them under **What happened**.
 - On macOS and Windows an open port cannot be kept this way. There the app refuses `--device` for a login from the internet.
 
 ## Connect together with the system

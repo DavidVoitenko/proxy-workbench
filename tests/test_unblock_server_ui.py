@@ -46,6 +46,27 @@ class KeyPage(Browser):
             self.page.set_viewport_size(dict(width=width, height=1000))
             self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
 
+    def test_the_page_tells_what_the_kill_switch_leaves_open_and_why_it_refuses(self):
+        from playwright.sync_api import expect
+        self.stub.state['events'] = [dict(at=1790000400, code='way_in_open', name='22')]
+        self.stub.replies['server.create_key'] = dict(ok=False, code='remote_login_tunnel')     # Any request: the words are shared.
+        self.open()
+        expect(self.section('log').locator('#ob-log-list li')).to_contain_text('Its answers go past the VPN · \u206822')
+        own = self.section('own')
+        own.locator('#ob-server-key').click()
+        expect(own.locator('#ob-own-message')).to_contain_text('unblock up --device')
+        expect(own.locator('#ob-server-key-lines')).to_be_hidden()
+        if folder := os.environ.get('PROXY_WORKBENCH_PICTURES'):
+            for language in ('en', 'ru'):
+                self.page.set_viewport_size(dict(width=1440, height=1000))
+                self.page.evaluate('scrollTo(0, 0)')
+                self.page.locator('#lang-toggle').click()
+                self.page.locator(f'.lang-menu-item[data-code={language}]').click()
+                for width in (1440, 390):
+                    self.page.set_viewport_size(dict(width=width, height=1000))
+                    for name in ('own-message', 'log'):
+                        self.page.locator(f'#ob-{name}').screenshot(path=str(Path(folder) / f'way-in-{name}-{language}-{width}.png'))
+
 
 for _name in [name for name in dir(Browser) if name.startswith('test_')]:
     setattr(KeyPage, _name, None)

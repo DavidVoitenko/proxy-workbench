@@ -9789,7 +9789,7 @@ export default {
     'workspace.unblock.ways.shareHint': "Give it even without internet",
     'workspace.unblock.why.here': "Your network blocks this site",
     'workspace.unblock.ev.addressOpen': "Sites now see your real address",
-    'workspace.unblock.ev.wayIn': "The way into this computer stays open, its answers go past the VPN. Port",
+    'workspace.unblock.ev.wayIn': "This port stays open so that you can get in. Its answers go past the VPN",
     'workspace.unblock.home.findServer': "Find a server",
     'workspace.unblock.phone.iSafari': "Safari warns that the page is not private. That is expected, because the page is on your own computer: open the details in the warning and go on to the page.",
     'workspace.unblock.phone.iDirect': "After that, or if the computer loses its connection, the iPhone goes online directly without telling you, and sites see your own address.",

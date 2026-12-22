@@ -9789,7 +9789,7 @@ export default {
     'workspace.unblock.ways.shareHint': "Передайте её даже без интернета",
     'workspace.unblock.why.here': "Ваша сеть блокирует этот сайт",
     'workspace.unblock.ev.addressOpen': "Сайты сейчас видят ваш настоящий адрес",
-    'workspace.unblock.ev.wayIn': "Вход на этот компьютер остаётся открытым, его ответы идут мимо VPN. Порт",
+    'workspace.unblock.ev.wayIn': "Этот порт остаётся открытым, чтобы вы могли войти. Его ответы идут мимо VPN",
     'workspace.unblock.home.findServer': "Найти сервер",
     'workspace.unblock.phone.iSafari': "Safari предупредит, что страница не защищена. Так и должно быть: страница находится на вашем компьютере. Откройте подробности в предупреждении и перейдите на страницу.",
     'workspace.unblock.phone.iDirect': "Потом, или если компьютер потеряет подключение, iPhone без предупреждения перейдёт на обычный интернет, и сайты увидят ваш адрес.",
