@@ -817,6 +817,23 @@ class DamageTests(Case):
         self.phase('connected')
         self.assertEqual(len(list(folder.glob('nodes.damaged-*.json'))), 1)
 
+    def test_a_component_that_disappears_while_the_application_runs_is_offered_again(self):
+        from proxy_workbench import vpn_distribution
+        folder = self.data / 'vpn-core'
+        folder.mkdir()
+        (folder / 'active.json').write_text('{}')
+        (folder / 'mihomo').write_bytes(b'program')
+        found = service.Service(self.data)
+        self.addCleanup(found.close)
+
+        def status(data):
+            return dict(ok=(folder / 'mihomo').exists(), version='v1', platform='other')
+        with mock.patch.object(vpn_distribution, 'status', side_effect=status) as asked:
+            self.assertEqual([found.core()['installed'] for _ in range(3)], [True] * 3)
+            self.assertEqual(asked.call_count, 1)       # The whole file is read for it.
+            (folder / 'mihomo').unlink()                # An antivirus did this.
+            self.assertFalse(found.core()['installed'])
+
     def test_a_full_disk_does_not_stop_the_recovery_after_a_crash(self):
         self.connect('One', system_proxy=True)
         until(lambda: self.adapter.fields)

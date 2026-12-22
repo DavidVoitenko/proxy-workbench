@@ -624,11 +624,15 @@ class Service:
         self.private.set(options={**self.private.get('options', {}), **changes})
 
     def core(self):
-        """The pinned core of this folder. The file is verified again only after it has changed."""
+        """The pinned core of this folder. It is verified again only after a file has changed or disappeared.
+
+        An antivirus can take the program away while the application runs. Then it has to be offered again.
+        """
         from .. import vpn_distribution
         try:
-            info = os.stat(self.data / 'vpn-core' / 'active.json')
-            stamp = info.st_mtime_ns, info.st_size, info.st_ino
+            with os.scandir(self.data / 'vpn-core') as files:
+                stamp = sorted((item.name, info.st_mtime_ns, info.st_size, info.st_ino, info.st_mode) for item in files
+                               if not item.name.startswith('.') and (info := item.stat(follow_symlinks=False)))
         except OSError:
             stamp = 'none'
         if self._core[0] != stamp:
