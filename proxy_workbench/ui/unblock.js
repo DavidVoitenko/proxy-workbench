@@ -4656,13 +4656,14 @@
       groups.push(node('h3', '', label('countries.servers', {country: countryName(servers.country)})), box, foot);
     }
     const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
-    const checked = rows.filter(item => item.working || item.own), others = rows.filter(item => !item.working && !item.own);
-    block('countries.checked', checked.map(item => ({code: item.country, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.country,
-      small: item.working ? label('countries.working', {speed: speedWord(item.latency_ms), working: amount(item.working)}) : label('countries.new'), run: () => chooseCountry(item.country, item.own > 0)})));
+    // An own server that nobody has looked at yet does not make its country a checked one.
+    const checked = rows.filter(item => item.working), others = rows.filter(item => !item.working);
+    block('countries.checked', checked.map(item => ({code: item.country, title: item.title, ms: item.latency_ms, chosen: wanted === item.country,
+      small: label('countries.working', {speed: speedWord(item.latency_ms), working: amount(item.working)}), run: () => chooseCountry(item.country, item.own > 0)})));
     // All others by name: nobody looks for his country by the number of its servers.
-    const rest = [...others.map(item => ({code: item.country, title: item.title, small: label('countries.unchecked', {count: amount(item.count)})})),
+    const rest = [...others.map(item => ({code: item.country, title: item.title, own: item.own > 0, small: label('countries.unchecked', {count: amount(item.count)})})),
       ...list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, title: countryName(code), small: label('countries.search')}))].sort((a, b) => a.title.localeCompare(b.title, lang));
-    block(checked.length || own.length ? 'countries.more' : 'countries.all', rest.map(item => ({...item, ms: NaN, chosen: wanted === item.code, run: () => chooseCountry(item.code, false)})));
+    block(checked.length || own.length ? 'countries.more' : 'countries.all', rest.map(item => ({...item, ms: NaN, chosen: wanted === item.code, run: () => chooseCountry(item.code, item.own === true)})));
     if (places && !checked.length && !rest.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
     write(el('country-hint'), readingLists ? label('countries.reading') : places && !options().allow_public ? label('countries.ask') : '');
     if (places?.unnamed && !typed) groups.push(node('p', 'hint ob-nameless', label('countries.nameless', {count: amount(places.unnamed)})));
@@ -4678,6 +4679,8 @@
     const stays = !own && findsWay() && session().phase === 'connected' && !bypassing();
     await work('countries', async () => {
       await act('save_options', {...options(), ...(!stays && {country: code}), strategy: 'auto', chain: []});
+      // The fastest one is not the server that was picked by hand before.
+      if (!code && !stays && session().selected) await act('select', {id: 'auto'});
       saved = true;
     });
     if (!saved) return;

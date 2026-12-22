@@ -154,11 +154,11 @@ class Auto(Steps):
         gate keeps the next search out until then, or the end of this one would take that one down.
 
         A search for another country leaves the present connection on until a server there is proven, and goes back to
-        it when there is none. `country_before` in the settings is the saved choice before this one.
+        it when there is none. `saved` in the settings: this press has saved its choice of a country, so that goes back too.
         """
         service, connection = self._service, self._service.connection
         settings = dict(settings)
-        country = settings.pop('country_before', None)
+        saved = settings.pop('saved', False)
         base = self._based(settings)
         self._release(base['country'])
         connection.options(_tuned(base))        # Refuses what the core would refuse later.
@@ -166,9 +166,15 @@ class Auto(Steps):
         async with self._gate:
             if self._waiting is base:
                 self._waiting = None
+            # The choice that belongs to the present connection. What is saved can be that of a search just cancelled.
+            before = self._present(base['country'] or connection.settings.get('country'))
             if job.stopped():                   # Pressed while the last search was still tidying up.
+                if saved and before is not None:
+                    await _surely(self._keep_country(before.settings.get('country', '')))
                 raise asyncio.CancelledError
-            before = self._before = self._present(base['country'] or country)
+            self._before = before
+            if saved:                           # The search before this one has just put its own choice back.
+                await self._keep_country(base['country'])
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
             self._last, self._failures, self.running, self.way, self._until = job, 0, True, None, None
             self._hid = self.exposed = False    # A press is the wish of the person, whatever was on before.
@@ -184,7 +190,7 @@ class Auto(Steps):
                     raise asyncio.CancelledError
             except BaseException as exc:
                 self._quiet(exc)
-                if before is None or not await _surely(self._go_on(before, country)):
+                if before is None or not await _surely(self._go_on(before, saved)):
                     await _surely(connection.stop())
                 raise
             finally:
@@ -192,7 +198,7 @@ class Auto(Steps):
             if code := self.code:
                 reason = connection.reason
                 if before is not None:
-                    await _surely(self._go_on(before, country))
+                    await _surely(self._go_on(before, saved))
                 raise Reported(code, reason)
             return dict(way=self.way)
 
@@ -227,8 +233,16 @@ class Auto(Steps):
                                    'way', 'steps', 'network', 'exposed', '_base', '_settings', '_consent', '_exit',
                                    '_country', '_place', '_detour', '_hid')})
 
-    async def _go_on(self, before, country):
-        """Back to the connection before the search, with its choice of a country. False when it has died meanwhile."""
+    async def _keep_country(self, country):
+        if self._service.options()['country'] != country:
+            with suppress(UnblockError):
+                await blocking(self._service.save_options, dict(country=country))
+
+    async def _go_on(self, before, saved):
+        """Back to the connection before the search, with its choice of a country. False when it has died meanwhile.
+
+        A computer that has lost its network has lost no server: the connection comes back together with the network.
+        """
         service, connection = self._service, self._service.connection
         if connection.session is not before.session:
             return False
@@ -236,16 +250,15 @@ class Auto(Steps):
         connection.starting = False
         if connection.settings is not before.settings:
             await connection.without(None, before.settings, before.nodes)
-        if connection.session is not before.session or connection.session.state()['state'] != 'on':
+        if connection.session is not before.session or connection.session.state()['state'] not in ('on', 'offline'):
             return False
         connection.code = connection.reason = None
         for name, value in before.values.items():
             setattr(self, name, value)
         self.running, self.code, self._again, self._dead, self._failures = False, None, 0.0, 0.0, 0
         self._last = self._vain = self._until = None        # The watch has nothing to undo and nothing to wait for.
-        if country is not None:
-            with suppress(UnblockError):
-                await blocking(service.save_options, dict(country=country))
+        if saved:
+            await self._keep_country(before.settings.get('country', ''))
         service.sites.soon(3)
         return True
 
@@ -422,7 +435,7 @@ class Auto(Steps):
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
-        self._single = False
+        self._single, begun = False, time.monotonic()
         look = asyncio.ensure_future(self._look())
         self._ready['network'] = look
         self._ready['direct'] = asyncio.ensure_future(self._ask_direct())
@@ -479,13 +492,18 @@ class Auto(Steps):
                 return await self._chosen('without_server', ())
         if self.network == 'limited':
             return 'entry_needed', None
+        if country := self._settings['country']:
+            if self.network != 'offline' and await self._look(0) == 'offline':
+                self.network = 'offline'        # It was lost on the way, and that is the reason to name.
+            if self.network == 'offline':       # Nobody has answered here, so that says nothing about the servers.
+                self._service.lists.forgive(begun)
         failed = {row['code'] for row in self.steps if row['state'] == 'failed'}
         if self.network != 'offline' and self._settings['must_open'] and 'sites_not_open' in failed:
             # Servers answer, and the sites of the person do not open there. Perhaps one of them refuses everybody.
             return 'sites_not_open', 'site_refuses_all' if self._service.sites.suspects() else None
         # With a choice of a country the person can also take back that choice.
         return 'nothing_worked', (self._cause or 'offline') if self.network == 'offline' else (
-            'no_server_there' if self._settings['country'] else None)
+            'no_server_there' if country else None)
 
     async def _chosen(self, way, left):
         service, look = self._service, self._ready.get('network')
@@ -1028,11 +1046,12 @@ async def auto_start(service, job, remember, **changes):
         changes['system_proxy'] = False
     if 'country' in changes:
         changes['country'] = clean(changes['country'])
-    before = service.options()['country'] if remember else None
+        if not changes['country']:              # The fastest one is not the one that was picked by hand.
+            service.private.forget('selected')
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
         service.private.set(auto_asked=True)
-    return await service.auto.work(job, {**service.options(), **changes, 'country_before': before})
+    return await service.auto.work(job, {**service.options(), **changes, 'saved': remember})
 
 
 @job('reserve.refresh', key='reserve')

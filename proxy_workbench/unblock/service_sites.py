@@ -527,7 +527,7 @@ class Sites:
                 self.keep(row.node, row.sites)
                 if row.elsewhere:               # The sites have opened, and not in the country that was asked for.
                     self.keep(row.node, dict.fromkeys(sites, 'other_country'))
-                if not row.ok:
+                if country and not row.ok:
                     self._service.lists.note([row.node])
                 if row.behind is not None:
                     self._behind[row.node.key] = row.behind
@@ -544,7 +544,8 @@ class Sites:
                 rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
                                         cores=cores, **url)
                 self._service.remember(rows)
-                self._service.lists.note([row.node for row in rows if not row.ok and row.code != 'not_checked'])
+                if country:
+                    self._service.lists.note([row.node for row in rows if not row.ok and row.code != 'not_checked'])
                 # `check` keeps the order it got. For the reserve that says more than a delay.
                 nodes = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
                 # The favourites first, and those that are said to be in the country before those that name none.

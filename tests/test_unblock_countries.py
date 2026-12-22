@@ -134,6 +134,35 @@ class ListsTests(Case):
         self.service.lists.at, self.found = 0, []
         self.assertEqual(self.counts(self.job('countries.read')['result']), dict(NL=2, FI=1))
 
+    def test_a_reading_that_got_few_lists_is_repeated_soon_and_old_servers_do_not_pile_up(self):
+        self.ok('save_options', allow_public=True)
+        self.found, self.complete = [server('🇳🇱 a', 1)], False
+        self.assertFalse(self.job('countries.read')['result']['due'])
+        lists = self.service.lists
+        lists.at -= lists.AGAIN + 1
+        self.assertTrue(self.ok('countries')['due'], 'a few lists do not count for six hours')
+        self.found = [server('🇫🇮 b', 2)]
+        self.assertEqual(self.counts(self.job('countries.read')['result']), dict(NL=1, FI=1))
+        lists.at, lists._named = 0, {key: at - lists.GONE - 1 for key, at in lists._named.items()}
+        self.assertEqual(self.counts(self.job('countries.read')['result']), dict(FI=1), 'no list has named the other one for a day')
+
+    def test_whoever_stays_hidden_is_not_shown_to_the_sites_with_the_lists(self):
+        asked = []
+
+        def fetcher(proxy=None, partial=False):
+            async def fetch(url):
+                asked.append(proxy)
+                if proxy:
+                    raise UnblockError('timeout')
+                return b'direct'
+            return fetch
+        view = dict(phase='connected', port=1)
+        with mock.patch.object(public_nodes, 'fetcher', fetcher), mock.patch.object(self.service.connection, 'view', lambda: view):
+            self.assertEqual(self.service.loop.run(self.service.fetch(partial=True)('https://a.test/')), b'direct')
+            with self.assertRaises(UnblockError):
+                self.service.loop.run(self.service.fetch(partial=True, strict=True)('https://a.test/'))
+        self.assertEqual(asked, ['http://127.0.0.1:1', None, 'http://127.0.0.1:1'])
+
     def test_the_next_portion_goes_on_where_the_last_one_has_ended(self):
         lists = self.service.lists
         named = [server(f'🇳🇱 {number}', number) for number in range(1, 5)]
@@ -260,6 +289,40 @@ class AnotherCountryTests(auto.Case):
         self.assertEqual((self.view()['phase'], self.ok('state')['options']['country'], self.sessions), ('connected', 'NL', [self.session]))
         self.assertNotIn('stop', self.session.log)
 
+    def searching(self, country='FI'):
+        """A search for another country that is still reading the lists."""
+        self.slow, self.service.lists.at = .5, 0
+        job = self.ok('auto.start', system_proxy=False, allow_public=True, country=country)['job']
+        until(lambda: self.ok('state')['auto']['keeps'])
+        return job
+
+    def test_a_second_press_during_the_search_is_what_counts(self):
+        self.lists.append(auto.stranger('🇯🇵 Second', 447))
+        self.opens.add('🇯🇵 Second')
+        self.ok('cancel', job=self.searching())
+        self.assertEqual(self.start(allow_public=True, country='JP')['result'], dict(way='public'))
+        self.assertEqual((self.view()['current']['name'], self.ok('state')['options']['country']), ('🇯🇵 Second', 'JP'))
+
+    def test_two_searches_in_vain_lead_back_to_the_country_of_the_connection(self):
+        self.ok('cancel', job=self.searching())
+        self.assertEqual(self.start(allow_public=True, country='JP')['code'], 'nothing_worked')
+        self.assertEqual((self.view()['phase'], self.ok('state')['options']['country']), ('connected', 'NL'))
+        self.assertNotIn('stop', self.session.log)
+
+    def test_a_lost_network_and_a_cancel_do_not_end_the_connection(self):
+        job = self.searching()
+        self.session.phase = 'offline'                          # The session waits for the network by itself.
+        self.ok('cancel', job=job)
+        until(lambda: not self.service.auto._gate.locked())
+        self.assertEqual((self.ok('state')['options']['country'], self.service.auto.way), ('NL', 'public'))
+        self.assertNotIn('stop', self.session.log)
+
+    def test_the_fastest_one_is_not_the_server_that_was_taken_by_hand(self):
+        self.ok('countries.other')
+        until(lambda: self.service.private.get('selected'))
+        self.start(allow_public=True, country='')
+        self.assertIsNone(self.service.private.get('selected'))
+
     def test_a_proven_server_takes_over(self):
         self.opens.add('🇫🇮 Far')
         self.assertEqual(self.start(allow_public=True, country='FI')['result'], dict(way='public'))
@@ -292,6 +355,25 @@ class AnotherCountryTests(auto.Case):
         self.ok('countries.star', id=other['id'], on=True)
         self.start(allow_public=True, country='NL')
         self.assertEqual((self.view()['current']['name'], self.sessions[-1].options.strategy), ('🇳🇱 Two', 'fallback'))
+
+
+class LostNetworkTests(auto.Case):
+    def test_servers_that_were_silent_without_a_network_have_another_chance_at_once(self):
+        self.lists, lists = [auto.stranger('🇫🇮 Far', 446)], self.service.lists
+        look, dead = service_sites.Sites._look, [True]
+
+        def silent(sites, nodes, *rest, **more):
+            lists.note(nodes)
+            return look(sites, nodes, *rest, **more)
+
+        async def network(found, fresh=1):
+            return 'open' if fresh or not dead[0] else 'offline'    # The first look has still seen it.
+        with mock.patch.object(service_sites.Sites, '_look', silent), mock.patch.object(service_auto.Auto, '_look', network):
+            row = self.start(allow_public=True, country='FI')
+            self.assertEqual((row['code'], row['reason'], lists.left('FI')), ('nothing_worked', 'offline', (1, 1)))
+            dead[0] = False
+            row = self.start(allow_public=True, country='FI')
+            self.assertEqual((row['code'], row['reason'], lists.left('FI')), ('nothing_worked', 'no_server_there', (1, 0)))
 
 
 class ProxyTests(auto.Case):

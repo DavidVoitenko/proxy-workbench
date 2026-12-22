@@ -101,8 +101,9 @@ def of(service, node):
     if key not in cache:
         if len(cache) > 20000:
             cache.clear()
-        cache[key] = (database and database.lookup(node.server)) or from_title(node.name)
-    return cache[key]
+        cache[key] = found = (database and database.lookup(node.server)) or from_title(node.name)
+        return found                            # Another thread may be emptying the memory at this moment.
+    return cache.get(key)
 
 
 def wanted(service):
@@ -143,11 +144,13 @@ class Lists:
     """
 
     FRESH, AGAIN = 6 * 3600, 1800.0     # Seconds until the lists are read anew, and until a silent server has another chance.
+    GONE = 24 * 3600                    # Seconds until a server is forgotten that no list names any more.
 
     def __init__(self, service):
         self._service, self.path = service, service.folder / 'lists.json'
         self.nodes, self.at = (), None
         self._gate, self._vain, self._saved = asyncio.Lock(), {}, None
+        self._named, self._few = {}, False      # {node key: when a list has named it}. Whether most lists were silent.
         self.turn = {}                          # When "another server" has left a server: {id: time}.
         self.skip = frozenset()                 # Ids that the next search leaves out: the person wants another one.
 
@@ -155,12 +158,17 @@ class Lists:
 
     @property
     def fresh(self):
-        return bool(self.nodes) and self.at is not None and 0 <= time.time() - self.at < self.FRESH
+        return bool(self.nodes) and self.lately(self.at)
 
-    async def read(self, early=None):
+    def lately(self, at):
+        """Whether a reading at that time will do. One that got only a few of the lists is repeated soon."""
+        return at is not None and 0 <= time.time() - at < (self.AGAIN if self._few else self.FRESH)
+
+    async def read(self, early=None, *, strict=False):
         """Download the lists, unless that was done lately. What is known already stays when some do not answer.
 
         One slow list holds up all others. `early()`, a coroutine function, is called when some of them are here.
+        `strict`: while a connection is on, only through it.
         """
         from . import public_nodes
         async with self._gate:
@@ -173,15 +181,19 @@ class Lists:
                 if early is not None:
                     await early()
             try:
-                found = await public_nodes.collect(self._service.fetch(partial=True), consent=True,
+                found = await public_nodes.collect(self._service.fetch(partial=True, strict=strict), consent=True,
                                                    limit=public_nodes.MAX_LISTED, early=some)
             except UnblockError:
                 if not self.nodes:
                     raise
                 return
-            before = () if found.complete else known
+            now = time.time()
+            named = {**self._named, **dict.fromkeys((node.key for node in found.nodes), now)}
+            before = () if found.complete else [node for node in known if now - named.get(node.key, 0) < self.GONE]
             self.nodes = tuple({node.key: node for node in (*before, *found.nodes)}.values())
-            self.at = int(time.time())
+            self._named = {node.key: named[node.key] for node in self.nodes}
+            self._few = sum(report.state == 'ok' for report in found.reports) * 2 < len(found.reports)
+            self.at = int(now)
             await blocking(self._save)
 
     def _save(self):
@@ -224,6 +236,10 @@ class Lists:
             self._vain[place, node.key] = now
         while len(self._vain) > 20000:
             del self._vain[next(iter(self._vain))]
+
+    def forgive(self, since):
+        """The network itself was gone. What was looked at after that moment has another chance at once."""
+        self._vain = {key: at for key, at in list(self._vain.items()) if at < since}
 
     def untried(self, nodes):
         place, now = self._service.network(), time.monotonic()
@@ -294,8 +310,8 @@ async def _answer(service):
     known = {row['country'] for row in rows}
     at, counts = await blocking(service.lists.summary) if service.options()['allow_public'] else (None, {})
     return dict(countries=rows, usual=[code for code in USUAL if code not in known], chosen=wanted(service),
-                read_at=at, unnamed=counts.get('', 0), due=bool(service.options()['allow_public']) and not (
-                    at is not None and 0 <= time.time() - at < Lists.FRESH))
+                read_at=at, unnamed=counts.get('', 0),
+                due=bool(service.options()['allow_public']) and not service.lists.lately(at))
 
 
 @job('countries', wait=True)
@@ -314,7 +330,8 @@ async def countries_read(service, job):
     agreed(service.options()['allow_public'])
     if service.limits():
         raise UnblockError('whitelist_only')    # Nothing can be downloaded in this network.
-    await service.lists.read()
+    # Nobody waits for these numbers, so whoever wants to stay hidden is not shown to the sites with the lists.
+    await service.lists.read(strict=service.options()['hide_address'])
     return await _answer(service)
 
 
