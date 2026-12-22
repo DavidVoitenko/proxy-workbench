@@ -22,11 +22,12 @@ class Router:
 
     def __init__(self, live, per_second):
         self.live, self.per_second = live, per_second
-        self.began, self.lost, self.most, self.now = [], 0, 0, 0
+        self.began, self.lost, self.most, self.now, self.fastest = [], 0, 0, 0, 0
 
     async def reach(self, proxy, timeout):
         now = time.monotonic()
         self.began = [at for at in self.began if at > now - 1] + [now]
+        self.fastest = max(self.fastest, len(self.began))
         self.now += 1
         self.most = max(self.most, self.now)
         try:
@@ -64,14 +65,22 @@ class ConnectPaceTests(unittest.IsolatedAsyncioTestCase):
         return rows
 
     async def test_a_jammed_router_does_not_bury_live_proxies(self):
-        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(500)]
+        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(300)]
         live = set(proxies[::2])
-        router = Router(live, per_second=90)
+        router = Router(live, per_second=50)
         rows = await self.scan(proxies, router, workers=64, prefilter=256)
-        self.assertEqual(len(rows), 500)
+        self.assertEqual(len(rows), 300)
         found = {proxy for proxy, row in rows.items() if row.get('successes')}
         self.assertGreaterEqual(len(found), len(live) * 0.97)
         self.assertLessEqual(found, live)
+
+    async def test_a_line_without_a_limit_is_not_searched_for_one(self):
+        # At 100 new connections a second a home line lost half of the others.
+        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(500)]
+        router = Router(set(proxies[::2]), per_second=10_000)
+        await self.scan(proxies, router, workers=64, prefilter=512)
+        self.assertGreater(router.fastest, 60)
+        self.assertLess(router.fastest, 95)
 
     async def test_connects_wait_beside_the_checks_and_not_instead_of_them(self):
         proxies = [f'http://127.0.0.{i + 1}:8080' for i in range(80)]
@@ -155,11 +164,20 @@ class ConnectPaceTests(unittest.IsolatedAsyncioTestCase):
             return True
 
         pace, stopped = connect_pace.ConnectPace(reach, start=5), asyncio.Event()
-        waiting = [asyncio.create_task(pace.turn(stopped)) for _ in range(300)]
+        waiting = [asyncio.create_task(pace.turn(stopped.is_set)) for _ in range(300)]
         await asyncio.sleep(0.05)
         stopped.set()
         async with asyncio.timeout(1):
             await asyncio.gather(*waiting)
+
+    async def test_a_spent_budget_does_not_wait_for_the_queue_either(self):
+        proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(600)]
+        router = Router(set(proxies), per_second=10_000)
+        began = time.monotonic()
+        rows = await self.scan(proxies, router, workers=32, prefilter=512, max_requests=3)
+        self.assertEqual(len(rows), 3)
+        # At the first pace the queue of 512 would take 17 seconds.
+        self.assertLess(time.monotonic() - began, 5)
 
     async def test_witnesses_that_left_do_not_stop_the_search(self):
         gone = set()
@@ -171,13 +189,19 @@ class ConnectPaceTests(unittest.IsolatedAsyncioTestCase):
         names = [f'http://11.0.1.{i}:80' for i in range(1, 9)]
         for name in names:
             pace.answered(name)
-        with mock.patch.multiple(connect_pace, ROUND_S=0.01, RECOVERY_S=0.1):
-            for _ in range(3):
-                self.assertFalse(await pace.lost(time.monotonic()))
-            gone.update(names)
-            self.assertTrue(await pace.lost(time.monotonic()))
-            self.assertFalse(await pace.lost(time.monotonic()))
-        self.assertEqual(pace.losses, 1)
+        with mock.patch.multiple(connect_pace, ROUND_S=0.01, RECOVERY_S=0.1, PATIENCE_S=0.1):
+            for rate in (connect_pace.START_RATE, connect_pace.LEAST_RATE):
+                pace.rate = rate
+                gone.clear()
+                for name in names:
+                    pace.answered(name)
+                for _ in range(3):
+                    self.assertFalse(await pace.lost(time.monotonic()))
+                gone.update(names)
+                self.assertTrue(await pace.lost(time.monotonic()))
+                async with asyncio.timeout(2):
+                    while await pace.lost(time.monotonic()):
+                        pass
 
     def test_local_addresses_need_no_pace(self):
         self.assertFalse(connect_pace.passes_router('http://192.168.1.5:3128'))

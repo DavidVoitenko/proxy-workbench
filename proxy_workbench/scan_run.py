@@ -868,6 +868,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         finish(proxy, False)
         return chain.StageOutcome(stage, False, code='LOCAL_DENIED', failed_stage='reputation')
 
+    def over():
+        return limiter._interrupted.is_set() or engine.stopped()[1] is not None
+
     async def accepts(proxy):
         """Whether the address accepts a connection, on a network that carries it."""
         if not passes_router(proxy):
@@ -876,8 +879,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if pace is None:
             pace = limiter.pace = ConnectPace(reachable)
         for _ in range(RETRIES + 1):
-            await pace.turn(limiter._interrupted)
+            await pace.turn(over)
             limiter.check()
+            if over():
+                # A spent budget ends the run without the limiter.
+                raise MeasurementDeferred(engine.stopped()[1], 'Stopped while waiting for a connection.')
             began = time.monotonic()
             if await reachable(proxy, prefilter_timeout):
                 pace.answered(proxy)

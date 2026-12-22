@@ -17,7 +17,11 @@ import random
 import time
 from collections import deque
 
-START_RATE = 30.0
+START_RATE = 45.0
+#: On one home line half of all other connections were lost at 100 a second,
+#: and none in the first half a minute at 75. Looking for the limit up there
+#: cuts off every other program each time, so do not go that far.
+MOST_RATE = 75.0
 #: Nothing is won below this. A jam that lasts at this pace is somebody else's.
 LEAST_RATE = 15.0
 #: Wait this long between two looks at the network.
@@ -29,6 +33,8 @@ ASKED = 4
 WITNESSES = 6
 #: Give up on witnesses that stay silent with no new connections at all.
 RECOVERY_S = 5.0
+#: At the least pace connections go on meanwhile, so wait longer.
+PATIENCE_S = 30.0
 RETRIES = 3
 
 
@@ -59,6 +65,7 @@ class ConnectPace:
         self._witnesses = deque(maxlen=64)
         self._round = None
         self._good_from = self._ended = self._bad_until = float('-inf')
+        self._silent_from = None
 
     def spent(self, count=1):
         """Count connections opened by the checks themselves."""
@@ -67,10 +74,10 @@ class ConnectPace:
     async def turn(self, stopped=None):
         """Wait until one more connection fits, in the order of asking.
 
-        Hundreds may wait here. Once ``stopped`` is set they all leave at once.
+        Hundreds may wait here. Once ``stopped()`` is true they all leave at once.
         """
         async with self._turn:
-            while stopped is None or not stopped.is_set():
+            while stopped is None or not stopped():
                 await self._open.wait()
                 delay = self._next - self._clock()
                 if delay <= 0:
@@ -112,15 +119,21 @@ class ConnectPace:
         self._ended = self._clock()
         if good:
             self._good_from = began
+            self._silent_from = None
             if self._limited and judged:
                 # Quickly to the pace of the last loss, slowly beyond it.
                 near = self._knee is not None and self.rate > 0.7 * self._knee
-                self.rate *= 1.02 if near else 1.25
+                self.rate = min(MOST_RATE, self.rate * (1.02 if near else 1.25))
             self._limited = False
             return
         self.losses += 1
         self._bad_until = self._ended
+        if self._silent_from is None:
+            self._silent_from = began
         if self.rate <= LEAST_RATE:
+            if self._ended - self._silent_from >= PATIENCE_S:
+                # Every dead address would be tried four times for nothing.
+                self._witnesses.clear()
             return
         self._knee = self.rate
         self.rate = max(LEAST_RATE, self.rate / 2)
