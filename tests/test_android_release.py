@@ -133,7 +133,7 @@ class InspectAndSignTests(unittest.TestCase):
         self.assertIn('res/drawable/ic_layers.xml', release.PAYLOAD)
         self.assertFalse([name for name in release.PAYLOAD if name.startswith('res/values')])
         self.assertEqual({name for name in release.PAYLOAD if name.startswith('res/')},
-                         {f'res/{path.relative_to(SOURCE)}' for path in SOURCE.rglob('*.xml') if not path.parent.name.startswith('values')})
+                         {f'res/{path.relative_to(SOURCE).as_posix()}' for path in SOURCE.rglob('*.xml') if not path.parent.name.startswith('values')})
     def test_inspect_rejects_tampered_apk_entries(self):
         cases = (('missing-entry', {k: v for k, v in ENTRIES.items() if k != 'assets/LICENSE'}, None, False),
                  ('extra-entry', {**ENTRIES, 'assets/extra.bin': b'extra'}, None, False),

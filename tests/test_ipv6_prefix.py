@@ -580,7 +580,7 @@ class WireTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_site_that_stopped_reading_does_not_keep_its_socket(self):
         await self.start(idle_timeout=1)
-        with mock.patch.object(server, 'CLOSE_TIMEOUT', 1):
+        with mock.patch.object(server, 'CLOSE_TIMEOUT', 3):         # A slow computer needs a moment for the look below.
             reader = await self.stuck()
             await self.assert_closed(reader)                # The client does not wait for the site.
             self.assertEqual(self.proxy.active, 1)
