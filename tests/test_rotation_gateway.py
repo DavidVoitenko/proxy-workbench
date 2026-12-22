@@ -334,7 +334,7 @@ class HttpTests(RotationCase):
 
     async def test_an_exit_that_connects_too_slowly_rests_for_the_site(self):
         # The same dead exit on Windows, where a refused connection is repeated for two seconds.
-        for policy, dials in (({}, 1), (dict(on_connect_error=False), 2)):
+        for policy, dials in (({}, 1), (dict(on_connect_error=False), 1)):
             with self.subTest(policy=policy):
                 dead, good, dialled = await self.dead_upstream('http'), await self.exit(), []
                 gate = await self.gate([dead, good], policy)

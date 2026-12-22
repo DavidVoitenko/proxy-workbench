@@ -9,12 +9,16 @@ The format follows Keep a Changelog and semantic versioning.
 - **Бесплатные прокси находятся намного быстрее.** Быстрый поиск читает 13 списков, где чаще всего есть рабочие прокси, и начинает с адресов, которые назвали сразу несколько списков. В четырёх пробах из пяти 50 рабочих прокси нашлись за 4–10 секунд, в пятой — за 67. Раньше уходило больше минуты.
 - **Проверка больше не выбрасывает рабочие прокси**, когда роутер или провайдер отклоняет слишком частые подключения: она замедляется и пробует ещё раз.
 - **Списки прокси проверены заново.** Включены 80, добавлены 12 новых, закрыты 6 мёртвых, 32 без собственных находок ждут в экспериментальных. Ваш выбор не меняется, если вы его правили.
+- **Поиск прокси находит живые и не отключает интернет.** Программа подбирает темп новых соединений под вашу сеть. Раньше быстрая проверка забивала роутер: живые прокси считались мёртвыми, а сайты на компьютере переставали открываться. На одном и том же списке прежняя версия нашла 8 прокси из 20 за 181 секунду, новая — 20 за 42 секунды.
+- **`run --want N` сразу проверяет первые списки** и не ждёт загрузки всех. Найденный прокси спрашивается ещё раз через десять секунд. В каждой партии адресов SOCKS4 идёт последним.
 
 - **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral really let your address and country in, and finds a way through which they do. A page “not available in your country” no longer counts as open. In a terminal: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [How to do it](docs/start/ai-services.md).
 - **Fixed:** `gemini.google.com` among the sites that must open never counted as open because of its long response headers.
 - **Free proxies are found much faster.** The quick search reads the 13 lists that most often have working proxies and starts with the addresses that several lists name. In four trials of five 50 working proxies took 4 to 10 seconds, in the fifth 67. Before it was more than a minute.
 - **The check no longer throws away working proxies** when a router or provider refuses too many connections: it slows down and tries again.
 - **The lists of proxies were checked again.** 80 are on, 12 are new, 6 dead ones are closed, 32 without finds of their own wait among the experimental ones. Your own selection stays as it is.
+- **The proxy search finds live proxies and leaves your internet alone.** It fits the pace of new connections to your network. A fast check used to jam the router: live proxies counted as dead, and sites stopped opening on the computer. On the same list the previous version found 8 of 20 proxies in 181 seconds, the new one 20 in 42 seconds.
+- **`run --want N` checks the first lists at once** and does not wait for all of them. A found proxy is asked again ten seconds later. SOCKS4 comes last in every batch of addresses.
 
 ## [4.0.0] — 2026-12-22
 

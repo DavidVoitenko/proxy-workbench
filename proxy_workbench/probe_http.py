@@ -86,7 +86,7 @@ async def _http_io(proxy, config, rate, cap, factory):
                 raise TimeoutError
             timer.reschedule(None)
             if isinstance(proxy, str) and pace.proxy_outside(proxy):
-                await pace.CURRENT.turn(check=rate.check if isinstance(rate, Rate) else None)
+                await pace.CURRENT.turn(first=True, check=rate.check if isinstance(rate, Rate) else None)
             await stack.enter_async_context(_probe_io(cap, rate, usage=usage))
             timer.reschedule(loop.time() + remaining)
             if isinstance(rate, Rate):

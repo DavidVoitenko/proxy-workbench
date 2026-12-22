@@ -270,7 +270,7 @@ from .scan_plan import (
     DEFAULT_MAX_RAM_BYTES as DEFAULT_MAX_RAM_BYTES, DEFAULT_RAM_PER_INFLIGHT as DEFAULT_RAM_PER_INFLIGHT,
     EXPENSIVE_TARGET as EXPENSIVE_TARGET, EndpointConcurrency as EndpointConcurrency,
     FDS_PER_REQUEST as FDS_PER_REQUEST, HostSpread as HostSpread, MAX_SCAN_RAM_BYTES as MAX_SCAN_RAM_BYTES,
-    RESERVED_FDS as RESERVED_FDS, _already_canonical as _already_canonical, _candidate_host as _candidate_host,
+    RESERVED_FDS as RESERVED_FDS, SETTLE_S as SETTLE_S, _already_canonical as _already_canonical, _candidate_host as _candidate_host,
     _candidate_line_bytes as _candidate_line_bytes, _check_budgets as _check_budgets,
     _check_workers as _check_workers, _raise_open_fds as _raise_open_fds,
     _requests_per_item as _requests_per_item, exit_address_possible as exit_address_possible, fit_prefilter,
@@ -683,6 +683,12 @@ def _dispatch(p, args, resources=None):
                    '--cancel-on-goal requires a positive --want in test, scan or run.'))
     if args.check_as_collected and args.command != 'run':
         p.reject(tr('--check-as-collected доступен только для run.', '--check-as-collected requires run.'))
+    args.more_ports = 0
+    if args.max_per_host is None:
+        args.max_per_host, args.more_ports = 1, 3
+    if args.check_as_collected is None:
+        # Somebody who needs N proxies need not wait for every list first.
+        args.check_as_collected = args.command == 'run' and args.want > 0
     if args.prioritize_sources and args.command != 'run':
         p.reject(tr('--prioritize-sources доступен только для run.', '--prioritize-sources requires run.'))
     if (args.adaptive_timeout or args.confirm_passed) and args.command not in ('test', 'scan', 'run'):
@@ -1082,9 +1088,7 @@ def _dispatch(p, args, resources=None):
                         row['speed'] = await measure_speed(proxy, scan_config, limiter)
                     return row
 
-            # Whether the cheap stage runs at all.  Its size used to be this
-            # number of connections; it is now the chain's derived worker count,
-            # like everything else (F12, resources not workers).
+            # How many quick connects may wait at once beside the full checks.
             prefilter = fit_prefilter(workers, args.prefilter)
 
             async def run_scan(*, batches=None, limits=None, **options):
@@ -1110,7 +1114,8 @@ def _dispatch(p, args, resources=None):
                                deadline_s=limits.get('deadline_s'),
                                max_requests=limits.get('max_requests'),
                                max_bytes=limits.get('max_bytes'),
-                               max_per_host=args.max_per_host,
+                               max_per_host=args.max_per_host, more_ports=args.more_ports,
+                               settle_s=SETTLE_S,
                                min_host_interval_s=args.min_host_interval,
                                target_inflight=args.judge_concurrency,
                                expensive_probe=expensive_probe,

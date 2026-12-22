@@ -32,6 +32,10 @@ class Budgets:
     max_ram_bytes: int = 64 * 1024 * 1024
     ram_per_inflight_bytes: int = 256 * 1024
     max_queue_items: int = 128
+    #: TCP connects of the cheap stage beside the ``max_inflight`` checks.  A
+    #: connect holds one descriptor and no body, and most public addresses only
+    #: ever cost its timeout.  0 keeps the cheap stage inside ``max_inflight``.
+    cheap_inflight: int = 0
     max_results_pending: int = 64
     max_line_bytes: int = DEFAULT_MAX_LINE_BYTES
     # totals — hitting them ends the run with state='budget'
@@ -47,6 +51,7 @@ class Budgets:
         for name in ('max_inflight', 'max_open_fds', 'fds_per_request', 'max_queue_items',
                      'max_results_pending', 'max_line_bytes', 'max_stored_results'):
             self._int(name, getattr(self, name), 1)
+        self._int('cheap_inflight', self.cheap_inflight, 0)
         for name in ('max_requests', 'max_bytes', 'max_source_bytes', 'max_items'):
             value = getattr(self, name)
             if value is not None:
@@ -90,7 +95,8 @@ class Budgets:
             'fds_per_request': self.fds_per_request, 'max_ram_bytes': self.max_ram_bytes,
             'ram_per_inflight_bytes': self.ram_per_inflight_bytes, 'fd_ceiling': self.fd_ceiling,
             'ram_ceiling': self.ram_ceiling, 'worker_ceiling': self.worker_ceiling(),
-            'max_queue_items': self.max_queue_items, 'max_line_bytes': self.max_line_bytes,
+            'max_queue_items': self.max_queue_items, 'cheap_inflight': self.cheap_inflight,
+            'max_line_bytes': self.max_line_bytes,
             'max_requests': self.max_requests, 'max_bytes': self.max_bytes,
             'max_source_bytes': self.max_source_bytes, 'max_items': self.max_items,
             'max_cpu_seconds': self.max_cpu_seconds, 'deadline_s': self.deadline_s,
@@ -581,6 +587,8 @@ class HostLimiter:
     def __init__(self, *, max_per_host: int = 1, min_interval_s: float = 0.0,
                  clock: PipelineClock | None = None):
         self.max_per_host = max(1, int(max_per_host))
+        #: Further ports of a host allowed beside it once every host had its turn.
+        self.more_ports = 0
         self.min_interval_s = float(min_interval_s)
         self.clock = clock or SystemClock()
         self._cond = asyncio.Condition()
@@ -593,7 +601,7 @@ class HostLimiter:
         # A nonzero pause starts at completion, so this host cannot overlap
         # with itself even if the caller also allows multiple host slots.
         if self.min_interval_s <= 0:
-            return self._busy.get(host, 0) < self.max_per_host
+            return self._busy.get(host, 0) < self.max_per_host + self.more_ports
         last = self._last.get(host)
         return not self.held(host) and (last is None or self.clock.monotonic() >= last + self.min_interval_s)
 
