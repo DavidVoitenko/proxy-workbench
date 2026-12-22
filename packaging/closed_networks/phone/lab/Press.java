@@ -48,6 +48,7 @@ import org.robolectric.annotation.LooperMode;
 import org.robolectric.shadows.ShadowConnectivityManager;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowNetworkCapabilities;
+import org.robolectric.shadows.ShadowVpnService;
 import stand.StandRunner;
 
 /**
@@ -195,6 +196,7 @@ public final class Press {
         link.setDnsServers(List.of(InetAddress.getByName(System.getProperty("lab.resolver"))));
         shadow.setLinkProperties(network, link);
 
+        ShadowVpnService.setPrepareResult(null);        // The person has allowed the VPN in Android's own window.
         boolean strangers = !scenario.equals("own"), hide = !scenario.equals("none");
         OpenNodes state = OpenNodes.EMPTY;
         if (scenario.equals("own")) state = state.add(OpenNodes.parse(Files.readString(seat.resolve("own.txt"))));
