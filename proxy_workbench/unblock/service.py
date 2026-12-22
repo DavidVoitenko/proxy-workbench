@@ -134,7 +134,7 @@ class Service:
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._giving = asyncio.Lock()
-        self.notices, self.names = Notices(self), service_rules.Names(self.folder)
+        self.notices, self.names, self.exit = Notices(self), service_rules.Names(self.folder), service_rules.Exit()
         self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
 
     # Life
@@ -562,12 +562,12 @@ class Service:
             rows.append(Attempt('telegram_ws', 1))
         return rows
 
-    def fetch(self, *, partial=False):
+    def fetch(self, *, partial=False, strict=False):
         """A download for subscriptions and lists: through the connection when there is one, else directly.
 
         A network that blocks the host by its name gets one more try through the bypass without a server. For a list,
         whose time is short, it begins beside a silent first one. A subscription is never asked for twice at once.
-        `partial` is for lists: it takes what came of one that was cut.
+        `partial` is for lists: it takes what came of one that was cut. `strict`: never past a connection that is on.
         """
         from . import desync, public_nodes
         view = self.connection.view()
@@ -608,6 +608,8 @@ class Service:
             try:
                 return await through(url)
             except UnblockError:
+                if strict:
+                    raise
                 return await direct(url)
         return fetch
 

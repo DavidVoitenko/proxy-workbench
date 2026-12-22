@@ -1,7 +1,10 @@
 """Countries that the automatic choice leaves out. What sites see decides, and the hand of the person wins."""
 from ipaddress import ip_address
+import time
+from unittest.mock import patch
 from urllib.parse import quote
 
+from proxy_workbench.unblock import service_auto
 from tests import test_unblock_auto, test_unblock_service
 from tests.test_unblock_service import link, until
 
@@ -15,6 +18,13 @@ def place(country, address='198.51.100.9'):
 
 
 class AvoidTests(test_unblock_service.Case):
+    def setUp(self):
+        super().setUp()
+
+        async def nobody(proxy=None):
+            return None
+        self.enterContext(patch.object(service_auto, 'exit_address', nobody))
+
     def add(self, *titles):
         self.alive(*titles)
         self.ok('add', text='\n'.join(link(quote(title), 443 + n, host=f'198.51.100.{n + 1}') for n, title in enumerate(titles)))
@@ -52,6 +62,18 @@ class AvoidTests(test_unblock_service.Case):
         settings = dict(self.service.options(), chain=pair)
         self.assertEqual(len(self.service.connection.candidates(settings)), 2)
 
+    def test_a_country_that_is_picked_by_hand_wins_at_the_start(self):
+        self.add('Berlin', 'Paris')
+        self.ok('save_options', avoid_countries=['DE'])
+        self.ok('start', remember=False, system_proxy=False, country='DE')      # Only for this time.
+        self.assertEqual(self.phase('connected')['current']['name'], 'Berlin')
+        self.assertEqual(self.ok('state')['options']['avoid_countries'], ['DE'])
+        self.ok('start', system_proxy=False, country='DE')
+        self.assertEqual(self.ok('state')['options']['avoid_countries'], [])
+        self.ok('save_options', country='FR', avoid_countries=['DE', 'FR'])     # Both at once: the choice counts.
+        options = self.ok('state')['options']
+        self.assertEqual((options['country'], options['avoid_countries']), ('FR', ['DE']))
+
     def test_a_running_connection_leaves_a_country_at_once(self):
         self.add('Berlin', 'Paris')
         self.ok('start', system_proxy=False)
@@ -67,6 +89,37 @@ class AvoidTests(test_unblock_service.Case):
 
 
 class SeenTests(test_unblock_auto.Case):
+    def own(self, *names):
+        """Connected with keys of the person, which begins without a search."""
+        self.opens |= set(names)
+        self.ok('add', text='\n'.join(link(quote(name), 443 + n, host=f'198.51.100.{n + 1}') for n, name in enumerate(names)))
+        self.ok('start', system_proxy=False)
+        return self.phase('connected')['current']['name']
+
+    def test_a_key_that_turns_out_to_be_there_is_left_as_well(self):
+        self.exits.update({None: place('PL', '192.0.2.9'), 'First': place('DE'), 'Second': place('NL')})
+        self.enterContext(patch.object(service_auto, 'LEARN', (0, .1, .2)))
+        self.assertEqual(self.own('First', 'Second'), 'First')
+        time.sleep(.2)
+        self.assertNotIn('address', self.asked)                 # Without such a list nobody is asked.
+        self.ok('save_options', avoid_countries=['DE'])
+        until(lambda: self.view()['current']['name'] == 'Second')
+        self.assertEqual((len(self.sessions), self.view()['phase']), (1, 'connected'))
+        until(lambda: self.service.private.get('seen') == {self.ident('First'): 'DE', self.ident('Second'): 'NL'})
+        time.sleep(.3)
+        self.assertEqual(self.asked.count('address'), 3)        # This computer once and each server once.
+        self.ok('save_options', avoid_countries=['DE', 'NL'])   # Nothing is left: it stays, and the page says so.
+        until(lambda: self.view()['code'] == 'countries_avoided')
+        self.assertEqual(self.view()['phase'], 'connected')
+
+    def test_a_lost_answer_about_the_place_is_asked_for_again_and_not_for_ever(self):
+        self.enterContext(patch.object(service_auto, 'LEARN', (0, .05, .1)))
+        self.own('First')
+        self.ok('save_options', avoid_countries=['DE'])
+        time.sleep(.8)
+        self.assertEqual((self.view()['phase'], self.service.private.get('seen', {})), ('connected', {}))
+        self.assertLessEqual(self.asked.count('address'), 6)
+
     def test_a_server_that_turns_out_to_be_there_is_dropped_and_the_search_goes_on(self):
         self.lists = [test_unblock_auto.stranger('Alpha', 444), test_unblock_auto.stranger('Beta', 445)]
         self.opens |= {'Alpha', 'Beta'}
@@ -80,6 +133,21 @@ class SeenTests(test_unblock_auto.Case):
         self.service.private.set(seen={})
         self.ok('save_options', avoid_countries=['NL'])
         until(lambda: self.view()['phase'] == 'connected' and self.view()['current']['name'] == 'Alpha')
+
+    def test_when_only_avoided_countries_have_servers_the_search_says_so(self):
+        self.lists = [test_unblock_auto.stranger('Alpha', 444), test_unblock_auto.stranger('Beta', 445)]
+        self.opens |= {'Alpha', 'Beta'}
+        self.exits.update({None: place('PL', '192.0.2.9'), 'Alpha': place('DE'), 'Beta': place('NL')})
+        self.ok('save_options', avoid_countries=['DE', 'NL'])
+        self.assertEqual(self.start(allow_public=True)['code'], 'nothing_worked')
+        self.assertEqual((self.view()['phase'], self.view()['reason']), ('stopped', 'countries_avoided'))
+        self.ok('save_options', avoid_countries=[])
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+
+    def test_a_list_of_countries_that_left_nothing_out_is_not_blamed(self):
+        self.ok('save_options', avoid_countries=['FR'])
+        self.assertEqual(self.start(allow_public=True)['code'], 'nothing_worked')
+        self.assertIsNone(self.view()['reason'])
 
     def test_the_way_without_a_server_has_no_country(self):
         self.bypass.add(test_unblock_auto.desync.DEFAULTS[0].name)

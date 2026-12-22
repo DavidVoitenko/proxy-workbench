@@ -155,7 +155,8 @@ class Handler(BaseHTTPRequestHandler):
                 dict(name=g['name'], type=g['type'], all=g['proxies'], now=now(g['name']))
                 for g in config['proxy-groups']]})
         if path == ['connections'] and method == 'GET':
-            return self.reply(200, {'connections': [dict(id=uid, chains=chain, metadata={'host': 'visited.example'})
+            return self.reply(200, {'connections': [dict(id=uid, chains=chain, metadata={'host': 'visited.example'},
+                                                         rule='RuleSet', rulePayload=health('rule.test'))
                                                     for uid, (_, chain) in held.items()]})
         if path[0] == 'connections':
             for uid in path[1:] or list(held):
@@ -247,6 +248,7 @@ class Options:
     geoip: bool = False
     mode: str = 'rule'
     desync_port: int | None = None
+    direct_apps: tuple = ()
 
 
 def _build(nodes, options, *, mixed_port, control_port, secret, password):
@@ -1183,6 +1185,20 @@ class SessionTests(SessionCase):
         sock = self.hold(port)
         session.reload([node('a'), node('b')], Options())
         self.assertFalse(self.closed(sock, .1))
+
+    def test_changed_options_keep_the_servers_and_end_what_may_no_longer_go_past_them(self):
+        self.health(a=1, b=5, rule='direct-apps')
+        session = self.session()
+        session.start([node('a'), node('b')], Options(direct_apps=('/one',)))
+        self.wait(lambda: self.current(session) == 'a')
+        sock, tested = self.hold(session.port), self.calls().count('PUT configs')
+        session.change(direct_apps=('/one', '/two'))
+        self.assertEqual((self.calls().count('PUT configs'), self.closed(sock, .3)), (tested + 1, False))
+        session.change(direct_apps=('/two',))
+        self.assertTrue(self.closed(sock))
+        self.assertEqual((session.state()['state'], self.current(session)), ('on', 'a'))
+        session.stop()
+        self.fails('not_running', session.change, direct_apps=())
 
     def test_open_connections_finish_on_a_server_that_still_works(self):
         """A download must not be cut because another server is better now."""

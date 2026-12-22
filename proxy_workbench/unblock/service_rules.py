@@ -61,6 +61,17 @@ def waits(options):
     return 'hide' if options['hide_address'] else 'chain' if options['chain'] else None
 
 
+def _wishes(service, settings):
+    """The saved options. A stricter wish for one connection alone counts as well, as the command line asks for it."""
+    options, settings = service.options(), settings if settings and settings.get('once') else {}
+    pair = () if settings.get('ladder') else settings.get('chain')      # The search takes one without being asked.
+    wishes = dict(options, hide_address=options['hide_address'] or bool(settings.get('hide_address')),
+                  chain=options['chain'] or pair or [])
+    if settings.get('shield', 'one') != 'one':
+        wishes['shield'] = settings['shield']
+    return wishes
+
+
 def programs(options):
     return [dict(path=path, name=re.split(r'[\\/]', path)[-1].removesuffix('.app'), found=os.path.exists(path))
             for path in options['direct_apps']]
@@ -75,17 +86,21 @@ def clean_countries(codes):
 
 def one_wish(options, changes):
     """A country cannot be chosen and left out at once: the last word of the person counts."""
-    if changes.get('country') in options['avoid_countries'] and 'avoid_countries' not in changes:
-        return dict(changes, avoid_countries=[code for code in options['avoid_countries'] if code != changes['country']])
-    if options['country'] in changes.get('avoid_countries', ()) and not changes.get('country'):
-        return dict(changes, country='')
-    return changes
+    country, away = ({**options, **changes}[name] for name in ('country', 'avoid_countries'))
+    if not country or country not in away:
+        return changes
+    return dict(changes, avoid_countries=[code for code in away if code != country]) if changes.get('country') else dict(
+        changes, country='')
+
+
+def _away(service, settings):
+    return {*service.options()['avoid_countries']} - {(settings or {}).get('country')}
 
 
 def allowed(service, nodes, settings=None):
     """Without the servers of the countries to avoid. One with an unknown place may be tried, and what the person
-    has picked by hand stays: a server, or two in a row."""
-    away = service.options()['avoid_countries']
+    has picked by hand stays: a country, a server, or two in a row."""
+    away = _away(service, settings)
     if not away or settings and settings.get('chain'):
         return nodes
     from .service_countries import of
@@ -93,9 +108,45 @@ def allowed(service, nodes, settings=None):
     return [node for node in nodes if node.key[:16] == chosen or of(service, node) not in away]
 
 
-def avoided(service, ident, country):
+def avoided(service, ident, country, settings=None):
     """Whether sites see this server in a country that the person does not want."""
-    return country in service.options()['avoid_countries'] and ident != service.private.get('selected')
+    return country in _away(service, settings) and ident != service.private.get('selected')
+
+
+class Exit:
+    """Where sites see a connection that has begun without a search. The search looks by itself, and with a key of the
+    person nobody else would find out. Nobody is asked unless there are countries to avoid."""
+
+    def __init__(self):
+        self._ident, self._due = None, []
+
+    def tick(self, service):
+        from .service_auto import LEARN
+        connection, now = service.connection, time.monotonic()
+        if not service.options()['avoid_countries'] or service.auto.active or not connection.steady():
+            return
+        view = connection.view()
+        if view['way'] not in ('key', 'public') or view['current'] is None:
+            return
+        if view['current']['id'] != self._ident:
+            self._ident, self._due = view['current']['id'], [now + pause for pause in LEARN]
+        if self._due and now >= self._due[0]:
+            del self._due[0]                    # One lost answer must not leave a server without its country.
+            service.loop.submit(self._look(service, self._ident))
+
+    async def _look(self, service, ident):
+        country = await service.auto.place(ident)
+        if country is None or ident != self._ident:
+            return
+        self._due = []
+        if avoided(service, ident, country, service.connection.settings) and not service.auto.active and service.connection.steady():
+            await service.connection.replace()  # The country is remembered now, so this one is not taken again.
+
+
+def left_out(service, public):
+    """Whether servers were not even tried because of these countries. Then the person can do something about it."""
+    nodes = service.usable(public, country='')
+    return len(allowed(service, nodes)) < len(nodes)
 
 
 # Ads and trackers ---------------------------------------------------------------
@@ -167,9 +218,9 @@ def compiled(raw):
 
 
 async def load(service):
-    """Download the list through the connection when there is one. The old one stays until the new one is whole."""
+    """Download the list, never past a connection that is on. The old one stays until the new one is whole."""
     from ..filter_presets import catalog
-    raw = await service.fetch()(catalog()['unified']['url'])
+    raw = await service.fetch(strict=True)(catalog()['unified']['url'])
     rows = await blocking(compiled, raw)
     await blocking(service.names.save, rows)
     return len(rows)
@@ -190,14 +241,15 @@ async def ads_block(service, job, enabled):
 
 # The connection -----------------------------------------------------------------
 
-def given(service):
-    """The part of `profile.Options` that comes from here."""
+def given(service, settings=None):
+    """The part of `profile.Options` that comes from here, for a connection with these settings."""
     from ..ai_services import services
-    options, result = service.options(), {}
+    options, result = _wishes(service, settings), {}
     if options['direct_apps'] and waits(options) is None:
         result['direct_apps'] = tuple(options['direct_apps'])
     if options['block_ads'] and (rows := service.names.rows()):
-        listed = [*options['must_open'], *options['domains'], *options['direct_domains'],
+        names = ('must_open', 'domains', 'direct_domains')
+        listed = [*(site for source in (options, settings or {}) for name in names for site in source.get(name) or ()),
                   *(preset.access.site for preset in services())]
         result.update(refused_domains=rows, needed_domains=_names([*NEEDED, *listed]))
     return result
@@ -216,9 +268,8 @@ async def follow(service):
         if age is None or age >= FRESH:
             names.retry = time.monotonic() + LATER
             service.loop.submit(_renew(service))
-    if connection.steady() and (wanted := await blocking(given, service)) != connection.extras:
-        connection.extras = wanted              # Once: what the core refuses now it would refuse again.
-        service.loop.submit(connection.replace())
+    await connection.follow(given)
+    service.exit.tick(service)
 
 
 async def _renew(service):
@@ -233,5 +284,6 @@ async def _renew(service):
 
 def view(service):
     """For the page. A path belongs to the person, and only this computer sees the page."""
-    options = service.options()
+    connection = service.connection
+    options = _wishes(service, connection.settings if connection.session is not None else None)
     return dict(programs=programs(options), waits=waits(options), names=len(service.names.rows()) if options['block_ads'] else 0)

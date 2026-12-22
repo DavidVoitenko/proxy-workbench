@@ -56,6 +56,7 @@ class ExtraTests(Browser):
             expect(self.page.locator('#ob-programs-add')).to_be_visible(visible=button)
             if paths:
                 expect(self.page.locator('#ob-programs-list')).to_contain_text('not found')
+                expect(self.page.locator('#ob-programs-hint')).to_be_hidden()     # They do not go directly now.
 
     def test_ads_are_blocked_only_with_a_list(self):
         from playwright.sync_api import expect
@@ -76,6 +77,41 @@ class ExtraTests(Browser):
         self.assertEqual(self.last('ads.block'), dict(action='ads.block', enabled=True))
         switch.click()
         expect(switch).to_have_attribute('aria-checked', 'false')
+
+    def test_a_page_that_is_opened_again_knows_that_the_list_is_on_its_way(self):
+        from playwright.sync_api import expect
+        self.rules()
+        self.open_routes(block_ads=False)
+        self.stub.steps = 10_000                                # The download does not end in this test.
+        self.stub.job('ads.block', lambda: None)
+        self.page.goto(self.url + '?ob=ways#unblock')
+        switch = self.page.get_by_role('switch', name='Block ads and trackers')
+        expect(switch).to_have_attribute('aria-busy', 'true')
+        expect(self.page.locator('#ob-ads-hint')).to_have_text('Downloading the list…')
+        switch.click()
+        self.assertNotIn('ads.block', self.stub.actions())
+
+    def test_a_search_without_the_avoided_countries_names_the_reason_and_the_way_out(self):
+        from playwright.sync_api import expect
+        self.stub.replies['save_options'] = lambda body: self.stub.state['options'].update(body) or dict(ok=True)
+        self.stub.state['nodes'] = []
+        self.stub.state['core'].update(installed=True)
+        self.stub.state['options'] = dict(mode='all', device=False, allow_public=True, country='', avoid_countries=['FR'])
+        self.stub.state['auto'] = dict(asked=True, running=False, code='nothing_worked', network='open', steps=[])
+        self.stub.state['session'].update(phase='stopped', code='nothing_worked', reason='countries_avoided')
+        self.open()
+        expect(self.page.locator('#ob-note')).to_have_text('No working server was found outside the countries you chose to avoid.')
+        expect(self.page.locator('#ob-help-network')).to_be_hidden()
+        self.page.locator('#ob-help-avoid').click()
+        self.page.locator('#ob-avoid-list button').first.click()
+        self.page.locator('#ob-avoid-done').click()
+        self.until("!document.querySelector('#ob-panel').open")
+        expect(self.page.locator('#ob-again')).to_be_visible()
+        self.assertEqual(self.last('save_options'), dict(action='save_options', avoid_countries=[]))
+        self.stub.state['session'].update(reason=None)          # Nothing was left out: the list is not blamed.
+        self.open()
+        expect(self.page.locator('#ob-help-avoid')).to_be_hidden()
+        expect(self.page.locator('#ob-help-network')).to_be_visible()
 
     def test_countries_to_avoid_are_marked_and_saved_on_the_way_out(self):
         from playwright.sync_api import expect

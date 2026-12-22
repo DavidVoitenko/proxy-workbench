@@ -3599,6 +3599,8 @@
 
   /** The network itself is in the way, and what to do about it is known. */
   const networkWants = () => auto().code === 'nothing_worked' && {sign_in_first: 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
+  /** Servers were not even tried, because the person leaves out their countries. */
+  const leftOut = () => auto().code === 'nothing_worked' && session().reason === 'countries_avoided';
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
@@ -3632,7 +3634,7 @@
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : leftOut() ? label('home.troubleAvoided') : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
@@ -3649,7 +3651,8 @@
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-fastest').hidden = limitedHere || !wantedCountry();
-    el('help-network').hidden = limitedHere || Boolean(wantedCountry());
+    el('help-avoid').hidden = limitedHere || !leftOut();
+    el('help-network').hidden = limitedHere || Boolean(wantedCountry()) || leftOut();
 
     // Where the connection comes out, and how fast it is, in words.
     el('place').hidden = !(on && current);
@@ -4770,15 +4773,15 @@
     const now = rules(), listed = list(now?.programs), why = waits[now?.waits];
     el('programs').hidden = el('ads').hidden = !now;
     if (!now) return;
-    el('programs-hint').hidden = now.waits === 'system' && !listed.length;
     el('programs-more').hidden = !listed.length || Boolean(why);
     el('programs-add').hidden = now.waits === 'system';
     el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
+    el('programs-hint').hidden = !el('programs-wait').hidden;     // They do not go directly while the list waits.
     write(el('programs-wait'), why ? label(why) : '');
-    const busy = working.has('ads'), on = busy ? adsAsked : view.options?.block_ads === true;
+    const busy = loadingAds(), on = working.has('ads') ? adsAsked : busy || view.options?.block_ads === true;
     for (const item of [el('ads'), el('ads-switch')]) item.setAttribute('aria-checked', String(on));
     el('ads').setAttribute('aria-busy', String(busy));
-    write(el('ads-hint'), label(busy && adsAsked ? 'ads.loading' : 'ads.hint'));
+    write(el('ads-hint'), label(busy && on ? 'ads.loading' : 'ads.hint'));
     const signature = JSON.stringify([lang, listed]), box = el('programs-list');
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
@@ -4805,8 +4808,10 @@
     notice('programs', {key: 'saved', tone: 'good'});
   });
   let adsAsked = false;
+  // A page that was opened again finds the download of the last one still running.
+  const loadingAds = () => working.has('ads') || jobs().some(job => job.action === 'ads.block' && job.state === 'running');
   function switchAds() {
-    if (working.has('ads')) return;
+    if (loadingAds()) return;
     adsAsked = view?.options?.block_ads !== true;
     return work('ads', () => task('ads.block', {enabled: adsAsked}));
   }

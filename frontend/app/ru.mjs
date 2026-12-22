@@ -9804,6 +9804,7 @@ export default {
     'workspace.unblock.why.willOpen': "Через сервер он откроется. Подберём такой, который его открывает.",
     'workspace.unblock.help.fastest': "Выбрать самую быструю страну",
     'workspace.unblock.home.troubleCountry': "В этой стране сейчас нет рабочих серверов: {country}.",
+    'workspace.unblock.home.troubleAvoided': "Вне стран, которые вы исключили, рабочий сервер не нашёлся.",
     'workspace.unblock.ways.share': "Поделиться программой",
     'workspace.unblock.ways.shareHint': "Передайте её даже без интернета",
     'workspace.unblock.why.here': "Ваша сеть блокирует этот сайт",

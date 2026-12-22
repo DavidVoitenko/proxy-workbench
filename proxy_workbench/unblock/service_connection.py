@@ -56,8 +56,12 @@ def broken_promise(settings):
     return next((code for name, code in KEPT.items() if settings.get(name)), None)
 
 
+#: The options that come from `service_rules`.
+_EXTRAS = ('direct_apps', 'refused_domains', 'needed_domains')
+
+
 def _extras(options):
-    return {name: value for name in ('direct_apps', 'refused_domains', 'needed_domains') if (value := getattr(options, name))}
+    return {name: value for name in _EXTRAS if (value := getattr(options, name))}
 
 
 class Connection:
@@ -78,7 +82,7 @@ class Connection:
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
-        self.extras = None                          # What the running session got from `service_rules`.
+        self.extras, self._ask_again = None, 0.0    # What the running session got from `service_rules`.
 
     # What a person asked for, checked before anything starts
 
@@ -92,7 +96,7 @@ class Connection:
         return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
                        direct_domains=settings['direct_domains'], chain=settings['chain'],
                        allow_public=settings['allow_public'], desync_port=port,
-                       **{**service_rules.given(self._service), **device, **self._service.extra})
+                       **{**service_rules.given(self._service, settings), **device, **self._service.extra})
 
     def _whole(self, settings):
         """Whether a virtual network card takes the traffic of the whole computer."""
@@ -298,6 +302,28 @@ class Connection:
         """Choose the nodes again, because one of them no longer opens what the person needs."""
         self.generation += 1
         await self._start(self.generation, dict(self.settings))
+
+    async def follow(self, given):
+        """Give a changed choice of `service_rules` to the running session, also while no server answers.
+
+        The servers stay and nothing is tested: a list must not wait for a search, and a program that may no longer
+        go past the connection must not go on because a site has just failed.
+        """
+        if self.session is None or self.starting or self.stopping or self._turn.locked() or time.monotonic() < self._ask_again:
+            return
+        if await blocking(given, self._service, self.settings) == self.extras:
+            return
+        async with self._turn:                  # A start can have come first, with settings of its own.
+            wanted = await blocking(given, self._service, self.settings)
+            if self.session is None or self.stopping or wanted == self.extras or self.session.state()['state'] in ('off', 'starting'):
+                return
+            try:
+                await blocking(self.session.change, **{name: wanted.get(name, ()) for name in _EXTRAS})
+                self.extras = wanted
+            except UnblockError as exc:
+                self._ask_again = time.monotonic() + 30     # The old ones go on until then.
+                code, reason = code_of(exc, 'rules')
+                self._service.event(code, reason=reason)
 
     def steady(self):
         """Whether a connection works and nothing is being changed in it."""

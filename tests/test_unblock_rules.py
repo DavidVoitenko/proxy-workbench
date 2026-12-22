@@ -1,11 +1,13 @@
 """Programs without the VPN and the list of ads: what is saved, when it counts and how it reaches a connection."""
 import os
+import socket
 import time
+import unittest
 from unittest.mock import patch
 
 from proxy_workbench.unblock import profile, service_rules
 from proxy_workbench.unblock.model import UnblockError
-from tests.test_unblock_service import Case, link, until
+from tests.test_unblock_service import Case, Session, link, until
 
 
 LIST = b"""! Title: a list
@@ -57,6 +59,40 @@ class ProgramTests(Case):
         self.assertEqual((service_rules.given(self.service), self.rules()['waits']), ({}, 'chain'))
         until(lambda: self.given() == ())
 
+    def test_a_wish_for_one_connection_comes_first_too(self):
+        self.ok('add', text='\n'.join([link('One'), link('Two', 444)]))
+        self.ok('save_options', direct_apps=[self.path])
+        pair = [self.ident('One'), self.ident('Two')]
+        for wish, why in ((dict(hide_address=True), 'hide'), (dict(chain=pair), 'chain')):
+            self.ok('start', remember=False, system_proxy=False, **wish)
+            self.phase('connected')
+            time.sleep(.1)
+            self.assertEqual((self.given(), self.rules()['waits']), ((), why))
+            self.ok('stop')
+            self.phase('stopped')
+            self.assertIsNone(self.rules()['waits'])
+
+    def test_no_program_goes_past_the_connection_because_a_site_or_a_server_fails(self):
+        self.connect('One')
+        self.ok('save_options', direct_apps=[self.path])
+        until(lambda: self.given() == (self.path,))
+        Session.alive = set()
+        self.sessions[-1].settle()                          # The last server is silent, and the core still runs.
+        with patch.object(self.service.sites, 'choose', side_effect=UnblockError('sites_not_open')):
+            self.ok('save_options', hide_address=True)
+            until(lambda: self.given() == ())
+        self.assertEqual((len(self.sessions), self.sessions[-1].log.count('reload')), (1, 0))
+
+    def test_a_choice_that_the_core_refuses_is_offered_again_later(self):
+        self.connect('One')
+        with patch.object(Session, 'change', side_effect=UnblockError('invalid_core_config')) as change:
+            self.ok('save_options', direct_apps=[self.path])
+            until(lambda: change.called)
+            time.sleep(.2)
+            self.assertEqual((change.call_count, self.given(), self.view()['phase']), (1, (), 'connected'))
+        self.service.connection._ask_again = 0.0
+        until(lambda: self.given() == (self.path,))
+
     def test_a_system_that_hides_the_programs_is_not_promised_anything(self):
         self.ok('save_options', direct_apps=[self.path])
         with patch.object(service_rules, 'told_apart', lambda: False):
@@ -81,7 +117,7 @@ class AdTests(Case):
     def setUp(self):
         super().setUp()
         self.reply, self.asked = LIST, []
-        self.service.fetch = lambda: self.fetch
+        self.service.fetch = lambda strict: self.fetch if strict else self.fail('past the connection')
 
     async def fetch(self, url):
         self.asked.append(url)
@@ -113,6 +149,11 @@ class AdTests(Case):
         self.job('ads.block', enabled=True)             # The list is still fresh.
         self.assertEqual((len(self.asked), self.on()), (1, True))
         self.assertTrue(self.asked[0].startswith('https://adguardteam.github.io/'))
+
+    def test_the_sites_of_one_connection_stay_open_too(self):
+        self.job('ads.block', enabled=True)
+        self.connect(remember=False, mode='blocked', domains=['ads.example'], direct_domains=['tracker.example'])
+        self.assertLessEqual({'ads.example', 'tracker.example'}, self.given()[1])
 
     def test_without_a_list_the_switch_stays_off(self):
         for reply in (UnblockError('source_timeout'), b'', b'<html>Sign in</html>', b'\xff\xfe\0', b'! nothing\n'):
@@ -155,6 +196,33 @@ class AdTests(Case):
         os.utime(self.service.names.path, (0, 0))
         self.reply = UnblockError('source_timeout')
         self.assertEqual(self.job('ads.block', enabled=True)['state'], 'done')
+
+
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CORE_DATA'), 'no core is installed for the live test')
+class LiveTest(unittest.TestCase):
+    def test_a_program_that_loses_its_exception_does_not_go_on_past_the_connection(self):
+        from proxy_workbench.unblock import runtime
+        from tests.test_unblock_profile import Names, Server, Socks
+        tunnel, origin, names = Socks('tunnel'), Server('origin'), Names()
+        for item in (tunnel, origin, names):
+            self.addCleanup(item.close)
+        session = runtime.Session(os.environ['PROXY_WORKBENCH_TEST_CORE_DATA'])
+        self.addCleanup(session.stop)
+        # Not every system lets the core see a program, so a port stands for one here.
+        with patch.object(profile, '_program', lambda item: 'DST-PORT,' + item):
+            session.start([tunnel.node()], profile.Options(
+                test_url='http://check.example/generate_204', direct_dns=(names.url,), direct_apps=(str(origin.port),)))
+            door = socket.create_connection(('127.0.0.1', session.port), 5)
+            self.addCleanup(door.close)
+            door.sendall(f'CONNECT bank.example:{origin.port} HTTP/1.1\r\nHost: bank.example\r\n\r\n'.encode())
+            self.assertIn(b'200', door.recv(4096))
+            until(lambda: [row.rule for row in session._core.controller.connections() if 'DIRECT' in row.chain] == ['direct-apps'])
+            session.change(refused_domains=('ads.example',))
+            door.settimeout(.3)
+            self.assertRaises(TimeoutError, door.recv, 1)
+            session.change(direct_apps=())
+        door.settimeout(5)
+        self.assertEqual(door.recv(1), b'')
 
 
 class CompileTests(Case):

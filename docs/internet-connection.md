@@ -35,7 +35,7 @@ These programs go online directly, so sites see your address. That also holds wh
 - A program is known by its file. If it starts another one, such as a game from a launcher, add that one too.
 - **not found** means that the file is gone, often after an update into another folder. Remove the row and choose the program again.
 - On Linux choose the program itself. A start script such as `/usr/bin/firefox` is another file than the program it starts.
-- The list waits while **Always hide my address** or two servers in a row are on. The page says so.
+- The list waits while **Always hide my address** or two servers in a row are on. The page says so. What these programs have open past the connection ends at once.
 - There is room for 50 programs.
 
 **On a Mac** with macOS 27 the system no longer tells the app which program opened a connection. The page says so and shows no button. Choose **Everything except** and list the sites. The list works on Windows, on Linux and on a Mac with an earlier macOS. It has been tested there with automated tests only, not by hand on each system.
@@ -60,7 +60,7 @@ For your own lists and the personal gateway there is a separate [tool for domain
 **Don’t connect through…** stands at the end of the window **Countries**. Mark the countries where you do not want to be, for example your own, and press **Done**. The automatic choice then skips servers there: your own ones, free servers, free proxies and the reserve.
 
 - A running connection in such a country moves to another server at once.
-- The name of a server can be wrong. If the country becomes known only after connecting, the app switches at once. A server whose country nobody knows yet may be tried.
+- The name of a server can be wrong. After connecting the app asks `1.1.1.1` where it sees the server, and switches at once if that country is on your list. A server whose country nobody knows yet may be tried.
 - With two servers in a row the pair you have chosen stays.
 - What you pick by hand wins. A country that you choose under **Countries** leaves the list, and a server that you pick yourself is used.
 - If nothing is left, the page says so and offers **Change countries**. A connection that works is not ended for it.
