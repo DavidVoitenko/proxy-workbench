@@ -18,7 +18,7 @@ from .pipeline import MeasurementDeferred
 from .probe_results import check_proxy
 from .probe_runtime import _CheckRun
 from .reputation import Denylist
-from .saved_measurements import _often_listed
+from .saved_measurements import _has_late_lists, _often_listed, _only_late
 from .workbench import WorkbenchError
 
 
@@ -768,7 +768,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # address order, which is also the cheapest order to insert into SQLite.
         # After them the addresses that the most lists name, which work far more often than the rest.
         listed = _often_listed(db, collection_id, window, time.time()) if want else {}
-        phases = sorted({2, *listed.values(), *((-1,) if proven else ())})
+        # At the end, also of a full check, those that only the late lists name: many, and hardly ever alive.
+        late = _has_late_lists(db, collection_id)
+        phases = sorted({2, *listed.values(), *((-1,) if proven else ()), *((3,) if late else ())})
         for phase in phases:
             # Pages come in address order, so the thousands of ports some lists
             # publish for one IP arrive together and every worker queued behind
@@ -794,7 +796,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     # Clash, Playwright and most antidetect browsers do not
                     # know SOCKS4. It comes last unless it was asked for.
                     page.sort(key=lambda proxy: proxy.startswith('socks4'))
-                body = []
+                body, behind = [], _only_late(db, collection_id, page) if late and phase >= 2 else ()
                 for proxy in page:
                     if (only is not None and proxy not in only) or not selected(proxy):
                         continue
@@ -803,7 +805,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                         # measure it again — the same rule the whole continuation
                         # is built on, applied where the addresses are read.
                         continue
-                    if len(phases) > 1 and (-1 if proxy in proven else listed.get(proxy, 2)) != phase:
+                    if len(phases) > 1 and phase != (
+                            -1 if proxy in proven else listed.get(proxy, 3 if proxy in behind else 2)):
                         continue
                     if spread.admit(proxy):
                         body.append(proxy)

@@ -144,7 +144,7 @@ The interactive recheck accepts a selection, page or all matches, up to 50 disti
 
 Free proxy lists go stale quickly. Proxy Workbench turns candidates into a list measured against your own success criteria:
 
-1. **Collect:** choose from a catalog of **162 entries**; **80 of 112 supported feeds** are enabled by default for new installations. You can also import your own list. Addresses are normalized and deduplicated.
+1. **Collect:** choose from a catalog of **162 entries**; all **112 feeds that the app can read** are enabled for new installations. You can also import your own list. Addresses are normalized and deduplicated.
 2. **Check:** make real requests through each candidate to one or more target URLs. Set accepted HTTP status codes, body text or hash, retry threshold, timeouts, and optional reputation or anonymity checks.
 3. **Use:** filter and export the results, connect to the local rotating gateway at `127.0.0.1:8899`, or read the latest published list from the API. Pools and schedules can refresh it.
 
@@ -637,7 +637,7 @@ Set `history=true` for an optional recheck hint. For passing addresses the worke
 
 A JSON array of strings, one per source:
 
-Fresh installations select 80 of the 112 supported feeds. On 2026-12-22 every feed was read once and 20,100 addresses were tried on two HTTPS sites. The other 32 feeds had no working proxy that the 80 lack, or take up to a minute to read. They are in the **experimental** set and can be switched on. A default selection of an earlier version (55 or 106 feeds) is upgraded if nobody changed it. Custom selections stay unchanged. In the Sources catalog choose **all-supported** for all 112, or run `./run.sh source set all-supported`; **quick** selects 13 feeds for a shorter collection. They named 71 of the 83 working proxies among 4,600 addresses. Catalog visibility (129 public-free entries) is separate from readable HTTP/SOCKS feeds: documentation, Tor/MTProto data and unsupported or restricted formats are not downloaded as proxy lists.
+Fresh installations select all 112 feeds that the app can read. On 2026-12-22 every feed was read once and 20,100 addresses were tried on two HTTPS sites. 32 feeds had no working proxy that the others lack, or take up to a minute to read. They are read last, an address that only they name is checked last, and they do not count when addresses named by many lists are checked first. So they do not delay the first results. A full check of everything takes several times longer with them: they name five of every six addresses. You can switch off any feed in **Sources**. A default selection of an earlier version is upgraded if nobody changed it. Custom selections stay unchanged. In the Sources catalog **quick** selects 13 feeds for a shorter collection, and **all-supported** all 112 again (`./run.sh source set all-supported`). They named 71 of the 83 working proxies among 4,600 addresses. Catalog visibility (129 public-free entries) is separate from readable HTTP/SOCKS feeds: documentation, Tor/MTProto data and unsupported or restricted formats are not downloaded as proxy lists.
 
 - `https://…/list.txt` — plain HTTP/CONNECT list (`IP:port` or `scheme://IP:port`);
 - `socks4 https://…/list.txt` / `socks5 https://…/list.txt` — SOCKS lists without a scheme;

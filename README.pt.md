@@ -60,7 +60,7 @@ Um proxy leva os seus pedidos a um site a partir de outro endereço. Para testes
 
 ### Encontrar proxies que funcionam
 
-- **[Reunir](docs/start/find-free-proxies.md).** 80 listas públicas já vêm ativadas. Adicione [a sua própria lista](docs/start/check-my-list.md) e proxies pagos.
+- **[Reunir](docs/start/find-free-proxies.md).** 112 listas públicas já vêm ativadas. Adicione [a sua própria lista](docs/start/check-my-list.md) e proxies pagos.
 - **Verificar.** Tempo de resposta, país e motivo de cada falha, com pedidos reais a sites que você tem permissão para testar. Também em horários programados, em um computador ou NAS.
 - **[Usar](docs/start/one-address.md).** Um único endereço, `127.0.0.1:8899`, aceita HTTP e SOCKS5 e troca os proxies por você. Exporte para TXT, CSV ou JSON.
 - **[Automatizar](docs/start/api-mcp-n8n.md).** Scripts, agentes de IA e n8n.
