@@ -8849,7 +8849,7 @@
     'workspace.unblock.first.title': "Ne yapmak istiyorsunuz?",
     'workspace.unblock.first.open': "Engellenen siteleri açmak",
     'workspace.unblock.first.openHint': "Bulunduğunuz yerde açılmayan haberler, mesajlaşma uygulamaları ve diğer hizmetler",
-    'workspace.unblock.first.scan': "Proxy bulmak ve denetlemek",
+    'workspace.unblock.first.scan': "Proxy bulmak",
     'workspace.unblock.first.scanHint': "Proxy ile çalışmak için listeler, denetimler, yerel ağ geçidi ve dışa aktarma",
     'workspace.unblock.first.note': "İkisi de her zaman menüdedir. Başlangıç sayfası pencerenin altından değiştirilebilir.",
     'workspace.unblock.first.setting': "Başlangıçta aç",

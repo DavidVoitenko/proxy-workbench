@@ -8849,7 +8849,7 @@
     'workspace.unblock.first.title': "何をしますか？",
     'workspace.unblock.first.open': "ブロックされたサイトを開く",
     'workspace.unblock.first.openHint': "お住まいの地域で開けないニュース、メッセンジャー、その他のサービス",
-    'workspace.unblock.first.scan': "プロキシを探して検査する",
+    'workspace.unblock.first.scan': "プロキシを探す",
     'workspace.unblock.first.scanHint': "プロキシを扱うためのリスト、検査、ローカルゲートウェイ、エクスポート",
     'workspace.unblock.first.note': "どちらもいつでもメニューにあります。開始ページはウィンドウの下で変更できます。",
     'workspace.unblock.first.setting': "起動時に開くページ",

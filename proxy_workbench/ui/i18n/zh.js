@@ -8849,7 +8849,7 @@
     'workspace.unblock.first.title': "您想做什么？",
     'workspace.unblock.first.open': "打开被屏蔽的网站",
     'workspace.unblock.first.openHint': "在您所在地打不开的新闻、聊天应用和其他服务",
-    'workspace.unblock.first.scan': "查找并测试代理",
+    'workspace.unblock.first.scan': "查找代理",
     'workspace.unblock.first.scanHint': "用于代理工作的列表、检查、本地网关和导出",
     'workspace.unblock.first.note': "两部分始终在菜单中。可在窗口底部更改起始页。",
     'workspace.unblock.first.setting': "启动时打开",

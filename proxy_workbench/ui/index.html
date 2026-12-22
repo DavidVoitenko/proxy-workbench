@@ -225,25 +225,19 @@
     <div id="start-guide"></div>
 
     <section id="first-run" aria-labelledby="first-run-title" hidden>
-      <div class="first-run-mark" aria-hidden="true">
-        <svg class="pw-ico" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg>
-      </div>
-      <h1 id="first-run-title" tabindex="-1" data-i18n="workspace.unblock.first.title">What would you like to do?</h1>
+      <h1 id="first-run-title" tabindex="-1" data-i18n="workspace.unblock.first.title">What do you want?</h1>
       <div class="first-run-cards">
         <button type="button" id="first-run-unblock" class="pw-tile first-run-card" data-start="unblock">
           <span class="first-run-icon" aria-hidden="true"><svg class="pw-ico" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19"/></svg></span>
           <b data-i18n="workspace.unblock.first.open">Open blocked sites</b>
-          <small data-i18n="workspace.unblock.first.openHint">News, messengers and other services that do not open where you are</small>
           <span class="first-run-arrow" aria-hidden="true"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </button>
         <button type="button" id="first-run-scan" class="pw-tile first-run-card" data-start="scan">
           <span class="first-run-icon" aria-hidden="true"><svg class="pw-ico" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8.2 12.2 2.6 2.6 5.2-5.4"/></svg></span>
-          <b data-i18n="workspace.unblock.first.scan">Find and test proxies</b>
-          <small data-i18n="workspace.unblock.first.scanHint">Lists, checks, a local gateway and export for work with proxies</small>
+          <b data-i18n="workspace.unblock.first.scan">Find proxies</b>
           <span class="first-run-arrow" aria-hidden="true"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </button>
       </div>
-      <p data-i18n="workspace.unblock.first.note">Both are always in the menu. You can change the start page at the bottom of the window.</p>
     </section>
 
 <section class="page" id="page-unblock">
@@ -3979,7 +3973,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <div class="shell-home shell-home-scan" id="shell-scan">
       <div class="shell-hero">
         <div class="shell-aurora" aria-hidden="true"></div>
-        <h1 data-i18n="shell.title">Find working proxies</h1>
+        <h1 data-i18n="shell.scan">Check</h1>
         <div id="shell-site">
           <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></svg>
           <button type="button" id="shell-preset" aria-label="For which site? (optional)" data-i18n-aria-label="shell.website" hidden></button>
@@ -3995,7 +3989,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <svg viewBox="0 0 162 48" aria-hidden="true">
             <defs><linearGradient id="spark-fill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
             <path id="shell-area" fill="url(#spark-fill)" stroke="none"/>
-            <path id="shell-line" pathLength="1" stroke-dasharray="1"/><circle id="shell-tip" r="2.5" fill="currentColor"/>
+            <path id="shell-line" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/><circle id="shell-tip" r="2.5" fill="currentColor"/>
           </svg>
         </button>
         <div id="shell-phase"></div>
@@ -4052,6 +4046,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
         <div id="shell-common"></div>
         <div id="shell-downloads"></div>
+        <div id="shell-secondary"></div>
         <details class="shell-fold">
           <summary><span data-i18n="workspace.unblock.group.more">More</span></summary>
           <div id="shell-tools"></div>
@@ -4064,7 +4059,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <h1 data-i18n="shell.gateway">Gateway</h1>
         <div id="shell-gateway-switch-card" class="shell-surface-card">
           <div class="shell-switch-copy">
-            <strong id="shell-gateway-state" data-i18n="shell.gatewaySwitch">Local gateway</strong>
+            <strong id="shell-gateway-state">Local gateway</strong>
             <small id="shell-gateway-hint" data-i18n="shell.gatewayOffHint">Turn on to share working proxies through one address</small>
           </div>
           <div id="shell-gateway-switch-row"></div>
@@ -4775,6 +4770,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
 
   <!-- Modal Dialog: Details -->
   <dialog id="details-dialog" aria-labelledby="details-title">
+    <div class="pw-sheet-handle" aria-hidden="true"></div>
     <div class="dialog-heading">
       <h2 id="details-title">Attempt results</h2>
       <button class="button light" id="close-details" aria-label="Close" data-i18n-aria-label="common.close"><svg class="pw-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>

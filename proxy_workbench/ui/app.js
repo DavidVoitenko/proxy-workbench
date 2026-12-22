@@ -8868,10 +8868,10 @@ const messages = {
     'workspace.unblock.err.chain': "These two servers do not work together. Choose another pair.",
     'workspace.unblock.err.lost': "The app lost track of this action. Start it again.",
     'workspace.unblock.err.cancelled': "Cancelled.",
-    'workspace.unblock.first.title': "What would you like to do?",
+    'workspace.unblock.first.title': "What do you want?",
     'workspace.unblock.first.open': "Open blocked sites",
     'workspace.unblock.first.openHint': "News, messengers and other services that do not open where you are",
-    'workspace.unblock.first.scan': "Find and test proxies",
+    'workspace.unblock.first.scan': "Find proxies",
     'workspace.unblock.first.scanHint': "Lists, checks, a local gateway and export for work with proxies",
     'workspace.unblock.first.note': "Both are always in the menu. The start page can be changed at the bottom of the window.",
     'workspace.unblock.first.setting': "Open at start",
@@ -18372,10 +18372,10 @@ const messages = {
     'workspace.unblock.err.chain': "Эти два сервера не работают вместе. Выберите другую пару.",
     'workspace.unblock.err.lost': "Приложение потеряло это действие из виду. Запустите его ещё раз.",
     'workspace.unblock.err.cancelled': "Отменено.",
-    'workspace.unblock.first.title': "Что вы хотите сделать?",
+    'workspace.unblock.first.title': "Что вы хотите?",
     'workspace.unblock.first.open': "Открыть заблокированные сайты",
     'workspace.unblock.first.openHint': "Новости, мессенджеры и другие сервисы, которые у вас не открываются",
-    'workspace.unblock.first.scan': "Найти и проверить прокси",
+    'workspace.unblock.first.scan': "Найти прокси",
     'workspace.unblock.first.scanHint': "Списки, проверки, локальный шлюз и экспорт для работы с прокси",
     'workspace.unblock.first.note': "Оба раздела всегда есть в меню. Стартовую страницу можно поменять внизу окна.",
     'workspace.unblock.first.setting': "Открывать при запуске",
@@ -19545,7 +19545,7 @@ function toast(message, error=false) {
     if (!pwToasterInstance) {
       pwToasterInstance = PWKit.createToaster(kitHost, {maxVisible: 2, duration: 3600});
     }
-    pwToasterInstance.show(text, {tone: error ? 'trouble' : 'success', duration: error ? 7000 : 3600});
+    pwToasterInstance.show({message: text, tone: error ? 'trouble' : 'success', duration: error ? 7000 : 3600});
     return;
   }
 
@@ -22525,31 +22525,47 @@ function setupStartChoice() {
   field.value = savedStartTab() || 'scan';
   field.addEventListener('change', () => chooseStartTab(field.value));
   question.querySelectorAll('[data-start]').forEach(button => button.addEventListener('click', () => {
+    // A built-in source catalog can make quick-start infer an existing workspace.
+    // Only persist the explicit choice. Closing without answering must ask again.
+    const mode = $('workspace-mode');
+    if (mode.getAttribute('aria-pressed') === 'true') mode.click();
+    try { localStorage.setItem('proxy-workbench-advanced-v1', 'no'); } catch {}
     chooseStartTab(button.dataset.start);
     showTab(button.dataset.start);
     const title = $('page-' + button.dataset.start)?.querySelector('h1');
     if (title) { title.tabIndex = -1; title.focus({preventScroll: true}); }
   }));
-  // quick-start.js already tells an empty workspace from a used one and opens its panel only
-  // there. Asking the server the same questions again would race with it. Lists are checked
-  // here too: an own list, or a filled one, belongs to somebody who has worked already. The
-  // two empty public lists do not count, the application makes them itself.
-  $('quick-start')?.addEventListener('toggle', async event => {
-    let used = true;
-    try { used = localStorage.getItem('proxy-workbench-advanced-v1') || localStorage.getItem('proxy-workbench-start-guide-v1'); } catch {}
-    const simple = $('workspace-mode')?.getAttribute('aria-pressed') === 'false';
-    // A link to a certain page is an answer in itself, so the question waits for the next start.
-    const lists = collectionsState.items.some(item => item.kind !== 'public' || item.members > 0);
-    if (!event.target.open || !simple || used || lists || savedStartTab() || window.location.hash) return;
-    if (await hasOwnSettings() || savedStartTab() || window.location.hash) return;
-    question.hidden = false;
-    question.querySelector('h1').focus({preventScroll: true});
-  }, {once: true});
-  // Going somewhere through the menu answers the question too.
-  document.addEventListener('pwb:tab', () => {
-    if (!question.hidden) chooseStartTab(currentTab === 'unblock' ? 'unblock' : 'scan');
-  });
   if (tabFromLocation() === 'unblock') renderTab('unblock');
+  if (savedStartTab() || window.location.hash) return;
+  try {
+    if (localStorage.getItem('proxy-workbench-advanced-v1') ||
+        localStorage.getItem('proxy-workbench-start-guide-v1')) return;
+  } catch { /* The choice still works for this session. */ }
+
+  // Wait for quick-start to finish checking the workspace, independently of
+  // whether it decided to expand its form. Default public sources are not work.
+  const root = document.documentElement;
+  root.classList.add('start-pending');
+  const timeout = setTimeout(() => root.classList.remove('start-pending'), 4000);
+  document.addEventListener('pwb:mode', async () => {
+    try {
+      if (state.running || state.job?.id || state.export?.profile ||
+          collectionsState.items.some(item => item.kind !== 'public' || item.members > 0)) return;
+      if (state.sources?.sources_total) {
+        // With sources present quick-start skips the existing-workspace checks.
+        const [plans, keys] = await Promise.all([api('/api/schedules'), api('/api/api-keys')]);
+        if (plans.pools?.length || plans.schedules?.length || keys.bootstrapped || keys.keys?.length) return;
+      } else if ($('workspace-mode').getAttribute('aria-pressed') === 'true') return;
+      if (await hasOwnSettings() || savedStartTab() || window.location.hash ||
+          !root.classList.contains('start-pending')) return;
+      question.hidden = false;
+    } catch { /* Keep existing tools available if the local service is unavailable. */ }
+    finally {
+      clearTimeout(timeout);
+      root.classList.remove('start-pending');
+      if (!question.hidden) question.querySelector('h1').focus({preventScroll: true});
+    }
+  }, {once: true});
 }
 
 function showTab(name) {
@@ -22637,9 +22653,16 @@ function toolSearchScore(entry, terms) {
 
 function findToolDestinations() {
   const entries = [];
+  const guide = $('start-guide');
+  if (document.documentElement.dataset.shellLayout === 'simple') {
+    for (const target of guide.querySelectorAll('a, [data-guide]:not([data-guide="hide"])')) {
+      entries.push({title: target.textContent, page: guide.getAttribute('aria-label'),
+        aliases: [], overview: true, target, guide: true});
+    }
+  }
   for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
-    const page = t('nav.' + tab);
+    const page = nav.querySelector('[data-i18n]')?.textContent || t('nav.' + tab);
     for (const target of $('page-' + tab).querySelectorAll('h1, h2, h3, summary, [data-tool-destination]')) {
       const hidden = target.closest('[hidden], .hidden, [data-tool-exclude]');
       if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
@@ -22672,6 +22695,18 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (entry.guide) {
+      returnFocus = null;
+      dialog.close();
+      entry.target.click();
+      const jump = $('start-guide').querySelector('[data-guide="jump"]');
+      if (jump) {
+        if (currentTab === 'unblock') showTab('scan');
+        $('start-guide').querySelector('[data-guide="jump"]').focus();
+      } else if (entry.target.dataset.guide === 'resume') open(opener);
+      else opener.focus();
+      return;
+    }
     if (!document.dispatchEvent(new CustomEvent('pwb:tool', {detail: entry, cancelable: true}))) return;
     returnFocus = null;
     dialog.close();
@@ -22709,7 +22744,7 @@ function setupToolFinder() {
   }
 
   function open(from) {
-    if (dialog.open || document.querySelector('dialog[open]')) return;
+    if (!$('first-run').hidden || dialog.open || document.querySelector('dialog[open]')) return;
     returnFocus = from;
     entries = findToolDestinations();
     query.value = '';
@@ -28373,6 +28408,7 @@ async function bulkAction(op, extra={}) {
       toast(t('results.bulkDone', {op: op, count: fmt(res.count || 0)}));
     }
     if (res.history) pushHistory(res.history);
+    if (op === 'copy') return true;
     loadResults();
   } catch (error) {
     toast(error.message || t('toast.scopeChanged'), true);
@@ -33053,6 +33089,7 @@ setupStartChoice();
 // Moving them preserves form state, validation, event handlers, and the user's setup.
 if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   const narrow = window.matchMedia('(width < 768px)');
+  const compactFilters = matchMedia('(width < 960px)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const menu = $('shell-menu'), filters = $('shell-filters');
   const goal = $('quick-goal'), address = $('quick-url'), options = $('shell-check-options');
@@ -33063,7 +33100,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   let listEnteredOnce = false;
   let lastRowsSignature = '';
   let rowCopyTimers = new WeakMap();
-  let copyAllTimer = null;
+
 
   // Kit instances
   let focusRing = null;
@@ -33249,7 +33286,15 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       if (primary.includes(tab)) setLabel(button.querySelector('[data-i18n]'), (useShell ? 'shell.' : 'nav.') + tab);
       else if (small) move(button, $('shell-extra'));
     }
-    setLabel(document.querySelector('#first-run p'), small ? 'shell.startNote' : 'workspace.unblock.first.note');
+    for (const option of $('start-tab').options) setLabel(option, (useShell ? 'shell.' : 'nav.') + option.value);
+    setLabel($('quick-results'), useShell ? 'shell.results' : 'nav.results');
+    $('page-label').textContent = t((useShell && primary.includes(currentTab) ? 'shell.' : 'nav.') + currentTab);
+    for (const [id, key, legacy] of [['result-search', 'recovery.search', 'filter.searchPlaceholder'],
+        ['result-country-typeahead', 'geo.countries', 'geo.inputPlaceholder']]) {
+      const field = $(id);
+      field.dataset.i18nPlaceholder = useShell ? key : legacy;
+      field.placeholder = t(field.dataset.i18nPlaceholder);
+    }
     setLabel($('quick-run'), useShell ? 'shell.find' : 'monitor.start');
     setLabel($('collect'), useShell ? 'shell.collect' : 'own.collect');
 
@@ -33259,6 +33304,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       previousTab = undefined;
       address.removeAttribute('placeholder');
       address.removeAttribute('aria-label');
+      goal.dispatchEvent(new Event('change'));
+      for (const fold of document.querySelectorAll('.shell-fold')) fold.open = false;
       document.documentElement.dataset.pwSheetOpen = '';
       return;
     }
@@ -33300,9 +33347,14 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const common = small ? $('shell-common') : $('shell-filter-inline');
     move(document.querySelector('.results-tb-search'), common);
     move(document.querySelector('.results-tb-country'), common);
-    for (const id of ['result-protocol', 'result-sort', 'result-max-latency']) {
-      move($(id)?.closest('label'), common);
+    for (const id of ['result-protocol', 'result-sort']) {
+      move($(id).closest('label'), compactFilters.matches ? $('shell-common') : common);
     }
+    for (const label of document.querySelectorAll('.results-tb-row-2 .tb-mini-field')) {
+      move(label, $('shell-secondary'));
+    }
+    move($('network-type-notice'), $('shell-secondary'));
+    move($('result-stability-notice'), $('shell-secondary'));
     move($('result-filter-summary'), small ? $('shell-common') : $('shell-results-fold-body'), !small);
     move($('result-filter-help'), small ? $('shell-common') : $('shell-results-fold-body'), !small);
     move($('export'), $('shell-downloads'));
@@ -33322,7 +33374,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('connect-disconnect'), $('shell-gateway-action'));
     move(document.querySelector('.gateway-heading-row'), $('shell-endpoint'));
     const gwAccess = $('gateway-access');
-    if (gwAccess) move(gwAccess, $('shell-endpoint'));
+    if (gwAccess) {
+      move(gwAccess, $('shell-endpoint'));
+      const hint = gwAccess.querySelector('.hint');
+      move(hint, $('shell-gateway-more'));
+      $('shell-gateway-more').querySelector('summary').after(hint);
+    }
     renderConnectPath(state);
 
     // Sources hero controls
@@ -33341,7 +33398,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (!box) return;
     const isDark = document.documentElement.dataset.theme === 'dark';
     const isAdv = $('workspace-mode')?.getAttribute('aria-pressed') === 'true';
-    const startVal = $('start-tab')?.value === 'unblock' ? t('nav.unblock') : t('nav.scan');
+    const startVal = $('start-tab')?.selectedOptions[0]?.textContent;
     const langName = t('lang.currentName') || lang.toUpperCase();
     const chevron = typeof pwIcon === 'function' ? pwIcon('chevronRight', 16) : '';
     const rows = [
@@ -33370,6 +33427,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         }
       });
     }
+    const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -33388,6 +33446,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       btn.onclick = item.run;
       return btn;
     }));
+    if (focused) $(focused)?.focus({preventScroll: true});
   }
 
   function openSheet(dialog) {
@@ -33462,7 +33521,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       : current ? (state.export.available ?? 0) : (reading.passed ?? 0);
     const visible = state.running || (job.action !== 'collect' && (count > 0 || job.id));
     $('shell-progress').hidden = !visible;
-    $('shell-phase').hidden = !state.running && (!job.id || Boolean($('quick-status').textContent));
+    $('shell-phase').hidden = !state.running && (count > 0 || !job.id || Boolean($('quick-status').textContent));
     $('shell-scan').classList.toggle('checking', Boolean(state.running));
     if (!visible) return;
     if (run !== job.id) { run = job.id; samples = [0]; }
@@ -33670,7 +33729,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   $('sources')?.addEventListener('input', sources);
 
   function updateCopy() {
-    $('shell-copy').disabled = resultState.loading || !resultData?.total || !resultState.digest || state.running;
+    $('shell-copy').disabled = resultState.loading || !resultData?.total || !resultData?.rows?.length || !resultState.digest || state.running;
   }
 
   function speedMeta(latencyMs) {
@@ -33707,7 +33766,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     $('shell-total').textContent = resultState.view === 'fresh' || !view ? totalStr : view.textContent + ' · ' + totalStr;
     if ($('shell-total-wide')) $('shell-total-wide').textContent = totalStr;
     $('shell-pages').classList.toggle('single-page', !data || data.total <= resultPageSize);
+    $('shell-pages').classList.toggle('is-empty', !data || !data.total);
     const rows = data?.rows || [];
+    $('shell-results-primary').hidden = !rows.length;
     $('shell-copy-bar').hidden = !rows.length || activeMode !== 'narrow';
 
     if (!rows.length) {
@@ -33747,9 +33808,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const copySvg = typeof pwIcon === 'function' ? pwIcon('copy', 17) : '';
     const checkSvg = typeof pwIcon === 'function' ? pwIcon('check', 17) : '';
 
+    const names = typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(lang, {type: 'region'});
     list.replaceChildren(...rows.map((row, idx) => {
       const item = document.createElement('div');
-      item.className = 'shell-proxy pw-proxy-row';
+      item.className = 'shell-proxy';
       item.setAttribute('role', 'group');
       const proxy = String(row.proxy);
       const protocol = row.protocol || proxy.match(/^([\w+.-]+):\/\//)?.[1] || 'http';
@@ -33758,7 +33820,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const valid = Number.isFinite(row.latency_ms);
       const latency = valid ? ms(Math.round(row.latency_ms)) : '—';
       const speed = speedMeta(row.latency_ms);
-      const country = row.country || row.exit_country;
+      const country = String(row.country || row.exit_country || '').toUpperCase();
+      const countryLabel = /^[A-Z]{2}$/.test(country)
+        ? (names ? names.of(country) : getCountryName(country)) : t('regions.unlocated');
       const rawFlag = getCountryFlag(country);
       const flagHtml = rawFlag === '🌐' && typeof pwIcon === 'function' ? pwIcon('globe', 18) : rawFlag;
 
@@ -33766,17 +33830,16 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       mainBtn.type = 'button';
       mainBtn.className = 'shell-proxy-main';
       mainBtn.setAttribute('aria-haspopup', 'dialog');
-      mainBtn.setAttribute('aria-label', [t('results.details'), country, displayAddr, speed.word, valid ? latency : ''].filter(Boolean).join(' · '));
+      mainBtn.setAttribute('aria-label', [t('results.details'), displayAddr, speed.word, valid ? latency : '', protocol, countryLabel].filter(Boolean).join(' · '));
       mainBtn.innerHTML =
         `<span class="shell-flag pw-proxy-flag">${flagHtml}</span>` +
-        `<span class="pw-proxy-main">` +
           `<span class="shell-host pw-proxy-host">${esc(displayAddr)}</span>` +
           `<span class="pw-proxy-metric">` +
-            `<span class="pw-proxy-track" aria-hidden="true"><span class="pw-proxy-bar" data-speed="${speed.band}" style="transform:scaleX(${speed.ratio.toFixed(3)})"></span></span>` +
+            `<span class="pw-proxy-track" aria-hidden="true" ${valid ? '' : 'hidden'}><span class="pw-proxy-bar" data-speed="${speed.band}" style="transform:scaleX(${speed.ratio.toFixed(3)})"></span></span>` +
             `<span class="pw-proxy-ms">${speed.word ? esc(speed.word) + ' · ' : ''}${esc(latency)}</span>` +
           `</span>` +
-        `</span>` +
-        `<span class="shell-protocol pw-proto-pill">${esc(protocol.toUpperCase())}</span>`;
+        `<span class="shell-protocol pw-proto-pill">${esc(protocol.toUpperCase())}</span>` +
+        `<span class="shell-country">${esc(countryLabel)}</span>`;
       mainBtn.onclick = () => details(row);
 
       const copyBtn = document.createElement('button');
@@ -33818,10 +33881,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   $('shell-copy').onclick = () => {
     const btn = $('shell-copy');
-    bulkAction('copy', { scope: 'all_matching', button: btn });
-    btn.dataset.copied = 'true';
-    clearTimeout(copyAllTimer);
-    copyAllTimer = setTimeout(() => { delete btn.dataset.copied; }, 1800);
+    bulkAction('copy', { scope: 'all_matching', button: btn }).then(copied => {
+      if (copied) showCopyFeedback(btn);
+      updateCopy();
+    });
   };
   const resultObserver = new MutationObserver(results);
   resultObserver.observe($('result-rows'), { childList: true });
@@ -33856,6 +33919,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   function refresh() {
     if (activeMode === 'advanced' || !activeMode) return;
     highlight();
+    if (primary.includes(currentTab)) $('page-label').textContent = t('shell.' + currentTab);
     showGoal();
     sources();
     progress();
@@ -33886,6 +33950,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   }
   document.addEventListener('visibilitychange', visibility);
   visibility();
+  compactFilters.addEventListener('change', () => {
+    if (activeMode !== 'simple') return;
+    for (const id of ['result-protocol', 'result-sort']) {
+      move($(id).closest('label'), $(compactFilters.matches ? 'shell-common' : 'shell-filter-inline'));
+    }
+  });
   narrow.addEventListener('change', layout);
   document.addEventListener('DOMContentLoaded', layout, { once: true });
 }

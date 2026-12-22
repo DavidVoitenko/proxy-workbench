@@ -26894,7 +26894,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   --shell-line-strong: rgba(5, 150, 105, 0.30);
   --shell-sub: #4b5e6d;
   --shell-glass: linear-gradient(155deg, #ffffff, #f2f8f5);
-  --shell-fill: linear-gradient(180deg, #0ea472 0%, #059669 100%);
+  --shell-fill: linear-gradient(180deg, #07835e, #047857);
   --shell-ink: #ffffff;
   --shell-glow: rgba(5, 150, 105, 0.16);
 
@@ -27148,41 +27148,44 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     transform: scale(1);
   }
 
-  /* First run: poster-worthy two-card chooser */
+  /* The first question occupies the entire workspace, including on short screens. */
+  html.start-pending body > .sidebar, html.start-pending main > :not(#toast, #pw-toaster),
+  body:has(#first-run:not([hidden])) > .sidebar,
+  body:has(#first-run:not([hidden])) main > :not(#first-run, #toast, #pw-toaster),
+  [data-shell-layout="simple"] main > #start-guide:not(:has(.guide-step)),
+  [data-shell-layout="simple"] main > footer > span {
+    display: none !important;
+  }
+  html[data-theme] body:has(#first-run:not([hidden])) main {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    display: flex !important;
+    margin: 0 !important;
+    padding: 24px clamp(16px, 4vw, 56px) !important;
+    overflow: auto !important;
+    background: radial-gradient(ellipse 52% 54% at 45% 44%, var(--shell-glow), transparent), var(--bg-app);
+  }
   #first-run {
-    position: relative;
-    isolation: isolate;
-    max-width: 820px;
-    margin: clamp(18px, 6vh, 64px) auto;
-    padding: 28px 8px 12px;
+    width: 100%;
+    max-width: 840px;
+    margin: auto !important;
     text-align: center;
   }
-  #first-run::before {
-    content: "";
-    position: absolute;
-    inset: -12% 0 auto 0;
-    height: 360px;
-    z-index: -1;
-    pointer-events: none;
-    background: radial-gradient(ellipse 56% 58% at 50% 42%, var(--shell-glow), transparent 72%);
+  [data-shell-layout="simple"] main > footer {
+    border: 0 !important;
+    margin-top: auto !important;
   }
-  .first-run-mark {
-    display: inline-grid;
-    place-items: center;
-    width: 68px;
-    height: 68px;
-    margin: 0 auto 18px;
-    border-radius: 20px;
-    background: var(--teal-pale);
-    border: 1px solid var(--teal-border);
-    color: var(--shell-accent);
-    box-shadow: 0 12px 32px var(--shell-glow), var(--pw-inset-top);
+  [data-shell-layout="simple"] #start-tab-field select {
+    height: 48px;
+    font-size: 14px;
+    border-radius: 12px;
   }
   #first-run h1 {
-    font: 700 clamp(26px, 3.6vw, 36px)/1.18 var(--font) !important;
+    font: 700 clamp(28px, 4.4vw, 48px)/1.18 var(--font) !important;
     letter-spacing: -0.03em !important;
     color: var(--ink) !important;
-    margin: 0 0 28px !important;
+    margin: 0 0 clamp(24px, 5vh, 48px) !important;
     text-wrap: balance;
   }
   #first-run .first-run-cards {
@@ -27197,8 +27200,11 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     align-items: flex-start !important;
     justify-content: flex-start !important;
     text-align: left !important;
-    gap: 12px !important;
-    min-height: 224px !important;
+    gap: 22px !important;
+    min-height: 230px !important;
+    white-space: normal !important;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     padding: 26px 24px !important;
     border-radius: 22px !important;
     border: 1px solid var(--shell-line-strong) !important;
@@ -27235,17 +27241,14 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     color: var(--shell-accent);
   }
   #first-run .first-run-card b {
-    font-size: 20px;
-    font-weight: 700;
+    font-size: clamp(20px, 2vw, 26px);
+    font-weight: 650;
     line-height: 1.25;
     letter-spacing: -0.02em;
     color: var(--ink);
   }
-  #first-run .first-run-card small {
-    font-size: 14px;
-    line-height: 1.48;
-    color: var(--shell-sub);
-  }
+  #first-run .first-run-arrow { position: absolute; top: 28px; right: 24px; }
+  #first-run .first-run-arrow svg { width: 25px; height: 25px; }
   .first-run-arrow {
     margin-top: auto;
     display: inline-flex;
@@ -27257,7 +27260,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     transform: translateX(4px);
   }
   @media (max-width: 680px) {
-    #first-run { margin-top: 8px; padding-top: 16px; }
+    #first-run .first-run-card { gap: 16px !important; }
     #first-run .first-run-cards { grid-template-columns: minmax(0, 1fr); }
     #first-run .first-run-card { min-height: 158px !important; padding: 20px 18px !important; }
   }
@@ -27291,8 +27294,9 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   /* Soft aurora fading fully to 0 inside container — never clipped by a hard edge */
   .shell-aurora {
     position: absolute;
-    inset: -36px 0 auto 0;
-    height: 300px;
+    inset: -24px 0 auto;
+    height: 320px;
+    mask-image: radial-gradient(ellipse 50% 50%, #000 45%, transparent 100%);
     z-index: -1;
     pointer-events: none;
     background:
@@ -27428,7 +27432,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     margin-inline: auto;
   }
   #shell-scan #quick-address { margin: 0 !important; }
-  #shell-scan #quick-address > span, #shell-scan #quick-start, #shell-scan #quick-stop { display: none !important; }
+  #shell-scan #quick-address > span, #shell-scan #quick-start { display: none !important; }
   #shell-scan #quick-url, #shell-preset:not([hidden]) {
     display: block !important;
     width: 100% !important;
@@ -27531,6 +27535,14 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     height: auto;
     color: var(--shell-accent);
   }
+  #shell-area { fill: url(#spark-fill) !important; stroke: none !important; }
+  #shell-line {
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 2.2 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+  }
   #shell-tip { filter: drop-shadow(0 0 4px currentColor); }
   #shell-phase:not([hidden]) {
     display: flex !important;
@@ -27542,7 +27554,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     padding: 0 4px !important;
     color: var(--shell-sub) !important;
   }
-  #shell-phase #phase, #shell-scan #stop, #shell-scan #quick-status, #shell-sources #collect-status, #shell-source-status {
+  #shell-phase #phase, #shell-scan #quick-status, #shell-sources #collect-status, #shell-source-status {
     padding: 0 !important;
     margin: 0 !important;
     font: 500 14.5px/1.4 var(--font) !important;
@@ -27557,8 +27569,30 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #shell-scan #stop {
     width: auto !important;
     min-height: 44px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--shell-line-strong) !important;
+    background: var(--bg-card) !important;
     color: var(--ink) !important;
+    font: 600 14px/1.2 var(--font) !important;
+    box-shadow: none !important;
     cursor: pointer;
+    white-space: nowrap !important;
+  }
+  #shell-scan #stop:hover {
+    background: var(--bg-surface) !important;
+    border-color: var(--amber-border) !important;
+  }
+  #shell-scan #quick-run:disabled,
+  #shell-copy:disabled,
+  #shell-sources #collect:disabled {
+    background: var(--bg-surface) !important;
+    color: var(--shell-sub) !important;
+    border: 1px solid var(--shell-line) !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    cursor: not-allowed !important;
   }
 
   /* Results header + single-row filter bar + proxy list */
@@ -27598,64 +27632,86 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     padding-inline: 22px;
     font-size: 15px;
   }
-  .shell-filter-bar {
+  .shell-filter-bar, #shell-filter-inline {
     display: flex;
     align-items: center;
     gap: 10px;
-    flex-wrap: wrap;
+    min-width: 0;
   }
   #shell-filter-inline {
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr 1.1fr;
+    flex: 1;
+  }
+  @media (width < 960px) {
+    #shell-filter-inline { grid-template-columns: 1fr 1fr; }
+  }
+  #shell-filter-inline > *, #shell-common > * {
+    max-width: none !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  #shell-filter-inline .tb-mini-field > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #shell-secondary, #shell-common, #shell-downloads {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  #shell-downloads {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-block: 16px;
+  }
+  #shell-downloads #export { grid-column: 1 / -1; }
+  #shell-downloads .button { min-height: 48px !important; border-radius: 10px !important; }
+  #shell-filters .tb-mini-field {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
-    flex: 1 1 560px;
-    min-width: 0;
-    flex-wrap: wrap;
+    text-transform: none !important;
+    font: 500 14px/1.3 var(--font) !important;
+    letter-spacing: normal !important;
+    color: var(--ink-secondary) !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
-  #shell-filter-inline .results-tb-search {
-    flex: 1 1 180px;
-    min-width: 150px;
-    position: relative;
-  }
-  #shell-filter-inline .results-tb-search input {
-    width: 100%;
-    min-height: 44px;
-    padding-left: 36px;
-  }
-  #shell-filter-inline .results-tb-country {
-    flex: 0 1 180px;
-    min-width: 140px;
-  }
-  #shell-filter-inline .tb-mini-field {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex: 0 1 auto;
-    min-height: 44px;
-    padding: 0 10px;
-    border-radius: 10px;
-    border: 1px solid var(--shell-line);
-    background: var(--bg-card);
-  }
-  #shell-filter-inline .tb-mini-field span {
-    font-size: 12px;
-    color: var(--shell-sub);
-    white-space: nowrap;
-  }
-  #shell-filter-inline .tb-mini-field select,
-  #shell-filter-inline .tb-mini-field input {
-    border: 0 !important;
-    background: transparent !important;
+  #shell-results :is(#shell-filter-inline, #shell-common, #shell-secondary)
+      :is(#result-search, #result-country-box, .tb-mini-field select, .tb-mini-field input) {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 12px !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--shell-line-strong) !important;
+    background-color: var(--bg-card) !important;
+    color: var(--ink) !important;
     box-shadow: none !important;
-    min-height: 40px;
-    padding-inline: 4px;
-    max-width: 120px;
+    font: 500 14px/1.35 var(--font) !important;
+    letter-spacing: normal !important;
   }
+  #shell-results #shell-filter-inline #result-search { padding-left: 35px !important; }
+  #shell-results #result-country-typeahead { min-width: 0; font-size: 14px !important; }
+  #shell-results :is(#result-country-typeahead, #result-search)::placeholder { color: var(--shell-sub); opacity: 1; }
+  #shell-results :is(#shell-filter-inline, #shell-common, #shell-secondary)
+      :is(#result-search, #result-country-box, select, input[type=number]):focus-within {
+    border-color: var(--shell-accent) !important;
+    box-shadow: 0 0 0 2px var(--teal-pale) !important;
+  }
+  #shell-pages.single-page #result-pagination, #shell-pages.is-empty #result-pagination,
+  #shell-pages:not(:has(> :not([hidden], .hidden, #result-pagination))).single-page { display: none !important; }
   #shell-filter {
     display: inline-flex !important;
     align-items: center !important;
     gap: 8px !important;
-    min-height: 44px !important;
+    min-height: 48px !important;
     padding: 0 14px !important;
     border-radius: 12px !important;
     border: 1px solid var(--shell-line-strong) !important;
@@ -27677,64 +27733,99 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     flex-direction: column;
     gap: 8px;
   }
-  .shell-proxy.pw-proxy-row {
+  .shell-proxy {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 48px;
     align-items: center;
-    gap: 6px;
-    padding: 4px 6px 4px 4px;
-    min-height: 62px;
-    border-radius: 15px;
+    padding-right: 12px;
+    min-height: 74px;
+    border-radius: 16px;
     border: 1px solid var(--shell-line);
     background: var(--bg-card);
     transition: border-color 140ms var(--shell-out), background 140ms var(--shell-out);
   }
-  .shell-proxy.pw-proxy-row:hover {
+  .shell-proxy:hover, .shell-proxy:focus-within {
     border-color: var(--teal-border);
     background: var(--bg-card-hover);
   }
   .shell-proxy-main {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-columns: 34px minmax(0, 1.35fr) minmax(0, 1fr) 82px minmax(0, 1fr);
+    grid-template-areas: "flag host speed proto country";
     align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 52px;
-    padding: 8px 10px;
+    gap: clamp(10px, 1.3vw, 22px);
+    align-self: stretch;
+    min-width: 0;
+    min-height: 64px;
+    padding: 12px 20px;
     border: 0;
-    border-radius: 11px;
+    border-radius: 14px;
     background: transparent;
     color: var(--ink);
     text-align: left;
     cursor: pointer;
+    font: 500 15px/1.35 var(--font);
+    overflow-wrap: anywhere;
   }
+  .shell-proxy-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
   .shell-flag.pw-proxy-flag {
-    width: 28px;
-    height: 22px;
-    border: 0;
-    background: transparent;
-    font-size: 20px;
+    grid-area: flag;
+    width: 32px !important;
+    height: 30px !important;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 25px !important;
     line-height: 1;
     color: var(--shell-sub);
   }
   .shell-host.pw-proxy-host {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink);
+    grid-area: host;
+    font: 600 17px/1.35 var(--font) !important;
+    font-variant-numeric: tabular-nums !important;
+    color: var(--ink) !important;
+    white-space: normal !important;
+    overflow: visible !important;
   }
-  .pw-proxy-track {
-    max-width: 140px;
+  .shell-proxy .pw-proxy-metric {
+    grid-area: speed;
+    display: grid !important;
+    gap: 7px !important;
+    max-width: 148px;
+  }
+  .shell-proxy .pw-proxy-track {
+    display: block;
+    grid-row: 2;
+    width: 100%;
     height: 4px;
+    max-width: none !important;
   }
-  .pw-proxy-ms {
-    font-size: 12.5px;
-    color: var(--shell-sub);
+  .shell-proxy .pw-proxy-bar { display: block; }
+  .shell-proxy .pw-proxy-ms {
+    font: 500 14px/1.2 var(--font) !important;
+    font-variant-numeric: tabular-nums !important;
+    color: var(--ink-secondary) !important;
+    white-space: normal !important;
   }
+  .shell-protocol { grid-area: proto; justify-self: start; font-size: 12px !important; color: var(--ink-secondary) !important; }
+  .shell-country { grid-area: country; color: var(--ink-secondary); }
   .shell-row-copy {
-    border-color: transparent;
-    background: transparent;
-    color: var(--shell-sub);
-    box-shadow: none;
+    position: relative;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 12px;
+    color: var(--ink-secondary);
+  }
+  @media (width < 960px) {
+    .shell-proxy-main {
+      grid-template-columns: 32px 1.5fr 1fr auto;
+      grid-template-areas: "flag host speed proto" "flag country speed proto";
+      gap: 4px 12px;
+      padding-inline: 14px;
+    }
+    .shell-country { font-size: 13px; }
   }
   .shell-row-copy:hover {
     background: var(--teal-pale);
@@ -27784,17 +27875,53 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     text-overflow: ellipsis;
     overflow-wrap: anywhere;
   }
-  #shell-endpoint #copy-gateway-hero,
+  code#gateway-address::before {
+    content: none !important;
+  }
+  #shell-endpoint #copy-gateway-hero {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    position: static !important;
+    width: auto !important;
+    min-width: 44px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    font-size: 14px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    flex: none !important;
+    background: var(--teal-pale) !important;
+    border: 1px solid var(--teal-border) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    color: var(--shell-accent) !important;
+    transform: none !important;
+  }
   #shell-endpoint #copy-gateway-hero *,
   #shell-copy-source {
     color: var(--shell-accent) !important;
     background: transparent !important;
     border: 0 !important;
+    margin: 0 !important;
+    position: static !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+  }
+  #shell-copy-source {
     min-height: 44px !important;
     min-width: 44px !important;
     padding-inline: 10px !important;
   }
-  #shell-endpoint #copy-gateway-hero:disabled,
+  #shell-endpoint #copy-gateway-hero:disabled {
+    background: var(--bg-surface) !important;
+    border-color: var(--shell-line) !important;
+    color: var(--shell-sub) !important;
+    opacity: 1 !important;
+  }
   #shell-endpoint #copy-gateway-hero:disabled * {
     color: var(--shell-sub) !important;
   }
@@ -27803,6 +27930,16 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .shell-fold {
     border-top: 1px solid var(--shell-line);
     margin-top: 12px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .shell-fold .table-wrap,
+  .shell-fold .catalog-list,
+  .shell-fold .card {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
   }
   .shell-fold > summary {
     display: flex !important;
@@ -27948,7 +28085,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     .shell-home-results .shell-results-title h1 { display: block; }
     #shell-total { display: none; }
     #shell-copy-bar { display: none !important; }
-    .shell-sheet .pw-sheet-handle { display: none; }
+    .shell-sheet .pw-sheet-handle,
+    #details-dialog .pw-sheet-handle { display: none; }
   }
 
   @media (width <= 1100px) {
@@ -28071,9 +28209,11 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     .page.active { margin-top: 0 !important; padding-top: 12px !important; will-change: auto !important; }
     .page.active:has(.shell-home) { padding: 0 !important; overflow: visible !important; }
     .shell-hero { padding-top: clamp(28px, 10svh, 76px); }
-    .shell-results-head { display: none; }
+    .shell-results-head { padding-top: 18px; }
+    #shell-total { display: none; }
     .shell-filter-bar { width: 100%; }
     #shell-filter-inline { display: none; }
+    .shell-hero-compact { padding-top: 22px; }
     #shell-filter {
       width: 100% !important;
       justify-content: flex-start !important;
@@ -28094,14 +28234,22 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
       min-height: 52px;
       font-size: 16px;
     }
-    .shell-proxy-main {
-      grid-template-columns: 26px minmax(0, 1fr) auto;
-      gap: 8px;
-      padding: 8px 6px;
+    @media (width < 600px) {
+      .shell-proxy { padding-right: 6px; }
+      .shell-proxy-main {
+        grid-template-areas: "flag host host" "flag speed proto";
+        grid-template-columns: 26px minmax(0, 1fr) auto;
+        gap: 6px 9px;
+        padding: 12px 9px;
+      }
+      .shell-proxy .pw-proxy-track { max-width: 100px !important; }
+      .shell-proxy .pw-proxy-ms { font-size: 13px !important; }
+      .shell-host.pw-proxy-host { font-size: 16px !important; }
+      .shell-flag.pw-proxy-flag { font-size: 21px !important; width: 26px !important; }
+      .shell-country { display: none; }
+      .shell-protocol { font-size: 11px !important; padding: 4px 6px !important; }
     }
-    .pw-proxy-track { max-width: 84px; }
-    .shell-host.pw-proxy-host { font-size: 13px; }
-    #shell-pages.single-page #result-pagination { display: none !important; }
+    #details-dialog .pw-sheet-handle { display: block; }
 
     /* Sheets on mobile */
     dialog:is(.shell-sheet, #details-dialog)[open] {
@@ -28150,8 +28298,13 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
       white-space: normal !important; border-radius: 12px !important;
     }
     #shell-actions .header-actions > [hidden] { display: none !important; }
-    #shell-actions :is(#theme-toggle, #lang-toggle, #workspace-mode),
-    #shell-preferences #start-tab-field { display: none !important; }
+    #shell-menu #shell-actions :is(#theme-toggle, #lang-toggle, #workspace-mode),
+    #shell-menu #shell-actions :is(#theme-toggle, #lang-toggle, #workspace-mode):not([hidden]),
+    #shell-menu #shell-preferences #start-tab-field { display: none !important; }
+    #shell-menu #shell-actions #open-local-alerts::after {
+      content: attr(title);
+      font: 500 15px/1.25 var(--font);
+    }
     #shell-actions #theme-toggle > span { display: inline !important; }
     #shell-actions #tool-finder-label { display: inline !important; font-size: 15px !important; }
     #shell-actions .local-badge, #shell-extra small, #shell-preferences footer > span { display: none !important; }
@@ -28195,7 +28348,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   @media (width < 360px) {
     .shell-host.pw-proxy-host { font-size: 12.5px; }
     .shell-protocol.pw-proto-pill { font-size: 10px; padding: 3px 6px; }
-    .pw-proxy-track { display: none; }
+
     .shell-surface-card { padding: 14px; }
     .shell-group-row { padding: 12px 14px; }
     .brand, .brand span:last-child, .brand b { font-size: 16px !important; }

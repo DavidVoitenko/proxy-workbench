@@ -415,6 +415,7 @@ async function bulkAction(op, extra={}) {
       toast(t('results.bulkDone', {op: op, count: fmt(res.count || 0)}));
     }
     if (res.history) pushHistory(res.history);
+    if (op === 'copy') return true;
     loadResults();
   } catch (error) {
     toast(error.message || t('toast.scopeChanged'), true);

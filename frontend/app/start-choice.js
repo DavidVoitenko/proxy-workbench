@@ -42,29 +42,45 @@ function setupStartChoice() {
   field.value = savedStartTab() || 'scan';
   field.addEventListener('change', () => chooseStartTab(field.value));
   question.querySelectorAll('[data-start]').forEach(button => button.addEventListener('click', () => {
+    // A built-in source catalog can make quick-start infer an existing workspace.
+    // Only persist the explicit choice. Closing without answering must ask again.
+    const mode = $('workspace-mode');
+    if (mode.getAttribute('aria-pressed') === 'true') mode.click();
+    try { localStorage.setItem('proxy-workbench-advanced-v1', 'no'); } catch {}
     chooseStartTab(button.dataset.start);
     showTab(button.dataset.start);
     const title = $('page-' + button.dataset.start)?.querySelector('h1');
     if (title) { title.tabIndex = -1; title.focus({preventScroll: true}); }
   }));
-  // quick-start.js already tells an empty workspace from a used one and opens its panel only
-  // there. Asking the server the same questions again would race with it. Lists are checked
-  // here too: an own list, or a filled one, belongs to somebody who has worked already. The
-  // two empty public lists do not count, the application makes them itself.
-  $('quick-start')?.addEventListener('toggle', async event => {
-    let used = true;
-    try { used = localStorage.getItem('proxy-workbench-advanced-v1') || localStorage.getItem('proxy-workbench-start-guide-v1'); } catch {}
-    const simple = $('workspace-mode')?.getAttribute('aria-pressed') === 'false';
-    // A link to a certain page is an answer in itself, so the question waits for the next start.
-    const lists = collectionsState.items.some(item => item.kind !== 'public' || item.members > 0);
-    if (!event.target.open || !simple || used || lists || savedStartTab() || window.location.hash) return;
-    if (await hasOwnSettings() || savedStartTab() || window.location.hash) return;
-    question.hidden = false;
-    question.querySelector('h1').focus({preventScroll: true});
-  }, {once: true});
-  // Going somewhere through the menu answers the question too.
-  document.addEventListener('pwb:tab', () => {
-    if (!question.hidden) chooseStartTab(currentTab === 'unblock' ? 'unblock' : 'scan');
-  });
   if (tabFromLocation() === 'unblock') renderTab('unblock');
+  if (savedStartTab() || window.location.hash) return;
+  try {
+    if (localStorage.getItem('proxy-workbench-advanced-v1') ||
+        localStorage.getItem('proxy-workbench-start-guide-v1')) return;
+  } catch { /* The choice still works for this session. */ }
+
+  // Wait for quick-start to finish checking the workspace, independently of
+  // whether it decided to expand its form. Default public sources are not work.
+  const root = document.documentElement;
+  root.classList.add('start-pending');
+  const timeout = setTimeout(() => root.classList.remove('start-pending'), 4000);
+  document.addEventListener('pwb:mode', async () => {
+    try {
+      if (state.running || state.job?.id || state.export?.profile ||
+          collectionsState.items.some(item => item.kind !== 'public' || item.members > 0)) return;
+      if (state.sources?.sources_total) {
+        // With sources present quick-start skips the existing-workspace checks.
+        const [plans, keys] = await Promise.all([api('/api/schedules'), api('/api/api-keys')]);
+        if (plans.pools?.length || plans.schedules?.length || keys.bootstrapped || keys.keys?.length) return;
+      } else if ($('workspace-mode').getAttribute('aria-pressed') === 'true') return;
+      if (await hasOwnSettings() || savedStartTab() || window.location.hash ||
+          !root.classList.contains('start-pending')) return;
+      question.hidden = false;
+    } catch { /* Keep existing tools available if the local service is unavailable. */ }
+    finally {
+      clearTimeout(timeout);
+      root.classList.remove('start-pending');
+      if (!question.hidden) question.querySelector('h1').focus({preventScroll: true});
+    }
+  }, {once: true});
 }

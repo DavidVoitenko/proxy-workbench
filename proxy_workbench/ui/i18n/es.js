@@ -8849,7 +8849,7 @@
     'workspace.unblock.first.title': "¿Qué quieres hacer?",
     'workspace.unblock.first.open': "Abrir sitios bloqueados",
     'workspace.unblock.first.openHint': "Noticias, mensajería y otros servicios que no se abren donde estás",
-    'workspace.unblock.first.scan': "Buscar y comprobar proxies",
+    'workspace.unblock.first.scan': "Buscar proxies",
     'workspace.unblock.first.scanHint': "Listas, comprobaciones, pasarela local y exportación para trabajar con proxies",
     'workspace.unblock.first.note': "Ambas partes están siempre en el menú. La página de inicio se cambia al pie de la ventana.",
     'workspace.unblock.first.setting': "Abrir al iniciar",

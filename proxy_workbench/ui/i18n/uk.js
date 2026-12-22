@@ -8849,7 +8849,7 @@
     'workspace.unblock.first.title': "Що ви хочете зробити?",
     'workspace.unblock.first.open': "Відкрити заблоковані сайти",
     'workspace.unblock.first.openHint': "Новини, месенджери та інші сервіси, які у вас не відкриваються",
-    'workspace.unblock.first.scan': "Шукати й перевіряти проксі",
+    'workspace.unblock.first.scan': "Знайти проксі",
     'workspace.unblock.first.scanHint': "Списки, перевірки, локальний шлюз та експорт для роботи з проксі",
     'workspace.unblock.first.note': "Обидва розділи завжди є в меню. Стартову сторінку можна змінити внизу вікна.",
     'workspace.unblock.first.setting': "Відкривати під час запуску",
