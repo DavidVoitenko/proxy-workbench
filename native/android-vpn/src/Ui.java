@@ -533,9 +533,14 @@ final class Ui {
     static void guard(EditText field) {
         field.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         field.setSaveEnabled(false);
-        field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        field.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
+        secret(field);
         field.setFilterTouchesWhenObscured(true);
+    }
+
+    /** Android neither fills this text in nor learns it. Android 10 has no public method for the second. */
+    static void secret(TextView view) {
+        view.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        if (android.os.Build.VERSION.SDK_INT >= 30) view.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
     }
 
     void style(EditText field) {
