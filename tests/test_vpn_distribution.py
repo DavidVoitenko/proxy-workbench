@@ -177,15 +177,68 @@ class Distribution(unittest.TestCase):
         self.assertEqual([done for done, _ in seen], sorted(done for done, _ in seen))
 
     def test_a_blocked_host_is_reached_through_a_detour_that_stays_in_use(self):
-        result, asked, _, _ = self.watched(None, None, (200, 0, 1000), (206, 1000, None),
+        copy = 'downloads.sourceforge.net'
+        result, asked, _, _ = self.watched(None, None, None, (200, 0, 1000), (206, 1000, None),
                                            detours=[lambda: 1111, lambda: 2222])
         self.assertTrue(result['ok'])
-        self.assertEqual(self.ways, [('github.com', None), ('127.0.0.1', 1111, 'github.com', 443),
+        self.assertEqual(self.ways, [('github.com', None), (copy, None), ('127.0.0.1', 1111, 'github.com', 443),
                                      *[('127.0.0.1', 2222, 'github.com', 443)] * 2])
         self.assertEqual(asked, [None, 'bytes=1000-'])
         with self.assertRaisesRegex(dist.VpnError, 'download_failed'):
-            self.watched(*[None] * 4, detours=[lambda: 1, lambda: 2, lambda: 3])
-        self.assertEqual(len(self.ways), 4)
+            self.watched(*[None] * 8, detours=[lambda: 1, lambda: 2, lambda: 3])
+        self.assertEqual(len(set(self.ways)), len(self.ways))   # Every way once, both hosts through each detour.
+        self.assertEqual(len(self.ways), 8)
+
+    def test_the_copy_at_another_host_goes_on_where_github_was_cut(self):
+        """GitHub ends every connection after some bytes, as some networks do. The rest comes from the copy."""
+        result, asked, _, size = self.watched((200, 0, 20), None, (206, 20, 40), (206, 40, None))
+        self.assertTrue(result['ok'])
+        self.assertEqual([way[0] for way in self.ways], ['github.com', 'downloads.sourceforge.net'] * 2)
+        self.assertEqual(asked, [None, 'bytes=20-', 'bytes=40-'])
+
+    def test_a_connection_that_always_brings_a_few_bytes_is_no_progress(self):
+        with self.assertRaisesRegex(dist.VpnError, 'download_failed'):
+            self.watched((200, 0, 20), *((206, at, at + 20) for at in range(20, 400, 20)))
+        self.assertLessEqual(len(self.ways), 6)                 # A bar that creeps for half an hour helps nobody.
+
+    def test_the_copy_may_send_a_page_instead_of_the_file(self):
+        result, asked, _, _ = self.watched(None, (404, 0, None), (200, 0, None))
+        self.assertTrue(result['ok'])
+        self.assertEqual(asked, [None, None])
+
+    def test_the_copy_redirects_to_its_own_hosts_only(self):
+        name = '/project/mihomo.mirror/v1.0.0/mihomo-linux-amd64-v1.0.0.gz'
+        for host, path, good in (('master.dl.sourceforge.net', name, True), ('dl.sourceforge.net.example', name, False),
+                                 ('master.dl.sourceforge.net', '/project/other/file.gz', False),
+                                 ('release-assets.githubusercontent.com', name, False)):
+            first, second = Mock(), Mock()
+            first.getresponse.return_value = Response(status=302, Location=f'https://{host}{path}?viasf=1')
+            body = self.archive.read_bytes()
+            second.getresponse.return_value = Response(body, **{'Content-Length': str(len(body))})
+            self.http.side_effect = [first, second]
+            pin = next(iter(dist._pins(UNIX).values()))
+            with self.subTest(host=host, path=path):
+                if good:
+                    self.assertEqual(dist._fetch(pin, 'copy', dist.monotonic() + 5).read(), self.archive.read_bytes())
+                    self.assertEqual(first.request.call_args.args, ('GET', name))
+                else:
+                    with self.assertRaisesRegex(dist.VpnError, 'download_refused'):
+                        dist._fetch(pin, 'copy', dist.monotonic() + 5)
+
+    def test_a_packed_archive_needs_no_network_and_is_checked_like_any_other(self):
+        folder = self.home / 'program'
+        (folder / 'core').mkdir(parents=True)
+        packed = folder / 'core' / 'mihomo-linux-amd64-v1.0.0.gz'
+        with patch.object(dist, '__file__', str(folder / 'vpn_distribution.py')):
+            packed.write_bytes(self.archive.read_bytes()[:-1] + b'X')
+            self.http.side_effect = OSError
+            self.assertFalse(dist.packed(packed.name) and self.cli('--download')['ok'])     # Damaged: it is downloaded.
+            self.http.assert_called()
+            self.http.reset_mock()
+            packed.write_bytes(self.archive.read_bytes())
+            self.assertTrue(self.cli('--download')['ok'])
+        self.http.assert_not_called()
+        self.assertEqual(dist.resolve(self.data).read_bytes(), BODY)
 
     def test_a_server_that_begins_again_and_one_that_sends_nothing(self):
         self.assertTrue(self.watched((200, 0, 1000), (200, 0, None))[0]['ok'])

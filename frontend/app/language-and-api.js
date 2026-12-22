@@ -205,6 +205,7 @@ const serverMessagesEn = {
 // Only known codes and typed counters may contribute text to an error.
 // The original code stays available to dialogs that handle their own recovery.
 const serverErrorKeys = {
+  clash_unsupported: 'error.clashUnsupported',
   session_required: 'error.session', invalid_request: 'error.input', invalid_plan: 'plan.incomplete',
   invalid_source: 'error.sourceRead', invalid_address: 'workspace.personal.invalidAddress',
   invalid_target: 'workspace.personal.enterAnHttpOrHttpsAddress', invalid_selection: 'error.input',

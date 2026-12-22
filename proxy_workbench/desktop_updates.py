@@ -1,6 +1,7 @@
 """Opt-in desktop catalog with separate download and platform signature checks."""
 from __future__ import annotations
 
+from contextlib import suppress
 import os
 import re
 import secrets
@@ -713,10 +714,15 @@ class DesktopUpdates(version_notice.VersionNotice):
     def bind(self, updater):
         """The installed application updates itself. Its own daily question replaces the one of the notice."""
         with self._condition:
+            asked = self._state['enabled']
             self.own, self._started = updater, False
             self._state = dict(self._state, enabled=False)
             self._generation += 1
             self._condition.notify_all()
+        if asked:                       # On the disk as well, or the old question comes back with every start.
+            updater.take_over()
+            with suppress(OSError):
+                desktop._write_json(self._path, self._state)
         updater.confirm()
         updater.run()
 

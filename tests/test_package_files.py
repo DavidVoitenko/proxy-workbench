@@ -146,7 +146,7 @@ class BundleIsComplete(unittest.TestCase):
         program.touch()
         (bundle / 'Contents/Info.plist').write_text(
             'CFBundleIdentifier CFBundleShortVersionString CFBundleExecutable', encoding='utf-8')
-        for missing in ('dns-regions.json', 'public_sources.json', 'whitelist_data.json', 'unblock.js',
+        for missing in ('dns-regions.json', 'public_sources.json', 'seed_servers.json', 'whitelist_data.json', 'unblock.js',
                         'ipv6_prefix_server.py'):
             with patch.object(build_macos, '_bundled_resource', side_effect=lambda _, name: name != missing), \
                     self.assertRaisesRegex(build_macos.BuildError, re.escape(missing)):
