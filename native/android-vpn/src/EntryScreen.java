@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import java.util.Objects;
 
@@ -28,26 +27,22 @@ final class EntryScreen extends Screen {
     @Override String title() { return t("entry_title"); }
 
     @Override void build() {
-        if (answer != null) result();
-        else if (checking) ui.progress(page, t("entry_checking"), () -> {
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
+        if (answer != null) result(p);
+        else if (checking) p.busy(page, t("entry_checking"), () -> {
             leave();
             redraw();
         });
-        else if (task != null) review();
-        else input();
+        else if (task != null) review(p);
+        else input(p);
     }
 
-    private void input() {
-        if (problem != null) ui.message(page, Problem.text(problem), Ui.BAD);
-        ui.label(page, t("entry_hint"), 16);
-        EditText link = ui.field(page, t("entry_link"), EntryTask.TASK + "…", 3);
-        ui.button(page, t("add_paste"), Ui.TONAL, () -> app.clipboard(this::open));
-        ui.button(page, t("add_scan"), Ui.SECONDARY, () -> app.replace(new ScanScreen(null)));
-        ui.button(page, t("next"), Ui.PRIMARY, () -> {
-            String text = link.getText().toString();
-            if (text.trim().isEmpty()) Ui.missing(link);
-            else open(text);
-        });
+    private void input(Parts p) {
+        p.emblem(page, "phone", Parts.AZURE);
+        p.lead(page, t("entry_hint"), true);
+        if (problem != null) p.hint(page, "help", Problem.text(problem), Parts.AMBER);
+        p.pair(page, t("own_paste"), () -> app.clipboard(this::open), "scan", t("add_scan"), () -> app.replace(new ScanScreen(null)));
     }
 
     private void open(String text) {
@@ -55,28 +50,29 @@ final class EntryScreen extends Screen {
         redraw();
     }
 
-    private void review() {
-        if (task.expired(System.currentTimeMillis() / 1000)) ui.message(page, t("entry_expired"), Ui.WAIT);
-        ui.label(page, task.address == null ? t("entry_network") : t("entry_target", task.target()), 16);
+    private void review(Parts p) {
+        p.emblem(page, "phone", Parts.AZURE);
+        p.lead(page, task.address == null ? t("entry_network") : t("entry_target", task.target()), true);
+        if (task.expired(System.currentTimeMillis() / 1000)) p.hint(page, "clock", t("entry_expired"), Parts.AMBER);
         String link = Look.link(app);
         follow(page, link);
         boolean own = TunnelService.active >= 0 || TunnelService.starting(), vpn = own || "vpn".equals(link);
         if (vpn) {
-            ui.message(page, t("entry_vpn"), Ui.WAIT);
-            if (own) ui.button(page, t("disconnect"), Ui.PRIMARY, app::disconnect);
-            else ui.button(page, t("again"), Ui.TONAL, this::redraw);
+            p.hint(page, "shield", t("entry_vpn"), Parts.AMBER);
+            if (own) p.main(page, t("disconnect"), app::disconnect);
+            else p.main(page, t("again"), this::redraw);
         } else if (link == null) {
-            ui.message(page, Problem.text("no_network"), Ui.WAIT);
-            ui.button(page, t("again"), Ui.TONAL, this::redraw);
+            p.hint(page, "wifi", Problem.text("no_network"), Parts.AMBER);
+            p.main(page, t("again"), this::redraw);
         } else if (!link.equals("mobile") && !anyway) {
-            ui.message(page, t("entry_wifi"), Ui.WAIT);
-            ui.button(page, t("again"), Ui.TONAL, this::redraw);
-            ui.button(page, t("entry_anyway"), Ui.SECONDARY, () -> {
+            p.hint(page, "wifi", t("entry_wifi"), Parts.AMBER);
+            p.main(page, t("again"), this::redraw);
+            p.quiet(page, t("entry_anyway"), () -> {
                 anyway = true;
                 redraw();
             });
         } else {
-            ui.button(page, t("check"), Ui.PRIMARY, this::check);
+            p.main(page, t("check"), this::check);
         }
     }
 
@@ -126,15 +122,13 @@ final class EntryScreen extends Screen {
         redraw();
     }
 
-    private void result() {
-        ui.message(page, t("entry_done"), Ui.GOOD);
-        ui.button(page, t("entry_copy"), Ui.PRIMARY, () -> app.copy(answer));
-        ui.button(page, t("share"), Ui.TONAL, () -> app.shareText(answer));
-        if (Qr.fits(answer)) {
-            ui.note(page, t("entry_show"));
-            ui.qr(page, answer, t("entry_code"));
-        }
-        ui.button(page, t("again"), Ui.SECONDARY, () -> {
+    private void result(Parts p) {
+        if (Qr.fits(answer)) p.code(page, answer, t("entry_code"), t("entry_show"));
+        else p.art(page, "open", 160);
+        p.lead(page, t("entry_done"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
+        p.main(page, t("share"), () -> app.shareText(answer));
+        p.second(page, t("entry_copy"), () -> app.copy(answer));
+        p.quiet(page, t("again"), () -> {
             answer = null;
             redraw();
         });

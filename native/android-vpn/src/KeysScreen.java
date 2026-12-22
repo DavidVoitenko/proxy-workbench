@@ -1,91 +1,86 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import android.view.Gravity;
 import android.view.View;
-import android.widget.ImageView;
-import android.widget.TextView;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** The saved keys. The person sees first which one is used and how it is chosen. */
+/** All saved servers: who is chosen, what works, and the tools for a long list. */
 final class KeysScreen extends Screen {
     private static final int PORTION = 40;
     private int shown;
-    private boolean appeared;
 
     @Override String title() { return t("servers"); }
 
     @Override void build() {
+        Parts p = new Parts(this);
+        p.head(title(), false, true);
         OpenNodes state = app.state();
         if (app.store == null) {
             app.readable();
-            deleteAll(page);
+            deleteAll(p, page);
             return;
         }
         if (state.nodes.isEmpty()) {
-            ui.label(page, t("keys_empty"), 16);
-            ui.button(page, t("add_key"), Ui.PRIMARY, () -> app.replace(new AddScreen()));
+            p.art(page, "server", 172);
+            p.lead(page, t("own_lead"), true);
+            p.main(page, t("own_add"), () -> app.replace(new AddScreen()));
             return;
         }
-        if (state.mode == OpenNodes.Mode.ALONE) ui.note(page, t("keys_not_used"));
-        LinearLayout auto = option(page, state.mode == OpenNodes.Mode.AUTO, () -> {
+        if (state.mode == OpenNodes.Mode.ALONE) p.hint(page, "help", t("keys_not_used"), Parts.AMBER);
+        p.answer(page, "bolt", Parts.GREEN, t("best_auto"), t("best_auto_hint"), state.mode == OpenNodes.Mode.AUTO, () -> {
             if (state.mode == OpenNodes.Mode.AUTO || app.save(app.state().choose(OpenNodes.Mode.AUTO, null))) app.onBackPressed();
         });
-        if (app.getResources().getConfiguration().fontScale <= 1.4f)
-            auto.addView(ui.image("auto", 26, ui.emerald()), new LinearLayout.LayoutParams(ui.dp(32), ui.dp(26)));
-        name(auto, t("best_auto"));
-        indicator(auto);
-        if (!appeared) ui.enter(auto, 0, false);
 
         List<Integer> order = order(state);
-        LinearLayout list = ui.column(page);
-        Button more = ui.button(page, t("keys_show_more"), () -> { });
-        ui.style(more, Ui.SECONDARY);
+        LinearLayout list = p.column(page);
+        Button more = p.second(page, t("keys_show_more"), () -> { });
         Runnable next = () -> {
             int end = Math.min(order.size(), shown + PORTION);
-            for (int i = shown; i < end; i++) row(list, state, order.get(i));
+            for (int i = shown; i < end; i++) row(p, list, state, state.nodes.get(order.get(i)));
             shown = end;
-            if (end == order.size()) more.setVisibility(android.view.View.GONE);
+            if (end == order.size()) more.setVisibility(View.GONE);
         };
         shown = 0;
         more.setOnClickListener(v -> next.run());
         next.run();
-        appeared = true;
-        Button add = ui.quiet(page, t("add_more"), () -> app.open(new AddScreen()));
-        add.setTextColor(ui.accent());
-        add.setCompoundDrawablesRelative(ui.icon("plus", 21, ui.emerald()), null, null, null);
-        add.setCompoundDrawablePadding(ui.dp(8));
-        add.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        LinearLayout tools = ui.column(null);
-        tools.setVisibility(View.GONE);
-        Button moreTools = ui.quiet(page, t("more"), () -> {
-            tools.setVisibility(tools.getVisibility() == View.GONE ? View.VISIBLE : View.GONE);
-            if (tools.getVisibility() == View.VISIBLE) tools.post(() -> tools.requestRectangleOnScreen(
-                new android.graphics.Rect(0, 0, tools.getWidth(), tools.getHeight()), !Ui.motion()));
-        });
-        moreTools.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        moreTools.setCompoundDrawablePadding(ui.dp(8));
-        moreTools.setCompoundDrawablesRelative(ui.icon("advanced", 21, ui.ink()), null, null, null);
-        page.addView(tools, Ui.wide(0));
-        ui.divider(tools);
-        ui.quiet(tools, t("keys_check"), () -> app.open(new TestScreen(false, false)));
+
+        LinearLayout tools = p.details(page, false);
+        p.row(tools, "check", Parts.GREEN, t("keys_check"), () -> app.open(new TestScreen(false, false)));
         if (state.subscription != null)
-            ui.quiet(tools, t("subscription_refresh"), () -> app.open(new LoadScreen(state.subscription, true)));
-        ui.quiet(tools, t("why_title"), () -> app.open(new WhyScreen()));
+            p.row(tools, "update", Parts.BLUE, t("subscription_refresh"), () -> app.open(new LoadScreen(state.subscription, true)));
         List<String> dead = dead(state);
-        ui.divider(tools);
-        if (!dead.isEmpty()) ui.button(tools, t("keys_remove_dead", dead.size()), Ui.DANGER_OUTLINED,
+        if (!dead.isEmpty()) p.row(tools, "close", Parts.AMBER, t("keys_remove_dead", dead.size()),
             () -> app.confirm(t("keys_remove_ask", dead.size()), t("delete"), () -> remove(dead)));
-        deleteAll(tools);
+        deleteAll(p, tools);
     }
 
-    private void deleteAll(LinearLayout parent) {
-        ui.button(parent, t("keys_delete_all"), Ui.DANGER_OUTLINED,
+    private void row(Parts p, LinearLayout list, OpenNodes state, OpenNodes.Node node) {
+        LinearLayout row = server(p, list, state, node, () -> app.open(new KeyScreen(node.key)));
+        row.setOnLongClickListener(view -> {
+            delete(app, node, this::redrawHere);
+            return true;
+        });
+    }
+
+    private void deleteAll(Parts p, LinearLayout parent) {
+        p.row(parent, "trash", Parts.RED, t("keys_delete_all"),
             () -> app.confirm(t("keys_delete_all_ask"), t("delete"), () -> clear(app)));
+    }
+
+    /** Asks and deletes one server. The last one of a running session stays: sites would see the person's address. */
+    static void delete(MainActivity app, OpenNodes.Node node, Runnable then) {
+        OpenNodes now = app.state();
+        if (TunnelService.openSession() && now.mode != OpenNodes.Mode.ALONE && now.nodes.size() == 1) {
+            app.say(Lang.t("disconnect_first"), Ui.WAIT);
+            return;
+        }
+        app.confirm(Lang.t("key_delete_ask", Lang.quoted(node.name)), Lang.t("delete"), () -> {
+            if (app.save(app.state().remove(node.key))) then.run();
+        });
     }
 
     private void remove(List<String> keys) {
@@ -113,7 +108,51 @@ final class KeysScreen extends Screen {
         app.home(text, tone);
     }
 
-    /** Time of the last check of a key, or null. 0 and below: it does not work. */
+    // ---- One server in a list ----
+
+    /** Those of the person, without the ones that other people have opened. */
+    static List<OpenNodes.Node> own(OpenNodes state) {
+        List<OpenNodes.Node> result = new ArrayList<>();
+        for (int i : order(state)) if (!state.strangers.contains(state.nodes.get(i).key)) result.add(state.nodes.get(i));
+        return result;
+    }
+
+    /** Two letters of the country that the name of a server tells, or null. */
+    static String country(String name) {
+        String flag = Flag.of(name);
+        if (flag == null) return null;
+        int first = flag.codePointAt(0) - 0x1F1E6, second = flag.codePointAt(2) - 0x1F1E6;
+        return "" + (char) ('A' + first) + (char) ('A' + second);
+    }
+
+    /** The country and one word about the speed. */
+    static String status(OpenNodes state, OpenNodes.Node node) {
+        Integer delay = delay(node.key);
+        String place = country(node.name), speed = delay == null ? "" : delay > 0 ? Countries.Speed.of(delay).word() : Lang.t(delay == -2 ? "key_cut" : "key_dead");
+        place = place == null ? "" : Countries.name(place);
+        String text = place.isEmpty() || speed.isEmpty() ? place + speed : place + " · " + speed;
+        if (!state.strangers.contains(node.key)) return text;
+        return text.isEmpty() ? Lang.t("key_public") : Lang.t("key_public") + " · " + text;
+    }
+
+    static LinearLayout server(Parts p, LinearLayout list, OpenNodes state, OpenNodes.Node node, Runnable action) {
+        LinearLayout row = p.bare(list, action);
+        boolean picked = node.key.equals(state.picked);
+        if (picked && list.getTag() == p.page) row.setBackground(new Parts.Pane(p, Parts.Pane.CHOSEN, 22, null));
+        Flags.add(row, p.ui, country(node.name), p.narrow() ? 40 : 46);
+        p.text(row, Lang.quoted(Flag.plain(node.name)), status(state, node));
+        if (picked) {
+            View mark = new View(p.app);
+            mark.setBackground(new Parts.Mark(p));
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(p.dp(24), p.dp(24));
+            place.setMarginEnd(p.dp(6));
+            row.addView(mark, place);
+        }
+        p.arrow(row);
+        return row;
+    }
+
+    /** Time of the last check of a server, or null. 0 and below: it does not work. */
     static Integer delay(String key) {
         if (TestScreen.keys == null || TestScreen.tested == null) return null;
         for (int i = 0; i < TestScreen.tested.nodes.size(); i++)
@@ -130,7 +169,7 @@ final class KeysScreen extends Screen {
         return result.size() == state.nodes.size() ? new ArrayList<>() : result; // all silent: rather a network without a way out
     }
 
-    /** The chosen key, then the fast ones, then those without a check, then the silent ones. */
+    /** The chosen one, then the fast ones, then those without a check, then the silent ones. */
     private static List<Integer> order(OpenNodes state) {
         List<Integer> result = new ArrayList<>();
         int picked = state.index();
@@ -142,78 +181,5 @@ final class KeysScreen extends Screen {
         }
         result.sort(Comparator.comparingInt(i -> rank[i]));
         return result;
-    }
-
-    static String status(OpenNodes state, OpenNodes.Node node) {
-        Integer delay = delay(node.key);
-        String text = delay == null ? Lang.t("key_unchecked") : delay > 0 ? Lang.speed(delay) : Lang.t(delay == -2 ? "key_cut" : "key_dead");
-        return state.strangers.contains(node.key) ? Lang.t("key_public") + " · " + text : text;
-    }
-
-    private LinearLayout option(LinearLayout list, boolean selected, Runnable action) {
-        LinearLayout row = ui.horizontal(list, 7);
-        row.setPaddingRelative(ui.dp(13), ui.dp(5), ui.dp(12), ui.dp(5));
-        row.setSelected(selected);
-        row.setBackground(ui.panel(selected));
-        ui.touch(row, action);
-        row.setMinimumHeight(ui.dp(56));
-        return row;
-    }
-
-    private TextView name(LinearLayout row, String value) {
-        TextView text = ui.label(row, value, 16);
-        ui.medium(text);
-        text.setPaddingRelative(ui.dp(10), ui.dp(6), ui.dp(8), ui.dp(6));
-        text.setLayoutParams(Ui.share());
-        return text;
-    }
-
-    private void indicator(LinearLayout row) {
-        boolean picked = row.isSelected();
-        ImageView radio = ui.image(picked ? "selected" : "radio", 22, picked ? ui.emerald() : ui.muted());
-        row.addView(radio, new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
-    }
-
-    private void row(LinearLayout list, OpenNodes state, int index) {
-        OpenNodes.Node node = state.nodes.get(index);
-        boolean picked = node.key.equals(state.picked);
-        LinearLayout row = option(list, picked, () -> app.open(new KeyScreen(node.key)));
-        row.setOnLongClickListener(view -> {
-            OpenNodes now = app.state();
-            if (TunnelService.openSession() && now.mode != OpenNodes.Mode.ALONE && now.nodes.size() == 1) {
-                app.say(t("disconnect_first"), Ui.WAIT);
-            } else {
-                app.confirm(t("key_delete_ask", Lang.quoted(node.name)), t("delete"), () -> {
-                    if (app.save(app.state().remove(node.key))) redrawHere();
-                });
-            }
-            return true;
-        });
-        String flag = Flag.of(node.name), plain = Flag.plain(node.name);
-        TextView badge = ui.label(row, flag != null ? flag : plain.isEmpty() ? "?" : plain.substring(0, plain.offsetByCodePoints(0, 1)), flag != null ? 19 : 16);
-        badge.setAllCaps(flag == null);
-        badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        badge.setGravity(Gravity.CENTER);
-        badge.setPadding(0, 0, 0, 0);
-        badge.setTextColor(ui.accent());
-        badge.setBackground(ui.box(ui.dark ? 0xFF13312F : 0xFFDCF6EB, 0, 11));
-        int side = Math.max(ui.dp(32), badge.getLineHeight());
-        badge.setLayoutParams(new LinearLayout.LayoutParams(side, side));
-        Integer ms = delay(node.key);
-        android.content.res.Configuration config = app.getResources().getConfiguration();
-        boolean compact = config.fontScale > 1.15f || config.screenWidthDp < 360 || ms != null && ms <= 0;
-        String label = Lang.quoted(plain);
-        if (compact || state.strangers.contains(node.key)) label += "\n" + status(state, node);
-        name(row, label);
-        if (!compact && !state.strangers.contains(node.key) && ms != null) {
-            TextView speed = ui.note(row, status(state, node));
-            LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(-2, -2);
-            slot.setMarginEnd(ui.dp(9));
-            speed.setLayoutParams(slot);
-            speed.setTextColor(ui.ink());
-            speed.setFontFeatureSettings("tnum");
-        }
-        indicator(row);
-        if (!appeared && list.getChildCount() <= 12) ui.enter(row, 25 * list.getChildCount(), false);
     }
 }

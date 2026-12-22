@@ -3,7 +3,6 @@ package org.proxyworkbench.vpn;
 
 import android.content.Context;
 import android.content.Intent;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.File;
@@ -22,32 +21,34 @@ final class UpdateScreen extends Screen {
     @Override String title() { return t("update_title"); }
 
     @Override void build() {
-        ui.label(page, t("update_now", app.version()), 16);
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
         if (busy != null) {
-            LinearLayout box = ui.progress(page, t(busy), () -> {
+            words = p.busy(page, t(busy), () -> {
                 leave();
                 redraw();
             });
-            words = (TextView) box.getTag();
             return;
         }
         if (file != null) {
-            ui.message(page, t("update_ready"), Ui.GOOD);
-            ui.button(page, t("update_install", version), Ui.PRIMARY, () -> install(app, file));
-            ui.note(page, t("update_install_hint"));
+            p.art(page, "open", 190);
+            p.headline(page, t("update_ready"), 24);
+            p.lead(page, t("update_install_hint"), true);
+            p.main(page, t("update_install", version), () -> install(app, file));
             return;
         }
-        if (found != null && found.version != null) {
-            ui.message(page, t("update_found", found.version), Ui.GOOD);
-            ui.button(page, t("update_download"), Ui.PRIMARY, this::download);
-        }
-        EditText[] mirror = new EditText[1];
-        ui.button(page, t("update_check"), found != null && found.version != null ? Ui.SECONDARY : Ui.PRIMARY,
-            () -> check(mirror[0].getText().toString().trim()));
-        ui.note(page, t("update_hint"));
-        ui.divider(page);
-        mirror[0] = ui.field(page, t("update_mirror"), "https://…", 1);
-        mirror[0].setText(saved(app));
+        boolean newer = found != null && found.version != null;
+        p.emblem(page, "update", newer ? Parts.GREEN : Parts.AMBER);
+        p.headline(page, newer ? t("update_found", found.version) : t("update_now", app.version()), 24);
+        p.lead(page, newer ? t("update_now", app.version()) : t("update_hint"), true);
+        Parts.Field[] mirror = new Parts.Field[1];
+        if (newer) p.main(page, t("update_download"), this::download);
+        else p.main(page, t("update_check"), () -> check(mirror[0].text()));
+        LinearLayout more = p.details(page, false);
+        p.note(more, t("update_mirror"));
+        mirror[0] = p.new Field(more, "link", t("update_mirror"), "https://…", false);
+        mirror[0].edit.setText(saved(app));
+        if (newer) p.second(more, t("update_check"), () -> check(mirror[0].text()));
     }
 
     private static String saved(MainActivity app) { return app.getSharedPreferences("screen", Context.MODE_PRIVATE).getString("mirror", ""); }

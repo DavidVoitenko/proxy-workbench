@@ -4,73 +4,153 @@ package org.proxyworkbench.vpn;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.widget.CheckBox;
+import android.graphics.drawable.Drawable;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Apps that never use this VPN, chosen by name. Banks and state services often refuse to work with one. */
+/**
+ * Apps with their own icons and a switch. All of them use this VPN but those that are turned off here: banks and
+ * state services often refuse to work with one.
+ */
 final class AppsScreen extends Screen {
-    private static final int LIMIT = 8; // of VpnRequest
-    private Map<String, String> names; // package, label
-    private final Set<String> chosen = new LinkedHashSet<>();
-    private boolean failed;
+    private static final int LIMIT = 8, PORTION = 30; // the limit is that of VpnRequest
 
-    @Override String title() { return t("apps_title"); }
+    private static final class App {
+        final String name;
+        final Drawable icon;
+        App(String name, Drawable icon) {
+            this.name = name;
+            this.icon = icon;
+        }
+    }
+
+    private Map<String, App> apps;                              // by package
+    private final Set<String> outside = new LinkedHashSet<>();
+    private String saved, query = "";
+    private boolean failed;
+    private LinearLayout list;
+    private int shown;
+
+    @Override String title() { return t("more_apps"); }
 
     @Override void build() {
+        Parts p = new Parts(this);
+        p.head(title(), false, true);
         if (failed) {
-            ui.button(page, t("again"), Ui.PRIMARY, () -> {
+            p.art(page, "empty", 200);
+            p.main(page, t("again"), () -> {
                 failed = false;
                 redraw();
             });
             return;
         }
-        if (names == null) {
-            ui.progress(page, t("apps_loading"), null);
+        if (apps == null) {
+            p.busy(page, t("apps_loading"), null);
             if (!working()) load();
             return;
         }
-        ui.label(page, t("apps_limit", LIMIT), 16);
-        ui.button(page, t("save"), Ui.PRIMARY, this::save);
-        for (Map.Entry<String, String> row : names.entrySet()) {
-            CheckBox box = ui.check(page, Lang.quoted(row.getValue()), chosen.contains(row.getKey()));
-            box.setOnCheckedChangeListener((view, on) -> {
-                if (!on) chosen.remove(row.getKey());
-                else if (chosen.size() < LIMIT) chosen.add(row.getKey());
-                else {
-                    view.setChecked(false);
-                    app.notice(t("apps_limit", LIMIT)); // here, and not at the top of a list of a hundred apps
-                }
-            });
+        p.lead(page, t("apps_lead"), false);
+        Parts.Field search = p.new Field(page, "search", t("apps_search"), t("apps_search"), false);
+        search.edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        search.edit.setText(query);
+        list = p.column(page);
+        fill(p);
+        search.edit.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable text) {
+                query = text.toString().trim();
+                fill(p);
+            }
+        });
+    }
+
+    private void fill(Parts p) {
+        list.removeAllViews();
+        List<String> found = new ArrayList<>();
+        String wanted = query.toLowerCase(Locale.getDefault());
+        for (Map.Entry<String, App> row : apps.entrySet())
+            if (row.getValue().name.toLowerCase(Locale.getDefault()).contains(wanted) || row.getKey().contains(wanted)) found.add(row.getKey());
+        if (found.isEmpty()) {
+            p.note(list, t("apps_none"));
+            return;
         }
+        LinearLayout group = p.group(list);
+        shown = 0;
+        portion(p, group, found);
+    }
+
+    private void portion(Parts p, LinearLayout group, List<String> found) {
+        int end = Math.min(found.size(), shown + PORTION);
+        for (; shown < end; shown++) row(p, group, found.get(shown));
+        if (end == found.size()) return;
+        android.widget.Button[] more = new android.widget.Button[1];
+        more[0] = p.quiet(list, t("keys_show_more"), () -> {
+            list.removeView(more[0]);
+            portion(p, group, found);
+        });
+    }
+
+    private void row(Parts p, LinearLayout group, String name) {
+        App found = apps.get(name);
+        LinearLayout row = p.bare(group, null);
+        ImageView icon = new ImageView(app);
+        icon.setImageDrawable(found.icon != null ? found.icon : p.line("apps", 30, ui.muted()));
+        icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(icon, new LinearLayout.LayoutParams(p.dp(44), p.dp(44)));
+        LinearLayout text = p.text(row, Lang.quoted(found.name), outside.contains(name) ? t("apps_direct") : "");
+        p.toggle(row, !outside.contains(name), on -> {
+            if (!on && outside.size() >= LIMIT) {
+                app.notice(t("apps_limit", LIMIT)); // here, and not at the top of a list of a hundred apps
+                return false;
+            }
+            // Android routes whole user IDs. An app that shares one, or is switched off, cannot be left out.
+            if (!on && !VpnRequest.open(new byte[0], name, app.getPackageName(), android.os.Process.myUid(), new AndroidApps(app), 0).includes(name)) {
+                app.notice(t("apps_refused", Lang.quoted(found.name)));
+                return false;
+            }
+            if (on) outside.remove(name);
+            else outside.add(name);
+            if (text.getChildCount() > 1) text.removeViewAt(1);
+            if (!on) p.words(text, t("apps_direct"), 16, 400, ui.muted()).setPadding(0, p.dp(4), 0, 0);
+            return true;
+        });
     }
 
     private void load() {
-        for (String name : app.state().outside.split(",")) if (!name.trim().isEmpty()) chosen.add(name.trim());
+        saved = app.state().outside;
+        for (String name : saved.split(",")) if (!name.trim().isEmpty()) outside.add(name.trim());
         MainActivity owner = app;
         run(() -> {
             PackageManager manager = owner.getPackageManager();
-            List<String[]> rows = new ArrayList<>();
+            List<Object[]> rows = new ArrayList<>();
             Set<String> known = new LinkedHashSet<>();
             // The manifest asks Android for the apps of the start screen only.
             for (ResolveInfo info : manager.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
                 String name = info.activityInfo.packageName;
-                if (!name.equals(owner.getPackageName()) && known.add(name)) rows.add(new String[]{name, String.valueOf(info.loadLabel(manager))});
+                if (!name.equals(owner.getPackageName()) && known.add(name)) rows.add(new Object[]{name, String.valueOf(info.loadLabel(manager)), info.loadIcon(manager)});
             }
-            for (String name : chosen) if (known.add(name)) rows.add(new String[]{name, name}); // no longer installed
+            for (String name : outside) if (known.add(name)) rows.add(new Object[]{name, name, null}); // no longer installed
             Collator order = Collator.getInstance();
-            rows.sort((a, b) -> chosen.contains(a[0]) != chosen.contains(b[0]) ? (chosen.contains(a[0]) ? -1 : 1) : order.compare(a[1], b[1]));
-            Map<String, String> result = new LinkedHashMap<>();
-            for (String[] row : rows) result.put(row[0], row[1]);
+            rows.sort((a, b) -> outside.contains((String) a[0]) != outside.contains((String) b[0]) ? (outside.contains((String) a[0]) ? -1 : 1)
+                : order.compare((String) a[1], (String) b[1]));
+            Map<String, App> result = new LinkedHashMap<>();
+            for (Object[] row : rows) result.put((String) row[0], new App((String) row[1], (Drawable) row[2]));
             return result;
-        }, null, new Look.Answer<Map<String, String>>() {
-            @Override public void done(Map<String, String> found) {
-                names = found;
+        }, null, new Look.Answer<Map<String, App>>() {
+            @Override public void done(Map<String, App> found) {
+                apps = found;
                 redraw();
             }
             @Override public void failed(String code) {
@@ -81,23 +161,22 @@ final class AppsScreen extends Screen {
         });
     }
 
-    private void save() {
-        // Android routes whole user IDs. An app that shares one, or is switched off, cannot be left out.
-        String packages = String.join(",", chosen);
-        VpnRequest known = VpnRequest.open(new byte[0], packages, app.getPackageName(), android.os.Process.myUid(), new AndroidApps(app), 0);
-        for (String name : chosen) if (!known.includes(name)) {
-            app.say(t("apps_refused", Lang.quoted(names.get(name))), Ui.BAD);
-            return;
-        }
+    /** Every switch counts from the moment when the person leaves the page. */
+    @Override boolean back() {
+        String packages = String.join(",", outside);
+        if (apps == null || packages.equals(saved)) return false;
         OpenNodes next;
         try { next = app.state().details(String.join("\n", app.state().sites), packages); }
         catch (OpenNodes.Failure invalid) {
             app.say(Problem.text(invalid.code), Ui.BAD);
-            return;
+            saved = packages; // the next step back leads out
+            return true;
         }
         boolean running = TunnelService.openSession();
-        if (!app.save(next)) return;
+        saved = packages;
+        if (!app.save(next)) return true;
         app.onBackPressed();
         app.say(t(running ? "apps_reconnect" : "saved"), running ? Ui.WAIT : Ui.GOOD);
+        return true;
     }
 }

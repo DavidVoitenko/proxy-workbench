@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import android.content.Intent;
 import android.net.Uri;
-import android.provider.Settings;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.ByteArrayInputStream;
@@ -21,81 +17,101 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Gives this app and chosen keys to a phone nearby: through any app, as codes on the screen, or from a
- * page in the hotspot of this phone. Keys leave only sealed with a new password that is shown here.
+ * Gives this app, and own servers if the person wants, to somebody close: a code for the camera at once, a file through any
+ * app, or a page in the Wi-Fi of this phone. Servers leave only sealed with a new password that is shown here.
  */
 final class GiveScreen extends Screen {
-    private static final int PORTION = 40;
     private static final String KEYS = "workbench-keys.pwb";
+    private static final int MOST = 200;       // rows, a list of a subscription can be longer
     private enum Way { FILE, CODES, PAGE }
 
     private final Set<String> chosen = new HashSet<>();
     private String password;
-    private byte[] sealed;          // of the keys chosen at that moment
+    private byte[] sealed;          // of the servers chosen at that moment
     private List<String> codes;
     private Uri file;
     private int number;
-    private boolean sealing;
+    private boolean sealing, choosing;
     private LocalPage server;
     private TextView served;
 
     /** `key` is chosen from the start, or null. */
     GiveScreen(String key) { if (key != null) chosen.add(key); }
 
-    @Override String title() { return t("give_title"); }
+    @Override String title() { return t("share_title"); }
 
     @Override void build() {
-        if (sealing) ui.progress(page, t("give_sealing"), null);
-        else if (server != null) serving();
-        else if (codes != null) codes();
-        else if (file != null) ready();
-        else menu();
+        Parts p = new Parts(this);
+        p.head(choosing ? t("share_what") : title(), !choosing, true);
+        if (sealing) p.busy(page, t("give_sealing"), null);
+        else if (server != null) serving(p);
+        else if (codes != null) codes(p);
+        else if (file != null) ready(p);
+        else if (choosing) choose(p);
+        else menu(p);
     }
 
-    private void menu() {
-        LinearLayout program = ui.card(page);
-        ui.heading(program, t("give_app"), 18);
-        ui.label(program, t("give_app_hint"), 15);
-        ui.button(program, t("give_app_share"), Ui.PRIMARY, () -> app.launch(
-            ShareFiles.share(ShareFiles.app(app, app.version()), LocalPage.APK, t("share")), -1, "error_generic"));
+    private void menu(Parts p) {
+        p.code(page, Updates.PROJECT + "/releases/latest", t("share_code"), t("share_scan"));
+        boolean servers = !chosen.isEmpty();
+        p.row(page, "file", Parts.GREEN, t("share_file"), () -> { if (servers) seal(Way.FILE); else sendApp(); });
+        p.row(page, "wifi", Parts.GREEN, t("give_page"), t("share_wifi_hint"), "", () -> { if (servers) seal(Way.PAGE); else serve(); });
+        if (servers) p.row(page, "code", Parts.GREEN, t("give_codes"), () -> seal(Way.CODES));
+        LinearLayout what = new LinearLayout(app);
+        what.setGravity(Gravity.CENTER_VERTICAL);
+        what.setPaddingRelative(p.dp(8), p.dp(10), 0, 0);
+        if (p.large()) what.setOrientation(LinearLayout.VERTICAL);
+        page.addView(what, Ui.wide(0));
+        TextView now = p.words(what, servers ? t("share_both", chosen.size()) : t("share_app"), 16, 400, ui.muted());
+        if (!p.large()) now.setLayoutParams(Ui.share());
+        Button change = p.quiet(what, t("share_change"), () -> {
+            choosing = true;
+            redraw();
+        });
+        change.setTextColor(ui.accent());
+        change.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+    }
 
-        LinearLayout keys = ui.card(page);
-        ui.heading(keys, t("give_keys"), 18);
-        OpenNodes state = app.state();
-        if (state.nodes.isEmpty()) {
-            ui.label(keys, t("keys_empty"), 15);
-        } else {
-            ui.note(keys, t("give_keys_hint"));
-            LinearLayout list = ui.column(keys);
-            int[] shown = {0};
-            Button more = ui.button(keys, t("keys_show_more"), () -> { });
-            ui.style(more, Ui.SECONDARY);
-            Runnable next = () -> {
-                int end = Math.min(state.nodes.size(), shown[0] + PORTION);
-                for (; shown[0] < end; shown[0]++) {
-                    OpenNodes.Node node = state.nodes.get(shown[0]);
-                    CheckBox box = ui.check(list, Lang.quoted(node.name), chosen.contains(node.key));
-                    box.setOnCheckedChangeListener((view, on) -> { if (on) chosen.add(node.key); else chosen.remove(node.key); });
-                }
-                if (end == state.nodes.size()) more.setVisibility(View.GONE);
-            };
-            more.setOnClickListener(v -> next.run());
-            next.run();
-            ui.button(keys, t("give_file"), Ui.TONAL, () -> seal(Way.FILE));
-            ui.button(keys, t("give_codes"), Ui.TONAL, () -> seal(Way.CODES));
+    private void sendApp() {
+        app.launch(ShareFiles.share(ShareFiles.app(app, app.version()), LocalPage.APK, t("share")), -1, "error_generic");
+    }
+
+    /** The app is always handed over. Own servers are the choice. */
+    private void choose(Parts p) {
+        LinearLayout list = p.group(page);
+        LinearLayout always = p.bare(list, null);
+        p.tile(always, "phone", Parts.GREEN, 46);
+        p.text(always, "Workbench VPN", t("share_app_hint"));
+        android.view.View mark = new android.view.View(app);
+        mark.setBackground(new Parts.Mark(p));
+        always.addView(mark, new LinearLayout.LayoutParams(p.dp(26), p.dp(26)));
+        List<OpenNodes.Node> own = KeysScreen.own(app.state());
+        if (!own.isEmpty()) {
+            p.section(page, t("own_yours"));
+            p.note(page, t("give_keys_hint"));
+            LinearLayout servers = p.group(page);
+            for (OpenNodes.Node node : own.subList(0, Math.min(MOST, own.size()))) {
+                LinearLayout row = p.bare(servers, null);
+                String code = KeysScreen.country(node.name);
+                Flags.add(row, ui, code, 44);
+                p.text(row, Lang.quoted(Flag.plain(node.name)), code == null ? "" : Countries.name(code));
+                p.toggle(row, chosen.contains(node.key), on -> {
+                    if (on) chosen.add(node.key);
+                    else chosen.remove(node.key);
+                    return true;
+                });
+            }
         }
-
-        LinearLayout nearby = ui.card(page);
-        ui.heading(nearby, t("give_page"), 18);
-        ui.label(nearby, t("give_page_hint"), 15);
-        ui.button(nearby, t("give_page_open"), Ui.TONAL, () -> { if (chosen.isEmpty()) serve(); else seal(Way.PAGE); });
-        ui.button(nearby, t("give_hotspot"), Ui.SECONDARY, () -> app.launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic"));
+        p.main(page, t("done"), () -> {
+            choosing = false;
+            redraw();
+        });
     }
 
     private void seal(Way way) {
         chosen.retainAll(known());
-        if (chosen.isEmpty()) {
-            app.say(t("give_choose"), Ui.WAIT);
+        if (chosen.isEmpty()) { // deleted meanwhile
+            redraw();
             return;
         }
         String secret = Handoff.newPassword(new SecureRandom());
@@ -134,34 +150,36 @@ final class GiveScreen extends Screen {
         return keys;
     }
 
-    private void password() {
+    private void password(Parts p) {
         if (password == null) return;
-        LinearLayout card = ui.card(page);
-        ui.label(card, t("password"), 15);
-        TextView shown = ui.code(card, password, 20);
-        shown.setGravity(Gravity.CENTER);
-        ui.message(card, t("give_password"), Ui.WAIT);
+        LinearLayout card = p.card(page);
+        p.words(card, t("password"), 16, 500, ui.muted()).setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView shown = p.words(card, password, 24, 700, ui.text());
+        shown.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        shown.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        shown.setGravity(Gravity.CENTER_HORIZONTAL);
+        shown.setPadding(0, p.dp(10), 0, p.dp(10));
+        TextView note = p.note(card, t("give_password"));
+        note.setGravity(Gravity.CENTER_HORIZONTAL);
     }
 
-    private void ready() {
-        password();
-        ui.button(page, t("give_file_share"), Ui.PRIMARY,
-            () -> app.launch(ShareFiles.share(file, LocalPage.FILE, t("share")), -1, "error_generic"));
-        ui.button(page, t("done"), Ui.SECONDARY, this::back);
+    private void ready(Parts p) {
+        p.art(page, "share", 170);
+        password(p);
+        p.main(page, t("share_servers"), () -> app.launch(ShareFiles.share(file, LocalPage.FILE, t("share")), -1, "error_generic"));
+        p.second(page, t("give_app_share"), this::sendApp);
+        p.quiet(page, t("done"), this::back);
     }
 
-    private void codes() {
-        password();
+    private void codes(Parts p) {
         String place = t("give_place", number + 1, codes.size());
-        ui.label(page, t("give_codes_hint"), 15);
-        TextView position = ui.message(page, place, Ui.IDLE);
-        position.setGravity(Gravity.CENTER);
-        ui.qr(page, codes.get(number), place);
+        p.code(page, codes.get(number), place, codes.size() > 1 ? place : t("give_codes_hint"));
         if (codes.size() > 1) {
-            ui.button(page, t("next_code"), Ui.PRIMARY, () -> turn(1));
-            ui.button(page, t("previous"), Ui.SECONDARY, () -> turn(codes.size() - 1));
+            p.lead(page, t("give_codes_hint"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
+            p.main(page, t("next_code"), () -> turn(1));
         }
-        ui.button(page, t("done"), Ui.SECONDARY, this::back);
+        password(p);
+        p.quiet(page, t("done"), this::back);
     }
 
     private void turn(int step) {
@@ -196,15 +214,18 @@ final class GiveScreen extends Screen {
         redraw();
     }
 
-    private void serving() {
-        ui.label(page, t("give_page_steps"), 16);
-        ui.qr(page, server.url(), t("give_page_code"));
-        TextView address = ui.code(page, server.url(), 16);
-        address.setGravity(Gravity.CENTER);
-        password();
-        served = ui.message(page, "", Ui.IDLE);
+    private void serving(Parts p) {
+        p.code(page, server.url(), t("give_page_code"), server.url().replaceFirst("^https?://", ""));
+        LinearLayout steps = p.group(page);
+        p.step(steps, 1, t("share_step_wifi"));
+        p.step(steps, 2, t("share_step_scan"));
+        password(p);
+        served = p.lead(page, "", true);
+        served.setPadding(p.dp(8), p.dp(16), p.dp(8), 0);
+        served.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         tick(server);
-        ui.button(page, t("give_stop"), Ui.DANGER_OUTLINED, this::back);
+        p.second(page, t("give_hotspot"), app::networks);
+        p.danger(page, t("give_stop"), this::back);
     }
 
     /** The minutes that are left. */
@@ -218,7 +239,7 @@ final class GiveScreen extends Screen {
         LocalPage current = server;
         if (current == null || app.top() != this) return;
         if (current.running()) {
-            if (served != null) ui.tell(served, t("give_served", current.taken(), Math.max(1, (current.leftMs() + 59_999) / 60_000)), Ui.IDLE);
+            if (served != null) Ui.put(served, t("give_served", current.taken(), Math.max(1, (current.leftMs() + 59_999) / 60_000)));
             return;
         }
         clear();
@@ -237,8 +258,13 @@ final class GiveScreen extends Screen {
         sealing = false;
     }
 
-    /** Back leads to the choice of keys first, and the password is gone. */
+    /** Back leads to the first form of this page, and the password is gone. */
     @Override boolean back() {
+        if (choosing) {
+            choosing = false;
+            redraw();
+            return true;
+        }
         if (server == null && codes == null && file == null) return false;
         clear();
         redraw();

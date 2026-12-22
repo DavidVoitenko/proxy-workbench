@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import android.view.Gravity;
 import android.widget.LinearLayout;
 
-/** One key: what it is, and what can be done with it. */
+/** One server: where it stands, how fast it is, and three things to do with it. */
 final class KeyScreen extends Screen {
     private final String key;
 
@@ -18,34 +19,33 @@ final class KeyScreen extends Screen {
 
     @Override String title() {
         OpenNodes.Node node = node();
-        return node == null ? t("keys_title") : Lang.quoted(node.name);
+        return node == null ? t("servers") : Lang.quoted(Flag.plain(node.name));
     }
 
     @Override void build() {
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
         OpenNodes.Node node = node();
         if (node == null) return;
         OpenNodes state = app.state();
-        LinearLayout card = ui.card(page);
-        ui.label(card, node.detail(), 15);
-        ui.note(card, KeysScreen.status(state, node));
-        if (state.strangers.contains(key)) ui.message(page, t("public_risk"), Ui.WAIT);
-        if (node.unverified()) ui.message(page, t("key_unverified"), Ui.WAIT);
+        LinearLayout flag = new LinearLayout(app);
+        flag.setGravity(Gravity.CENTER);
+        flag.setPadding(0, p.dp(18), 0, p.dp(14));
+        page.addView(flag, Ui.wide(0));
+        Flags.add(flag, ui, KeysScreen.country(node.name), 104);
+        String status = KeysScreen.status(state, node);
+        if (!status.isEmpty()) p.lead(page, status, true);
+        if (state.strangers.contains(key)) p.hint(page, "people", t("public_short"), Parts.AMBER);
+        if (node.unverified()) p.hint(page, "shield", t("key_unverified"), Parts.AMBER);
         boolean picked = state.index() >= 0 && state.nodes.get(state.index()).key.equals(key);
-        if (picked) ui.button(page, t("keys_auto"), Ui.TONAL, () -> choose(OpenNodes.Mode.AUTO));
-        else ui.button(page, t("key_use"), Ui.PRIMARY, () -> choose(OpenNodes.Mode.PICKED));
-        ui.note(page, t("key_use_hint"));
-        ui.button(page, t("key_give"), Ui.SECONDARY, () -> app.open(new GiveScreen(key)));
-        ui.button(page, t("delete"), Ui.DANGER_OUTLINED, () -> {
-            OpenNodes now = app.state();
-            // Without its last key a running session would go on without a server, and sites would see the person's address.
-            if (TunnelService.openSession() && now.mode != OpenNodes.Mode.ALONE && now.nodes.size() == 1) {
-                app.say(t("disconnect_first"), Ui.WAIT);
-                return;
-            }
-            app.confirm(t("key_delete_ask", Lang.quoted(node.name)), t("delete"), () -> {
-                if (app.save(app.state().remove(key))) app.onBackPressed();
-            });
-        });
+        p.main(page, t(picked ? "keys_auto" : "key_use"), () -> choose(picked ? OpenNodes.Mode.AUTO : OpenNodes.Mode.PICKED));
+        LinearLayout actions = p.group(page);
+        ((LinearLayout.LayoutParams) actions.getLayoutParams()).topMargin = p.dp(18);
+        p.row(actions, "share", Parts.GREEN, t("share"), () -> app.open(new GiveScreen(key)));
+        p.row(actions, "trash", Parts.RED, t("delete"), () -> KeysScreen.delete(app, node, app::onBackPressed));
+        LinearLayout more = p.details(page, false);
+        p.note(more, t("key_use_hint"));
+        p.note(more, node.detail());
     }
 
     private void choose(OpenNodes.Mode mode) {

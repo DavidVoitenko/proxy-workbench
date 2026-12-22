@@ -3,6 +3,7 @@ package org.proxyworkbench.vpn;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,45 +22,50 @@ final class ReportScreen extends Screen {
     }
 
     @Override void build() {
-        ui.label(page, t("report_hint"), 16);
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
         if (attempts().isEmpty()) {
-            ui.message(page, t("error_nothing_to_report"), Ui.WAIT);
-            if (!app.state().nodes.isEmpty()) ui.button(page, t("keys_test"), Ui.PRIMARY, () -> app.open(new TestScreen(false, true)));
-            ui.button(page, t("bypass_test"), Ui.TONAL, () -> app.open(new TestScreen(true, true)));
+            p.emblem(page, "report", Parts.PURPLE);
+            p.lead(page, t("report_hint"), true);
+            p.main(page, t("bypass_test"), () -> app.open(new TestScreen(true, true)));
+            if (!app.state().nodes.isEmpty()) p.second(page, t("keys_test"), () -> app.open(new TestScreen(false, true)));
             return;
         }
         if (text != null) {
-            exact();
+            exact(p);
             return;
         }
+        p.lead(page, t("report_hint"), true);
         if (network == null) {
             String here = Look.country(app).toLowerCase(Locale.ROOT);
             country = FieldReport.COUNTRIES.containsKey(here) ? here : null;
             network = "wifi".equals(Look.link(app)) ? "home" : "mobile";
         }
+        LinearLayout form = p.group(page);
         List<String> countries = new ArrayList<>(FieldReport.COUNTRIES.keySet());
-        choice("report_country", countries, country, this::countryName, value -> {
+        choice(p, form, "globe", "report_country", countries, country, this::countryName, value -> {
             if (!value.equals(country)) operator = region = null;
             country = value;
         });
         if (country == null) return;
-        choice("report_operator", FieldReport.operators(country), operator, ReportScreen::operatorName, value -> operator = value);
-        choice("report_network", FieldReport.NETWORKS, network, value -> t("report_" + value), value -> network = value);
+        choice(p, form, "phone", "report_operator", FieldReport.operators(country), operator, ReportScreen::operatorName, value -> operator = value);
+        choice(p, form, "wifi", "report_network", FieldReport.NETWORKS, network, value -> t("report_" + value), value -> network = value);
         if (!FieldReport.regions(country).isEmpty()) {
             List<String> regions = new ArrayList<>(FieldReport.regions(country));
             regions.add(0, "");
-            choice("report_region", regions, region == null ? "" : region, ReportScreen::regionName, value -> region = value.isEmpty() ? null : value);
+            choice(p, form, "list", "report_region", regions, region == null ? "" : region, ReportScreen::regionName, value -> region = value.isEmpty() ? null : value);
         }
-        ui.button(page, t("report_show"), Ui.PRIMARY, this::compose);
+        p.main(page, t("report_show"), this::compose);
     }
 
     private interface Namer { String name(String value); }
 
-    private void choice(String name, List<String> values, String now, Namer names, java.util.function.Consumer<String> set) {
+    private void choice(Parts p, LinearLayout form, String icon, String name, List<String> values, String now, Namer names,
+                        java.util.function.Consumer<String> set) {
         List<String> words = new ArrayList<>();
         for (String value : values) words.add(names.name(value));
         int index = values.indexOf(now);
-        ui.row(page, t(name), index < 0 ? t("report_choose") : words.get(index), () -> app.choose(t(name), words, index, chosen -> {
+        p.row(form, icon, Parts.PURPLE, t(name), index < 0 ? t("report_choose") : words.get(index), "", () -> app.choose(t(name), words, index, chosen -> {
             set.accept(values.get(chosen));
             redrawHere();
         }));
@@ -87,15 +93,19 @@ final class ReportScreen extends Screen {
         }
     }
 
-    private void exact() {
-        ui.label(page, t("report_exact"), 16);
-        ui.code(page, text.trim(), 14);
-        if (region != null) ui.note(page, t("report_narrow"));
-        if (FieldReport.nothingWorked(text)) ui.message(page, t("report_nothing"), Ui.WAIT);
-        ui.button(page, t("share"), Ui.PRIMARY, () -> app.shareText(text));
-        ui.button(page, t("copy"), Ui.SECONDARY, () -> app.copy(text));
-        ui.message(page, t("report_github"), Ui.WAIT);
-        ui.button(page, t("report_open"), Ui.SECONDARY, () -> {
+    private void exact(Parts p) {
+        p.lead(page, t("report_exact"), true);
+        LinearLayout card = p.card(page);
+        android.widget.TextView words = p.words(card, text.trim(), 15, 400, ui.text());
+        words.setTypeface(android.graphics.Typeface.MONOSPACE);
+        words.setTextIsSelectable(false);
+        if (region != null) p.note(page, t("report_narrow"));
+        if (FieldReport.nothingWorked(text)) p.hint(page, "help", t("report_nothing"), Parts.AMBER);
+        p.main(page, t("share"), () -> app.shareText(text));
+        p.second(page, t("copy"), () -> app.copy(text));
+        LinearLayout more = p.details(page, false);
+        p.note(more, t("report_github"));
+        p.row(more, "link", Parts.PURPLE, t("report_open"), () -> {
             String link;
             try { link = FieldReport.github(text); }
             catch (OpenNodes.Failure failure) {

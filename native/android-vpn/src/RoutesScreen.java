@@ -1,54 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import android.widget.EditText;
+import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.RadioGroup;
 
-/** Which sites use the key and which apps stay outside the VPN. */
+/** All sites through the server, or only the blocked ones. */
 final class RoutesScreen extends Screen {
-    private static final int BLOCKED = 1, ALL = 2;
-    private EditText sites;
-
-    @Override String title() { return t("routes_title"); }
+    @Override String title() { return t("menu_sites"); }
 
     @Override void build() {
+        Parts p = new Parts(this);
+        p.head(title(), false, true);
         OpenNodes state = app.state();
         // Without a server no choice here hides anybody.
-        if (state.mode == OpenNodes.Mode.ALONE) ui.message(page, t("routes_alone"), Ui.WAIT);
-        RadioGroup ways = ui.choices(page);
-        ui.choice(ways, BLOCKED, t("routes_blocked"));
-        ui.note(ways, t("routes_blocked_hint"));
-        ui.choice(ways, ALL, t("routes_all"));
-        ui.note(ways, t("routes_all_hint"));
-        ways.check(state.everything ? ALL : BLOCKED);
-        ways.setOnCheckedChangeListener((group, id) -> {
-            boolean everything = id == ALL;
-            if (id < 0 || everything == app.state().everything) return;
-            if (app.save(app.state().rules(everything, app.state().quic))) app.say(t("saved"), Ui.GOOD);
-            else group.check(app.state().everything ? ALL : BLOCKED); // never show a choice that was not saved
-        });
+        if (state.mode == OpenNodes.Mode.ALONE) p.hint(page, "help", t("routes_alone"), Parts.AMBER);
+        p.answer(page, "globe", Parts.GREEN, t("routes_all"), t("routes_all_hint"), state.everything, () -> choose(true));
+        p.answer(page, "lock", Parts.AMBER, t("routes_blocked"), t("routes_blocked_hint"), !state.everything, () -> choose(false));
+        p.row(page, "apps", Parts.PURPLE, t("more_apps"), () -> app.open(new AppsScreen()));
 
-        LinearLayout more = ui.card(page);
-        ui.heading(more, t("routes_sites"), 18);
-        ui.label(more, t("routes_sites_hint"), 15);
-        sites = ui.field(more, t("routes_sites_list"), "example.com", 3);
-        sites.setText(String.join("\n", state.sites));
-        ui.button(more, t("save"), Ui.TONAL, () -> {
+        LinearLayout more = p.details(page, !state.sites.isEmpty());
+        p.section(more, t("routes_sites"));
+        p.note(more, t("routes_sites_hint"));
+        Parts.Field sites = p.new Field(more, "globe", t("routes_sites_list"), "example.com", true);
+        sites.edit.setText(String.join("\n", state.sites));
+        Button save = p.second(more, t("save"), () -> {
             OpenNodes next;
-            try { next = app.state().details(sites.getText().toString(), app.state().outside); }
+            try { next = app.state().details(sites.edit.getText().toString(), app.state().outside); }
             catch (OpenNodes.Failure invalid) {
-                sites.setError(t("error_site"));
-                sites.requestFocus();
+                sites.edit.setError(t("error_site"));
+                sites.edit.requestFocus();
                 return;
             }
             if (app.save(next)) app.say(t("saved"), Ui.GOOD);
         });
+        save.setTextColor(ui.accent());
+    }
 
-        LinearLayout apps = ui.card(page);
-        ui.heading(apps, t("apps_title"), 18);
-        ui.label(apps, t("apps_hint"), 15);
-        if (!state.outside.isEmpty()) ui.note(apps, t("apps_count", state.outside.split(",").length));
-        ui.button(apps, t("apps_choose"), Ui.TONAL, () -> app.open(new AppsScreen()));
+    private void choose(boolean everything) {
+        if (everything == app.state().everything) return;
+        if (app.save(app.state().rules(everything, app.state().quic))) redraw();
     }
 }
