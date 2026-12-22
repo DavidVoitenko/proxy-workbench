@@ -2,8 +2,8 @@
 
     python packaging/newcomer/update.py --kind setup|portable|appimage --builds DIR --out DIR
 
-`--builds` holds the files of three versions that packaging/newcomer/imitate.py has prepared: 4.0.0, 4.0.1, and 4.0.2, which
-does not start. Two people live through them. One presses the button, the other only quits the application and starts it again.
+`--builds` holds the files of four versions that packaging/newcomer/imitate.py has prepared: 4.0.0, 4.0.1, 4.0.2, which crashes
+at its start, and 4.0.3, which stays alive without ever showing its page. Two people live through them. One presses the button, the other only quits the application and starts it again.
 Both are connected through a proxy of their own, so that the real system proxy is a part of it. See walk.py for the rest.
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ from playwright.sync_api import sync_playwright
 import walk as w
 from walk import WIN, check, run, say
 
-FIRST, NEXT, BROKEN = '4.0.0', '4.0.1', '4.0.2'
+FIRST, NEXT, BROKEN, STUCK = ALL = '4.0.0', '4.0.1', '4.0.2', '4.0.3'
 NAMES = {'setup': 'proxy-workbench-{}-windows-x64-setup.exe', 'portable': 'proxy-workbench-{}-windows-x64-portable.zip',
          'appimage': 'proxy-workbench-{}-linux-x86_64.AppImage'}
 UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C0B2F1E-6C3B-4E3E-9E2B-7C7B1D0E5A21}_is1'
@@ -92,7 +92,7 @@ class Copy(w.App):
     """One installed copy of the application."""
 
     def __init__(self, kind, files, folder):
-        self.kind, self.files = kind, {version: next(path for path in files if version in path.name) for version in (FIRST, NEXT, BROKEN)}
+        self.kind, self.files = kind, {version: next(path for path in files if version in path.name) for version in ALL}
         self.folder = folder
         if kind == 'setup':
             self.program, self.cli = folder / 'proxy-workbench-gui.exe', folder / 'proxy-workbench-cli.exe'
@@ -125,14 +125,16 @@ class Copy(w.App):
 
     def version(self):
         text = run(self.cli, '--version', timeout=120)[1]
-        return next((version for version in (FIRST, NEXT, BROKEN) if version in text), text[-80:])
+        return next((version for version in ALL if version in text), text[-80:])
 
     def listing(self):
         return sorted(path.name for path in self.folder.iterdir()) if self.folder.exists() else []
 
-    def clean(self, name):
+    def clean(self, name, later=False):
         """Nothing of an exchange is left beside the program. What an update leaves goes with the start after it."""
         left = [item for item in self.listing() if item.startswith('.') or item.endswith(('.old', '.new', '.tmp', '.part'))]
+        if WIN and not later:               # The old program still runs while the new one shows its page, so its file goes with the next start.
+            left = [item for item in left if item != f'.{self.program.name}.update']
         more = sorted(path.name for path in (self.data / 'cache/self-update').glob('*')) if (self.data / 'cache/self-update').exists() else []
         return check(f'{name}: the program folder is tidy', not left, f'{self.listing()}, cache {more}')
 
@@ -140,7 +142,11 @@ class Copy(w.App):
         begun = time.time()
         while (left := self.family()) and time.time() - begun < seconds:
             time.sleep(.3)
-        return [item.info['name'] for item in left], time.time() - begun
+        rows = []
+        for item in left:
+            with contextlib.suppress(psutil.Error):
+                rows.append((item.pid, item.ppid(), item.status(), round(time.time() - item.create_time()), ' '.join(item.cmdline())[-120:]))
+        return rows, time.time() - begun
 
     def quit(self, name):
         begun = time.time()
@@ -180,7 +186,7 @@ class Page(w.Page):
     def ask(self):
         """The page asks for the state of the update when its settings are opened."""
         with contextlib.suppress(Exception):
-            self.page.evaluate("api('/api/version-notice').then(() => {}, () => {})")
+            self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
 
     def offered(self, seconds, *phases):
         def there():
@@ -270,6 +276,7 @@ def press(copy, page, name, version, expected, kept):
     page.until(lambda: page.own.get('current') == expected and page.page.locator('#version-settings').count(), 40)
     page.ask()
     page.page.wait_for_timeout(1500)
+    say('       told once:', page.text('#pw-toaster')[:200])
     page.shot(f'{name}-after')
     say('       the page says:', page.text('#self-update-status')[:300])
     with contextlib.suppress(subprocess.TimeoutExpired):
@@ -303,22 +310,24 @@ def presses(copy, github):
     copies = sorted(path.name for path in (copy.data / 'backups').glob('*')) if (copy.data / 'backups').exists() else []
     check('a copy of the data was made before', any(f'before-update-{FIRST}' in name for name in copies), copies)
 
-    say('=====', 'A new version that does not start')
-    github.version = BROKEN
-    page.page.goto(copy.url + '#help')
-    page.page.wait_for_timeout(1500)
-    button = page.page.locator('#version-settings button', has_text='Проверить сейчас')
-    if button.count():
-        button.click()
-    page.offered(30, 'available')
-    press(copy, page, 'the broken version', BROKEN, NEXT, kept)
-    page.ask()
-    page.page.wait_for_timeout(1000)
-    check('the page says that it did not start', page.own.get('code') == 'does_not_start', page.own)
-    page.page.goto(copy.url + '#help')
-    page.page.wait_for_timeout(1500)
-    say('       the page says:', page.text('#self-update-status')[:300])
-    page.shot('press-broken-help')
+    for version, title in ((BROKEN, 'A new version that crashes'), (STUCK, 'A new version that lives and never shows its page')):
+        say('=====', title)
+        name = 'the crash' if version == BROKEN else 'the stuck one'
+        github.version = version
+        page.page.goto(copy.url + '#help')
+        page.page.wait_for_timeout(1500)
+        button = page.page.locator('#version-settings button', has_text='Проверить сейчас')
+        if button.count():
+            button.click()
+        page.offered(30, 'available')
+        press(copy, page, name, version, NEXT, kept)
+        page.ask()
+        page.page.wait_for_timeout(1000)
+        check(f'{name}: the page says that it did not start', page.own.get('code') == 'does_not_start', page.own)
+        page.page.goto(copy.url + '#help')
+        page.page.wait_for_timeout(1500)
+        say('       the page says:', page.text('#self-update-status')[:300])
+        page.shot(f'press-{version}-help')
     return page
 
 
@@ -379,7 +388,7 @@ def quits(copy, github):
     check('the same address as before the update', copy.url == address, f'{address} {copy.url}')
     page.open()
     alive(copy, page, 'started again', NEXT, kept)
-    copy.clean('started again')
+    copy.clean('started again', later=True)
 
     say('=====', 'A broken version, installed by a quit')
     took = page.offered(180, 'ready')
@@ -391,8 +400,6 @@ def quits(copy, github):
         process = subprocess.Popen([str(copy.program), '--no-browser'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=copy.env)
         copy.process, up, once = process, None, time.time()
         while time.time() - once < 60 and not (up := instance(copy.url)):
-            if process.poll() is not None and time.time() - once > 8:
-                break
             time.sleep(.25)
         say(f'       start {attempt}: page {bool(up)}, program ended with {process.poll()}, {time.time() - once:.1f} s')
         if up:
@@ -403,11 +410,14 @@ def quits(copy, github):
             for item in copy.family():                          # A person closes the window of the error.
                 with contextlib.suppress(psutil.Error):
                     item.kill()
-    check('after the starts in vain the old version is back', bool(up) and copy.version() == NEXT, f'start {attempt}, {time.time() - begun:.1f} s, {copy.version()}')
+    check('the old version is back after one start', bool(up) and copy.version() == NEXT and attempt == 1, f'start {attempt}, {time.time() - begun:.1f} s, {copy.version()}')
     page.open()
     page.ask()
     alive(copy, page, 'the old version', NEXT, kept)
     check('the page says why', page.own.get('code') == 'does_not_start', page.own)
+    page.off()
+    copy.quit('the end of the second person')
+    w.restored('the second person: the settings are as before', 15)
 
 
 @w.stage('A computer that is switched off without a quit')
@@ -426,7 +436,12 @@ def login(copy, github):
     check('login: the new version starts instead of the old one', up is not None and copy.version() == NEXT, f'{time.time() - begun:.1f} s, {copy.version()}')
     page.open()
     alive(copy, page, 'login', NEXT, kept)
-    copy.clean('login')
+    page.off()
+    copy.quit('the end of the third person')
+    w.restored('the third person: the settings are as before', 15)
+    copy.start('--no-browser')
+    copy.clean('the third person', later=True)
+    copy.quit('the very end')
 
 
 if __name__ == '__main__':
@@ -439,7 +454,7 @@ if __name__ == '__main__':
         parser.error('This changes the proxy settings of the user. Only for disposable GitHub machines.')
     w.OUT = args.out.resolve()
     w.OUT.mkdir(parents=True, exist_ok=True)
-    files = [next(args.builds.resolve().rglob(NAMES[args.kind].format(version))) for version in (FIRST, NEXT, BROKEN)]
+    files = [next(args.builds.resolve().rglob(NAMES[args.kind].format(version))) for version in ALL]
     say('builds', [(path.name, path.stat().st_size) for path in files])
     w.system = (w.Windows if WIN else w.Linux)()
     w.BEFORE, w.SELLER = w.system.read(), w.Seller()

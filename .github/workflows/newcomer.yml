@@ -164,9 +164,41 @@ jobs:
           name: newcomer-windows-installed
           path: ${{ runner.temp }}/newcomer
 
-  # Three versions of the real programs: 4.0.0, 4.0.1, and 4.0.2, which does not start. imitate.py says what differs.
+  # The tests beside the changes of this branch, where nobody's computer is busy with them.
+  tests:
+    name: Tests on ${{ matrix.os }}
+    if: contains(github.event.head_commit.message, '[tests]')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    env:
+      PROXY_WORKBENCH_TEST_CHROME: "1"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install what the tests need
+        run: python -m pip install --requirement requirements.txt playwright==1.66.0 pystray==0.19.5 Pillow==13.0.0
+      - name: Run
+        shell: bash
+        run: |
+          python -B -m unittest tests.test_self_update tests.test_self_update_page tests.test_gui_port_conflict tests.test_startup_help \
+            tests.test_packaging_release tests.test_portable321 tests.test_portable_acceptance150 tests.test_desktop_updates tests.test_version_notice \
+            tests.test_unblock_service tests.test_unblock_auto tests.test_unblock_auto_search tests.test_unblock_limited tests.test_unblock_diagnose \
+            tests.test_ai_services tests.test_unblock_ui tests.test_system_proxy_linux177 tests.test_system_proxy_gnome136 tests.test_portable_gnome179 \
+            tests.test_system_proxy_runtime136 tests.test_system_proxy_watch150 tests.test_locale_coverage
+
+  # Four versions of the real programs: 4.0.0, 4.0.1, and two that do not come up. imitate.py says what differs.
   versions-windows:
-    name: Three versions for Windows
+    name: Four versions for Windows
     if: contains(github.event.head_commit.message, '[update]')
     runs-on: windows-2022
     timeout-minutes: 60
@@ -190,6 +222,8 @@ jobs:
           python packaging/build_windows.py --dist dist/4.0.1 --installer
           python packaging/newcomer/imitate.py 4.0.2 --broken
           python packaging/build_windows.py --dist dist/4.0.2 --installer --no-verify
+          python packaging/newcomer/imitate.py 4.0.3 --stuck
+          python packaging/build_windows.py --dist dist/4.0.3 --installer --no-verify
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: versions-windows
@@ -200,7 +234,7 @@ jobs:
           retention-days: 3
 
   versions-linux:
-    name: Three versions for Linux
+    name: Four versions for Linux
     if: contains(github.event.head_commit.message, '[update]') || contains(github.event.head_commit.message, '[appimage]')
     runs-on: ubuntu-22.04
     timeout-minutes: 60
@@ -228,6 +262,8 @@ jobs:
           python packaging/build_appimage_release.py --dist dist/4.0.1
           python packaging/newcomer/imitate.py 4.0.2 --broken
           python packaging/newcomer/broken_appimage.py dist/4.0.2
+          python packaging/newcomer/imitate.py 4.0.3 --stuck
+          python packaging/newcomer/broken_appimage.py dist/4.0.3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: versions-linux
