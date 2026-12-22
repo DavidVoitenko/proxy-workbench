@@ -43,7 +43,7 @@
   .tools-group h2 { margin: 0 0 14px !important; font: 700 24px/1.2 var(--font) !important; letter-spacing: -.02em !important; color: var(--ink) !important; scroll-margin-top: 110px; outline: none; }
   .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 318px), 1fr)); gap: 12px; }
   .tool-tile, .try-more-tile {
-    display: flex; align-items: center; gap: 15px; min-width: 0; min-height: 92px; margin: 0; padding: 15px 18px; text-align: left;
+    display: flex; align-items: center; justify-content: flex-start !important; gap: 15px; min-width: 0; min-height: 92px; margin: 0; padding: 15px 18px; text-align: left !important;
     border: 1px solid var(--shell-edge); border-radius: 20px; background: var(--shell-glass); box-shadow: var(--shell-shade); color: var(--ink); cursor: pointer;
     transition: border-color 160ms var(--shell-out), transform 220ms var(--shell-out);
   }
@@ -74,6 +74,7 @@
   #tool-return b { margin-right: 6px; color: var(--ink); font-weight: 650; }
   /* A panel has its own button to close it. */
   dialog #tool-return { position: static; margin: 0 0 16px; }
+  dialog.shell-sheet #tool-return { position: sticky; top: 66px; z-index: 6; }
   dialog #tool-return-close { display: none !important; }
   .tool-here { scroll-margin-block: 170px 110px; animation: tool-here 1s var(--shell-out) 3 !important; }
   @keyframes tool-here { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 0 0 5px var(--teal-glow), 0 0 0 2px var(--shell-accent); } }

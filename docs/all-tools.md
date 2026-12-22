@@ -28,7 +28,7 @@ A tile appears only when the tool exists on your system:
 - Without the desktop app, for example in Docker, there are no tiles about connecting to the internet.
 - **For games** is shown where the whole computer can go through the connection.
 - **Start with the computer** is shown where the app can turn that on.
-- **Check for leaks** appears together with a panel that does it. For a port of your own there is the [privacy check](connection-review.md).
+- **Check for leaks** is shown where the panel “Speed and cleanliness” exists. For a port of your own there is the [privacy check](connection-review.md).
 
 ## For developers
 

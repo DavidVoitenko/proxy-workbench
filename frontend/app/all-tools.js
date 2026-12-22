@@ -7,9 +7,9 @@ const TOOL_TILES = {
     one: ['checkCircle', 'green', '#ob-text'],
     list: ['table', 'green', '#proxies'],
     site: ['search', 'amber', '#ob-host'],
-    speed: ['bolt', 'amber', '#speedtest-url'],
-    clean: ['shield', 'blue', '#exit-screen button'],
-    leaks: ['lock', 'violet', ''],
+    speed: ['bolt', 'amber', '#ob-check-speed | #speedtest-url'],
+    clean: ['shield', 'blue', '#ob-check-address | #exit-screen button'],
+    leaks: ['lock', 'violet', '#ob-check-leaks'],
     bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],
     nothing: ['help', 'blue', '#diag-losses-box > summary'],
   },
@@ -82,12 +82,17 @@ function toolPage(node) {
   return node.closest('.page')?.id.slice(5);
 }
 
-// The page may hold a control twice, for example before and after the first key. The one that is not put away counts.
+// Only the desktop application can run a connection. Without it that page is not in the menu.
+function toolPageHere(node) {
+  return Boolean(document.querySelector(`.nav[data-tab="${toolPage(node)}"]:not([data-unavailable])`));
+}
+
+// The page may hold a control twice, for example before and after the first key. The one that is not put away
+// counts. The parts of the Internet page are all put away until its service has answered.
 function toolControl(name, selector) {
-  const taken = document.querySelector(`[data-tool-for~="${name}"]`);
-  if (taken) return taken;
-  const found = selector ? selector.split(' | ').flatMap(one => [...document.querySelectorAll(one)]) : [];
-  return found.find(node => { const away = node.closest('[hidden]'); return !away || away.hasAttribute('data-mode-hidden'); }) || found[0];
+  const nodes = [...(name ? document.querySelectorAll(`[data-tool-for~="${name}"]`) : []),
+    ...selector.split(' | ').flatMap(one => [...document.querySelectorAll(one)])].filter(toolPageHere);
+  return nodes.find(node => { const away = node.closest('[hidden]'); return !away || away.hasAttribute('data-mode-hidden') || toolPage(node) === 'unblock'; }) || nodes[0];
 }
 
 function toolTiles() {
@@ -95,9 +100,9 @@ function toolTiles() {
   for (const [group, entries] of Object.entries(TOOL_TILES)) {
     for (const [name, [icon, tone, selector, needs]] of Object.entries(entries)) {
       if (needs in toolFacts && !toolFacts[needs]) continue;
-      const target = toolControl(name, selector), tab = target && toolPage(target);
-      if (!tab || !document.querySelector(`.nav[data-tab="${tab}"]:not([data-unavailable])`)) continue;
-      tiles.push({name, group, icon, tone, tab, target, needs, selector, title: t(`alltools.${name}.title`), line: t(`alltools.${name}.line`),
+      const target = toolControl(name, selector);
+      if (!target) continue;
+      tiles.push({name, group, icon, tone, tab: toolPage(target), target, needs, selector, title: t(`alltools.${name}.title`), line: t(`alltools.${name}.line`),
         page: t('alltools.g.' + group), aliases: [t(`alltools.${name}.line`), t(`alltools.${name}.words`)]});
     }
   }
@@ -144,7 +149,7 @@ async function toolPlace(entry) {
   const find = () => entry.name ? toolControl(entry.name, entry.selector) : entry.target;
   const target = find(), words = target.textContent.trim();
   const own = !target.closest('[data-tool-for]') && {list: {page: t('shell.scan'), button: t('shell.find')},
-    speed: {button: t('monitor.start')}, alerts: {}, n8n: {}}[entry.name];
+    speed: target.id === 'speedtest-url' && {button: t('monitor.start')}, alerts: {}, n8n: {}}[entry.name];
   return {find, hint: own ? t(`alltools.${entry.name}.then`, own)
     : target.matches('button') && words && words.length < 40 ? t('alltools.press', {button: words}) : entry.line || ''};
 }

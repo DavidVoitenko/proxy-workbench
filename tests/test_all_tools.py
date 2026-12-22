@@ -10,8 +10,8 @@ from tests.web_support import ROOT, folded, node_ok
 
 SOURCE = (ROOT / 'frontend' / 'app' / 'all-tools.js').read_text(encoding='utf-8')
 STATE = re.compile(r'/api/state(?:/stream)?(?:\?.*)?$')
-# A panel that is not in this build takes the tile over with data-tool-for. Until then there is no tile.
-WITHOUT_A_PLACE = {'leaks'}
+# These depend on the system, on the running service or on a panel that is not in every build.
+MAY_BE_MISSING = {'leaks', 'autostart', 'api'}
 LANDED = """() => {
     const node = document.activeElement, box = node.getBoundingClientRect(), bar = document.getElementById('tool-return');
     const over = document.elementFromPoint(box.left + box.width / 2, Math.min(box.top + Math.min(box.height / 2, 40), innerHeight - 100));
@@ -67,7 +67,7 @@ class Tools(unittest.TestCase):
         self.page.set_viewport_size(dict(width=width, height=height))
         self.page.goto('about:blank')
         self.page.goto(self.url + '#tools')
-        self.until("document.querySelector('[data-tool=games]') && document.querySelector('[data-tool=autostart]')")
+        self.until("document.querySelector('[data-tool=games]')")
 
     def tile(self, name):
         return self.page.locator(f'#tools-groups [data-tool="{name}"]')
@@ -75,7 +75,7 @@ class Tools(unittest.TestCase):
     def every_tile(self, width, height):
         self.tools(width, height)
         shown = self.page.locator('#tools-groups [data-tool]').evaluate_all('nodes => nodes.map(node => node.dataset.tool)')
-        self.assertEqual({name for group in tiles().values() for name in group} - set(shown) - {'autostart', 'api'}, WITHOUT_A_PLACE)
+        self.assertLessEqual({name for group in tiles().values() for name in group} - set(shown), MAY_BE_MISSING)
         for name in shown:
             with self.subTest(tile=name, width=width):
                 self.tile(name).click()
