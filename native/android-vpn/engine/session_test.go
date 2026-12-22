@@ -463,12 +463,12 @@ func follow(t *testing.T, conn io.Reader, bind func()) (f frames) {
 // reports and result. The parent below is the stand-in for Android.
 func TestMain(m *testing.M) {
 	slowNow, twinDNS, largeSites, quietSites, nationalSites = nil, nil, nil, nil, nil // the tests of a network set their own
-	book = bridgeBook{} // and nobody calls a real bridge
+	book = bridgeBook{}                                                               // and nobody calls a real bridge
 	if slices.Contains(os.Args, "--defaults-torrc") {
 		imitateTor()
 		os.Exit(0)
 	}
-	traceURL = ""                                                                     // only TestSessionTellsWhatSitesSee and its like ask, and on loopback
+	traceURL = "" // only TestSessionTellsWhatSitesSee and its like ask, and on loopback
 	if path := os.Getenv("PWB_TEST_ENGINE"); path != "" {
 		testURL, siteURLs = os.Getenv("PWB_TEST_URL"), []string{os.Getenv("PWB_TEST_URL"), "http://127.0.0.1:1/"}
 		nowhereElse()

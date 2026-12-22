@@ -196,8 +196,9 @@ func (b bridge) dial(ctx context.Context, out dialing) (net.Conn, error) {
 		}
 	}
 	go func() {
-		conn, err := factories()[b.kind].Dial("tcp", b.address, dial, arguments)
-		done <- result{conn, err}
+		var r result
+		r.err = again(func() (err error) { r.conn, err = factories()[b.kind].Dial("tcp", b.address, dial, arguments); return })
+		done <- r
 	}()
 	select {
 	case r := <-done:
@@ -394,17 +395,22 @@ func masked(request *http.Request, front string, dial dialing) (*http.Response, 
 	}
 	ctx, cancel := context.WithTimeout(request.Context(), 2*nodeTimeout)
 	defer cancel()
-	raw, err := dial(ctx, host, port)
+	var raw net.Conn
+	var conn *utls.UConn
+	err := again(func() (err error) {
+		if raw, err = dial(ctx, host, port); err != nil {
+			return
+		}
+		conn = utls.UClient(raw, &utls.Config{ServerName: host, RootCAs: live{roots: testRoots}.pool(false)}, utls.HelloRandomizedALPN)
+		if err = conn.HandshakeContext(ctx); err != nil {
+			raw.Close()
+		}
+		return
+	})
 	if err != nil {
 		return nil, err
 	}
 	stop := context.AfterFunc(request.Context(), func() { raw.Close() })
-	conn := utls.UClient(raw, &utls.Config{ServerName: host, RootCAs: live{roots: testRoots}.pool(false)}, utls.HelloRandomizedALPN)
-	if err = conn.HandshakeContext(ctx); err != nil {
-		stop()
-		raw.Close()
-		return nil, err
-	}
 	var response *http.Response
 	if conn.ConnectionState().NegotiatedProtocol == http2.NextProtoTLS {
 		var session *http2.ClientConn
@@ -424,6 +430,17 @@ func masked(request *http.Request, front string, dial dialing) (*http.Response, 
 	}
 	response.Body = &ending{response.Body, func() { stop(); raw.Close() }}
 	return response, nil
+}
+
+// again repeats a step that has failed only because of the dice. The library invents a new greeting for every connection,
+// and now and then it offers a key that it cannot make when the server asks for it.
+func again(step func() error) (err error) {
+	for range 4 {
+		if err = step(); err == nil || !strings.Contains(err.Error(), "unsupported curve") {
+			return
+		}
+	}
+	return
 }
 
 type ending struct {

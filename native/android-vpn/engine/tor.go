@@ -159,6 +159,7 @@ func (t *torTask) open(country string, dial dialing, tell func(int, string)) (*t
 		return nil, torBroken
 	}
 	log.SetOutput(io.Discard) // the libraries write down whom they call
+	pt.Stdout = io.Discard
 	word := make([]byte, 16)
 	if _, err := rand.Read(word); err != nil {
 		return nil, torBroken

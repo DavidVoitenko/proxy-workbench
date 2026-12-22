@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -392,7 +393,8 @@ func fronts(t *testing.T, serve http.HandlerFunc, two bool) (address string, dia
 }
 
 func TestMaskedRequests(t *testing.T) {
-	for _, two := range []bool{false, true} {
+	for turn := range 40 { // every greeting is another one
+		two := turn%2 > 0
 		_, dial, names := fronts(t, func(w http.ResponseWriter, r *http.Request) {
 			body, _ := io.ReadAll(r.Body)
 			fmt.Fprint(w, r.Host, " ", r.URL.Path, " ", string(body))
@@ -723,7 +725,7 @@ func TestCoreThroughTor(t *testing.T) {
 }
 
 // The only test that leaves the computer, and only when somebody asks for it: PWB_REAL_TOR names a program tor, and
-// PWB_REAL_BRIDGES one of obfs4, snowflake, webtunnel or settings. It calls public bridges of the Tor Project.
+// PWB_REAL_BRIDGES one of obfs4, snowflake, cache, meek_lite, webtunnel or settings. It calls public bridges of the Tor Project.
 func TestRealNetwork(t *testing.T) {
 	path, kind := os.Getenv("PWB_REAL_TOR"), os.Getenv("PWB_REAL_BRIDGES")
 	if path == "" {
@@ -733,6 +735,12 @@ func TestRealNetwork(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { book = bridgeBook{} }()
+	if kind == "cache" { // the meeting point of the volunteers through a cache of pages only
+		kind = flake
+		for i, line := range book.Bridges {
+			book.Bridges[i] = regexp.MustCompile(`fronts=\S+`).ReplaceAllString(line, "fronts=nobody.invalid")
+		}
+	}
 	if kind == obfs4Name || kind == flake || kind == meek {
 		book.Bridges = slices.DeleteFunc(book.Bridges, func(line string) bool { return !strings.HasPrefix(line, kind) })
 	} else {
