@@ -33,7 +33,11 @@ class Stream(httpcore.AsyncNetworkStream):
         return await self.stream.write(*args, **options)
 
     async def start_tls(self, *args, **options):
-        return Stream(await self.stream.start_tls(*args, **options), self.pace, self.ended)
+        try:
+            return Stream(await self.stream.start_tls(*args, **options), self.pace, self.ended)
+        except BaseException:
+            await self.aclose()                 # Below a SOCKS proxy httpcore closes only the stream inside of this one.
+            raise
 
     def get_extra_info(self, info):
         return self.stream.get_extra_info(info)

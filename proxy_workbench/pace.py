@@ -66,7 +66,7 @@ PATIENCE = 45.0
 DOUBT, SETTLE = 30.0, 1.0
 #: A few connections cannot fill anything. From this number on the router and the battery are watched.
 WATCHED = 20
-_SLOTS, _ROW = 64, struct.Struct('<IddddB')                 # pid, time, rows, half-open, speed, flags
+_SLOTS, _ROW = 64, struct.Struct('<IdddddB')        # pid, time, rows, own rows, half-open, speed, flags
 _QUIET, _FULL = 1, 2
 
 
@@ -116,6 +116,9 @@ class Pace:
         self._guess = None                              # when `limit` was only concluded and not told by the router
         self._others = 0.0, 0, False                    # rows, half-open and "full" of the other processes
         self._beside = 0.0                              # their new connections a second
+        # The traffic of the person, which is counted above as well: rows that stay, half-open, open, latest beginnings.
+        self._own, self._own_half, self._own_open, self._own_began = deque(), 0, 0, deque()
+        self._own_there = 0.0                           # and its rows in the other processes
         self._looking, self._gateway, self._answers = None, None, deque(maxlen=3)
         self._best, self._router, self._used_at = None, None, float('-inf')
 
@@ -127,10 +130,17 @@ class Pace:
                 row.popleft()
         return self.open + self.half + sum(map(len, self._ends.values()))
 
+    def _own_rows(self, now):
+        while self._own and self._own[0] <= now:
+            self._own.popleft()
+        while self._own_began and self._own_began[0] <= now - 2:
+            self._own_began.popleft()
+        return self._own_half + self._own_open + len(self._own)
+
     def begin(self, own=False):
         """A connection to the outside starts now. Returns its time for `end` and `lost`.
 
-        `own` is the traffic of the person. It never waits, and the checks leave it its part of the rate.
+        `own` is the traffic of the person. It never waits, and the checks take less then, but never nothing.
         """
         with self._lock:
             self.half += 1
@@ -139,18 +149,24 @@ class Pace:
             while now in self._starts:          # The clock of Windows makes steps of 16 ms.
                 now += 1e-6
             if own:
-                self._next = max(self._next, now - .5) + 1 / self.rate
+                self._own_half += 1
+                self._own_began.append(now)
             else:
                 self._starts[now] = 'silent'
             self._speeds.append(now)
         self._watch()
         return now
 
-    def end(self, began, how, address=None):
+    def end(self, began, how, address=None, own=False):
         """How it went: `open`, `refused`, `silent` or `ended`. True when it was the router that refused."""
         with self._lock:
             now, near = self._clock(), False
             self.half -= 1
+            if own:
+                self._own_half -= 1
+                self._own_open += how == 'open'
+                if how != 'open':
+                    self._own.append(now + SILENT)
             if how == 'open':
                 self.open += 1
                 if address:
@@ -173,9 +189,12 @@ class Pace:
                 self._starts[began] = 'silent' if how == 'ended' else how
             return near
 
-    def closed(self, reset=True):
+    def closed(self, reset=True, own=False):
         with self._lock:
             self.open -= 1
+            if own:
+                self._own_open -= 1
+                self._own.append(self._clock() + SILENT)
             life = RESET if reset else SILENT
             self._ends[life].append(self._clock() + life)
 
@@ -262,14 +281,17 @@ class Pace:
             if first:                           # Who has answered already goes ahead of those who may be nobody.
                 self._next = max(self._next, now - .5) + count / self.rate
                 return 0
-            # Two processes share the rate, and none of them starves.
-            room, rate, most = self.room, max(self.rate - self._beside, self.rate / 3), max(16, 3 * self.rate)
+            own = self._own_rows(now)
+            # Two processes share the rate with each other and with the traffic of the person, and none of them starves.
+            beside = self._beside + len(self._own_began) / 2
+            room, rate, most = self.room, max(self.rate - beside, self.rate / 3), max(16, 3 * self.rate)
             if self.quiet:
                 room, rate, most = min(room, QUIET['room']), min(rate, QUIET['rate']), QUIET['half']
-            if self.half + half >= most:
+            if self.half - self._own_half + half >= most:
                 return .01
             rows += self._rows(now)
-            if rows + count > room and rows and not self._rise(now, rows + count):
+            if rows + count > room and rows and not self._rise(now, rows + count) and (
+                    rows - own - self._own_there + count > min(LEAST, room)):
                 return .05
             if self._next > now:
                 return self._next - now
@@ -674,6 +696,11 @@ class Pace:
             with suppress(OSError):
                 temporary.unlink()
 
+    def tell(self):
+        """Let the other processes know how it is here, also when nobody waits for a turn."""
+        with self._lock:
+            self._exchange(self._clock())
+
     def _exchange(self, now):
         """Write our numbers and read those of the others, at most five times a second. Each writes only its own."""
         if self._folder is None or now - self._shared < .2:
@@ -697,20 +724,22 @@ class Pace:
             if not free:
                 return
             self._slot = min(free, key=lambda index: (index - os.getpid()) % _SLOTS)
-        there, half, beside, full, quiet = 0.0, 0, 0.0, False, False
-        for index, (_, at, count, open_now, speed, flags) in enumerate(rows):
+        there, theirs, half, beside, full, quiet = 0.0, 0.0, 0, 0.0, False, False
+        for index, (_, at, count, own, open_now, speed, flags) in enumerate(rows):
             age = stamp - at
             if index == self._slot or not 0 <= age < SILENT:
                 continue
             # A process that has ended leaves its rows in the router. They go one after another.
-            there += min(max(count, 0), 1e6) * (1 if age < 2 else 1 - age / SILENT)
+            left = 1 if age < 2 else 1 - age / SILENT
+            there += min(max(count, 0), 1e6) * left
+            theirs += min(max(own, 0), 1e6) * left
             if age < 2:
                 half += int(min(max(open_now, 0), 1e4))
                 beside += min(max(speed, 0), 1e4)
                 full, quiet = full or bool(flags & _FULL), quiet or bool(flags & _QUIET)
-        self._others, self._beside, self.quiet_there = (there, half, full), beside, quiet
+        self._others, self._beside, self.quiet_there, self._own_there = (there, half, full), beside, quiet, theirs
         file.seek(self._slot * _ROW.size)
-        file.write(_ROW.pack(os.getpid(), stamp, self._rows(now), self.half, self.speed,
+        file.write(_ROW.pack(os.getpid(), stamp, self._rows(now), self._own_rows(now), self.half - self._own_half, self.speed,
                              _QUIET * self.quiet_here | _FULL * self.full))
 
     def state(self):
@@ -818,9 +847,9 @@ async def dialing(host, pace=None, own=False):
         how = 'refused' if isinstance(exc, ConnectionRefusedError) else 'ended'
         raise
     finally:
-        pace.end(began, how)
+        pace.end(began, how, own=own)
         if how == 'open':
-            pace.closed(reset=False)
+            pace.closed(reset=False, own=own)
 
 
 def connect(address, timeout, pace=None):

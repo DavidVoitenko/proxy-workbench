@@ -15,7 +15,7 @@ from unittest import mock
 import httpcore
 import httpx
 
-from proxy_workbench import pace, pipeline, probe_http, probe_transport
+from proxy_workbench import pace, pace_http, pipeline, probe_http, probe_transport
 from proxy_workbench.unblock import controller
 
 
@@ -108,10 +108,16 @@ class AccountTests(Case):
         item = self.pace()
         for number in range(200):
             self.dial(item, 'open', 0, ('8.8.8.8', number))
+        self.now += 3
         for _ in range(100):
-            item.end(item.begin(own=True), 'open')
-        self.assertGreater(item._ask(1), .5)
+            item.end(item.begin(own=True), 'open', own=True)
         self.assertEqual(item._ask(1, first=True), 0)           # Nor does an address that has answered already.
+        began = self.now
+        for _ in range(90):
+            while delay := item._ask(1):
+                self.now += delay
+                item.end(item.begin(own=True), 'open', own=True)
+        self.assertGreater(self.now - began, 2 * 90 / item.rate, 'a third of the speed beside it')
         self.assertFalse(item.strange)
 
     def test_the_persons_own_connection_goes_first(self):
@@ -626,6 +632,107 @@ class ClientTests(Case):
         self.script = ['router'] * 9
         with self.assertRaises(pipeline.MeasurementDeferred):
             self.check(True)
+
+
+class LeakTests(Case):
+    def test_a_proxy_that_fails_at_the_greeting_of_tls_leaves_no_open_connection(self):
+        """Each one stayed counted for ever, and a long check stopped when the room was full of them."""
+        async def serve(reader, writer):
+            head = await reader.read(1)
+            if head == b'\5':                                    # SOCKS5: a greeting, a request, "connected".
+                await reader.readexactly((await reader.readexactly(1))[0])
+                writer.write(b'\5\0')
+                await reader.readexactly(4)
+                await reader.readexactly((await reader.readexactly(1))[0] + 2)
+                writer.write(b'\5\0\0\1\0\0\0\0\0\0')
+            elif head == b'\4':
+                await reader.readuntil(b'example.org\0')
+                writer.write(b'\0\x5a\0\0\0\0\0\0')
+            else:
+                await reader.readuntil(b'\r\n\r\n')
+                writer.write(b'HTTP/1.1 200 OK\r\n\r\n')
+            await writer.drain()
+            if self.forged:                                     # Something that is no TLS, or nothing at all.
+                await reader.read(1)
+                writer.write(b'HTTP/1.1 400 Bad Request\r\n\r\n')
+            writer.close()
+
+        async def ask(scheme):
+            server = await asyncio.start_server(serve, '127.0.0.1', 0)
+            async with server:
+                port = server.sockets[0].getsockname()[1]
+                with self.assertRaises(httpx.HTTPError):
+                    async with probe_transport.proxy_client(f'{scheme}://127.0.0.1:{port}', dict(timeout=3, connect_timeout=2)) as client:
+                        await client.get('https://example.org/')
+        for scheme in ('socks5', 'socks4', 'http'):
+            for self.forged in (False, True):
+                item = pace.Pace()
+                item._watch = lambda: None
+                with self.subTest(scheme, forged=self.forged), mock.patch.object(pace, 'CURRENT', item), \
+                        mock.patch.object(pace_http, 'outside', lambda host: True):
+                    asyncio.run(ask(scheme))
+                    state = item.state()
+                    self.assertEqual((item.open, item.half, state['rows']), (0, 0, 1))
+
+
+class OwnTrafficTests(Case):
+    """The gateway and its many attempts never wait. The checks get less then, but never nothing."""
+
+    def beside(self, speed, seconds, **options):
+        """The seconds until each of ten checks had its turn, beside own connections at this speed."""
+        item, turns, due, next_own = self.pace(**options), [], self.now + seconds, self.now
+        opened = []
+
+        def own():
+            nonlocal next_own
+            while next_own <= self.now:
+                opened.append(item.begin(own=True))
+                item.end(opened[-1], 'open', own=True)
+                item.closed(reset=False, own=True)
+                next_own += 1 / speed
+        while self.now < due:
+            self.now += .1
+            own()
+        for _ in range(10):
+            began = self.now
+            while delay := item._ask(1):
+                self.now += min(delay, .25)
+                own()
+                if self.now - began > 60:
+                    self.fail(f'no turn in a minute: {item.state()}')
+            turns.append(self.now - began)
+            item.end(item.begin(), 'silent')
+        return item, turns
+
+    def test_a_busy_gateway_leaves_the_checks_a_part(self):
+        for speed in (2, 4, 30, 100):
+            for quiet in (False, True):
+                with self.subTest(speed=speed, quiet=quiet):
+                    item, turns = self.beside(speed, 200, quiet_power=quiet)
+                    self.assertLess(max(turns), 1)
+
+    def test_no_debt_is_left_when_the_gateway_becomes_quiet(self):
+        item, _ = self.beside(100, 600)
+        self.now += 5
+        self.assertLess(item._ask(1), 1)
+
+    def test_half_open_connections_of_the_gateway_do_not_stop_the_checks(self):
+        item = self.pace(quiet_power=True)
+        for _ in range(200):
+            item.begin(own=True)
+        self.now += 2
+        self.assertEqual(item._ask(1), 0)
+
+    def test_the_other_process_gets_its_part_beside_a_gateway_too(self):
+        item, _ = self.beside(100, 200)
+        item.share(self.folder.name)
+        item.tell()
+        there = self.pace()
+        there.share(self.folder.name)
+        there.tell()
+        self.assertGreater(there._others[0], 1000)
+        self.now += 1
+        self.assertEqual(there._ask(1), 0)
 
 
 class EndTests(Case):
