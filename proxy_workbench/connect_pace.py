@@ -64,10 +64,13 @@ class ConnectPace:
         """Count connections opened by the checks themselves."""
         self._next = max(self._clock(), self._next) + count / self.rate
 
-    async def turn(self):
-        """Wait until one more connection fits, in the order of asking."""
+    async def turn(self, stopped=None):
+        """Wait until one more connection fits, in the order of asking.
+
+        Hundreds may wait here. Once ``stopped`` is set they all leave at once.
+        """
         async with self._turn:
-            while True:
+            while stopped is None or not stopped.is_set():
                 await self._open.wait()
                 delay = self._next - self._clock()
                 if delay <= 0:

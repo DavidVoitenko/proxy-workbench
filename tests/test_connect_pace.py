@@ -150,6 +150,17 @@ class ConnectPaceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(asked, [proxy, proxy])
         self.assertEqual(rows[proxy]['successes'], 1)
 
+    async def test_a_finished_search_does_not_wait_for_the_queue(self):
+        async def reach(proxy, timeout):
+            return True
+
+        pace, stopped = connect_pace.ConnectPace(reach, start=5), asyncio.Event()
+        waiting = [asyncio.create_task(pace.turn(stopped)) for _ in range(300)]
+        await asyncio.sleep(0.05)
+        stopped.set()
+        async with asyncio.timeout(1):
+            await asyncio.gather(*waiting)
+
     async def test_witnesses_that_left_do_not_stop_the_search(self):
         gone = set()
 

@@ -509,7 +509,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin, RotationMixin):
     _domain_blocklist = None  # Installed only by an opted-in personal listener.
     _asset_cache = None  # Installed only by an explicit loopback opt-in.
 
-    def __init__(self, pool, token=None, attempts=4, connect_timeout=8, idle_timeout=300,
+    def __init__(self, pool, token=None, attempts=8, connect_timeout=8, idle_timeout=300,
                  allow_local_without_auth=False, *, handshake_timeout=30, response_timeout=15,
                  max_clients=MAX_CLIENTS, max_session=0, bind=None, token_origin=None,
                  drain_timeout=2.0, ssl_context=None, refresh_interval=2.0,
@@ -1121,7 +1121,7 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                 on_deny='keep', bindings=None, default_binding=None, binding=None,
                 credentials=None, traffic_budget=None, pool_factory=None,
                 handshake_timeout=30, max_clients=MAX_CLIENTS,
-                max_session=0, cache_limit=CACHE_LIMIT, attempts=4, connect_timeout=8,
+                max_session=0, cache_limit=CACHE_LIMIT, attempts=8, connect_timeout=8,
                 idle_timeout=300, refresh_interval=2.0, response_timeout=15,
                 max_failures=2, cooldown=300, asset_cache=None, lan_check=None, rotation=None):
     """Listen for proxy clients and spread their connections over the export.

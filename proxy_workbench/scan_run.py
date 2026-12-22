@@ -876,7 +876,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if pace is None:
             pace = limiter.pace = ConnectPace(reachable)
         for _ in range(RETRIES + 1):
-            await pace.turn()
+            await pace.turn(limiter._interrupted)
             limiter.check()
             began = time.monotonic()
             if await reachable(proxy, prefilter_timeout):
