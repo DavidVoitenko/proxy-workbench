@@ -214,6 +214,7 @@
     <string name="support_title">Aiuto</string>
     <string name="trouble_no_network">Nessuna rete. Attiva il Wi-Fi o i dati mobili.</string>
     <string name="trouble_no_internet">La rete c’è, ma internet non risponde.</string>
+    <string name="trouble_sign_in">This network wants you to sign in on its own page first. After that the search starts by itself.</string>
     <string name="trouble_only_approved">In questa rete ora si aprono solo i siti autorizzati.</string>
     <string name="trouble_country_silent">Nessun server di questo Paese risponde ora.</string>
     <string name="trouble_servers_silent">Nessun server risponde ora.</string>
@@ -225,6 +226,7 @@
     <string name="trouble_damaged">I server salvati non sono leggibili.</string>
     <string name="trouble_unknown">Connessione non riuscita.</string>
     <string name="help_retry">Riprova</string>
+    <string name="help_sign_in">Open the sign-in page</string>
     <string name="help_other_network">Scegli un’altra rete</string>
     <string name="help_fastest">Usa il Paese più veloce</string>
     <string name="help_ask_friend">Chiedi a una persona cara di condividere</string>

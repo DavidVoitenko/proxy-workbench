@@ -19,11 +19,13 @@ import java.util.function.UnaryOperator;
 
 /**
  * Keeps the reserve of this phone fresh while downloads still work: after the consent to strangers' servers, once
- * a day on a network without a data limit, and only while the app is on the screen or its VPN runs. There is no
- * alarm and no job of its own. A failure is not an event, because the old reserve is still there.
+ * a day on a network without a data limit, and only while the app is on the screen or its VPN runs. Somebody who has
+ * only mobile data gets a small one every third day. There is no alarm and no job of its own. A failure is not an
+ * event, because the old reserve is still there. Servers that have answered in a search join it in every country.
  */
 final class ReserveKeeper {
     private static final long PAUSE_MS = 60 * 60_000L, TEST_MS = 3 * 60_000L;
+    private static final int SMALL = 60; // servers to test on mobile data, less than a megabyte
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Object FILE = new Object();
     // On the main thread.
@@ -81,6 +83,29 @@ final class ReserveKeeper {
 
     static void worked(Context context, String key) { later(() -> change(context, old -> old.mark(key))); }
 
+    /** These have answered just now. */
+    static void alive(Context context, Collection<OpenNodes.Node> nodes) {
+        if (nodes.isEmpty()) return;
+        Context app = context.getApplicationContext();
+        later(() -> {
+            try {
+                Approved open = approved(app);
+                change(app, old -> old.alive(nodes, open::covers, System.currentTimeMillis() / 1000));
+            } catch (IOException | RuntimeException broken) { /* the reserve is only a help */ }
+        });
+    }
+
+    /** The servers that came with the app, while there is nothing better. Not on the main thread. */
+    static void sow(Context context) {
+        if (empty(context)) merge(context, Known.seeds(context).limited(Look.region(context)));
+    }
+
+    static boolean metered(Context context) {
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());
+        return caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+    }
+
     /** "Delete all keys" leaves nothing behind. */
     static void cleared(Context context) { memory(context).edit().clear().apply(); }
 
@@ -91,13 +116,17 @@ final class ReserveKeeper {
         next = now + 60_000;
         SharedPreferences memory = memory(context);
         if (!AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context)
-            || !Reserve.due(memory.getInt("count", 0), memory.getLong("at", 0), System.currentTimeMillis() / 1000)) return;
+            || !Reserve.due(memory.getInt("count", 0), memory.getLong("collected", 0), System.currentTimeMillis() / 1000)) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
         NetworkCapabilities caps = networks.getNetworkCapabilities(network);
-        if (!CoreSession.current(networks, network, false) || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return;
+        if (!CoreSession.current(networks, network, false)) return;
+        // Networks with approved sites are found most on mobile data, so a phone that has nothing else needs a reserve too.
+        boolean small = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+        long age = System.currentTimeMillis() / 1000 - memory.getLong("collected", 0);
+        if (small && (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) || age >= 0 && age < 3 * Reserve.DAY)) return;
         next = now + PAUSE_MS;
-        collect(context.getApplicationContext(), network);
+        collect(context.getApplicationContext(), network, small);
     }
 
     /** A search needs the network for itself, and the consent may be withdrawn. */
@@ -109,7 +138,7 @@ final class ReserveKeeper {
         test = null;
     }
 
-    private static void collect(Context context, Network network) {
+    private static void collect(Context context, Network network, boolean small) {
         Object mine = turn = new Object();
         later(() -> {
             OpenNodes found = OpenNodes.EMPTY;
@@ -117,10 +146,20 @@ final class ReserveKeeper {
                 Look.Download task = new Look.Download(context, OpenStore.load(context).state, 60_000, null);
                 MAIN.post(() -> { if (turn == mine) download = task; else task.cancel(); });
                 List<PublicLists.Source> all = PublicLists.read(asset(context, "public_sources.json"));
-                for (PublicLists.Source source : Reserve.sources(all, Look.country(context).toLowerCase(java.util.Locale.ROOT))) {
-                    try { found = found.add(PublicLists.fetch(source, true, task)); }
-                    catch (OpenNodes.Failure unavailable) { OpenNodes.Failure.passOn(unavailable); }
+                List<PublicLists.Source> lists = Reserve.sources(all, Look.country(context).toLowerCase(java.util.Locale.ROOT));
+                if (small) lists.removeIf(source -> !source.purpose.equals("whitelist"));
+                java.util.Set<String> done = new java.util.HashSet<>();
+                List<OpenNodes.Node> nodes = new ArrayList<>();
+                // A look at the lists ends soon after the first one, so what is missing has another turn.
+                for (int turn = 0; turn < 3 && !lists.isEmpty(); turn++) {
+                    PublicLists.load(lists, true, task, (source, list) -> {
+                        done.add(source.id);
+                        nodes.addAll(list.nodes);
+                        return done.size() < 64;
+                    });
+                    lists.removeIf(source -> done.contains(source.id));
                 }
+                found = OpenNodes.strangers(small && nodes.size() > SMALL ? nodes.subList(0, SMALL) : nodes);
                 java.util.Set<String> names = new java.util.LinkedHashSet<>();
                 for (OpenNodes.Node node : found.nodes) if (!OpenNodes.literal((String) node.options.get("server"))) names.add((String) node.options.get("server"));
                 found = Reserve.pinned(found, task.addresses(names));
@@ -153,6 +192,7 @@ final class ReserveKeeper {
                 try {
                     Approved open = approved(context);
                     change(context, old -> old.fill(alive, open::covers, System.currentTimeMillis() / 1000));
+                    memory(context).edit().putLong("collected", System.currentTimeMillis() / 1000).apply();
                 } catch (IOException | RuntimeException broken) { /* the old one stays */ }
             });
         });

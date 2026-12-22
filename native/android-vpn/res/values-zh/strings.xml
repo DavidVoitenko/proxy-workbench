@@ -214,6 +214,7 @@
     <string name="support_title">帮助</string>
     <string name="trouble_no_network">没有网络。请打开 Wi-Fi 或移动数据。</string>
     <string name="trouble_no_internet">有网络，但互联网没有响应。</string>
+    <string name="trouble_sign_in">This network wants you to sign in on its own page first. After that the search starts by itself.</string>
     <string name="trouble_only_approved">此网络目前只能打开获准的网站。</string>
     <string name="trouble_country_silent">该国家/地区目前没有服务器响应。</string>
     <string name="trouble_servers_silent">目前没有服务器响应。</string>
@@ -225,6 +226,7 @@
     <string name="trouble_damaged">无法读取已保存的服务器。</string>
     <string name="trouble_unknown">无法连接。</string>
     <string name="help_retry">重试</string>
+    <string name="help_sign_in">Open the sign-in page</string>
     <string name="help_other_network">选择其他网络</string>
     <string name="help_fastest">使用最快的国家/地区</string>
     <string name="help_ask_friend">请亲友分享</string>

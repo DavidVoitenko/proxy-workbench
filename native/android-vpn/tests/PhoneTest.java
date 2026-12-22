@@ -481,24 +481,52 @@ public final class PhoneTest {
         String catalog = new String(Files.readAllBytes(Paths.get("../../proxy_workbench/unblock/public_sources.json")), StandardCharsets.UTF_8);
         List<PublicLists.Source> all = PublicLists.read(catalog);
         expect(all.size() > 10 && !PublicLists.suited(all, "ru", true).isEmpty() && PublicLists.suited(all, "ru", false).get(0).region.equals("ru"));
-        for (PublicLists.Source source : PublicLists.suited(all, "ru", true)) same(source.purpose, "whitelist");
-        for (PublicLists.Source source : PublicLists.suited(all, "tr", false)) expect(!source.region.equals("ru"));
-        PublicLists.Source first = PublicLists.suited(all, "ru", false).get(0);
-        Web web = new Web();
-        refuse("consent_required", () -> PublicLists.fetch(first, false, web));
-        expect(web.asked.isEmpty());
-        refuse("subscription_unreachable", () -> PublicLists.fetch(first, true, web));
-        expect(web.asked.size() > 1);
-        for (String reason : new String[]{"no_network", "vpn_is_on"}) {
-            Web closed = new Web();
-            closed.reason = reason;
-            refuse(reason, () -> PublicLists.fetch(first, true, closed));
-            expect(closed.asked.size() == 1);
+        // Under limits the lists made for them come first. Then the others follow, because some of their servers may pass too.
+        boolean made = true;
+        for (PublicLists.Source source : PublicLists.suited(all, "ru", true)) {
+            expect(made || !source.purpose.equals("whitelist"));
+            made = source.purpose.equals("whitelist");
         }
-        web.pages.put(web.asked.get(0), "<html>blocked</html>");
-        web.pages.put(web.asked.get(1), "trojan://x@a.example:1#a");
-        OpenNodes.Import nodes = PublicLists.fetch(first, true, web);
-        expect(nodes.nodes.size() == 1 && nodes.strangers.contains(nodes.nodes.get(0).key));
+        expect(PublicLists.suited(all, "ru", true).get(0).purpose.equals("whitelist") && !PublicLists.suited(all, "tr", true).isEmpty());
+        for (boolean limited : new boolean[]{true, false}) for (PublicLists.Source source : PublicLists.suited(all, "tr", limited)) same(source.region, "any");
+
+        List<PublicLists.Source> suited = PublicLists.suited(all, "ru", false);
+        List<List<String>> asked = new ArrayList<>();
+        byte[][] pages = {"<html>blocked</html>".getBytes(), "trojan://x@a.example:1#a\ntrojan://x@b.example:1#b\ntrojan://x@c.exam".getBytes(), "socks5://1.2.3.4:5".getBytes(),
+            java.util.Base64.getEncoder().encode("trojan://x@d.example:1#d\n".getBytes())};
+        PublicLists.Network web = (lists, limit, taken) -> {
+            asked.addAll(lists);
+            for (int i = 0; i < pages.length; i++) if (!taken.test(i, pages[i])) return;
+        };
+        refuse("consent_required", () -> {
+            try { PublicLists.load(suited, false, web, (source, nodes) -> true); }
+            catch (IOException impossible) { throw new AssertionError(impossible); }
+        });
+        expect(asked.isEmpty());
+        List<String> read = new ArrayList<>();
+        PublicLists.load(suited, true, web, (source, nodes) -> {
+            expect(nodes.strangers.size() == nodes.nodes.size());
+            read.add(source.id + " " + nodes.nodes.size());
+            return true;
+        });
+        same(read, "[" + suited.get(1).id + " 2, " + suited.get(3).id + " 1]"); // a page about a block and an open proxy are no lists
+        expect(asked.size() == suited.size());
+        for (List<String> addresses : asked) expect(addresses.stream().allMatch(address -> address.startsWith("https://"))
+            && addresses.stream().map(address -> address.split("/")[2]).distinct().count() >= 2);
+        expect(asked.stream().filter(addresses -> addresses.stream().anyMatch(address -> address.startsWith("https://fastly.jsdelivr.net/gh/"))).count() > 5);
+        read.clear();
+        PublicLists.load(suited, true, web, (source, nodes) -> { read.add(source.id); return false; });
+        expect(read.size() == 1);
+
+        // A list may end anywhere, also inside a letter or a group of base64.
+        StringBuilder lines = new StringBuilder();
+        for (int i = 0; i < 40; i++) lines.append("trojan://x@s").append(i).append(".example:443?sni=a.example#\uD83C\uDDE9\uD83C\uDDEA \u0421\u0435\u0440\u0432\u0435\u0440 ").append(i).append('\n');
+        byte[] plain = lines.toString().getBytes(StandardCharsets.UTF_8), packed = java.util.Base64.getEncoder().encode(plain);
+        for (byte[] list : new byte[][]{plain, packed}) for (int size = list.length - 200; size <= list.length; size++) {
+            OpenNodes.Import part = OpenNodes.parse(PublicLists.whole(Arrays.copyOf(list, size)));
+            expect(part.nodes.size() >= 36 && part.skipped == 0);
+            for (OpenNodes.Node node : part.nodes) expect(((String) node.options.get("server")).matches("s[0-9]+\\.example") && Long.valueOf(443).equals(node.options.get("port")));
+        }
         System.out.println("Public lists OK");
     }
 

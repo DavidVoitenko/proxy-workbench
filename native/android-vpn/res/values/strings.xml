@@ -214,7 +214,8 @@
     <string name="support_title">Help</string>
     <string name="trouble_no_network">No network. Turn on Wi-Fi or mobile data.</string>
     <string name="trouble_no_internet">The network is on, but the internet does not answer.</string>
-    <string name="trouble_only_approved">Only approved sites open in this network now.</string>
+    <string name="trouble_sign_in">This network wants you to sign in on its own page first. After that the search starts by itself.</string>
+    <string name="trouble_only_approved">Only approved sites open in this network now. With mobile data it may help to switch airplane mode on and off once.</string>
     <string name="trouble_country_silent">No server in this country answers now.</string>
     <string name="trouble_servers_silent">No server answers now.</string>
     <string name="trouble_blocked">The internet works, but this network blocks everything we tried.</string>
@@ -225,6 +226,7 @@
     <string name="trouble_damaged">The saved servers cannot be read.</string>
     <string name="trouble_unknown">Could not connect.</string>
     <string name="help_retry">Try again</string>
+    <string name="help_sign_in">Open the sign-in page</string>
     <string name="help_other_network">Choose another network</string>
     <string name="help_fastest">Take the fastest country</string>
     <string name="help_ask_friend">Ask somebody close to share</string>

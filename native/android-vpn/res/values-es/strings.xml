@@ -214,6 +214,7 @@
     <string name="support_title">Ayuda</string>
     <string name="trouble_no_network">Sin red. Activa el Wi-Fi o los datos móviles.</string>
     <string name="trouble_no_internet">Hay red, pero internet no responde.</string>
+    <string name="trouble_sign_in">This network wants you to sign in on its own page first. After that the search starts by itself.</string>
     <string name="trouble_only_approved">En esta red ahora solo se abren sitios autorizados.</string>
     <string name="trouble_country_silent">Ningún servidor de este país responde ahora.</string>
     <string name="trouble_servers_silent">Ningún servidor responde ahora.</string>
@@ -225,6 +226,7 @@
     <string name="trouble_damaged">No se pueden leer los servidores guardados.</string>
     <string name="trouble_unknown">No se pudo conectar.</string>
     <string name="help_retry">Volver a intentarlo</string>
+    <string name="help_sign_in">Open the sign-in page</string>
     <string name="help_other_network">Elegir otra red</string>
     <string name="help_fastest">Usar el país más rápido</string>
     <string name="help_ask_friend">Pedir a alguien cercano que comparta</string>

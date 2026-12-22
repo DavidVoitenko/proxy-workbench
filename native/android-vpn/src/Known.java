@@ -31,12 +31,16 @@ final class Known {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     // On the main thread.
     private static boolean loading;
-    private static long tested;
+    private static long tested, next;
     private static volatile Look.Download download;
     private static CoreSession test;
     private static Object turn; // of the test that is being prepared
     // The list and the reserve, or null before they are read. Read on any thread.
     private static volatile OpenNodes list, reserve;
+    private static volatile Seeds seeds; // from the package of the app
+    private static final Map<String, Long> taken = new ConcurrentHashMap<>(); // lists of this hour by their id
+    private static final long HOUR_MS = 60 * 60_000L;
+    private static final int WORKED = 40; // servers that have carried a connection
     private static final Map<String, String> named = new ConcurrentHashMap<>(); // names of servers, which take long to read
     private static final Map<String, Integer> speeds = new ConcurrentHashMap<>(); // ms of a test in this process
 
@@ -52,16 +56,51 @@ final class Known {
     static synchronized OpenNodes load(Context context) {
         reserve = ReserveKeeper.load(context).list;
         if (list == null) list = OpenStore.list(context);
+        if (seeds == null) try { seeds = Seeds.read(ReserveKeeper.asset(context, Seeds.FILE)); }
+        catch (IOException | RuntimeException none) { seeds = Seeds.NONE; }
         for (OpenNodes.Node node : strangers()) place(context, node); // the main thread finds the names read
         return list;
     }
 
     static boolean loaded() { return list != null; }
 
+    /** The last list, and behind it the servers that came with the app. Not on the main thread. */
+    static OpenNodes all(Context context) { return merge(load(context), seeds.open()); }
+
+    static Seeds seeds(Context context) {
+        load(context);
+        return seeds;
+    }
+
+    /** In the order to test them here and now. */
+    static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight) {
+        return OpenNodes.strangers(Queue.order(nodes.nodes, worked(context)::contains, sight));
+    }
+
+    /** Keys of servers that have carried a connection on this phone, as parts of hashes. */
+    private static Worked worked(Context context) { return new Worked(memory(context).getString("worked", "")); }
+
+    /** Looks like a set of whole keys. */
+    private static final class Worked {
+        private final List<String> keys;
+        Worked(String saved) { keys = new ArrayList<>(java.util.Arrays.asList(saved.split(" "))); }
+        boolean contains(String key) { return keys.contains(brief(key)); }
+    }
+
+    /** This server has opened pages. From now on it is asked before the unknown ones. */
+    static void worked(Context context, String key) {
+        List<String> keys = worked(context).keys;
+        keys.remove(brief(key));
+        keys.remove("");
+        keys.add(0, brief(key));
+        memory(context).edit().putString("worked", String.join(" ", keys.subList(0, Math.min(WORKED, keys.size())))).apply();
+    }
+
     /** What load() has found, for the main thread. */
     static List<OpenNodes.Node> strangers() {
         List<OpenNodes.Node> all = new ArrayList<>();
         if (list != null) all.addAll(list.nodes);
+        if (seeds != null) all.addAll(seeds.open().nodes);
         if (reserve != null) all.addAll(reserve.nodes);
         return all;
     }
@@ -72,26 +111,65 @@ final class Known {
         return age >= 0 && age < ms && memory(context).getInt("count", 0) > 0;
     }
 
+    /** Whether some list has not been downloaded in this hour. */
+    static boolean more(Context context, boolean limited) {
+        try { return !left(context, limited).isEmpty(); }
+        catch (IOException | RuntimeException broken) { return false; }
+    }
+
+    private static List<PublicLists.Source> left(Context context, boolean limited) throws IOException {
+        List<PublicLists.Source> rest = new ArrayList<>();
+        long now = SystemClock.elapsedRealtime();
+        for (PublicLists.Source source : PublicLists.suited(PublicLists.read(ReserveKeeper.asset(context, "public_sources.json")), Look.region(context), limited)) {
+            Long at = taken.get(source.id);
+            if (at == null || now - at > HOUR_MS) rest.add(source);
+        }
+        return rest;
+    }
+
     /**
-     * Downloads the first list that is made for this country and network and has servers. Not on the main thread.
-     * Without one the old list stays, whose servers may still work.
+     * Downloads several lists that are made for this country and network and were not read in this hour, until there are
+     * servers of more than one kind. Not on the main thread. Returns what has come, or nothing, and then the old list stays,
+     * whose servers may still work.
      */
     static OpenNodes renew(Context context, boolean limited, Look.Download task, java.util.function.BooleanSupplier wanted) {
         OpenNodes before = load(context);
-        long until = SystemClock.elapsedRealtime() + 18_000;
+        Queue.Stock stock = new Queue.Stock();
         try {
-            List<PublicLists.Source> all = PublicLists.read(ReserveKeeper.asset(context, "public_sources.json"));
-            for (PublicLists.Source source : PublicLists.suited(all, Look.country(context).toLowerCase(Locale.ROOT), limited)) {
-                if (SystemClock.elapsedRealtime() >= until || !wanted.getAsBoolean()) break;
-                try {
-                    OpenNodes found = merge(OpenNodes.EMPTY.add(PublicLists.fetch(source, true, task)), before);
-                    if (!wanted.getAsBoolean()) break;
-                    keep(context, found);
-                    return found;
-                } catch (OpenNodes.Failure unavailable) { /* try another list */ }
-            }
-        } catch (IOException | RuntimeException unavailable) { /* the old list may still work */ }
-        return before;
+            PublicLists.load(left(context, limited), true, task, (source, nodes) -> {
+                if (!wanted.getAsBoolean()) return false;
+                taken.put(source.id, SystemClock.elapsedRealtime());
+                stock.add(nodes);
+                return !stock.enough();
+            });
+        } catch (IOException | RuntimeException unavailable) { /* what has come, or the old list, may still work */ }
+        if (stock.nodes.isEmpty() || !wanted.getAsBoolean()) return OpenNodes.EMPTY;
+        // What has worked stays, or a long list would push it out.
+        Worked worked = worked(context);
+        OpenNodes fresh = OpenNodes.strangers(Queue.order(stock.nodes, key -> false, Queue.Sight.NOTHING));
+        List<OpenNodes.Node> all = new ArrayList<>();
+        for (OpenNodes.Node node : before.nodes) if (worked.contains(node.key)) all.add(node);
+        all.addAll(fresh.nodes);
+        all.addAll(before.nodes);
+        keep(context, OpenNodes.strangers(all));
+        return fresh;
+    }
+
+    /**
+     * After the first connection through a server that came with the app, or that is old: a fresh list through that very
+     * server, because the usual way to the lists may be closed. Called often on the main thread.
+     */
+    static void consider(Context context, OpenNodes state) {
+        long now = SystemClock.elapsedRealtime();
+        if (now < next || loading || test != null || download != null || !state.strangers.contains(String.valueOf(state.picked))
+            || !AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context) || fresh(context, ReserveKeeper.metered(context) ? 3 * DAY_MS : DAY_MS)) return;
+        next = now + HOUR_MS / 4;
+        Context app = context.getApplicationContext();
+        Look.Download task = download = new Look.Download(app, state, 60_000, null).onlyServer();
+        new Thread(() -> {
+            renew(app, false, task, () -> download == task && AutoRun.strangers(app));
+            MAIN.post(() -> { if (download == task) download = null; });
+        }, "public-lists").start();
     }
 
     private static synchronized void keep(Context context, OpenNodes found) {
@@ -112,6 +190,7 @@ final class Known {
     static void cleared(Context context) {
         list = reserve = null;
         speeds.clear();
+        taken.clear();
         memory(context).edit().clear().apply();
     }
 
@@ -190,7 +269,7 @@ final class Known {
 
     /** A few servers of every country, those of the person first. */
     private static OpenNodes sample(Context context, OpenNodes saved, boolean others) {
-        OpenNodes all = others && list != null ? merge(saved, list) : saved;
+        OpenNodes all = others && list != null ? merge(merge(saved, list), seeds.open()) : saved;
         Map<String, Integer> count = new HashMap<>();
         return all.only(node -> {
             if (!others && saved.strangers.contains(node.key)) return false;

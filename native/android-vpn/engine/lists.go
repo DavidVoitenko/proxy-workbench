@@ -23,6 +23,7 @@ type gatherTask struct {
 	Lists [][]string // the https addresses of every list
 	Limit int64      // of one list. The rest of a longer one is left out
 	Wait  int        // seconds for everything
+	Only  bool       // through the nodes and no other way: a session is on, and the hosts of the lists need not see this phone
 }
 
 const (
@@ -87,7 +88,11 @@ func (t *gatherTask) run(r openRequest, conn io.Writer) map[string]int {
 		}
 		group.Go(func() {
 			defer func() { <-places }()
-			body, whole := t.race(ctx, hosts, addresses, via(bypass), node, len(r.Nodes) > 0)
+			direct := func() dialing { return via(bypass) }
+			if t.Only {
+				direct = node
+			}
+			body, whole := t.race(ctx, hosts, addresses, direct, node, len(r.Nodes) > 0 && !t.Only)
 			if len(body) == 0 {
 				return
 			}
@@ -140,7 +145,7 @@ func (h *hosts) note(address string, good bool) {
 }
 
 // race returns the first whole copy of a list, or the longest piece when there is none.
-func (t *gatherTask) race(ctx context.Context, hosts *hosts, addresses []string, direct dialing, node func() dialing, nodes bool) ([]byte, bool) {
+func (t *gatherTask) race(ctx context.Context, hosts *hosts, addresses []string, direct, node func() dialing, nodes bool) ([]byte, bool) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	addresses = hosts.sorted(addresses)
@@ -177,7 +182,7 @@ func (t *gatherTask) race(ctx context.Context, hosts *hosts, addresses []string,
 		case <-turn.C:
 			if next < len(addresses) {
 				address := addresses[next]
-				begin(address, func() dialing { return direct }, true)
+				begin(address, direct, true)
 				running, next = running+1, next+1
 				turn.Reset(nextMirror)
 			}
@@ -241,6 +246,9 @@ func (t *gatherTask) load(ctx context.Context, dial dialing, address string, int
 // liveNode finds the fastest server of the request that answers. Nil when none does.
 func (r openRequest) liveNode() dialing {
 	_, proxies, _ := r.prepare(-1)
+	if len(proxies) == 0 {
+		return nil
+	}
 	rows := survey(context.Background(), nodeTimeout, proxies, func(int) string { return testURL }, 1, func([]tested) {})
 	best := -1
 	for i, row := range rows {

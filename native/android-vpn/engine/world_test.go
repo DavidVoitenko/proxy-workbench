@@ -312,6 +312,15 @@ func TestListsThroughServer(t *testing.T) {
 	if found := gather(t, task, list...); len(found) != 1 || !strings.HasPrefix(found[0].text, "GET "+domain) {
 		t.Fatal(found)
 	}
+	// While a session is on, the host of a list hears only of the server, also when the direct way is open.
+	road, open := mirror(t, "trojan://x@one.example:443\n")
+	task = &gatherTask{Lists: [][]string{{open + "/list"}}, Limit: 1 << 20, Wait: 5, Only: true}
+	if found := gather(t, task); len(found) != 0 || road.count.Load() != 0 {
+		t.Fatal("the phone was shown", found)
+	}
+	if found := gather(t, task, list...); len(found) != 1 || road.count.Load() != 1 {
+		t.Fatal(found, road.count.Load())
+	}
 }
 
 // ---- Servers that answer and then stop ----

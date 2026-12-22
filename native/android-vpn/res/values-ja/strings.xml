@@ -214,6 +214,7 @@
     <string name="support_title">ヘルプ</string>
     <string name="trouble_no_network">ネットワークがありません。Wi-Fi かモバイルデータをオンにしてください。</string>
     <string name="trouble_no_internet">ネットワークはありますが、インターネットが応答しません。</string>
+    <string name="trouble_sign_in">This network wants you to sign in on its own page first. After that the search starts by itself.</string>
     <string name="trouble_only_approved">このネットワークでは今、許可されたサイトしか開けません。</string>
     <string name="trouble_country_silent">この国のサーバーは今どれも応答しません。</string>
     <string name="trouble_servers_silent">今はどのサーバーも応答しません。</string>
@@ -225,6 +226,7 @@
     <string name="trouble_damaged">保存したサーバーを読み込めません。</string>
     <string name="trouble_unknown">接続できませんでした。</string>
     <string name="help_retry">もう一度試す</string>
+    <string name="help_sign_in">Open the sign-in page</string>
     <string name="help_other_network">別のネットワークを選ぶ</string>
     <string name="help_fastest">最速の国を使う</string>
     <string name="help_ask_friend">身近な人に共有してもらう</string>

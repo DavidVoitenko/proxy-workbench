@@ -214,7 +214,8 @@
     <string name="support_title">Помощь</string>
     <string name="trouble_no_network">Нет сети. Включите Wi-Fi или мобильный интернет.</string>
     <string name="trouble_no_internet">Сеть есть, но интернет не отвечает.</string>
-    <string name="trouble_only_approved">В этой сети сейчас открываются только разрешённые сайты.</string>
+    <string name="trouble_sign_in">Эта сеть просит сначала войти на своей странице. После этого поиск начнётся сам.</string>
+    <string name="trouble_only_approved">В этой сети сейчас открываются только разрешённые сайты. В мобильной сети иногда помогает один раз включить и выключить режим полёта.</string>
     <string name="trouble_country_silent">Ни один сервер этой страны сейчас не отвечает.</string>
     <string name="trouble_servers_silent">Ни один сервер сейчас не отвечает.</string>
     <string name="trouble_blocked">Интернет работает, но эта сеть блокирует всё, что мы попробовали.</string>
@@ -225,6 +226,7 @@
     <string name="trouble_damaged">Сохранённые серверы не читаются.</string>
     <string name="trouble_unknown">Не удалось подключиться.</string>
     <string name="help_retry">Попробовать ещё раз</string>
+    <string name="help_sign_in">Открыть страницу входа</string>
     <string name="help_other_network">Выбрать другую сеть</string>
     <string name="help_fastest">Взять самую быструю страну</string>
     <string name="help_ask_friend">Попросить близкого поделиться</string>
