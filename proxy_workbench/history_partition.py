@@ -1,7 +1,6 @@
 """Offline, lossless partitioning of aged public observations into a cold archive and full restore."""
 from __future__ import annotations
 
-import errno
 import hashlib
 import json
 import math
@@ -912,16 +911,7 @@ def validate_output_dir(data, destination, *, error_cls, parent_info=None):
     return target
 
 
-def _is_space_error(exc):
-    if isinstance(exc, OSError):
-        return exc.errno in (errno.ENOSPC, getattr(errno, 'EDQUOT', -1))
-    if isinstance(exc, sqlite3.Error):
-        code = getattr(exc, 'sqlite_errorcode', None)
-        if code == getattr(sqlite3, 'SQLITE_FULL', 13):
-            return True
-        text = str(exc).lower()
-        return 'disk is full' in text or 'database or disk is full' in text
-    return False
+_is_space_error = orphan_compact._is_space_error
 
 
 def _read_file_header(path):
