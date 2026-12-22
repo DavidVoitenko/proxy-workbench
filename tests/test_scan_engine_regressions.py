@@ -193,7 +193,7 @@ class EndpointConcurrencyTests(unittest.TestCase):
 
         async def cheap(item, *, stage, limit):
             await asyncio.sleep(0.002)
-            ok = await proxytool.reachable(item.endpoint, 1)
+            ok = bool(await proxytool.reachable(item.endpoint, 1))
             return pipeline.StageOutcome(stage, ok, code=None if ok else 'UNREACHABLE',
                                          failed_stage=None if ok else 'tcp')
 

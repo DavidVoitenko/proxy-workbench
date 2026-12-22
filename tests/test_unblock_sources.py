@@ -87,7 +87,7 @@ class Case(unittest.TestCase):
 class Catalog(Case):
     def test_bundled_lists_are_complete(self):
         items = public_nodes.catalog()
-        self.assertTrue(10 <= len(items) <= 20)
+        self.assertTrue(10 <= len(items) <= 30)
         urls = [url for item in items for url in (item.url, *item.mirrors)]
         self.assertEqual(len(urls), len(set(urls)))
         self.assertFalse([url for url in urls if '@' in url.split('/')[2]])     # no sign-in

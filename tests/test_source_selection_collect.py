@@ -123,6 +123,17 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
         self.assertEqual(len(own), 1)
         self.assertEqual(own[0]['endpoints'][0]['url'], 'https://mine.example/list.txt')
 
+    def test_the_page_and_the_catalog_read_a_list_the_same_way(self):
+        # The page hands the worker one line of text per list. Seven lists lost their reader on the way
+        # and silently gave nothing.
+        saved = source_management.write_settings(self.data, gui.defaults())
+        plans = p._collection_specs(saved['sources'], None)
+        catalog = {source['id']: source for source in self.catalog['sources']}
+        self.assertEqual({plan.source_id for _, _, plan in plans}, set(saved['source_selection']['selected_ids']))
+        for _, url, plan in plans:
+            with self.subTest(plan.source_id):
+                self.assertEqual(url, catalog[plan.source_id]['data_urls'][0])
+
     def test_an_older_cached_catalog_does_not_hide_new_bundled_sources(self):
         old = json.loads(source_catalog.bundled_path().read_text(encoding='utf-8'))
         old['revision'] -= 1

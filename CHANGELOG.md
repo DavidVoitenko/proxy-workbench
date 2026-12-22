@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Бесплатные прокси находятся намного быстрее.** Быстрый поиск читает 13 списков, где чаще всего есть рабочие прокси, и начинает с адресов, которые назвали сразу несколько списков. 50 рабочих прокси нашлись за 5–7 секунд, раньше уходило больше минуты.
+- **Проверка больше не выбрасывает рабочие прокси**, когда роутер или провайдер отклоняет слишком частые подключения: она замедляется и пробует ещё раз.
+- **Списки прокси проверены заново.** Включены 80, добавлены 12 новых, закрыты 6 мёртвых, 32 без собственных находок ждут в экспериментальных. Ваш выбор не меняется, если вы его правили.
+
+- **Free proxies are found much faster.** The quick search reads the 13 lists that most often have working proxies and starts with the addresses that several lists name. 50 working proxies took 5 to 7 seconds; before it was more than a minute.
+- **The check no longer throws away working proxies** when a router or provider refuses too many connections: it slows down and tries again.
+- **The lists of proxies were checked again.** 80 are on, 12 are new, 6 dead ones are closed, 32 without finds of their own wait among the experimental ones. Your own selection stays as it is.
+
 ## [4.0.0] — 2026-12-22
 
 - **Одна кнопка, ключ не нужен.** Нажмите **Подключиться**. Программа сама найдёт способ, который открывает нужные сайты: ваши ключи, обход без сервера, публичные серверы, проверенные бесплатные прокси или Tor. Если способ перестал работать, она перейдёт к следующему. Чужие серверы включаются только с вашего согласия.

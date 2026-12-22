@@ -2,13 +2,12 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import suppress
 import time
 
 
-#: Lists are read at once and most answer within a second. A search for a few proxies waits that long after the
+#: Lists are read at once and most answer within half a second. A search for a few proxies waits that long after the
 #: first one: a check of the first list alone would hold up the addresses that several lists agree on.
-GATHER = .8
+GATHER = .5
 
 
 class CheckBatches:
@@ -176,12 +175,6 @@ class CheckBatches:
             producer = group.create_task(receive())
             # Local inputs are synchronous and can satisfy the first batch.
             await asyncio.sleep(0)
-            if want and self.readers:
-                with suppress(TimeoutError):
-                    async with asyncio.timeout_at(self.deadline and
-                                                  asyncio.get_running_loop().time() + self.deadline - time.monotonic()):
-                        await self.ready.wait()
-                        await asyncio.wait((producer,), timeout=GATHER)
             while True:
                 self.ready.clear()
                 if producer.done():
@@ -226,6 +219,8 @@ class CheckBatches:
                     wait = None if self.deadline is None else self.deadline - time.monotonic()
                     async with asyncio.timeout(wait):
                         await self.ready.wait()
+                        if want and not self.batches:
+                            await asyncio.wait((producer,), timeout=GATHER)
                 except TimeoutError:
                     self.stop_readers('DEADLINE_EXCEEDED')
                     if not self.batches:
