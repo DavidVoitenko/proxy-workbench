@@ -41,11 +41,7 @@ final class EntryScreen extends Screen {
         if (problem != null) ui.message(page, Problem.text(problem), Ui.BAD);
         ui.label(page, t("entry_hint"), 16);
         EditText link = ui.field(page, t("entry_link"), EntryTask.TASK + "…", 3);
-        ui.button(page, t("add_paste"), Ui.TONAL, () -> {
-            String text = app.clipboard();
-            if (text.trim().isEmpty()) app.say(t("clipboard_empty"), Ui.WAIT);
-            else open(text);
-        });
+        ui.button(page, t("add_paste"), Ui.TONAL, () -> app.clipboard(this::open));
         ui.button(page, t("add_scan"), Ui.SECONDARY, () -> app.replace(new ScanScreen(null)));
         ui.button(page, t("next"), Ui.PRIMARY, () -> {
             String text = link.getText().toString();

@@ -24,6 +24,7 @@
     </queries>
     <application android:allowBackup="false" android:extractNativeLibs="true"
         android:usesCleartextTraffic="false" android:label="Workbench VPN"
+        android:icon="@mipmap/workbench" android:roundIcon="@mipmap/workbench"
         android:supportsRtl="true" android:theme="@style/App">
         <!-- Everything below fills a page that asks the person first, see MainActivity.handle. Without an
              affinity another app cannot put its own window, such as a false field for a key, into this task on Android 10. -->

@@ -15,10 +15,12 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
 import io
+import ipaddress
 import json
 from pathlib import Path
 import random
 import sys
+from unittest import mock
 import zipfile
 import zlib
 
@@ -210,6 +212,7 @@ class Invented(Replay):
         return outcome
 
 
+@mock.patch.object(diagnose, 'BUSY', 0)     # A recorded router needs no time to recover.
 def measured(case, network):
     """What the desktop says about one example."""
     if case['kind'] == 'allowed':
@@ -392,6 +395,19 @@ ADDRESSES = ('1.1.1.1', '10.0.0.1', '100.64.0.1', '100.128.0.1', '127.0.0.1', '1
              '2002:c0a8:101::1', '2002:808:808::1', '64:ff9b::808:808', '64:ff9b::a00:1', '64:ff9b:1::1', '::ffff:8.8.8.8', 'ff02::1')
 
 
+def approved():
+    """Addresses inside and beside the subnets of every list, and whether a server there is likely to open."""
+    lists, found = whitelist.Lists(), {}
+    for source in lists.sources:
+        if source.kind != 'names':
+            for entry in source.entries[::max(1, len(source.entries) // 25)]:
+                subnet = ipaddress.ip_network(entry)
+                for address in (subnet[0], subnet[-1], subnet[0] - 1, subnet[-1] + 1):
+                    opened_, closed = lists.find_address(address)
+                    found[str(address)] = bool(opened_) and not closed
+    return {**found, **{address: bool(lists.find_address(ipaddress.ip_address(address))[0]) for address in ADDRESSES}}
+
+
 def codes():
     texts = ('pwb-entry://task/abc', LINKS[0], handoff.qr_chunks(random.Random(5).randbytes(3000))[0], 'Ключ ' * 90)
     return [dict(text=text, rows=[''.join('1' if cell else '0' for cell in row) for row in share.qr_matrix(text)]) for text in texts]
@@ -403,7 +419,7 @@ def phone():
     name = 'workbench-vpn-3.4.0-android-arm64.apk'
     return dict(
         bundles=bundles(), series=series(), qr=codes(), reports=reports(), ways=ways(),
-        public={address: portmap.allowed(address) for address in ADDRESSES},
+        public={address: portmap.allowed(address) for address in ADDRESSES}, approved=approved(),
         weeks=[[at, field_report.week_of(datetime.fromtimestamp(at, timezone.utc))]
                for at in range(1_766_404_800, 1_766_404_800 + 800 * 86400, 11 * 86400)],
         words=dict(codes=diagnose.CODES, actions=diagnose.ACTIONS, confidence=diagnose.CONFIDENCE, outcomes=whitelist.OUTCOMES,
