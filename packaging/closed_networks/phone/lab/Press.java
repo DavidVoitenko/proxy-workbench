@@ -45,6 +45,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.LooperMode;
+import org.robolectric.annotation.RealObject;
 import org.robolectric.shadows.ShadowConnectivityManager;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowNetworkCapabilities;
@@ -62,6 +63,18 @@ public final class Press {
     /** The device of the laboratory stands for the one that Android would make. The bridge hands it to the core. */
     @Implements(VpnService.Builder.class)
     public static class Tunnel {
+        @RealObject private VpnService.Builder builder;
+
+        // Android reads an address with a method that the Java of a computer does not have.
+        private static InetAddress read(String address) {
+            try { return InetAddress.getByName(address); }
+            catch (java.net.UnknownHostException wrong) { throw new IllegalArgumentException(address); }
+        }
+        @Implementation protected VpnService.Builder addAddress(String address, int bits) { return builder.addAddress(read(address), bits); }
+        @Implementation protected VpnService.Builder addRoute(String address, int bits) { return builder.addRoute(read(address), bits); }
+        @Implementation protected VpnService.Builder addDnsServer(String address) { return builder.addDnsServer(read(address)); }
+        @Implementation protected VpnService.Builder addAllowedApplication(String name) { return builder; }
+        @Implementation protected VpnService.Builder addDisallowedApplication(String name) { return builder; }
         @Implementation protected ParcelFileDescriptor establish() {
             try { return ParcelFileDescriptor.open(new File("/dev/null"), ParcelFileDescriptor.MODE_READ_ONLY); }
             catch (java.io.IOException impossible) { return null; }
