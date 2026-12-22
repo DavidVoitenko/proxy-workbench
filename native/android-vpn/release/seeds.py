@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 #: Seen in the repositories on 2026-12-22. A list without one is only downloaded by the app itself.
 LICENCES = {
     'shatak-hysteria2': 'GPL-3.0', 'v2go': 'GPL-3.0', 'igareck-ru-mobile': 'GPL-3.0', 'igareck-ru-whitelist': 'GPL-3.0',
-    'fastnodes-hysteria2': 'MIT', 'barabama': 'MIT', 'ariston': 'MIT', 'ss-collector': 'MIT', 'myappvpn-ru': 'MIT',
+    'fastnodes-hysteria2': 'MIT', 'barabama': 'MIT', 'ss-collector': 'MIT', 'myappvpn-ru': 'MIT',
     'myappvpn-mobile': 'MIT',
 }
 KINDS = {'vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'tuic', 'wireguard', 'anytls'}      # those that the app takes from strangers
