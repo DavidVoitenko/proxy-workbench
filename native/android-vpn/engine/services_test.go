@@ -243,22 +243,29 @@ func TestProofOfAServer(t *testing.T) {
 	list := nodes(t)
 	text, _ := json.Marshal(list[len(list)-3])
 	node := parsed(t, string(text))
-	secure := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(bytes.Repeat([]byte("page "), 20000)) }))
+	secure := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/trace" {
+			w.Write([]byte("ip=198.51.100.7\nloc=DE\nwarp=off\n"))
+			return
+		}
+		w.Write(bytes.Repeat([]byte("page "), 20000))
+	}))
 	defer secure.Close()
 	roots := x509.NewCertPool()
 	roots.AddCert(secure.Certificate())
 	swap(t, &testRoots, roots)
 	host := strings.TrimPrefix(secure.URL, "https://")
+	swap(t, &traceURL, secure.URL+"/trace")
 	for _, tc := range []struct {
 		sites []string
 		end   byte
 	}{{[]string{host, host, "127.0.0.1:1", "127.0.0.1:1"}, '+'}, {[]string{host, "127.0.0.1:1", "127.0.0.1:1", "127.0.0.1:1"}, '!'}} {
 		swap(t, &proofSites, tc.sites)
 		var out bytes.Buffer
-		openRequest{Nodes: []map[string]any{node}, Pick: -1, Proof: true}.serve(&out, checkOnly)
+		openRequest{Nodes: []map[string]any{node}, Pick: -1, Proof: true, Places: true}.serve(&out, checkOnly)
 		reports, last := readReports(t, out.Bytes())
 		end := reports[len(reports)-1]
-		if last != tc.end || (len(end.Passed) == 1) != (tc.end == '+') || len(end.Rows) != 1 || end.Rows[0][1] <= 0 {
+		if last != tc.end || (len(end.Passed) == 1) != (tc.end == '+') || len(end.Rows) != 1 || end.Rows[0][1] <= 0 || end.Places[0] != "DE" {
 			t.Error("the check ends with", string(last), end)
 		}
 	}

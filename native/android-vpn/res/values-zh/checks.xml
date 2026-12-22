@@ -12,4 +12,21 @@
     <string name="note_closed_more">应用会继续查找。未连接服务器时，网站会看到您的地址。</string>
     <string name="note_closed_search">应用会继续查找。</string>
     <string name="note_open">不连接服务器直接打开</string>
+    <string name="sign_in_past">只有此页面不经过 VPN</string>
+    <string name="trouble_clock">手机的日期或时间不正确，因此网站无法打开。</string>
+    <string name="help_date">打开日期设置</string>
+    <string name="health_clock">手机日期不正确</string>
+    <string name="auto_step_block">要始终隐藏您的地址，还要打开“屏蔽未使用 VPN 的所有连接”</string>
+    <string name="auto_block_hint">留在 VPN 之外的应用将无法上网。要关闭这些设置，请打开同一位置。</string>
+    <string name="auto_is_on">“始终开启的 VPN”已打开</string>
+    <string name="auto_is_locked">“始终开启的 VPN”已打开，所有流量都会经过 VPN</string>
+    <string name="auto_silent">通知已关闭</string>
+    <string name="auto_silent_hint">VPN 断开时，您不会收到通知</string>
+    <string name="auto_battery">VPN 会自动停止吗？</string>
+    <string name="auto_battery_hint">允许此应用不受电池限制地运行</string>
+    <string name="routes_lock">即使应用未运行时也一样</string>
+    <string name="routes_lock_hint">只有 Android 本身能做到这一点</string>
+    <string name="review_over">列表最多可添加 %1$s 台服务器。未添加：%2$s。</string>
+    <string name="review_add_alive">添加可用项：%1$s</string>
+    <string name="review_add_all">全部添加：%1$s</string>
 </resources>

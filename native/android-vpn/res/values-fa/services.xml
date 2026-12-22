@@ -2,10 +2,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="service_works">کار می‌کند</string>
-    <string name="service_human">می‌خواهد ثابت کنید انسان هستید</string>
-    <string name="service_country">در کشور این آدرس کار نمی‌کند</string>
+    <string name="service_human">از شما می‌خواهد ثابت کنید انسان هستید</string>
+    <string name="service_country">در کشور مربوط به این آدرس در دسترس نیست</string>
     <string name="service_refused">این آدرس را نمی‌پذیرد</string>
     <string name="service_silent">پاسخ نمی‌دهد</string>
-    <string name="trouble_services_silent">سروری پیدا نشد که سرویس‌های انتخابی با آن کار کنند</string>
+    <string name="trouble_services_silent">سروری پیدا نشد که سرویس‌های انتخابی شما روی آن کار کنند</string>
     <string name="help_any_server">هر سروری خوب است</string>
 </resources>

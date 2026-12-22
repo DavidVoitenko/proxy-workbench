@@ -30,7 +30,21 @@ var (
 // scene adds to the shared report what only a phone needs.
 type scene struct {
 	allowedReport
-	UDP string `json:"udp"` // open, closed or unknown
+	UDP   string `json:"udp"`   // open, closed or unknown
+	Clock bool   `json:"clock"` // the date of the phone is wrong
+}
+
+// clock tells that the date of the phone is wrong. Then every certificate looks too old or too new, no list loads and no
+// server passes a test. Two well-known sites of different owners do not let theirs run out at the same time, and nobody
+// between them and the phone can show a certificate that is good except for its dates.
+func (r allowedReport) clock() bool {
+	found := map[string]bool{}
+	for _, item := range r.Evidence {
+		if item.Stage == "tls" && item.Outcome == "expired" {
+			found[item.Detail] = true
+		}
+	}
+	return len(found) >= 2
 }
 
 // openness gives the answer of the desktop, and looks further where that one needs a list of the country or trusts
@@ -96,6 +110,7 @@ func look(net prober, country string) scene {
 	group.Go(func() { result.allowedReport = openness(net, country) })
 	group.Go(func() { result.UDP = datagramsPass(net) })
 	group.Wait()
+	result.Clock = result.clock()
 	if result.UDP == "closed" && !slices.ContainsFunc(result.Evidence, func(p proof) bool {
 		return p.Outcome == "ok" && p.Stage == "tls" && slices.ContainsFunc(net.services(), func(s service) bool { return s.address == p.Detail })
 	}) {

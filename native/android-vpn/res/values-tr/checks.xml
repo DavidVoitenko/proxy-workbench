@@ -12,4 +12,21 @@
     <string name="note_closed_more">Uygulama aramayı sürdürüyor. Sunucu olmadan siteler adresinizi görür.</string>
     <string name="note_closed_search">Uygulama aramayı sürdürüyor.</string>
     <string name="note_open">Sunucu olmadan aç</string>
+    <string name="sign_in_past">VPN dışında yalnızca bu sayfa açılır</string>
+    <string name="trouble_clock">Telefonunuzun tarihi veya saati yanlış, bu yüzden siteler açılmıyor.</string>
+    <string name="help_date">Tarih ayarlarını aç</string>
+    <string name="health_clock">Telefonunuzun tarihi yanlış</string>
+    <string name="auto_step_block">Adresiniz hiç görünmesin diye “VPN olmadan bağlantıları engelle” seçeneğini de açın</string>
+    <string name="auto_block_hint">VPN dışında bıraktığınız uygulamalar internete bağlanamaz. Hepsini kapatmak için aynı yeri açın.</string>
+    <string name="auto_is_on">“Her zaman açık VPN” açık</string>
+    <string name="auto_is_locked">“Her zaman açık VPN” açık ve hiçbir bağlantı VPN dışından gitmiyor</string>
+    <string name="auto_silent">Bildirimler kapalı</string>
+    <string name="auto_silent_hint">VPN kapanırsa haberiniz olmaz</string>
+    <string name="auto_battery">VPN kendiliğinden mi kapanıyor?</string>
+    <string name="auto_battery_hint">Bu uygulamanın pil kısıtlaması olmadan çalışmasına izin verin</string>
+    <string name="routes_lock">Uygulama çalışmıyorken de</string>
+    <string name="routes_lock_hint">Bunu yalnızca Android yapabilir</string>
+    <string name="review_over">Bir listeye en fazla %1$s sunucu sığar. Eklenmeyen: %2$s.</string>
+    <string name="review_add_alive">Çalışanları ekle: %1$s</string>
+    <string name="review_add_all">Tümünü ekle: %1$s</string>
 </resources>

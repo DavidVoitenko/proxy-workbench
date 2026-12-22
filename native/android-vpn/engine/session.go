@@ -270,6 +270,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			proxies[at] = whole{proxy, cuts[at]}
 		}
 	}
+	country := func(int) string { return "" }
+	if fd == checkOnly && r.Places {
+		country = places(proxies)
+	}
 	view := func(now int, rows []tested) report {
 		view := report{Now: now, Rows: slices.Clone(refused), Slow: crawling}
 		for _, row := range rows {
@@ -282,6 +286,12 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			}
 			if cut := cuts[row.at]; cut != nil && row.delay > 0 && cut.Load() {
 				view.Cuts = append(view.Cuts, row.at)
+			}
+			if place := country(row.at); place != "" && row.delay > 0 {
+				if view.Places == nil {
+					view.Places = map[int]string{}
+				}
+				view.Places[row.at] = place
 			}
 		}
 		return view

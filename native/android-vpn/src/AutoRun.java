@@ -38,6 +38,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private boolean furthest;       // no list is left that could bring others
     private Queue.Sight sight = Queue.Sight.NOTHING; // what this network was seen to close
     private CoreSession checking;
+    private Object sorting;         // of the test whose servers are being put in order
     private int done, total;
     private boolean refreshing, ownsSession, stopOnGrant;
     private long paused, waited;
@@ -47,6 +48,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private boolean sought;         // this search looks for a server with which the ticked services work
     private String site;            // one that the wanted server has to open, for this search alone
     private Trouble.Reason unmet;   // that search was in vain, and the connection before goes on
+    private final Set<String> dead = new HashSet<>();   // strangers' servers that have not answered in this search at all
     private String previous, previousPick, missed; // the country and the pin before a move, and the country of a move in vain
     private final Progress progress = new Progress();
     private static final long EXIT_MS = 6_000, PROOF_MS = 8_000; // so long a chosen country and a hidden address wait for the proof
@@ -62,6 +64,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     // While a detour around such limits carries the traffic: looks whether they have ended, the second one that has to
     // agree, the pause after a return in vain, and how long the screen may be off before nobody looks any more.
     private static final long PEEK_MS = 120_000, TWICE_MS = 15_000, NO_RETURN_MS = 900_000, ASLEEP_MS = 600_000;
+    private static final long SETTLED_MS = 6_000; // so long Android may need to find the sign-in page of a new network
     private final Runnable peek = this::peek;
     private long awake;             // when the screen was last seen on
     private boolean agreed;         // the last look has said that the limits are over
@@ -69,12 +72,25 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private Health present;         // of the connection that goes on while a better way is tried, for the pages
     private Exit presentExit;
     private Look looking;
+    private long wrong;             // offset() when the date was found wrong, or before
     private Network judged;
-    private Network signIn;         // whose own page the person has been told about. The next press searches in it anyway
+    private Network signIn;         // the last one whose own page the person has been told about
     private ConnectivityManager.NetworkCallback watcher; // after a search in vain
     private boolean visible, chance; // a page of the app is open, and the network has changed since the failure
+    private boolean over;           // the session of that search has ended, so any other one is of the person's making
     private long judgedAt;
     private boolean closed;
+    // ---- One country: servers that have shown it before, then a portion of those that claim it or say nothing ----
+    private String hunted;          // the country, or null while the fastest server of all is looked for
+    private int stage;              // of that hunt
+    private boolean reading;        // the lists are on their way, and nothing can be tested before
+    private String tapped, avoid;   // keys: the server that the person has tapped, and the one that has to be replaced
+    private String vain, ended;     // the country of a hunt in vain, after which the connection before goes on, and why it was
+    private String shown;           // the last server whose country was remembered
+    private static final long ASKED_MS = 30 * 60_000L, READ_MS = 20_000, MORE_MS = 1_500;
+    private static final java.util.Map<String, Set<String>> ASKED = new java.util.HashMap<>(); // by country: silent or elsewhere, so the next search goes on behind them
+    private static Network askedIn;
+    private static long askedAt;
 
     private AutoRun() { }
 
@@ -119,6 +135,50 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** Remembered. What runs moves there at once, otherwise the next search uses it. */
     static void choose(MainActivity app, String code) {
+        RUN.tapped = RUN.avoid = null;
+        choose(app, code, false);
+    }
+
+    /**
+     * Looks for a server of this country now, whatever runs. What works goes on until the new one has shown its country.
+     * `first`: the key of a server to try before all others, or null. `other`: any server but the present one.
+     */
+    static void hunt(MainActivity app, String code, String first, boolean other) {
+        OpenNodes state = app.state();
+        RUN.tapped = first;
+        RUN.avoid = other && state.mode == OpenNodes.Mode.PICKED ? state.picked : null;
+        choose(app, code, true);
+    }
+
+    /** The country whose lists are being read for a search, or null. */
+    static String reading() { return RUN.reading && RUN.search.running() ? RUN.hunted : null; }
+
+    /** Why the last search in this country has ended without a server, whether another connection goes on or not. Null when it has not. */
+    static String vain(Context context, String code) {
+        if (RUN.search.running()) return null;
+        if (code.equals(RUN.vain)) return RUN.ended;
+        return code.equals(country(context)) && !RUN.search.reason().isEmpty() ? RUN.search.reason() : null;
+    }
+
+    /** The connection leads there already: the country becomes the choice, and nothing moves. */
+    static void stay(MainActivity app, String code) {
+        OpenNodes state = app.state();
+        if (state.mode != OpenNodes.Mode.PICKED) { // the core may go on to an own server in another country
+            hunt(app, code, null, false);
+            return;
+        }
+        prefs(app).edit().putString("country", code).putString("auto_pick", brief(state.picked)).apply();
+        RUN.missed = RUN.vain = null;
+        RUN.refresh();
+    }
+
+    /** The country that a search looks for now, or null. */
+    static String hunted() { return RUN.search.running() ? RUN.hunted : null; }
+
+    /** Servers that were asked for this country in the last searches and are silent or stand elsewhere. */
+    static int asked(String code) { return ASKED.containsKey(code) ? ASKED.get(code).size() : 0; }
+
+    private static void choose(MainActivity app, String code, boolean now) {
         if (RUN.active()) RUN.adopt(app);
         if (RUN.search.moving()) RUN.back(); // the last country had no time to answer
         RUN.site = null;
@@ -130,7 +190,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (state.mode == OpenNodes.Mode.PICKED && !state.strangers.contains(state.picked)) edit.putString("auto_pick", brief(state.picked));
         edit.apply();
         RUN.missed = null;
-        if (RUN.search.running() || TunnelService.openSession()) RUN.begin(app, strangers(app), before, false);
+        if (now || RUN.search.running() || TunnelService.openSession()) RUN.begin(app, strangers(app), before, false);
         else RUN.refresh();
     }
 
@@ -191,12 +251,13 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private OpenNodes there(OpenNodes list) {
         String wanted = wanted(context, saved.state);
         return wanted == null && bare.isEmpty() ? list
-            : list.only(node -> !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node))));
+            : list.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node))));
     }
 
     static void start(MainActivity app, boolean strangers) {
         prefs(app).edit().remove("services_rest").apply();
         RUN.site = null;
+        RUN.tapped = RUN.avoid = null;
         RUN.begin(app, strangers, country(app), false);
     }
 
@@ -209,8 +270,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         Known.stop();
         ServiceDesk.stop();
         clearWork();
+        hunted = vain = null;
         tried.clear();
         silent.clear();
+        dead.clear();
         bare.clear();
         denied = false;
         hider = null;
@@ -236,7 +299,6 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (app.starting() || TunnelService.active >= 0 && !TunnelService.openSession() || !app.readable()) return;
         window = new WeakReference<>(app);
         visible = true; // somebody has pressed a button of it
-        Network here = app.getSystemService(ConnectivityManager.class).getActiveNetwork();
         Way now = search.chosen();
         boolean unwatched = !active();
         prepare(app.getApplication(), app.store);
@@ -256,11 +318,17 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (good) search.move();
         else if (ownsSession && (origin.hide || hid)) search.resume(); // another try in vain must not open the traffic
         else if (Look.link(context) == null) search.finish("no_network");
-        else if (Look.portal(context) && !here.equals(signIn)) {
-            signIn = here;
-            search.finish("sign_in");
-        } else search.start();
+        else if (portal()) search.finish("sign_in");
+        else search.start();
         refresh();
+    }
+
+    /** The network wants a sign-in on its own page, and the person has not been told yet. The next press searches in it anyway. */
+    private boolean portal() {
+        Network here = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        if (here == null || here.equals(signIn) || !Look.portal(context)) return false;
+        signIn = here;
+        return true;
     }
 
     /**
@@ -306,7 +374,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         RUN.window = new WeakReference<>(app);
         if (RUN.active()) RUN.adopt(app);
         if (!RUN.search.giveUp()) RUN.search.cancel();
-        RUN.missed = null;
+        RUN.missed = RUN.vain = RUN.tapped = RUN.avoid = null;
         RUN.unmet = null;
         RUN.site = null;
         RUN.refresh();
@@ -335,6 +403,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** Called with every message of the service. Never switch the core inside its own status callback. */
     static void changed() {
         MainActivity app = RUN.activity();
+        RUN.overtaken();
         if (app != null && !RUN.active()) ReserveKeeper.consider(app);
         if (!RUN.refreshing && (RUN.active() || RUN.stopOnGrant)) {
             RUN.main.removeCallbacks(RUN.pulse);
@@ -355,6 +424,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             visible = true;
             if (told) TunnelService.hidden(context); // the page says it now
             told = false;
+            if (search.reason().equals("clock") && Math.abs(offset() - wrong) > 60_000) chance = true; // it was put right
             changed();
             if (chance) main.post(this::again);
         }
@@ -369,9 +439,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
 
     @Override public boolean ownKeys() {
+        if (tapped != null) return false; // the person has tapped a server
         String wanted = wanted(context, saved.state);
         for (OpenNodes.Node node : saved.state.nodes)
-            if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
+            if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
         return false;
     }
     @Override public String wish() {
@@ -420,7 +491,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         looking = Look.allowed(context, new Look.Answer<SiteCheck.Allowed>() {
             @Override public void done(SiteCheck.Allowed result) {
                 sight = new Queue.Sight(result.noDatagrams, sight.cuts);
-                seen(network, result.active, then);
+                // A wrong date is no word about the network, which is asked again at the next try.
+                seen(result.clock ? null : network, result.active, then);
+                if (result.clock && search.running() && !search.moving()) {
+                    search.finish("clock");
+                    refresh();
+                }
             }
             @Override public void failed(String code) { seen(null, null, then); }
         });
@@ -523,6 +599,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (TunnelService.health.state == Health.State.STOPPED || app != null && !app.failure.isEmpty())
                 search.finish("stopped");
             else search.cancel(); // Disconnect from the notification must not start another VPN.
+        } else if (search.running() && !search.recovering() && !search.moving() && portal()) {
+            search.finish("sign_in"); // Android finds such a page some seconds after the network
         } else if (!quiet || !returned()) {
             if (applied == null && !denied && !quiet && !search.hopping() && search.recovering() && TunnelService.health.state == Health.State.CONNECTED) {
                 cancelDownload();
@@ -541,7 +619,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (AutoWay.strange(search.chosen()) && saved != null && saved.state.picked != null) {
                 Known.worked(context, saved.state.picked);
                 ReserveKeeper.worked(context, saved.state.picked);
+                // Another one has answered in this network, so these are not quick any more, whatever a test has said before.
+                if (search.given().isEmpty()) Known.silent(context, new HashSet<>(dead));
             }
+            dead.clear();
             if (search.chosen() == Way.OWN && saved != null) settle(app);
             SharedPreferences.Editor edit = prefs(context).edit().putString("last_way", search.chosen().name()).putString("auto", "watch");
             if (search.mark(Way.OWN) == AutoWay.Mark.FAILED) edit.putInt("tired_keys", ownKeysHash());
@@ -549,11 +630,15 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             origin = null;
             sought = false;
             site = null; // the next loss asks for any server again
+            tapped = avoid = null; // later any of them may serve again
             cancelDownload(); // the candidates stay for the day when this server stops
             done = total = 0;
             watchLimits(quiet ? NO_RETURN_MS : PEEK_MS);
         }
-        if (search.chosen() != null && TunnelService.health.good()) hides(TunnelService.health);
+        if (search.chosen() != null && TunnelService.health.good()) {
+            hides(TunnelService.health);
+            proven(TunnelService.health);
+        }
         if (search.running()) {
             OpenNodes state = saved.state;
             boolean many = applied == Way.OWN && state.mode == OpenNodes.Mode.AUTO; // the core itself looks for the best one
@@ -576,6 +661,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (exit == null) return passed >= EXIT_MS && hidden(null, passed);
             if (exit.country != null && !exit.country.equals(wanted)) {
                 denied = true;
+                if (hunted != null && saved.state.picked != null) asked().add(saved.state.picked);
                 use(search.current());
                 return false;
             }
@@ -594,6 +680,17 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         denied = true;
         if (!search.quiet() || !search.giveUp()) use(search.current());
         return false;
+    }
+
+    /** The server of a stranger that works now has shown its country, so the next search there begins with it. */
+    private void proven(Health health) {
+        Exit exit = TunnelService.exit;
+        if (exit == null || exit.country == null || !health.stranger || health.ms <= 0 || saved.state.index() < 0
+            || !saved.state.picked.equals(TunnelService.lastKey())) return;
+        String now = saved.state.picked + exit.country;
+        if (now.equals(shown)) return;
+        shown = now;
+        Known.found(context, saved.state.nodes.get(saved.state.index()), exit.country, health.ms);
     }
 
     /** The proxy that works has shown its kind. The session keeps its list, so nothing starts again. */
@@ -625,7 +722,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** A way that works needs no clock: the service tells every change of its state. */
     private void schedule() {
-        if (search.failed()) awaitNetwork();
+        if (!search.reason().equals("clock")) wrong = offset();
+        if (search.failed() || search.resting()) awaitNetwork();
+        else unwatch();
         long due = stopOnGrant ? 250 : search.due();
         main.removeCallbacks(pulse);
         if (due >= 0) main.postDelayed(pulse, due);
@@ -643,27 +742,54 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private static final Set<String> NETWORK = new HashSet<>(java.util.Arrays.asList("no_network", "no_internet", "allowed_only", "no_key",
         "subscription_unreachable", "bypass_fails", "unclear", "country_silent", "sign_in"));
 
-    /** Another network, or the end of a sign-in, is a new chance that needs no press. Only for a page that is open. */
+    /**
+     * Another network, or the end of a sign-in, is a new chance that needs no press. A session whose traffic is closed takes
+     * it at once, and a new one starts only for a page that is open.
+     */
     private void awaitNetwork() {
         if (watcher != null || context == null || !NETWORK.contains(search.reason())) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network before = networks.getActiveNetwork();
-        boolean portal = Look.portal(context);
         ConnectivityManager.NetworkCallback mine = new ConnectivityManager.NetworkCallback() {
+            private boolean portal = Look.portal(context);
+
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
-                boolean open = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL);
-                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) || network.equals(before) && !(portal && open)) return;
-                main.post(() -> {
-                    if (watcher != this) return;
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return;
+                boolean open = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                if (!open && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) {
+                    if (portal) return;
+                    portal = true;
+                    if (TunnelService.changed != null) TunnelService.changed.run(); // the page offers the sign-in
+                    return;
+                }
+                if (network.equals(before) && !(portal && open)) return;
+                // Not in the first moment: Android needs some seconds to find such a page. But where its own test address is
+                // blocked, it never calls a network open, so nothing waits for that word alone.
+                main.postDelayed(() -> {
+                    if (watcher != this || Look.portal(context)) return;
                     chance = true;
                     again();
-                });
+                }, open ? 0 : SETTLED_MS);
             }
         };
-        try { networks.registerDefaultNetworkCallback(mine); }
+        try { networks.registerDefaultNetworkCallback(mine, main); }
         catch (RuntimeException full) { return; }
         watcher = mine;
+        over = TunnelService.active < 0;
     }
+
+    /** Somebody has started another connection since the search in vain. When that one ends, nothing may begin by itself. */
+    private void overtaken() {
+        if (watcher == null) return;
+        if (TunnelService.active < 0) over = true;
+        else if (over) {
+            unwatch();
+            if (!active()) search.cancel(); // the failure is an old one
+        }
+    }
+
+    /** The clock on the wall against the one that nobody can change. */
+    private static long offset() { return System.currentTimeMillis() - SystemClock.elapsedRealtime(); }
 
     private void unwatch() {
         chance = false;
@@ -674,6 +800,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     private void again() {
+        if (chance && search.resting()) {
+            unwatch();
+            search.nudge();
+            refresh();
+            return;
+        }
         MainActivity app = activity();
         if (!chance || !visible || app == null || !search.failed() || !app.idle() || app.starting()) return;
         unwatch();
@@ -683,12 +815,13 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private void cancelDownload() {
         if (downloading != null) downloading.cancel();
         downloading = null;
-        hungry = false;
+        hungry = reading = false;
     }
 
     private void cancelCheck() {
         if (checking != null) checking.cancel();
         checking = null;
+        sorting = null;
         main.removeCallbacks(settleFor);
         done = total = 0;
     }
@@ -708,7 +841,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         pending = null;
         applied = search.chosen();
         // The network itself is at fault otherwise, and no answer of a person would open anything.
-        if (hid && TunnelService.changed == null && Trouble.servers(search.reason())) {
+        if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !Look.portal(context)) {
             told = true;
             TunnelService.closed(context, !saved.state.hide && wish() == null && !limited(context));
         }
@@ -751,12 +884,15 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (app != null) saved = app.store;
         }
         prefs(context).edit().putString("country", previous).putString("auto_pick", previousPick).apply();
-        missed = Objects.equals(wished, previous) ? null : wished;
+        // Without a network nobody knows whether a server of that country lives.
+        missed = Objects.equals(wished, previous) || !Trouble.servers(search.given()) ? null : wished;
         if (sought) { // the ticks stay on the page, and a lost connection must not wait for them
             unmet = site != null ? Trouble.Reason.SITE_SILENT : Trouble.Reason.SERVICES_SILENT;
             if (site == null) prefs(context).edit().putBoolean("services_rest", true).apply();
         }
         sought = false;
+        vain = hunted;
+        ended = search.given();
         applied = originWay == null ? AutoWay.of(origin) : originWay;
         origin = null;
         remember("watch");
@@ -793,7 +929,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             apply(state.choose(OpenNodes.Mode.ALONE, null));
         } else if (way == Way.OWN && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
         else if (way == Way.OWN && state.strangers.isEmpty() && bare.isEmpty() && wish() == null && !search.quiet()) apply(state.choose(OpenNodes.Mode.AUTO, null));
-        else if (way == Way.PUBLIC) check(untried(there(candidates)), true);
+        else if (way == Way.PUBLIC) check(untried(ready()), true);
         else if (way == Way.RESERVE) {
             AutoWay run = search;
             new Thread(() -> {
@@ -818,6 +954,13 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         tried.clear(); // all of them had their turn, so the first one gets another
         return answered;
     }
+
+    /** What the search has at hand. A hunt has chosen it by country already, and only what was seen elsewhere since then leaves. */
+    private OpenNodes ready() {
+        return hunted == null ? there(candidates) : candidates.only(node -> !bare.contains(node.key) && !asked().contains(node.key));
+    }
+
+    private Set<String> asked() { return ASKED.computeIfAbsent(hunted, code -> new HashSet<>()); }
 
     private boolean waits(OpenNodes.Node node) { return !tried.contains(node.key) && !silent.contains(node.key); }
 
@@ -941,6 +1084,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         furthest = false;
         Known.stop(); // its download asks for the same lists
         OpenNodes state = saved.state;
+        hunted = wanted(context, state);
+        stage = 0;
+        if (hunted != null) {
+            portion(true);
+            return;
+        }
         AutoWay run = search;
         Look.Download task = downloading = new Look.Download(context, state, 30_000, null);
         new Thread(() -> {
@@ -955,6 +1104,67 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                     found(old);
                     if (!Known.fresh(context, 60 * 60_000L) && search == run && search.current() == Way.PUBLIC) download(false);
                 } else download(true);
+            });
+        }, "public-lists").start();
+    }
+
+    /**
+     * The next servers of the chosen country. A tapped one comes first, then those that have shown this country, then a
+     * portion from the lists, which are read before when they are old. A later search goes on behind that portion.
+     */
+    private void portion(boolean first) {
+        String code = hunted, only = tapped;
+        tapped = null;
+        int step = only != null ? -1 : stage++;
+        if (step > 1) {
+            search.fail("no_key");
+            return;
+        }
+        Network network = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        long now = SystemClock.elapsedRealtime();
+        if (!Objects.equals(askedIn, network) || now - askedAt > ASKED_MS) ASKED.clear(); // another network may let others through
+        askedIn = network;
+        askedAt = now;
+        Set<String> skip = new HashSet<>(asked());
+        skip.addAll(silent);
+        skip.addAll(tried);
+        if (avoid != null) skip.add(avoid);
+        AutoWay run = search;
+        Queue.Sight seen = sight;
+        OpenNodes state = saved.state;
+        // While a server carries the traffic it may bring the lists too, and for a hidden address nothing else may.
+        Look.Download task = downloading = new Look.Download(context, state, READ_MS, null);
+        if (ownsSession && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0) task.through(state.nodes.get(state.index()), state.hide);
+        new Thread(() -> {
+            java.util.List<OpenNodes.Node> found = Known.proven(context, code);
+            if (step < 0) found.removeIf(node -> !node.key.equals(only));
+            else if (step == 0) found.removeIf(node -> skip.contains(node.key));
+            else {
+                if (Known.old(context)) {
+                    main.post(() -> {
+                        if (downloading != task) return;
+                        reading = true;
+                        refresh();
+                    });
+                    Known.gather(context, task, () -> downloading == task && strangers(context));
+                }
+                found = Known.there(context, code, Known.PORTION, node -> skip.contains(node.key), seen);
+                // Every one has had its turn, so the first ones get another.
+                if (found.isEmpty()) found = Known.there(context, code, Known.PORTION, node -> silent.contains(node.key) || node.key.equals(avoid), seen);
+            }
+            OpenNodes some = OpenNodes.strangers(found);
+            main.post(() -> {
+                if (downloading != task || run != search || !strangersAllowed()) return;
+                downloading = null;
+                reading = false;
+                if (step == 1) for (OpenNodes.Node node : some.nodes) asked().remove(node.key);
+                if (some.nodes.isEmpty() && step < 1) portion(first);
+                else {
+                    candidates = some;
+                    if (first) search.collected(some.nodes.size());
+                    else if (search.current() == Way.PUBLIC && applied == null && pending == null) check(some, true);
+                }
+                refresh();
             });
         }, "public-lists").start();
     }
@@ -994,6 +1204,11 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** Every server of the last test is silent. Others that are here come next, then other lists, then another way. */
     private void further() {
+        if (hunted != null) {
+            portion(false);
+            refresh();
+            return;
+        }
         OpenNodes rest = there(candidates).only(this::waits);
         if (!rest.nodes.isEmpty()) check(rest, true);
         else if (downloading != null) hungry = true;
@@ -1039,7 +1254,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             return;
         }
         if (all.nodes.isEmpty()) {
-            search.fail("no_key");
+            if (hunted != null && more) further();
+            else search.fail("no_key");
             return;
         }
         Way way = search.current();
@@ -1051,20 +1267,28 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         }
         // What the network was seen to close since the last test decides the order.
         Queue.Sight now = sight;
+        Object mine = sorting = new Object();
+        if (hunted != null) { // it has an order of its own
+            check(all, way, network, more);
+            return;
+        }
         OpenNodes list = all;
         new Thread(() -> {
             OpenNodes some = Known.ordered(context, list, now);
             OpenNodes wave = some.nodes.size() <= WAVE ? some : OpenNodes.strangers(some.nodes.subList(0, WAVE));
-            main.post(() -> { if (run == search && run.current() == way && checking == null) check(wave, way, network, more); });
+            main.post(() -> { if (run == search && run.current() == way && sorting == mine) check(wave, way, network, more); });
         }, "test-keys").start();
     }
 
     private void check(OpenNodes list, Way way, Network network, boolean more) {
+        sorting = null;
         boolean strange = AutoWay.strange(way);
         Set<String> services = needed(context, saved.state);
         boolean asks = strange || !services.isEmpty(); // a free server has to open sites that are often blocked, and what is wanted
         total = list.nodes.size();
-        int[] cut = {-1}; // the best server through which no page loads
+        String wanted = strange ? wanted(context, saved.state) : null; // then a server counts only when sites see this country behind it
+        Known.Shown shown = new Known.Shown(context, list);
+        int[] cut = {-1}, sure = {-1}; // the best server through which no page loads, and the best one of a country
         Set<OpenNodes.Node> alive = new java.util.LinkedHashSet<>(); // those through which one may
         CoreSession[] mine = {null};
         CoreSession run = mine[0] = checking = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + (asks ? 110_000 : 80_000), report -> {
@@ -1075,11 +1299,20 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                 return;
             }
             done = report.delays.size();
+            if (strange) shown.look(report);
             int best = -1, delay = Integer.MAX_VALUE, spare = -1, second = Integer.MAX_VALUE;
             for (Map.Entry<Integer, Integer> row : report.delays.entrySet()) {
                 if (row.getKey() >= list.nodes.size()) continue;
                 Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
-                if (strange && row.getValue() <= 0) silent.add(list.nodes.get(row.getKey()).key);
+                if (strange && row.getValue() <= 0) {
+                    silent.add(list.nodes.get(row.getKey()).key);
+                    dead.add(list.nodes.get(row.getKey()).key);
+                }
+                if (wanted != null && !report.stands(row.getKey(), wanted)) {
+                    silent.add(list.nodes.get(row.getKey()).key);
+                    if (hunted != null) asked().add(list.nodes.get(row.getKey()).key);
+                    continue;
+                }
                 if (row.getValue() <= 0 || asks && !report.passed.contains(row.getKey())) continue;
                 // The order of the reserve says more than a delay: approved addresses are its first ones.
                 int rank = way == Way.RESERVE ? row.getKey() : row.getValue();
@@ -1104,7 +1337,14 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             }
             if (best >= 0) {
                 if (strange) ReserveKeeper.alive(context, alive);
-                take(list, best);
+                if (wanted == null) take(list, best);
+                else { // a moment more brings others of this country, for the day when this one stops
+                    if (sure[0] < 0) {
+                        main.removeCallbacks(settleFor);
+                        main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) take(list, sure[0]); }, MORE_MS);
+                    }
+                    sure[0] = best;
+                }
             }
             refresh();
         }, null, result -> {
@@ -1113,7 +1353,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             // They all had their turn. A core that could not start names none of them, and one that is refused by a service
             // answers: both would come back at once and for ever.
             if (strange) for (OpenNodes.Node node : list.nodes) silent.add(node.key);
-            if (cut[0] >= 0 && search.current() == way) take(list, cut[0]);
+            if (strange) shown.end();
+            if (sure[0] >= 0 && search.current() == way) take(list, sure[0]);
+            else if (cut[0] >= 0 && search.current() == way) take(list, cut[0]);
             else if (more && way == Way.PUBLIC && search.current() == way) further();
             else search.fail("no_key");
             refresh();
@@ -1124,6 +1366,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             question.put("Proof", strange);
             run.needs(question);
         }
+        if (wanted != null) run.places();
         new Thread(run, "test-keys").start();
     }
 

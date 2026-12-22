@@ -32,4 +32,22 @@
     <string name="face_route_all">सभी साइटें सर्वर से खुलेंगी।</string>
     <string name="face_route_blocked">सिर्फ़ ब्लॉक साइटें सर्वर से खुलेंगी।</string>
     <string name="face_unknown">बाहर का पता सत्यापित नहीं हुआ</string>
+    <string name="face_try">सर्वर: %1$s</string>
+    <string name="face_unchecked">अभी जाँचा नहीं</string>
+    <string name="face_untested">अभी जाँचा नहीं</string>
+    <string name="face_unchecked_hint">किसी देश पर टैप करें। ऐप वहाँ काम करने वाला सर्वर ढूँढेगा।</string>
+    <string name="face_none_there">%1$s: अभी कोई सर्वर नहीं</string>
+    <string name="face_reading">सर्वर सूचियाँ पढ़ रहे हैं</string>
+    <string name="face_checking">सर्वर जाँच रहे हैं: %1$s में से %2$s</string>
+    <string name="face_keeps">नया सर्वर मिलने तक आपका मौजूदा कनेक्शन चालू रहेगा।</string>
+    <string name="face_kept">आपका पिछला कनेक्शन अब भी चालू है।</string>
+    <string name="face_other">दूसरा सर्वर</string>
+    <string name="face_no_other">यहाँ अभी कोई दूसरा सर्वर जवाब नहीं दे रहा।</string>
+    <string name="face_seek">सर्वर ढूँढें</string>
+    <string name="face_seek_more">खोजते रहें</string>
+    <string name="face_silent">जाँचे गए सर्वर: %1$s। अभी कोई काम नहीं कर रहा।</string>
+    <string name="face_near">हाल में जवाब दिया</string>
+    <string name="face_server">सर्वर %1$s</string>
+    <string name="face_star">इसे पहले आज़माएँ</string>
+    <string name="face_unstar">अब इसे पहले न आज़माएँ</string>
 </resources>

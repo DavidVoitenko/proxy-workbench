@@ -2,8 +2,10 @@
 package org.proxyworkbench.vpn;
 
 import android.content.Context;
+import android.content.Intent;
 import android.net.TrafficStats;
 import android.os.SystemClock;
+import android.provider.Settings;
 import java.util.List;
 
 /**
@@ -48,6 +50,7 @@ final class Model extends Moment {
         facts.readable = app.store != null;
         facts.starting = app.starting();
         facts.on = TunnelService.active >= 0;
+        facts.portal = !health.good() && Look.portal(app);
         if (facts.on && !TunnelService.openSession()) facts.pool = TunnelService.phase();
         long changing = health.since + CHANGE_MS - SystemClock.elapsedRealtime();
         facts.changing = facts.on && health.worked && health.state == Health.State.NO_NETWORK && changing > 0;
@@ -89,7 +92,8 @@ final class Model extends Moment {
                 if (AutoRun.unmet() != null) AutoRun.need(app, "", false);
                 else connect(app);
                 break;
-            case SIGN_IN: app.signIn(); break;
+            case SIGN_IN: app.open(new SignInScreen()); break;
+            case DATE: app.launch(new Intent(Settings.ACTION_DATE_SETTINGS), -1, "error_generic"); break;
             case OTHER_NETWORK: app.networks(); break;
             case SETTINGS: app.vpnSettings(); break;
             case OWN_SERVER: app.open(new AddScreen()); break;
@@ -119,8 +123,53 @@ final class Model extends Moment {
 
     // ---- Countries ----
 
-    /** Own countries first, then by speed, then by name. Empty while nothing is known: see loading(). */
-    static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), country(app)); }
+    /** Own countries first, then the checked ones by speed, then every other one that a list names. Empty while nothing is known: see loading(). */
+    static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), Known.claimed(app, others(app)), country(app)); }
+
+    /** The page of one country at this moment. */
+    static Countries.Place place(MainActivity app, String code) {
+        Now now = now(app);
+        String picked = app.state().picked, why = AutoRun.vain(app, code);
+        boolean here = code.equals(country(app)), looks = here && AutoRun.view().running() && AutoRun.present() == null;
+        boolean there = !looks && code.equals(Countries.seen(now, picked == null ? null : Known.finds().of(picked)));
+        // The main page may know more, such as a permission that Android has not got.
+        Trouble.Reason ended = here && now.state == State.FAILED ? now.reason : why == null ? null : Trouble.of(why);
+        Countries.Stage stage = Countries.stage(looks, code.equals(AutoRun.reading()), AutoRun.progress().step(), there, ended);
+        boolean rest = stage == Countries.Stage.REST;
+        long time = System.currentTimeMillis();
+        List<Countries.Country> near = new java.util.ArrayList<>();
+        if (stage == Countries.Stage.VAIN && others(app)) {
+            java.util.Map<String, Integer> working = Known.finds().working(time);
+            for (String other : Finds.near(code, working.keySet(), 3)) near.add(new Countries.Country(other, 1, 0, false, working.get(other), false));
+        }
+        return new Countries.Place(stage, AutoRun.progress().done(), AutoRun.progress().total(), AutoRun.asked(code), TunnelService.health.good() && !there,
+            now.hidden, ended == Trouble.Reason.COUNTRY_SILENT, there ? picked : null, others(app) ? Known.finds().in(code, time) : java.util.Collections.emptyList(), near,
+            rest ? ended : null, rest && ended != null && now.state == State.FAILED ? Countries.help(now.help) : null);
+    }
+
+    /** The connection leads to this country already, and from now on the person wants it. */
+    static void stay(MainActivity app, String code) { AutoRun.stay(app, code); }
+
+    /**
+     * Looks for a server of this country now. `server`: the key of one to try first, or null. `other`: not the present one.
+     * Asks for the consent before anything else when nobody has answered that question yet.
+     */
+    static void hunt(MainActivity app, String code, String server, boolean other) {
+        if (!app.readable()) return;
+        if (!asked(app)) {
+            choose(app, code);
+            app.open(new FirstScreen());
+            return;
+        }
+        boolean own = false;
+        for (Countries.Server row : servers(app)) own |= row.own && code.equals(row.code);
+        app.say("", Ui.IDLE);
+        if (own || others(app)) AutoRun.hunt(app, code, server, other);
+        else app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
+            AutoRun.strangers(app, true);
+            AutoRun.hunt(app, code, server, other);
+        });
+    }
 
     private static List<Countries.Server> servers(MainActivity app) { return Known.servers(app, app.state(), others(app)); }
 
@@ -227,5 +276,5 @@ final class Model extends Moment {
     static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }
 
     /** The person's own servers, for the page "own server". */
-    static int ownServers(MainActivity app) { return app.state().nodes.size() - app.state().strangers.size(); }
+    static int ownServers(MainActivity app) { return KeysScreen.own(app.state()).size(); }
 }

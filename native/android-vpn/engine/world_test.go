@@ -4,6 +4,7 @@
 package main
 
 import (
+	"compress/gzip"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -78,6 +79,9 @@ func TestNetworkWithApprovedSites(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%s: %q instead of %q, %v", name, got, tc.want, found)
 		}
+		if found.clock() {
+			t.Error("the clock is right:", name)
+		}
 		if got == yes && reason(found, "keys") != "allowed_only" || tc.want == "" && name == "nothing opens" && reason(found, "keys") != "offline" {
 			t.Errorf("%s: %s", name, reason(found, "keys"))
 		}
@@ -85,6 +89,27 @@ func TestNetworkWithApprovedSites(t *testing.T) {
 	for want, net := range map[string]guarded{"open": {udp: "answered"}, "closed": {open: []string{"example.com", "1.1.1.1"}}, "unknown": {}} {
 		if got := look(net, "TR").UDP; got != want {
 			t.Error("datagrams:", got, "instead of", want)
+		}
+	}
+}
+
+// A wrong date of the phone is named, and one site that has let its certificate run out is not taken for it.
+func TestWrongClock(t *testing.T) {
+	old := map[string]string{}
+	for _, name := range controlSites {
+		old[name] = "expired"
+	}
+	for name, tc := range map[string]struct {
+		net  guarded
+		want bool
+	}{
+		"every certificate is too old":    {guarded{odd: old}, true},
+		"some of them live longer":        {guarded{open: []string{"github.com", "1.1.1.1"}, odd: map[string]string{"www.wikipedia.org": "expired", "8.8.8.8": "expired"}}, true},
+		"one site has forgotten to renew": {guarded{open: []string{"github.com"}, odd: map[string]string{"example.com": "expired"}}, false},
+	} {
+		found := look(tc.net, "TR")
+		if found.Clock != tc.want || (reason(found.allowedReport, "keys") == "clock") != tc.want {
+			t.Error(name, found.Clock, reason(found.allowedReport, "keys"))
 		}
 	}
 }
@@ -176,13 +201,17 @@ func TestFormForNewSites(t *testing.T) {
 
 // mirror is a host with lists. The mode of its line decides what the network does to it.
 func mirror(t *testing.T, text string) (*line, string) {
-	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return host(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/none" {
 			http.NotFound(w, r)
 			return
 		}
 		io.WriteString(w, text)
-	}))
+	})
+}
+
+func host(t *testing.T, answer http.HandlerFunc) (*line, string) {
+	server := httptest.NewUnstartedServer(answer)
 	server.StartTLS()
 	t.Cleanup(func() { server.CloseClientConnections(); server.Close() })
 	if testRoots == nil {
@@ -289,6 +318,71 @@ func TestListsFromAnyMirror(t *testing.T) {
 		if bad.valid() {
 			t.Error("accepted:", name)
 		}
+	}
+}
+
+// On a slow line another copy of the same list would take its half, and mobile data costs money. A list that only
+// trickles is another matter: then the next address has its turn.
+func TestSlowListIsAskedOnce(t *testing.T) {
+	swap(t, &nextMirror, 200*time.Millisecond)
+	swap(t, &nodeTurn, 300*time.Millisecond)
+	swap(t, &nodeTimeout, time.Second)
+	part := strings.Repeat("trojan://x@one.example:443\n", 400) // 11 KB
+	slowly := func(text string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			for range 12 {
+				if _, err := io.WriteString(w, text); err != nil {
+					return
+				}
+				w.(http.Flusher).Flush()
+				time.Sleep(100 * time.Millisecond)
+			}
+		}
+	}
+	_, slow := host(t, slowly(part))
+	_, trickle := host(t, slowly("trojan://"))
+	road, other := mirror(t, part)
+	list := gather(t, &gatherTask{Lists: [][]string{{slow + "/1", other + "/1"}}, Limit: 1 << 20, Wait: 10})
+	if len(list) != 1 || !list[0].Whole || len(list[0].text) != 12*len(part) || road.count.Load() != 0 {
+		t.Fatal("asked twice", road.count.Load(), tell(list))
+	}
+	list = gather(t, &gatherTask{Lists: [][]string{{trickle + "/1", other + "/1"}}, Limit: 1 << 20, Wait: 10})
+	if len(list) != 1 || !list[0].Whole || list[0].text != part || road.count.Load() != 1 {
+		t.Fatal("waits for a list that hardly comes", road.count.Load(), tell(list))
+	}
+}
+
+// The hosts of the lists pack them to an eighth, so a network that stops a connection after 16 KB still lets most of them
+// through, and the phone pays for less.
+func TestListsArePacked(t *testing.T) {
+	swap(t, &silence, 300*time.Millisecond)
+	swap(t, &nextMirror, 100*time.Millisecond)
+	var text strings.Builder
+	for i := range 1200 { // 80 KB
+		fmt.Fprintf(&text, "vless://11111111-1111-4111-8111-%012x@%d.example:443?security=tls&type=ws#%d\n", i*7919, i, i)
+	}
+	road, address := host(t, func(w http.ResponseWriter, r *http.Request) {
+		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			io.WriteString(w, text.String())
+			return
+		}
+		w.Header().Set("Content-Encoding", "gzip")
+		packed := gzip.NewWriter(w)
+		io.WriteString(packed, text.String())
+		packed.Close()
+	})
+	task := &gatherTask{Lists: [][]string{{address + "/1"}}, Limit: 1 << 20, Wait: 5}
+	if list := gather(t, task); len(list) != 1 || !list[0].Whole || list[0].text != text.String() {
+		t.Fatal(tell(list))
+	}
+	road.mode.Store(halfWay)
+	if list := gather(t, task); len(list) != 1 || list[0].Size < 30_000 || !strings.HasPrefix(text.String(), list[0].text) {
+		t.Fatal("little has come", tell(list))
+	}
+	road.mode.Store(passing)
+	task.Limit = 10_000 // of the text, not of what comes over the line
+	if list := gather(t, task); len(list) != 1 || list[0].text != text.String()[:10_000] {
+		t.Fatal(tell(list))
 	}
 }
 

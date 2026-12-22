@@ -32,4 +32,22 @@
     <string name="face_route_all">همه سایت‌ها از سرور استفاده می‌کنند.</string>
     <string name="face_route_blocked">فقط سایت‌های مسدودشده از سرور استفاده می‌کنند.</string>
     <string name="face_unknown">آدرس خروجی تأیید نشده است</string>
+    <string name="face_try">سرورها: %1$s</string>
+    <string name="face_unchecked">هنوز بررسی نشده</string>
+    <string name="face_untested">هنوز بررسی نشده</string>
+    <string name="face_unchecked_hint">روی یک کشور بزنید تا برنامه سرور فعالی در آنجا پیدا کند.</string>
+    <string name="face_none_there">%1$s: فعلاً سروری نیست</string>
+    <string name="face_reading">در حال خواندن فهرست سرورها</string>
+    <string name="face_checking">در حال بررسی سرورها: %1$s از %2$s</string>
+    <string name="face_keeps">اتصال فعلی تا پیدا شدن اتصال جدید برقرار می‌ماند.</string>
+    <string name="face_kept">اتصال قبلی هنوز برقرار است.</string>
+    <string name="face_other">سرور دیگر</string>
+    <string name="face_no_other">فعلاً هیچ سرور دیگری در اینجا پاسخ نمی‌دهد.</string>
+    <string name="face_seek">پیدا کردن سرور</string>
+    <string name="face_seek_more">جست‌وجوی بیشتر</string>
+    <string name="face_silent">سرورها بررسی شدند: %1$s. فعلاً هیچ‌کدام کار نمی‌کند.</string>
+    <string name="face_near">اخیراً پاسخ داده</string>
+    <string name="face_server">سرور %1$s</string>
+    <string name="face_star">اول این را امتحان کن</string>
+    <string name="face_unstar">دیگر اول این را امتحان نکن</string>
 </resources>
