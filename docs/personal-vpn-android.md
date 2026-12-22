@@ -80,7 +80,7 @@ big button and can change it under **More → For experienced people**.
 | Connected | A page came through. Below it you see the server or **No server**, its speed, and whether sites see your address |
 | Finding a way | The app tries one way after another and names the present one |
 | Weak connection | A connection that worked is being brought back. There is nothing to do |
-| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. Without a network the second button opens the network settings, otherwise **I have a key** adds one |
+| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. If the VPN is still on, **Turn off the VPN** ends it. Until then it may keep the internet closed, so that sites do not see your address, and the page says so. Below are the other ways, such as another network or **My own proxy** |
 
 If Android did not show its permission window at all, another VPN is probably set as always-on:
 tap **Open the settings** and turn that off.

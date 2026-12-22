@@ -111,6 +111,16 @@ class Manifest(unittest.TestCase):
         source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
         self.assertRegex(source, r'if \(!TunnelService\.update\(store\.state\)\) \{[^}]*return false;')
 
+    def test_a_failure_always_leaves_a_way_to_switch_the_vpn_off(self):
+        # The VPN stays on and closes everything while no server hides the address. The big button is not on that page.
+        source = (PHONE / 'src/HomeScreen.java').read_text(encoding='utf-8')
+        page = source[source.index('private void trouble()'):]
+        self.assertIn('if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);', page)
+        self.assertLess(page.index('Trouble.Help.RETRY.text()'), page.index('home_turn_off'))
+        self.assertIn('+ now.on + ":" + shut();', source)     # part of what makes the page draw itself again
+        # The reason is said only where it is true: ordinary sites may go past the VPN, or there is no network at all.
+        self.assertRegex(source, r'now\.on && !TunnelService\.health\.ordinary && now\.reason != Trouble\.Reason\.NO_NETWORK && now\.reason != Trouble\.Reason\.NO_INTERNET')
+
     def test_the_first_question_has_only_answers(self):
         source = (PHONE / 'src/FirstScreen.java').read_text(encoding='utf-8')
         self.assertNotRegex(source, r'RadioButton|setChecked|\.check\(')

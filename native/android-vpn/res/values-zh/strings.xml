@@ -579,6 +579,7 @@
     <string name="why_whitelist_only">此网络目前只能打开获准的网站。普通服务器可能无法使用。</string>
     <string name="home_change">更换服务器</string>
     <string name="home_alone">正在尝试不使用服务器连接</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">正在检查他人的服务器</string>
     <string name="home_progress">正在检查服务器，已检查 %1$s 个，共 %2$s 个</string>
     <string name="address_hidden">你的地址已隐藏</string>
@@ -597,6 +598,7 @@
     <string name="home_weak_more">正在重新连接</string>
     <string name="home_reserve">正在检查备用服务器</string>
     <string name="home_reserve_progress">正在检查备用服务器，已检查 %1$s 个，共 %2$s 个</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">快</string>
     <string name="speed_normal">正常</string>
     <string name="speed_slow">慢</string>
