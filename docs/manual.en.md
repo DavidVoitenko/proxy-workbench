@@ -273,7 +273,14 @@ The VPN was tested with a real core, a real Ubuntu server and the real Tor netwo
 
 ## First check
 
-From here on the manual uses the names of **Advanced mode**: turn it on at the top. Without it the pages on the left are called **Internet**, **Check**, **Proxies**, **Gateway** and **Sources**, and the further tools are under **More settings** on each page.
+From 4.0.0 on, the desktop app opens in a simple view. At the first start it asks what you want: **Open blocked sites** or **Find proxies**.
+
+- **Check** has one field for the site, which is optional, and one button, **Find**. While it works, the button becomes **Stop** and the card counts the working proxies.
+- **Proxies** lists what was found. The button at the end of a row copies the address. Click the row for the country, speed, whether it hides your address, the sites it works for and the time of the last check.
+- **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
+- Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
+
+From here on the manual uses the names of the advanced mode: **Scan** for **Check**, **Results** for **Proxies** and **Rotating Gateway** for **Gateway**. An app that has worked before opens in that mode by itself.
 
 1. Use a list you control. In **Sources** add an address without a password. For accounts with credentials use **My proxies** in a [source checkout](personal.md).
 2. In **Scan** choose an HTTPS page you have permission to check. Pick the expected status. If the page can return an error with HTTP 200, also require a short piece of text that appears only on a successful response.
