@@ -2,12 +2,28 @@
 
 # Proxy Workbench
 
-**本当に使えるプロキシを見つける無料アプリです。次のバージョンからは、お住まいの場所でブロックされているサイトも開けます。** お使いのパソコンで動き、応答するサーバーやプロキシを見つけて、ブラウザーやほかのプログラムの通信をそこに通します。オープンソースで、アカウントは要りません。
+**1 つの無料アプリで 2 つのことができます。お住まいの場所でブロックされているサイトを開くことと、本当に使えるプロキシを見つけることです。** お使いのパソコンで動き、応答するサーバーやプロキシを見つけて、ブラウザーやほかのプログラムの通信をそこに通します。オープンソースで、アカウントは要りません。
 
 [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · **日本語** · [简体中文](README.zh-CN.md)
 
 <table>
 <tr>
+
+<td width="50%" valign="top">
+
+### ブロックされたサイトを開く
+
+ニュースやメッセージアプリなどのサービスが、お使いのネットワークで開けないときに使います。
+
+**1.** **自由なインターネット**にキーを貼り付けて、**キーを追加**を押します。キーとは、VPN サービスや知人、自分のサーバーから受け取る `vless://…` のような 1 行の文字列です。
+
+**2.** **接続**（初回は**ダウンロードして接続**）を押して、**接続しました**と表示されるまで待ちます。
+
+**3.** キーがないときは、**キーを持っていません**を押して、別の方法を選びます。
+
+**[ダウンロード →](#download)**
+
+</td>
 
 <td width="50%" valign="top">
 
@@ -25,39 +41,14 @@
 
 </td>
 
-<td width="50%" valign="top">
-
-### ブロックされたサイトを開く
-
-ニュースやメッセージアプリなどのサービスが、お使いのネットワークで開けないときに使います。
-
-**3.3.3 では、まだ使えません。** この機能が目的なら、まだダウンロードしないでください。次のバージョンでは、こうなります：
-
-**1.** **自由なインターネット**にキーを貼り付けて、**キーを追加**を押します。キーとは、VPN サービスや知人、自分のサーバーから受け取る `vless://…` のような 1 行の文字列です。
-
-**2.** **接続**（初回は**ダウンロードして接続**）を押して、**接続しました**と表示されるまで待ちます。
-
-**3.** キーがないときは、**キーを持っていません**を押して、別の方法を選びます。
-
-**[どのように動くかを見る →](docs/start/i-have-a-key.md)**
-
-</td>
-
 </tr>
 </table>
 
-**[3.3.3 をダウンロード](#download)** · [ユーザーガイド](docs/manual.en.md) · [すべてのガイド](docs/README.md) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)
+**[3.4.0 をダウンロード](#download)** · [ユーザーガイド](docs/manual.en.md) · [すべてのガイド](docs/README.md) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## できること
 
-### 使えるプロキシを見つける
-
-- **[集める](docs/start/find-free-proxies.md)。** 106 件の公開リストが最初からオンになっています。[自分のリスト](docs/start/check-my-list.md)や有料プロキシも追加できます。
-- **チェックする。** テストしてもよいサイトに実際のリクエストを送り、応答時間と国、失敗したときは毎回その理由を表示します。パソコンや NAS で、スケジュールに沿ってチェックすることもできます。
-- **[使う](docs/start/one-address.md)。** 1 つのアドレス `127.0.0.1:8899` で HTTP と SOCKS5 を受け付け、プロキシを自動で入れ替えます。TXT、CSV、JSON に書き出せます。
-- **[自動化する](docs/start/api-mcp-n8n.md)。** スクリプト、AI エージェント、n8n から使えます。
-
-### ブロックされたサイトを開く (次のバージョン)
+### ブロックされたサイトを開く
 
 - **[キーとサブスクリプション](docs/start/i-have-a-key.md)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、WireGuard に対応しています。アプリがいちばん速いものを使い、使えなくなったら切り替えます。
 - **サイトを選べます。** キーに通すものは、自分で決められます：すべて、一覧に入れたサイトだけ、一覧に入れたサイト（銀行など）以外のすべて。
@@ -67,17 +58,24 @@
 - **スマホと家族。** [Android](docs/start/phone-android.md)、[iPhone](docs/start/phone-iphone.md)、[USB メモリーに入れたアプリ](docs/start/without-internet.md)。プロバイダーが外からの接続を通す場合は、[あなたのインターネットを身近な人に](docs/start/help-relatives.md)使ってもらえます。
 - **[うまくいきませんか？](docs/start/it-does-not-work.md)** 表示されたメッセージを探して、何を押せばよいかを確認してください。
 
+### 使えるプロキシを見つける
+
+- **[集める](docs/start/find-free-proxies.md)。** 106 件の公開リストが最初からオンになっています。[自分のリスト](docs/start/check-my-list.md)や有料プロキシも追加できます。
+- **チェックする。** テストしてもよいサイトに実際のリクエストを送り、応答時間と国、失敗したときは毎回その理由を表示します。パソコンや NAS で、スケジュールに沿ってチェックすることもできます。
+- **[使う](docs/start/one-address.md)。** 1 つのアドレス `127.0.0.1:8899` で HTTP と SOCKS5 を受け付け、プロキシを自動で入れ替えます。TXT、CSV、JSON に書き出せます。
+- **[自動化する](docs/start/api-mcp-n8n.md)。** スクリプト、AI エージェント、n8n から使えます。
+
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/results-dark.png" alt="すべてのプロキシの応答時間とチェック結果が並ぶ、Proxy Workbench の結果の表" width="900"></a>
 
 *プロキシをチェックした結果です。 スクリーンショットをクリックすると、サンプルデータで画面を試せます。*
 
 <a id="download"></a>
 
-## 3.3.3 をダウンロード
+## 3.4.0 をダウンロード
 
-Windows と Mac では、ほかに何もインストールする必要はありません。 更新する方は、先に[データのコピーを保存](docs/storage.md#copy-a-workspace-in-desktop)してください。
+Windows と Mac では、ほかに何もインストールする必要はありません。 ブロックされたサイトに初めて接続するときに、GitHub から部品を 1 つ、約 20 MB ダウンロードします。 更新する方は、先に[データのコピーを保存](docs/storage.md#copy-a-workspace-in-desktop)してください。
 
-> **3.3.3 の Mac 版と Windows 版には、発行元の署名がありません。** そのため、Windows と macOS が警告を表示します。 まず、ファイルがすり替えられていないことを確認してください。SHA-256 は 64 文字からなるファイルの「指紋」で、[SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) にあるそのファイルの行と一致していなければなりません。 チェックサムが見つからないとき、または違うときは、**ファイルを開かないでください**。 チェックサムが一致しても、発行元が確認されたことにはなりません。 [システムが警告を表示したときの対処](docs/download-warnings.md#if-your-system-warns-about-a-download)
+> **3.4.0 の Mac 版と Windows 版には、発行元の署名がありません。** そのため、Windows と macOS が警告を表示します。 まず、ファイルがすり替えられていないことを確認してください。SHA-256 は 64 文字からなるファイルの「指紋」で、[SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) にあるそのファイルの行と一致していなければなりません。 チェックサムが見つからないとき、または違うときは、**ファイルを開かないでください**。 チェックサムが一致しても、発行元が確認されたことにはなりません。 [システムが警告を表示したときの対処](docs/download-warnings.md#if-your-system-warns-about-a-download)
 
 <details>
 <summary>SHA-256 の確認方法</summary>
@@ -94,13 +92,14 @@ Linux · `sha256sum 'FILE'`
 
 | システム | ダウンロード |
 | --- | --- |
-| Windows（x64、ほとんどのパソコン） | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [ポータブル版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
-| Mac、Apple のチップ（M1 以降） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
-| Mac、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
-| Android 10 以降（ARM64、ほとんどのスマホ）. 3.3.3 では表示がロシア語のみで、ご自分の Trojan/TLS サーバーが必要です | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
-| Linux、Python 3.11 以降 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [インストール手順](docs/manual.en.md#install) |
+| Windows（x64、ほとんどのパソコン） | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) · [ポータブル版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip) |
+| Mac、Apple のチップ（M1 以降） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip) |
+| Mac、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip) |
+| Android 10 以降（ARM64、ほとんどのスマホ） | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk.sha256) |
+| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-arm64.AppImage) |
+| Linux、Python 3.11 以降 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [インストール手順](docs/manual.en.md#install) |
 
-[すべてのファイル](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz)
+[すべてのファイル](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz)
 
 ## 約束できないこと
 

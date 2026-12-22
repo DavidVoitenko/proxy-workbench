@@ -2,12 +2,28 @@
 
 # Proxy Workbench
 
-**Um aplicativo grátis que encontra proxies que funcionam de verdade. A partir da próxima versão, ele também abre sites bloqueados onde você mora.** Ele funciona no seu computador, encontra um servidor ou proxy que responde e faz o navegador e os outros programas passarem por ele. Código aberto, sem conta.
+**Um só aplicativo, grátis, para duas tarefas: abrir sites bloqueados onde você mora e encontrar proxies que funcionam de verdade.** Ele funciona no seu computador, encontra um servidor ou proxy que responde e faz o navegador e os outros programas passarem por ele. Código aberto, sem conta.
 
 [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · **Português** · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
 <table>
 <tr>
+
+<td width="50%" valign="top">
+
+### Abrir sites bloqueados
+
+Notícias, aplicativos de mensagens ou outros serviços não abrem na sua rede.
+
+**1.** Em **Internet aberta**, cole uma chave e clique em **Adicionar uma chave**. A chave é uma linha como `vless://…`, que vem de um serviço de VPN, de um amigo ou do seu próprio servidor.
+
+**2.** Clique em **Conectar** (na primeira vez, **Baixar e conectar**) e espere aparecer **Conectado**.
+
+**3.** Não tem chave? Clique em **Não tenho chave** e escolha outra opção.
+
+**[Baixar →](#download)**
+
+</td>
 
 <td width="50%" valign="top">
 
@@ -25,39 +41,14 @@ Um proxy leva os seus pedidos a um site a partir de outro endereço. Para testes
 
 </td>
 
-<td width="50%" valign="top">
-
-### Abrir sites bloqueados
-
-Notícias, aplicativos de mensagens ou outros serviços não abrem na sua rede.
-
-**Ainda não está na versão 3.3.3**, então não baixe o aplicativo para isso. Na próxima versão:
-
-**1.** Em **Internet aberta**, cole uma chave e clique em **Adicionar uma chave**. A chave é uma linha como `vless://…`, que vem de um serviço de VPN, de um amigo ou do seu próprio servidor.
-
-**2.** Clique em **Conectar** (na primeira vez, **Baixar e conectar**) e espere aparecer **Conectado**.
-
-**3.** Não tem chave? Clique em **Não tenho chave** e escolha outra opção.
-
-**[Veja como vai funcionar →](docs/start/i-have-a-key.md)**
-
-</td>
-
 </tr>
 </table>
 
-**[Baixar a versão 3.3.3](#download)** · [Guia do usuário](docs/manual.en.md) · [Todos os guias](docs/README.md) · [Site](https://davidvoitenko.github.io/proxy-workbench/)
+**[Baixar a versão 3.4.0](#download)** · [Guia do usuário](docs/manual.en.md) · [Todos os guias](docs/README.md) · [Site](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## O que o aplicativo faz
 
-### Encontrar proxies que funcionam
-
-- **[Reunir](docs/start/find-free-proxies.md).** 106 listas públicas já vêm ativadas. Adicione [a sua própria lista](docs/start/check-my-list.md) e proxies pagos.
-- **Verificar.** Tempo de resposta, país e motivo de cada falha, com pedidos reais a sites que você tem permissão para testar. Também em horários programados, em um computador ou NAS.
-- **[Usar](docs/start/one-address.md).** Um único endereço, `127.0.0.1:8899`, aceita HTTP e SOCKS5 e troca os proxies por você. Exporte para TXT, CSV ou JSON.
-- **[Automatizar](docs/start/api-mcp-n8n.md).** Scripts, agentes de IA e n8n.
-
-### Abrir sites bloqueados (próxima versão)
+### Abrir sites bloqueados
 
 - **[Chaves e assinaturas](docs/start/i-have-a-key.md).** VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, WireGuard. O aplicativo usa a mais rápida e troca de chave quando ela para de funcionar.
 - **Você escolhe os sites.** Você decide o que passa pela chave: tudo, só os sites da sua lista ou tudo, menos os sites da lista, como o do seu banco.
@@ -67,17 +58,24 @@ Notícias, aplicativos de mensagens ou outros serviços não abrem na sua rede.
 - **Celular e família.** [Android](docs/start/phone-android.md), [iPhone](docs/start/phone-iphone.md), [o aplicativo em um pendrive](docs/start/without-internet.md) e [a sua internet para um parente](docs/start/help-relatives.md), se o seu provedor deixar outras pessoas se conectarem a você.
 - **[Não funciona?](docs/start/it-does-not-work.md)** Encontre a sua mensagem e veja onde clicar.
 
+### Encontrar proxies que funcionam
+
+- **[Reunir](docs/start/find-free-proxies.md).** 106 listas públicas já vêm ativadas. Adicione [a sua própria lista](docs/start/check-my-list.md) e proxies pagos.
+- **Verificar.** Tempo de resposta, país e motivo de cada falha, com pedidos reais a sites que você tem permissão para testar. Também em horários programados, em um computador ou NAS.
+- **[Usar](docs/start/one-address.md).** Um único endereço, `127.0.0.1:8899`, aceita HTTP e SOCKS5 e troca os proxies por você. Exporte para TXT, CSV ou JSON.
+- **[Automatizar](docs/start/api-mcp-n8n.md).** Scripts, agentes de IA e n8n.
+
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/results-dark.png" alt="Tabela de resultados do Proxy Workbench com o tempo de resposta e o resultado da verificação de cada proxy" width="900"></a>
 
 *Resultados de uma verificação de proxies. Clique na imagem para explorar a interface com dados de exemplo.*
 
 <a id="download"></a>
 
-## Baixar a versão 3.3.3
+## Baixar a versão 3.4.0
 
-No Windows e no Mac, não é preciso instalar mais nada. Vai atualizar? Antes, [salve uma cópia dos seus dados](docs/storage.md#copy-a-workspace-in-desktop).
+No Windows e no Mac, não é preciso instalar mais nada. Na primeira conexão a sites bloqueados, o aplicativo baixa do GitHub um componente de cerca de 20 MB. Vai atualizar? Antes, [salve uma cópia dos seus dados](docs/storage.md#copy-a-workspace-in-desktop).
 
-> **As versões 3.3.3 para Mac e Windows não têm assinatura do editor.** O Windows e o macOS vão avisar você sobre isso. Primeiro confira se ninguém trocou o arquivo: o SHA-256 dele, uma impressão digital de 64 caracteres, precisa ser igual ao que está na linha desse arquivo em [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS). **Não abra o arquivo** se a soma de verificação não estiver lá ou for diferente. Uma soma de verificação igual não confirma a identidade do editor. [O que fazer se o sistema mostrar um aviso](docs/download-warnings.md#if-your-system-warns-about-a-download)
+> **As versões 3.4.0 para Mac e Windows não têm assinatura do editor.** O Windows e o macOS vão avisar você sobre isso. Primeiro confira se ninguém trocou o arquivo: o SHA-256 dele, uma impressão digital de 64 caracteres, precisa ser igual ao que está na linha desse arquivo em [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS). **Não abra o arquivo** se a soma de verificação não estiver lá ou for diferente. Uma soma de verificação igual não confirma a identidade do editor. [O que fazer se o sistema mostrar um aviso](docs/download-warnings.md#if-your-system-warns-about-a-download)
 
 <details>
 <summary>Como conferir o SHA-256</summary>
@@ -94,13 +92,14 @@ Baixe o primeiro arquivo da sua linha. **Sobre Este Mac**, no menu Apple, mostra
 
 | Sistema | Baixar |
 | --- | --- |
-| Windows (x64, quase todos os PCs) | [Instalador](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [ZIP portátil](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
-| Mac, chip Apple (M1 ou mais recente) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
-| Mac, processador Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
-| Android 10+ (ARM64, a maioria dos celulares). Na versão 3.3.3: só em russo, precisa do seu próprio servidor Trojan/TLS | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
-| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Instalação](docs/manual.en.md#install) |
+| Windows (x64, quase todos os PCs) | [Instalador](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) · [ZIP portátil](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip) |
+| Mac, chip Apple (M1 ou mais recente) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip) |
+| Mac, processador Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip) |
+| Android 10+ (ARM64, a maioria dos celulares) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk.sha256) |
+| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-arm64.AppImage) |
+| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [Instalação](docs/manual.en.md#install) |
 
-[Todos os arquivos](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) · [Código-fonte](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz)
+[Todos os arquivos](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) · [Código-fonte](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz)
 
 ## O que o aplicativo não promete
 

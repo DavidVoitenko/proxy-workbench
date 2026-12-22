@@ -2,12 +2,28 @@
 
 # Proxy Workbench
 
-**Gerçekten çalışan proxy’ler bulan ücretsiz bir uygulama. Sonraki sürümden itibaren yaşadığınız yerde engellenen siteleri de açar.** Bilgisayarınızda çalışır, yanıt veren bir sunucu veya proxy bulur, tarayıcınızı ve diğer programlarınızı onun üzerinden internete çıkarır. Açık kaynaklıdır, hesap gerekmez.
+**İki iş için tek bir ücretsiz uygulama: yaşadığınız yerde engellenen siteleri açın ve gerçekten çalışan proxy’ler bulun.** Bilgisayarınızda çalışır, yanıt veren bir sunucu veya proxy bulur, tarayıcınızı ve diğer programlarınızı onun üzerinden internete çıkarır. Açık kaynaklıdır, hesap gerekmez.
 
 [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · **Türkçe** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
 <table>
 <tr>
+
+<td width="50%" valign="top">
+
+### Engellenen siteleri açın
+
+Ağınızda haber siteleri, mesajlaşma uygulamaları veya başka hizmetler açılmıyor.
+
+**1.** **Açık internet** bölümüne bir anahtar yapıştırın ve **Anahtar ekle** düğmesine basın. Anahtar, bir VPN hizmetinden, bir tanıdığınızdan veya kendi sunucunuzdan aldığınız `vless://…` gibi bir satırdır.
+
+**2.** **Bağlan** düğmesine basın (ilk seferinde **İndir ve bağlan**) ve **Bağlandı** yazısını bekleyin.
+
+**3.** Anahtarınız yok mu? **Anahtarım yok** düğmesine basın ve başka bir yol seçin.
+
+**[İndirin →](#download)**
+
+</td>
 
 <td width="50%" valign="top">
 
@@ -25,39 +41,14 @@ Proxy, bir siteye gönderdiğiniz istekleri başka bir adresten iletir. Testler,
 
 </td>
 
-<td width="50%" valign="top">
-
-### Engellenen siteleri açın
-
-Ağınızda haber siteleri, mesajlaşma uygulamaları veya başka hizmetler açılmıyor.
-
-**3.3.3 sürümünde henüz yok**, bu yüzden uygulamayı bunun için indirmeyin. Sonraki sürümde:
-
-**1.** **Açık internet** bölümüne bir anahtar yapıştırın ve **Anahtar ekle** düğmesine basın. Anahtar, bir VPN hizmetinden, bir tanıdığınızdan veya kendi sunucunuzdan aldığınız `vless://…` gibi bir satırdır.
-
-**2.** **Bağlan** düğmesine basın (ilk seferinde **İndir ve bağlan**) ve **Bağlandı** yazısını bekleyin.
-
-**3.** Anahtarınız yok mu? **Anahtarım yok** düğmesine basın ve başka bir yol seçin.
-
-**[Nasıl çalışacağını görün →](docs/start/i-have-a-key.md)**
-
-</td>
-
 </tr>
 </table>
 
-**[3.3.3 sürümünü indirin](#download)** · [Kullanım kılavuzu](docs/manual.en.md) · [Tüm kılavuzlar](docs/README.md) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)
+**[3.4.0 sürümünü indirin](#download)** · [Kullanım kılavuzu](docs/manual.en.md) · [Tüm kılavuzlar](docs/README.md) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## Neler yapabilir
 
-### Çalışan proxy bulun
-
-- **[Toplayın](docs/start/find-free-proxies.md).** Herkese açık 106 liste baştan seçilidir. [Kendi listenizi](docs/start/check-my-list.md) ve ücretli proxy’leri ekleyin.
-- **Kontrol edin.** Test etme izniniz olan sitelere gerçek istekler gönderilir: yanıt süresini, ülkeyi ve her başarısızlığın nedenini görürsünüz. Kontroller bilgisayarda veya NAS’ta zamanlanmış olarak da yapılabilir.
-- **[Kullanın](docs/start/one-address.md).** Tek adres, `127.0.0.1:8899`, HTTP ve SOCKS5 kabul eder ve proxy’leri sizin yerinize değiştirir. TXT, CSV veya JSON olarak dışa aktarabilirsiniz.
-- **[Otomatikleştirin](docs/start/api-mcp-n8n.md).** Betikler, yapay zekâ ajanları ve n8n.
-
-### Engellenen siteleri açın (sonraki sürüm)
+### Engellenen siteleri açın
 
 - **[Anahtarlar ve abonelikler](docs/start/i-have-a-key.md).** VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, WireGuard. Uygulama en hızlısını seçer, biri çalışmaz olunca başkasına geçer.
 - **Siteleri siz seçersiniz.** Anahtar üzerinden neyin açılacağına siz karar verirsiniz: her şey, yalnızca listenizdeki siteler ya da listenizdekiler (örneğin bankanız) hariç her şey.
@@ -67,17 +58,24 @@ Ağınızda haber siteleri, mesajlaşma uygulamaları veya başka hizmetler aç�
 - **Telefon ve aile.** [Android](docs/start/phone-android.md), [iPhone](docs/start/phone-iphone.md), [USB bellekte uygulama](docs/start/without-internet.md) ve internet sağlayıcınız başkalarının size bağlanmasına izin veriyorsa [yakınınız için sizin internetiniz](docs/start/help-relatives.md).
 - **[Çalışmıyor mu?](docs/start/it-does-not-work.md)** Gördüğünüz mesajı ve hangi düğmeye basacağınızı bulun.
 
+### Çalışan proxy bulun
+
+- **[Toplayın](docs/start/find-free-proxies.md).** Herkese açık 106 liste baştan seçilidir. [Kendi listenizi](docs/start/check-my-list.md) ve ücretli proxy’leri ekleyin.
+- **Kontrol edin.** Test etme izniniz olan sitelere gerçek istekler gönderilir: yanıt süresini, ülkeyi ve her başarısızlığın nedenini görürsünüz. Kontroller bilgisayarda veya NAS’ta zamanlanmış olarak da yapılabilir.
+- **[Kullanın](docs/start/one-address.md).** Tek adres, `127.0.0.1:8899`, HTTP ve SOCKS5 kabul eder ve proxy’leri sizin yerinize değiştirir. TXT, CSV veya JSON olarak dışa aktarabilirsiniz.
+- **[Otomatikleştirin](docs/start/api-mcp-n8n.md).** Betikler, yapay zekâ ajanları ve n8n.
+
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/results-dark.png" alt="Proxy Workbench sonuç tablosu: her proxy’nin yanıt süresi ve kontrol sonucu" width="900"></a>
 
 *Bir proxy kontrolünün sonuçları. Arayüzü örnek verilerle incelemek için ekran görüntüsüne tıklayın.*
 
 <a id="download"></a>
 
-## 3.3.3 sürümünü indirin
+## 3.4.0 sürümünü indirin
 
-Windows ve Mac’te başka bir şey kurmanız gerekmez. Güncelliyor musunuz? Önce [verilerinizin bir kopyasını kaydedin](docs/storage.md#copy-a-workspace-in-desktop).
+Windows ve Mac’te başka bir şey kurmanız gerekmez. Engellenen sitelere ilk bağlandığınızda uygulama GitHub’dan yaklaşık 20 MB’lık bir bileşen indirir. Güncelliyor musunuz? Önce [verilerinizin bir kopyasını kaydedin](docs/storage.md#copy-a-workspace-in-desktop).
 
-> **3.3.3 sürümünün Mac ve Windows dosyalarında yayıncı imzası yoktur.** Windows ve macOS bu konuda sizi uyarır. Önce dosyayı kimsenin değiştirmediğini kontrol edin: dosyanın SHA-256 değeri, yani 64 karakterlik parmak izi, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) içindeki satırıyla aynı olmalıdır. Sağlama değeri yoksa veya farklıysa **dosyayı açmayın**. Değerlerin aynı olması yayıncıyı doğrulamaz. [Sisteminiz uyarı verirse ne yapmalısınız](docs/download-warnings.md#if-your-system-warns-about-a-download)
+> **3.4.0 sürümünün Mac ve Windows dosyalarında yayıncı imzası yoktur.** Windows ve macOS bu konuda sizi uyarır. Önce dosyayı kimsenin değiştirmediğini kontrol edin: dosyanın SHA-256 değeri, yani 64 karakterlik parmak izi, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) içindeki satırıyla aynı olmalıdır. Sağlama değeri yoksa veya farklıysa **dosyayı açmayın**. Değerlerin aynı olması yayıncıyı doğrulamaz. [Sisteminiz uyarı verirse ne yapmalısınız](docs/download-warnings.md#if-your-system-warns-about-a-download)
 
 <details>
 <summary>SHA-256 nasıl kontrol edilir</summary>
@@ -94,13 +92,14 @@ Kendi satırınızdaki ilk dosyayı alın. Çipin veya işlemcinin adı, Apple m
 
 | Sistem | İndir |
 | --- | --- |
-| Windows (x64, neredeyse tüm PC’ler) | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
-| Mac, Apple çipi (M1 ve sonrası) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
-| Mac, Intel işlemci | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
-| Android 10+ (ARM64, çoğu telefon). 3.3.3 sürümünde: yalnızca Rusça, kendi Trojan/TLS sunucunuz gerekir | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
-| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Kurulum](docs/manual.en.md#install) |
+| Windows (x64, neredeyse tüm PC’ler) | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip) |
+| Mac, Apple çipi (M1 ve sonrası) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip) |
+| Mac, Intel işlemci | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip) |
+| Android 10+ (ARM64, çoğu telefon) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk.sha256) |
+| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-arm64.AppImage) |
+| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [Kurulum](docs/manual.en.md#install) |
 
-[Tüm dosyalar](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz)
+[Tüm dosyalar](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz)
 
 ## Neleri vaat etmez
 

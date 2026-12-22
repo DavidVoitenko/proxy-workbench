@@ -39,7 +39,7 @@
 ### Требования и установка
 
 - **Серверы и сеть:** от 1 до 8 собственных серверов Trojan/TLS с разными парами публичный IPv4 и порт (`1–65535`), именем DNS в нижнем регистре из TLS-сертификата и ASCII-паролем длиной `12–128` символов (буквы, цифры, дефис или подчёркивание), а также собственный публичный IPv4 DNS-резолвер (доступный с серверов по TCP и UDP на порту 53). На компьютере заранее установите [проверенное ядро](vpn-distribution.md).
-- Скачайте [подписанный APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) и [сверьте SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256). Установка и повторная установка проверены на виртуальном Android 13.
+- Скачайте [подписанный APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk) и [сверьте SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk.sha256). Установка и повторная установка проверены на виртуальном Android 13.
 
 ### 1. Экспорт зашифрованного `pool.pwb` и перенос
 

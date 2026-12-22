@@ -18,6 +18,7 @@ import threading
 from . import service_files, service_network, service_programs, service_servers     # noqa: F401  (they register more)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
+from .service_connection import WITHOUT_SERVER
 from .service_tools import Tool, agreed, given, stopper
 
 
@@ -132,9 +133,12 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  use_desync=(bool, None))
 
 
-@action('start', remember=(bool, True), **_SETTINGS)
-def start(service, remember, **changes):
+@action('start', remember=(bool, True), without_server=(bool, False), **_SETTINGS)
+def start(service, remember, without_server, **changes):
     """Connect, or replace the settings of a running connection.
+
+    With `"without_server": true` the listed sites open through the DPI bypass and all others directly.
+    That lasts for this connection: only the list is remembered, and a new key ends it.
 
     With `"remember": false` the values are for this time only, and the settings of the
     computer change only by an explicit `system_proxy` or by a choice saved earlier.
@@ -142,6 +146,12 @@ def start(service, remember, **changes):
     changes = given(changes)
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
+    if not without_server and changes.get('mode') == 'blocked' and changes.get('use_desync'):
+        without_server = not service.usable(True)       # The same wish in the words of the settings.
+    if without_server:
+        domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
+        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains})
+        return service.private.set(without_server=dict(domains=domains))
     service.connection.start({**service.options(), **changes}, changes if remember else None)
 
 
@@ -205,7 +215,21 @@ async def diagnose(service, job, host, country):
     server = service.private.get('server')
     advice = module.advise(report, has_nodes=bool(service.usable(True)), has_own_server=bool(server),
                            has_domain=bool(server and server.get('domain')))
-    return dict(report.public(), advice=[item.public() for item in advice])
+    shown = dict(report.public(), advice=[item.public() for item in advice])
+    if _no_such_name(report):
+        shown.update(code='dns_not_found', confidence='high', advice=[])
+    return shown
+
+
+def _no_such_name(report):
+    """Both the resolver of the system and an independent encrypted one say that the name does not exist.
+
+    One of them alone proves nothing: a blocked name also disappears from the system resolver.
+    """
+    system, other = ({item.outcome for item in report.evidence if item.probe == probe}
+                     for probe in ('system_dns', 'doh'))
+    return (report.code == 'unknown' and bool(system) and system <= {'not_found', 'no_data'}
+            and 'nxdomain' in other and 'ok' not in other)
 
 
 @job('whitelist.check', country=(str, None))

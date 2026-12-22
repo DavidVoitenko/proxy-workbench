@@ -9,7 +9,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 [Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
-[Version 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)
+[Version 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)
 
 Native VPN clients require separate builds. Expand the details at the end of each section for advanced options.
 
@@ -21,17 +21,17 @@ Native VPN clients require separate builds. Expand the details at the end of eac
 
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS)
 
 Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
 ```sh
-python -m pip install ./proxy_workbench-3.3.3-py3-none-any.whl
+python -m pip install ./proxy_workbench-3.4.0-py3-none-any.whl
 proxy-workbench
 ```
 
@@ -79,7 +79,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. We tested on virtual Android 13. Physical phones and cellular service still need testing.
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. We tested on virtual Android 13. Physical phones and cellular service still need testing.
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 

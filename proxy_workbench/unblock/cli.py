@@ -150,6 +150,8 @@ def _parser():
     item.add_argument('--days', type=int, default=30)
     item.add_argument('--guests', type=int, default=1)
     item.add_argument('--yes', action='store_true', help=yes)
+    command('add', 'новое приглашение вместо отозванного', 'a new invitation in the place of a revoked one', sub).add_argument(
+        '--name', help=tr('имя гостя', 'name of the guest'))
     command('stop', 'перестать делиться', 'stop sharing', sub)
     command('status', 'показать гостей', 'show the guests', sub)
     command('invite', 'показать приглашение гостя', 'show the invitation of a guest', sub).add_argument('guest')
@@ -302,7 +304,7 @@ def _up(args):
         def tick(state):
             nonlocal shown
             session = state['session']
-            now = session['phase'], (session['current'] or {}).get('id'), bool(session['system_proxy'])
+            now = session['phase'], (session['current'] or {}).get('id'), bool(session['system_proxy']), session['code']
             for row in state['events']:
                 if json.dumps(row) not in seen:
                     seen.add(json.dumps(row))
@@ -317,7 +319,7 @@ def _up(args):
             line = say(PHASES, session['phase'])
             if session['phase'] == 'connected' and session['current']:
                 line += f': {session["current"]["name"]} {latency(session["current"]["latency_ms"])}'.rstrip()
-            lines = [line]
+            lines = [line, *([say(TEXT, 'auth')] if session['code'] == 'auth' else [])]
             if session['phase'] == 'connected':
                 address = f'127.0.0.1:{session["port"]}'
                 lines.append(tr(f'Прокси для программ: {address}. Отключиться: Ctrl+C.',
@@ -563,7 +565,8 @@ def _sharing(args):
             if not client.json:
                 print(tr('Всё, что гости делают в сети, будет выглядеть как ваше. Делитесь только с теми, кому доверяете.',
                          'Everything guests do online will look as if you did it. Share only with people you trust.'))
-                print(tr('Порты на роутере: ', 'Ports on the router: ') + ', '.join(shown['ports']), flush=True)
+                print(tr('Порты на роутере: ', 'Ports on the router: ') + ', '.join(shown['router']))
+                print(tr('Порты на этом компьютере: ', 'Ports on this computer: ') + ', '.join(shown['computer']), flush=True)
             agree(args, tr('Начать делиться?', 'Start sharing?'))
             reply = client.act('sharing.start', confirm=shown['confirm'])
             client.show(dict(invites=reply['invites']), tr('Приглашение. Отправьте его личным сообщением:',
@@ -575,6 +578,9 @@ def _sharing(args):
         if args.what == 'invite':
             reply = client.act('sharing.invite', guest=args.guest)
             return client.show(dict(invite=reply['invite'], expires=reply['expires']), reply['invite'])
+        if args.what == 'add':
+            reply = client.act('sharing.add_guest', name=args.name)
+            return client.show({key: value for key, value in reply.items() if key != 'ok'}, reply['invite'])
         if args.what != 'status':
             client.act(f'sharing.{args.what}', **({'guest': args.guest} if args.what == 'revoke' else {}))
         sharing = client.act('state')['tools']['sharing']

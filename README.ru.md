@@ -2,12 +2,28 @@
 
 # Proxy Workbench
 
-**Бесплатная программа ищет прокси и оставляет те, что правда работают. Со следующей версии она ещё и открывает заблокированные сайты.** Она работает на вашем компьютере: находит сервер или прокси, который отвечает, и подключает через него браузер и другие программы. Код открыт, учётная запись не нужна.
+**Одна бесплатная программа для двух дел: открыть заблокированные сайты и найти прокси, которые правда работают.** Она работает на вашем компьютере: находит сервер или прокси, который отвечает, и подключает через него браузер и другие программы. Код открыт, учётная запись не нужна.
 
 [English](README.md) · **Русский** · [Українська](README.uk.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
 <table>
 <tr>
+
+<td width="50%" valign="top">
+
+### Открыть сайты без блокировок
+
+У вас не открываются новости, мессенджеры или другие сервисы.
+
+**1.** В разделе **Открытый интернет** вставьте ключ и нажмите **Добавить ключ**. Ключ — это строка вида `vless://…` от VPN-сервиса, знакомого или своего сервера.
+
+**2.** Нажмите **Подключить** (в первый раз **Скачать и подключить**) и дождитесь надписи **Подключено**.
+
+**3.** Нет ключа? Нажмите **У меня нет ключа** и выберите другой способ.
+
+**[Скачать →](#download)**
+
+</td>
 
 <td width="50%" valign="top">
 
@@ -25,39 +41,14 @@
 
 </td>
 
-<td width="50%" valign="top">
-
-### Открыть сайты без блокировок
-
-У вас не открываются новости, мессенджеры или другие сервисы.
-
-**В 3.3.3 этого ещё нет**, скачивать для этого пока рано. В следующей версии:
-
-**1.** В разделе **Открытый интернет** вставьте ключ и нажмите **Добавить ключ**. Ключ — это строка вида `vless://…` от VPN-сервиса, знакомого или своего сервера.
-
-**2.** Нажмите **Подключить** (в первый раз **Скачать и подключить**) и дождитесь надписи **Подключено**.
-
-**3.** Нет ключа? Нажмите **У меня нет ключа** и выберите другой способ.
-
-**[Посмотреть, как это будет →](docs/start/i-have-a-key.ru.md)**
-
-</td>
-
 </tr>
 </table>
 
-**[Скачать 3.3.3](#download)** · [Руководство](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
+**[Скачать 3.4.0](#download)** · [Руководство](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## Что умеет
 
-### Найти рабочие прокси
-
-- **[Собрать](docs/start/find-free-proxies.ru.md).** Сразу включены 106 открытых списков. Добавьте [свой список](docs/start/check-my-list.ru.md) и платные прокси.
-- **Проверить.** Время ответа, страна и причина каждого сбоя. Запросы настоящие, к сайтам, которые вам разрешено проверять. Можно по расписанию, на компьютере или NAS.
-- **[Подключить](docs/start/one-address.ru.md).** Один адрес `127.0.0.1:8899` принимает HTTP и SOCKS5 и сам меняет прокси. Список можно выгрузить в TXT, CSV или JSON.
-- **[Автоматизировать](docs/start/api-mcp-n8n.ru.md).** Скрипты, ИИ-агенты и n8n.
-
-### Открыть сайты без блокировок (следующая версия)
+### Открыть сайты без блокировок
 
 - **[Ключи и подписки](docs/start/i-have-a-key.ru.md).** VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, WireGuard. Программа берёт самый быстрый ключ и меняет его, если он перестал работать.
 - **Выбор сайтов.** Вы решаете, что открывать через ключ: всё подряд, только сайты из вашего списка или всё, кроме них, например кроме банка.
@@ -67,17 +58,24 @@
 - **Телефон и близкие.** [Android](docs/start/phone-android.ru.md), [iPhone](docs/start/phone-iphone.ru.md), [программа на флешке](docs/start/without-internet.ru.md) и [ваш интернет для родных](docs/start/help-relatives.ru.md), если провайдер пропускает подключения к вам.
 - **[Не работает?](docs/start/it-does-not-work.ru.md)** Найдите своё сообщение и узнайте, что нажать.
 
+### Найти рабочие прокси
+
+- **[Собрать](docs/start/find-free-proxies.ru.md).** Сразу включены 106 открытых списков. Добавьте [свой список](docs/start/check-my-list.ru.md) и платные прокси.
+- **Проверить.** Время ответа, страна и причина каждого сбоя. Запросы настоящие, к сайтам, которые вам разрешено проверять. Можно по расписанию, на компьютере или NAS.
+- **[Подключить](docs/start/one-address.ru.md).** Один адрес `127.0.0.1:8899` принимает HTTP и SOCKS5 и сам меняет прокси. Список можно выгрузить в TXT, CSV или JSON.
+- **[Автоматизировать](docs/start/api-mcp-n8n.ru.md).** Скрипты, ИИ-агенты и n8n.
+
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/ru/results-dark.png" alt="Таблица результатов Proxy Workbench: время ответа и итог проверки каждого прокси" width="900"></a>
 
 *Результаты проверки прокси. Нажмите на скриншот, чтобы попробовать интерфейс на демонстрационных данных.*
 
 <a id="download"></a>
 
-## Скачать 3.3.3
+## Скачать 3.4.0
 
-На Windows и Mac больше ничего устанавливать не нужно. Обновляете программу? Сначала [сохраните копию данных](docs/storage.md#copy-a-workspace-in-desktop) (по-английски).
+На Windows и Mac больше ничего устанавливать не нужно. При первом подключении к заблокированным сайтам программа сама докачает с GitHub один компонент, около 20 МБ. Обновляете программу? Сначала [сохраните копию данных](docs/storage.md#copy-a-workspace-in-desktop) (по-английски).
 
-> **Сборки 3.3.3 для Mac и Windows выпущены без подписи издателя.** Windows и macOS об этом предупредят. Сначала убедитесь, что файл не подменили: его SHA-256, «отпечаток» из 64 символов, должен совпасть со строкой этого файла в [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS). **Не открывайте файл**, если суммы нет, она отличается или взята с незнакомого сайта. Совпадение суммы не подтверждает издателя. [Что делать, если система предупредила о загрузке](docs/download-warnings.md)
+> **Сборки 3.4.0 для Mac и Windows выпущены без подписи издателя.** Windows и macOS об этом предупредят. Сначала убедитесь, что файл не подменили: его SHA-256, «отпечаток» из 64 символов, должен совпасть со строкой этого файла в [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS). **Не открывайте файл**, если суммы нет, она отличается или взята с незнакомого сайта. Совпадение суммы не подтверждает издателя. [Что делать, если система предупредила о загрузке](docs/download-warnings.md)
 
 <details>
 <summary>Как сверить SHA-256</summary>
@@ -94,13 +92,14 @@ Linux · `sha256sum 'FILE'`
 
 | Система | Скачать |
 | --- | --- |
-| Windows (x64, почти любой компьютер) | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
-| Mac, чип Apple (M1 и новее) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
-| Mac, процессор Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
-| Android 10+ (ARM64, большинство телефонов). В 3.3.3 нужен ваш собственный сервер Trojan/TLS | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256) |
-| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Установка](docs/manual.ru.md#install) |
+| Windows (x64, почти любой компьютер) | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip) |
+| Mac, чип Apple (M1 и новее) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip) |
+| Mac, процессор Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip) |
+| Android 10+ (ARM64, большинство телефонов) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk.sha256) |
+| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-arm64.AppImage) |
+| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [Установка](docs/manual.ru.md#install) |
 
-[Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz)
+[Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz)
 
 ## Чего программа не обещает
 

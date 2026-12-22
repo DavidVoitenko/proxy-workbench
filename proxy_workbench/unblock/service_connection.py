@@ -10,13 +10,17 @@ from contextlib import suppress
 import time
 
 from .model import UnblockError
-from .service_jobs import blocking, code_of
+from .service_jobs import Reported, blocking, code_of
 
 
 # The page connects the whole computer unless the person has chosen otherwise: "connected" with a browser
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False)
+#: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
+#: send every site past a key that is added later.
+WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False,
+                      without_server=True)
 _LIVE = 200                         # the longest list that a session keeps whole, see `runtime.LIVE_MAX`
 _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline='reconnecting')
 # Why our switch cannot return the settings when somebody else has changed them, or another network is in use.
@@ -33,6 +37,7 @@ class Connection:
         self.code = self.reason = None              # Why the last start failed.
         self._refused = False                       # The system or the person said no to the proxy settings.
         self._helper = self._system = self._pinned = self._seen = None
+        self._why = self._asking = None             # Why every node of a running session stopped answering.
         self._used = frozenset()
 
     # What a person asked for, checked before anything starts
@@ -49,6 +54,11 @@ class Connection:
         if settings['use_desync'] and port is None:
             port = 3
         options = self.options(settings, port)
+        if settings.get('without_server'):
+            if not settings['domains']:
+                raise UnblockError('invalid_domain')
+            profile.build([], options, mixed_port=1, control_port=2, secret='-')
+            return [], options
         nodes = self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
@@ -73,7 +83,7 @@ class Connection:
         if not self._service.core()['installed']:
             raise UnblockError('core_missing')
         before = self._service.options() if self.session is None else self.settings
-        if before['strategy'] == 'manual' != settings['strategy']:
+        if before['strategy'] == 'manual' != settings['strategy'] and not settings.get('without_server'):
             self._service.private.set(selected=None)
         self._service.save_options(changes or {})
         self.code = self.reason = None
@@ -101,10 +111,26 @@ class Connection:
             await self._pin(self.settings)
 
     def renew(self):
-        """The list of nodes has changed: give the new one to a running session."""
-        if self.session is not None and not self.stopping:
-            self.generation += 1
-            self._service.loop.submit(self._start(self.generation, dict(self.settings)))
+        """The list of nodes has changed: give the new one to a running session. True when there is work to do.
+
+        A connection without a server becomes a normal one with the first new key.
+        """
+        if self.session is None or self.stopping:
+            return False
+        settings = dict(self.settings)
+        if settings.get('without_server'):
+            saved = self._service.options()
+            if self._keys(saved) <= self._used:
+                return False
+            settings = dict(saved, system_proxy=settings['system_proxy'])
+        self.generation += 1
+        self._service.loop.submit(self._start(self.generation, settings))
+        return True
+
+    def _keys(self, settings):
+        """Saved nodes that a normal connection may use now."""
+        return frozenset(entry.node.key for entry, _ in self._service.entries()
+                         if entry.enabled and (settings['allow_public'] or entry.node.source == 'personal'))
 
     # Steps on the loop
 
@@ -113,15 +139,24 @@ class Connection:
             if generation != self.generation:
                 return
             first, before = self.session is None, self.settings
+            fallback = not first and before.get('without_server') and not settings.get('without_server')
             try:
                 port = await self._bypass(settings['use_desync'])
                 nodes, options = await blocking(self.prepare, settings, port)
-                self.settings, self._used = settings, frozenset(node.key for node in nodes)
+                self.settings, self._why = settings, None
+                self._used = frozenset(node.key for node in nodes) or self._keys(settings)
                 state = await (self._open(nodes, options) if first else self._reload(nodes, options))
                 if generation != self.generation:
+                    if fallback:
+                        self.settings = before      # The next step compares with what works now.
                     return
+                if fallback and state['state'] != 'on':
+                    # The new key does not work. The sites that open without a server stay open.
+                    reason, self.settings = await self._reason(state), before
+                    await self._reload(*await blocking(self.prepare, before, await self._bypass(True)))
+                    raise reason
                 if first and state['state'] != 'on':
-                    raise UnblockError(await self._reason(state))
+                    raise await self._reason(state)
                 await self._pin(settings, first)
                 if generation != self.generation:
                     return
@@ -155,20 +190,32 @@ class Connection:
         return await blocking(self.session.reload, nodes, options)
 
     async def _reason(self, state):
-        """Why the first start found nothing. A short list is asked once more for the exact reasons."""
+        """The error of a start that found nothing. A short list is asked once more for the exact reasons."""
         if state['state'] == 'offline':
-            return 'offline'
+            return UnblockError('offline')
         if state['state'] == 'restarting':
-            return 'core_crashed'
-        if len(state['nodes']) <= 10:
+            return UnblockError('core_crashed')
+        code = await self._ask() if len(state['nodes']) <= 10 else None
+        # A server that answers and refuses: the network is fine and another key is needed.
+        return UnblockError('auth') if code == 'auth' else Reported('no_working_node', code)
+
+    async def _ask(self):
+        """The common reason of all nodes, or None when they differ."""
+        rows = ()
+        if self.session is not None:
             with suppress(UnblockError):
-                await blocking(self._service.remember, await blocking(self.session.test))
-        return 'no_working_node'
+                rows = await blocking(self.session.test)
+                await blocking(self._service.remember, rows)
+        codes = {row.code for row in rows}
+        return codes.pop() if len(codes) == 1 else None
+
+    async def _explain(self):
+        self._why = await self._ask() or ''
 
     async def _pin(self, settings, first=False):
         """Apply the person's choice of a node to the session."""
         session, chosen = self.session, self._service.private.get('selected')
-        if session is None or settings['chain']:
+        if session is None or settings['chain'] or settings.get('without_server'):
             return
         state, self._pinned = session.state(), chosen
         if chosen is None:
@@ -263,8 +310,16 @@ class Connection:
         if entries is not self._seen:
             self._seen = entries
             nodes = self._service.usable(self.settings['allow_public'])
-            if state['state'] != 'off' and {node.key for node in nodes} != self._used:
+            if self.settings.get('without_server'):
+                if self.renew():
+                    return
+            elif state['state'] != 'off' and {node.key for node in nodes} != self._used:
                 return self.renew()
+        if state['state'] == 'on':
+            self._why = None
+        elif (state['state'] == 'no_node' and self._why is None and len(state['nodes']) <= 10
+              and (self._asking is None or self._asking.done())):
+            self._asking = asyncio.ensure_future(self._explain())
         if self._pinned and state['selected'] == 'auto' and self.settings['strategy'] != 'manual':
             # The chosen node died and the session went back to the automatic choice.
             self._pinned = None
@@ -323,7 +378,7 @@ class Connection:
             phase = 'checking' if row['nodes'] else 'starting'
         else:
             phase = _PHASES.get(row['state']) or ('blocked' if session.kill_switch else 'reconnecting')
-        running = phase != 'stopped'
+        running, on = phase != 'stopped', phase == 'connected'
         settings = self.settings if running else self._service.options()
         current, traffic = row and row['current'], row['traffic'] if row else {}
         system = self._system.status() if self._system is not None else dict(state='off', code='')
@@ -335,12 +390,23 @@ class Connection:
         if not ours and running and (system['state'] == 'starting' or self.starting and not self._refused
                                      and settings['system_proxy']):
             ours = None
+        tool = current and next((name for name, item in list(self._service.tools.items())
+                                 if item.node is not None and item.node.key[:16] == current['id']), None)
+        way = 'without_server' if settings.get('without_server') else 'chain' if settings['chain'] else current and (
+            'public' if current['source'] == 'public' else 'key')
+        # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
+        captured = ours or running and bool(self._service.extra.get('tun'))
+        sites = 'direct' if not captured else 'connection' if on else 'closed'
         return dict(
-            running=running, phase=phase, code=self.code, reason=self.reason, mode=settings['mode'],
-            strategy=settings['strategy'],
-            current=dict(id=current['id'], name=current['name'], latency_ms=current['delay']) if current else None,
+            running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
+            code=self.code or ('auth' if running and not on and self._why == 'auth' else None), reason=self.reason,
+            way=way if on else None, sites=sites,
+            domains=list(settings['domains']), direct_domains=list(settings['direct_domains']),
+            current=dict(id=current['id'], name=current['name'], latency_ms=current['delay'], tool=tool,
+                         source=current['source']) if current else None,
             port=session.port if running and session is not None else None,
-            system_proxy=ours, kill_switch=settings['kill_switch'],
+            system_proxy=ours, system_proxy_wanted=running and self.wants_system,
+            system_proxy_holder=system.get('holder'), kill_switch=settings['kill_switch'],
             up=traffic.get('up_total', 0), down=traffic.get('down_total', 0),
             since=int(row['started_at']) if running and row and row['started_at'] else None,
             stopping=self.stopping, selected=self._service.private.get('selected'))

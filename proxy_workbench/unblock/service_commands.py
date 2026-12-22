@@ -20,6 +20,7 @@ def add_parsers(command, group):
     item.add_argument('--method', choices=('GET', 'POST', 'PUT', 'PATCH'), default='GET')
     item.add_argument('--interval', type=int, default=60, help=tr('пауза между сменами, секунд', 'pause between changes, seconds'))
     item.add_argument('--allow-http', action='store_true', help=tr('разрешить ссылку без шифрования', 'allow a link without encryption'))
+    command('forget', 'забыть сохранённую ссылку', 'forget the saved link', sub)
     command('change', 'взять новый адрес', 'take a new address', sub).add_argument('--yes', action='store_true', help=yes)
 
     sub = group('modem', 'переподключить свой модем, телефон или роутер', 'reconnect your own modem, phone or router')
@@ -52,6 +53,8 @@ def add_parsers(command, group):
     item.add_argument('--file', metavar='FILE', help=where)
     item.add_argument('--key-id', help=tr('id ключа, только для lightsail', 'id of the key, only for lightsail'))
     item.add_argument('--forget', action='store_true', help=tr('удалить сохранённый ключ', 'delete the saved key'))
+    item = cloud('servers', 'показать серверы и их адреса', 'show the servers and their addresses')
+    item.add_argument('--place', help=tr('регион или зона для lightsail и scaleway', 'region or zone for lightsail and scaleway'))
     for name, ru, en in (('preview', 'показать, что изменится и сколько стоит', 'show what will change and what it costs'),
                          ('rotate', 'сменить адрес после согласия', 'change the address after a yes')):
         item = cloud(name, ru, en)
@@ -92,18 +95,18 @@ def add_parsers(command, group):
     item.add_argument('--kind', choices=('ssh', 'socks', 'node'), default='ssh')
     item = command('run', 'держать туннель до Ctrl+C', 'keep the tunnel until Ctrl+C', sub)
     item.add_argument('domain')
-    item.add_argument('--program', required=True, metavar='FILE', help=tr('ваш dnstt-client', 'your dnstt-client'))
+    item.add_argument('--program', metavar='FILE', help=tr('ваш dnstt-client, нужен в первый раз', 'your dnstt-client, needed the first time'))
     item.add_argument('--sha256', help=tr('проверенная сумма программы', 'the checksum of the program you have checked'))
-    item.add_argument('--public-key', required=True, help=tr('открытый ключ сервера туннеля', 'public key of the tunnel server'))
-    item.add_argument('--resolver', required=True, help=tr('сервер DNS из tunnel resolvers', 'a DNS server from tunnel resolvers'))
-    item.add_argument('--transport', choices=('doh', 'dot', 'udp'), default='doh')
-    item.add_argument('--kind', choices=('ssh', 'socks', 'node'), default='socks')
+    item.add_argument('--public-key', help=tr('открытый ключ сервера туннеля', 'public key of the tunnel server'))
+    item.add_argument('--resolver', help=tr('сервер DNS из tunnel resolvers', 'a DNS server from tunnel resolvers'))
+    item.add_argument('--transport', choices=('doh', 'dot', 'udp'))
+    item.add_argument('--kind', choices=('ssh', 'socks', 'node'))
     item.add_argument('--node', metavar='ID', help=tr('ключ сервера за туннелем', 'the key of the server behind the tunnel'))
     item.add_argument('--yes', action='store_true', help=yes)
 
     item = command('psiphon', 'запустить свой клиент Psiphon до Ctrl+C', 'run your own Psiphon client until Ctrl+C')
-    item.add_argument('--program', required=True, metavar='FILE')
-    item.add_argument('--config', required=True, metavar='FILE', help=tr('ваш файл настроек Psiphon', 'your Psiphon configuration file'))
+    item.add_argument('--program', metavar='FILE', help=tr('ваша программа, нужна в первый раз', 'your program, needed the first time'))
+    item.add_argument('--config', metavar='FILE', help=tr('ваш файл настроек Psiphon', 'your Psiphon configuration file'))
     item.add_argument('--sha256', help=tr('проверенная сумма программы', 'the checksum of the program you have checked'))
     item.add_argument('--region', help=tr('страна выхода, например DE', 'exit country, for example DE'))
     item.add_argument('--yes', action='store_true', help=yes)
@@ -145,6 +148,9 @@ def _address(args):
                        method=args.method, interval=args.interval, allow_http=args.allow_http)
             return client.show({}, tr('Ссылка сохранена. Сменить адрес: unblock address change',
                                       'The link is saved. Change the address: unblock address change'))
+        if args.what == 'forget':
+            client.act('address.forget_link')
+            return client.show({}, tr('Ссылка удалена.', 'The link is forgotten.'))
         agree(args, tr('Соединения через этот прокси прервутся. Сменить адрес?',
                        'Connections through this proxy will break. Change the address?'))
         return _changed(client, client.job('address.change'))
@@ -190,6 +196,10 @@ def _cloud(args):
             token = secret(args.file, tr('Ключ доступа к API:', 'The API access key:'))
             client.act('cloud.save_token', provider=args.provider, token=token, key_id=args.key_id)
             return client.show({}, tr('Ключ доступа сохранён в связке ключей.', 'The access key is saved in the keyring.'))
+        if args.what == 'servers':
+            rows = client.job('cloud.servers', provider=args.provider, place=args.place)['servers']
+            return client.show(dict(servers=rows), *([f'{row["id"]}  {row["name"]}  {", ".join(row["addresses"])}' for row in rows]
+                                                     or [tr('Серверов нет.', 'There are no servers.')]))
         if args.what == 'unfinished':
             if args.forget:
                 client.act('cloud.forget', id=args.forget)
@@ -291,7 +301,7 @@ def _tunnel(args):
             reply = client.act('tunnel.server_plan', domain=args.domain, address=args.address, kind=args.kind)
             return client.show(dict(text=reply['text']), reply['text'])
         rows = client.job('tunnel.resolvers', domain=args.domain)['resolvers']
-        client.show(dict(resolvers=rows), *(' '.join(str(value) for value in row.values()) for row in rows))
+        client.show(dict(resolvers=rows), *(f'{row["transport"]:4} {row["address"]}  {row["code"]}  {latency(row["ms"])}' for row in rows))
 
 
 def _psiphon(args):

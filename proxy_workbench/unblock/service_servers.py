@@ -184,13 +184,21 @@ def _guard(service):
     return Guard(service.folder / 'cloud-ip.json')
 
 
-def _cloud(provider, place):
+def _cloud(service, provider, place):
     """A client of the provider. `place` is the region of Lightsail or the zone of Scaleway."""
     from . import cloud_ip
     option = {'lightsail': 'region', 'scaleway': 'zone'}.get(provider)
     if place is not None and option is None:
         raise UnblockError('invalid_request')
-    return cloud_ip.connect(provider, **({option: place} if place else {}))
+    try:
+        cloud = cloud_ip.connect(provider, **({option: place} if place else {}))
+    except UnblockError as exc:
+        if exc.code == 'token_missing':
+            service.private.merge('cloud_keys', **{provider: None})
+        raise
+    if provider not in service.cloud_keys():
+        service.private.merge('cloud_keys', **{provider: True})     # Saved in the keychain at another time.
+    return cloud
 
 
 @action('cloud.save_token', provider=str, token=str, key_id=(str, None), session=(str, None))
@@ -199,13 +207,28 @@ def cloud_save_token(service, provider, token, key_id, session):
     from . import cloud_ip
     from .cloud_providers import Secret
     cloud_ip.save_secret(provider, Secret(token.strip(), key_id, session))
+    service.private.merge('cloud_keys', **{provider: True})
 
 
 @action('cloud.forget_token', provider=str)
 def cloud_forget_token(service, provider):
     from . import cloud_ip
-    if not cloud_ip.forget_secret(provider):
+    found = cloud_ip.forget_secret(provider)
+    service.private.merge('cloud_keys', **{provider: None})
+    if not found:
         raise UnblockError('not_found')
+
+
+@job('cloud.servers', key='cloud', provider=str, place=(str, None))
+async def cloud_servers(service, job, provider, place):
+    """The servers of the account with their public addresses, to choose one for `cloud.preview`."""
+    cloud = await blocking(_cloud, service, provider, place)
+    try:
+        servers, movable = await cloud.servers(), await cloud.addresses()
+    finally:
+        await cloud.close()
+    return dict(servers=[dict(row.public(), addresses=list(dict.fromkeys(
+        item.ip for item in (*(item for item in movable if item.server == row.id), *row.own)))) for row in servers])
 
 
 @job('cloud.preview', wait=True, key='cloud', provider=str, server=str, address=(str, None), place=(str, None),
@@ -213,7 +236,7 @@ def cloud_forget_token(service, provider):
 async def cloud_preview(service, job, provider, server, address, place, keep_old, max_tries):
     """What will be created, billed and deleted. The access key comes from the environment or the keychain."""
     from . import cloud_ip
-    cloud = await blocking(_cloud, provider, place)
+    cloud = await blocking(_cloud, service, provider, place)
     try:
         plan = await cloud_ip.plan(cloud, server, address=address)
     except BaseException:
@@ -258,7 +281,7 @@ async def cloud_rotate(service, job, confirm):
 async def cloud_recover(service, job, provider, place):
     """Finish changes of an address that a crash or a lost connection interrupted."""
     from . import cloud_ip
-    cloud = await blocking(_cloud, provider, place)
+    cloud = await blocking(_cloud, service, provider, place)
     try:
         results = await cloud_ip.recover(cloud, _guard(service), on_step=lambda *_: job.progress(job.done + 1))
     finally:
@@ -281,19 +304,24 @@ def cloud_forget(service, id):
 
 # Help someone close -----------------------------------------------------------
 
-@action('sharing.preview', limit_mb=(int, 5000), days=(int, 30), guests=(int, 1))
-def sharing_preview(service, limit_mb, days, guests):
+@action('sharing.preview', limit_mb=(int, 5000), days=(int, 30), guests=(int, 1), title=(str, None), names=(list, None))
+def sharing_preview(service, limit_mb, days, guests, title, names):
+    """What will open and where. The guests see `title` as the name of the connection."""
     from .friend import MAX_GUESTS, Limits, Settings
     if not 1 <= guests <= MAX_GUESTS:
         raise UnblockError('invalid_limits')
     limits, friend = Limits(mb_per_day=limit_mb, days=days), service.friend()
     before = friend.settings
-    settings = replace(before or Settings(), limits=limits, guests=tuple(f'Guest {n + 1}' for n in range(guests)))
+    names = tuple((names or [])[:guests]) + tuple(f'Guest {n + 1}' for n in range(len(names or ()), guests))
+    settings = replace(before or Settings(), limits=limits, guests=names, **({'title': title} if title else {}))
     shown = friend.preview(settings)
-    token = service.confirm.issue('sharing', (shown['confirm'], limits, guests))
-    ports = [f'{row["port"]}/{row["protocol"]}' for row in shown['ports'] if row['port']]
-    return dict(ports=list(dict.fromkeys(ports)), warnings=shown['warnings'], sees=shown['sees'],
-                blocked=shown['blocked'], confirm=token)
+    token = service.confirm.issue('sharing', (shown['confirm'], limits, names))
+
+    def ports(*places):
+        rows = [row for row in shown['ports'] if row['port'] and row['where'] in places]
+        return list(dict.fromkeys(f'{row["port"]}/{row["protocol"]}' for row in rows))
+    return dict(ports=ports('router', 'this_computer'), router=ports('router'), computer=ports('this_computer'),
+                warnings=shown['warnings'], sees=shown['sees'], blocked=shown['blocked'], confirm=token)
 
 
 def _invites(friend):
@@ -305,8 +333,8 @@ def _invites(friend):
 
 @job('sharing.start', wait=True, key='sharing', confirm=(str, None))
 async def sharing_start(service, job, confirm):
-    offer, limits, guests = service.confirm.take('sharing', confirm)
-    friend = service.friend()
+    offer, limits, names = service.confirm.take('sharing', confirm)
+    friend, revoked = service.friend(), []
 
     def run():
         service.marks.set(sharing=True)
@@ -315,8 +343,8 @@ async def sharing_start(service, job, confirm):
             for ident, row in list(friend.guests.items()):
                 if row['limits'] != limits:
                     friend.set_limits(ident, limits)
-            while len(friend.guests) < guests:
-                friend.add_guest(f'Guest {len(friend.guests) + 1}')
+            while len(friend.guests) < len(names):
+                friend.add_guest(names[len(friend.guests)])
             return _invites(friend)
         except BaseException:
             friend.stop()
@@ -326,7 +354,7 @@ async def sharing_start(service, job, confirm):
     def view():
         found = friend.state()
         return dict(guests=len(found['guests']), online=found['online'], used=found['used'], phase=found['phase'],
-                    notes=found['notes'], events=found['events'][-10:],
+                    notes=found['notes'], events=found['events'][-10:], revoked=list(revoked),
                     list=[dict(id=row['id'], name=row['name'], used=row['used_total'], expires=row['expires'],
                                status=row['status'], outdated=row['invite_outdated']) for row in found['guests']])
 
@@ -341,7 +369,9 @@ async def sharing_start(service, job, confirm):
         friend.cancel()                     # The router may keep the thread busy for some seconds more.
         task.add_done_callback(lambda done: done.cancelled() or done.exception() or asyncio.ensure_future(close()))
         raise
-    await service.hold('sharing', Tool(view, close))
+    tool = Tool(view, close)
+    tool.revoked, tool.limits, tool.names = revoked, limits, names
+    await service.hold('sharing', tool)
     job.answer = dict(invite=text, invites=[dict(id=row['guest'], name=row['name'], links=row['links'],
                                                  expires=row['expires']) for row in rows])
     return dict(guests=len(rows))
@@ -358,7 +388,27 @@ def sharing_invite(service, guest):
 
 @action('sharing.revoke', guest=str)
 def sharing_revoke(service, guest):
+    friend, tool = service.friend(), service.tools.get('sharing')
+
     async def run():
-        await blocking(service.friend().revoke, guest)
+        name = friend.guests.get(guest, {}).get('name')
+        await blocking(friend.revoke, guest)
+        if tool is not None:
+            tool.revoked.append(dict(id=guest, name=name))      # The page may still hold this invitation.
         return True
     service.loop.soon(run(), 5)
+
+
+@job('sharing.add_guest', wait=True, key='sharing', name=(str, None))
+async def sharing_add_guest(service, job, name):
+    """An invitation for somebody new in the place of a revoked one. More people than were agreed need a preview."""
+    friend, tool = service.friend(), service.tools.get('sharing')
+    if tool is None:
+        raise UnblockError('not_running')
+    if len(friend.guests) >= len(tool.names):
+        raise UnblockError('confirm_required')
+    taken = {row['name'] for row in (*friend.guests.values(), *tool.revoked)}
+    names = (name for name in (*tool.names, *(f'Guest {n}' for n in range(1, 100))) if name not in taken)
+    ident = await blocking(friend.add_guest, name or next(names), tool.limits)
+    row = await blocking(friend.invite, ident)
+    job.answer = dict(guest=ident, name=row['name'], invite='\n'.join(row['links']), expires=row['expires'])

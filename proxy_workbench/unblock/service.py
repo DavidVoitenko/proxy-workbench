@@ -67,6 +67,18 @@ class Private:
                 save_private(self.path, values)
                 self._values = values
 
+    def merge(self, name, **changes):
+        """Change some entries of one saved object. None removes one, and an empty object disappears."""
+        with self._lock:
+            values = {**self._load().get(name, {}), **changes}
+            self.set(**{name: {key: value for key, value in values.items() if value is not None} or None})
+
+
+def _kept(values):
+    """One line for the interface about each program of the person. The rest of the record is private."""
+    return {name: dict(path=values[name]['path']) if name in values else None
+            for name in ('psiphon', 'tunnel', 'volunteer')}
+
 
 class Service:
     """The owner of the connection of one data folder. `act` never raises."""
@@ -85,6 +97,7 @@ class Service:
         self.tools, self.edges, self.finding = {}, {}, None
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
+        self._cloud_environment = None
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -539,6 +552,14 @@ class Service:
                                      platform=status['platform'])
         return dict(self._core[1])
 
+    def cloud_keys(self):
+        """Providers with an access key. The keychain is not asked: that can open a window of the system."""
+        if self._cloud_environment is None:
+            from .cloud_ip import ENVIRONMENT
+            self._cloud_environment = {provider for provider, names in ENVIRONMENT.items()
+                                       if any(os.environ.get(name) for name in names[0])}
+        return sorted({*self._cloud_environment, *self.private.get('cloud_keys', {})})
+
     def tor_available(self):
         from . import tor
         if time.monotonic() >= self._tor[0]:
@@ -566,14 +587,17 @@ class Service:
         tools = {name: dict(values) for name, values in _TOOLS.items()}
         tools['tor']['available'] = self.tor_available()
         for name, tool in list(self.tools.items()):
-            tools[name] = {**tools.get(name, {}), 'running': True, **tool.view()}
+            tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
+                           **({'id': tool.node.key[:16]} if tool.node is not None else {})}
         subscriptions = [dict(
             id=row['id'], host=row['host'], name=row['name'], count=row['nodes'], updated=row['updated'],
             error=row['error'], used=(row['traffic'] or {}).get('used'), total=(row['traffic'] or {}).get('total'),
             expires=row['expires'], enabled=row['enabled']) for row in self.store.subscriptions()]
         return dict(core=self.core(), session=self.connection.view(), nodes=self.rows(), subscriptions=subscriptions,
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
-                    options=self.options(),
+                    options=self.options(), without_server=self.private.get('without_server'),
+                    saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
+                               programs=_kept(self.private.get('programs', {}))),
                     recovery=bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
                     dns_recovery=self.dns_recovery)
 

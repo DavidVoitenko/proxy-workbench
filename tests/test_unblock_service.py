@@ -71,7 +71,7 @@ class Adapter:
 
 class Session:
     """What `Connection` uses of `runtime.Session`. Nodes answer when their name is in `alive`."""
-    alive, gate = set(), None
+    alive, gate, answer = set(), None, 'auth'
 
     def __init__(self, kill_switch, on_event):
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
@@ -91,7 +91,7 @@ class Session:
         good = [node for node in self.nodes if node.name in self.alive]
         pinned = [node for node in good if node.key[:16] == self.chosen]
         self.now = (pinned or good or [None])[0]
-        self.phase = 'on' if good else 'no_node'
+        self.phase = 'on' if good or not self.nodes else 'no_node'     # Without nodes only the bypass works.
         if self.now:
             self.on_event(dict(event='node_found', name=self.now.name))
 
@@ -109,8 +109,8 @@ class Session:
         return self.state()
 
     def test(self):
-        self.failure = 'auth'
-        return [SimpleNamespace(key=node.key, delay=None, code='auth') for node in self.nodes]
+        self.failure = self.answer
+        return [SimpleNamespace(key=node.key, delay=None, code=self.answer) for node in self.nodes]
 
     def stop(self):
         if self.system is not None:
@@ -149,7 +149,7 @@ class Case(unittest.TestCase):
         self.data = Path(folder.name).resolve()
         self.adapter = Adapter()
         self.sessions = []
-        Session.alive, Session.gate = {'One', 'Two'}, None
+        Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
         self.addCleanup(self.service.close)
 
@@ -346,7 +346,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'dns_recovery'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -467,13 +467,17 @@ class ConnectionTests(Case):
         self.assertTrue(self.ok('state')['nodes'][0]['last']['ok'], 'the result was not kept')
 
     def test_a_start_without_a_working_node_ends_with_its_reason(self):
-        Session.alive = set()
+        Session.alive, Session.answer = set(), 'timeout'
         self.ok('add', text=link('One'))
         self.ok('start', system_proxy=True)
         until(lambda: self.codes()[-1:] == ['no_working_node'])
-        self.assertEqual((self.view()['running'], self.view()['code']), (False, 'no_working_node'))
+        self.assertEqual({key: self.view()[key] for key in ('running', 'code', 'reason')},
+                         dict(running=False, code='no_working_node', reason='timeout'))
         self.assertEqual(self.adapter.writes, [])
-        self.assertEqual(self.ok('state')['nodes'][0]['last']['code'], 'auth')
+        self.assertEqual(self.ok('state')['nodes'][0]['last']['code'], 'timeout')
+        Session.answer = 'auth'                 # The server is there and refuses the key: the network is not to blame.
+        self.ok('start', system_proxy=True)
+        until(lambda: self.view()['code'] == 'auth')
         Session.alive = {'One'}
         self.ok('start', system_proxy=False)
         self.assertIsNone(self.phase('connected')['code'])

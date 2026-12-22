@@ -2,13 +2,18 @@
 from __future__ import annotations
 
 import asyncio
+from fnmatch import fnmatch
 from functools import partial
+import os
 from pathlib import Path
+import subprocess
+import sys
 import threading
 
+from ..i18n import tr
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, blocking, code_of, job
-from .service_tools import Tool, agreed, local_path, stopper, through
+from .service_tools import Tool, agreed, given, local_path, stopper, through
 
 
 # Tor --------------------------------------------------------------------------
@@ -186,6 +191,128 @@ async def warp_forget(service, job):
 
 # Tunnels and programs of the person -------------------------------------------
 
+#: File names under which these programs are published or built.
+_NAMES = dict(psiphon=('psiphon-tunnel-core*', 'consoleclient*'), tunnel=('dnstt-client*',),
+              volunteer=('snowflake-proxy*',))
+
+
+def _titles():
+    return dict(
+        psiphon=tr('Выберите программу Psiphon', 'Choose the Psiphon program'),
+        psiphon_config=tr('Выберите файл настроек Psiphon', 'Choose the Psiphon configuration file'),
+        tunnel=tr('Выберите программу dnstt-client', 'Choose the dnstt-client program'),
+        volunteer=tr('Выберите программу snowflake-proxy', 'Choose the snowflake-proxy program'))
+
+
+def _installed(patterns):
+    """Programs in the folders where they get installed. Downloads is left out: macOS asks a person about it."""
+    home = Path.home()
+    places = [*os.get_exec_path(), '/opt/homebrew/bin', '/usr/local/bin', home / 'go' / 'bin', home / 'bin',
+              home / '.local' / 'bin']
+    found = {}
+    for place in map(Path, places):
+        try:
+            rows = sorted(place.iterdir()) if place.is_absolute() else ()
+            for path in rows:
+                name = path.name.lower()
+                if any(fnmatch(name, pattern) for pattern in patterns) and path.is_file() and (
+                        name.endswith('.exe') if os.name == 'nt' else os.access(path, os.X_OK)):
+                    found.setdefault(path.resolve(), str(path))
+        except OSError:
+            continue
+    return list(found.values())[:20]
+
+
+@job('programs.find', key='programs', program=str)
+async def programs_find(service, job, program):
+    if program not in _NAMES:
+        raise UnblockError('invalid_request')
+    return dict(found=await blocking(_installed, _NAMES[program]))
+
+
+@job('programs.choose', key='dialog', program=str)
+async def programs_choose(service, job, program):
+    """The file dialog of the system. Nothing is read or started, the answer is only a path."""
+    if program not in _titles():
+        raise UnblockError('invalid_request')
+    return dict(path=await blocking(_choose, _titles()[program], job.stopped))
+
+
+@action('programs.forget', program=str)
+def programs_forget(service, program):
+    if program not in _NAMES:
+        raise UnblockError('invalid_request')
+    service.private.merge('programs', **{program: None})
+    if program == 'tunnel':
+        service.private.set(tunnel=None)
+
+
+_MAC = """on run argv
+    try
+        activate
+    end try
+    return POSIX path of (choose file with prompt (item 1 of argv))
+end run"""
+_WINDOWS = ('[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; '
+            '$owner = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; '
+            '$dialog = New-Object System.Windows.Forms.OpenFileDialog; $dialog.Title = $env:WORKBENCH_TITLE; '
+            "if ($dialog.ShowDialog($owner) -eq 'OK') { [Console]::Out.Write($dialog.FileName) }")
+
+
+def _dialog(title):
+    """The command of the file dialog and its environment, or None. No text becomes a part of a script."""
+    if sys.platform == 'darwin':
+        return ['/usr/bin/osascript', '-e', _MAC, title], None
+    if sys.platform == 'win32':
+        shell = Path(os.environ.get('SystemRoot', r'C:\Windows'), 'System32/WindowsPowerShell/v1.0/powershell.exe')
+        return [str(shell), '-NoProfile', '-NonInteractive', '-STA', '-Command', _WINDOWS], dict(
+            os.environ, WORKBENCH_TITLE=title)
+    if os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY'):
+        for command in (['/usr/bin/zenity', '--file-selection', '--title=' + title],
+                        ['/usr/bin/kdialog', '--title', title, '--getopenfilename', str(Path.home())]):
+            if os.path.exists(command[0]):
+                return command, None
+    return None, None
+
+
+def _choose(title, stopped):
+    command, environment = _dialog(title)
+    if command is None:
+        raise UnblockError('file_dialog_unavailable')
+    try:
+        process = subprocess.Popen(command, env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    except OSError:
+        raise UnblockError('file_dialog_unavailable') from None
+    with process:
+        while True:
+            try:
+                raw, _ = process.communicate(timeout=.3)
+                break
+            except subprocess.TimeoutExpired:
+                if stopped():
+                    process.kill()
+    path = raw.decode('utf-8', 'surrogateescape').strip('\r\n')
+    if stopped() or not path:
+        raise UnblockError('cancelled')
+    return path
+
+
+async def _approval(service, name, path, sha256, measure):
+    """(checksum, whether the person has agreed to it). A changed program is asked about again."""
+    if sha256 is not None:
+        return sha256.lower(), True
+    found, saved = await blocking(measure, path), service.private.get('programs', {}).get(name, {})
+    return found, saved.get('path') == str(path) and saved.get('sha256') == found
+
+
+def _saved(service, name, program):
+    """The program of this start: the one that was named or the one of the last time."""
+    program = program or service.private.get('programs', {}).get(name, {}).get('path')
+    if not program:
+        raise UnblockError('binary_missing')
+    return local_path(program)
+
 @job('turn.start', key='turn', id=str, url=str, username=(str, ''), password=(str, ''), secret=(str, ''),
      streams=(int, 1), fingerprint=(str, None))
 async def turn_start(service, job, id, url, username, password, secret, streams, fingerprint):
@@ -203,24 +330,38 @@ stopper('turn')
 
 @job('tunnel.resolvers', key='tunnel', domain=str)
 async def tunnel_resolvers(service, job, domain):
+    """Resolvers that answer here. `address` with its port and path is what `tunnel.start` takes."""
     from . import dns_tunnel
-    return dict(resolvers=[item.public() for item in await dns_tunnel.probe_resolvers(domain)])
+    return dict(resolvers=[dict(item.public(), address=item.resolver.address)
+                           for item in await dns_tunnel.probe_resolvers(domain)])
 
 
-@job('tunnel.start', key='tunnel', domain=str, public_key=str, resolver=str, transport=str, kind=(str, 'socks'),
-     program=str, sha256=(str, None), id=(str, None))
-async def tunnel_start(service, job, domain, public_key, resolver, transport, kind, program, sha256, id):
-    """TCP inside DNS through the person's own dnstt client. Without `sha256` the reply asks to confirm the file."""
+@job('tunnel.start', key='tunnel', domain=(str, None), public_key=(str, None), resolver=(str, None),
+     transport=(str, None), kind=(str, None), program=(str, None), sha256=(str, None), id=(str, None))
+async def tunnel_start(service, job, program, sha256, **wanted):
+    """TCP inside DNS through the person's own dnstt client. An unknown program is first shown by its SHA-256.
+
+    What is left out comes from the last start of the same tunnel.
+    """
     from . import dns_tunnel
-    path = local_path(program)
-    if sha256 is None:
-        return dict(started=False, sha256=await blocking(dns_tunnel.binary_sha256, path))
-    settings = dns_tunnel.Settings(domain, public_key, resolver, transport, kind, str(path), sha256,
-                                   upstream=service.find(id) if id else None)
+    path, wanted, last = _saved(service, 'tunnel', program), given(wanted), service.private.get('tunnel', {})
+    if wanted.get('domain') in (None, last.get('domain')):
+        wanted = {**last, **wanted}
+    if not {'domain', 'public_key', 'resolver', 'transport'} <= wanted.keys():
+        raise UnblockError('invalid_request')
+    sha256, agreed_to = await _approval(service, 'tunnel', path, sha256, dns_tunnel.binary_sha256)
+    if not agreed_to:
+        return dict(started=False, sha256=sha256)
+    ident = wanted.get('id')
+    settings = dns_tunnel.Settings(wanted['domain'], wanted['public_key'], wanted['resolver'], wanted['transport'],
+                                   wanted.get('kind', 'socks'), str(path), sha256,
+                                   upstream=service.find(ident) if ident else None)
     tunnel = dns_tunnel.Tunnel(settings)
     port = await tunnel.start()
     node = dns_tunnel.to_node(port, settings, 'DNS tunnel')
     await service.hold('tunnel', Tool(tunnel.state, tunnel.close, node=node, way='dns_tunnel'))
+    service.private.set(tunnel=wanted)
+    service.private.merge('programs', tunnel=dict(path=str(path), sha256=sha256))
     return dict(started=True, id=node.key[:16])
 
 
@@ -234,18 +375,23 @@ def tunnel_server_plan(service, domain, address, kind):
     return dict(text=dns_tunnel.server_plan(domain, address, target_kind=kind).text())
 
 
-@job('psiphon.start', key='psiphon', program=str, config=str, sha256=(str, None), region=(str, None))
+@job('psiphon.start', key='psiphon', program=(str, None), config=(str, None), sha256=(str, None), region=(str, None))
 async def psiphon_start(service, job, program, config, sha256, region):
-    """Psiphon through the person's own console client and configuration file."""
+    """Psiphon through the person's own console client and configuration file, or those of the last start."""
     from . import psiphon
-    path = local_path(program)
-    if sha256 is None:
-        return dict(started=False, sha256=await blocking(psiphon.fingerprint, path))
-    client = psiphon.Client(path, sha256, local_path(config), service.folder / 'psiphon', region=region,
-                            upstream=through(service))
+    path = _saved(service, 'psiphon', program)
+    config = config or service.private.get('programs', {}).get('psiphon', {}).get('config')
+    if not config:
+        raise UnblockError('psiphon_config_invalid')
+    sha256, agreed_to = await _approval(service, 'psiphon', path, sha256, psiphon.fingerprint)
+    if not agreed_to:
+        return dict(started=False, sha256=sha256)
+    config = local_path(config)
+    client = psiphon.Client(path, sha256, config, service.folder / 'psiphon', region=region, upstream=through(service))
     await client.start()
     node = client.to_node()
     await service.hold('psiphon', Tool(client.status, client.stop, node=node))
+    service.private.merge('programs', psiphon=dict(path=str(path), sha256=sha256, config=str(config)))
     return dict(started=True, id=node.key[:16])
 
 
@@ -260,6 +406,7 @@ async def volunteer_preview(service, job, program, **settings):
     bridge = service.volunteer()
     if program is not None:
         await blocking(bridge.connect, local_path(program))
+        service.private.merge('programs', volunteer=dict(path=str(local_path(program))))
     shown = await blocking(bridge.preview, Settings(**settings))
     job.answer = dict(confirm=service.confirm.issue('volunteer', shown.pop('confirm')))
     return shown

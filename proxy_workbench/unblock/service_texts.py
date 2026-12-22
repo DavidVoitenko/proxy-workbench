@@ -51,6 +51,10 @@ TEXT = {
     'invalid_server': ('Введите адрес сайта, например example.org', 'Enter a site address, for example example.org'),
     'key_in_argument': ('Ключ в команде виден другим программам. Вставьте его после запуска или передайте через ввод.',
                         'A key in the command is visible to other programs. Paste it after the start or pipe it in.'),
+    'auth': ('Сервер ответил, но не принял ключ. Попросите новый.', 'The server answered but refused the key. Ask for a new one.'),
+    'session_busy': ('Настройки прокси сейчас использует другая часть приложения.',
+                     'Another part of the application is using the proxy settings now.'),
+    'dns_not_found': ('Такого сайта нет. Проверьте написание.', 'There is no such site. Check the spelling.'),
     'invalid_node': ('Mihomo не принимает этот ключ.', 'Mihomo does not accept this key.'),
     'archive_mismatch': ('Это не тот файл: нужен архив Mihomo для этого компьютера, как он скачался.',
                          'This is another file: the Mihomo archive for this computer is needed, exactly as downloaded.'),
@@ -105,6 +109,7 @@ PHASES = {
 }
 
 FINDINGS = {
+    'dns_not_found': ('Такого сайта нет. Проверьте написание.', 'There is no such site. Check the spelling.'),
     'ok': ('Сайт открывается.', 'The site opens.'),
     'dns_poisoned': ('Сеть подменяет адрес сайта.', 'The network gives a false address for the site.'),
     'ip_blocked': ('Сеть блокирует адрес сайта.', 'The network blocks the address of the site.'),
