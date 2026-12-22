@@ -96,6 +96,7 @@ final class OpenNodes {
     private static final Pattern HOST = Pattern.compile("(?=.{1,253}$)(?!-)[A-Za-z0-9_-]{1,63}(?<!-)"
         + "(?:\\.(?!-)[A-Za-z0-9_-]{1,63}(?<!-))*\\.?");
     private static final Pattern NUMBERS = Pattern.compile("[0-9.]+");
+    private static final Pattern HOME = Pattern.compile("\\.(?:localhost|localdomain|local|internal|lan|home|corp|home\\.arpa)$");
     private static final Pattern IPV4 = Pattern.compile(
         "(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:\\.(?!$)|$)){4}");
 
@@ -293,6 +294,34 @@ final class OpenNodes {
         /** Nothing hides from the network which sites are opened through it. */
         boolean open() { return proxy() && !Boolean.TRUE.equals(options.get("tls")); }
 
+        /**
+         * Whether a server from a public list may be used at all, the rules of _usable() in proxy_workbench/unblock/public_nodes.py:
+         * the way to it is encrypted, or the provider and the neighbours in the same Wi-Fi would read along, and it stands in the
+         * internet, or a list could point this phone at a device of the home network.
+         */
+        boolean closed() {
+            Map<String, Object> down = copy(copy(options.get("xhttp-opts")).get("download-settings")); // answers may come from there
+            return !bare(down) && remote(options.get("server")) && remote(down.getOrDefault("server", options.get("server")));
+        }
+
+        private boolean bare(Map<String, Object> down) {
+            boolean secure = Boolean.TRUE.equals(options.get("tls"));
+            Object cipher = options.get("cipher"), inside = options.getOrDefault("encryption", "none");
+            switch (kind()) {
+                case "vless": return (!secure || Boolean.FALSE.equals(down.get("tls"))) && (inside.equals("") || inside.equals("none"));
+                case "vmess": return !secure && ("none".equals(cipher) || "zero".equals(cipher));
+                case "ss": return "none".equals(cipher) || "plain".equals(cipher) || "dummy".equals(cipher);
+                default: return open();
+            }
+        }
+
+        /** False for this phone, its network and other addresses outside the internet. A name without a dot is looked up at home. */
+        private static boolean remote(Object server) {
+            String name = String.valueOf(server).replaceFirst("\\.$", "").toLowerCase(Locale.ROOT);
+            if (literal(name)) return !TunnelRoutes.near(name);
+            return name.indexOf('.') > 0 && !HOME.matcher(name).find() && !name.matches("(?:0x[0-9a-f]+|\\d+)(?:\\.(?:0x[0-9a-f]+|\\d+)){0,3}");
+        }
+
         /** The same proxy, read as another kind. */
         boolean twin(Node other) {
             for (String field : new String[]{"server", "port", "username", "password"})
@@ -359,10 +388,13 @@ final class OpenNodes {
             this.strangers = strangers;
         }
 
-        /** The same nodes, taken from a list that anybody can publish. A proxy of a stranger is not taken: he and the network could read along. */
+        /**
+         * The same nodes, taken from a list that anybody can publish. A proxy of a stranger is not taken: he and the network could
+         * read along. A server without encryption or inside the home network is not taken either.
+         */
         Import ofStrangers() {
             List<Node> closed = new ArrayList<>(nodes);
-            closed.removeIf(Node::proxy);
+            closed.removeIf(node -> node.proxy() || !node.closed());
             require(!closed.isEmpty(), "nothing_recognized");
             Set<String> keys = new HashSet<>();
             for (Node node : closed) keys.add(node.key);
@@ -474,7 +506,7 @@ final class OpenNodes {
                 Map<String, Object> raw = Json.object(item);
                 Node node = Node.build(raw, raw.get("name") instanceof String ? (String) raw.get("name") : "");
                 boolean stranger = ((List<?>) strangers).contains(position);
-                require(!stranger || !node.proxy(), "unsupported_type"); // the same rule as ofStrangers()
+                require(!stranger || !node.proxy() && node.closed(), "unsupported_type"); // the same rule as ofStrangers()
                 nodes.add(node);
                 if (stranger) marked.add(node.key);
             } catch (Failure unsupported) {
@@ -523,7 +555,9 @@ final class OpenNodes {
 
     /** Servers of other people in this order, no more than a list may have. */
     static OpenNodes strangers(List<Node> nodes) {
-        return nodes.isEmpty() ? EMPTY : EMPTY.add(unique(nodes, 0, null).ofStrangers());
+        List<Node> closed = new ArrayList<>(nodes);
+        closed.removeIf(node -> !node.closed());
+        return closed.isEmpty() ? EMPTY : EMPTY.add(unique(closed, 0, null).ofStrangers());
     }
 
     final List<Node> nodes;
@@ -719,12 +753,14 @@ final class OpenNodes {
         for (Object site : (List<?>) document.get("sites")) sites.add((String) site);
         Set<String> own = new HashSet<>();
         for (Object key : (List<?>) document.get("own")) own.add((String) key);
-        return new OpenNodes(Collections.unmodifiableList(nodes), own, (String) document.get("subscription"),
+        OpenNodes saved = new OpenNodes(Collections.unmodifiableList(nodes), own, (String) document.get("subscription"),
             Mode.valueOf((String) document.get("mode")), (String) document.get("picked"),
             // A file without "hide" comes from a test version, where nobody had chosen "only blocked sites".
             !document.containsKey("hide") || Json.flag(document, "everything"), Json.flag(document, "hide"),
             (Boolean) document.get("quic"), sites, (String) document.get("outside"),
             new HashSet<>(Json.strings(document, "strangers")));
+        // An earlier version took servers of strangers that the network can read along.
+        return saved.strangers.isEmpty() ? saved : saved.only(node -> !saved.strangers.contains(node.key) || node.closed());
     }
 
     // ---- Messages of the engine ----

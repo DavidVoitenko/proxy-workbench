@@ -549,6 +549,36 @@ public final class OpenNodesTest {
         System.out.println("Strangers OK");
     }
 
+    /** The provider and the neighbours read along without encryption, and a list must not point the phone at the home network. */
+    private static void closedOnly() throws Exception {
+        String id = "b831381d-6324-4d53-ad4f-8cda48b30811";
+        String[] refused = {"vless://" + id + "@a.example:80?type=ws&security=none#x", "ss://bm9uZTpwYXNz@a.example:8388#x",
+            "vless://" + id + "@192.168.1.7:443?security=tls&sni=a.example#x", "trojan://x@router.lan:443#x", "trojan://x@localhost:443#x",
+            "trojan://x@127.0.0.1:443#x", "trojan://x@[::1]:443#x", "trojan://x@[fd00::7]:443#x", "trojan://x@198.18.0.2:443#x", "trojan://x@[::ffff:a00:1]:443#x"};
+        for (String link : refused) {
+            expect(!one(link).closed());
+            refuse("nothing_recognized", () -> OpenNodes.parse(link).ofStrangers());
+            expect(with(link).strangers.isEmpty() && with(link).nodes.size() == 1); // the person's own one is not touched
+            expect(OpenNodes.strangers(Collections.singletonList(one(link))).nodes.isEmpty());
+        }
+        for (String link : new String[]{"vless://" + id + "@a.example:443?security=tls#x", "trojan://x@9.9.9.9:443#x", "trojan://x@[2001:4860::7]:443#x",
+            "ss://YWVzLTI1Ni1nY206cGFzcw@a.example:8388#x", "hysteria2://x@a.example:443#x"}) expect(one(link).closed());
+        java.util.Map<String, Object> xhttp = new java.util.LinkedHashMap<>(one("vless://" + id + "@a.example:443?security=tls&type=xhttp&path=/x#x").outbound());
+        for (String second : new String[]{"{\"server\":\"192.168.1.1\"}", "{\"server\":\"b.example\",\"tls\":false}"}) {
+            xhttp.put("xhttp-opts", Collections.singletonMap("download-settings", Json.read(second)));
+            expect(!OpenNodes.Node.build(xhttp, "x").closed()); // the answers would come back that way
+        }
+        // An earlier version has saved one. It goes, and with nothing else left there is no server at all, never an open one.
+        OpenNodes old = with(refused[0] + "\ntrojan://x@b.example:1#b");
+        String text = old.choose(OpenNodes.Mode.PICKED, old.nodes.get(0).key).save().replace("\"strangers\":[]", "\"strangers\":[\"" + old.nodes.get(0).key + "\"]");
+        OpenNodes now = OpenNodes.restore(text);
+        expect(now.nodes.size() == 1 && now.nodes.get(0).name.equals("b") && now.mode == OpenNodes.Mode.AUTO);
+        expect(OpenNodes.restore(old.save()).nodes.size() == 2);
+        // The same in a file of another person.
+        expect(OpenNodes.parse("{\"pwbpool\":2,\"nodes\":[" + Json.text(old.nodes.get(0).outbound()) + "," + Json.text(old.nodes.get(1).outbound()) + "],\"public\":[0,1]}").nodes.size() == 1);
+        System.out.println("Servers without protection OK");
+    }
+
     private static String constant(String source, String name) {
         Matcher value = Pattern.compile(name + "\\s*= (\"[^\"]*\")").matcher(source);
         expect(value.find());
@@ -695,6 +725,7 @@ public final class OpenNodesTest {
         choices();
         engine();
         strangers();
+        closedOnly();
         subscription();
     }
 }
