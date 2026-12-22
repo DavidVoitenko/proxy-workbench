@@ -403,12 +403,4 @@ func TestExamine(t *testing.T) {
 	if word := look(other); word != "unclear" {
 		t.Fatal("the reason may be this phone", word)
 	}
-	// A server through which no site opens is no good one, however quickly the test page answers.
-	if carries(one, testURL) {
-		t.Fatal("a server that opens nothing has passed")
-	}
-	robbers[0].evil.Store(false)
-	if !carries(one, testURL) {
-		t.Fatal("a good server was refused")
-	}
 }

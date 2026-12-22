@@ -435,21 +435,6 @@ func visited(dial dialing, address string) bool {
 	return page.Status > 0 && page.Status < 400 && !page.BlockPage && !page.Captcha && (page.Outcome == "complete" || page.Outcome == "sample")
 }
 
-// carries tells whether pages really come through a server, before anybody is connected to it. The small test page alone
-// proves little, so one of the well-known sites has to open too. The second one is for a site that refuses this address.
-func carries(dial dialing, address string) bool {
-	if trip(dial, address, nodeTimeout, true) == halfway {
-		return false
-	}
-	order := dice.Perm(len(siteURLs))
-	for _, at := range order[:min(2, len(order))] {
-		if visited(dial, siteURLs[at]) {
-			return true
-		}
-	}
-	return len(order) == 0
-}
-
 // watch starts a look at the certificates when it is due. While nobody uses the connection nothing is asked.
 func (p *pilot) watch() {
 	g := ward.Load()

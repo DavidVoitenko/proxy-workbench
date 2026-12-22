@@ -217,6 +217,7 @@
     <string name="support_title">Trợ giúp</string>
     <string name="trouble_no_network">Không có mạng. Hãy bật Wi-Fi hoặc dữ liệu di động.</string>
     <string name="trouble_no_internet">Mạng đã kết nối nhưng Internet không phản hồi.</string>
+    <string name="trouble_sign_in">Mạng này yêu cầu bạn đăng nhập trên trang của mạng trước. Sau đó ứng dụng tự bắt đầu tìm.</string>
     <string name="trouble_only_approved">Hiện mạng này chỉ mở các trang được phép.</string>
     <string name="trouble_country_silent">Hiện không có máy chủ nào ở quốc gia này phản hồi.</string>
     <string name="trouble_servers_silent">Hiện không có máy chủ nào phản hồi.</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">Không đọc được máy chủ đã lưu.</string>
     <string name="trouble_unknown">Không thể kết nối.</string>
     <string name="help_retry">Thử lại</string>
+    <string name="help_sign_in">Đăng nhập</string>
     <string name="help_other_network">Chọn mạng khác</string>
     <string name="help_fastest">Chọn quốc gia nhanh nhất</string>
     <string name="help_ask_friend">Nhờ người ở gần chia sẻ</string>

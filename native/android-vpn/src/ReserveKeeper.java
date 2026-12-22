@@ -125,7 +125,7 @@ final class ReserveKeeper {
         boolean small = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
         long age = System.currentTimeMillis() / 1000 - memory.getLong("collected", 0);
         if (small && (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) || age >= 0 && age < 3 * Reserve.DAY)) return;
-        next = now + PAUSE_MS;
+        next = now + (small ? 6 : 1) * PAUSE_MS;
         collect(context.getApplicationContext(), network, small);
     }
 
@@ -151,7 +151,8 @@ final class ReserveKeeper {
                 java.util.Set<String> done = new java.util.HashSet<>();
                 List<OpenNodes.Node> nodes = new ArrayList<>();
                 // A look at the lists ends soon after the first one, so what is missing has another turn.
-                for (int turn = 0; turn < 3 && !lists.isEmpty(); turn++) {
+                for (int before = -1; before < done.size() && done.size() < 64 && !lists.isEmpty(); ) {
+                    before = done.size();
                     PublicLists.load(lists, true, task, (source, list) -> {
                         done.add(source.id);
                         nodes.addAll(list.nodes);

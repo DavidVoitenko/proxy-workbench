@@ -18,7 +18,7 @@
     <string name="face_way_fast">了解并连接</string>
     <string name="face_download">下载</string>
     <string name="face_upload">上传</string>
-    <string name="face_exit">网站看到的是%1$s，而非你的地址</string>
+    <string name="face_exit">网站看到您在：%1$s</string>
     <string name="face_home_weak">连接较弱，正在重新连接</string>
     <string name="face_home_stopped">暂时无法连接</string>
     <string name="face_home_own">我的服务器</string>

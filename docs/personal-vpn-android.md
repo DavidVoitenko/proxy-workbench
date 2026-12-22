@@ -56,6 +56,12 @@ answers. In **More → Which sites use the VPN** you can choose **Only blocked o
 directly and see your own address. **Always hide my address** goes further: without a working server no site opens
 at all. **More details** adds sites that always go through the server.
 
+**ChatGPT, Claude and other AI services** let in only some countries and addresses. **More → For AI services** asks nine of them
+what they say to the address that sites see now: yours, or the one of your server. Mark those you need and tap **Find a server and
+connect**. The app then takes a server with which all of them work, and keeps the present connection until it has found one.
+Choose only what you need, because free servers are often refused. **Works** means that the service lets the address
+in. The app does not sign in, and the service may still restrict an account.
+
 **More → Which apps use the VPN** shows your apps with a switch. Turn off up to 50 of them, for example
 banks and government apps that refuse to work with a VPN. The choice counts when you leave the page.
 
@@ -93,8 +99,8 @@ The rest works by itself, for servers of strangers only. Your own server is neve
   and looks for another one at once. A wrong clock of the phone is no reason, and neither is a site that the phone has not
   recognised before.
 * **A server that does not encrypt is not taken** from the public lists, and neither is an address inside a home network.
-* **Before the first connection** a server has to open YouTube, Discord or Instagram, not only a small test page. One through
-  which none of them opens is used only when nothing better answers within ten seconds.
+* **Before the first connection** a server has to open two of four sites that are often blocked, not only a small test page:
+  Wikipedia, YouTube, Telegram and the BBC.
 * **Ask before another person's server.** If you have a server of your own and it stops answering, everything stays closed. The
   app keeps trying it and asks whether to connect a free server of strangers. Your answer counts for this connection. The next
   time you connect, your own server is tried first again. The question also comes when the AI services that you have
@@ -175,9 +181,10 @@ minutes, and the connection stays on until then. Without either it stays with th
 that runs at the moment of the change can break off.
 
 While you are connected through a server, the app goes on without one only when no server works any
-more. Then a notification says **Sites see your address again**, with a button to disconnect. If you have
-turned the notifications of this app off, it never does that behind your back: sites stay closed until a
-server answers or you open the app. With
+more and its page is open. Then a notification says **Sites see your address again**, with a button to
+disconnect. While nobody looks, for example at night, sites stay closed until a server answers. The app goes on
+looking, and a notification says **No server answers, the internet is closed**: **Open without a server** lets
+sites open with your own address, **Disconnect** ends the VPN. Messages may not arrive during that time. With
 **Always hide my address** or a chosen country it never does that.
 
 ### Your own network
@@ -188,7 +195,10 @@ VPN is on.
 ### A site does not open?
 
 Open **More → Help → A site does not open?**, choose a site or type its address and tap **Check**. The
-check takes up to a minute and a half and looks at the network below the VPN. The answer is one
+check takes up to a minute and a half. While you are connected through a server, the app opens the site
+through it. When it does not open there, **Find a server that opens this site** looks for another one, and
+the present connection goes on meanwhile. Without a connection the app looks at your network itself; the site
+sees your address then, so with **Always hide my address** the app asks you first. The answer is one
 sentence and one button that helps: **Open through Workbench** connects and sends this site through the
 connection, **Open the site** shows that nothing blocks it.
 
@@ -321,12 +331,12 @@ phone, and every control has a name for TalkBack.
   сертификат показывает известный сайт. После двух чужих через этот сервер больше ничего не идёт, приложение никогда его не
   возьмёт и сразу ищет другой. Неверные часы телефона не причина, как и сайт, который телефон раньше не узнавал.
 * **Сервер без шифрования** из открытых списков не берётся, как и адрес внутри домашней сети.
-* **До первого подключения** через сервер должен открыться YouTube, Discord или Instagram, а не только маленькая проверочная
-  страница. Если не открылся ни один, такой сервер берётся, только когда за десять секунд не ответил никто лучше.
+* **До первого подключения** через сервер должны открыться два из четырёх сайтов, которые часто блокируют, а не только маленькая
+  проверочная страница: Википедия, YouTube, Telegram и BBC.
 * **Спрашивать перед чужим сервером.** Если у вас есть свой сервер и он перестал отвечать, всё остаётся закрытым. Приложение
   продолжает его пробовать и спрашивает, подключить ли бесплатный сервер незнакомых людей. Ответ действует на это
   подключение, а в следующий раз первым снова проверяется ваш сервер. Вопрос появляется и тогда, когда через ваш
-  сервер не работают отмеченные вами AI-сервисы. Для страны, где у вас нет сервера, приложение берёт бесплатный без вопроса. Выключите переключатель, если спрашивать не нужно.
+  сервер не работают отмеченные вами ИИ-сервисы. Для страны, где у вас нет сервера, приложение берёт бесплатный без вопроса. Выключите переключатель, если спрашивать не нужно.
 * **Если Android закроет приложение**, сайты откроются без защиты, пока VPN не вернётся. От этого спасает только настройка Android
   **Блокировать соединения без VPN**. Страница показывает, включена ли она, и открывает нужное место. Приложения вне VPN, например
   банк, с этой настройкой остаются без интернета.

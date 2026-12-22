@@ -23,7 +23,7 @@ final class AutoWay {
         boolean hide();
         /**
          * Only some servers are wanted: those of one country, or those with which chosen services work. No other way may take
-         * their place. The reason for the case that none is found, `country_silent` or SERVICES, or null without a wish.
+         * their place. The reason for the case that none is found, `country_silent`, SERVICES or SITE, or null without a wish.
          */
         String wish();
         /**
@@ -49,7 +49,7 @@ final class AutoWay {
 
     private enum Download { NONE, BUSY, READY, EMPTY }
 
-    static final String SERVICES = "services_silent";
+    static final String SERVICES = "services_silent", SITE = "site_silent";
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
     private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
@@ -271,8 +271,8 @@ final class AutoWay {
             }
             marks.put(current, Mark.TRYING);
             limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000 : 40_000;
-            // Every server that answers has to be asked by the services as well.
-            if (SERVICES.equals(phone.wish())) limit = Math.max(limit, 90_000);
+            // Every server that answers has to open more than the usual sites.
+            if (SERVICES.equals(phone.wish()) || SITE.equals(phone.wish())) limit = Math.max(limit, 90_000);
             end = phone.now() + limit;
             slow = false;
             if (current == Way.PUBLIC) {

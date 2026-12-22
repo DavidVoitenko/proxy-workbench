@@ -18,7 +18,7 @@
     <string name="face_way_fast">Зрозуміло, підключити</string>
     <string name="face_download">Отримання</string>
     <string name="face_upload">Надсилання</string>
-    <string name="face_exit">Сайти бачать %1$s замість вас</string>
+    <string name="face_exit">Для сайтів ви тут: %1$s</string>
     <string name="face_home_weak">Зв’язок ослаб, підключаємося знову</string>
     <string name="face_home_stopped">Поки не вдалося</string>
     <string name="face_home_own">Свої сервери</string>

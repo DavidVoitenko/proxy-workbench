@@ -18,7 +18,7 @@
     <string name="face_way_fast">알겠어요, 연결</string>
     <string name="face_download">다운로드</string>
     <string name="face_upload">업로드</string>
-    <string name="face_exit">사이트에는 내 주소 대신 %1$s가 보여요</string>
+    <string name="face_exit">사이트에 보이는 위치: %1$s</string>
     <string name="face_home_weak">연결이 약해요. 다시 연결하는 중</string>
     <string name="face_home_stopped">아직 연결하지 못했어요</string>
     <string name="face_home_own">내 서버</string>

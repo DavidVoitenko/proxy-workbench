@@ -18,6 +18,7 @@ final class MoreScreen extends Screen {
         p.row(page, "apps", Parts.PURPLE, t("more_apps"), () -> app.open(new AppsScreen()));
         p.row(page, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen()));
         p.row(page, "shield", Parts.GREEN, t("safe_title"), () -> app.open(new SafetyScreen()));
+        p.row(page, "spark", Parts.PURPLE, t("ai_title"), "ChatGPT, Claude, Gemini", "", () -> app.open(new ServicesScreen()));
         int own = Model.ownServers(app);
         p.row(page, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen()));
         p.row(page, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
@@ -45,6 +46,7 @@ final class MoreScreen extends Screen {
         TextView title = p.words(words, t("share_title"), p.narrow() ? 21 : 24, 700, 0xFFFFFFFF);
         title.setLetterSpacing(Lang.spacing(-.012f));
         title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        Parts.whole(title);
         TextView hint = p.words(words, t("share_hint"), 16, 400, 0xFFD5F7E8);
         hint.setPadding(0, p.dp(9), 0, 0);
         hint.setLineSpacing(0, 1.12f);
@@ -82,6 +84,7 @@ final class MoreScreen extends Screen {
             case "SafetyScreen": return new SafetyScreen();
             case "LanguageScreen": return new LanguageScreen();
             case "ThemeScreen": return new ThemeScreen();
+            case "ServicesScreen": return new ServicesScreen();
             case "SupportScreen": return new SupportScreen();
             case "ExpertScreen": return new ExpertScreen();
             case "PoolScreen": return new PoolScreen();

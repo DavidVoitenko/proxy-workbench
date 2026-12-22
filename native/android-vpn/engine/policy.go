@@ -196,6 +196,7 @@ type openRequest struct {
 	CellularOnly bool
 	Slow         bool   // a check in this network a moment ago needed the patient pace
 	Whole        bool   // of a check: a server that answers also has to carry more than the first kilobytes
+	Proof        bool   // of a check: a server also has to open some of the sites that are often blocked
 	Services     []need // AI services that have to work through the node
 	Trace        string // the page that names the country of an exit, for their published lists
 	// About servers of other people, see guard.go.

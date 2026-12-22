@@ -26,6 +26,10 @@ public final class ServicesTest {
         expect(services.outside(Arrays.asList("chatgpt", "grok"), "CN") && !services.outside(Collections.singleton("grok"), "CN") && !services.outside(services.ids(), "PL")
             && !services.outside(services.ids(), null), "Published lists");
 
+        // A name with a dot is an ordinary site beside them.
+        List<?> mixed = (List<?>) services.question(Arrays.asList("example.org", "grok")).get("Services");
+        expect(mixed.size() == 2 && mixed.get(1).toString().equals("{ID=example.org, Site=example.org}") && services.known(Arrays.asList("example.org")).isEmpty(), mixed.toString());
+
         List<Services.Row> rows = services.rows(Arrays.asList("claude", "grok"), Collections.singletonMap("claude", "site_country"));
         expect(rows.size() == 9 && rows.get(1).needed && rows.get(1).answer == Services.Answer.COUNTRY && rows.get(4).needed && rows.get(4).answer == null && !rows.get(0).needed, "Rows");
         expect(rows.get(0).name.equals("ChatGPT") && rows.get(7).name.equals("Midjourney"), "Names");

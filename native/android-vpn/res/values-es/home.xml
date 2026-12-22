@@ -18,7 +18,7 @@
     <string name="face_way_fast">Entendido, conectar</string>
     <string name="face_download">Descarga</string>
     <string name="face_upload">Subida</string>
-    <string name="face_exit">Los sitios ven %1$s en lugar de tu dirección</string>
+    <string name="face_exit">Para los sitios estás aquí: %1$s</string>
     <string name="face_home_weak">Señal débil. Reconectando</string>
     <string name="face_home_stopped">Aún sin conexión</string>
     <string name="face_home_own">Mis servidores</string>

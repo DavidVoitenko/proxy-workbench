@@ -18,7 +18,7 @@
     <string name="face_way_fast">متوجه شدم، وصل شوید</string>
     <string name="face_download">دریافت</string>
     <string name="face_upload">ارسال</string>
-    <string name="face_exit">سایت‌ها به‌جای شما %1$s را می‌بینند</string>
+    <string name="face_exit">از دید سایت‌ها اینجا هستید: %1$s</string>
     <string name="face_home_weak">اتصال ضعیف است؛ اتصال دوباره</string>
     <string name="face_home_stopped">هنوز اتصال برقرار نشد</string>
     <string name="face_home_own">سرورهای من</string>

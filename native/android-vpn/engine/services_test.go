@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -187,4 +188,78 @@ func readReports(t *testing.T, data []byte) (list []report, last byte) {
 		list, data = append(list, r), data[3+size:]
 	}
 	return
+}
+
+func shown(status int) visit {
+	return visit{TCP: "ok", TLS: "ok", HTTP: &page{Status: status, Outcome: "sample"}}
+}
+
+// An ordinary site has to show its page, also after it has led to another host.
+func TestOrdinarySite(t *testing.T) {
+	moved := shown(301)
+	moved.HTTP.Target = &place{"www.site.example", 443}
+	pages := map[string]visit{"https://site.example/": moved, "https://www.site.example/": shown(200), "https://no.example/": shown(403),
+		"https://cut.example/": {TCP: "ok", TLS: "ok", HTTP: &page{Status: 200, Outcome: "stalled"}}, "https://fake.example/": {TCP: "ok", TLS: "untrusted"}}
+	for site, want := range map[string]string{"site.example": "", "no.example": "site_refused", "gone.example": "site_unreachable",
+		"cut.example": "throttled", "fake.example": "tls_intercepted"} {
+		rule := need{ID: site, Site: site}
+		if !validNeeds([]need{rule}, "") { // it needs no page about the country
+			t.Error("refused:", site)
+		}
+		if found := answersOf([]need{rule}, "", func(address, method string) (visit, string) {
+			if method != "" {
+				t.Error("not like a browser:", method)
+			}
+			return pages[address], ""
+		}); found[site] != want {
+			t.Error(site, found, "wanted", want)
+		}
+	}
+	for _, site := range []string{"a b", "HTTP://x", "site.example/path", "Site.example"} {
+		if validNeeds([]need{{ID: "x", Site: site}}, "") {
+			t.Error("accepted:", site)
+		}
+	}
+}
+
+// A site that refuses every question, directly and through every server, must not make every server fail.
+func TestProofOfAServer(t *testing.T) {
+	for closed := range len(proofSites) + 1 {
+		found := proven(func(address, _ string) (visit, string) {
+			if at := slices.IndexFunc(proofSites, func(site string) bool { return address == "https://"+site+"/" }); at < closed {
+				return shown(403), ""
+			}
+			return shown(200), ""
+		})
+		if want := len(proofSites)-closed >= proofs; found != want {
+			t.Error(closed, "of the sites refuse, and the server is", found)
+		}
+	}
+	// And a server that only answers the neutral test page is none.
+	open := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
+	defer open.Close()
+	swap(t, &testURL, open.URL+"/generate_204")
+	swap(t, &nodeTimeout, 2*time.Second)
+	list := nodes(t)
+	text, _ := json.Marshal(list[len(list)-3])
+	node := parsed(t, string(text))
+	secure := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(bytes.Repeat([]byte("page "), 20000)) }))
+	defer secure.Close()
+	roots := x509.NewCertPool()
+	roots.AddCert(secure.Certificate())
+	swap(t, &testRoots, roots)
+	host := strings.TrimPrefix(secure.URL, "https://")
+	for _, tc := range []struct {
+		sites []string
+		end   byte
+	}{{[]string{host, host, "127.0.0.1:1", "127.0.0.1:1"}, '+'}, {[]string{host, "127.0.0.1:1", "127.0.0.1:1", "127.0.0.1:1"}, '!'}} {
+		swap(t, &proofSites, tc.sites)
+		var out bytes.Buffer
+		openRequest{Nodes: []map[string]any{node}, Pick: -1, Proof: true}.serve(&out, checkOnly)
+		reports, last := readReports(t, out.Bytes())
+		end := reports[len(reports)-1]
+		if last != tc.end || (len(end.Passed) == 1) != (tc.end == '+') || len(end.Rows) != 1 || end.Rows[0][1] <= 0 {
+			t.Error("the check ends with", string(last), end)
+		}
+	}
 }
