@@ -251,11 +251,11 @@ class SlowStartTests(base.Case):
 
         def serve():
             tries.append(1)
-            if len(tries) < 3:
+            if len(tries) < 4:
                 raise UnblockError('listener_unverified')
             ports._core, ports._states, ports._loaded = SimpleNamespace(alive=lambda: True, close=lambda: None), {ports.saved()[0]['port']: 'on'}, ports._wanted()
         with mock.patch.object(ports, '_serve', serve), mock.patch.object(ports, '_measure'):
-            self.assertFalse(self.act('port.add', id=self.ident('Own 1'))['ok'])
+            self.assertFalse(self.act('port.add', id=self.ident('Own 1'))['ok'])        # Twice in vain.
             self.assertEqual(len(self.ok('state')['many']['ports']['rows']), 1)
             until(lambda: self.ok('state')['many']['ports']['rows'][0]['state'] == 'on')
 

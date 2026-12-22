@@ -108,9 +108,14 @@ class Ports:
 
     def _bring(self):
         try:
-            self._serve()
+            try:
+                self._serve()
+            except UnblockError as exc:
+                if exc.code not in ('core_start_failed', 'core_timeout', 'listener_unverified'):
+                    raise
+                self._serve()                   # A busy computer can miss the first start.
         finally:
-            self.begin()                        # A busy computer can miss the first start. The next one follows by itself.
+            self.begin()                        # And when it misses both, the next one follows by itself.
 
     @staticmethod
     def _free(used, left):
