@@ -87,7 +87,7 @@
     canvas.width = width;
     canvas.height = height;
     const g = canvas.getContext('2d'), family = getComputedStyle(document.body).fontFamily;
-    const round = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+    const round = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
     const font = (size, weight) => { g.font = `${weight} ${size}px ${family}`; };
     const measure = (text, size, weight) => { font(size, weight); return g.measureText(text).width; };
     /** Words in one line. Where they are too long, they get smaller. `at` is start or center. */
