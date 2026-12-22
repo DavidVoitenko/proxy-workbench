@@ -28,7 +28,7 @@ final class CodeCamera implements SurfaceHolder.Callback {
     private final Consumer<String> found;
     private final Runnable broken;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private HandlerThread thread;
+    private volatile HandlerThread thread;
     private Handler worker;
     private volatile Camera camera;
     private int width, height;
@@ -84,7 +84,7 @@ final class CodeCamera implements SurfaceHolder.Callback {
                 opened.startPreview();
             } catch (Exception unavailable) { // used by another app, switched off by a policy, or none
                 release();
-                main.post(broken);
+                if (thread == next) main.post(broken); // not when the page has gone meanwhile
             }
         });
     }
@@ -95,11 +95,18 @@ final class CodeCamera implements SurfaceHolder.Callback {
         return (info.orientation - degrees + 360) % 360;
     }
 
+    /** The largest picture within the limit, in the shape of the preview (4 to 3) unless that one is tiny. */
     private static Camera.Size suited(List<Camera.Size> sizes) {
-        Camera.Size best = sizes.get(0);
+        Camera.Size shaped = largest(sizes, true);
+        return shaped != null && shaped.width * shaped.height >= 640 * 480 ? shaped : largest(sizes, false);
+    }
+
+    private static Camera.Size largest(List<Camera.Size> sizes, boolean shaped) {
+        Camera.Size best = null;
         for (Camera.Size size : sizes) {
-            int points = size.width * size.height, known = best.width * best.height;
-            if (points <= POINTS && (known > POINTS || points > known) || known > POINTS && points < known) best = size;
+            if (shaped && size.width * 3 != size.height * 4) continue;
+            int points = size.width * size.height, known = best == null ? 0 : best.width * best.height;
+            if (best == null || points <= POINTS && (known > POINTS || points > known) || known > POINTS && points < known) best = size;
         }
         return best;
     }

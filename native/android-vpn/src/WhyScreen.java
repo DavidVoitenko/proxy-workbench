@@ -13,6 +13,7 @@ final class WhyScreen extends Screen {
     private static long asked;
 
     private String typed = "", problem = "", busy;
+    private EditText field;
     private SiteCheck site;
     private SiteCheck.Allowed allowed;
 
@@ -24,7 +25,7 @@ final class WhyScreen extends Screen {
     @Override String title() { return t("why_title"); }
 
     @Override void build() {
-        EditText field = ui.field(page, t("why_host"), "example.org", 1);
+        field = ui.field(page, t("why_host"), "example.org", 1);
         field.setText(typed);
         if (!problem.isEmpty()) field.setError(problem);
         problem = "";
@@ -35,10 +36,7 @@ final class WhyScreen extends Screen {
             });
             return;
         }
-        ui.button(page, t("why_check"), Ui.PRIMARY, () -> {
-            typed = field.getText().toString().trim();
-            check();
-        });
+        ui.button(page, t("why_check"), Ui.PRIMARY, this::check);
         if (site != null) result();
         if (allowed != null) {
             Boolean on = allowed.active;
@@ -56,6 +54,7 @@ final class WhyScreen extends Screen {
     }
 
     private void check() {
+        typed = field.getText().toString().trim();
         String host = SiteCheck.site(typed);
         site = null;
         if (host == null) {
@@ -78,6 +77,7 @@ final class WhyScreen extends Screen {
     }
 
     private void network() {
+        typed = field.getText().toString().trim(); // the page is drawn again
         ask(Look.allowed(app, new Look.Answer<SiteCheck.Allowed>() {
             @Override public void done(SiteCheck.Allowed result) {
                 answered();
@@ -116,10 +116,11 @@ final class WhyScreen extends Screen {
         OpenNodes state = app.state();
         boolean keys = !state.nodes.isEmpty(), connected = TunnelService.openSession() && TunnelService.health.good();
         boolean keyWorks = connected && state.mode != OpenNodes.Mode.ALONE;
-        List<SiteCheck.Step> steps = site.steps(keys);
+        List<SiteCheck.Step> steps = Offer.site(site, keys, keyWorks);
+        if (steps.contains(SiteCheck.Step.WAIT)) ui.label(card, SiteCheck.pause(site.waitSeconds), 16);
+        if (site.opens()) return; // nothing to get around
         int style = Ui.PRIMARY;
         for (SiteCheck.Step step : steps) {
-            if (step == SiteCheck.Step.WAIT) ui.label(page, SiteCheck.pause(site.waitSeconds), 16);
             if (step == SiteCheck.Step.WAIT || step == SiteCheck.Step.OWN_SERVER) continue;
             if (step == SiteCheck.Step.CONNECT && keyWorks) {
                 throughKey(state, style);
@@ -130,7 +131,7 @@ final class WhyScreen extends Screen {
             }
             style = Ui.TONAL;
         }
-        if (!site.opens() && steps.contains(SiteCheck.Step.OWN_SERVER)) {
+        if (steps.contains(SiteCheck.Step.OWN_SERVER)) {
             LinearLayout other = ui.card(page);
             ui.heading(other, t("why_other"), 16);
             for (String action : site.actions) if (!action.matches("encrypted_dns|desync|use_node|change_exit_ip|wait_retry_after"))
@@ -143,7 +144,10 @@ final class WhyScreen extends Screen {
         boolean covered = state.everything;
         for (String known : state.sites) covered |= site.host.equals(known) || site.host.endsWith("." + known);
         ui.message(page, t("why_already"), Ui.IDLE);
-        if (covered || OpenNodes.literal(site.host)) return;
+        if (covered || OpenNodes.literal(site.host)) { // the key itself does not open it
+            ui.button(page, t("other_address"), style, () -> app.open(new KeysScreen()));
+            return;
+        }
         ui.button(page, t("why_through"), style, () -> {
             String host = site.host.replaceFirst("^www\\.", "");
             OpenNodes next;

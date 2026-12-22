@@ -2,6 +2,8 @@
 package org.proxyworkbench.vpn;
 
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** What a scanned code, an opened link or a pasted text is. The screen then calls the class in the comment. */
 enum Incoming {
@@ -12,6 +14,24 @@ enum Incoming {
     ANSWER,         // an answer for the computer that somebody showed to a phone by mistake
     PAGE,           // some other web address: never opened by this app
     UNKNOWN;
+
+    private static final Pattern KEY = Pattern.compile("(?i)(?<![a-z0-9])(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic|anytls|wireguard)://[^\\s<>\"]+"),
+        TASK_LINK = Pattern.compile("(?:" + EntryTask.TASK + "|" + EntryTask.RESULT + ")[A-Za-z0-9_-]+"), PAGE_LINK = Pattern.compile("https?://[^\\s<>\"]+");
+
+    /** The links inside a message with other words around them, or an empty text. */
+    static String inside(String message) {
+        Matcher task = TASK_LINK.matcher(message);
+        if (task.find()) return task.group();
+        StringBuilder links = new StringBuilder();
+        for (Matcher key = KEY.matcher(message); key.find();) links.append(end(key.group())).append('\n');
+        if (links.length() > 0) return links.toString().trim();
+        Matcher page = PAGE_LINK.matcher(message);
+        String first = page.find() ? end(page.group()) : "";
+        return page.find() ? "" : first; // of two addresses the person has to choose
+    }
+
+    /** Without the punctuation of the sentence. */
+    private static String end(String link) { return OpenLinks.trimEnd(link, "),.;!?"); }
 
     static Incoming of(String text) {
         String line = text.trim(), low = line.toLowerCase(Locale.ROOT);

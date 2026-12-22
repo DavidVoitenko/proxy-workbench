@@ -1,8 +1,214 @@
-# Use a private Android VPN pool
+# Workbench VPN for Android
 
-[Workbench VPN](../native/android-vpn/README.md) is a standalone GPL-3.0
-Russian-language Android client (`org.proxyworkbench.vpn`) for your own
-Trojan/TLS servers on **arm64-v8a Android 10 (API 29) and newer**.
+[Workbench VPN](../native/android-vpn/README.md) opens blocked sites on a phone
+with **Android 10 or later and an ARM64 processor**. It works with your own
+key, without any server, or with your
+[private pool of Trojan servers](#quick-start-transfer-and-run-on-android-10-arm64).
+The app has no account and no advertising, sends no statistics and works
+without a computer. [Коротко по-русски](#коротко-по-русски).
+
+**This page describes the source after version 3.3.3.** The published 3.3.3 APK
+has only the private pool and the USB mode, and its labels are in Russian.
+
+The app speaks the language of the phone: English, Russian, German, Spanish,
+French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
+**More → Language** changes it for this app alone.
+
+## Open blocked sites
+
+A **key** is a link to a VPN server. A VPN service, a friend or your own server
+gives you one. It looks like `vless://…`, `ss://…` or `https://…`.
+
+1. Open the app and tap **Add a key**. Then **Paste from the clipboard**,
+   **Scan a QR code** or **Open a file**. You can also open a key from another
+   app, or send it to Workbench VPN with **Share**.
+2. Look at what was found and tap **Add**. Nothing is saved before that.
+3. Tap **Connect**. The first time Android asks for the VPN permission. Agree
+   in its window. Its warning is the same for every VPN.
+4. Wait for **Connected**. This word means that a page really came through the
+   key. A started VPN alone is shown as a check in progress.
+
+The app accepts VLESS (also with Reality), VMess, Trojan, Shadowsocks, Hysteria2,
+TUIC, AnyTLS, WireGuard and AmneziaWG, a subscription address, a QR picture and
+the `.pwb` and `.pwopen` files of Proxy Workbench. With several keys it uses one
+that works and moves to another when it stops answering. **My keys** shows them
+all. There you can check them, delete one or use exactly one. A key that you have
+chosen this way stays chosen when you add others. If it stops answering, tap
+**Choose automatically again** on the main page. The last key cannot be deleted
+while you are connected: sites would then see your own address.
+
+**Only blocked sites use the key by default.** Other sites open directly and see
+your own address. In **More → Which sites go through the connection** choose
+**Everything** to hide your address from all sites. Then sites stay closed while
+no key answers. The same page adds sites to the list and leaves apps outside
+the VPN, for example a bank that refuses to work with one.
+
+### Without a key
+
+Tap **I have no key**. There are three ways:
+
+* **Turn on without a server.** The phone hides the name of a site from a simple
+  filter. It is free and needs nobody. Sites still see your own address, and a
+  block by address stays. **Check first** opens YouTube, Discord and Instagram and
+  tells what works here.
+* **An invitation from someone close.** A relative who lives where sites open
+  freely shares their internet from Proxy Workbench on a computer and sends you a
+  key.
+* **Public servers.** Strangers run them. The owner sees which sites you open.
+  Agree to the risk first, and never enter passwords or open your bank through
+  them. The app uses them only when none of your own keys answers.
+
+### What the main page says
+
+| Status | Meaning |
+| --- | --- |
+| Connected | A page came through the key. Below it you see which key, and which sites see your own address |
+| On, without a server | The named blocked sites opened without a key |
+| It did not work without a server | The internet works, the blocked sites did not open. You need a key |
+| Connection lost. Reconnecting… | The app chooses another key. There is nothing to do |
+| No network | Turn on Wi-Fi or mobile data. **Network settings** opens both, and the app then connects by itself |
+| The internet does not answer | There is a network, but nothing opens in it. Check your balance or the Wi-Fi sign-in page |
+| Only a few sites open here | The operator lets through only sites from its list |
+| No key answers | The internet works, the keys do not. Refresh or add one |
+| Not connected, in red | Android did not give the permission. If its window did not appear at all, another VPN is probably set as always-on: tap **Open the settings** and turn that off |
+
+You can change the key or the rules while the VPN runs. The old connections
+close, and nothing goes out directly in between.
+
+**If Android ends the app.** A phone with little memory may stop the app in the
+background. Then the VPN is gone, and sites see your own address until Android starts
+it again. The app connects by itself with the same key and rules. It stays off if you
+have disconnected, taken the permission back or turned on another VPN. If the VPN ends
+and cannot come back, a separate notification says so. No app can close this gap
+completely. If it matters to you, allow the app to work in the background in the battery
+settings of the phone, and look for the notification of the VPN before you open a site.
+
+**After a restart of the phone or an update of the app** the VPN is off. If it was on
+before, a notification says so. Tap **Connect** in it.
+
+**Let Android start the VPN.** Open the VPN settings of Android, tap the gear next to
+Workbench VPN and turn on **Always-on VPN**. The VPN then starts after the phone is unlocked
+for the first time, with your saved keys and rules. **Block connections without VPN**, in the
+same place, closes the internet whenever the VPN is off, so no site sees your own
+address in between. With it, apps that you keep outside the VPN have no internet, and
+casting to a TV may stop working. The private pool never starts this way.
+
+**TV, printer and router.** Devices of your own network stay reachable directly while the
+VPN is on.
+
+### Why does this site not open?
+
+Open **Why does this site not open?**, type the address and tap **Find out**. The
+check takes up to a minute and a half and looks at the network below the VPN. It
+tells whether the network gives a false address, blocks the address, recognizes
+the name or cuts the download, or whether the site itself refuses you. A weak
+result is called a guess. Below it are the steps that help on this phone. While a
+key works, the app never advises to go without a server: **Open through the
+connection** sends this site through the key. The last button tells whether only
+allowed sites open here.
+
+### Check a server for somebody
+
+The desktop wizard for networks with an allowed list makes a task: a link or a QR
+code that starts with `pwb-entry://task/`. Open it on a phone in that network.
+
+1. Turn off Wi-Fi and every VPN. The app says so when it matters and notices the
+   change by itself.
+2. Read which address the phone will contact and tap **Check**. Besides it the
+   phone contacts only a fixed list of well-known sites.
+3. Copy the answer, share it or show its QR code. It holds no address of yours.
+
+### Give the app and keys without internet
+
+**More → Give the app and keys without internet** offers three ways:
+
+* **Send the app** hands the installed APK to Bluetooth, Quick Share or a
+  messenger.
+* Mark keys and tap **Make a file** or **Show codes**. The keys are encrypted. Say
+  the password that the app shows in person, never together with the file.
+* **Share over Wi-Fi** opens a page for a phone in the hotspot of this one. It
+  works for 15 minutes and only while you keep the app open.
+
+The other phone opens what it was given in **I was given a file** or with
+**Scan a QR code**. A `.pwopen` bundle of the desktop opens in the same place. An
+app inside a bundle is offered for installation only when Android confirms that
+the developers of this app signed it.
+
+### Tell what works, and update
+
+* **Tell what works with my operator** makes a short text without addresses,
+  names or keys. You see every letter of it first, and nothing is sent by itself.
+* **Update the app** asks for a new version only when you tap the button. The file
+  must have the same signature as the installed app, whichever place it came
+  from. If the project site is blocked, enter another address: a GitLab project
+  or an https folder with `updates.json` and the APK.
+
+### What the app can see and keep
+
+| Permission | Why |
+| --- | --- |
+| VPN | Android asks once before the first connection |
+| Camera | Only on the page that scans codes. No pictures are saved. A picture with a code works without it |
+| Notifications | The state, the button **Disconnect** and a word when the VPN is off without you |
+| Start after a restart | Only to tell that the VPN is off. Android gives it without a question |
+| Installing apps | Only for an update that you have asked for. Android asks every time |
+
+Keys are encrypted with a key of Android Keystore that never leaves the phone.
+They are not part of a backup. Screenshots, recordings and the list of recent
+apps show nothing of this app. Texts of keys and addresses never reach the
+system log. After you copy a key, it stays in the clipboard until you copy
+something else.
+
+The app fits a small screen, the largest font, the dark theme and a turned
+phone, and every control has a name for TalkBack.
+
+## Коротко по-русски
+
+Ключ — это ссылка на сервер VPN. Её дают VPN-сервис, знакомый или ваш сервер.
+
+1. Нажмите **Добавить ключ** и вставьте его, отсканируйте QR-код или откройте
+   файл. Проверьте, что нашлось, и нажмите **Добавить**.
+2. Нажмите **Подключить** и согласитесь в окне Android.
+3. Дождитесь слова **Подключено**: оно значит, что страница действительно открылась
+   через ключ.
+
+Если что-то не вышло, главный экран называет причину и под ней показывает кнопку с
+подходящим действием. Окно с разрешением не появилось — скорее всего, другой VPN включён
+как постоянный: нажмите **Открыть настройки** и отключите его там.
+
+Если телефону не хватает памяти, Android может остановить приложение в фоне. VPN при этом
+выключится, и до нового запуска сайты увидят ваш адрес. Приложение подключится снова само, а
+если не сможет, покажет отдельное уведомление. Чтобы это случалось реже, разрешите ему
+работать в фоне в настройках батареи.
+
+Нет ключа — нажмите **У меня нет ключа**. Можно включить способ без сервера, вставить
+приглашение от близкого или найти публичные серверы. Через публичные серверы не вводите
+пароли и не открывайте банк: их держат незнакомые люди.
+
+По умолчанию через ключ идут только заблокированные сайты, а остальные видят ваш
+адрес. Чтобы скрыть его от всех, откройте **Ещё → Какие сайты идут через подключение**
+и выберите **Все**.
+
+* **Почему не открывается сайт?** — введите адрес и нажмите **Узнать**. Приложение
+  назовёт причину и предложит, что сделать.
+* **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
+  **Проверить** и отправьте ответ обратно.
+* **Передать приложение и ключи без интернета** — отправьте приложение, файл с ключами, коды
+  на экране или страницу по Wi-Fi. Пароль скажите лично.
+* **Мне передали файл** — откройте `.pwopen` или `.pwb`.
+* **Рассказать, что работает у моего оператора** — текст без адресов и ключей, сначала
+  прочитайте его сами.
+* **Обновление приложения** — только по кнопке. Подпись файла должна совпасть с подписью
+  установленного приложения.
+* **Для опытных** — прежний пул своих серверов Trojan и мобильный прокси по USB.
+
+## Private pool: scope and checks
+
+The rest of this page is about the older mode for your own Trojan/TLS servers.
+Open it with **More → For advanced users → Your own server pool**. It has a strict
+DNS check and blocks all covered traffic when that check fails. In Russian the
+same path is **Ещё → Для опытных → Пул своих серверов**.
+
 The source supports an unsigned local arm64 build (`./build.sh`), an optional
 [disposable test build](../native/android-vpn/README.md#build-a-disposable-test-apk)
 (`org.proxyworkbench.vpn.test`, one-time key), and signed release
@@ -19,7 +225,8 @@ build cache). Host checks verified signatures and app payload. VPN
 consent, routing, failover and recovery passed on a virtual Android 13
 device; the signed `v3.3.3` candidate was checked on virtual Android 13
 with install and reinstall. Physical phones and cellular service remain
-untested. See the
+untested. **The pages for keys, codes, sharing and updates described above have not
+run on a phone or an emulator yet.** Their logic was tested on a computer. See the
 [build and device checklist](../native/android-vpn/README.md).
 
 ## Quick start: transfer and run on Android 10+ (ARM64)
@@ -54,30 +261,31 @@ untested. See the
    private local channel. Keep the 16–128 character transfer passphrase
    separate from the file and server passwords. After import, the phone
    uses its own embedded core and needs no connection to Desktop.
-5. **Import and check on the phone.** While disconnected, tap
-   **Открыть файл** (or **Заменить пул**), select `pool.pwb`, enter the
-   passphrase and tap **Расшифровать** (cancel if **Открытый TXT**
+5. **Import and check on the phone.** Open **More → For advanced users →
+   Your own server pool**. While disconnected, tap
+   **Open a file** (or **Replace the pool**), select `pool.pwb`, enter the
+   passphrase and tap **Unlock** (cancel if **The open TXT…**
    appears unexpectedly). Verify each server, enter the approved DNS
-   resolver IPv4 and tap **Подтверждаю**. Delete unneeded transfer files
-   and any plaintext copies. Optionally run **Проверить пул без VPN** →
-   **Проверить все** and select a passing row with **Выбрать №…**.
+   resolver IPv4 and tap **Confirm**. Delete unneeded transfer files
+   and any plaintext copies. Optionally run **Check the pool without VPN** →
+   **Check all** and select a passing row with **Select No. …**.
 6. **Connect and verify.** Choose optional session settings if needed
-   (**Если проверка DNS не пройдёт…**, **Только на мобильной сети…**, or
-   **Только выбранные приложения на этот сеанс**), tap **Подключить** and
+   (**If the DNS check fails…**, **Mobile data only…**, or
+   **Only selected apps in this session**), tap **Connect** and
    approve Android's VPN prompt. Wait for the TCP DNS check through the
    selected server to succeed. You can switch servers later with
-   **Переключить сервер** → **Перейти на №…**.
-7. **Disconnect and remove data.** Tap **Отключить** in the app or
+   **Switch server** → **Switch to No. …**.
+7. **Disconnect and remove data.** Tap **Disconnect** in the app or
    notification to stop retries and return to ordinary networking. To
    erase the encrypted pool and its Android Keystore key, disconnect first
-   and tap **Удалить пул**.
+   and tap **Delete the pool**.
 
 **Limitations:**
 
 - Exported pools contain server credentials and omit desktop destination
   restrictions: covered apps can send traffic to any destination through
   your server.
-- Always-on VPN and a device-wide kill switch are unsupported; stopping,
+- The private pool never starts by itself, also not as an always-on VPN; stopping,
   revoking permission or killing the app can restore ordinary networking.
 - Ordinary DNS exits unencrypted on port 53 between your server and
   resolver, and other apps may use their own DNS.
@@ -160,30 +368,31 @@ local file yourself.
 
 ## On the phone
 
-1. While disconnected, tap **Открыть файл** or **Заменить пул** and choose
+1. Open **More → For advanced users → Your own server pool**. While
+   disconnected, tap **Open a file** or **Replace the pool** and choose
    the local file. For `pool.pwb`, enter the transfer phrase and tap
-   **Расшифровать**. If the review shows **Открытый TXT** when you expected
+   **Unlock**. If the review shows **The open TXT…** when you expected
    a protected file, cancel. Check each server and enter the public IPv4 of a
    DNS resolver you approve. It must accept TCP and UDP port 53 from your
-   servers. Tap **Подтверждаю** to replace the entire saved pool. A wrong
-   phrase, a damaged protected file or **Отмена** keeps the saved pool.
+   servers. Tap **Confirm** to replace the entire saved pool. A wrong
+   phrase, a damaged protected file or **Cancel** keeps the saved pool.
    Leaving the app closes the review. Import starts no VPN or server
    check. The phone stores the approved pool under an Android Keystore
    key. Remove unneeded transfer files and plaintext copies.
 2. You can [edit the saved pool](#edit-the-saved-pool) before connecting.
    Choose a server manually or [check the pool first](#check-the-pool-before-connecting).
    To allow trying the rest of the approved list after
-   a failed DNS check, select **Если проверка DNS не пройдёт…** before
+   a failed DNS check, select **If the DNS check fails…** before
    connecting. For a [pause on every Wi-Fi network](#pause-on-wi-fi),
-   also select **Только на мобильной сети…**. By default the VPN covers
+   also select **Mobile data only…**. By default the VPN covers
    other apps on the phone. To [choose specific apps](#choose-apps-for-one-session),
-   select **Только выбранные приложения на этот сеанс** before tapping
-   **Подключить**. Review the selection if enabled. Approve Android's
+   select **Only selected apps in this session** before tapping
+   **Connect**. Review the selection if enabled. Approve Android's
    VPN prompt if it appears.
    The phone checks a DNS answer through that server at startup and every
    15 minutes. No public checking service or proxy listener is required.
 3. To [switch servers without disconnecting](#switch-servers-without-disconnecting),
-   choose another row and tap **Переключить сервер**, then **Перейти на №…**.
+   choose another row and tap **Switch server**, then **Switch to No. …**.
    A manual check makes one attempt. During normal operation, automatic
    recovery retries only the current server unless you approved the rest of the pool. With approval
    a failed DNS check advances through the list. If all fail, the service
@@ -194,9 +403,9 @@ local file yourself.
    checks DNS again before resuming traffic. This can end the 15-minute
    wait early. Repeated network changes trigger at most one new pass per
    minute. Your original backup choice still applies.
-5. Tap **Отключить** in the app or notification to cancel retries and
+5. Tap **Disconnect** in the app or notification to cancel retries and
    return to ordinary networking. Restoring the network will leave the
-   VPN off. To forget the encrypted pool and its key tap **Удалить пул**
+   VPN off. To forget the encrypted pool and its key tap **Delete the pool**
    while disconnected.
 
 The app routes both IP families for covered apps through Android's
@@ -205,19 +414,19 @@ excludes its own UID for the encrypted transport.
 
 ### Choose apps for one session
 
-While disconnected, select **Только выбранные приложения на этот сеанс**.
+While disconnected, select **Only selected apps in this session**.
 Enter one to eight exact Android package names, separated by commas,
 for example `org.example.reader, org.example.browser`. Replace these
 examples with installed apps in your Android profile. Use their package
 identifiers from the publisher or store listing, including the original
 capitalization. Android must make each app visible to Workbench.
 
-Tap **Подключить**. Check the names, server number, DNS, network and
+Tap **Connect**. Check the names, server number, DNS, network and
 backup settings. **Only those apps use the VPN. All other traffic uses
 ordinary networking**, including during Wi-Fi pauses and DNS checks.
 An app can open a link in a different app outside the list. Tap
-**Подключить выбранные** to approve this session even if Android already
-remembers VPN permission. **Отмена** or leaving the preview cancels it.
+**Connect the selected apps** to approve this session even if Android already
+remembers VPN permission. **Cancel** or leaving the preview cancels it.
 The preview expires after five minutes, including time in Android's prompt.
 
 An empty list, a duplicate, Workbench itself, a shared UID or an unavailable
@@ -230,31 +439,31 @@ pauses and network recovery keep the original selection. If Workbench
 detects removal, replacement or loss of access to a selected package, it
 stops forwarding and cancels retries while retaining the VPN interface.
 Disconnect before changing or reinstalling selected apps. A new installation
-may have a different UID outside the old VPN. Tap **Отключить** to end
+may have a different UID outside the old VPN. Tap **Disconnect** to end
 the session. The list is kept only in memory. The next connection defaults
 to all other apps unless you choose a list again.
 
 ### Switch servers without disconnecting
 
 With the VPN running and an eligible network available, select another
-number and tap **Переключить сервер**. Check the old and new numbers,
-server names, addresses, DNS and session settings. **Отмена** or leaving
+number and tap **Switch server**. Check the old and new numbers,
+server names, addresses, DNS and session settings. **Cancel** or leaving
 the app before confirmation discards the review. If the session or
 network changes, review the selection again.
 
-Tap **Перейти на №…**. The VPN keeps its existing Android interface and
+Tap **Switch to No. …**. The VPN keeps its existing Android interface and
 both routes. It closes the old connections and blocks covered traffic
 until the chosen server passes the TCP DNS check. Existing transfers
-can break. Wait for **DNS через туннель работает** next to the new
+can break. Wait for **DNS works through the tunnel** next to the new
 number. The pool order, mobile-only restriction and backup permission
 stay the same. Normal recovery resumes after success.
 
-**Отменить переход** cancels a check in progress. After cancellation,
+**Cancel the switch** cancels a check in progress. After cancellation,
 an error or a network interruption during that check, traffic stays
 blocked. There is no automatic retry, backup attempt or return to the
 previous server, even if the network comes back. On an eligible network
-choose another row, or tap **Переподключить и проверить** and confirm
-**Повторить №…** for one attempt on the displayed row. **Отключить**
+choose another row, or tap **Reconnect and check** and confirm
+**Retry No. …** for one attempt on the displayed row. **Disconnect**
 ends the VPN and restores ordinary networking.
 
 ### Edit the saved pool
@@ -262,27 +471,27 @@ ends the VPN and restores ordinary networking.
 Disconnect the VPN and close any check or USB session. Select a server
 in the list. For pools with at least two entries, choose one action.
 
-* **Сделать первым** moves the selected server to the top. The other
+* **Move to the top** moves the selected server to the top. The other
   entries keep their order. The first row is selected by default.
-* **Исключить сервер** removes that entry and its password from the saved
+* **Remove the server** removes that entry and its password from the saved
   pool on this phone, including future checks and backup attempts. This
   leaves the source file and server account unchanged. Restoring an entry
-  requires a new import. To remove the last entry use **Удалить пул**.
+  requires a new import. To remove the last entry use **Delete the pool**.
 
 Review the affected server, new order and unchanged DNS address. Tap
-**Сохранить** to replace the encrypted pool. **Отмена** or leaving the
+**Save** to replace the encrypted pool. **Cancel** or leaving the
 app discards the preview. Each save selects the first row and clears
 the app list, backup and mobile-only choices. Recheck those options as needed
-and tap **Подключить** separately. Editing sends no requests and starts
+and tap **Connect** separately. Editing sends no requests and starts
 no VPN. Android may remember an earlier system VPN permission.
 
 ### Check the pool before connecting
 
 1. Disconnect VPN. If you want to use mobile data only, select
-   **Только на мобильной сети…** first. Tap **Проверить пул без VPN**.
+   **Mobile data only…** first. Tap **Check the pool without VPN**.
    Review the server count, DNS address and network mode. Mobile data
    charges can apply.
-2. Tap **Проверить все**. Android has ten seconds to confirm the default
+2. Tap **Check all**. Android has ten seconds to confirm the default
    network. In mobile-only mode it must already be validated cellular data.
    The app checks at most two of your saved servers at a time. Each check
    sends one TCP DNS query for the root name servers through the selected
@@ -290,35 +499,35 @@ no VPN. Android may remember an earlier system VPN permission.
 3. Compare results in the saved order. Each row shows the server and
    elapsed time in milliseconds, from dispatch to completion. This includes
    local startup, TLS and DNS.
-   **DNS работает** means a matching answer arrived. **DNS не подтверждён**
-   means the path check failed. **Ошибка проверки** means the app could
+   **DNS works** means a matching answer arrived. **DNS not confirmed**
+   means the path check failed. **Check failed** means the app could
    not complete the measurement. A single exchange cannot predict
    throughput or how another app will perform.
-4. When all rows finish, tap any row marked **DNS работает**, then
-   **Выбрать №…**. This changes the selected row on the main screen.
-   **Закрыть** keeps the previous choice, even if you marked another row.
+4. When all rows finish, tap any row marked **DNS works**, then
+   **Select No. …**. This changes the selected row on the main screen.
+   **Close** keeps the previous choice, even if you marked another row.
    If no server passed, close the report. The saved order, passwords and
    backup permission stay unchanged.
-5. Tap **Подключить** separately to start VPN. It checks the chosen
+5. Tap **Connect** separately to start VPN. It checks the chosen
    server again. To make it the default for this saved pool,
    see [editing the saved pool](#edit-the-saved-pool).
 
-Tap **Отмена** or leave the app to stop and discard the report. The
+Tap **Cancel** or leave the app to stop and discard the report. The
 check also stops if the pool changes or the default network changes,
 becomes blocked or loses eligibility. Results expire five minutes after
-**Проверить все**, including time spent waiting for replies. Returning
+**Check all**, including time spent waiting for replies. Returning
 to the app or network does not resume a check. The app never picks a
 server or requests VPN permission during the check.
 
 ### Pause on Wi-Fi
 
 By default the VPN follows the phone's usable default network. For one
-session, select **Только на мобильной сети…** before connecting. This
+session, select **Mobile data only…** before connecting. This
 pauses the tunnel on **every Wi-Fi network**, including home and public
 Wi-Fi, and on other non-cellular networks. The app does not identify
 trusted networks by name. While paused, the VPN stays on and **blocks
 traffic from covered apps**, including DNS. To use ordinary Wi-Fi, tap
-**Отключить**. That also cancels automatic return and clears the choice.
+**Disconnect**. That also cancels automatic return and clears the choice.
 
 The app waits for Android to select and validate cellular data as the
 default. It does not switch networks or change phone settings. Mobile
@@ -330,7 +539,8 @@ before changing it.
 
 ## Mobile proxy over USB
 
-**Мобильный прокси по USB** is an independent foreground-only mode. It lets
+**Mobile proxy over USB** is an independent foreground-only mode in
+**More → For advanced users**. It lets
 one client on your trusted computer reach a single HTTPS service you operate
 via your phone's current mobile network. You do not need a Trojan pool.
 Mobile data charges can apply. No IP rotation, tethering or root is involved.
@@ -341,14 +551,14 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
    Connect by USB, authorize USB debugging only for that computer and use
    `adb devices -l` to identify the USB serial. Keep wireless debugging off.
    Use a local-only ADB server and never expose the forward on the LAN.
-2. Tap **Мобильный прокси по USB**, enter the lowercase ASCII certificate
+2. Tap **Mobile proxy over USB**, enter the lowercase ASCII certificate
    name and a public IPv4 you have independently verified for that service.
-   To reduce the allowance, set **Лимит, КиБ** (1–8192 KiB), **Время, с**
+   To reduce the allowance, set **Limit, KiB** (1–8192 KiB), **Time, s**
    (1–300 seconds) or both. Enter whole numbers without leading zeros.
    Leave either field empty to use its maximum. For example, enter `256`
    and `90` for 256 KiB combined over 90 seconds, including interruptions.
-   Tap **Проверить**, review the name, address, TCP port 443 and both
-   limits, then tap **Подтверждаю и запускаю** within five minutes.
+   Tap **Check**, review the name, address, TCP port 443 and both
+   limits, then tap **Confirm and start** within five minutes.
    Keep the app open. The clock runs while the phone waits up to ten
    seconds for Android to confirm mobile data and allow the app to use it.
    Only then does the phone open a temporary port and show its number
@@ -379,7 +589,7 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
      --proxy-user workbench --max-time 20 https://owned.example/
    ```
 
-4. Tap **Остановить**. If you created the forward manually, remove that
+4. Tap **Stop**. If you created the forward manually, remove that
    specific forward while connected. Turn off USB debugging when done.
 
    ```sh
@@ -411,13 +621,13 @@ that route other domains internally.
 ### After a mobile interruption
 
 If the mobile connection changes or fails, the phone closes the listener
-and active connections. **Прокси остановлен** shows the approved name
+and active connections. **The proxy has stopped** shows the approved name
 and IPv4. It also appears after a network approval timeout or a failed
 connection to the service. Remove any manual ADB forward. For a temporary
 forward, let the CLI finish cleanup first.
 
 When mobile data is back, check the service and tap
-**Подтверждаю новый сеанс**. The phone checks the network again. If mobile
+**Confirm a new session**. The phone checks the network again. If mobile
 data is still unavailable, tap again when it returns. Use the displayed
 phone port and new password for a fresh check on the computer. Existing
 transfers cannot resume.
@@ -431,7 +641,7 @@ transfers cannot resume.
   to five minutes to review the service again. Confirming authorizes a
   separate allowance of 8 MiB for five minutes.
 
-**Отмена**, leaving the app or letting the review expire discards the
+**Cancel**, leaving the app or letting the review expire discards the
 destination. After a manual stop, time limit or traffic limit, start again
 from step 2. There is no automatic restart or retry on the computer.
 
@@ -495,7 +705,7 @@ An interrupted download used part of the allowance, and the proxy stopped
 a new download within the remaining balance. A four-second limit expired
 during the offline review. The CLI removed
 its temporary forwards. Losing the network,
-tapping **Остановить** and pressing Home each closed an active transfer.
+tapping **Stop** and pressing Home each closed an active transfer.
 Cancelling the new session kept the proxy off. The traffic cap cut short
 a 10 MiB transfer. These checks used test certificates and no external network.
 Physical USB, SIM service and carrier behavior remain untested.

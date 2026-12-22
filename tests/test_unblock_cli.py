@@ -85,6 +85,16 @@ class CommandTests(Case):
         self.assertNotIn(base.PASSWORD, json.dumps(found))
         self.assertEqual(self.json('remove', found['nodes'][0]['id'])['removed'], 1)
 
+    def test_status_does_not_count_the_servers_of_strangers_as_keys(self):
+        from proxy_workbench.unblock.links import parse_link
+        found = service.Service(self.data)
+        node = parse_link(ONE)
+        found.store.save_public([type(node)(node.name, node.options, 'public')])
+        found.close()
+        self.assertIn('Keys: 0, public servers: 1', self.run_cli('status')[0])
+        self.run_cli('add', stdin=TWO)
+        self.assertIn('Keys: 1, public servers: 1', self.run_cli('status')[0])
+
     def test_the_language_follows_the_application(self):
         with mock.patch.object(i18n, 'LANG', 'ru'):
             self.assertIn('Нет ключей', self.run_cli('up', code=1)[1])

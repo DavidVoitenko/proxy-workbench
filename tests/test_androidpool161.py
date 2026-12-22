@@ -19,7 +19,7 @@ def check_android_reader(home, path, phrase):
     src = Path(__file__).resolve().parents[1] / 'native' / 'android-vpn'
     invalid = home / 'duplicate.pwb'
     invalid.write_bytes(android_pool.encrypt(vpn_core.PrivateConfig(pool.EXPORT * 2), phrase).to_bytes())
-    subprocess.run([tools / 'javac', '-encoding', 'UTF-8', '-d', home, src / 'src/Pool.java',
+    subprocess.run([tools / 'javac', '-encoding', 'UTF-8', '-d', home, src / 'src/Lang.java', src / 'src/Pool.java',
                     src / 'src/PoolFile.java', src / 'tests/PoolFileTest.java'], check=True, timeout=60)
     subprocess.run([tools / 'java', '-cp', home, 'org.proxyworkbench.vpn.PoolFileTest', path, invalid],
                    input=phrase.encode() + b'\n' + pool.EXPORT, check=True, timeout=60)

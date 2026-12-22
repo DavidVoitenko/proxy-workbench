@@ -543,8 +543,9 @@ func cutSegments(b []byte) [][]byte {
 		blank := len(name) - len(bytes.TrimLeft(name, " "))
 		at = place + 7 + blank + middle(string(name[blank:]))
 	}
-	pieces := [][]byte{}
-	for _, piece := range [][]byte{b[:min(1, len(b))], b[min(1, len(b)):max(at, 1)], b[max(at, 1):]} {
+	pieces, first := [][]byte{}, min(1, len(b))
+	at = min(max(at, first), len(b)) // an app may write "Host:" now and the name later
+	for _, piece := range [][]byte{b[:first], b[first:at], b[at:]} {
 		if len(piece) > 0 {
 			pieces = append(pieces, piece)
 		}

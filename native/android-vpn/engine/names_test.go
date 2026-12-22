@@ -66,6 +66,21 @@ func TestOrderedDNS(t *testing.T) {
 	if dead.count.Load() != 1 {
 		t.Fatal("every lookup waits for a dead server")
 	}
+	// Each start would wait 2.5 seconds for the servers that a censor has closed, before a key with a name is reached.
+	known, _ := openRequest{SilentDNS: true, Resolvers: []string{"192.0.2.53"}}.resolvers()
+	closed := &quiet{}
+	known.Resolver, known.second = closed, second
+	began := time.Now()
+	if ips, err := known.LookupIPv4(context.Background(), "b.example"); err != nil || ips[0].String() != "192.0.2.3" || time.Since(began) > time.Second {
+		t.Fatal("waited for servers that are known to be silent", time.Since(began), err)
+	}
+	known.Resolver = first
+	known.again.Store(1)
+	for until := time.Now().Add(5 * time.Second); known.down.Load(); time.Sleep(time.Millisecond) {
+		if known.LookupIPv4(context.Background(), "a.example"); time.Now().After(until) {
+			t.Fatal("the encrypted servers are never asked again")
+		}
+	}
 	alone := &ordered{Resolver: dead, gate: new(gate)}
 	if _, err := alone.LookupIPv4(context.Background(), "b.example"); err == nil || alone.down.Load() {
 		t.Fatal("fallback without a server")

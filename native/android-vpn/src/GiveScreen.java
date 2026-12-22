@@ -158,7 +158,7 @@ final class GiveScreen extends Screen {
         position.setGravity(Gravity.CENTER);
         ui.qr(page, codes.get(number), place);
         if (codes.size() > 1) {
-            ui.button(page, t("next"), Ui.PRIMARY, () -> turn(1));
+            ui.button(page, t("next_code"), Ui.PRIMARY, () -> turn(1));
             ui.button(page, t("previous"), Ui.SECONDARY, () -> turn(codes.size() - 1));
         }
         ui.button(page, t("done"), Ui.SECONDARY, this::back);
@@ -166,7 +166,7 @@ final class GiveScreen extends Screen {
 
     private void turn(int step) {
         number = (number + step) % codes.size();
-        redraw();
+        redrawHere(); // the other phone looks at the code all the time
     }
 
     // ---- The page ----
