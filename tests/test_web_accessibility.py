@@ -7,6 +7,7 @@ import unittest
 from urllib.parse import urlsplit
 
 from tests.offline_guard import offline_network
+from tests.web_support import folded
 
 
 UI = Path(__file__).resolve().parents[1] / 'proxy_workbench' / 'ui'
@@ -108,6 +109,7 @@ class KeyboardBrowserTests(unittest.TestCase):
 
         attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, attempts, [])
+        self.enterContext(folded())
         pw = self.enterContext(sync_playwright())
         browser = pw.chromium.launch(channel='chrome', headless=True, args=[
             '--disable-background-networking', '--disable-component-update', '--disable-sync',

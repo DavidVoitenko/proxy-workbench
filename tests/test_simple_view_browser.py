@@ -11,6 +11,7 @@ import unittest
 
 from tests import test_personal_browser as personal, test_unblock_ui as internet
 from tests.gateway_support import write_export
+from tests.web_support import folded
 
 RESULTS = re.compile(r'/api/(results|result-detail)(?:/query)?(?:\?.*)?$')
 CHROME = unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
@@ -40,7 +41,11 @@ CONTRAST = """async ([picture, color]) => {
 
 @CHROME
 class InternetPageInTheFrame(unittest.TestCase):
-    setUp, route, until = internet.Desktop.setUp, internet.Desktop.route, internet.Desktop.until
+    route, until = internet.Desktop.route, internet.Desktop.until
+
+    def setUp(self):
+        self.enterContext(folded())
+        internet.Desktop.setUp(self)
 
     def show(self, theme, connected):
         nodes = [internet.node(1, name='Italy 1', last=internet.passed(84), country='IT')] if connected else []
@@ -102,7 +107,9 @@ class InternetPageInTheFrame(unittest.TestCase):
 
 @CHROME
 class ProxyCard(unittest.TestCase):
-    setUp = personal.PersonalBrowser.setUp
+    def setUp(self):
+        self.enterContext(folded())
+        personal.PersonalBrowser.setUp(self)
 
     def show(self, exit_country=None):
         row = dict(proxy='http://192.0.2.1:80', protocol='http', country='DE', latency_ms=42, score=90, freshness='fresh',
@@ -160,7 +167,9 @@ class ProxyCard(unittest.TestCase):
 
 @CHROME
 class GatewayAndSources(unittest.TestCase):
-    setUp = personal.PersonalBrowser.setUp
+    def setUp(self):
+        self.enterContext(folded())
+        personal.PersonalBrowser.setUp(self)
     # What a person sees of the card in one moment.
     CARD = """() => {
         const word = [...document.querySelectorAll('#shell-gateway-state .pw-state-layer')].filter(item => item.style.opacity !== '0').map(item => item.textContent);
