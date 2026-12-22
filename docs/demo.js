@@ -1,4 +1,4 @@
-const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。"},"download":{"de":"Herunterladen","en":"Download","es":"Descargar","fr":"Télécharger","it":"Scarica","ja":"ダウンロード","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","zh":"下载"},"places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"releases":"https://github.com/DavidVoitenko/proxy-workbench/releases/latest","codes":{"app":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 45 45\" class=\"qr-svg\" shape-rendering=\"crispEdges\"><path fill=\"#fff\" d=\"M0,0h45v45h-45z\"/><path fill=\"#000\" d=\"M4,4h7v1h-7zM12,4h1v1h-1zM15,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM23,4h5v1h-5zM29,4h2v1h-2zM34,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h2v1h-2zM19,5h1v1h-1zM22,5h2v1h-2zM25,5h4v1h-4zM30,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM40,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h2v1h-2zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h2v1h-2zM25,6h3v1h-3zM29,6h2v1h-2zM34,6h1v1h-1zM36,6h3v1h-3zM40,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM29,7h1v1h-1zM31,7h2v1h-2zM34,7h1v1h-1zM36,7h3v1h-3zM40,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h1v1h-1zM25,8h1v1h-1zM27,8h1v1h-1zM29,8h2v1h-2zM32,8h1v1h-1zM34,8h1v1h-1zM36,8h3v1h-3zM40,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM14,9h1v1h-1zM16,9h2v1h-2zM19,9h2v1h-2zM24,9h1v1h-1zM26,9h3v1h-3zM30,9h1v1h-1zM32,9h1v1h-1zM34,9h1v1h-1zM40,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM32,10h1v1h-1zM34,10h7v1h-7zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h2v1h-2zM26,11h1v1h-1zM29,11h4v1h-4zM4,12h1v1h-1zM7,12h7v1h-7zM16,12h1v1h-1zM25,12h2v1h-2zM30,12h1v1h-1zM32,12h2v1h-2zM36,12h1v1h-1zM38,12h3v1h-3zM4,13h2v1h-2zM9,13h1v1h-1zM11,13h1v1h-1zM17,13h2v1h-2zM20,13h1v1h-1zM22,13h1v1h-1zM25,13h1v1h-1zM28,13h5v1h-5zM35,13h5v1h-5zM4,14h4v1h-4zM10,14h2v1h-2zM14,14h1v1h-1zM16,14h1v1h-1zM19,14h2v1h-2zM22,14h3v1h-3zM26,14h2v1h-2zM29,14h1v1h-1zM31,14h2v1h-2zM34,14h3v1h-3zM40,14h1v1h-1zM4,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM20,15h5v1h-5zM27,15h2v1h-2zM30,15h3v1h-3zM35,15h1v1h-1zM37,15h4v1h-4zM5,16h1v1h-1zM7,16h5v1h-5zM14,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM27,16h2v1h-2zM31,16h2v1h-2zM34,16h2v1h-2zM37,16h1v1h-1zM40,16h1v1h-1zM4,17h2v1h-2zM8,17h1v1h-1zM11,17h2v1h-2zM14,17h1v1h-1zM16,17h2v1h-2zM19,17h2v1h-2zM22,17h1v1h-1zM24,17h2v1h-2zM27,17h1v1h-1zM29,17h3v1h-3zM36,17h2v1h-2zM4,18h2v1h-2zM8,18h4v1h-4zM19,18h1v1h-1zM22,18h3v1h-3zM29,18h1v1h-1zM31,18h3v1h-3zM36,18h5v1h-5zM6,19h1v1h-1zM8,19h1v1h-1zM11,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM19,19h1v1h-1zM23,19h1v1h-1zM25,19h2v1h-2zM28,19h1v1h-1zM31,19h2v1h-2zM34,19h2v1h-2zM37,19h2v1h-2zM5,20h2v1h-2zM8,20h3v1h-3zM13,20h1v1h-1zM16,20h2v1h-2zM21,20h3v1h-3zM25,20h2v1h-2zM28,20h2v1h-2zM31,20h2v1h-2zM34,20h1v1h-1zM38,20h3v1h-3zM5,21h3v1h-3zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM25,21h3v1h-3zM29,21h3v1h-3zM33,21h1v1h-1zM35,21h1v1h-1zM37,21h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM15,22h4v1h-4zM20,22h1v1h-1zM23,22h1v1h-1zM25,22h2v1h-2zM28,22h2v1h-2zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM37,22h1v1h-1zM40,22h1v1h-1zM5,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM14,23h2v1h-2zM18,23h3v1h-3zM23,23h2v1h-2zM26,23h2v1h-2zM29,23h1v1h-1zM32,23h6v1h-6zM40,23h1v1h-1zM5,24h1v1h-1zM10,24h2v1h-2zM13,24h3v1h-3zM17,24h1v1h-1zM20,24h2v1h-2zM23,24h1v1h-1zM27,24h2v1h-2zM31,24h7v1h-7zM4,25h1v1h-1zM6,25h4v1h-4zM11,25h2v1h-2zM16,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM27,25h1v1h-1zM30,25h2v1h-2zM33,25h1v1h-1zM36,25h1v1h-1zM38,25h1v1h-1zM5,26h1v1h-1zM8,26h1v1h-1zM10,26h1v1h-1zM12,26h2v1h-2zM15,26h1v1h-1zM17,26h1v1h-1zM19,26h2v1h-2zM25,26h1v1h-1zM27,26h2v1h-2zM31,26h2v1h-2zM34,26h2v1h-2zM37,26h1v1h-1zM40,26h1v1h-1zM4,27h2v1h-2zM11,27h3v1h-3zM16,27h1v1h-1zM19,27h1v1h-1zM22,27h2v1h-2zM34,27h5v1h-5zM4,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM14,28h1v1h-1zM18,28h2v1h-2zM21,28h1v1h-1zM24,28h5v1h-5zM31,28h2v1h-2zM34,28h1v1h-1zM39,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM8,29h1v1h-1zM12,29h2v1h-2zM15,29h2v1h-2zM18,29h1v1h-1zM21,29h3v1h-3zM26,29h1v1h-1zM28,29h1v1h-1zM30,29h3v1h-3zM36,29h1v1h-1zM4,30h2v1h-2zM8,30h1v1h-1zM10,30h2v1h-2zM14,30h2v1h-2zM17,30h3v1h-3zM22,30h1v1h-1zM25,30h1v1h-1zM28,30h1v1h-1zM30,30h2v1h-2zM33,30h2v1h-2zM36,30h1v1h-1zM39,30h2v1h-2zM4,31h1v1h-1zM7,31h1v1h-1zM12,31h3v1h-3zM16,31h1v1h-1zM20,31h1v1h-1zM22,31h2v1h-2zM26,31h1v1h-1zM31,31h2v1h-2zM34,31h2v1h-2zM37,31h2v1h-2zM40,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM10,32h4v1h-4zM15,32h6v1h-6zM23,32h2v1h-2zM26,32h2v1h-2zM31,32h10v1h-10zM12,33h8v1h-8zM21,33h1v1h-1zM23,33h4v1h-4zM31,33h2v1h-2zM36,33h1v1h-1zM38,33h2v1h-2zM4,34h7v1h-7zM12,34h1v1h-1zM14,34h1v1h-1zM17,34h3v1h-3zM21,34h4v1h-4zM27,34h1v1h-1zM29,34h1v1h-1zM32,34h1v1h-1zM34,34h1v1h-1zM36,34h1v1h-1zM40,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM15,35h1v1h-1zM20,35h1v1h-1zM25,35h1v1h-1zM28,35h2v1h-2zM31,35h2v1h-2zM36,35h1v1h-1zM4,36h1v1h-1zM6,36h3v1h-3zM10,36h1v1h-1zM12,36h2v1h-2zM15,36h4v1h-4zM20,36h1v1h-1zM22,36h1v1h-1zM24,36h2v1h-2zM30,36h7v1h-7zM40,36h1v1h-1zM4,37h1v1h-1zM6,37h3v1h-3zM10,37h1v1h-1zM12,37h1v1h-1zM14,37h5v1h-5zM21,37h1v1h-1zM24,37h1v1h-1zM26,37h2v1h-2zM32,37h3v1h-3zM40,37h1v1h-1zM4,38h1v1h-1zM6,38h3v1h-3zM10,38h1v1h-1zM13,38h1v1h-1zM15,38h3v1h-3zM21,38h2v1h-2zM25,38h3v1h-3zM31,38h3v1h-3zM36,38h2v1h-2zM40,38h1v1h-1zM4,39h1v1h-1zM10,39h1v1h-1zM15,39h5v1h-5zM21,39h1v1h-1zM28,39h1v1h-1zM31,39h1v1h-1zM33,39h2v1h-2zM36,39h1v1h-1zM38,39h3v1h-3zM4,40h7v1h-7zM12,40h1v1h-1zM14,40h3v1h-3zM18,40h1v1h-1zM20,40h1v1h-1zM22,40h3v1h-3zM27,40h2v1h-2zM32,40h1v1h-1zM34,40h2v1h-2zM37,40h1v1h-1zM40,40h1v1h-1z\"/></svg>","example":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 33 33\" class=\"qr-svg\" shape-rendering=\"crispEdges\"><path fill=\"#fff\" d=\"M0,0h33v33h-33z\"/><path fill=\"#000\" d=\"M4,4h7v1h-7zM13,4h2v1h-2zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM19,5h2v1h-2zM22,5h1v1h-1zM28,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h3v1h-3zM28,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h7v1h-7zM22,7h1v1h-1zM24,7h3v1h-3zM28,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h3v1h-3zM28,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM17,9h3v1h-3zM22,9h1v1h-1zM28,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h7v1h-7zM12,11h1v1h-1zM14,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM16,12h2v1h-2zM22,12h5v1h-5zM4,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM17,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM5,14h1v1h-1zM8,14h3v1h-3zM14,14h2v1h-2zM17,14h4v1h-4zM23,14h1v1h-1zM25,14h1v1h-1zM27,14h2v1h-2zM7,15h2v1h-2zM11,15h1v1h-1zM18,15h3v1h-3zM22,15h2v1h-2zM28,15h1v1h-1zM4,16h1v1h-1zM7,16h2v1h-2zM10,16h1v1h-1zM13,16h1v1h-1zM19,16h1v1h-1zM21,16h2v1h-2zM24,16h1v1h-1zM26,16h3v1h-3zM4,17h1v1h-1zM6,17h2v1h-2zM9,17h1v1h-1zM12,17h1v1h-1zM16,17h2v1h-2zM20,17h1v1h-1zM23,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM6,18h3v1h-3zM10,18h1v1h-1zM12,18h2v1h-2zM17,18h3v1h-3zM22,18h4v1h-4zM27,18h2v1h-2zM4,19h1v1h-1zM8,19h2v1h-2zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h2v1h-2zM19,19h6v1h-6zM28,19h1v1h-1zM4,20h1v1h-1zM6,20h6v1h-6zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM20,20h5v1h-5zM26,20h1v1h-1zM12,21h3v1h-3zM19,21h2v1h-2zM24,21h2v1h-2zM4,22h7v1h-7zM14,22h3v1h-3zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM26,22h3v1h-3zM4,23h1v1h-1zM10,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM24,23h2v1h-2zM28,23h1v1h-1zM4,24h1v1h-1zM6,24h3v1h-3zM10,24h1v1h-1zM12,24h4v1h-4zM19,24h6v1h-6zM26,24h3v1h-3zM4,25h1v1h-1zM6,25h3v1h-3zM10,25h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM16,25h4v1h-4zM21,25h2v1h-2zM24,25h5v1h-5zM4,26h1v1h-1zM6,26h3v1h-3zM10,26h1v1h-1zM12,26h2v1h-2zM17,26h3v1h-3zM25,26h2v1h-2zM28,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM13,27h2v1h-2zM16,27h2v1h-2zM20,27h2v1h-2zM23,27h3v1h-3zM28,27h1v1h-1zM4,28h7v1h-7zM12,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM21,28h8v1h-8z\"/></svg>"},"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/relayglass/free-proxy-list/main/protocol/https/https.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/http.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","text https://www.sslproxies.org/","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","html-table https://www.proxynova.com/proxy-server-list/","html-table https://www.freeproxy.world/","auto https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.txt","json-records https://huggingface.co/datasets/litportnet/free-proxy-observations/resolve/main/all.json","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","text https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","https://codeberg.org/dbarker/public-proxy-list/raw/branch/main/proxies.txt","https://gitea.com/vvon/openproxylist/raw/branch/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","auto https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json","json-records https://api.proxynova.com/proxylist","https://api.openproxylist.xyz/http.txt","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","json-records https://raw.githubusercontent.com/Simatwa/free-proxies/main/files/metadata.json","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json","https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt","auto https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt","auto https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt","auto https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt","fields https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv","json-records https://publicvpnlist.com/proxies/export.php?format=json","json-records https://justfreeproxies.com/socks5-proxy-list.json","text https://marcosbl.com/lab/proxies/","json-records https://myproxychecker.com/free-proxy-list/socks5/export.json","json-records https://myproxychecker.com/free-proxy-list/http/export.json","json-records https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json","https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt"],"source_selection":{"schema_version":1,"catalog_revision":2026122201,"selected_ids":["cur-02","cur-03","cur-04","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-19","cur-20","cur-22","cur-23","cur-24","cur-27","cur-28","cur-30","cur-31","cur-32","cur-34","cur-35","cur-36","cur-37","cur-39","cur-40","cur-44","cur-45","cur-46","cur-48","cur-49","cur-50","cur-51","cur-53","new-008","new-009","new-011","new-016","new-022","new-023","new-025","new-029","new-031","new-032","new-033","new-034","new-040","new-041","new-042","new-044","new-048","new-051","new-052","new-054","new-055","new-057","new-060","new-061","new-074","new-075","new-077","new-079","new-080","new-085","new-086","new-101","new-102","new-103","new-104","new-107","new-108","new-109","new-110","new-111","new-112","new-114","new-105"],"download_disabled_ids":[],"sets":[{"id":"default","members":["cur-02","cur-03","cur-04","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-19","cur-20","cur-22","cur-23","cur-24","cur-27","cur-28","cur-30","cur-31","cur-32","cur-34","cur-35","cur-36","cur-37","cur-39","cur-40","cur-44","cur-45","cur-46","cur-48","cur-49","cur-50","cur-51","cur-53","new-008","new-009","new-011","new-016","new-022","new-023","new-025","new-029","new-031","new-032","new-033","new-034","new-040","new-041","new-042","new-044","new-048","new-051","new-052","new-054","new-055","new-057","new-060","new-061","new-074","new-075","new-077","new-079","new-080","new-085","new-086","new-101","new-102","new-103","new-104","new-107","new-108","new-109","new-110","new-111","new-112","new-114","new-105"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}]},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
+const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。"},"download":{"de":"Herunterladen","en":"Download","es":"Descargar","fr":"Télécharger","it":"Scarica","ja":"ダウンロード","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","zh":"下载"},"places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"releases":"https://github.com/DavidVoitenko/proxy-workbench/releases/latest","codes":{"app":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h45v45h-45z'/><path fill='#000' d='M4,4h7v1h-7zM12,4h1v1h-1zM15,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM23,4h5v1h-5zM29,4h2v1h-2zM34,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h2v1h-2zM19,5h1v1h-1zM22,5h2v1h-2zM25,5h4v1h-4zM30,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM40,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h2v1h-2zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h2v1h-2zM25,6h3v1h-3zM29,6h2v1h-2zM34,6h1v1h-1zM36,6h3v1h-3zM40,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM29,7h1v1h-1zM31,7h2v1h-2zM34,7h1v1h-1zM36,7h3v1h-3zM40,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h1v1h-1zM25,8h1v1h-1zM27,8h1v1h-1zM29,8h2v1h-2zM32,8h1v1h-1zM34,8h1v1h-1zM36,8h3v1h-3zM40,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM14,9h1v1h-1zM16,9h2v1h-2zM19,9h2v1h-2zM24,9h1v1h-1zM26,9h3v1h-3zM30,9h1v1h-1zM32,9h1v1h-1zM34,9h1v1h-1zM40,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM32,10h1v1h-1zM34,10h7v1h-7zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h2v1h-2zM26,11h1v1h-1zM29,11h4v1h-4zM4,12h1v1h-1zM7,12h7v1h-7zM16,12h1v1h-1zM25,12h2v1h-2zM30,12h1v1h-1zM32,12h2v1h-2zM36,12h1v1h-1zM38,12h3v1h-3zM4,13h2v1h-2zM9,13h1v1h-1zM11,13h1v1h-1zM17,13h2v1h-2zM20,13h1v1h-1zM22,13h1v1h-1zM25,13h1v1h-1zM28,13h5v1h-5zM35,13h5v1h-5zM4,14h4v1h-4zM10,14h2v1h-2zM14,14h1v1h-1zM16,14h1v1h-1zM19,14h2v1h-2zM22,14h3v1h-3zM26,14h2v1h-2zM29,14h1v1h-1zM31,14h2v1h-2zM34,14h3v1h-3zM40,14h1v1h-1zM4,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM20,15h5v1h-5zM27,15h2v1h-2zM30,15h3v1h-3zM35,15h1v1h-1zM37,15h4v1h-4zM5,16h1v1h-1zM7,16h5v1h-5zM14,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM27,16h2v1h-2zM31,16h2v1h-2zM34,16h2v1h-2zM37,16h1v1h-1zM40,16h1v1h-1zM4,17h2v1h-2zM8,17h1v1h-1zM11,17h2v1h-2zM14,17h1v1h-1zM16,17h2v1h-2zM19,17h2v1h-2zM22,17h1v1h-1zM24,17h2v1h-2zM27,17h1v1h-1zM29,17h3v1h-3zM36,17h2v1h-2zM4,18h2v1h-2zM8,18h4v1h-4zM19,18h1v1h-1zM22,18h3v1h-3zM29,18h1v1h-1zM31,18h3v1h-3zM36,18h5v1h-5zM6,19h1v1h-1zM8,19h1v1h-1zM11,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM19,19h1v1h-1zM23,19h1v1h-1zM25,19h2v1h-2zM28,19h1v1h-1zM31,19h2v1h-2zM34,19h2v1h-2zM37,19h2v1h-2zM5,20h2v1h-2zM8,20h3v1h-3zM13,20h1v1h-1zM16,20h2v1h-2zM21,20h3v1h-3zM25,20h2v1h-2zM28,20h2v1h-2zM31,20h2v1h-2zM34,20h1v1h-1zM38,20h3v1h-3zM5,21h3v1h-3zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM25,21h3v1h-3zM29,21h3v1h-3zM33,21h1v1h-1zM35,21h1v1h-1zM37,21h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM15,22h4v1h-4zM20,22h1v1h-1zM23,22h1v1h-1zM25,22h2v1h-2zM28,22h2v1h-2zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM37,22h1v1h-1zM40,22h1v1h-1zM5,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM14,23h2v1h-2zM18,23h3v1h-3zM23,23h2v1h-2zM26,23h2v1h-2zM29,23h1v1h-1zM32,23h6v1h-6zM40,23h1v1h-1zM5,24h1v1h-1zM10,24h2v1h-2zM13,24h3v1h-3zM17,24h1v1h-1zM20,24h2v1h-2zM23,24h1v1h-1zM27,24h2v1h-2zM31,24h7v1h-7zM4,25h1v1h-1zM6,25h4v1h-4zM11,25h2v1h-2zM16,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM27,25h1v1h-1zM30,25h2v1h-2zM33,25h1v1h-1zM36,25h1v1h-1zM38,25h1v1h-1zM5,26h1v1h-1zM8,26h1v1h-1zM10,26h1v1h-1zM12,26h2v1h-2zM15,26h1v1h-1zM17,26h1v1h-1zM19,26h2v1h-2zM25,26h1v1h-1zM27,26h2v1h-2zM31,26h2v1h-2zM34,26h2v1h-2zM37,26h1v1h-1zM40,26h1v1h-1zM4,27h2v1h-2zM11,27h3v1h-3zM16,27h1v1h-1zM19,27h1v1h-1zM22,27h2v1h-2zM34,27h5v1h-5zM4,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM14,28h1v1h-1zM18,28h2v1h-2zM21,28h1v1h-1zM24,28h5v1h-5zM31,28h2v1h-2zM34,28h1v1h-1zM39,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM8,29h1v1h-1zM12,29h2v1h-2zM15,29h2v1h-2zM18,29h1v1h-1zM21,29h3v1h-3zM26,29h1v1h-1zM28,29h1v1h-1zM30,29h3v1h-3zM36,29h1v1h-1zM4,30h2v1h-2zM8,30h1v1h-1zM10,30h2v1h-2zM14,30h2v1h-2zM17,30h3v1h-3zM22,30h1v1h-1zM25,30h1v1h-1zM28,30h1v1h-1zM30,30h2v1h-2zM33,30h2v1h-2zM36,30h1v1h-1zM39,30h2v1h-2zM4,31h1v1h-1zM7,31h1v1h-1zM12,31h3v1h-3zM16,31h1v1h-1zM20,31h1v1h-1zM22,31h2v1h-2zM26,31h1v1h-1zM31,31h2v1h-2zM34,31h2v1h-2zM37,31h2v1h-2zM40,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM10,32h4v1h-4zM15,32h6v1h-6zM23,32h2v1h-2zM26,32h2v1h-2zM31,32h10v1h-10zM12,33h8v1h-8zM21,33h1v1h-1zM23,33h4v1h-4zM31,33h2v1h-2zM36,33h1v1h-1zM38,33h2v1h-2zM4,34h7v1h-7zM12,34h1v1h-1zM14,34h1v1h-1zM17,34h3v1h-3zM21,34h4v1h-4zM27,34h1v1h-1zM29,34h1v1h-1zM32,34h1v1h-1zM34,34h1v1h-1zM36,34h1v1h-1zM40,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM15,35h1v1h-1zM20,35h1v1h-1zM25,35h1v1h-1zM28,35h2v1h-2zM31,35h2v1h-2zM36,35h1v1h-1zM4,36h1v1h-1zM6,36h3v1h-3zM10,36h1v1h-1zM12,36h2v1h-2zM15,36h4v1h-4zM20,36h1v1h-1zM22,36h1v1h-1zM24,36h2v1h-2zM30,36h7v1h-7zM40,36h1v1h-1zM4,37h1v1h-1zM6,37h3v1h-3zM10,37h1v1h-1zM12,37h1v1h-1zM14,37h5v1h-5zM21,37h1v1h-1zM24,37h1v1h-1zM26,37h2v1h-2zM32,37h3v1h-3zM40,37h1v1h-1zM4,38h1v1h-1zM6,38h3v1h-3zM10,38h1v1h-1zM13,38h1v1h-1zM15,38h3v1h-3zM21,38h2v1h-2zM25,38h3v1h-3zM31,38h3v1h-3zM36,38h2v1h-2zM40,38h1v1h-1zM4,39h1v1h-1zM10,39h1v1h-1zM15,39h5v1h-5zM21,39h1v1h-1zM28,39h1v1h-1zM31,39h1v1h-1zM33,39h2v1h-2zM36,39h1v1h-1zM38,39h3v1h-3zM4,40h7v1h-7zM12,40h1v1h-1zM14,40h3v1h-3zM18,40h1v1h-1zM20,40h1v1h-1zM22,40h3v1h-3zM27,40h2v1h-2zM32,40h1v1h-1zM34,40h2v1h-2zM37,40h1v1h-1zM40,40h1v1h-1z'/></svg>","example":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h33v33h-33z'/><path fill='#000' d='M4,4h7v1h-7zM13,4h2v1h-2zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM19,5h2v1h-2zM22,5h1v1h-1zM28,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h3v1h-3zM28,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h7v1h-7zM22,7h1v1h-1zM24,7h3v1h-3zM28,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h3v1h-3zM28,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM17,9h3v1h-3zM22,9h1v1h-1zM28,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h7v1h-7zM12,11h1v1h-1zM14,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM16,12h2v1h-2zM22,12h5v1h-5zM4,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM17,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM5,14h1v1h-1zM8,14h3v1h-3zM14,14h2v1h-2zM17,14h4v1h-4zM23,14h1v1h-1zM25,14h1v1h-1zM27,14h2v1h-2zM7,15h2v1h-2zM11,15h1v1h-1zM18,15h3v1h-3zM22,15h2v1h-2zM28,15h1v1h-1zM4,16h1v1h-1zM7,16h2v1h-2zM10,16h1v1h-1zM13,16h1v1h-1zM19,16h1v1h-1zM21,16h2v1h-2zM24,16h1v1h-1zM26,16h3v1h-3zM4,17h1v1h-1zM6,17h2v1h-2zM9,17h1v1h-1zM12,17h1v1h-1zM16,17h2v1h-2zM20,17h1v1h-1zM23,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM6,18h3v1h-3zM10,18h1v1h-1zM12,18h2v1h-2zM17,18h3v1h-3zM22,18h4v1h-4zM27,18h2v1h-2zM4,19h1v1h-1zM8,19h2v1h-2zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h2v1h-2zM19,19h6v1h-6zM28,19h1v1h-1zM4,20h1v1h-1zM6,20h6v1h-6zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM20,20h5v1h-5zM26,20h1v1h-1zM12,21h3v1h-3zM19,21h2v1h-2zM24,21h2v1h-2zM4,22h7v1h-7zM14,22h3v1h-3zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM26,22h3v1h-3zM4,23h1v1h-1zM10,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM24,23h2v1h-2zM28,23h1v1h-1zM4,24h1v1h-1zM6,24h3v1h-3zM10,24h1v1h-1zM12,24h4v1h-4zM19,24h6v1h-6zM26,24h3v1h-3zM4,25h1v1h-1zM6,25h3v1h-3zM10,25h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM16,25h4v1h-4zM21,25h2v1h-2zM24,25h5v1h-5zM4,26h1v1h-1zM6,26h3v1h-3zM10,26h1v1h-1zM12,26h2v1h-2zM17,26h3v1h-3zM25,26h2v1h-2zM28,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM13,27h2v1h-2zM16,27h2v1h-2zM20,27h2v1h-2zM23,27h3v1h-3zM28,27h1v1h-1zM4,28h7v1h-7zM12,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM21,28h8v1h-8z'/></svg>"},"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/relayglass/free-proxy-list/main/protocol/https/https.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/http.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","text https://www.sslproxies.org/","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","html-table https://www.proxynova.com/proxy-server-list/","html-table https://www.freeproxy.world/","auto https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.txt","json-records https://huggingface.co/datasets/litportnet/free-proxy-observations/resolve/main/all.json","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","text https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","https://codeberg.org/dbarker/public-proxy-list/raw/branch/main/proxies.txt","https://gitea.com/vvon/openproxylist/raw/branch/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","auto https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json","json-records https://api.proxynova.com/proxylist","https://api.openproxylist.xyz/http.txt","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","json-records https://raw.githubusercontent.com/Simatwa/free-proxies/main/files/metadata.json","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json","https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt","auto https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt","auto https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt","auto https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt","fields https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv","json-records https://publicvpnlist.com/proxies/export.php?format=json","json-records https://justfreeproxies.com/socks5-proxy-list.json","text https://marcosbl.com/lab/proxies/","json-records https://myproxychecker.com/free-proxy-list/socks5/export.json","json-records https://myproxychecker.com/free-proxy-list/http/export.json","json-records https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json","https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt"],"source_selection":{"schema_version":1,"catalog_revision":2026122201,"selected_ids":["cur-02","cur-03","cur-04","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-19","cur-20","cur-22","cur-23","cur-24","cur-27","cur-28","cur-30","cur-31","cur-32","cur-34","cur-35","cur-36","cur-37","cur-39","cur-40","cur-44","cur-45","cur-46","cur-48","cur-49","cur-50","cur-51","cur-53","new-008","new-009","new-011","new-016","new-022","new-023","new-025","new-029","new-031","new-032","new-033","new-034","new-040","new-041","new-042","new-044","new-048","new-051","new-052","new-054","new-055","new-057","new-060","new-061","new-074","new-075","new-077","new-079","new-080","new-085","new-086","new-101","new-102","new-103","new-104","new-107","new-108","new-109","new-110","new-111","new-112","new-114","new-105"],"download_disabled_ids":[],"sets":[{"id":"default","members":["cur-02","cur-03","cur-04","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-19","cur-20","cur-22","cur-23","cur-24","cur-27","cur-28","cur-30","cur-31","cur-32","cur-34","cur-35","cur-36","cur-37","cur-39","cur-40","cur-44","cur-45","cur-46","cur-48","cur-49","cur-50","cur-51","cur-53","new-008","new-009","new-011","new-016","new-022","new-023","new-025","new-029","new-031","new-032","new-033","new-034","new-040","new-041","new-042","new-044","new-048","new-051","new-052","new-054","new-055","new-057","new-060","new-061","new-074","new-075","new-077","new-079","new-080","new-085","new-086","new-101","new-102","new-103","new-104","new-107","new-108","new-109","new-110","new-111","new-112","new-114","new-105"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}]},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
 'use strict';
 // The demo shows the real pages of the app. This file stands in for the program behind them:
 // it answers every request of the pages from memory, with invented data, and nothing leaves the browser.
@@ -6042,7 +6042,6 @@ const messages = {
     'nav.unblock': "Internet",
     'workspace.unblock.eyebrow': "Access without blocks",
     'workspace.unblock.lead': "Open news sites, messengers and other services that are blocked where you are.",
-    'workspace.unblock.home.key': "I have a key or a proxy",
     'workspace.unblock.home.site': "A site does not open?",
     'workspace.unblock.home.ways': "All ways and settings",
     'workspace.unblock.home.connection': "Connection",
@@ -6813,10 +6812,10 @@ const messages = {
     'workspace.unblock.err.noSite': "There is no site with this address. It is probably misspelled: check every letter.",
     'workspace.unblock.err.keyAddress': "The server of this key was not found by its name. The key may be out of date. Ask for a new one.",
     'workspace.unblock.err.systemBusy': "Another part of this app is already using the proxy settings of the computer. Turn it off there first.",
-    'workspace.unblock.a.noKey': "Several ways need no key of your own: an invitation from someone close, Tor or public servers.",
-    'workspace.unblock.a.noKeyAddress': "The site does not like your address. An invitation from someone close, Tor or a public server gives another one.",
+    'workspace.unblock.a.noKey': "You need no server of your own: the app finds a free one by itself.",
+    'workspace.unblock.a.noKeyAddress': "The site does not like your address. A free server gives you another one.",
     'workspace.unblock.desync.whole': "On for the browser and most programs. Nothing has to be set in the browser.",
-    'workspace.unblock.ip.noKeys': "Now sites see your own address. To get another one you need a key, an invitation, Tor or a public server.",
+    'workspace.unblock.ip.noKeys': "Sites now see your own address. To get another one, connect through a server.",
     'workspace.unblock.ip.doneSome': "Chosen: {name}, but only for {sites}. Other sites still see your own address.",
     'workspace.unblock.ip.own': "Now: your own address",
     'workspace.unblock.help.nobody': "Nobody is invited now, so nobody can go online through this computer.",
@@ -7047,17 +7046,17 @@ const messages = {
     'workspace.unblock.ways.g.main': "Everyday",
     'workspace.unblock.ways.g.help': "If sites do not open",
     'workspace.unblock.ways.g.share': "With other people",
-    'workspace.unblock.ways.g.more': "For experienced users",
+    'workspace.unblock.ways.g.more': "For experienced people",
     'workspace.unblock.ways.w.keys': "My servers",
     'workspace.unblock.ways.w.routes': "Choose which sites go through the connection",
     'workspace.unblock.ways.w.must': "Set which sites must open",
     'workspace.unblock.ways.w.phone': "Connect a phone",
     'workspace.unblock.ways.w.why': "Find out why a site does not open",
-    'workspace.unblock.ways.w.free': "Free ways: without a server, Telegram, Tor",
+    'workspace.unblock.ways.w.free': "Free ways: without a server, Telegram",
     'workspace.unblock.ways.w.ip': "Get another IP address",
     'workspace.unblock.ways.w.dns': "Protect site addresses (encrypted DNS)",
     'workspace.unblock.ways.w.others': "Share internet or hand over the app",
-    'workspace.unblock.ways.w.more': "Set up my own server or read the log",
+    'workspace.unblock.ways.w.more': "Log and other tools",
     'workspace.unblock.home.turnOn': "Press to connect",
     'workspace.unblock.home.again': "Try again",
     'workspace.unblock.home.visible': "Sites see your own address",
@@ -7072,7 +7071,7 @@ const messages = {
     'workspace.unblock.phone.page': "Open the download page here",
     'workspace.unblock.phone.installed': "The app is installed",
     'workspace.unblock.phone.a2': "Pass the servers",
-    'workspace.unblock.phone.a2Hint': "In the app open {more}, then {own}, press {friend} and point the camera at this code.",
+    'workspace.unblock.phone.a2Hint': "In the app open {more}, choose to scan a QR code and point the camera at this code.",
     'workspace.unblock.phone.a2None': "Nothing has to be passed: the app on the phone finds a server by itself.",
     'workspace.unblock.phone.scanned': "Scanned, go on",
     'workspace.unblock.phone.goOn': "Go on",
@@ -7153,7 +7152,7 @@ const messages = {
     'workspace.unblock.home.fastest': "The fastest one",
     'workspace.unblock.home.phoneSub': "Android or iPhone",
     'workspace.unblock.home.siteSub': "Check it and open it",
-    'workspace.unblock.own.link': "My own server or proxy (optional)",
+    'workspace.unblock.own.link': "I have my own proxy",
     'workspace.unblock.free.ask': "Free servers",
     'workspace.unblock.free.askText': "Other people opened them. Sites and videos are fine. Passwords and the bank are better without them.",
     'workspace.unblock.free.yes': "Got it, connect",
@@ -7165,7 +7164,6 @@ const messages = {
     'workspace.unblock.flow.down': "Download",
     'workspace.unblock.flow.up': "Upload",
     'workspace.unblock.flow.unit': "Mbit/s",
-    'workspace.unblock.help.friend': "Ask somebody close to share",
     'workspace.unblock.help.own': "Use a server of my own",
     'workspace.unblock.help.list': "Only a few sites open here",
     'workspace.unblock.home.changeCountry': "Change the country",
@@ -7183,13 +7181,6 @@ const messages = {
     'workspace.unblock.speed.w.fast': "fast",
     'workspace.unblock.speed.w.normal': "good",
     'workspace.unblock.speed.w.slow': "slow",
-    'workspace.unblock.own.optional': "This is optional. The app finds servers by itself.",
-    'workspace.unblock.own.bought': "Bought a VPN?",
-    'workspace.unblock.own.boughtHint': "Paste the link from the letter",
-    'workspace.unblock.own.friend': "Got it from a friend?",
-    'workspace.unblock.own.friendHint': "Paste the code or open the file",
-    'workspace.unblock.own.seller': "Have a proxy?",
-    'workspace.unblock.own.sellerHint': "Paste the line from the seller",
     'workspace.unblock.own.openFile': "Open the file",
     'workspace.unblock.own.list': "My servers: {count}",
     'workspace.unblock.ai.which': "Which services do you need?",
@@ -7215,8 +7206,8 @@ const messages = {
     'workspace.unblock.why.willOpen': "It opens through a server. We will choose one that opens it.",
     'workspace.unblock.help.fastest': "Take the fastest country",
     'workspace.unblock.home.troubleCountry': "No free server works now in this country: {country}.",
-    'workspace.unblock.ways.share': "Share with somebody close",
-    'workspace.unblock.ways.shareHint': "Give the app even without internet",
+    'workspace.unblock.ways.share': "Share the app",
+    'workspace.unblock.ways.shareHint': "Give it even without internet",
     'workspace.unblock.why.here': "Your network blocks this site",
     'workspace.unblock.ev.addressOpen': "Sites now see your real address",
     'workspace.unblock.home.findServer': "Find a server",
@@ -7226,6 +7217,16 @@ const messages = {
     'workspace.unblock.auto.r.killSwitch': "cannot keep you offline if the connection drops",
     'workspace.unblock.auto.r.device': "does not work for the whole computer",
     'workspace.unblock.home.bypass': "Opens around the block: {sites}",
+    'workspace.unblock.own.mine': "My own proxy",
+    'workspace.unblock.own.paste': "Paste the line from the seller",
+    'workspace.unblock.own.example': "For example: {line}",
+    'workspace.unblock.own.check': "Check and connect",
+    'workspace.unblock.own.else': "What else fits",
+    'workspace.unblock.own.elseText': "VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.",
+    'workspace.unblock.ways.w.own': "Set up my own server",
+    'workspace.unblock.ways.w.invite': "Internet from somebody close",
+    'workspace.unblock.ways.w.help': "Share my internet",
+    'workspace.unblock.ways.w.tunnel': "Tunnels for strictly closed networks",
   },
   ru: {
     'shell.startNote': 'Стартовую страницу можно сменить в настройках.',
@@ -9801,7 +9802,6 @@ const messages = {
     'nav.unblock': "Интернет",
     'workspace.unblock.eyebrow': "Доступ без блокировок",
     'workspace.unblock.lead': "Откройте новости, мессенджеры и другие сервисы, которые у вас заблокированы.",
-    'workspace.unblock.home.key': "У меня есть ключ или прокси",
     'workspace.unblock.home.site': "Сайт не открывается?",
     'workspace.unblock.home.ways': "Все способы и настройки",
     'workspace.unblock.home.connection': "Подключение",
@@ -10572,10 +10572,10 @@ const messages = {
     'workspace.unblock.err.noSite': "Сайта с таким адресом нет. Скорее всего, в адресе опечатка: проверьте каждую букву.",
     'workspace.unblock.err.keyAddress': "Сервер этого ключа не нашёлся по имени. Возможно, ключ устарел. Попросите новый.",
     'workspace.unblock.err.systemBusy': "Настройки прокси компьютера уже использует другая часть приложения. Сначала выключите её там.",
-    'workspace.unblock.a.noKey': "Есть способы без своего ключа: приглашение от близкого человека, Tor или публичные серверы.",
-    'workspace.unblock.a.noKeyAddress': "Сайту не нравится ваш адрес. Другой дадут приглашение от близкого человека, Tor или публичный сервер.",
+    'workspace.unblock.a.noKey': "Свой сервер не нужен: программа сама найдёт бесплатный.",
+    'workspace.unblock.a.noKeyAddress': "Сайту не нравится ваш адрес. Бесплатный сервер даст другой.",
     'workspace.unblock.desync.whole': "Включено для браузера и большинства программ. В браузере ничего настраивать не нужно.",
-    'workspace.unblock.ip.noKeys': "Сейчас сайты видят ваш собственный адрес. Чтобы получить другой, нужен ключ, приглашение, Tor или публичный сервер.",
+    'workspace.unblock.ip.noKeys': "Сейчас сайты видят ваш собственный адрес. Чтобы получить другой, подключитесь через сервер.",
     'workspace.unblock.ip.doneSome': "Выбран {name}, но только для {sites}. Остальные сайты по-прежнему видят ваш адрес.",
     'workspace.unblock.ip.own': "Сейчас: ваш собственный адрес",
     'workspace.unblock.help.nobody': "Сейчас никто не приглашён, и через этот компьютер никто не выходит в интернет.",
@@ -10812,11 +10812,11 @@ const messages = {
     'workspace.unblock.ways.w.must': "Указать сайты, которые должны открываться",
     'workspace.unblock.ways.w.phone': "Подключить телефон",
     'workspace.unblock.ways.w.why': "Узнать, почему не открывается сайт",
-    'workspace.unblock.ways.w.free': "Бесплатные способы: без сервера, Telegram, Tor",
+    'workspace.unblock.ways.w.free': "Бесплатные способы: без сервера, Telegram",
     'workspace.unblock.ways.w.ip': "Получить другой IP-адрес",
     'workspace.unblock.ways.w.dns': "Защитить адреса сайтов (шифрованный DNS)",
     'workspace.unblock.ways.w.others': "Поделиться интернетом или передать приложение",
-    'workspace.unblock.ways.w.more': "Настроить свой сервер или посмотреть журнал",
+    'workspace.unblock.ways.w.more': "Журнал и другие инструменты",
     'workspace.unblock.home.turnOn': "Нажмите, чтобы включить",
     'workspace.unblock.home.again': "Попробовать ещё раз",
     'workspace.unblock.home.visible': "Сайты видят ваш адрес",
@@ -10831,7 +10831,7 @@ const messages = {
     'workspace.unblock.phone.page': "Открыть страницу загрузки здесь",
     'workspace.unblock.phone.installed': "Приложение установлено",
     'workspace.unblock.phone.a2': "Передайте серверы",
-    'workspace.unblock.phone.a2Hint': "В приложении откройте {more}, затем {own}, нажмите {friend} и наведите камеру на этот код.",
+    'workspace.unblock.phone.a2Hint': "В приложении откройте {more}, выберите сканирование QR-кода и наведите камеру на этот код.",
     'workspace.unblock.phone.a2None': "Передавать ничего не нужно: приложение на телефоне само найдёт сервер.",
     'workspace.unblock.phone.scanned': "Готово, дальше",
     'workspace.unblock.phone.goOn': "Дальше",
@@ -10912,7 +10912,7 @@ const messages = {
     'workspace.unblock.home.fastest': "Самая быстрая",
     'workspace.unblock.home.phoneSub': "Android или iPhone",
     'workspace.unblock.home.siteSub': "Проверим и откроем",
-    'workspace.unblock.own.link': "Свой сервер или прокси (необязательно)",
+    'workspace.unblock.own.link': "У меня есть свой прокси",
     'workspace.unblock.free.ask': "Бесплатные серверы",
     'workspace.unblock.free.askText': "Их открыли другие люди. Сайты и видео смотреть можно. Пароли и банк лучше без них.",
     'workspace.unblock.free.yes': "Понятно, подключить",
@@ -10924,7 +10924,6 @@ const messages = {
     'workspace.unblock.flow.down': "Загрузка",
     'workspace.unblock.flow.up': "Отдача",
     'workspace.unblock.flow.unit': "Мбит/с",
-    'workspace.unblock.help.friend': "Попросить близкого поделиться",
     'workspace.unblock.help.own': "Подключить свой сервер",
     'workspace.unblock.help.list': "Здесь открываются только некоторые сайты",
     'workspace.unblock.home.changeCountry': "Сменить страну",
@@ -10942,13 +10941,6 @@ const messages = {
     'workspace.unblock.speed.w.fast': "быстро",
     'workspace.unblock.speed.w.normal': "нормально",
     'workspace.unblock.speed.w.slow': "медленно",
-    'workspace.unblock.own.optional': "Это необязательно. Программа и так находит серверы сама.",
-    'workspace.unblock.own.bought': "Купили VPN?",
-    'workspace.unblock.own.boughtHint': "Вставьте ссылку из письма",
-    'workspace.unblock.own.friend': "Дал знакомый?",
-    'workspace.unblock.own.friendHint': "Вставьте код или откройте файл",
-    'workspace.unblock.own.seller': "Есть прокси?",
-    'workspace.unblock.own.sellerHint': "Вставьте строку от продавца",
     'workspace.unblock.own.openFile': "Открыть файл",
     'workspace.unblock.own.list': "Мои серверы: {count}",
     'workspace.unblock.ai.which': "Какие сервисы вам нужны?",
@@ -10974,8 +10966,8 @@ const messages = {
     'workspace.unblock.why.willOpen': "Через сервер он откроется. Подберём такой, который его открывает.",
     'workspace.unblock.help.fastest': "Выбрать самую быструю страну",
     'workspace.unblock.home.troubleCountry': "В этой стране сейчас нет рабочих серверов: {country}.",
-    'workspace.unblock.ways.share': "Поделиться с близким",
-    'workspace.unblock.ways.shareHint': "Передайте программу даже без интернета",
+    'workspace.unblock.ways.share': "Поделиться программой",
+    'workspace.unblock.ways.shareHint': "Передайте её даже без интернета",
     'workspace.unblock.why.here': "Ваша сеть блокирует этот сайт",
     'workspace.unblock.ev.addressOpen': "Сайты сейчас видят ваш настоящий адрес",
     'workspace.unblock.home.findServer': "Найти сервер",
@@ -10985,6 +10977,16 @@ const messages = {
     'workspace.unblock.auto.r.killSwitch': "не отключит интернет при обрыве связи",
     'workspace.unblock.auto.r.device': "не работает для всего компьютера",
     'workspace.unblock.home.bypass': "В обход блокировки открывается: {sites}",
+    'workspace.unblock.own.mine': "Свой прокси",
+    'workspace.unblock.own.paste': "Вставьте строку от продавца",
+    'workspace.unblock.own.example': "Например: {line}",
+    'workspace.unblock.own.check': "Проверить и подключить",
+    'workspace.unblock.own.else': "Что ещё подойдёт",
+    'workspace.unblock.own.elseText': "Ссылки VLESS, Trojan и Shadowsocks, а также ссылки на подписку. Вставьте их в то же поле.",
+    'workspace.unblock.ways.w.own': "Поднять свой сервер",
+    'workspace.unblock.ways.w.invite': "Интернет от близкого",
+    'workspace.unblock.ways.w.help': "Поделиться своим интернетом",
+    'workspace.unblock.ways.w.tunnel': "Туннели для сильно закрытых сетей",
   }
 };
 
@@ -31269,13 +31271,17 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     connection.append(el('recover'), el('core-file'), el('main-actions'), el('must'), el('must-checks'), el('facts'));
     el('alerts').append(el('main-message'));
     el('core-note').classList.add('ob-sr');
-    el('more-keys').append(el('mine-list'), el('mine-proxy').querySelector('[data-ob-job]'), el('mine-proxy-message'));
+    // Behind the one door for a proxy: a field, a button and the answer. Everything else is folded.
+    el('own-answer').before(el('mine-proxy').querySelector('[data-ob-job]'));
+    el('own-more').append(el('add-only'));
+    el('own-else').append(el('mine-list'), el('mine-proxy-message'));
+    el('own-else').hidden = false;
     el('add-run').className = 'ob-go';
     el('add-only').className = 'ob-quiet';
-    el('add').querySelector('label').dataset.i18n = 'workspace.unblock.home.field';
-    el('add').querySelector('label').textContent = label('home.field');
-    el('text-hint').dataset.i18n = 'workspace.unblock.home.paste';
-    write(el('text-hint'), label('home.paste'));
+    delete el('add').querySelector('label').dataset.i18n;
+    delete el('text-hint').dataset.i18n;
+    // These belong to experienced people, so they stand with the server and the log.
+    el('more').append(el('invite'), el('tor'), el('help'), el('volunteer'));
     el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
     deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
     el('hero').querySelector('h2').after(el('public-mark'));
@@ -31297,19 +31303,19 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         if (id === 'routes') link.append(el('routes-now'));
         section.before(link);
       }
-      sheets.set(id, {parent: parent?.id.slice(3), title: () => id === 'more-keys' ? label('own.title') : id === 'why' ? label('home.site') : title.textContent});
+      sheets.set(id, {parent: parent?.id.slice(3), title: () => id === 'more-keys' ? label('own.mine') : id === 'why' ? label('home.site') : title.textContent});
       section.classList.remove('card');
       section.open = false;
       body.append(section);
     }
-    const add = button('home.key', null, 'ob-row');
-    add.dataset.i18n = 'workspace.unblock.home.key';
+    const add = button('own.link', null, 'ob-row');
+    add.dataset.i18n = 'workspace.unblock.own.link';
     add.dataset.obOpen = 'more-keys';
     el('mine').querySelector('summary').after(add);
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai', 'own-return']) el(id).hidden = false;
+    for (const id of ['countries', 'ai']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
@@ -31371,7 +31377,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       (target || el('panel-title')).focus({preventScroll: true});
       if (target) target.scrollIntoView({block: 'nearest', behavior: 'instant'});
       if (id === 'more-keys') {
-        showOwn(focus === 'text' ? ownWay || 'bought' : '');
+        renderOwn();
+        if (!focus) el('text').focus({preventScroll: true});
         loadOwnProxies();
       }
     } else {
@@ -31399,7 +31406,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   function placeMainMessage() {
     const msg = el('main-message');
     const trouble = !inWays && !sheet && Boolean(notices.get('main')) && !el('hero').hidden;
-    const host = sheet === 'more-keys' ? el('more-keys') : trouble ? el('hero').querySelector('.ob-hero-text') : el('alerts');
+    const host = sheet === 'more-keys' ? el('own-answer') : trouble ? el('hero').querySelector('.ob-hero-text') : el('alerts');
     if (!host || host.contains(msg)) return;
     if (trouble) el('again').before(msg);
     else host.append(msg);
@@ -31668,13 +31675,15 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const first = !trying || (trying.way === 'without_server' && !servers) || (trying.way === 'own' && !auto().network && !trying.total);
     const network = first && !chosen ? 'active' : 'done', serving = network === 'done' && !chosen ? 'active' : chosen ? 'done' : 'waiting';
     const counted = serving === 'active' && trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
+    // One number at a time: nothing can be tried before the missing part of the application is here.
+    const loading = auto().installing || (auto().running && !view.core?.installed);
     const items = [{id: 'network', status: network, label: label('step.network')},
-      {id: 'servers', status: serving, label: label('step.servers'), statusText: counted ? label('progress', counted) : '', progress: counted ? counted.done / counted.total : null},
+      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label('step.servers'), statusText: counted && !loading ? label('progress', counted) : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
-    if (auto().installing || (auto().running && !view.core?.installed)) {
+    if (loading) {
       const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
       items.splice(1, 0, {id: 'component', status: 'active', label: label('step.component'), progress: job ? job.done / job.total : null,
-        statusText: job ? label('progress', {done: size(job.done || 0), total: size(job.total)}) : downloadSize()});
+        statusText: partText(job)});
     }
     // The ring never runs back: each way that has ended counts as a whole one.
     const ways = rows.filter(row => row.way !== 'without_server' && row.state !== 'skipped'), over = ways.filter(ended).length;
@@ -31682,10 +31691,16 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     return {items, ring: chosen ? .96 : network === 'active' ? .06 : .1 + .8 * Math.min(1, share)};
   }
   let friendly, friendlyOrder = '';
+  const partText = job => Number(job?.total) > 0 ? label('progress', {done: size(job.done || 0), total: size(job.total)}) : downloadSize();
+  function partSteps(job) {
+    const progress = Number(job.total) > 0 ? job.done / job.total : null;
+    return {items: [{id: 'component', status: 'active', label: label('step.component'), progress, statusText: partText(job)}, {id: 'open', status: 'waiting', label: label('step.open')}], ring: .06 + .5 * (progress || 0)};
+  }
   function renderSteps(searching) {
-    el('progress').hidden = !searching || !list(auto().steps).length;
+    const part = searching && !auto().running && jobs().findLast(item => item.action === 'core.install' && item.state === 'running');
+    el('progress').hidden = !searching || (!part && !list(auto().steps).length);
     if (el('progress').hidden) return null;
-    const {items, ring} = searchSteps(), order = items.map(item => item.id).join();
+    const {items, ring} = part ? partSteps(part) : searchSteps(), order = items.map(item => item.id).join();
     if (friendly && friendlyOrder === order) items.forEach(item => friendly.update(item.id, {prefix: '', ...item}));
     else {
       friendly?.destroy();
@@ -31740,6 +31755,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     placeMainMessage();
     ring = renderSteps(searching);
     el('helps').hidden = !pictured || offline;
+    el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-fastest').hidden = limitedHere || !wantedCountry();
@@ -32214,8 +32230,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', ...next} : {key: 'addedDuplicate', ...next});
     renderHero();
     if (area === 'main') {
-      if (homeReady && sheet === 'more-keys' && !skipped.length && !some) goTo('', false, true);
-      el('connect').focus({preventScroll: true});
+      if (!homeReady) el('connect').focus({preventScroll: true});
     }
     return true;
   }
@@ -32573,7 +32588,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     el('have-file').hidden = homeReady;
     const useAddAndConnect = !running() && (homeReady || Boolean(view?.core?.installed));
     el('add-only').hidden = !useAddAndConnect;
-    write(el('add-run'), useAddAndConnect ? (downloadSize() ? label('addAndConnect') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('addAndConnect')) : label('add'));
+    const go = label(homeReady ? 'own.check' : 'addAndConnect');
+    write(el('add-run'), useAddAndConnect ? (downloadSize() ? go + ' · ' + label('plusDownload', {size: downloadSize()}) : go) : label('add'));
     if (homeReady) {
       if (page.hasAttribute('data-ob-disabled')) {
         if (sheet || inWays) goTo('', false, true);
@@ -32744,22 +32760,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   // ---- Own servers: three questions instead of one empty field ------------------
 
-  let ownWay = '';
-  function showOwn(way) {
-    ownWay = way;
-    el('own-start').hidden = Boolean(way);
-    el('own-entry').hidden = !way;
-    el('own-open').hidden = way !== 'friend';
-    write(el('add').querySelector('label'), label(way ? `own.${way}Hint` : 'home.field'));
-    delete el('add').querySelector('label').dataset.i18n;
-    if (way) el('text').focus({preventScroll: true});
-  }
   function renderOwn() {
     show('own-art', 'server', sheet === 'more-keys');
-    const count = ownKeys().length;
-    el('own-list').hidden = !count;
-    write(el('own-list'), label('own.list', {count}));
-    if (el('add').querySelector('label').textContent !== label(ownWay ? `own.${ownWay}Hint` : 'home.field')) write(el('add').querySelector('label'), label(ownWay ? `own.${ownWay}Hint` : 'home.field'));
+    write(el('add').querySelector('label'), label('own.paste'));
+    write(el('text-hint'), label('own.example', {line: quoted('203.0.113.5:8080:login:password')}));
   }
 
   // ---- Which sites ------------------------------------------------------------
@@ -33498,7 +33502,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const none = !ids.length && !reserve;
       el('android-code').hidden = el('android-secret').hidden = none;
       el('android-turn').hidden = true;
-      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {more: quoted(label('phone.app.more')), own: quoted(label('own.title')), friend: quoted(label('own.friend'))}));
+      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {more: quoted(label('phone.app.more'))}));
       write(el('android-done'), label(none ? 'phone.goOn' : 'phone.scanned'));
       if (none) return;
       const reply = await act('share', {ids, client: app.id, ...(reserve && {reserve: true})}), codes = list(reply.codes).length ? list(reply.codes) : [reply.qr_svg];
@@ -34690,7 +34694,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       // Proxies alone are worth a look first: then the reason is exact, and nothing is switched on in vain.
       const checked = proxies && nodes().filter(item => item.source !== 'public').every(item => proxyKinds.has(item.kind));
       if (checked && !await checkProxies(proxies, 'main')) return;
-      if (shouldConnect && enabledKeys().length) await connect({}, true);
+      if (!shouldConnect || !enabledKeys().length) return;
+      if (homeReady && sheet === 'more-keys') goTo('', false, true);
+      await connect({}, true);
     });
   });
   submit('core-file-form', installFromFile);
@@ -34704,7 +34710,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('find-private', () => findWay(false));
   click('find-cancel', closeConsent);
   click('help-fastest', () => chooseCountry('', false));
-  click('help-network', () => el('help-network').setAttribute('aria-expanded', String(el('help-network').getAttribute('aria-expanded') !== 'true')));
   click('again', () => findsWay() ? openAuto() : connect({}, true));
   click('device-switch', async () => {
     deviceAsked = session().device !== true;
@@ -34730,11 +34735,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('android-done', () => goAndroid(3));
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
-  for (const [id, way] of [['own-bought', 'bought'], ['own-friend', 'friend'], ['own-seller', 'seller']]) click(id, () => showOwn(way));
-  click('own-return', () => {
-    showOwn('');
-    el('own-bought').focus({preventScroll: true});
-  });
   click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
   el('country-find').addEventListener('input', renderCountries);
