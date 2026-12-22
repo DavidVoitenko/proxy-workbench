@@ -19,6 +19,8 @@
    ```
 
 4. Open [`requests.http`](requests.http), replace `replace-with-collection-id` with an ID returned by `GET /v1/collections`, and click **Send Request** above any entry.
+   - In **VS Code (REST Client)**, keep `@token = {{$processEnv PROXY_WORKBENCH_KEY}}`.
+   - In **JetBrains HTTP Client**, switch to the commented `@token = {{$env.PROXY_WORKBENCH_KEY}}` line instead.
 
 ## Required permissions
 

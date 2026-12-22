@@ -3,7 +3,10 @@
 # Set PROXY_WORKBENCH_KEY in your environment; never commit real keys.
 
 @host = http://127.0.0.1:8765
+# VS Code (REST Client):
 @token = {{$processEnv PROXY_WORKBENCH_KEY}}
+# JetBrains HTTP Client (use this line instead of the VS Code one above):
+# @token = {{$env.PROXY_WORKBENCH_KEY}}
 @collectionId = replace-with-collection-id
 
 ### Check service health
