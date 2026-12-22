@@ -14,12 +14,14 @@ const TOOL_TILES = {
     nothing: ['help', 'blue', '#diag-losses-box > summary'],
   },
   connect: {
-    computer: ['play', 'green', '#ob-connect'],
+    computer: ['play', 'green', '#ob-connect', 'state'],
     phone: ['phone', 'blue', '#ob-phone > summary'],
     devices: ['wifi', 'violet', '#gateway-lan-toggle', 'gateway'],
     program: ['box', 'amber', '#ob-routes [name="ob-reach"][value="apps"]'],
     browser: ['compass', 'blue', '[data-gw-tab="browser"]', 'gateway'],
     sites: ['sliders', 'green', '#ob-routes > summary'],
+    kill: ['lock', 'violet', '#ob-kill'],
+    torrents: ['download', 'amber', '#ob-torrents > summary', 'device'],
     changeip: ['refresh', 'rose', '#ob-ip-run'],
     share: ['users', 'violet', '#ob-help > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
@@ -70,6 +72,8 @@ const TOOL_TILES = {
     appsec: ['flask', 'violet', '#appsec-tools summary'],
     volunteer: ['users', 'amber', '#ob-volunteer > summary'],
     backup: ['save', 'blue', '#backup-create'],
+    move: ['copy', 'green', '#ob-move > summary'],
+    undo: ['trash', 'rose', '#ob-undo > summary'],
   },
 };
 // What only the service knows. Until it has answered these tiles are not shown.
@@ -77,6 +81,7 @@ const toolFacts = {device: false, autostart: false};
 let toolVisit = null;     // The place a tile has opened, for the way back.
 let toolsShown = '';      // The tiles that are on the page now.
 let toolLeft = null;      // Where the page with all tools stood when it was left.
+let toolPress = 0;        // Only the last press counts.
 
 function toolPage(node) {
   return node.closest('.page')?.id.slice(5);
@@ -111,9 +116,21 @@ function toolTiles() {
 
 // ---- One search for the page and for the finder ----
 
+// The name of a country in the language of the page or in English, also with another ending.
+function namesCountry(term) {
+  return COUNTRIES_LIST.some(({code, nameEn, nameRu}) => `${getCountryName(code)} ${nameEn} ${lang === 'ru' ? nameRu : ''} ${code === 'US' ? 'USA' : ''}`.split(/[\s-]+/).some(part => {
+    const name = toolSearchText(part), same = Math.max(4, name.length - 1);
+    return name === term && term.length > 2 || term.length >= same && term.length <= name.length + 2 && name.slice(0, same) === term.slice(0, same);
+  }));
+}
+
 function matchTools(entries, text) {
   const terms = toolSearchText(text).match(/[\p{L}\p{N}]+/gu) || [];
   if (!terms.length) return {exact: true, entries: []};
+  if (terms.some(namesCountry)) {
+    const there = entries.filter(entry => ['country', 'bycountry'].includes(entry.name));
+    if (there.length) return {exact: true, entries: /прокс|prox/.test(terms.join(' ')) ? there.reverse() : there};
+  }
   const best = entries.map(entry => ({entry, score: toolSearchScore(entry, terms)})).filter(match => match.score)
     .sort((a, b) => b.score - a.score).map(match => match.entry);
   if (best.length) return {exact: true, entries: best};
@@ -123,7 +140,7 @@ function matchTools(entries, text) {
     const words = toolSearchText([entry.title, ...entry.aliases].join(' ')).match(/[\p{L}\p{N}]+/gu) || [];
     return {entry, score: stems.filter(stem => words.some(word => word.startsWith(stem))).length};
   }).filter(match => match.score).sort((a, b) => b.score - a.score);
-  return {exact: false, entries: near.filter(match => match.score === near[0].score).map(match => match.entry)};
+  return {exact: false, entries: near.filter(match => match.score === near[0].score).slice(0, 8).map(match => match.entry)};
 }
 
 // ---- The way there and back ----
@@ -131,6 +148,7 @@ function matchTools(entries, text) {
 // Some tools need something first. Then the way leads there, and says so.
 async function toolPlace(entry) {
   const lead = (selector, hint, more) => ({find: () => toolControl('', selector), hint, ...more});
+  const quick = {timeoutMs: 2500};      // A slow answer does not hold the person up.
   if (entry.needs === 'gateway' && !state.gateway?.address) {
     const plain = document.documentElement.dataset.shellLayout !== 'advanced';
     return lead(plain ? '#shell-gateway-switch-row .pw-switch | #connect-disconnect' : '#connect-disconnect', t('alltools.first.gateway'), {waits: true});
@@ -139,24 +157,32 @@ async function toolPlace(entry) {
     return lead('#quick-run', t('alltools.first.proxies', {button: $('quick-run').textContent.trim()}));
   }
   if (entry.needs === 'pool') {
-    const plans = await api('/api/schedules').catch(() => null);      // The page itself says what is wrong.
+    const plans = await api('/api/schedules', undefined, quick).catch(() => null);      // The page itself says what is wrong.
     if (plans && !plans.pools?.length) return lead('#pool-name', t('alltools.first.pool'));
   }
-  if (entry.needs === 'servers') {
-    const open = await api('/api/unblock', {action: 'state'}).catch(() => null);
-    if (open && !(open.nodes?.length > 1)) return lead('#ob-text', t('alltools.first.servers'));
-  }
   const find = () => entry.name ? toolControl(entry.name, entry.selector) : entry.target;
+  if (entry.needs === 'servers' || entry.needs === 'state') {
+    const open = await api('/api/unblock', {action: 'state'}, quick).catch(() => null);
+    if (entry.needs === 'servers' && open && !(open.nodes?.length > 1)) return lead('#ob-text', t('alltools.first.servers'));
+    // The same button disconnects then.
+    if (entry.needs === 'state' && open?.session?.running) return {find, hint: t('alltools.computer.then')};
+  }
   const target = find(), words = target.textContent.trim();
-  const own = !target.closest('[data-tool-for]') && {list: {page: t('shell.scan'), button: t('shell.find')},
+  const own = !target.closest('[data-tool-for]') && {list: {sources: t('sources.use'), page: t('shell.scan'), button: t('shell.find')},
     speed: target.id === 'speedtest-url' && {button: t('monitor.start')}, alerts: {}, n8n: {}}[entry.name];
+  // One of several answers counts only after the button of its form.
+  const save = target.matches('[type="radio"], [type="checkbox"]') && target.form?.querySelector('[type="submit"]');
+  if (save) return {find, hint: t('alltools.choose', {choice: (target.labels[0].querySelector('b') || target.labels[0]).firstChild.textContent.trim(), button: save.textContent.trim()})};
   return {find, hint: own ? t(`alltools.${entry.name}.then`, own)
     : target.matches('button') && words && words.length < 40 ? t('alltools.press', {button: words}) : entry.line || ''};
 }
 
 async function openTool(entry) {
-  if (currentTab === 'tools') toolLeft = {name: entry.name, title: entry.title, y: window.scrollY};
-  const place = await toolPlace(entry), target = place.find(), tab = toolPage(target);
+  const from = currentTab, press = ++toolPress;
+  if (from === 'tools') toolLeft = {name: entry.name, title: entry.title, y: window.scrollY};
+  const place = await toolPlace(entry);
+  if (press !== toolPress || currentTab !== from) return;      // The person has gone elsewhere in the meantime.
+  const target = place.find(), tab = toolPage(target);
   // The simple view borrows the advanced one for a tool that lives there, and gets its own look back afterwards.
   document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab, target, borrow: true}, cancelable: true}));
   if (currentTab !== tab) showTab(tab);
@@ -177,13 +203,19 @@ function arriveAtTool(visit, until, seen) {
   if (seen && seen.target === target && seen.ready === ready && seen.opened === opened) {
     const {top, bottom} = seen.place.getBoundingClientRect();
     if (!opened && (top < 0 || Math.min(bottom, top + 90) > window.innerHeight - 90)) seen.place.scrollIntoView({block: seen.block, behavior: 'instant'});
+    // The first drawing of a page can take the focus away again.
+    if (document.activeElement === document.body) seen.place.focus({preventScroll: true});
     return later(450);
   }
   if (!opened) {
     for (let fold = target.closest('details:not([open])'); fold; fold = fold.parentElement.closest('details:not([open])')) visit.folds.push(fold);
     revealToolTarget(target);
   }
-  if (!target.checkVisibility()) return opened && target.matches('summary') ? drawToolReturn(panel) : later(100);
+  if (!target.checkVisibility()) {
+    // The way back is there even when the place itself does not come.
+    if (opened) drawToolReturn(panel);
+    return opened && target.matches('summary') ? undefined : later(100);
+  }
   if (!seen && target.matches('[data-gw-tab]')) target.click();
   const place = target.disabled ? target.closest('.card, section') : target;
   if (!place.matches('button, input, select, textarea, a[href], summary, [tabindex]')) place.tabIndex = -1;
@@ -201,14 +233,24 @@ function arriveAtTool(visit, until, seen) {
 function drawToolReturn(panel) {
   const bar = $('tool-return'), head = panel?.open && panel.querySelector('.ob-bar, .shell-sheet-head');
   if (head) {
-    head.after(bar);
-    panel.addEventListener('close', () => drawToolReturn(), {once: true});
-  } else if (bar.parentElement.tagName !== 'MAIN' && !bar.closest('dialog[open]')) document.querySelector('main > header').after(bar);
+    if (head.nextElementSibling !== bar) head.after(bar);
+    bar.style.top = head.offsetHeight + 8 + 'px';      // Below the head of the panel, however many lines its title has.
+  } else if (bar.parentElement.tagName !== 'MAIN' && !bar.closest('dialog[open]')) {
+    document.querySelector('main > header').after(bar);
+    bar.style.top = '';
+  }
   bar.hidden = !toolVisit;
   if (!toolVisit) return;
   $('tool-return-name').textContent = toolVisit.entry.title;
   $('tool-return-hint').textContent = toolVisit.hint;
 }
+
+// What the bar told to press goes away with its panel.
+document.addEventListener('close', event => {
+  if (!event.target.contains($('tool-return'))) return;
+  if (toolVisit) toolVisit.hint = '';
+  drawToolReturn();
+}, true);
 
 function leaveTool() {
   // What was unfolded for the visit is folded again: the simple pages stay short.
@@ -287,7 +329,8 @@ function drawTools() {
     }));
   } else {
     const {exact, entries} = matchTools(findToolDestinations(), text);
-    const found = entries.filter(entry => entry.name), others = entries.filter(entry => !entry.name && !entry.guide && entry.tab !== 'tools').slice(0, 12);
+    const found = entries.filter(entry => entry.name), seen = new Set();
+    const others = entries.filter(({name, guide, tab, title}) => !name && !guide && tab !== 'tools' && !seen.has(tab + title) && seen.add(tab + title)).slice(0, 12);
     const parts = [];
     if (found.length) parts.push(toolGroup(t(exact ? 'alltools.found' : 'alltools.near'), found));
     if (others.length) parts.push(toolGroup(t('alltools.places'), others));

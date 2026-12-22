@@ -77,8 +77,11 @@ function toolSearchScore(entry, terms) {
   };
   if (!terms.every(matches)) return 0;
   if (heading === terms.join(' ')) return 4;
-  if (terms.every(term => heading.includes(term))) return 3;
-  return entry.overview ? 2 : 1;
+  // A whole word is worth more than its beginning, and that more than letters inside another word.
+  const words = labels.split(/[^\p{L}\p{N}]+/u);
+  const near = terms.every(term => words.includes(term)) ? .6 : terms.every(term => words.some(word => word.startsWith(term))) ? .3 : 0;
+  if (terms.every(term => heading.includes(term))) return 3 + near;
+  return (entry.overview ? 2 : 1) + near;
 }
 
 function findToolDestinations() {

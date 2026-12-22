@@ -9,7 +9,7 @@ This page shows what the app can do, sorted by what you want. It is there in the
 1. Choose **Tools** on the left.
 2. Type a simple word into **What do you want to do?**: TV, speed, Telegram. Or choose a tile in one of the groups: **Check**, **Connect**, **Find**, **For programs and scripts**, **Automatically**, **For experienced people**.
 3. The tile opens the right place, unfolds it and puts the cursor on the right field or button. It starts nothing by itself.
-4. The bar at the top says what to press. **All tools** in that bar leads back. The Back button of the browser does the same.
+4. The bar at the top says what to press. **All tools** in that bar leads back. The Back button of the browser does the same; in a panel it closes the panel first.
 
 If something else is needed first, the tile leads there and says so. Other devices at home, for example, need the gateway to be on, and downloading the list needs at least one checked proxy.
 
@@ -17,7 +17,7 @@ Some tools live in the advanced mode. The tile turns it on only for the visit. W
 
 ## Search
 
-The field on the page and **Find a tool** in the header (**Ctrl+K**, on a Mac **⌘K**) search one list. The search knows related words, such as "chrome", "vps" or "autostart". Without an exact match it shows what comes closest.
+The field on the page and **Find a tool** in the header (**Ctrl+K**, on a Mac **⌘K**) search one list. The search knows related words, such as "chrome", "vps" or "autostart", and the names of countries: they lead to a server or to proxies there. Without an exact match it shows what comes closest.
 
 Under the simple pages the line **Try this too** offers two fitting tools.
 

@@ -29704,9 +29704,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #tool-return-close:hover { background: var(--shell-edge); color: var(--ink); }
   #tool-return p { flex: 1; min-width: 0; margin: 0; font: 450 15px/1.4 var(--font); color: var(--ink-secondary); }
   #tool-return b { margin-right: 6px; color: var(--ink); font-weight: 650; }
-  /* A panel has its own button to close it. */
-  dialog #tool-return { position: static; margin: 0 0 16px; }
-  dialog.shell-sheet #tool-return { position: sticky; top: 66px; z-index: 6; }
+  /* A panel has its own button to close it. The bar stays below its head, also after the panel was scrolled. */
+  dialog #tool-return { top: 90px; z-index: 2; margin: 0 0 16px; }
   dialog #tool-return-close { display: none !important; }
   .tool-here { scroll-margin-block: 170px 110px; animation: tool-here 1s var(--shell-out) 3 !important; }
   @keyframes tool-here { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 0 0 5px var(--teal-glow), 0 0 0 2px var(--shell-accent); } }

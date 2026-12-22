@@ -11,12 +11,13 @@ from tests.web_support import ROOT, folded, node_ok
 SOURCE = (ROOT / 'frontend' / 'app' / 'all-tools.js').read_text(encoding='utf-8')
 STATE = re.compile(r'/api/state(?:/stream)?(?:\?.*)?$')
 # These depend on the system, on the running service or on a panel that is not in every build.
-MAY_BE_MISSING = {'leaks', 'autostart', 'api'}
+MAY_BE_MISSING = {'leaks', 'autostart', 'api', 'torrents', 'move', 'undo'}
 LANDED = """() => {
     const node = document.activeElement, box = node.getBoundingClientRect(), bar = document.getElementById('tool-return');
     const over = document.elementFromPoint(box.left + box.width / 2, Math.min(box.top + Math.min(box.height / 2, 40), innerHeight - 100));
+    const shown = bar.getBoundingClientRect();
     return {tab: currentTab, body: node === document.body, seen: node.checkVisibility() && box.top >= 0 && box.top < innerHeight - 90,
-        free: Boolean(over && (node.contains(over) || over.contains(node))), bar: bar.checkVisibility(), hint: document.getElementById('tool-return-hint').textContent,
+        free: Boolean(over && (node.contains(over) || over.contains(node))), bar: bar.checkVisibility() && shown.top >= 0 && shown.bottom < innerHeight, hint: document.getElementById('tool-return-hint').textContent,
         id: node.id, sideways: document.documentElement.scrollWidth > innerWidth};
 }"""
 
@@ -66,7 +67,7 @@ class Tools(unittest.TestCase):
     def tools(self, width=1440, height=900):
         self.page.set_viewport_size(dict(width=width, height=height))
         self.page.goto('about:blank')
-        self.page.goto(self.url + '#tools')
+        self.page.goto(self.url + '#tools', timeout=30000)
         self.until("document.querySelector('[data-tool=games]')")
 
     def tile(self, name):
@@ -114,6 +115,46 @@ class Tools(unittest.TestCase):
         expect(self.page.locator('#tool-finder-results button')).to_have_count(1)
         self.page.locator('#tool-finder-query').press('Enter')
         expect(self.page.locator('#tool-return')).to_contain_text('Other devices at home')
+
+    def test_everyday_words_find_the_tool(self):
+        self.tools()
+        found = "[...document.querySelectorAll('#tools-groups section:first-child [data-tool]')].map(node => node.dataset.tool)"
+        for word, name in {'youtube': 'site', 'turn off': 'computer', 'hide my address': 'computer', 'kill switch': 'kill', 'smart tv': 'devices',
+                           'tor': 'tor', 'in Japan': 'country', 'usa': 'country', 'proxy Germany': 'bycountry', 'port': 'ports'}.items():
+            with self.subTest(word=word):
+                self.page.locator('#tools-query').fill(word)
+                self.assertEqual((self.page.evaluate(found) or [''])[0], name)
+        # "Port" is no beginning of Portugal, "canal" is not Canada.
+        self.assertEqual(self.page.evaluate("['port', 'canal', 'canada', 'south'].map(namesCountry)"), [False, False, True, True])
+
+    def test_the_bar_says_what_is_true_now(self):
+        from playwright.sync_api import expect
+        hint = self.page.locator('#tool-return-hint')
+        self.tools()
+        self.tile('changeip').click()
+        expect(hint).to_contain_text('Press')
+        # The button went away with its panel, and the words about it too.
+        self.page.locator('#ob-close').click()
+        expect(hint).to_be_empty()
+        self.page.locator('#tool-return-back').click()
+        self.tile('program').click()
+        expect(hint).to_have_text('Choose “Only programs that I set up myself” and press “Save”')
+        self.page.locator('#tool-return-back').click()
+        self.stub.state['nodes'] = [internet.node(1)]
+        self.stub.connected()
+        self.tile('computer').click()
+        expect(hint).to_have_text('This computer is already connected.')
+
+    def test_who_went_elsewhere_is_not_called_back(self):
+        self.page.add_init_script("""{ const ask = window.fetch; window.fetch = (...all) => String(all[0]?.url || all[0]).includes('/api/schedules')
+            ? new Promise(done => { window.answer = () => done(ask(...all)); }) : ask(...all); }""")
+        self.tools()
+        self.tile('schedule').click()
+        self.until('Boolean(window.answer)')
+        self.page.locator('.nav[data-tab=scan]').click()
+        self.page.evaluate('window.answer()')
+        self.page.wait_for_timeout(800)
+        self.assertEqual(self.page.evaluate('currentTab'), 'scan')
 
     def test_the_browser_goes_back_too_and_the_advanced_view_was_only_borrowed(self):
         from playwright.sync_api import expect
