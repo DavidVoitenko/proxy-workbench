@@ -115,6 +115,8 @@ class Auto(Steps):
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
         self._until = None                      # The end of the half hour in which another network is worth a search.
         self._stuck = None                      # The network in which a held connection has found no other way.
+        self._stay_closed = False               # What ends the search keeps the internet closed itself.
+        self._calm = 0.0                        # Somebody talks or plays: no better server before this moment.
 
     # What the page shows
 
@@ -139,8 +141,10 @@ class Auto(Steps):
     @property
     def waits(self):
         """Whether the port has to stay as it is while its server is silent: the address was hidden, and another way
-        is being looked for. Without a word nothing goes past it. The session asks this from a thread of its own."""
-        return self._hides or self.running and self._hid
+        is being looked for. Without a word nothing goes past it. The session asks this from a thread of its own.
+
+        A network that wants a sign-in first has to be able to show its page."""
+        return (self._hides or self.running and self._hid) and self._cause != 'sign_in_first'
 
     @property
     def hoping(self):
@@ -184,7 +188,8 @@ class Auto(Steps):
                     raise asyncio.CancelledError
             except BaseException as exc:
                 self._quiet(exc)
-                await _surely(connection.stop())
+                if not (self._stay_closed and connection.holding):
+                    await _surely(connection.stop())
                 raise
             if self.code:
                 raise Reported(self.code, connection.reason)
@@ -284,16 +289,19 @@ class Auto(Steps):
             return
         if self._service.connection.presumed() and (
                 self._settings['hide_address'] or self._service.connection.steady()):
-            if self._settings.get('sealed'):
-                await self._service.connection.seal(self._settings)
+            await self._seal()
             return                              # It hides already, and to need it no more is no reason to end it.
         if self._task is not None:
             self._task.cancel()
         self.running = True
         self._spawn(self._search)
 
-    async def leave(self):
-        """The person has stopped the connection or started another one. Returns when nothing of a search is left."""
+    async def leave(self, *, closed=False):
+        """The person has stopped the connection or started another one. Returns when nothing of a search is left.
+
+        With `closed` the next connection hides the address too, so a closed internet stays closed until then.
+        """
+        self._stay_closed = closed
         self._service.jobs.cancel_all('auto')
         if self._task is not None:
             self._task.cancel()
@@ -302,6 +310,7 @@ class Auto(Steps):
         self.running, self.way, self._again, self._base, self._vain = False, None, 0.0, None, None
         async with self._gate:
             self.running, self.way, self.steps, self.code, self._task = False, None, [], None, None
+            self._stay_closed = False
 
     # The ladder
 
@@ -309,10 +318,12 @@ class Auto(Steps):
         """Climb until there is an answer. Whoever cancels this coroutine ends everything that it has begun."""
         connection = self._service.connection
         self.running = True
-        await self._seal()
-        had = connection.session is not None
         while True:
             self._changed = False
+            await self._seal()                  # Also for a wish that came while we were looking.
+            if self._changed:
+                continue                        # And for one that came just now.
+            had = connection.session is not None
             self.running, self.way, self.code, self.steps, self.network = True, None, None, _rows(self._order()), None
             self._plain = self._cause = self._vain = None
             self._again = self._dead = 0.0
@@ -341,10 +352,11 @@ class Auto(Steps):
                     code, reason, signing = 'nothing_worked', self._cause, True     # The network or the clock stopped it.
             if not climb.cancelled() and not signing:
                 code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
+            again = self._changed and not signing
             if code is not None and (not had or connection.holding and not (
-                    self._settings.get('sealed') and keeps_closed(code, reason))):
+                    self._settings.get('sealed') and (again or keeps_closed(code, reason)))):
                 await connection.stop()         # Nothing of a failed attempt stays on.
-            if not self._changed or signing:
+            if not again:
                 break
             first = None
         self.running = False
@@ -783,6 +795,8 @@ class Auto(Steps):
             self._service.sites.clear()
             self._service.sites.soon(3)
         dead = state in ('off', 'no_node') or connection.code in ('sites_not_open', 'no_working_node', 'auth')
+        if state == 'on' and not dead:
+            self._cause = None                  # The network lets us through, whatever was seen before.
         if state == 'on' and not dead and self._dead > now - PATIENCE:
             self._dead = 0.0
         elif dead and not self._dead:
@@ -807,14 +821,17 @@ class Auto(Steps):
                 self._spawn(self._follow)
                 return
         own = frozenset(node.key for node in self._usable(False, only='keys'))
-        if own - self._own and self.way != 'own' and not busy:
+        if own - self._own and self.way != 'own' and not busy and now >= self._calm:
             self._own = own
             self._spawn(self._prefer_own)
 
     async def _seal(self):
         """Close what goes past the connection, if the person has asked for that, before anything is looked for."""
-        if self._settings.get('sealed') and self._service.core()['installed']:
-            sealing = asyncio.ensure_future(self._service.connection.seal(self._settings))
+        connection = self._service.connection
+        if not self._settings.get('sealed'):
+            await connection.unseal(self._settings['kill_switch'])
+        elif self._service.core()['installed']:
+            sealing = asyncio.ensure_future(connection.seal(self._settings))
             await asyncio.shield(sealing)       # Whoever cancels us stops the connection, and that waits for it.
 
     def _expect(self):
@@ -948,8 +965,7 @@ class Auto(Steps):
     async def _prefer_own(self):
         """A key of the person has appeared. It takes over from a stranger's server if it opens everything."""
         if await self._service.truth.talking():
-            self._own = frozenset()             # Not in the middle of a call or a game. Asked again in a minute.
-            await asyncio.sleep(60)
+            self._own, self._calm = frozenset(), time.monotonic() + 60      # Not in the middle of a call or a game.
             return
         self._single = self.network != 'limited'        # Two servers are a detour where one is enough.
         await self._prefer('own')

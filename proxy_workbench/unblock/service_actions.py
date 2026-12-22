@@ -210,8 +210,8 @@ def start(service, remember, without_server, only, **changes):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
-    service.loop.run(service.auto.leave())
     asked = {**service.options(), **changes, 'once': not remember}
+    service.loop.run(service.auto.leave(closed=asked['hide_address'] and not without_server))
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)

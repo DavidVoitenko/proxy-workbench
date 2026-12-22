@@ -36,6 +36,7 @@ SKEW = 90
 _CLOCKS = 'www.wikipedia.org', 'www.gstatic.com', '1.1.1.1'
 _DATES = 9, 10                                  # OpenSSL: a certificate is not valid yet, or not any more.
 _OTHER = 60.0                                   # Seconds between looks for another VPN.
+_KNOWN = 600.0                                  # Seconds for which an answer about datagrams needs no new question.
 #: A search that ended with one of these found no server. Everything else is a fault that the person has to see.
 NO_SERVER = frozenset(('nothing_worked', 'no_working_node', 'node_unavailable', 'sites_not_open', 'no_server_there',
                        'entry_needed', 'auth', 'offline', 'address_visible', 'other_country', 'download_failed',
@@ -135,7 +136,8 @@ async def _time(host, timeout):
             writer.write(f'HEAD / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n'.encode())
             head = await reader.readuntil(b'\r\n\r\n')
         rows = dict(line.lower().split(b':', 1) for line in head.split(b'\r\n')[1:] if b':' in line)
-        told = parsedate_to_datetime(rows[b'date'].strip().decode('ascii')).timestamp()
+        # A site may answer from a store of its own, with the date of long ago and the age of the page since then.
+        told = parsedate_to_datetime(rows[b'date'].strip().decode('ascii')).timestamp() + int(rows.get(b'age', b'0'))
         return (before + time.time()) / 2 - told
     except ssl.SSLCertVerificationError as exc:
         return 'dates' if exc.verify_code in _DATES else None
@@ -215,7 +217,8 @@ class Truth:
             address=None if not live or hidden else 'checking' if age < PATIENCE else 'unknown',
             other_vpn=live and self.other_vpn,
             partly=live and self.partly and self._service.options()['device'],
-            sealed=bool(connection.session is not None and connection.settings.get('sealed')))
+            sealed=bool(connection.session is not None and connection.settings.get('sealed')),
+            goes_on=connection.goes_on)
 
     @staticmethod
     def _asks(settings):
@@ -248,7 +251,7 @@ class Truth:
         if seen != self._seen:
             self.forget()
             self._seen, self._since = seen, now
-            self.calls = self._passes.get(seen)
+            self.calls = self._known(seen)
             self._rounds = [] if self.calls is not None or not self._asks(connection.settings) else [
                 now + pause for pause in ROUNDS]
             self._tries = [now + pause for pause in (0, 5, 20)]
@@ -292,10 +295,14 @@ class Truth:
         if found or found is False and not self._rounds and connection.steady():
             self._told(seen, found)
 
+    def _known(self, seen):
+        found, end = self._passes.get(seen, (None, 0.0))
+        return found if time.monotonic() < end else None
+
     def _told(self, seen, found):
         if self._seen == seen:
             self.calls, self._rounds = found, []
-        self._passes[seen] = found
+        self._passes[seen] = found, time.monotonic() + _KNOWN
         while len(self._passes) > 200:
             del self._passes[next(iter(self._passes))]
 
@@ -337,34 +344,44 @@ async def calls_server(service, job):
                       key=lambda row: row['delay'] or 9999):
         with suppress(UnblockError):
             node = service.find(row['id'])
-            if carries_udp(node) and truth._passes.get((row['id'], network)) is not False:
+            if carries_udp(node) and truth._known((row['id'], network)) is not False:
                 nodes.append(row['id'])
-    pinned, nodes = service.private.get('selected'), nodes[:8]
-    for index, ident in enumerate(nodes):
-        job.progress(index, len(nodes))
-        if job.stopped():
-            break
-        with suppress(UnblockError):
-            await _use(service, ident)
-            if not await blocking(datagrams, connection.session.port):
-                truth._told((ident, network), False)
-                continue
-            truth._told((ident, network), True)
-            return dict(id=ident)
-    with suppress(UnblockError):
-        await _use(service, pinned or first)
-        if pinned is None:
-            await _use(service, None)
-    raise UnblockError('cancelled' if job.stopped() else 'no_calls_server')
+    session, pinned, last = connection.session, service.private.get('selected'), [None]
 
+    async def use(ident):
+        # The person may end the connection meanwhile or choose a server himself, and that is the last word.
+        if connection.session is not session or connection.stopping or last[0] and service.private.get('selected') != last[0]:
+            raise asyncio.CancelledError
+        await blocking(connection.select, ident)    # It waits for the loop, so it must not run on it.
+        last[0] = ident
+        while connection.starting or connection._turn.locked():
+            await asyncio.sleep(.05)
 
-async def _use(service, ident):
-    connection = service.connection
-    await blocking(connection.select, ident)    # It waits for the loop, so it must not run on it.
-    while connection.starting or connection._turn.locked():
-        await asyncio.sleep(.05)
-    if connection.session is None:
-        raise UnblockError('not_running')
+    async def back():
+        if last[0] is None:
+            return
+        with suppress(UnblockError, asyncio.CancelledError):
+            await use(pinned or first)
+            if pinned is None:
+                await use(None)
+        if connection.session is not session and last[0] and service.private.get('selected') == last[0]:
+            service.private.set(selected=pinned)    # Our last try is no choice of the person for the next connection.
+    try:
+        for index, ident in enumerate(nodes[:8]):
+            job.progress(index, len(nodes[:8]))
+            with suppress(UnblockError):
+                await use(ident)
+                found = await blocking(datagrams, session.port)
+                if found is not None:
+                    truth._told((ident, network), found)
+                if found:
+                    return dict(id=ident)
+    except asyncio.CancelledError:
+        from .service_steps import _surely
+        await _surely(back())
+        raise
+    await back()
+    raise UnblockError('no_calls_server')
 
 
 @action('clock.open')

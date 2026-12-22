@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from email.utils import formatdate
 import socket
 import ssl
 import struct
@@ -11,7 +12,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench.unblock import (desync, runtime, service, service_auto, service_truth, stun)
+from proxy_workbench.unblock import (desync, runtime, service, service_auto, service_connection, service_truth, stun)
 from proxy_workbench.unblock.model import UnblockError
 from tests import test_unblock_auto as auto
 from tests import test_unblock_service as base
@@ -133,6 +134,161 @@ class HideTests(auto.Case):
         until(self.closed)
 
 
+class NeverOpenTests(auto.Case):
+    """What a person does while the internet is closed for him must not open it, not even for a moment."""
+
+    def setUp(self):
+        super().setUp()
+        self.exits = {None: '203.0.113.5', 'Public': '203.0.113.9', 'Mine': '203.0.113.8'}
+        self.opened, exchange = [], self.adapter.compare_exchange
+
+        def noted(expected, replacement):
+            done = exchange(expected, replacement)
+            if done and not self.adapter.fields:
+                self.opened.append(self.view()['phase'])
+            return done
+        self.adapter.compare_exchange = noted
+
+    @property
+    def led(self):
+        return bool(self.adapter.fields)
+
+    def closed(self):
+        return self.view()['sites'] == 'closed' and self.led
+
+    def search(self, **fields):
+        self.slow = 1.0
+        self.ok('auto.start', **{**dict(allow_public=True, hide_address=True, system_proxy=True), **fields})
+        until(lambda: self.closed() if fields.get('hide_address', True) else self.ok('state')['auto']['running'])
+
+    def mine(self, **fields):
+        self.ok('add', text=link('Mine'))
+        self.ok('start', **{**dict(hide_address=True, system_proxy=True), **fields})
+
+    def refused(self):
+        return until(lambda: (found := self.view())['phase'] == 'blocked' and found['code'] and found)
+
+    def test_another_wish_during_the_search(self):
+        for name, fields in dict(start=dict(allow_public=True, hide_address=True, system_proxy=True, country=''),
+                                 save_options=dict(kill_switch=True)).items():
+            with self.subTest(name):
+                self.opens.clear()
+                self.service.sites.clear()
+                self.search()
+                self.opens.add('Public')
+                self.ok(name, **fields)
+                self.phase('connected', 20)
+                self.assertEqual(self.opened, [])
+                self.ok('stop')
+                self.phase('stopped')
+                self.opened.clear()
+
+    def test_a_second_press_while_it_is_closed(self):
+        for _ in range(2):
+            self.start(allow_public=True, hide_address=True, system_proxy=True)
+            self.assertTrue(self.closed() and self.ok('state')['truth']['goes_on'])
+        self.assertEqual(self.opened, [])
+
+    def test_the_tick_works_in_both_directions_during_the_search(self):
+        self.search(hide_address=False)
+        self.ok('save_options', hide_address=True)
+        until(self.closed, 5)
+        self.ok('save_options', hide_address=False)
+        until(lambda: not self.led, 5)
+        until(lambda: 'nothing_worked' in self.codes(), 20)
+        self.assertEqual(self.phase('stopped')['sites'], 'direct')
+
+    def test_without_the_tick_nothing_stays_closed(self):
+        self.start(allow_public=True, hide_address=True, system_proxy=True)
+        self.assertTrue(self.closed())
+        self.ok('save_options', hide_address=False)
+        until(lambda: self.view()['phase'] == 'stopped' and not self.led, 20)
+        self.opens.add('Public')
+        self.service.sites.clear()
+        self.start(allow_public=True, hide_address=True, system_proxy=True)
+        self.ok('save_options', hide_address=False)
+        until(lambda: not self.view()['kill_switch'])
+        self.assertFalse(self.ok('state')['truth']['sealed'])
+        self.opens.clear()
+        self.sessions[-1].phase = 'no_node'
+        until(lambda: not self.led, 20)
+
+    def test_the_own_server_is_turned_off_and_on_again(self):
+        self.opens.add('Mine')
+        self.mine()
+        self.phase('connected')
+        ident = self.ident('Mine')
+        self.ok('enable', ids=[ident], enabled=False)
+        self.assertEqual(self.refused()['code'], 'no_nodes')
+        time.sleep(.3)
+        self.assertEqual((self.opened, self.closed()), ([], True))
+        self.ok('enable', ids=[ident], enabled=True)
+        self.phase('connected')
+
+    def test_a_deleted_server_is_replaced_by_the_search(self):
+        self.ok('add', text=link('Mine'))
+        self.opens |= {'Mine', 'Public'}
+        self.start(allow_public=True, hide_address=True, system_proxy=True)
+        self.assertEqual(self.view()['way'], 'key')
+        self.ok('remove', ids=[self.ident('Mine')])
+        until(lambda: self.view()['way'] == 'public', 20)
+        self.assertEqual(self.opened, [])
+
+    def test_the_own_server_is_asked_again_without_a_press(self):
+        with mock.patch.object(service_connection, 'AGAIN', .2):
+            self.mine(must_open=['needed.test'])
+            self.assertEqual(self.refused()['code'], 'sites_not_open')
+            time.sleep(.8)
+            self.assertEqual(self.codes().count('sites_not_open'), 1, 'the same answer is told once')
+            self.assertTrue(self.closed() and self.ok('state')['truth']['goes_on'])
+            self.opens.add('Mine')
+            self.service.sites.clear()
+            self.assertEqual(self.phase('connected')['current']['name'], 'Mine')
+        self.assertEqual(self.opened, [])
+
+    def test_nobody_is_asked_for_a_password_only_to_close(self):
+        with mock.patch.object(service_connection, 'AGAIN', .1):
+            self.mine(device=True, must_open=['needed.test'])
+            self.refused()
+            time.sleep(.4)
+        self.assertTrue(self.closed())
+        self.assertFalse(self.sessions[-1].options.tun)
+        self.assertFalse(self.ok('state')['truth']['goes_on'], 'the next question of the system needs a press')
+
+    def test_the_card_is_gone_and_the_browser_stays_closed(self):
+        self.opens.add('Mine')
+        self.mine(device=True)
+        until(lambda: self.view()['device'])
+        self.sessions[-1].code, self.sessions[-1].phase = 'device_lost', 'off'
+        self.assertEqual(self.refused()['code'], 'device_lost')
+        until(self.closed)
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertFalse(self.led)
+
+    def test_after_a_restart_the_wish_is_still_there(self):
+        self.service.application = SimpleNamespace(language=lambda: 'en')
+        self.start(allow_public=True, hide_address=True, system_proxy=True)
+        self.assertEqual(self.service.private.get('resume'), dict(action='auto.start'))
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertIsNone(self.service.private.get('resume'))
+
+    def test_who_uses_the_settings_of_the_computer_is_not_told_that_it_is_closed(self):
+        self.adapter.compare_exchange = lambda expected, replacement: False
+        self.start(allow_public=True, hide_address=True, system_proxy=True)
+        self.assertEqual((self.view()['phase'], self.view()['sites']), ('blocked', 'direct'))
+        self.assertIn('system_proxy_failed', self.codes())
+
+    def test_a_cancel_at_the_first_moment(self):
+        base.Session.gate = threading.Event()
+        ident = self.ok('auto.start', allow_public=True, hide_address=True, system_proxy=True)['job']
+        until(lambda: self.sessions)
+        self.ok('cancel', job=ident)
+        self.phase('stopped')
+        until(lambda: self.service.connection.session is None and not self.led)
+
+
 class NightTests(auto.Case):
     """The default settings: the port stays as it is while another server is looked for."""
 
@@ -160,6 +316,35 @@ class NightTests(auto.Case):
         self.sessions[-1].phase = 'no_node'
         until(lambda: 'address_open' in self.codes(), 20)
         until(lambda: not self.adapter.fields and self.view()['sites'] == 'direct')
+
+    def test_the_page_of_a_network_opens_during_the_search(self):
+        self.opens.add('Public')
+        self.start(allow_public=True, system_proxy=True)
+        self.opens.clear()
+        self.slow, self.active, self.portal = 2, None, True
+        silence = service_auto.Auto._silence
+
+        async def look(found, fresh=60.0):
+            return await silence(found, SimpleNamespace(dated=False))
+        with mock.patch.object(service_auto.Auto, '_look', look):
+            self.service.sites.clear()
+            self.sessions[-1].phase = 'no_node'
+            until(lambda: not self.adapter.fields)
+            self.assertTrue(self.ok('state')['auto']['running'], 'nobody waits for the end of the search')
+
+    def test_a_call_holds_up_nothing_but_the_better_server(self):
+        self.opens |= {'Public', 'Mine'}
+        self.start(allow_public=True, system_proxy=True)
+
+        async def talking():
+            self.asked.append('talking')
+            return True
+        self.service.truth.talking = talking
+        self.ok('add', text=link('Mine'))
+        until(lambda: 'talking' in self.asked)
+        until(lambda: not self.service.auto._gate.locked())
+        time.sleep(.2)
+        self.assertEqual((self.asked.count('talking'), self.view()['way']), (1, 'public'))
 
 
 class MeasuredTests(base.Case):
@@ -212,6 +397,41 @@ class MeasuredTests(base.Case):
         name = self.view()['current']['name']
         self.assertEqual(self.job('calls.server')['code'], 'no_calls_server')
         self.assertEqual((self.view()['current']['name'], self.view()['selected']), (name, None))
+
+    def test_the_person_has_the_last_word_during_the_search_for_calls(self):
+        base.Session.alive = {'One', 'Two', 'Three'}
+
+        def passes(node):
+            seen.append(node.name)
+            time.sleep(.2)
+            return False
+        for name in ('stop', 'cancel', 'select'):
+            with self.subTest(name), mock.patch.object(service_truth, 'ROUNDS', (60, 60)):
+                seen, self.truths.passes = [], passes
+                self.service.truth._passes.clear()
+                self.connect('One', 'Two', 'Three')
+                job = self.ok('calls.server')['job']
+                until(lambda: seen)
+                chosen = self.ident('Three') if name == 'select' else None
+                self.ok(name, **dict(stop={}, cancel=dict(job=job), select=dict(id=chosen))[name])
+                until(lambda: not self.service.jobs.running)
+                time.sleep(.2)
+                self.assertEqual(self.service.private.get('selected'), chosen)
+                self.assertEqual(self.view()['phase'], 'stopped' if name == 'stop' else 'connected')
+                self.ok('stop')
+                self.phase('stopped')
+                self.ok('remove', ids=[row['id'] for row in self.ok('state')['nodes']])
+
+    def test_an_answer_about_calls_gets_old(self):
+        self.truths.passes = False
+        with mock.patch.object(service_truth, 'ROUNDS', (0, 0)), mock.patch.object(service_truth, '_KNOWN', 0):
+            self.connect('One')
+            until(lambda: self.truth()['calls'] == 'blocked')
+            self.ok('stop')
+            self.phase('stopped')
+            self.truths.passes = True
+            self.ok('start', system_proxy=False)
+            until(lambda: self.truth()['calls'] == 'pass')
 
     def test_the_address_of_an_ordinary_connection_is_looked_at(self):
         self.connect('One')
@@ -332,6 +552,18 @@ class QuestionTests(unittest.TestCase):
             error.verify_code = code
             with mock.patch.object(asyncio, 'open_connection', side_effect=error):
                 self.assertEqual(asyncio.run(service_truth._time('example.org', 1)), told)
+
+    def test_a_page_from_a_store_has_an_old_date(self):
+        then = service_truth.time.time() - 36000
+        for age, ahead in ((b'age: 36000\r\n', 0), (b'', 36000)):
+            head = b'HTTP/1.1 200 OK\r\nDate: ' + formatdate(then, usegmt=True).encode() + b'\r\n' + age + b'\r\n'
+
+            async def opened(*args, **options):
+                reader = asyncio.StreamReader()
+                reader.feed_data(head)
+                return reader, mock.Mock()
+            with mock.patch.object(asyncio, 'open_connection', opened):
+                self.assertAlmostEqual(asyncio.run(service_truth._time('example.org', 1)), ahead, delta=5)
 
     def test_only_a_page_of_the_system_is_opened(self):
         ran = []
