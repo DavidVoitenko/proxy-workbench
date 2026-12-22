@@ -3271,7 +3271,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai']) el(id).hidden = false;
+    for (const id of ['countries', 'ai', 'guard']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     guard = createShieldPage({el, label, state: () => view, options, work, notice, running, busy: () => Boolean(flow) || auto().running === true, open: id => goTo(id, false, true),
       act: async (...request) => {
