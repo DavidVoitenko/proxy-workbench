@@ -992,8 +992,8 @@ final class Parts {
             for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++) {
                 float haze = fade(1 - (float) Math.hypot(columns * .98f - x, y - 96 * ground) / (far * .95f)) * (dark ? .2f : .34f);
                 float down = y - over[x], up = y - under[x];
-                float fold = down < 0 ? 0 : (float) Math.exp(-down / (34 * ground)) * fade((x - columns + far * .38f) / (far * .3f)) * (dark ? .34f : .5f);
-                float tide = up < 0 ? 0 : (float) Math.exp(-up / (38 * ground)) * fade((columns * .78f - x) / (columns * .4f)) * (dark ? .24f : .42f);
+                float fold = down < 0 ? 0 : fade(down / 2) * (float) Math.exp(-down / (34 * ground)) * fade((x - columns + far * .38f) / (far * .3f)) * (dark ? .34f : .5f);
+                float tide = up < 0 ? 0 : fade(up / 2) * (float) Math.exp(-up / (38 * ground)) * fade((columns * .78f - x) / (columns * .4f)) * (dark ? .24f : .42f);
                 float all = Math.min(1, haze + fold + tide), dust = grain.nextFloat() - .5f; // without it large even areas show steps
                 points[y * columns + x] = 0xFF000000 | Math.max(0, Math.min(255, Math.round(r0 + (r1 - r0) * all + dust))) << 16
                     | Math.max(0, Math.min(255, Math.round(g0 + (g1 - g0) * all + dust))) << 8 | Math.max(0, Math.min(255, Math.round(b0 + (b1 - b0) * all + dust)));
