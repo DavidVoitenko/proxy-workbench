@@ -319,7 +319,7 @@
       actions.append(link);
     }
     settings.replaceChildren(node('h3', own('title') + ' · ' + state.current), label,
-      node('p', own(state.can_install ? 'hint' : 'newsHint'), 'hint'), status);
+      node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'), status);
     if (state.command) {
       const line = node('pre');
       line.append(node('code', state.command));
