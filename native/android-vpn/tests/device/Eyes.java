@@ -20,6 +20,7 @@ public final class Eyes {
     private static UiAutomation eyes;
 
     public static void main(String[] args) throws Exception {
+        Looper.prepareMainLooper(); // Android 15 looks for it, although nothing here waits on it
         HandlerThread thread = new HandlerThread("eyes");
         thread.start();
         Constructor<?> connection = Class.forName("android.app.UiAutomationConnection").getDeclaredConstructor();

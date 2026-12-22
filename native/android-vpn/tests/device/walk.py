@@ -21,11 +21,14 @@ BAD = re.compile(r'FATAL EXCEPTION|Fatal signal|am_crash|am_anr|ANR in ')
 
 
 def texts():
-    """Every text of the app by its name, in the two languages of the walk."""
+    """Every text of the app by its name, in the two languages of the walk, and the way to the languages in all."""
     known = {}
-    for folder in ('values', 'values-ru'):
+    folders = ['values', 'values-ru', *sorted(folder.name for folder in RES.glob('values-??') if folder.name != 'values-ru')]
+    for folder in folders:
         for file in sorted((RES / folder).glob('*.xml')):
             for item in ET.parse(file).getroot().iter('string'):
+                if folder not in folders[:2] and item.get('name') not in ('language', 'face_countries'):
+                    continue
                 raw = ''.join(item.itertext()).strip().strip('"')
                 raw = raw.replace("\\'", "'").replace('\\"', '"').replace('\\n', '\n').replace('\\@', '@')
                 known.setdefault(item.get('name'), []).append(raw)
@@ -509,9 +512,21 @@ class Walk:
             self.start()
             self.step(f'{name}, back after Android ended the app', wait=1.5)
         self.go(['language'])
-        for words in (('English',), ('Русский',), ('中文',), ('Русский',)):
-            if self.press(*words):
-                self.step('language ' + words[0], wait=1.8)
+        for word in ('English', 'Deutsch', '中文', 'العربية', 'Русский'):
+            if not self.press(word):
+                continue
+            self.step('language ' + word, wait=1.8)
+            for page in (0, 1, 2):  # the tabs of Arabic run the other way
+                self.tab(page)
+                self.step(f'language {word}, tab {page}', wait=1.2)
+            self.tab(0 if word == 'العربية' else 2)
+            time.sleep(1)
+            nodes = self.dump()
+            if not self.press('language', nodes=nodes):
+                self.fresh()
+                self.go(['language'])
+            time.sleep(1)
+        self.sh(f'am force-stop {APP}')
         self.tab(0)
         self.sh('input keyevent 223')
         time.sleep(3)
