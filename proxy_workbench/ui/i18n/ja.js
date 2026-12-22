@@ -8535,7 +8535,7 @@
     'gateway.accessAbove': "上のアドレスの横",
     'gateway.accessHint': "アプリには両方を入力してください。入力しないとHTTP 407エラーになります。パスワードは起動のたびに変わります。固定するには --gateway-token パスワード を付けてWorkbenchを起動するか、環境変数 PROXY_WORKBENCH_GATEWAY_TOKEN を設定してください。",
     'results.connectComputer': "これらのプロキシでこのPCを接続",
-    'nav.unblock': "自由なインターネット",
+    'nav.unblock': "ネット",
     'workspace.unblock.eyebrow': "ブロックのないアクセス",
     'workspace.unblock.lead': "お住まいの地域でブロックされているニュース、メッセンジャー、その他のサービスを開けます。",
     'workspace.unblock.home.key': "キーまたはプロキシがある",

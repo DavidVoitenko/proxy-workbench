@@ -8535,7 +8535,7 @@
     'gateway.accessAbove': "вище, поруч з адресою",
     'gateway.accessHint': "Укажіть у програмі і логін, і пароль, інакше вона отримає помилку HTTP 407. Пароль змінюється під час кожного запуску. Щоб залишити свій, запускайте Workbench із параметром --gateway-token ПАРОЛЬ або задайте змінну PROXY_WORKBENCH_GATEWAY_TOKEN.",
     'results.connectComputer': "Підключити комп’ютер через ці проксі",
-    'nav.unblock': "Відкритий інтернет",
+    'nav.unblock': "Інтернет",
     'workspace.unblock.eyebrow': "Доступ без блокувань",
     'workspace.unblock.lead': "Відкрийте новини, месенджери та інші сервіси, які у вас заблоковані.",
     'workspace.unblock.home.key': "У мене є ключ або проксі",

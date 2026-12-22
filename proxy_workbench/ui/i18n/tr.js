@@ -8535,7 +8535,7 @@
     'gateway.accessAbove': "yukarıda, adresin yanında",
     'gateway.accessHint': "Programınıza ikisini de girin, yoksa HTTP 407 hatası alır. Parola her başlatmada değişir. Kendi parolanızı korumak için Workbench’i --gateway-token PAROLA ile başlatın veya PROXY_WORKBENCH_GATEWAY_TOKEN değişkenini ayarlayın.",
     'results.connectComputer': "Bilgisayarı bu proxy’lerle bağla",
-    'nav.unblock': "Açık internet",
+    'nav.unblock': "İnternet",
     'workspace.unblock.eyebrow': "Engelsiz erişim",
     'workspace.unblock.lead': "Bulunduğunuz yerde engellenen haber sitelerini, mesajlaşma uygulamalarını ve diğer hizmetleri açın.",
     'workspace.unblock.home.key': "Anahtarım veya proxy sunucum var",

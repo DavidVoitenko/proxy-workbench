@@ -8536,7 +8536,7 @@ export default {
     'gateway.accessAbove': "next to the address above",
     'gateway.accessHint': "Enter both in your app, otherwise it gets the error HTTP 407. The password changes at every start. To keep your own, start Workbench with --gateway-token PASSWORD or set the variable PROXY_WORKBENCH_GATEWAY_TOKEN.",
     'results.connectComputer': "Connect the computer through these",
-    'nav.unblock': "Open internet",
+    'nav.unblock': "Internet",
     'workspace.unblock.eyebrow': "Access without blocks",
     'workspace.unblock.lead': "Open news sites, messengers and other services that are blocked where you are.",
     'workspace.unblock.home.key': "I have a key or a proxy",

@@ -8536,7 +8536,7 @@ export default {
     'gateway.accessAbove': "рядом с адресом выше",
     'gateway.accessHint': "Укажите в программе и логин, и пароль, иначе она получит ошибку HTTP 407. Пароль меняется при каждом запуске. Чтобы оставить свой, запускайте Workbench с параметром --gateway-token ПАРОЛЬ или задайте переменную PROXY_WORKBENCH_GATEWAY_TOKEN.",
     'results.connectComputer': "Подключить компьютер через эти прокси",
-    'nav.unblock': "Открытый интернет",
+    'nav.unblock': "Интернет",
     'workspace.unblock.eyebrow': "Доступ без блокировок",
     'workspace.unblock.lead': "Откройте новости, мессенджеры и другие сервисы, которые у вас заблокированы.",
     'workspace.unblock.home.key': "У меня есть ключ или прокси",

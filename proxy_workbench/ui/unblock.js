@@ -6695,6 +6695,14 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
   el('country-find').addEventListener('input', renderCountries);
+  // The browser keeps Escape for a search field. With words in it Escape clears them, without words it closes the panel.
+  el('country-find').addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    if (!event.target.value) return closePanel();
+    event.target.value = '';
+    renderCountries();
+  });
   click('ai-run', connectAi);
   click('ai-check', () => work('ai', async () => { aiResult = await task('sites.check', {sites: [...aiChosen]}); }).then(renderAi));
   click('ios-find', iosFree);

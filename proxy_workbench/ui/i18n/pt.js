@@ -8535,7 +8535,7 @@
     'gateway.accessAbove': "acima, junto ao endereço",
     'gateway.accessHint': "Indique ambos no seu programa, senão ele recebe o erro HTTP 407. A senha muda a cada arranque. Para manter a sua, inicie o Workbench com --gateway-token SENHA ou defina a variável PROXY_WORKBENCH_GATEWAY_TOKEN.",
     'results.connectComputer': "Ligar o computador por estes proxies",
-    'nav.unblock': "Internet aberta",
+    'nav.unblock': "Internet",
     'workspace.unblock.eyebrow': "Acesso sem bloqueios",
     'workspace.unblock.lead': "Abra notícias, mensageiros e outros serviços bloqueados onde você está.",
     'workspace.unblock.home.key': "Tenho uma chave ou um proxy",

@@ -8535,7 +8535,7 @@
     'gateway.accessAbove': "在上方地址旁边",
     'gateway.accessHint': "请在程序中同时填写两者，否则会出现 HTTP 407 错误。密码每次启动都会更改。如需固定密码，请使用 --gateway-token 密码 启动 Workbench，或设置环境变量 PROXY_WORKBENCH_GATEWAY_TOKEN。",
     'results.connectComputer': "让电脑通过这些代理连接",
-    'nav.unblock': "开放互联网",
+    'nav.unblock': "互联网",
     'workspace.unblock.eyebrow': "畅通访问",
     'workspace.unblock.lead': "打开在您所在地被屏蔽的新闻网站、聊天应用和其他服务。",
     'workspace.unblock.home.key': "我有密钥或代理",
