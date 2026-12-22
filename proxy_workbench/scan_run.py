@@ -18,7 +18,7 @@ from .pipeline import MeasurementDeferred
 from .probe_results import check_proxy
 from .probe_runtime import _CheckRun
 from .reputation import Denylist
-from .saved_measurements import _often_listed
+from .saved_measurements import _has_late_lists, _often_listed, _only_late
 from .workbench import WorkbenchError
 
 
@@ -100,7 +100,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                collection_id=None, profile_revision=1, max_age_seconds=None, profile_id=None,
                access=None, job_id=None, job_store=None, deadline_s=None,
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
-               max_per_host=1, more_ports=0, settle_s=0.0, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
+               max_per_host=1, more_ports=0, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
                _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
                _scheduled_quarantine=False, site_guard=None, _recovery_run=None):
@@ -168,7 +168,6 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         _batches.limiter = limiter
     limiter.max_latency = max_latency
     limiter.site_guard = site_guard
-    limiter.settle_s = settle_s if want else 0.0
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
@@ -768,7 +767,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # address order, which is also the cheapest order to insert into SQLite.
         # After them the addresses that the most lists name, which work far more often than the rest.
         listed = _often_listed(db, collection_id, window, time.time()) if want else {}
-        phases = sorted({2, *listed.values(), *((-1,) if proven else ())})
+        # At the end, also of a full check, those that only the late lists name: many, and hardly ever alive.
+        late = _has_late_lists(db, collection_id)
+        phases = sorted({2, *listed.values(), *((-1,) if proven else ()), *((3,) if late else ())})
         for phase in phases:
             # Pages come in address order, so the thousands of ports some lists
             # publish for one IP arrive together and every worker queued behind
@@ -791,10 +792,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     # subnet or source.  Per page, so the shuffle is still spread
                     # over the corpus without materialising the corpus to do it.
                     random.shuffle(page)
-                    # Clash, Playwright and most antidetect browsers do not
-                    # know SOCKS4. It comes last unless it was asked for.
-                    page.sort(key=lambda proxy: proxy.startswith('socks4'))
-                body = []
+                body, behind = [], _only_late(db, collection_id, page) if late and phase >= 2 else ()
                 for proxy in page:
                     if (only is not None and proxy not in only) or not selected(proxy):
                         continue
@@ -803,7 +801,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                         # measure it again — the same rule the whole continuation
                         # is built on, applied where the addresses are read.
                         continue
-                    if len(phases) > 1 and (-1 if proxy in proven else listed.get(proxy, 2)) != phase:
+                    if len(phases) > 1 and phase != (
+                            -1 if proxy in proven else listed.get(proxy, 3 if proxy in behind else 2)):
                         continue
                     if spread.admit(proxy):
                         body.append(proxy)
@@ -872,6 +871,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         finish(proxy, False)
         return chain.StageOutcome(stage, False, code='LOCAL_DENIED', failed_stage='reputation')
 
+    def going_on():
+        """Asked while an address waits for its turn. A spent budget ends the run without the limiter."""
+        limiter.check()
+        if (reason := engine.stopped()[1]) is not None:
+            raise MeasurementDeferred(reason, 'The run has ended.')
+
     async def cheap_stage(item, *, stage, limit):
         """The cheap stage: does anything accept a connection at this address?
 
@@ -883,7 +888,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         nonlocal unreachable
         proxy = item.endpoint
         limiter.check()
-        limit.budget.before_request = limiter.check     # Also asked while the router has no room.
+        limit.budget.before_request = going_on          # Also asked while the router has no room.
         denied = reject_local(proxy, stage)
         if denied is not None:
             return denied
