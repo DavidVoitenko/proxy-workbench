@@ -5270,6 +5270,51 @@ const messages = {
     'workspace.alerts.matchRate': "Check complete. {n} of {checked} matched ({rate}%).",
     'workspace.alerts.lowRate': "Below minimum. {n} of {checked} matched ({rate}%), minimum {min}%.",
     'workspace.alerts.recoveredRate': "Minimum reached again. {n} of {checked} matched ({rate}%), minimum {min}%.",
+    'workspace.github.about': "About the project",
+    'workspace.github.what': "A free VPN with one button and free proxies in one app.",
+    'workspace.github.who': "Made by {owner} together with people on GitHub. Open source, MIT licence.",
+    'workspace.github.version': "Version {version}",
+    'workspace.github.news': "What is new",
+    'workspace.github.star': "Give it a star",
+    'workspace.github.starText': "It helps others find the app.",
+    'workspace.github.tell': "Tell a friend",
+    'workspace.github.tellText': "A link to GitHub, a QR code and a ready text.",
+    'workspace.github.works': "Say whether it works for you",
+    'workspace.github.worksText': "The app writes a short text without addresses and names, and you send it.",
+    'workspace.github.ideas': "Suggest or vote",
+    'workspace.github.ideasText': "Write an idea or support somebody else’s.",
+    'workspace.github.words': "Improve a translation",
+    'workspace.github.wordsText': "Fix a phrase or add your language.",
+    'workspace.github.lists': "Send a list",
+    'workspace.github.listsText': "Do you know an open list of proxies or servers?",
+    'workspace.github.listsWarn': "Send only what is already open to everybody. No keys of your own and no links with a password.",
+    'workspace.github.listsProxies': "A list of proxies",
+    'workspace.github.listsProxiesText': "The app checks the address and prepares the form.",
+    'workspace.github.listsServers': "A list of VPN servers",
+    'workspace.github.listsServersText': "Write its address into the form on GitHub.",
+    'workspace.github.account': "A star, a message and a vote need a GitHub account. No account? Tell a friend.",
+    'workspace.github.public': "Everything you post on GitHub is public and stands next to your account name. If that is dangerous where you live, post nothing: the app works in full without it.",
+    'workspace.github.people': "Thanks to everybody who helps",
+    'workspace.github.shareLead': "This is the page of the app on GitHub. Downloads for computers and Android are there.",
+    'workspace.github.message': "Proxy Workbench: a free VPN with one button and free proxies in one app. For Windows, Mac, Linux and Android, open source. Download: {url}",
+    'workspace.github.copyText': "Copy the text",
+    'workspace.github.qrAlt': "QR code with the link to GitHub",
+    'workspace.github.closed': "GitHub does not open?",
+    'workspace.github.closedText': "Give the app itself: as a file on a USB stick or over Wi-Fi. Whoever receives it needs no internet.",
+    'workspace.github.closedRun': "Give it without internet",
+    'workspace.github.shareHint': "A link to GitHub, a QR code or a file without internet",
+    'workspace.github.linkFirst': "Does GitHub open there? A link is better: it always leads to the newest version",
+    'workspace.github.invite': "Did it help? Star it on GitHub: that is how others find it",
+    'workspace.github.later': "Not now",
+    'workspace.github.starsPublic': "Stars are public.",
+    'workspace.github.inviteTell': "No account? Tell a friend",
+    'workspace.github.updated': "Updated to {version}:",
+    'workspace.github.updatedNews': "what is new",
+    'workspace.github.thanks': "Thanks to {names}",
+    'workspace.github.thanksAll': "Thanks to everybody who took part",
+    'workspace.github.problemLead': "This is everything the app writes into the form on GitHub. There are no addresses, keys or sites in it.",
+    'workspace.github.problemNext': "The form opens in the browser. Add what you did, read it and send it yourself. Everybody will see it next to your account name.",
+    'workspace.github.problemNone': "No account, or GitHub does not open? Copy the text and give it to the person who helps you with the app.",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -15121,6 +15166,51 @@ const messages = {
     'workspace.alerts.matchRate': "Проверка завершена. Подходят {n} из {checked} ({rate}%).",
     'workspace.alerts.lowRate': "Доля ниже порога. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
     'workspace.alerts.recoveredRate': "Порог снова достигнут. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.",
+    'workspace.github.about': "О проекте",
+    'workspace.github.what': "Бесплатный VPN одной кнопкой и бесплатные прокси в одной программе.",
+    'workspace.github.who': "Делает {owner} вместе с людьми с GitHub. Код открыт, лицензия MIT.",
+    'workspace.github.version': "Версия {version}",
+    'workspace.github.news': "Что нового",
+    'workspace.github.star': "Поставить звезду",
+    'workspace.github.starText': "Так программу найдут другие.",
+    'workspace.github.tell': "Рассказать другу",
+    'workspace.github.tellText': "Ссылка на GitHub, QR-код и готовый текст.",
+    'workspace.github.works': "Сообщить, работает ли у вас",
+    'workspace.github.worksText': "Программа напишет короткий текст без адресов и имён, а отправите его вы.",
+    'workspace.github.ideas': "Предложить или проголосовать",
+    'workspace.github.ideasText': "Напишите идею или поддержите чужую.",
+    'workspace.github.words': "Исправить перевод",
+    'workspace.github.wordsText': "Поправьте фразу или добавьте свой язык.",
+    'workspace.github.lists': "Прислать список",
+    'workspace.github.listsText': "Знаете открытый список прокси или серверов?",
+    'workspace.github.listsWarn': "Присылайте только то, что уже открыто для всех. Свои ключи и ссылки с паролем не присылайте.",
+    'workspace.github.listsProxies': "Список прокси",
+    'workspace.github.listsProxiesText': "Программа проверит адрес и подготовит заявку.",
+    'workspace.github.listsServers': "Список серверов VPN",
+    'workspace.github.listsServersText': "Впишите его адрес в форму на GitHub.",
+    'workspace.github.account': "Для звезды, сообщения и голоса нужна учётная запись GitHub. Её нет? Расскажите другу.",
+    'workspace.github.public': "Всё, что вы публикуете на GitHub, видно всем рядом с именем вашей учётной записи. Если там, где вы живёте, это опасно, не публикуйте ничего: программа полностью работает и без этого.",
+    'workspace.github.people': "Спасибо всем, кто помогает",
+    'workspace.github.shareLead': "Это страница программы на GitHub. Там её скачивают для компьютера и Android.",
+    'workspace.github.message': "Proxy Workbench: бесплатный VPN одной кнопкой и бесплатные прокси в одной программе. Для Windows, Mac, Linux и Android, код открыт. Скачать: {url}",
+    'workspace.github.copyText': "Скопировать текст",
+    'workspace.github.qrAlt': "QR-код со ссылкой на GitHub",
+    'workspace.github.closed': "GitHub не открывается?",
+    'workspace.github.closedText': "Передайте саму программу: файлом на флешке или по Wi-Fi. Тому, кто её получает, интернет не нужен.",
+    'workspace.github.closedRun': "Передать без интернета",
+    'workspace.github.shareHint': "Ссылка на GitHub, QR-код или файл без интернета",
+    'workspace.github.linkFirst': "GitHub там открывается? Лучше дайте ссылку: по ней всегда новая версия",
+    'workspace.github.invite': "Помогло? Поставьте звезду на GitHub: так программу найдут другие",
+    'workspace.github.later': "Не сейчас",
+    'workspace.github.starsPublic': "Звёзды видны всем.",
+    'workspace.github.inviteTell': "Нет учётной записи? Расскажите другу",
+    'workspace.github.updated': "Обновлено до {version}:",
+    'workspace.github.updatedNews': "что нового",
+    'workspace.github.thanks': "Спасибо: {names}",
+    'workspace.github.thanksAll': "Спасибо всем, кто участвовал",
+    'workspace.github.problemLead': "Вот всё, что программа впишет в форму на GitHub. Адресов, ключей и сайтов здесь нет.",
+    'workspace.github.problemNext': "Форма откроется в браузере. Допишите, что вы делали, прочитайте и отправьте сами. Её увидят все рядом с именем вашей учётной записи.",
+    'workspace.github.problemNone': "Нет учётной записи или GitHub не открывается? Скопируйте текст и передайте тому, кто помогает вам с программой.",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -23465,6 +23555,9 @@ function findToolDestinations() {
         aliases: [], overview: true, target, guide: true});
     }
   }
+  // Not a page of its own: it opens over any of them, see github.js.
+  entries.push({title: uiLabel('github.about'), page: 'GitHub', overview: true, open: () => aboutProject.open(),
+    aliases: ['github.star', 'github.tell', 'github.ideas', 'github.words', 'github.lists', 'github.news', 'issue.title'].map(key => uiLabel(key))});
   for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
     const page = nav.querySelector('[data-i18n]')?.textContent || t('nav.' + tab);
@@ -23500,6 +23593,12 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (entry.open) {
+      returnFocus = null;
+      dialog.close();
+      opener.focus({preventScroll: true});
+      return entry.open();
+    }
     if (entry.guide) {
       returnFocus = null;
       dialog.close();
@@ -34343,6 +34442,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (updates) {
       rows.push({id: 'shell-row-update', icon: 'refresh', label: updates.label, val: updates.value, run: updates.toggle});
     }
+    rows.push({id: 'shell-row-about', icon: 'star', label: uiLabel('github.about'), val: PRODUCT_VERSION, run: () => aboutProject.open()});
     const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {
       const btn = document.createElement('button');
@@ -35012,6 +35112,275 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   window.addEventListener('hashchange', keepFolded);
   document.addEventListener('DOMContentLoaded', layout, { once: true });
 }
+
+// The project behind the program: one invitation after real help, a page "About the project", the report of a
+// failure and one line after an update. Everything opens GitHub in the browser. Nothing is sent from here, and
+// no function of the program waits for it.
+const GITHUB_PROJECT = 'https://github.com/DavidVoitenko/proxy-workbench';
+const projectWords = (key, values) => uiLabel('github.' + key, values);
+const askProject = (action, fields = {}) => api('/api/project', {action, ...fields}, {timeoutMs: 15000});
+const releasePage = version => GITHUB_PROJECT + '/releases/tag/v' + version;
+
+function projectNode(tag, cls = '', text = '') {
+  const item = document.createElement(tag);
+  if (cls) item.className = cls;
+  if (text) item.textContent = text;
+  if (tag === 'button') item.type = 'button';
+  return item;
+}
+function projectLink(href, cls, text) {
+  const link = projectNode('a', cls, text);
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+async function copyProjectText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(t('results.copied'));
+  } catch { toast(t('toast.copyFailed'), true); }
+}
+
+// ---- About the project --------------------------------------------------------
+
+const aboutProject = (() => {
+  const dialog = $('gh-about');
+  if (!dialog) return {open() {}};
+  const views = [...dialog.querySelectorAll('[data-gh-view]')];
+  let facts = null, view = 'home', opener = null;
+
+  function show(name) {
+    view = name;
+    for (const part of views) part.hidden = part.dataset.ghView !== name;
+    $('gh-about-back').hidden = name === 'home';
+    $('gh-about-title').textContent = projectWords({home: 'about', share: 'tell', lists: 'lists'}[name]);
+    dialog.scrollTop = 0;
+  }
+  function render() {
+    if (!dialog.open) return;
+    show(view);
+    const owner = GITHUB_PROJECT.split('/')[3];
+    const [before, after = ''] = projectWords('who', {owner: '\n'}).split('\n');
+    $('gh-who').replaceChildren(before, projectLink('https://github.com/' + owner, '', owner), after);
+    $('gh-version').textContent = projectWords('version', {version: PRODUCT_VERSION});
+    $('gh-message').textContent = projectWords('message', {url: GITHUB_PROJECT});
+    // Where the tab of the connection is off, its two sections are not there either.
+    const unblock = document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])');
+    $('gh-works').hidden = $('gh-closed').hidden = !unblock;
+    if (!facts) return;
+    $('gh-qr').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(facts.qr_svg);
+    $('gh-qr').alt = projectWords('qrAlt');
+    $('gh-qr').hidden = false;
+    $('gh-people').hidden = !facts.people.length;
+    $('gh-names').replaceChildren(...facts.people.map(name => {
+      const row = projectNode('li');
+      row.append(projectLink('https://github.com/' + name, '', name));
+      return row;
+    }));
+  }
+  async function open(name = 'home') {
+    const sheet = $('shell-menu');
+    if (sheet?.open) sheet.close();
+    if (!dialog.open) {
+      opener = document.activeElement;
+      dialog.showModal();
+    }
+    view = name;
+    render();
+    $('gh-about-title').focus({preventScroll: true});
+    if (facts) return;
+    try {
+      const reply = await askProject('about');
+      if (reply?.ok && Array.isArray(reply.people)) facts = reply;
+    } catch { /* The links and the texts need no answer. */ }
+    render();
+  }
+  // The finder knows how to reach a folded section. This does the same without its list.
+  function openSection(tab, target) {
+    dialog.close();
+    document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab, target}, cancelable: true}));
+    showTab(tab);
+    revealToolTarget(target);
+    if (!target.matches('summary, button')) target.tabIndex = -1;
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: 'center', behavior: 'instant'});
+  }
+
+  for (const [id, path] of [['gh-star', ''], ['gh-news-link', '/releases/tag/v' + PRODUCT_VERSION], ['gh-ideas', '/discussions/categories/ideas'],
+    ['gh-words', '/blob/main/docs/translating.md'], ['gh-link', ''],
+    ['gh-servers', '/discussions/new?category=ideas&title=' + encodeURIComponent('List of servers: ')]]) $(id).href = GITHUB_PROJECT + path;
+  $('gh-link').textContent = GITHUB_PROJECT.replace('https://', '');
+  $('gh-tell').onclick = () => open('share');
+  $('gh-lists').onclick = () => open('lists');
+  $('gh-works').onclick = () => openSection('unblock', $('ob-report').querySelector('summary'));
+  $('gh-handoff').onclick = () => openSection('unblock', $('ob-handoff').querySelector('summary'));
+  $('gh-proxies').onclick = () => openSection('sources', $('source-proposal').querySelector('h3') || $('source-proposal'));
+  $('gh-copy-link').onclick = () => copyProjectText(GITHUB_PROJECT);
+  $('gh-copy-text').onclick = () => copyProjectText($('gh-message').textContent);
+  $('gh-problem-open').onclick = () => {
+    dialog.close();
+    reportProblem('general');
+  };
+  $('gh-about-back').onclick = () => open('home');
+  $('gh-about-close').onclick = () => dialog.close();
+  $('sidebar-about').onclick = () => open();
+  dialog.addEventListener('click', event => {
+    const r = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    if (opener?.isConnected && opener.checkVisibility?.()) opener.focus({preventScroll: true});
+    opener = null;
+  });
+  document.addEventListener('pwb:language', render);
+  document.addEventListener('click', event => {
+    const link = event.target.closest('[data-gh-open]');
+    if (link) open(link.dataset.ghOpen || 'home');
+  });
+  return {open};
+})();
+
+// ---- Something did not work ------------------------------------------------------
+
+/** One quiet link for a failure. `codes` are the closed codes of the application, never a text of a server. */
+function problemLink(area, ...codes) {
+  const link = projectNode('button', 'gh-problem-link', uiLabel('issue.title'));
+  link.addEventListener('click', () => reportProblem(area, ...codes));
+  return link;
+}
+/** Shows the whole text first. Only the link in the dialog opens GitHub, and only the person sends the form. */
+async function reportProblem(area, ...codes) {
+  const dialog = $('gh-problem');
+  const open = $('gh-problem-form'), text = $('gh-problem-text');
+  const clean = [...new Set(codes)].filter(code => /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(code || '')).slice(0, 6);
+  if (codes.length && !clean.length) clean.push('unknown_error');
+  text.textContent = t('diag.loading');
+  open.removeAttribute('href');
+  $('gh-problem-copy').disabled = true;
+  if (!dialog.open) dialog.showModal();
+  try {
+    const reply = await askProject('problem', {area, codes: clean});
+    if (!reply?.ok || !String(reply.url).startsWith(GITHUB_PROJECT + '/issues/new?')) throw new Error();
+    text.textContent = reply.text;
+    open.href = reply.url;
+  } catch {
+    // The service is gone. What the page itself knows is enough for a report.
+    text.textContent = ['Proxy Workbench ' + PRODUCT_VERSION, 'Place: ' + area, ...(clean.length ? ['Code: ' + clean.join(', ')] : [])].join('\n');
+    open.href = GITHUB_PROJECT + '/issues/new?template=bug_report.yml&version=' + PRODUCT_VERSION + '&logs=' + encodeURIComponent(text.textContent);
+  }
+  $('gh-problem-copy').disabled = false;
+}
+if ($('gh-problem')) {
+  const dialog = $('gh-problem');
+  $('gh-problem-close').onclick = () => dialog.close();
+  $('gh-problem-copy').onclick = () => copyProjectText($('gh-problem-text').textContent);
+  $('gh-problem-form').addEventListener('click', () => dialog.close());
+}
+
+// ---- One invitation, once ----------------------------------------------------------
+
+(() => {
+  const card = $('gh-invite'), line = $('gh-updated');
+  if (!card || !line) return;
+  const HELPED = 60, SEEN = 4000;       // Seconds that a connection must hold, milliseconds until something counts as seen.
+  let due = '', seenTimer, sent = '', failure = null;
+
+  const close = what => askProject('close', {what}).catch(() => {});
+  function answer() {
+    due = '';
+    hide();
+    close('invite');
+  }
+  function hide() {
+    clearTimeout(seenTimer);
+    card.hidden = true;
+  }
+  /** The card comes under the state that shows a success and goes with it. */
+  function offer(kind, host, calm) {
+    if (!card.hidden || due !== kind || !calm || !host || document.hidden || !line.hidden) return;
+    host.append(card);
+    card.hidden = false;
+    // Who left at once has not seen it. Afterwards it never returns, with or without an answer.
+    seenTimer = setTimeout(() => {
+      if (document.hidden || !card.checkVisibility()) return hide();
+      due = '';
+      close('invite');
+    }, SEEN);
+  }
+  async function worked(kind, mark) {
+    if (sent === kind + mark) return;
+    sent = kind + mark;
+    try { due = (await askProject('worked', {kind, mark: String(mark)}))?.invite || due; } catch { /* It counts the next time. */ }
+  }
+
+  $('gh-invite-star').href = GITHUB_PROJECT;
+  $('gh-invite-star').addEventListener('click', answer);
+  $('gh-invite-later').onclick = answer;
+  $('gh-invite-tell').onclick = () => { answer(); aboutProject.open('share'); };
+
+  // unblock.js tells about every state of the connection. `since` is 0 without one that opens closed sites.
+  document.addEventListener('pwb:connection', event => {
+    const {since, calm, host} = event.detail;
+    const held = since > 0 && Date.now() / 1000 - since >= HELPED;
+    if (held) worked('connection', Math.round(since));
+    if (currentTab !== 'unblock') return;
+    if (held) offer('connection', host, calm);
+    else hide();
+  });
+  // A search has helped when it is over and its list of working proxies is not empty.
+  document.addEventListener('pwb:state', () => {
+    const {job, running, progress} = state, list = state.export || {}, over = !running && Boolean(job?.id) && job.action !== 'collect';
+    const good = over && job.exit_code === 0 && list.published && !list.stale && list.available > 0 &&
+      Boolean(progress?.generation) && progress.generation === list.generation;
+    if (good) worked('search', job.id);
+    const host = document.documentElement.dataset.shellLayout === 'advanced' ? $('quick-status')?.parentElement : $('shell-feedback');
+    const failed = over && ![0, 130, null, undefined].includes(job.exit_code) ? job.id : null;
+    if (failure?.id !== failed) {
+      failure?.link.remove();
+      failure = failed && {id: failed, link: problemLink('search', 'search_failed', progress?.stop_reason)};
+    }
+    if (failure && failure.link.parentElement !== host) host?.append(failure.link);
+    if (currentTab !== 'scan') return;
+    if (good) offer('search', host, true);
+    else hide();
+  });
+  document.addEventListener('pwb:tab', hide);
+  document.addEventListener('pwb:language', () => { if (failure) failure.link.textContent = uiLabel('issue.title'); });
+
+  // ---- One line after an update --------------------------------------------------
+
+  function told() {
+    line.hidden = true;
+    close('update');
+  }
+  function tell(here) {
+    const draw = () => {
+      const end = projectNode('button', 'gh-close');
+      end.innerHTML = pwIcon('x', 16);
+      end.setAttribute('aria-label', t('common.close'));
+      end.onclick = told;
+      const news = projectLink(releasePage(PRODUCT_VERSION), '', projectWords('updatedNews'));
+      news.addEventListener('click', told);
+      const thanks = projectNode('button', 'gh-thanks', here.length && here.length < 4 ? projectWords('thanks', {names: here.join(', ')}) : projectWords('thanksAll'));
+      thanks.onclick = () => { told(); aboutProject.open(); };
+      const words = projectNode('span');
+      words.append(projectWords('updated', {version: PRODUCT_VERSION}) + ' ', news);
+      line.replaceChildren(words, thanks, end);
+    };
+    draw();
+    line.hidden = false;
+    document.addEventListener('pwb:language', draw);
+    // It stays while this page is open. The next time it is no news any more.
+    setTimeout(() => { if (!document.hidden) close('update'); }, SEEN);
+  }
+
+  askProject('status').then(reply => {
+    if (!reply?.ok) return;
+    if (!due) due = reply.invite;
+    if (reply.updated) tell(Array.isArray(reply.here) ? reply.here : []);
+  }).catch(() => {});
+})();
 
 (async () => {
   try {

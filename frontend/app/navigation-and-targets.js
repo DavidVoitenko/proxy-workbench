@@ -90,6 +90,9 @@ function findToolDestinations() {
         aliases: [], overview: true, target, guide: true});
     }
   }
+  // Not a page of its own: it opens over any of them, see github.js.
+  entries.push({title: uiLabel('github.about'), page: 'GitHub', overview: true, open: () => aboutProject.open(),
+    aliases: ['github.star', 'github.tell', 'github.ideas', 'github.words', 'github.lists', 'github.news', 'issue.title'].map(key => uiLabel(key))});
   for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
     const page = nav.querySelector('[data-i18n]')?.textContent || t('nav.' + tab);
@@ -125,6 +128,12 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (entry.open) {
+      returnFocus = null;
+      dialog.close();
+      opener.focus({preventScroll: true});
+      return entry.open();
+    }
     if (entry.guide) {
       returnFocus = null;
       dialog.close();

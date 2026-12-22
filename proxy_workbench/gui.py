@@ -255,6 +255,8 @@ class App(
         except OSError:
             self.instance_lock.close()
             raise OSError('GUI already running') from None
+        from . import project_desk
+        project_desk.arrive(self.data)
         from .damaged_files import put_aside
         self.damaged_files = put_aside(self.data)
         if self.damaged_files:

@@ -204,6 +204,11 @@
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
     lost: 'job_lost job_missing', cancelled: 'cancelled'
   };
+  // What the reader settles alone, or what the network and the site decide. A report about it would help nobody.
+  const theirs = new Set(('badKey tooMany insecure noKeys diskFull busy expired wrongStep consent terms carrierNat sudo python serverSystem serverCpu ' +
+    'badAddress sameServer badAnswer notTask taskExpired notSame wrongPassword needPassword proxyLoginNeeded proxyLoginWrong proxyPaidOut proxyAddress vpnOn ' +
+    'offline badSite noSite systemBusy disabled admin hours limits cancelled entryNeeded noReserve modemLogin cloudToken cloudLimit nothingToShare ' +
+    'nothingToReport wifiNone siteRefusesAll noFile badFile program otherVpn dnsOn').split(' ').map(name => 'err.' + name));
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
@@ -254,7 +259,11 @@
       row.append(...buttons.map(([name, run]) => button(name, run)));
       box.append(row);
     }
+    const codes = tone === 'bad' && !theirs.has(key) ? safeCodes(...String(code || '').split(/[\s,·]+/)) : [];
+    if (codes.length) box.append(problemLink(box.id.slice(3, -8), ...codes));
   }
+  /** The code itself is a word of the application. A reason can also name a server or a site, so there only the lists above count. */
+  const safeCodes = (code, ...reasons) => [/^[a-z][a-z0-9_]{1,63}$/.test(code || '') ? code : '', ...reasons.filter(item => errorKeys.has(item))].filter(Boolean);
   // The same code means different things in different sections.
   const areaErrors = {
     dns: (key, code) => ['err.busy', 'err.systemBusy'].includes(key) ? 'err.dnsOn' :
@@ -3714,6 +3723,11 @@
       write(el('review'), label('details'));
     }
     renderDesktopBits(on);
+    el('problem').hidden = !pictured || offline || Boolean(networkWants());
+    // The invitation of github.js waits for a connection that opens what was closed before.
+    const helps = on && !nothingClosed && !problem && !session().code && !fewProxies();
+    document.dispatchEvent(new CustomEvent('pwb:connection', {detail: {host: el('thanks'), since: helps ? Number(session().since) || 0 : 0,
+      calm: el('tip').hidden && !news && !busy && !sheet && !inWays}}));
     syncLens();
   }
   /** The country that the person has chosen, or nothing for the fastest one. */
@@ -6925,6 +6939,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (event.target === el('report-country')) fillOperators();
   });
   click('report-save', () => reportText?.file && saveFile(reportText.file));
+  click('report-copy', () => reportText && copy('report', reportText.text));
+  click('problem', () => {
+    const {code, reason} = session(), codes = [...safeCodes(auto().code), ...safeCodes(code, ...String(reason || '').split(/[\s,]+/)), ...safeCodes(...String(notices.get('main')?.code || '').split(/[\s,·]+/))];
+    reportProblem('main', ...(codes.length ? codes : ['unknown_error']));
+  });
   click('report-qr', () => {
     const image = el('report-image'), svg = reportText?.qr?.svg;
     if (typeof svg !== 'string' || !/^\s*<(svg|\?xml)/.test(svg)) return;

@@ -29631,3 +29631,128 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   /* The simple view takes the filters into its own sheet. An empty panel would stay behind. */
   .page:not(#page-unblock) .tool-panel:not(#_#_#_, :has(label, .tool-chips, .results-tb-downloads)) { display: none !important; }
 }
+
+/* ==========================================================================
+   The project behind the program: the page "About the project", the report of a
+   failure, the one invitation and the one line after an update. All of them are
+   seldom seen, so they are quiet and take their colours from the simple pages.
+   ========================================================================== */
+.gh-dialog { --gh-pad: clamp(18px, 4vw, 30px); }
+.gh-dialog[open] {
+  display: block !important; position: fixed; inset: 0; margin: auto !important; width: min(880px, calc(100vw - 32px)); max-width: none; height: fit-content; max-height: min(860px, calc(100dvh - 40px));
+  padding: 0 var(--gh-pad) var(--gh-pad) !important; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
+  border: 1px solid var(--shell-edge); border-radius: 26px; background: var(--bg-card); color: var(--ink); box-shadow: 0 30px 90px rgb(0 8 8 / 46%); font: 400 16px/1.5 var(--font);
+  animation: gh-in 260ms cubic-bezier(.22, 1, .36, 1);
+}
+.gh-dialog.gh-small[open] { width: min(600px, calc(100vw - 32px)); }
+.gh-dialog::backdrop { background: rgb(2 10 18 / 62%); backdrop-filter: blur(6px); }
+@keyframes gh-in { from { opacity: 0; transform: translateY(14px); } }
+.gh-dialog p { margin: 0 0 14px; max-width: 68ch; }
+.gh-dialog a:not(.gh-door, .gh-main) { color: var(--shell-accent, var(--pw-accent)); text-underline-offset: .22em; }
+.gh-dialog [hidden] { display: none !important; }
+
+.gh-bar { position: sticky; z-index: 3; top: 0; display: flex; align-items: center; gap: 10px; margin: 0 calc(-1 * var(--gh-pad)) 20px; padding: 14px var(--gh-pad); border-bottom: 1px solid var(--shell-edge); background: var(--bg-card); }
+.gh-bar h2 { flex: 1; margin: 0; font: 700 23px/1.25 var(--font); letter-spacing: -.018em; color: var(--ink); outline: none; }
+.gh-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-secondary); cursor: pointer; }
+.gh-close:hover { background: var(--shell-edge); color: var(--ink); }
+.gh-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+.gh-intro { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
+.gh-intro p { margin: 0 0 4px; color: var(--ink-secondary); }
+.gh-sign { flex: none; width: 74px; height: 74px; }
+.gh-dialog .gh-lead { font-size: 19px; line-height: 1.4; color: var(--ink); text-wrap: pretty; }
+.gh-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.gh-doors.gh-single { grid-template-columns: minmax(0, 1fr); }
+.gh-door {
+  display: flex; align-items: center; gap: 16px; min-height: 92px; width: 100%; margin: 0; padding: 14px 18px 14px 14px; border: 1px solid var(--shell-edge); border-radius: 20px;
+  background: var(--shell-glass); box-shadow: inset 0 1px 0 rgb(222 255 243 / 10%); color: var(--ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; transition: border-color 200ms, transform 120ms;
+}
+.gh-door:is(:hover, :focus, :active) { border-color: var(--shell-edge-strong); color: var(--ink); text-decoration: none; }
+.gh-door:active { transform: scale(.985); }
+.gh-door > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gh-door b { font-size: 18px; font-weight: 660; line-height: 1.25; }
+.gh-door small { font-size: 15px; line-height: 1.4; color: var(--ink-secondary); }
+.gh-single .gh-door { padding-left: 20px; }
+.gh-tile { --c: 52 211 153; flex: none; display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid rgb(var(--c) / 38%); border-radius: 16px; background: rgb(var(--c) / 15%); color: rgb(var(--c)); }
+.gh-tile svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gh-amber { --c: 251 191 36; } .gh-blue { --c: 96 165 250; } .gh-violet { --c: 192 132 252; } .gh-rose { --c: 251 113 133; }
+[data-theme="light"] .gh-tile { --c: 4 126 88; } [data-theme="light"] .gh-amber { --c: 156 96 4; } [data-theme="light"] .gh-blue { --c: 29 96 196; } [data-theme="light"] .gh-violet { --c: 116 62 184; } [data-theme="light"] .gh-rose { --c: 190 40 80; }
+.gh-dialog .gh-note { margin-bottom: 10px; font-size: 14.5px; line-height: 1.5; color: var(--ink-secondary); max-width: none; }
+
+#gh-people { margin-top: 22px; }
+#gh-people h3 { margin: 0 0 10px; font: 660 17px/1.35 var(--font); color: var(--ink); }
+#gh-names { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 18px; padding: 0; list-style: none; }
+#gh-names a { display: inline-block; padding: 3px 0; font-size: 15px; text-decoration: none; }
+#gh-names a:hover { text-decoration: underline; }
+
+.gh-main, .gh-quiet {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; padding: 10px 24px; border-radius: 16px; cursor: pointer; font: 640 16px/1.25 var(--font); text-align: center; text-decoration: none;
+  transition: filter 200ms, border-color 200ms, background-color 200ms;
+}
+.gh-main { border: 0; background: var(--shell-fill); color: var(--shell-fill-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 50%); }
+.gh-main:hover { filter: brightness(1.06); }
+.gh-quiet { border: 1px solid var(--shell-edge-strong); background: none; color: var(--ink); font-weight: 560; }
+.gh-quiet:hover:not(:disabled) { border-color: var(--shell-accent, var(--pw-accent)); background: var(--shell-edge); }
+:is(.gh-main:not([href]):is(a), .gh-quiet:disabled) { opacity: .5; pointer-events: none; }
+.gh-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.gh-inline, .gh-problem-link, .gh-thanks { margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: start; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .24em; }
+.gh-problem-link { display: inline-block; min-height: 44px; font-size: 15px; font-weight: 540; line-height: 1.4; color: var(--ink-secondary); }
+:is(.gh-inline, .gh-problem-link, .gh-thanks):hover { text-decoration-color: currentColor; }
+/* While the picture of the trouble is there, its own link stands below the ways out. */
+#ob-hero[data-lens="trouble"] #ob-main-message .gh-problem-link { display: none; }
+#ob-hero .gh-problem-link { color: var(--ob-soft); }
+
+.gh-share { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 26px; align-items: start; margin: 20px 0 22px; }
+#gh-qr { display: block; width: 232px; height: 232px; padding: 0; border-radius: 20px; background: #fff; }
+.gh-address { display: block; margin-bottom: 14px; font-size: 18px; font-weight: 620; }
+.gh-dialog #gh-message { margin: 22px 0 12px; padding: 14px 18px; border: 1px solid var(--shell-edge); border-radius: 16px; background: var(--bg-input); user-select: all; }
+#gh-closed { border-top: 1px solid var(--shell-edge); }
+#gh-closed > summary { width: fit-content; padding: 16px 0; font-size: 17px; font-weight: 620; cursor: pointer; }
+#gh-problem-text { margin: 0 0 16px; padding: 14px 18px; border: 1px solid var(--shell-edge); border-radius: 16px; background: var(--bg-input); color: var(--ink); font: 500 14px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.gh-small .gh-row { margin-bottom: 18px; }
+
+/* The invitation: a small card of the same glass under the state that shows the success */
+#gh-invite { box-sizing: border-box; width: 100%; max-width: 560px; padding: 18px 20px; border: 1px solid var(--shell-edge); border-radius: 22px; background: var(--shell-glass); backdrop-filter: blur(18px); box-shadow: var(--shell-shade); color: var(--ink); text-align: start; animation: gh-in 420ms cubic-bezier(.22, 1, .36, 1) both; }
+#gh-invite[hidden] { display: none; }
+#gh-invite p { margin: 0 0 14px; font: 560 17px/1.4 var(--font); color: inherit; text-wrap: balance; }
+#gh-invite .gh-note { margin: 12px 0 0; font: 400 14px/1.45 var(--font); color: var(--ink-secondary); }
+#ob-hero #gh-invite { border-color: rgb(168 226 207 / 20%); background: linear-gradient(165deg, rgb(38 74 70 / 62%), rgb(8 24 26 / 74%) 58%); color: var(--ob-white); }
+#ob-hero #gh-invite .gh-note { color: var(--ob-soft); }
+#ob-hero #gh-invite .gh-quiet { border-color: rgb(180 230 214 / 30%); color: var(--ob-white); }
+#ob-thanks { width: 100%; }
+#ob-thanks:empty { display: none; }
+#shell-feedback #gh-invite { margin: 18px auto 0; }
+
+/* One line after an update */
+#gh-updated { position: relative; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; width: fit-content; max-width: 100%; margin: 0 auto 6px; padding: 2px 4px 2px 18px; border: 1px solid var(--shell-edge); border-radius: 99px; background: color-mix(in srgb, var(--bg-card) 82%, transparent); backdrop-filter: blur(12px); font: 500 14.5px/1.4 var(--font); color: var(--ink-secondary); }
+#gh-updated[hidden] { display: none; }
+/* The landscape of the first page reaches up behind the header, so there the line lies over it. */
+main:has(> #page-unblock.active) > #gh-updated { position: absolute; top: 72px; left: 0; right: 0; margin: 0 auto; }
+main:has(> #page-unblock.active) { position: relative; }
+#gh-updated a { color: var(--shell-accent, var(--pw-accent)); text-underline-offset: .22em; }
+#gh-updated .gh-close { width: 34px; height: 34px; }
+
+/* The way in: the lower end of the side bar, and the gear of a narrow window */
+#sidebar-about { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin: 0 0 6px; padding: 6px 12px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: 500 14px/1.3 var(--font); text-align: start; cursor: pointer; }
+#sidebar-about:hover { background: var(--shell-edge); color: var(--ink); }
+#sidebar-about svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+
+@media (width <= 1100px) {
+  #sidebar-about { justify-content: center; width: 44px; min-height: 44px; margin: 0; padding: 0; }
+  #sidebar-about span { display: none; }
+}
+@media (width < 768px) {
+  .gh-dialog:is([open], .gh-small[open]) { inset: auto 0 0; width: 100vw; max-height: calc(94dvh - env(safe-area-inset-top)); margin: 0 !important; border-width: 1px 0 0; border-radius: 26px 26px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
+  .gh-doors { grid-template-columns: minmax(0, 1fr); }
+  .gh-door { min-height: 80px; }
+  .gh-intro { align-items: flex-start; gap: 14px; }
+  .gh-sign { width: 54px; height: 54px; }
+  .gh-share { grid-template-columns: minmax(0, 1fr); }
+  #gh-qr { margin: 0 auto; }
+  .gh-share :is(.gh-main, .gh-quiet), .gh-small .gh-row > *, #gh-handoff { width: 100%; }
+  #gh-invite .gh-row > * { flex: 1 1 130px; padding-inline: 14px; }
+  #gh-updated { flex-wrap: nowrap; }
+  #gh-updated .gh-thanks { display: none; }
+  main:has(> #page-unblock.active) > #gh-updated { top: 60px; }
+}
+@media (prefers-reduced-motion: reduce) { .gh-dialog[open], #gh-invite { animation: none; } }

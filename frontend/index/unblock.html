@@ -62,6 +62,7 @@
                 <small id="ob-device-sub"></small>
               </span>
             </div>
+            <div id="ob-thanks"></div>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
             <div class="ob-helps" id="ob-helps" hidden>
               <button type="button" class="ob-glass ob-place" id="ob-help-fastest"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.fastest">Take the fastest country</b></span></button>
@@ -69,6 +70,7 @@
               <button type="button" class="ob-glass ob-place" id="ob-help-few" data-ob-open="entry"><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><path d="m16 17.4 1.8 1.8 3.4-3.6"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.list">Only a few sites open here</b></span></button>
               <button type="button" class="ob-glass ob-place" id="ob-help-own" data-ob-open="more-keys"><span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.2-3.2a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.own.link">I have my own proxy</b></span></button>
             </div>
+            <button type="button" class="gh-problem-link" id="ob-problem" hidden data-i18n="workspace.issue.title">Report a problem</button>
             <div id="ob-next" hidden>
               <button type="button" id="ob-cancel" class="button light" data-i18n="workspace.unblock.home.cancelSearch" hidden>Cancel search</button>
               <button type="button" id="ob-review" class="button light" data-ob-open="connection" data-i18n="workspace.unblock.details" hidden>Details</button>
@@ -156,7 +158,7 @@
       <section id="ob-ways" hidden aria-labelledby="ob-ways-title">
         <a class="ob-link" href="./#unblock" data-ob-open="" data-i18n="nav.unblock">Internet</a>
         <h2 tabindex="-1" id="ob-ways-title" data-i18n="workspace.unblock.home.ways">All ways and settings</h2>
-        <button type="button" class="ob-promo" data-ob-open="handoff"><img id="ob-share-art" alt=""><span><b data-i18n="workspace.unblock.ways.share">Share the app</b><small data-i18n="workspace.unblock.ways.shareHint">Give it even without internet</small></span></button>
+        <button type="button" class="ob-promo" data-gh-open="share" aria-haspopup="dialog"><img id="ob-share-art" alt=""><span><b data-i18n="workspace.unblock.ways.share">Share the app</b><small data-i18n="workspace.github.shareHint">A link to GitHub, a QR code or a file without internet</small></span></button>
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.main">Everyday</h3>
           <div class="ob-tiles ob-ways-list">
@@ -808,6 +810,7 @@
         </details>
         <details class="ob-section" id="ob-handoff">
           <summary><span data-i18n="workspace.unblock.handoff.title">Give the app and keys without internet</span></summary>
+          <button type="button" class="ob-link" data-gh-open="share" data-i18n="workspace.github.linkFirst">Does GitHub open there? A link is better: it always leads to the newest version</button>
           <p class="hint" data-i18n="workspace.unblock.handoff.hint">For somebody who cannot open the download page. Give a file, share it over Wi-Fi or show codes from the screen.</p>
           <form id="ob-handoff-form" autocomplete="off">
             <label><span data-i18n="workspace.unblock.handoff.keys">Which keys to give</span><select id="ob-handoff-key"></select></label>
@@ -895,6 +898,7 @@
             <ul id="ob-report-notes"></ul>
             <div class="ob-actions">
               <button type="button" class="button light" id="ob-report-save" data-i18n="workspace.unblock.phone.file">Save file</button>
+              <button type="button" class="button light" id="ob-report-copy" data-i18n="workspace.github.copyText">Copy the text</button>
               <button type="button" class="button light" id="ob-report-qr" data-i18n="workspace.unblock.phone.show">Show QR code</button>
             </div>
             <img id="ob-report-image" hidden alt="">

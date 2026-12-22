@@ -27,7 +27,7 @@ _OWNER_PANELS = {
     '/api/archive-panel': 16384, '/api/workspace-panel': 384 * 1024,
     '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
     '/api/provider-ledger': 16384, '/api/renewal-panel': 4096,
-    '/api/phone-control': 16384, '/api/grants-panel': 16384,
+    '/api/phone-control': 16384, '/api/grants-panel': 16384, '/api/project': 1024,
     '/api/rotation': 256 * 1024, '/api/antidetect': 2 * 1024 * 1024, '/api/ipv6-prefix': 4096,
 }
 _OWNER_JSON_LIMITS = {
@@ -252,6 +252,8 @@ class OwnerPanelsMixin:
             from .phone_control import handler
         elif path == '/api/grants-panel':
             from .grants_panel import handler
+        elif path == '/api/project':
+            from .project_desk import handler
         else:
             return self.respond(404, dict(code='unavailable'))
         try:
