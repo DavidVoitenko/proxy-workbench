@@ -5074,7 +5074,7 @@ export default {
     'workspace.selfUpdate.open': "Open the file",
     'workspace.selfUpdate.command': "To update, run this command:",
     'workspace.selfUpdate.notes': "What is new",
-    'workspace.selfUpdate.restarting': "Updating to version {version}. This page reopens by itself and your connection comes back.",
+    'workspace.selfUpdate.restarting': "Updating to version {version}. This page reopens by itself. If the connection does not come back, press Connect.",
     'workspace.selfUpdate.slow': "The update takes longer than usual. Open the app again.",
     'workspace.selfUpdate.done': "The app is updated to version {version}.",
     'workspace.selfUpdate.offline': "Could not reach GitHub. The app will try again later.",
