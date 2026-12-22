@@ -98,9 +98,9 @@ _COMMAND = re.compile(r'(?:(?:^|\s)(?:-x|--proxy|--socks5(?:-hostname)?)[ =]|\b[
 #: `curl -x address:port -U login:password`, the example in the account of many sellers.
 _CURL = re.compile(r'\bcurl\b(?=.*\s(?:-x|--proxy)[ =]\s*["\']?(?P<place>[^\s"\']+))(?=.*\s(?:-U|--proxy-user)[ =]\s*["\']?(?P<login>[^\s"\']+))')
 #: The link of a mobile proxy that changes its address: behind the proxy, alone or in brackets.
-_CHANGE = re.compile(r'(?<=.)\s*[\[(<]?\s*https?://[^\s/?]+[/?][^\s]+$')
+_CHANGE = re.compile(r'(?<=\S)\s*+(?:[\[(<]\s*+)?https?://[^\s/?]+[/?][^\s]+$')
 _FLAG = re.compile('[\U0001f1e6-\U0001f1ff]{2}')
-_CIPHER = re.compile(r'^\W*(?:method|cipher|encryption|uuid|sni|метод|шифрование)\b[^:=\n]*[:=]', re.I | re.M)
+_CIPHER = re.compile(r'^[^\w\n]*(?:method|cipher|encryption|uuid|sni|метод|шифрование)\b[^:=\n]*[:=]', re.I | re.M)
 _LABELS = {'host': 'ip|host|hostname|address|server|proxy|proxy ip|proxy address|proxy host|ip address|ip адрес|ip-адрес|адрес|хост|'
                    'сервер|айпи|прокси',
            'port': 'port|proxy port|порт', 'http': 'http port|port http|https port|port https|порт http|порт https|http порт|'
@@ -149,10 +149,12 @@ def _make(number, name, given, user=None, word=None, kind=None, country=None):
     return Plain(number, host(address), port(int(given)), user or None, (word or '') if user else None, kind, country)
 
 
-def _joined(text, number):
+def _joined(text, number, kinds=2):
     """An address with an optional login in one word, in each of the usual orders, also with the kind beside it."""
-    for form in (_KIND_BEHIND, _KIND_BEFORE):
-        if (match := form.fullmatch(text)) and (row := _joined(match['proxy'], number)):
+    if len(text) > 1024:
+        return None
+    for form in (_KIND_BEHIND, _KIND_BEFORE) if kinds else ():
+        if (match := form.fullmatch(text)) and (row := _joined(match['proxy'], number, kinds - 1)):
             return replace(row, kind=row.kind or _KINDS.get(match['kind'].lower()))
     found = []
     for form in _FORMS:
@@ -307,7 +309,7 @@ def plain(line, number=1):
             line = re.sub(r'\s*:\s*', ':', line)            # "1.2.3.4 : 80 : bob : word"
         if (found := _joined(line, number)) is not None:
             return _known(found)
-        line = re.sub(r'''^["'`(<]+|["'`)>]+$''', '', _BULLET.sub('', line, count=1)) if line[0] in '"\'`(<-*•–—0123456789' else line
+        line = _BULLET.sub('', line, count=1).lstrip('"\'`(<').rstrip('"\'`)>') if line[0] in '"\'`(<-*•–—0123456789' else line
         if (found := _joined(line, number)) is not None:
             return _known(found)
         if match := re.fullmatch(_ADDRESS + r'(?P<note>#.*)', line):
