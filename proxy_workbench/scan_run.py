@@ -89,7 +89,7 @@ _HTTP_CHECKER = check_proxy
 async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_CHECKER, progress=True, on_progress=None, min_success=2/3, screen=None, denylist=None, min_anonymity='any', protocol='all', max_latency=None,
                countries=(), country_exclude=(), country_basis='endpoint', country_unknown='exclude',
                country_of=None, want=0, recheck_passing=False, prefilter=0, prefilter_timeout=3,
-               exclude_hosting=False, provider_of=None, run_state=None,
+               exclude_hosting=False, exclude_socks4=False, provider_of=None, run_state=None,
                collection_id=None, profile_revision=1, max_age_seconds=None, profile_id=None,
                access=None, job_id=None, job_store=None, deadline_s=None,
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
@@ -242,6 +242,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if frozen_candidates is not None and proxy not in frozen_candidates:
             return False
         if protocol not in (None, 'all') and proxy_protocol(proxy) != protocol:
+            return False
+        if exclude_socks4 and proxy_protocol(proxy) == 'socks4':
             return False
         if exclude_hosting and is_hosting(proxy, provider_of):
             return False
@@ -440,7 +442,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     source_bytes = 0
     queue = [] if open_job is not None and job_id is None else None
     unfiltered = (only is None and queue is None and protocol in (None, 'all')
-                  and not exclude_hosting and not countries and not getattr(criterion, 'active', False))
+                  and not exclude_hosting and not exclude_socks4 and not countries and not getattr(criterion, 'active', False))
     if unfiltered and frozen_candidates is not None:
         # Both sets have already been restricted to the job's live members.
         total, initial = len(frozen_candidates), len(done)

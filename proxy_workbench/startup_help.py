@@ -104,6 +104,21 @@ def _matches(exc, codes):
     return getattr(exc, 'errno', None) in posix
 
 
+#: How SQLite says that nothing more fits: into the database, or into the file next to it. A failed write of a
+#: broken or unplugged disk is SQLITE_IOERR_WRITE and does not belong here.
+_DATABASE_FULL = frozenset({sqlite3.SQLITE_FULL, sqlite3.SQLITE_IOERR_SHMSIZE})
+
+
+def disk_full(exc):
+    """Whether a full disk is behind the failure."""
+    while exc is not None:
+        if (isinstance(exc, OSError) and _matches(exc, _NO_SPACE)
+                or isinstance(exc, sqlite3.Error) and getattr(exc, 'sqlite_errorcode', None) in _DATABASE_FULL):
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
+
+
 def _db_error(exc):
     module = sys.modules.get('proxy_workbench.db')
     base = getattr(module, 'DbError', None)
@@ -122,6 +137,12 @@ def classify(exc):
                       tr(f'Не найден обязательный компонент {name}.', f'Required component {name} is missing.'),
                       tr('Переустановите программу в этом окружении.',
                          'Reinstall the application in this environment.'))
+    if (isinstance(exc, (OSError, sqlite3.Error)) or _db_error(exc) is not None) and disk_full(exc):
+        return Advice('STARTUP_DISK_FULL',
+                      tr('На диске с данными программы закончилось место.',
+                         'The disk with the application data is full.'),
+                      tr('Освободите место на диске или выберите другую папку данных (--data).',
+                         'Free some disk space or choose another data folder (--data).'))
     database = _db_error(exc)
     if database is not None:
         module = sys.modules['proxy_workbench.db']
@@ -150,12 +171,6 @@ def classify(exc):
                              'либо укажите другой порт: --port, --api-port или --gateway-port.',
                              'Close the other copy of the application or the program using the port, '
                              'or choose another port with --port, --api-port or --gateway-port.'))
-        if _matches(exc, _NO_SPACE):
-            return Advice('STARTUP_DISK_FULL',
-                          tr('На диске с данными программы закончилось место.',
-                             'The disk with the application data is full.'),
-                          tr('Освободите место на диске или выберите другую папку данных (--data).',
-                             'Free some disk space or choose another data folder (--data).'))
         if isinstance(exc, PermissionError) or _matches(exc, _DENIED):
             return Advice('STARTUP_ACCESS_DENIED',
                           tr('Система запретила доступ к файлу, папке или порту, нужному программе.',

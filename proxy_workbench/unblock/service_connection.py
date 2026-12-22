@@ -158,7 +158,7 @@ class Connection:
             raise UnblockError('core_missing')
         before = self._service.options() if self.session is None else self.settings
         if before['strategy'] == 'manual' != settings['strategy'] and not settings.get('without_server'):
-            self._service.private.set(selected=None)
+            self._service.private.forget('selected')
 
     def begin(self, settings):
         """The quick half. On the loop nothing can come between a cancellation and this, so it is either or."""
@@ -202,7 +202,7 @@ class Connection:
             saved = self._service.options()
             if self._keys(saved) <= self._used:
                 return False
-            settings = dict(saved, system_proxy=settings['system_proxy'])
+            settings = dict(saved, system_proxy=settings['system_proxy'], once=settings.get('once'))
         self.generation += 1
         self._service.loop.submit(self._start(self.generation, settings))
         return True
@@ -330,12 +330,12 @@ class Connection:
             return
         row = next((row for row in state['nodes'] if row['id'] == chosen), None)
         if row is None and self._service.sites.wanted(settings):
-            return self._service.private.set(selected=None)     # It does not open the sites the person needs.
+            return self._service.private.forget('selected')     # It does not open the sites the person needs.
         if row is None:
             node = next((node for node in self._service.usable(settings['allow_public'])
                          if node.key[:16] == chosen and self._fits(node, settings)), None)
             if node is None:
-                return self._service.private.set(selected=None)
+                return self._service.private.forget('selected')
             # A long list was shortened to its working nodes. Continue with those and the chosen one.
             kept = {row['id'] for row in state['nodes'][:_LIVE - 1]}
             nodes = [node, *(item for item in self._service.usable(settings['allow_public']) if item.key[:16] in kept)]
@@ -343,7 +343,7 @@ class Connection:
         elif first and row['code'] not in (None, 'not_checked'):
             if settings['strategy'] == 'manual':
                 raise UnblockError('node_unavailable')
-            return self._service.private.set(selected=None)     # A dead choice must not break an automatic start.
+            return self._service.private.forget('selected')     # A dead choice must not break an automatic start.
         if state['selected'] != chosen:
             await blocking(session.select, chosen)
 
@@ -405,7 +405,7 @@ class Connection:
                 if not told and code and code not in _FOREIGN:
                     self._service.event('system_proxy_failed', reason=code)
                 return
-        marks.set(system_proxy=None)
+        marks.forget('system_proxy')
 
     def unsettled(self):
         """Whether no live switch owns the note about the system settings."""
@@ -436,7 +436,7 @@ class Connection:
         if self._pinned and state['selected'] == 'auto' and self.settings['strategy'] != 'manual':
             # The chosen node died and the session went back to the automatic choice.
             self._pinned = None
-            self._service.private.set(selected=None)
+            self._service.private.forget('selected')
         if not self.wants_system or self._system is None or time.monotonic() < self._retry:
             return
         # The switch hands the settings back when no node works. Ask again after that.
@@ -487,7 +487,7 @@ class Connection:
             await blocking(session.stop)
             await self._settled()
             if self._service.options()['strategy'] != 'manual':
-                self._service.private.set(selected=None)
+                self._service.private.forget('selected')
         self.session = self._helper = self._system = self._pinned = None
         self._left_out = frozenset()
         if helper is not None:

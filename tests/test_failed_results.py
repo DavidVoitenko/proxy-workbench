@@ -10,6 +10,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 from proxy_workbench import gui_result_pages as pages
 from tests import web_support as ws
@@ -104,6 +105,51 @@ class FailedRows(unittest.TestCase):
                 for view in ('failed', 'fresh'):
                     self.assertEqual(self.table(view=view, **query)['counts']['failed'], len(addresses), view)
                 self.assertCountEqual([row['proxy'] for row in self.table(view='failed', **query)['rows']], addresses)
+
+    def test_the_next_page_does_not_look_at_every_failed_address_again(self):
+        with closing(sqlite3.connect(self.home / 'proxies.sqlite3')) as conn, conn:
+            for number in range(1500):
+                ws.support.store_result(conn, (ws.profile_id(), address := f'socks5://198.51.100.{number % 250}:{number + 1}',
+                                               json.dumps(ws.measurement(address, error='TIMEOUT'))))
+        queries = [dict(explain=1, regions=1, view=view, **more) for view in ('fresh', 'stale', 'rejected')
+                   for more in ({}, dict(sort='quality'), dict(protocol='http'), dict(protocol='socks5'), dict(q='2.1'),
+                                dict(country='DE'), dict(collection='public-base'), dict(detail_tokens=1))]
+
+        def tables():
+            return [dict({key: page[key] for key in ('counts', 'total', 'regions', 'filter_stats')},
+                         rows=[row['proxy'] for row in page['rows']])
+                    for page in (self.table(**query) for query in queries)]
+        plain = tables()
+        with patch.object(self.app._failure_pages, 'minimum', 1):
+            for turn in ('first', 'again'):
+                self.assertEqual(tables(), plain, turn)
+            reader, steps = self.app._failure_pages, []
+            reader.saved = None
+            for _ in range(2):
+                seen = []
+                reader.conn.set_progress_handler(lambda: seen.append(1) and None, 100)
+                self.assertEqual(self.table()['counts']['failed'], 1502)
+                steps.append(len(seen))
+            self.assertLess(steps[1] * 10, steps[0])
+            with closing(sqlite3.connect(self.home / 'proxies.sqlite3')) as conn, conn:
+                conn.execute('DELETE FROM results WHERE proxy=?', (DEAD,))
+            self.assertEqual(self.table()['counts']['failed'], 1501)
+
+    def test_a_cleanup_closes_the_table_before_it_deletes_the_file(self):
+        """Windows does not delete a file that is still open."""
+        with patch.object(self.app._failure_pages, 'minimum', 1):
+            self.table()
+        reader, delete = self.app._failure_pages, pages.schema.cleanup
+        self.assertIsNotNone(reader.conn)
+
+        def cleanup(*args, **options):
+            self.assertIsNone(reader.conn)
+            return delete(*args, **options)
+        with patch.object(pages.schema, 'cleanup', cleanup):
+            reply = self.client.post('/api/maintenance/cleanup', json={})
+        self.assertEqual(reply.status_code, 200, reply.text)
+        self.assertIn('proxies.sqlite3', reply.json()['removed'])
+        self.assertEqual(self.table()['rows'], [])
 
     def test_a_failure_of_another_list_stays_out(self):
         with closing(sqlite3.connect(self.home / 'proxies.sqlite3')) as conn, conn:

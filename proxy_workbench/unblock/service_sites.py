@@ -89,6 +89,18 @@ class Through(diagnose_net.Network):
             return diagnose_net._socket_outcome(exc) if isinstance(exc, OSError) else 'reset', None
 
 
+class Witness(diagnose_net.Network):
+    """The ordinary network, and whether any site has answered in it. For a look that does not end in time."""
+
+    def __init__(self):
+        self.answered = False
+
+    async def visit(self, *args, **options):
+        found = await super().visit(*args, **options)
+        self.answered = self.answered or found.tls == 'ok'
+        return found
+
+
 def judge(visit):
     """None when the site opened, else what a person gets instead."""
     page = visit.http
@@ -180,9 +192,9 @@ class Sites:
         with self._lock:
             return [dict(site=site, ok=ok, code=code) for site, (ok, code) in self._rows.items()]
 
-    def about(self, node):
-        """The same rows for one node of the list, or None when nobody has looked."""
-        known = self._recent(node)
+    def about(self, node, place):
+        """The same rows for one node of the list, or None when nobody has looked. `place` is the present network."""
+        known = self._recent(node, place)
         return known and [dict(site=site, ok=code is None, code=code) for site, code in known.items()]
 
     def reset(self, sites=()):
@@ -222,8 +234,9 @@ class Sites:
 
     # Results
 
-    def _recent(self, node):
-        at, found = self._known.get((self._service.network(), node.key), (0.0, None))
+    def _recent(self, node, place=None):
+        """The system is asked for the network each time, so a long list brings its own `place`."""
+        at, found = self._known.get((self._service.network() if place is None else place, node.key), (0.0, None))
         return found if found and time.monotonic() - at < FRESH and tuple(found) == self._sites else None
 
     def keep(self, node, found):
@@ -253,8 +266,9 @@ class Sites:
         chosen = self._service.private.get('selected')
         nodes = self._service.ranked(nodes, settings)
         nodes.sort(key=lambda node: node.key[:16] != chosen)
-        good = [node for node in nodes if (found := self._recent(node)) is not None and not any(found.values())]
-        rest = [node for node in nodes if self._recent(node) is None]
+        place = self._service.network()
+        good = [node for node in nodes if (found := self._recent(node, place)) and not any(found.values())]
+        rest = [node for node in nodes if self._recent(node, place) is None]
         if chosen and rest and rest[0].key[:16] == chosen:
             need = max(1, want - len(good))
         else:

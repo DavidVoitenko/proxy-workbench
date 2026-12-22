@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from functools import lru_cache
 import hashlib
 import os
@@ -58,11 +58,18 @@ def share_clients(service):
                               install_qr=_install_qr(row['install_url'])) for row in rows])
 
 
-def _chosen(service, ids):
-    """The keys to hand over. A running Tor or tunnel answers only on this computer, so among others it is left out."""
+def _chosen(service, ids, spare=()):
+    """What to hand over, `spare` servers included, and the keys left out as `share` names them.
+
+    A running Tor or tunnel answers only on this computer. Alone it is refused, unless something else goes along.
+    """
     from .profile import is_local
     nodes = [service.find(ident) for ident in dict.fromkeys(ids)]
-    return [node for node in nodes if not is_local(node.server)] or nodes
+    local = [node for node in nodes if is_local(node.server)]
+    if local and len(local) == len(nodes) and not spare:
+        raise UnblockError('local_only', local[0].key[:16])
+    return ([node for node in nodes if not is_local(node.server)] + list(spare),
+            [dict(id=node.key[:16], code='local_only') for node in local])
 
 
 def _reserved(service, wanted, limit=None):
@@ -337,6 +344,29 @@ async def core_install(service, job, confirm, archive, upload, password):
     return dict(version=version)
 
 
+@contextmanager
+def _detours(service):
+    """Ways to a download where the network blocks its host by name: the bypass that opens sites without a server."""
+    from . import desync
+    started = []
+
+    def way(strategy):
+        def port():
+            if not started:
+                proxy = desync.Proxy(strategy)
+                service.loop.run(proxy.start())
+                started.append(proxy)
+            started[0].use(strategy)
+            return started[0].port
+        return port
+    try:
+        yield [way(item) for item in dict.fromkeys((service.strategy(), *desync.DEFAULTS[::2]))][:4]
+    finally:
+        for proxy in started:
+            with suppress(UnblockError):
+                service.loop.run(proxy.close())
+
+
 def install_core(service, job, path=None):
     """Install the pinned core from GitHub or from a file, and return its version. Blocks."""
     from .. import vpn_distribution
@@ -344,9 +374,15 @@ def install_core(service, job, path=None):
     def guard(pin):
         if job.stopped():
             raise UnblockError('cancelled')
+
+    def progress(done, total):
+        guard(None)             # A cancelled download ends at the next piece of it.
+        job.progress(done, total)
     guard(None)                 # A job that was cancelled before it began contacts nobody.
     if path is None:
-        result = vpn_distribution.install(service.data, guard=guard, download=True)
+        with _detours(service) as detours:
+            result = vpn_distribution.install(service.data, guard=guard, download=True, progress=progress,
+                                              detours=detours)
     else:
         service.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='core-', dir=service.folder) as folder:
@@ -354,6 +390,8 @@ def install_core(service, job, path=None):
             result = vpn_distribution.install(service.data, guard=guard, archive=source.resolve(), cpu=cpu)
     if not result['ok']:
         raise UnblockError(result['code'])
+    if job.action != 'core.install':
+        job.done, job.total = 0, None       # The bytes are not the progress of what comes after them.
     return result['version']
 
 
@@ -413,7 +451,7 @@ async def handoff_create(service, job, ids, files, components, days, reserve):
     servers for a network that lets only approved sites through. The password is only in this reply.
     """
     from . import handoff
-    nodes = _chosen(service, ids) + _reserved(service, reserve)
+    nodes, skipped = _chosen(service, ids, _reserved(service, reserve))
     password = handoff.new_password() if nodes else None
 
     def make():
@@ -424,7 +462,7 @@ async def handoff_create(service, job, ids, files, components, days, reserve):
         return handoff.save_bundle(data, path), len(data)
     path, size = await blocking(make)
     job.answer = dict(password=password)
-    return dict(path=str(path), size=size, nodes=len(nodes))
+    return dict(path=str(path), size=size, nodes=len(nodes), skipped=skipped)
 
 
 async def _receive(service, nodes):
@@ -471,10 +509,11 @@ async def handoff_open(service, job, path, upload, password, keep, allow_unverif
 async def handoff_codes(service, job, ids, password):
     """Keys as a series of QR codes. With `password` other people may see the screen."""
     from . import handoff, share
-    nodes, secret = _chosen(service, ids), handoff.new_password() if password else None
+    (nodes, skipped), secret = _chosen(service, ids), handoff.new_password() if password else None
     texts = await blocking(lambda: handoff.qr_chunks(handoff.pack_nodes(nodes, secret)))
     job.answer = dict(codes=await blocking(lambda: [share.qr_svg(text) for text in texts]), texts=texts,
                       password=secret)
+    return dict(skipped=skipped)
 
 
 @job('handoff.join', wait=True, key='handoff', texts=list, password=(str, None))
@@ -490,25 +529,30 @@ async def handoff_page(service, job, ids, client, files, minutes, people, accept
     """Give installers and keys to devices in the same Wi-Fi or behind a phone's hotspot.
 
     With keys the page also has `pool.pwb`, which the Android application of this project opens
-    with the password of the reply.
+    with the password of the reply. `skipped` are the keys that `client` will not get.
     """
     from . import handoff, share
     from .handoff_page import HandoffPage
-    export, password = _export(service, ids, client or 'hiddify')[1] if ids else None, None
+    spare = _reserved(service, reserve)
+    nodes, skipped = _chosen(service, ids, spare)
+    export = password = None
+    if len(nodes) > len(spare):
+        export = _export(service, ids, client or 'hiddify')[1]
+        skipped = export.as_dict()['skipped']
 
     def make():
         nonlocal password
         sources = [local_path(item) for item in files]
-        if ids or reserve:
+        if nodes:
             password = handoff.new_password()
-            packed = handoff.pack_nodes(_chosen(service, ids) + _reserved(service, reserve), password)
+            packed = handoff.pack_nodes(nodes, password)
             sources.append(share.File(handoff.KEYS, handoff.MIME, packed))
         return HandoffPage(sources, export=export, minutes=minutes, people=people, accept_public=accept_public)
     page = await blocking(make)             # It reads every installer to the end.
     if 'public_network' in page.warnings and not accept_public:
         raise UnblockError('public_network', ', '.join(page.network['reasons']))
     job.answer = dict(await _show(service, page), password=password)
-    return dict(warnings=list(page.warnings))
+    return dict(warnings=list(page.warnings), skipped=skipped)
 
 
 @job('handoff.download', key='handoff', name=str, version=(str, None), gitlab=(str, None), archive=(str, None),
