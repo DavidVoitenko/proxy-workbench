@@ -54,3 +54,17 @@ The switch **Block ads and trackers** is off at first. When you turn it on, the 
 The list is Steven Black's (MIT licence), published by the [AdGuard Hostlists Registry](https://github.com/AdguardTeam/HostlistsRegistry). The app asks `adguardteam.github.io` for it, through the connection when there is one. GitHub sees the address of the server then, and yours when you are not connected. Nothing about you or the sites you open is sent.
 
 For your own lists and the personal gateway there is a separate [tool for domain lists](domain-blocklist.md).
+
+## The icon next to the clock
+
+With the page closed only the icon is left. Its shape changes with the connection:
+
+| | macOS | Windows and Linux |
+| --- | --- | --- |
+| Connected | a full disc | a white dot in the corner |
+| Not connected | a ring | the plain picture |
+| Connection lost | a ring with a gap | a yellow ring with a gap in the corner |
+
+The menu says **Connected: Netherlands** only when a check through the server has seen that country. Until then it says **Connected, country not checked yet**. **Another server** goes on through another working server at once. If there is none, the page **Internet** opens. Point at the icon to read the state in words.
+
+An icon of your own, set with `--tray-icon`, stays as it is.

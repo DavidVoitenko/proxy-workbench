@@ -23,6 +23,13 @@ TEXTS = dict(
     ready=('готов: {count} прокси', 'ready: {count} proxies'),
     idle=('готов, проверок ещё не было', 'ready, no check has run yet'),
     internetOn=('Интернет: подключено', 'Internet: connected'),
+    internetOnIn=('Подключено: {country}', 'Connected: {country}'),
+    internetOnUnknown=('Подключено, страна не проверена', 'Connected, country not checked yet'),
+    internetOther=('Другой сервер', 'Another server'),
+    internetMoving=('Ищем другой сервер…', 'Finding another server…'),
+    tipOn=('Подключено', 'Connected'),
+    tipOff=('Отключено', 'Off'),
+    tipLost=('Связь пропала', 'Connection lost'),
     internetStarting=('Интернет: подключение…', 'Internet: connecting…'),
     internetSearching=('Интернет: ищем сервер…', 'Internet: looking for a server…'),
     internetLost=('Интернет: связь пропала, восстанавливаем…', 'Internet: connection lost, restoring…'),
@@ -83,4 +90,5 @@ def words(language):
             return text.format(**values)
         except (KeyError, IndexError, ValueError):      # A translation with another placeholder.
             return english.format(**values)
+    say.language = language
     return say

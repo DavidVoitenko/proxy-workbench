@@ -31,7 +31,7 @@ from .. import i18n, pace
 from .model import UnblockError
 from .portmap import load_private, save_private
 from .service_connection import OPTIONS, Connection, broken_promise
-from .service_jobs import Confirmations, Jobs, Loop, blocking, code_of, failure, report
+from .service_jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .service_notices import Notices
 from . import service_rules
 
@@ -126,14 +126,14 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = None
-        self.notices, self.names = Notices(self), service_rules.Names(self.folder)
-        self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._giving = asyncio.Lock()
+        self.notices, self.names = Notices(self), service_rules.Names(self.folder)
+        self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
 
     # Life
 
@@ -881,7 +881,7 @@ class Panel:
     """The service of one desktop application, reachable only through its own page."""
 
     def __init__(self, host):
-        self.host, self.closed = host, False
+        self.host, self.closed, self.moving = host, False, False
         data = getattr(host.app, 'data', None)
         self.service = Service(data, control=True) if data is not None else None
         if self.service is not None:
@@ -899,8 +899,26 @@ class Panel:
         if self.service is None or self.closed:
             return None
         service, view = self.service, self.service.connection.view()
+        server = view['phase'] == 'connected' and view['way'] in ('key', 'public', 'chain')
         return dict(phase=view['phase'], stopping=view['stopping'], failed=view['code'] is not None, ready=bool(
-            service.options()['auto'] or service.usable(True) or service.private.get('without_server')))
+            service.options()['auto'] or service.usable(True) or service.private.get('without_server')),
+            server=server, country=self._seen(view['current']) if server else None, moving=self.moving,
+            other=server and view['way'] != 'chain' and 'countries.other' in ACTIONS and service.connection.steady())
+
+    def _seen(self, current):
+        """The country that a check through this server has seen, or None. What its owner says is no answer."""
+        auto = self.service.auto
+        if current is None:
+            return None
+        return (auto._country if auto._exit[0] == current['id'] else None) or self.service.private.get('seen', {}).get(current['id'])
+
+    def other(self):
+        """Go on through another server. The page does the same with its own button."""
+        self.moving = True
+        try:
+            return self.service.act(dict(action='countries.other'))
+        finally:
+            self.moving = False
 
     def switch(self, on):
         """Connect as the last time, or stop. Returns the reply of the service."""

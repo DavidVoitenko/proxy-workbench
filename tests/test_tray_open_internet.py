@@ -13,7 +13,7 @@ from tests.offline_guard import offline_network
 from tests.test_unblock_service import Case, link, until
 
 
-START, STOP = 'open-internet-start', 'open-internet-stop'
+START, STOP, OTHER = 'open-internet-start', 'open-internet-stop', 'open-internet-other'
 
 
 class MenuTests(unittest.TestCase):
@@ -27,7 +27,8 @@ class MenuTests(unittest.TestCase):
         self.enterContext(patch.object(desktop, 'journal'))
         self.browser = self.enterContext(patch('webbrowser.open'))
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.panel = SimpleNamespace(brief=lambda: self.state, switch=Mock(return_value=dict(ok=True)))
+        self.panel = SimpleNamespace(brief=lambda: self.state, switch=Mock(return_value=dict(ok=True)),
+                                     other=Mock(return_value=dict(ok=True)))
         self.host = desktop.DesktopHost(desktop.Layout(root, root, root, 'checkout', root, 'fixture'), tray=False)
         self.host.app = SimpleNamespace(state=lambda: {}, _unblock=self.panel)
         self.host.url = 'http://127.0.0.1:1/'
@@ -40,7 +41,7 @@ class MenuTests(unittest.TestCase):
         """The menu as the tray of Windows and Linux draws it, without the lines about something else."""
         return [(row['label'], row['action'] if row['enabled'] else '')
                 for row in platform_tray.normalize_menu(self.host.status()['menu'])
-                if 'internet' in row['label'].lower() or 'connect' in row['label'].lower()]
+                if any(word in row['label'].lower() for word in ('internet', 'connect', 'server'))]
 
     def test_the_menu_follows_the_connection(self):
         self.assertEqual(self.shown(), [('Internet: connect', START)])
@@ -54,6 +55,52 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(self.shown(), [('Internet: disconnecting…', '')])
         self.tell('stopped', ready=False)               # Nobody has asked for it yet.
         self.assertEqual(self.shown(), [])
+
+    def test_the_country_is_named_only_when_a_check_has_seen_it(self):
+        self.tell('connected', server=True, country='NL', other=True)
+        self.assertEqual(self.shown(), [('Connected: Netherlands', ''), ('Another server', OTHER), ('Internet: disconnect', STOP)])
+        self.tell('connected', server=True, country=None, other=False)
+        self.assertEqual(self.shown(), [('Connected, country not checked yet', ''), ('Internet: disconnect', STOP)])
+        self.tell('connected', server=True, country='ZZ', other=False)
+        self.assertEqual(self.shown()[0], ('Connected: ZZ', ''))
+        self.tell('connected', server=True, country='NL', other=True, moving=True)
+        self.assertEqual(self.shown(), [('Finding another server…', ''), ('Internet: disconnect', STOP)])
+        self.host.speak('tab', 'ru')
+        self.tell('connected', server=True, country='NL', other=True)
+        self.assertEqual([row['label'] for row in self.host.status()['menu'] if row.get('label')][1:4],
+                         ['Подключено: Нидерланды', 'Другой сервер', 'Интернет: отключить'])
+
+    def test_another_server_is_one_click_and_a_refusal_opens_the_page(self):
+        self.tell('connected', server=True, country='NL', other=True)
+        self.host.handle(dict(action=OTHER))
+        self.panel.other.assert_called_once_with()
+        self.browser.assert_not_called()
+        self.panel.other.return_value = dict(ok=False, code='no_other_server')
+        self.host.handle(dict(action=OTHER))
+        self.browser.assert_called_once_with('http://127.0.0.1:1/#unblock')
+        for changes in (dict(other=False), dict(other=True, moving=True)):      # An old menu.
+            self.tell('connected', server=True, **changes)
+            self.host.handle(dict(action=OTHER))
+        self.tell('stopped')
+        self.host.handle(dict(action=OTHER))
+        self.assertEqual((self.panel.other.call_count, self.panel.switch.call_count), (2, 0))
+
+    def test_the_icon_and_its_title_follow_the_connection(self):
+        for phase, more, state, tip in (
+                ('stopped', {}, 'off', 'Off'), ('checking', {}, 'off', 'Off'), ('connected', dict(server=True), 'on', 'Connected'),
+                ('reconnecting', {}, 'lost', 'Connection lost'), ('blocked', {}, 'lost', 'Connection lost'),
+                ('stopped', dict(ready=False), None, None)):
+            self.tell(phase, **more)
+            status = self.host.status()
+            self.assertEqual((status['connection'], status.get('tip')), (state, tip), phase)
+            title = platform_tray.tray_title(status)
+            self.assertTrue(title.startswith(f'Proxy Workbench: {tip} — ' if tip else 'Proxy Workbench — '), title)
+
+    def test_the_helper_of_the_mac_can_press_every_entry(self):
+        source = desktop.TRAY_HELPER_SOURCE
+        self.assertIn('entry.representedObject = action', source)
+        self.assertIn('default: return #selector(press(_:))', source)
+        self.assertIn('if state != drawn {', source)
 
     def test_the_menu_speaks_the_language_of_the_page(self):
         self.tell('connected')
@@ -124,7 +171,8 @@ class PanelTests(Case):
         panel = service.Panel(SimpleNamespace(app=SimpleNamespace()))
         self.assertIsNone(panel.brief())
         panel.service = self.service
-        self.assertEqual(panel.brief(), dict(phase='stopped', stopping=False, failed=False, ready=False))
+        self.assertEqual(panel.brief(), dict(
+            phase='stopped', stopping=False, failed=False, ready=False, server=False, country=None, moving=False, other=False))
         self.assertEqual(panel.switch(True)['code'], 'invalid_domain')
         self.ok('add', text=link('One'))
         self.ok('save_options', system_proxy=False)
@@ -132,5 +180,12 @@ class PanelTests(Case):
         self.assertTrue(panel.switch(True)['ok'])
         until(lambda: panel.brief()['phase'] == 'connected')
         self.assertNotIn('One', json.dumps(panel.brief()))
+        self.assertEqual([panel.brief()[name] for name in ('server', 'country')], [True, None])
+        ident = self.view()['current']['id']
+        self.service.private.set(promised={ident: 'FR'})        # The seller says so, and nobody has looked.
+        self.assertIsNone(panel.brief()['country'])
+        self.service.private.set(seen={ident: 'NL'})
+        self.assertEqual(panel.brief()['country'], 'NL')
+        self.assertFalse(panel.moving)
         self.assertTrue(panel.switch(False)['ok'])
         until(lambda: panel.brief()['phase'] == 'stopped')
