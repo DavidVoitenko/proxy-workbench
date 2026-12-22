@@ -224,7 +224,7 @@
 <td width="50%"><img src="assets/screenshots/open/quick-start-found.ru.webp" alt="Страница «Проверка» с найденными прокси"><br><sub><b>Проверка</b>: впишите сайт, нажмите «Найти», скопируйте результат</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/screenshots/open/proxies.ru.webp" alt="Страница «Прокси»: скорость и страна"><br><sub><b>Прокси</b>: поиск, фильтры, порядок и экспорт</sub></td>
+<td width="50%"><img src="assets/screenshots/open/proxies.ru.webp" alt="Страница «Прокси»: время ответа и страна"><br><sub><b>Прокси</b>: поиск, фильтры, порядок и экспорт</sub></td>
 <td width="50%"><img src="assets/screenshots/open/gateway.ru.webp" alt="Страница «Шлюз» с адресом для программ"><br><sub><b>Шлюз</b>: один адрес для ваших программ</sub></td>
 </tr>
 <tr>

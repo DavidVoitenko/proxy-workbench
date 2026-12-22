@@ -61,7 +61,7 @@ After that the phone works without the computer. The code gives access to your p
 ## If it did not work
 
 - **The page does not open on the phone.** Check that the phone is in the same Wi-Fi. A guest network often keeps devices apart.
-- **The App Store of your country does not have the application.** Press **Choose another app** on the computer.
+- **The App Store does not have the application.** The selection depends on the country of your account. Press **Choose another app** on the computer.
 - **The application wants money at once.** Compare the name of the developer with the one on the page: there are look-alikes. Some honest ones cost money too, so choose another.
 - **The phone is connected, but sites do not open.** Show the code again and pass on a fresh list, or take the second way.
 - **Your own proxy does not fit.** The computer says so and names the reason. Press **Choose another app**.

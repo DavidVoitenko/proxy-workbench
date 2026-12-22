@@ -13,7 +13,7 @@ order: 0
 
 Pick the line that sounds like you. Every page has a few short steps.
 
-**VPN or proxy?** A VPN takes your sites and programs through another server and hides what you open from your network. A proxy does the same for one program, usually without hiding anything from your network.
+**VPN or proxy?** A VPN takes your sites and programs through another server. Your network then sees that server and not which sites you open. When the app uses a free proxy or a way without a server, your network still sees them. A proxy does the same for one program, usually without hiding anything from your network.
 
 ## 1. I want sites to open
 

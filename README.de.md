@@ -154,7 +154,7 @@ Die App ist immer kostenlos. Fangen Sie mit einem Knopf an. Wenn Sie eine feste 
 
 Die App ist neu und wurde noch nicht auf einem echten Telefon ausprobiert.
 
-<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries, bars show how fast each one answers" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone: drei Wege
 
@@ -267,6 +267,7 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 - Ein VPN verbirgt Ihre Adresse vor Webseiten, aber nicht vor dem Betreiber des Servers.
 - Eine bestandene Prüfung gilt für diese Website und diesen Moment.
 - Die Gesetze zu VPNs und gesperrten Webseiten unterscheiden sich von Land zu Land. Informieren Sie sich über die Regeln an Ihrem Wohnort.
+- The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.
 - Das VPN wurde mit einem echten Kern, einem echten Ubuntu-Server und dem echten Tor-Netz getestet. In einem Netz mit echten Sperren oder auf einem echten Telefon wurde es noch nicht ausprobiert. [Was getestet wurde](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## Datenschutz

@@ -154,7 +154,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 
 新しいアプリのため、実機ではまだ試されていません。
 
-<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries, bars show how fast each one answers" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone、3 つの接続方法
 
@@ -267,6 +267,7 @@ GitHub does not open for somebody? [Pass the app on without internet](docs/start
 - VPN はサイトからあなたのアドレスを隠しますが、サーバーの持ち主には見えます。
 - チェックに合格しても、その時点でそのサイトが使えたことを示すだけです。
 - VPN やブロックされたサイトに関する法律は国によって異なります。お住まいの国で適用される法律を確認してください。
+- The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.
 - VPN は実際のコア、Ubuntu サーバー、Tor ネットワークでテストしました。実際の規制があるネットワークやスマートフォンではまだ試していません。[テスト内容](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## プライバシー

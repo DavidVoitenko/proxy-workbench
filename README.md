@@ -8,7 +8,7 @@
 
 **Free VPN and free proxies in one app. One button, no account.**
 
-Press **Connect**: the app looks for a way that works, connects by itself, and blocked sites open in your browser.
+Press **Connect**: the app looks for a way that opens blocked sites and connects by itself.
 
 Windows · macOS · Linux · Android · iPhone with an app from the App Store
 
@@ -129,17 +129,17 @@ The app is free in every case. Begin with one button. If you want one steady add
 - **[One button](docs/start/connect.md).** The app itself looks for a way: without a server, through free servers or through checked free proxies.
 - **[Country](docs/start/connect.md).** The fastest one, or any other from the list.
 - **[Your own proxy](docs/start/own-proxy.md).** Paste the line from the seller and press **Check and connect**.
-- **[When a server dies](docs/start/connect.md),** the app moves to the next one that works.
-- **[The whole computer or only the browser](docs/start/whole-computer.md).** You decide which programs use the VPN.
+- **[When a server dies](docs/start/connect.md),** the app moves to the next one that works. If you have allowed free servers, it can be one of them.
+- **[The whole computer or the browser](docs/start/whole-computer.md).** One switch takes every program along. Without it the VPN serves the browser and most programs.
 - **[Which sites](docs/start/whole-computer.md).** Everything, only the sites on your list, or everything except them, such as your bank.
 - **[Sites that must open](docs/start/connect.md).** Name up to eight, and the app connects only through a way that opens all of them.
-- **[Hide my address](docs/start/connect.md).** The app then skips every way in which sites see your own address.
+- **[Always hide my address](docs/start/connect.md).** The app then skips the ways without a server. Without **Entire computer**, calls in the browser and some programs can still go past the VPN.
 - **[Stay offline if the connection drops](docs/start/whole-computer.md).** Off at first. Sites in the browser then wait for the VPN instead of opening past it. For all programs, turn on **Entire computer** too.
 - **[Connects again after a restart](docs/start/connect.md)** if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
 - **[Menu next to the clock](docs/start/connect.md)** on a Mac. On Windows, first turn on **Advanced mode**, then **How it works → The background layer → Show the system tray icon**, and press **Apply**.
 - **[A site without a server](docs/start/site-does-not-open.md).** The app sends the name of the site in pieces, and some blocks miss it.
 - **[Telegram](docs/start/telegram.md).** Messages come back without a server and without an account anywhere.
-- **[Encrypted DNS](docs/manual.en.md#open).** The network cannot read or fake the addresses of the sites you look up.
+- **[Encrypted DNS](docs/manual.en.md#open).** The app asks for the addresses of sites over a protected channel. If nobody answers there, it asks your network as before.
 - **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
 - **[Why a site does not open](docs/start/site-does-not-open.md).** Type the address and get the reason in plain words and a button that can help.
 
@@ -152,9 +152,9 @@ The app is free in every case. Begin with one button. If you want one steady add
 - **[A site does not open?](docs/start/phone-android.md)** The phone finds the reason by itself.
 - **[Share with someone close](docs/start/without-internet.md).** The app goes from phone to phone even without internet.
 
-It is new, and nobody has tried it on a real phone yet.
+The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.
 
-<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries, bars show how fast each one answers" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone, three ways
 
@@ -190,7 +190,7 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 - **[Checks on your sites](docs/start/check-my-list.md).** Real requests, repeated as often as you want, with the answer you expect.
 - **[Country, speed and response time](docs/speed-test.md)** of every proxy.
 - **[Anonymity](docs/manual.en.md#check).** See whether a proxy passes your own address on to the site.
-- **[Forged certificates](docs/start/free-proxies-vpn.md).** A proxy that swaps the certificate of a site is dropped.
+- **[Forged certificates](docs/start/free-proxies-vpn.md).** A proxy that is caught swapping the certificate of a checked site is dropped.
 - **[Reasons](docs/manual.en.md#check).** Every failure is explained: no answer, wrong password, refusal of the site and others.
 - **[History](docs/manual.en.md#check).** Earlier checks stay, so you see which proxies last.
 - **[Schedules](docs/schedule-cli.md).** The app checks again at the times you set, also on a home server.
@@ -230,7 +230,7 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 - **12 languages,** a dark and a light theme.
 - **[The app updates itself](docs/auto-update.md)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - **No account** and no usage statistics.
-- **[Everything stays with you](docs/privacy.md).** Links, settings and results are in one folder on your computer.
+- **[Your links and results stay on your computer](docs/privacy.md),** in one folder together with the settings.
 - **[Move to another computer](docs/storage.md#move-to-another-computer).** Quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies.
 
 ### For experienced people
@@ -267,7 +267,8 @@ Not sure where to begin? [Four questions lead you to the right page](docs/start/
 - A VPN hides your address from sites, not from the owner of the server.
 - A passed check speaks about that site at that moment.
 - Laws on VPNs and blocked sites differ between countries. Find out what applies to you.
-- The VPN was tested with a real core, a real Ubuntu server and the real Tor network. Nobody has tried it yet in a network with real blocking or on a real phone. [What was tested](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+- The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.
+- The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either. [What was tested](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## Privacy
 

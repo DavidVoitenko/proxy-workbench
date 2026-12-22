@@ -32,7 +32,7 @@ You bought a proxy: the seller sent an address, a port, a login and a password. 
 
 ## One address or many
 
-- **Several proxies.** Paste them all, one per line. The app uses the fastest and moves on when one fails.
+- **Several proxies.** Paste them all, one per line. The app uses the fastest and moves on when one fails. If you have allowed free servers, it takes one of them when none of yours answers.
 - **Always the same address.** Open **All ways and settings → For experienced people → My servers** and press **Use** next to one proxy. The app then stays with it.
 - **A new address for every connection.** That is for programs, not for a browser: [One address for my program](one-address.md).
 - **Check a long list on your site.** See [Check my own list](check-my-list.md).

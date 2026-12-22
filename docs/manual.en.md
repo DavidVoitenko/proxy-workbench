@@ -256,7 +256,7 @@ The app tries the ways in this order: your own servers, a way without a server, 
 
 Open **All ways and settings** for these.
 
-- **Encrypted DNS.** Under **Protect site addresses (encrypted DNS)**. Protects the names of the sites you look up. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
+- **Encrypted DNS.** Under **Protect site addresses (encrypted DNS)**. Asks for the addresses of sites over a protected channel. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
 - **Change IP address.** Under **Get another IP address**. Takes another server, calls the link of your mobile proxy, reconnects your own modem or phone, or asks the provider of your cloud server for a new address. The provider may charge you for that.
 
 ### For experienced people
@@ -275,7 +275,7 @@ You do not need any of this to begin. Most of it is under **All ways and setting
 
 In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`.
 
-The VPN was tested with a real core, a real Ubuntu server and the real Tor network. Nobody has tried it yet in a network with real blocking or on a real phone. If something fails, see [It does not work](start/it-does-not-work.md).
+The VPN was tested with a real core, a real Ubuntu server and the real Tor network. It has not been tried in a network with real blocking. The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. If something fails, see [It does not work](start/it-does-not-work.md).
 
 <a id="check"></a>
 
@@ -288,7 +288,7 @@ From 4.0.0 on, the desktop app opens in a simple view. At the first start it ask
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
 
-![The page Proxies: each address with its speed, its kind and its country](assets/screenshots/open/proxies.webp)
+![The page Proxies: each address with how fast it answers, its kind and its country](assets/screenshots/open/proxies.webp)
 
 From here on the manual uses the names of the advanced mode: **Scan** for **Check**, **Results** for **Proxies** and **Rotating Gateway** for **Gateway**. An app that has worked before opens in that mode by itself.
 

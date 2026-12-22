@@ -154,7 +154,7 @@ Uygulama her durumda ücretsizdir. Önce tek düğmeyi deneyin. Sabit bir adres 
 
 Yeni; gerçek bir telefonda henüz denenmedi.
 
-<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries, bars show how fast each one answers" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone: üç yol
 
@@ -267,6 +267,7 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - VPN, adresinizi sitelerden gizler; sunucunun sahibinden gizlemez.
 - Bir kontrolün başarılı olması, o sitenin o anda açıldığını gösterir.
 - VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye değişir. Sizin için geçerli olanları öğrenin.
+- The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.
 - VPN gerçek bir çekirdek, gerçek bir Ubuntu sunucusu ve gerçek Tor ağıyla denendi. Gerçek engellemelerin olduğu bir ağda veya gerçek telefonda henüz denenmedi. [Neler denendi](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## Gizlilik

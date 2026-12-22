@@ -13,7 +13,7 @@ order: 2
 
 The phone has its own free app, Workbench VPN. You need no computer and no account. It is made for phones with Android 10 or later.
 
-> **The app is new.** Nobody has checked it on a real phone yet, so it may not work on yours. You can delete it at any time.
+> **The app is new.** The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. It may not work on yours. You can delete it at any time.
 
 **The button you need: Connect**
 
@@ -33,7 +33,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 ## What else the app can do
 
-<p><img src="../assets/screenshots/open/android-countries.webp" alt="The page Countries: Fastest and the list with the speed of each country" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="The page My own proxy with the button Check and connect" width="260"></p>
+<p><img src="../assets/screenshots/open/android-countries.webp" alt="The page Countries: Fastest and the list, bars show how fast each country answers" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="The page My own proxy with the button Check and connect" width="260"></p>
 
 - **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**.
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
@@ -41,7 +41,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **ChatGPT and other AI services.** Tap **More**, then **AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
 - **Turn on by itself.** Tap **More**, then **Turn on automatically**. The page shows two steps in the Android settings.
 - **Give the app to someone near you.** Tap **More**, then **Share the app**. The code needs internet on the other phone. Without internet use **Share over Wi-Fi** or **Send as a file**.
-- **Always hide your address.** Tap **More**, then **Which sites use the VPN**, and turn on **Always hide my address**. Without a working server no site opens then.
+- **Always hide your address.** Tap **More**, then **Which sites use the VPN**, and turn on **Always hide my address**. Sites then open only through a server. If Android closes the app by itself, they see your address again. **Block connections without VPN** in the VPN settings of Android prevents that.
 - **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → Update**.
 
 The app gives you a connection, not a list of proxies. To find and copy proxies, [use a computer](find-free-proxies.md).

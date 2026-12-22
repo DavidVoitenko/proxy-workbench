@@ -289,6 +289,8 @@ main:not(.doc) p code, main:not(.doc) li code { white-space: nowrap; }
 .doc { padding-block: 1.5rem 0; }
 .crumb { margin: 0 0 1.5rem; font-size: .9375rem; }
 .prose { max-width: 46rem; min-width: 0; overflow-wrap: anywhere; }
+/* Two pictures of a phone in one line stand side by side on a phone too. */
+.prose p > img:has(+ img), .prose p > img + img { width: min(48%, 260px); height: auto; }
 .prose h1 { margin: 0 0 1.25rem; font-size: clamp(1.85rem, 1.4rem + 1.9vw, 2.6rem); letter-spacing: -.02em; }
 .prose h2 { margin: 2.75rem 0 .9rem; font-size: 1.5rem; letter-spacing: -.012em; }
 .prose h3 { margin: 2rem 0 .6rem; font-size: 1.1875rem; }

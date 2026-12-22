@@ -29,7 +29,7 @@ The button **Connect** already tries free proxies when nothing better is found. 
 ## What the app checks
 
 - That the site you named really opens through the proxy.
-- That nobody swaps the certificate of the site. A proxy that does so is dropped.
+- That nobody swaps the certificate of this site at that moment. A proxy that is caught doing so is dropped.
 - That the proxy still works. When it dies, the app takes the next one, and it tells you when few are left.
 
 ## What the owner of a proxy sees

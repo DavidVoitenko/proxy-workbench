@@ -289,7 +289,7 @@ These features are included in [version 3.1.0](https://github.com/DavidVoitenko/
 <td width="50%"><img src="assets/screenshots/open/quick-start-found.webp" alt="The page Check with the proxies it has found"><br><sub><b>Check</b>: type a site, press Find, copy the result</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/screenshots/open/proxies.webp" alt="The page Proxies with speed and country"><br><sub><b>Proxies</b>: search, filter, sort and export</sub></td>
+<td width="50%"><img src="assets/screenshots/open/proxies.webp" alt="The page Proxies with response time and country"><br><sub><b>Proxies</b>: search, filter, sort and export</sub></td>
 <td width="50%"><img src="assets/screenshots/open/gateway.webp" alt="The page Gateway with the address for programs"><br><sub><b>Gateway</b>: one address for your programs</sub></td>
 </tr>
 <tr>

@@ -154,7 +154,7 @@ O aplicativo é grátis de qualquer jeito. Comece com um botão. Se quiser um en
 
 É novo e ainda não foi testado em um celular de verdade.
 
-<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries with the speed of each one" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
+<p><img src="docs/assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="30%"> <img src="docs/assets/screenshots/open/android-countries.webp" alt="Workbench VPN: the page Countries, bars show how fast each one answers" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.webp" alt="Workbench VPN: the page My own proxy with the button Check and connect" width="30%"></p>
 
 ### iPhone, três formas
 
@@ -267,6 +267,7 @@ Não sabe por onde começar? [Quatro perguntas levam à página certa](docs/star
 - Uma VPN oculta seu endereço dos sites, mas não de quem mantém o servidor.
 - Um teste aprovado vale para aquele site naquele momento.
 - As leis sobre VPNs e sites bloqueados variam de país para país. Informe-se sobre as regras do lugar onde você mora.
+- The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.
 - A VPN foi testada com um núcleo de verdade, um servidor Ubuntu de verdade e a rede Tor real. Ainda não foi testada em uma rede com bloqueio real nem em um celular de verdade. [O que foi testado](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 ## Privacidade

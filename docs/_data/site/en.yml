@@ -44,7 +44,7 @@ home:
   phones:
     heading: "On your phone"
   shot:
-    alt: "The page Proxies: each address with its speed, its kind and its country"
+    alt: "The page Proxies: each address with how fast it answers, its kind and its country"
     caption: "Proxies that passed a check. This is sample data."
   developers:
     heading: "For developers"
@@ -99,7 +99,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "You need it on a phone"
-        text: "Android has its own app with the same button. For an iPhone there are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. Nobody has tried them on real phones yet."
+        text: "Android has its own app with the same button. For an iPhone there are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy, tested without a real iPhone."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -144,7 +144,7 @@ open:
     path: start/site-does-not-open
   who:
     heading: "Who can see what"
-    text: "Whoever runs the server sees which sites you open. The table shows who that is. It is about the browser and other programs that go through the connection."
+    text: "Whoever runs the server sees which sites you open. The table shows who that is. It is about the browser and other programs that go through the connection. Calls in the browser and some programs can go past it, and then sites see your own address."
     way: "Way"
     sees: "Who sees which sites you open"
     hides: "Do sites see your IP address?"
@@ -285,7 +285,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. Nobody has tried it on a real phone yet. The file is signed with the key of this project."
+    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. The file is signed with the key of this project."
     permission: "Android asks whether the browser may install apps. Allow it, and take the permission back afterwards."
     apk: "APK"
     sum: "SHA-256"

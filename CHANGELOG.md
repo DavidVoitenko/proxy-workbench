@@ -8,12 +8,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 **Бесплатный VPN и бесплатные прокси в одной программе. Одна кнопка, без регистрации.**
 
-Откройте программу и нажмите **Подключить**. Она сама найдёт бесплатный сервер, проверит, что заблокированные сайты открываются, и только потом подключит вас. Есть свой прокси? Вставьте строку от продавца, и он всегда будет первым. [С чего начать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.ru.md).
+Откройте программу и нажмите **Подключить**. Она сама ищет бесплатный сервер. На компьютере она сначала проверяет, что через него открываются заблокированные сайты, на телефоне, что через него есть интернет, и только потом подключает вас. Есть свой прокси? Вставьте строку от продавца, и он всегда будет первым. [С чего начать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.ru.md).
 
 **VPN**
 
 - **Одна кнопка на компьютере и на Android.** Если сервер перестал отвечать, программа сама перейдёт на следующий. Серверы других людей включаются только с вашего согласия.
-- **Страны.** Выберите страну или оставьте «Самая быстрая». Программа показывает страну и скорость и говорит, видят ли сайты ваш настоящий адрес.
+- **Страны.** Выберите страну или оставьте «Самая быстрая». Программа показывает страну и то, как быстро отвечает сервер, и предупреждает, когда сайты видят ваш настоящий адрес.
 - **Весь компьютер или только нужное.** Все программы, выбранные сайты или всё, кроме банка. [Как выбрать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.ru.md).
 - **iPhone без нашего приложения.** Три способа, всё готовит компьютер, а телефон сканирует один код. [Подключить iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.ru.md).
 - **Нейросети.** Программа проверяет, пускают ли ваш адрес ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral, и находит сервер, с которым пускают. [Подробнее](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.ru.md).
@@ -23,13 +23,13 @@ The format follows Keep a Changelog and semantic versioning.
 **Прокси**
 
 - **Кнопка «Найти» ищет намного быстрее.** Сначала читаются 13 лучших списков и проверяются адреса, которые назвали сразу несколько из них. Всего включено 112 живых списков, повторы программа убирает сама.
-- **VPN через прокси.** Назовите сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит эти сайты и только тогда подключится. Прокси с поддельным сертификатом отбрасываются. [Как это работает](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.ru.md).
+- **VPN через прокси.** Назовите сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит эти сайты и только тогда подключится. Прокси, пойманный на подмене сертификата, отбрасывается. [Как это работает](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.ru.md).
 - **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку или ссылку Telegram. Если прокси не работает, программа назовёт причину. [Подключить свой прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.ru.md).
 - **Один адрес для программ и скриптов.** Адрес, логин и пароль вводятся один раз. Он может сам менять прокси при ошибках или по времени, а по вашей просьбе сразу. Есть выгрузка для антидетект-браузеров и прокси с множеством адресов IPv6 своего сервера. [Один адрес](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.ru.md).
 
 **Для опытных**
 
-- **Свой сервер** одной командой. Его видите только вы, это безопаснее бесплатных. [Настроить](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-server.ru.md).
+- **Свой сервер** одной командой. Им пользуетесь только вы, это безопаснее бесплатного. [Настроить](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-server.ru.md).
 - **Помочь близкому:** поделиться своим интернетом или передать программу без интернета. [Как это сделать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/help-relatives.ru.md).
 
 **И ещё**
@@ -40,16 +40,16 @@ The format follows Keep a Changelog and semantic versioning.
 - Недостающая часть скачивается и в плохой сети: обрыв не начинает всё сначала.
 - Программа в покое почти не нагружает компьютер и открывается даже с повреждённой базой или заполненным диском.
 
-**Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Программа проверена на настоящих серверах, в сети Tor и на Windows, macOS и Linux. На настоящем телефоне она подключилась с первого раза, но проверена пока только на одном. В сети с настоящими блокировками её ещё никто не пробовал. [Расскажите](https://github.com/DavidVoitenko/proxy-workbench/discussions), как работает у вас.
+**Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Программа для компьютера проверена на настоящих серверах, в сети Tor и на Windows, macOS и Linux, но не в сети с настоящими блокировками. Приложение для Android проверено в эмуляторе на Android 10 и 14 и подключилось на одном настоящем телефоне. В сетях с настоящими блокировками его ещё никто не проверял. [Расскажите](https://github.com/DavidVoitenko/proxy-workbench/discussions), как работает у вас.
 
 **A free VPN and free proxies in one app. One button, no account.**
 
-Open the app and press **Connect**. It finds a free server by itself, checks that blocked sites open, and only then connects you. Have your own proxy? Paste the line from the seller, and it always goes first. [Start here](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.md).
+Open the app and press **Connect**. It looks for a free server by itself. On the computer it first checks that blocked sites open through it, on the phone that the internet works through it, and only then connects you. Have your own proxy? Paste the line from the seller, and it always goes first. [Start here](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.md).
 
 **VPN**
 
 - **One button on a computer and on Android.** When a server stops answering, the app moves to the next one. Servers of other people are used only if you agree.
-- **Countries.** Pick a country or keep “Fastest”. The app shows the country and the speed, and says whether sites see your real address.
+- **Countries.** Pick a country or keep “Fastest”. The app shows the country and how fast the server answers, and warns you when sites see your real address.
 - **The whole computer or only what you need.** All programs, chosen sites, or everything except your bank. [How to choose](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.md).
 - **iPhone without an app of ours.** Three ways; the computer prepares everything and the phone scans one code. [Connect an iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.md).
 - **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral let your address in, and finds a server with which they do. [Details](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.md).
@@ -59,7 +59,7 @@ Open the app and press **Connect**. It finds a free server by itself, checks tha
 **Proxies**
 
 - **The button “Find” is much faster.** It reads the 13 best lists first and checks the addresses that several of them name. 112 living lists are on in all; the app removes the repeats by itself.
-- **A VPN through proxies.** Name the sites. The app finds free proxies or takes yours, checks these sites, and only then connects. Proxies with a forged certificate are dropped. [How it works](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.md).
+- **A VPN through proxies.** Name the sites. The app finds free proxies or takes yours, checks these sites, and only then connects. A proxy that is caught swapping a certificate is dropped. [How it works](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.md).
 - **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card or a Telegram link. If a proxy does not work, the app names the reason. [Connect your own proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.md).
 - **One address for programs and scripts.** You enter the address, the login and the password once. It can change the proxy by itself on errors or by time, and at once when you ask. There is an export for antidetect browsers and a proxy with many IPv6 addresses of your own server. [One address](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.md).
 
@@ -76,7 +76,7 @@ Open the app and press **Connect**. It finds a free server by itself, checks tha
 - The missing component downloads in a bad network too: a break does not start it all over.
 - An idle app hardly uses the processor, and it opens even with a damaged database or a full disk.
 
-**Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. The app was tested with real servers, in the Tor network and on Windows, macOS and Linux. On a real phone it connected at once, but so far it has been tried on one only. Nobody has tried it in a network with real blocking yet. [Tell us](https://github.com/DavidVoitenko/proxy-workbench/discussions) how it works for you.
+**Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. The app for the computer was tested with real servers, in the Tor network and on Windows, macOS and Linux, but not in a network with real blocking. The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. [Tell us](https://github.com/DavidVoitenko/proxy-workbench/discussions) how it works for you.
 
 <!-- end release notes -->
 
