@@ -160,6 +160,7 @@ class ShieldTests(base.Desktop):
             self.open() if not device else self.page.reload()
             expect(self.page.locator('#ob-note')).to_contain_text(text)
             expect(self.page.locator('#ob-level-one')).to_be_hidden()
+            expect(self.page.locator('#ob-again')).to_be_visible(visible=not device)
         self.page.locator('#ob-level-off').click()
         self.page.wait_for_function("() => document.querySelector('#ob-level-off').hidden")
         self.assertIn('stop', self.stub.actions())

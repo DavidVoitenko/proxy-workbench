@@ -3619,7 +3619,7 @@
     el('home').dataset.searching = String(searching);
     // The picture takes the place of the button only when there is something to do instead of pressing it again.
     const pictured = lensMode === 'trouble' && !on;
-    const shield = guard?.home({on, searching, problem: Boolean(problem)}) || {routed: false, note: ''};
+    const shield = guard?.home({on, searching, problem: Boolean(problem)}) || {routed: false, note: '', stuck: false};
     show('scene-night', 'night', !on);
     show('scene-aurora', 'aurora', on || searching);
     el('scene-aurora').dataset.on = on ? 'yes' : '';
@@ -3705,7 +3705,7 @@
     write(el('connect-word'), label(searching ? 'home.search' : on || reconnecting || running() ? 'disconnect' : 'connect'));
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
-    el('again').hidden = !pictured;
+    el('again').hidden = !pictured || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
     write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;

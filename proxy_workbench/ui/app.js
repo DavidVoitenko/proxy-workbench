@@ -23480,7 +23480,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
       // Inside a card for the whole computer a search would go into the closed connection itself.
       running() ? options().device === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
-    return {routed: Boolean(found), note: problem && why ? label(why) : ''};
+    return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole'};
   }
 
   function fill(select, chosen, taken, behind = false) {
