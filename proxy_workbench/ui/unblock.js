@@ -3655,7 +3655,7 @@
     const seen = on ? addressHidden() : null;
     // A tick needs a measurement, and with "always hide" also the whole computer: calls in a browser go past its settings.
     const unknown = seen === null, part = seen === true && options().hide_address && session().device !== true;
-    el('shield').hidden = !on;
+    el('shield').hidden = !on || unknown && bypassing();
     el('shield').classList.toggle('ob-open', seen !== true || part);
     el('shield-mark').setAttribute('d', unknown ? 'M8.5 12h7' : seen === false || part ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
     write(el('address-state'), !on ? '' : unknown ? label('guard.address.unknown') : part ? label('guard.calls.text') : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));

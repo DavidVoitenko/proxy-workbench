@@ -1737,6 +1737,36 @@ class Desktop(unittest.TestCase):
         expect(routes.locator('#ob-routes-message')).to_contain_text('Saved')
         self.assertIs(self.last('save_options')['allow_public'], False)
 
+    def test_a_silent_own_server_is_asked_about_and_a_stopped_page_can_be_opened(self):
+        from playwright.sync_api import expect
+        now, state = int(time.time()), self.stub.state
+        state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        state['nodes'] = [node(1, last=passed(80))]
+        guard = dict(seen={}, guards=True, stopped=dict(total=0, pages=[], kinds={}), opened=[], helpers=False, forged=0,
+                     left=None, silent=dict(name='<b>Home</b>', at=now, waiting=False))
+        state['guard'] = guard
+        state['session'] = dict(state['session'], running=True, phase='blocked', sites='closed', current=None)
+        self.page.goto(self.url + '#unblock')
+        card = self.page.locator('#ob-guard-ask')
+        expect(card).to_contain_text('Your server does not answer: \u2068<b>Home</b>\u2069')
+        expect(self.page.locator('#ob-again')).to_be_hidden()
+        card.get_by_label('Do not ask again').check()
+        card.get_by_role('button', name='Connect a free one').click()
+        expect(card.get_by_role('button', name='Connect a free one')).to_be_enabled()
+        self.assertEqual({key: self.last('guard.answer')[key] for key in ('connect', 'always')}, dict(connect=True, always=True))
+        guard.update(silent=None, seen=dict(sites=dict(ok=False, at=now)), stopped=dict(
+            total=3, pages=[dict(site='old.test', at=now)], kinds=dict(page=1, mail=2)))
+        state['session'] = dict(state['session'], phase='connected', sites='connection', way='public', address_hidden=None,
+                                current=dict(id=state['nodes'][0]['id'], name='x', latency_ms=80, tool=None, source='public'))
+        self.page.goto(self.url + '?ob=guard#unblock')
+        rows = self.page.locator('#ob-guard-rows')
+        expect(rows).to_contain_text('Sites are being forged. Enter no passwords')
+        expect(rows).to_contain_text('Not checked yet which address sites see')
+        expect(rows.locator('[data-kind="yes"]')).to_have_count(0)
+        rows.get_by_role('button', name='Open until I disconnect').click()
+        expect(rows.get_by_role('button', name='Open until I disconnect')).to_be_enabled()
+        self.assertEqual(self.last('guard.open')['site'], 'old.test')
+
     def test_a_person_learns_that_the_address_is_the_old_one(self):
         from playwright.sync_api import expect
         self.needs('auto.start', 'hide_address')
