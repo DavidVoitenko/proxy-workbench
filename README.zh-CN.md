@@ -125,8 +125,8 @@ Linux · `sha256sum 'FILE'`
 - **[Cloudflare WARP](docs/start/connect.md)。** 同意 Cloudflare 的条款后，应用会为您获取免费链接。
 - **[Psiphon](docs/manual.en.md#open)。** 可以把您已安装的 Psiphon 程序作为另一种连接方式。
 - **[加密 DNS](docs/manual.en.md#open)。** 网络无法读取或伪造您查询的网站地址。
-- **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
-- **[When nothing else gets through](docs/manual.en.md#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.
+- **[另一个地址](docs/manual.en.md#open)。** 选择另一台服务器，或为自己的调制解调器、移动代理或云服务器获取新地址。
+- **[其他方法都行不通时](docs/manual.en.md#open)。** 通过 DNS 建立隧道，或使用通话服务器（TURN），适合有经验的用户。
 - **[网站为什么打不开](docs/start/site-does-not-open.zh-CN.md)。** 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
 
 ### Android

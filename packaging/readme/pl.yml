@@ -97,6 +97,8 @@ vpn.tor: "**[Tor](@start_connect).** Potrzebny jest Tor Browser na komputerze. P
 vpn.warp: "**[Cloudflare WARP](@start_connect).** Po zaakceptowaniu warunków Cloudflare aplikacja pobierze dla Ciebie darmowy link."
 vpn.psiphon: "**[Psiphon](@manual_open).** Użyj zainstalowanego już programu Psiphon jako kolejnego sposobu połączenia."
 vpn.dns: "**[Szyfrowany DNS](@manual_open).** Sieć nie może odczytać ani podmienić adresów wyszukiwanych stron."
+vpn.address: "**[Inny adres](@manual_open).** Wybierz inny serwer albo uzyskaj nowy adres dla swojego modemu, proxy mobilnego lub serwera w chmurze."
+vpn.last: "**[Gdy nic innego nie działa](@manual_open).** Tunel przez DNS lub serwer do rozmów (TURN), dla zaawansowanych użytkowników."
 vpn.why: "**[Dlaczego strona się nie otwiera](@start_site).** Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc."
 
 android.title: "Android"

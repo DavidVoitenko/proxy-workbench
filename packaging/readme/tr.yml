@@ -90,6 +90,8 @@ vpn.tor: "**[Tor](@start_connect).** Bilgisayarınızda Tor Browser gerekir. Tor
 vpn.warp: "**[Cloudflare WARP](@start_connect).** Cloudflare koşullarını kabul edince uygulama sizin için ücretsiz bir bağlantı alır."
 vpn.psiphon: "**[Psiphon](@manual_open).** Zaten kullandığınız Psiphon programını ek bir yol olarak kullanın."
 vpn.dns: "**[Şifreli DNS](@manual_open).** Ağ, aradığınız sitelerin adreslerini okuyamaz veya değiştiremez."
+vpn.address: "**[Başka bir adres](@manual_open).** Başka bir sunucu seçin veya modeminiz, mobil proxy'niz ya da bulut sunucunuz için yeni bir adres alın."
+vpn.last: "**[Başka hiçbir yol işe yaramadığında](@manual_open).** DNS üzerinden tünel veya aramalar için bir sunucu (TURN); deneyimli kullanıcılar için."
 vpn.why: "**[Bir site neden açılmıyor?](@start_site).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün."
 android.title: "Android"
 android.button: "**[Telefonda da aynı düğme](@start_android).** Bilgisayar ve hesap gerektirmeyen kendi uygulamamız."

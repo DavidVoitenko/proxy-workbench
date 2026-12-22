@@ -64,9 +64,9 @@ Linux · `sha256sum 'FILE'`
 
 **3.** **接続しました**と表示されたら、サイトを開きます。
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="「自由なインターネット」の画面。接続中で、国名と大きな丸いボタンが表示されています"></a>
+<a href="docs/start/connect.ja.md"><img src="docs/assets/screenshots/open/connected.png" alt="「自由なインターネット」の画面。接続中で、国名と大きな丸いボタンが表示されています"></a>
 
-**[接続方法を順番に見る →](docs/start/connect.md)**
+**[接続方法を順番に見る →](docs/start/connect.ja.md)**
 
 </td>
 
@@ -101,32 +101,32 @@ Linux · `sha256sum 'FILE'`
 | **速度** | その都度変わります。アプリが見つけた中で速いものを使います | 比較的安定しています。提供者によって異なります | 安定しています。他の人と共有しません |
 | **開いたサイトを見られる人** | サーバーを運営する人 | サービス提供者 | ホスティング会社はアクセス先を見られ、支払った人もわかります |
 | **向いている用途** | サイト、ニュース、動画。パスワード入力や銀行の利用には向きません | 普段使い、固定アドレス、使う国を選びたいとき | 普段使い、メールや仕事、家族との共有 |
-| **始め方** | [ボタンをひとつ押す](docs/start/connect.md) | [リンクを貼り付ける](docs/start/i-have-a-key.ja.md)か[プロキシを貼り付ける](docs/start/own-proxy.md) | [アプリに設定してもらう](docs/start/own-server.ja.md) |
+| **始め方** | [ボタンをひとつ押す](docs/start/connect.ja.md) | [リンクを貼り付ける](docs/start/i-have-a-key.ja.md)か[プロキシを貼り付ける](docs/start/own-proxy.ja.md) | [アプリに設定してもらう](docs/start/own-server.ja.md) |
 
 ## できること
 
 ### パソコンの VPN
 
-- **[ボタンひとつ](docs/start/connect.md)。** 自分のサーバー、サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシ、Tor をアプリが順番に試します。
-- **[国](docs/start/connect.md)。** いちばん速い国か、一覧から選べます。
-- **[サーバーが使えなくなったら](docs/start/connect.md)、** 次に使えるサーバーへ切り替えます。
-- **[パソコン全体かブラウザーだけか](docs/start/whole-computer.md)。** VPN を使うプログラムを選べます。
-- **[接続するサイト](docs/start/whole-computer.md)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
-- **[必ず開きたいサイト](docs/start/connect.md)。** 最大 8 つ指定すると、そのすべてを開けるサーバーだけに接続します。
-- **[自分のアドレスを隠す](docs/start/connect.md)。** サイトに自分のアドレスが見える方法を、アプリが使わないようにします。
-- **[接続が切れたら通信を止める](docs/start/whole-computer.md)。** VPN を通るまでサイトを開かないようにします。自分で有効にするまでオフです。
-- **[再起動後に自動で再接続](docs/start/connect.md)。** 再起動前に接続していた場合に使えます。
-- **[時計の横のメニュー](docs/start/connect.md)。** 接続状態を確認し、アプリを開かずに切断できます。
+- **[ボタンひとつ](docs/start/connect.ja.md)。** 自分のサーバー、サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシ、Tor をアプリが順番に試します。
+- **[国](docs/start/connect.ja.md)。** いちばん速い国か、一覧から選べます。
+- **[サーバーが使えなくなったら](docs/start/connect.ja.md)、** 次に使えるサーバーへ切り替えます。
+- **[パソコン全体かブラウザーだけか](docs/start/whole-computer.ja.md)。** VPN を使うプログラムを選べます。
+- **[接続するサイト](docs/start/whole-computer.ja.md)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
+- **[必ず開きたいサイト](docs/start/connect.ja.md)。** 最大 8 つ指定すると、そのすべてを開けるサーバーだけに接続します。
+- **[自分のアドレスを隠す](docs/start/connect.ja.md)。** サイトに自分のアドレスが見える方法を、アプリが使わないようにします。
+- **[接続が切れたら通信を止める](docs/start/whole-computer.ja.md)。** VPN を通るまでサイトを開かないようにします。自分で有効にするまでオフです。
+- **[再起動後に自動で再接続](docs/start/connect.ja.md)。** 再起動前に接続していた場合に使えます。
+- **[時計の横のメニュー](docs/start/connect.ja.md)。** 接続状態を確認し、アプリを開かずに切断できます。
 - **[自分のサーバーまたはプロキシ](docs/start/i-have-a-key.ja.md)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG のリンクやサブスクリプションに対応しています。
 - **[新しいサーバーをまとめて設定](docs/start/own-server.ja.md)。** Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。
 - **[サーバーを使わずサイトを開く](docs/start/site-does-not-open.ja.md)。** サイト名を分けて送るため、一部のブロックを通り抜けられることがあります。
 - **[Telegram](docs/start/telegram.ja.md)。** サーバーもアカウント登録も使わずに、メッセージを受け取れます。
-- **[Tor](docs/start/connect.md)。** パソコンに Tor Browser が必要です。Tor をブロックするネットワーク向けのブリッジも使えます。
-- **[Cloudflare WARP](docs/start/connect.md)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。
+- **[Tor](docs/start/connect.ja.md)。** パソコンに Tor Browser が必要です。Tor をブロックするネットワーク向けのブリッジも使えます。
+- **[Cloudflare WARP](docs/start/connect.ja.md)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。
 - **[Psiphon](docs/manual.en.md#open)。** すでに使っている Psiphon アプリを、接続方法のひとつとして使えます。
 - **[暗号化 DNS](docs/manual.en.md#open)。** ネットワークから、調べたサイトのアドレスを読まれたり偽られたりしないようにします。
-- **[Another address](docs/manual.en.md#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.
-- **[When nothing else gets through](docs/manual.en.md#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.
+- **[別のアドレス](docs/manual.en.md#open)。** 別のサーバーを使うか、自分のモデム、モバイルプロキシ、クラウドサーバー用の新しいアドレスを取得できます。
+- **[ほかの方法がすべて通じないとき](docs/manual.en.md#open)。** DNS経由のトンネルや通話用サーバー（TURN）を使います。詳しい方向けです。
 - **[サイトが開かない理由](docs/start/site-does-not-open.ja.md)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
 
 ### Android
@@ -150,8 +150,8 @@ Linux · `sha256sum 'FILE'`
 
 ### AI サービス
 
-- **[実際にチェック](docs/start/ai-services.md)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。
-- **[使える方法を探して接続](docs/start/ai-services.md)。** 必要なサービスを選ぶと、すべてで使えるアドレスをアプリが探します。
+- **[実際にチェック](docs/start/ai-services.ja.md)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。
+- **[使える方法を探して接続](docs/start/ai-services.ja.md)。** 必要なサービスを選ぶと、すべてで使えるアドレスをアプリが探します。
 
 ### 許可されたサイトだけ開けるネットワーク
 
@@ -173,12 +173,12 @@ Linux · `sha256sum 'FILE'`
 ### プロキシ
 
 - **[無料リスト](docs/start/find-free-proxies.ja.md)。** 公開リスト 106 件が最初から有効です。自分のリストも追加できます。
-- **[さまざまな形式のプロキシ](docs/start/own-proxy.md)。** 1 行のアドレス、表、提供者からのメッセージ、リンクを貼り付けられます。
-- **[無料プロキシ経由で VPN に接続](docs/start/free-proxies-vpn.md)。** 指定したサイトをプロキシ経由で開けるときだけ接続します。
+- **[さまざまな形式のプロキシ](docs/start/own-proxy.ja.md)。** 1 行のアドレス、表、提供者からのメッセージ、リンクを貼り付けられます。
+- **[無料プロキシ経由で VPN に接続](docs/start/free-proxies-vpn.ja.md)。** 指定したサイトをプロキシ経由で開けるときだけ接続します。
 - **[指定したサイトでチェック](docs/start/check-my-list.ja.md)。** 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。
 - **[国、速度、応答時間](docs/speed-test.md)**をプロキシごとに表示します。
 - **[自分のアドレスが伝わるか](docs/manual.en.md#check)。** プロキシ経由でアクセスしたとき、サイトに自分のアドレスが伝わるか確認できます。
-- **[偽の証明書](docs/start/free-proxies-vpn.md)。** サイトの証明書を差し替えるプロキシは除外します。
+- **[偽の証明書](docs/start/free-proxies-vpn.ja.md)。** サイトの証明書を差し替えるプロキシは除外します。
 - **[失敗の理由](docs/manual.en.md#check)。** 応答なし、パスワード違い、サイト側の拒否などを説明します。
 - **[履歴](docs/manual.en.md#check)。** 前のチェック結果が残るので、長く使えるプロキシがわかります。
 - **[スケジュール](docs/schedule-cli.md)。** 自宅のサーバーでも、設定した時刻に再チェックできます。
@@ -219,11 +219,11 @@ Linux · `sha256sum 'FILE'`
 
 ## 目的から探すガイド
 
-どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](docs/start/choose.md)。
+どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](docs/start/choose.ja.md)。
 
-- **サイトを開く：** [このパソコンで](docs/start/connect.md) · [Android で](docs/start/phone-android.ja.md) · [iPhone で](docs/start/phone-iphone.ja.md) · [AI サービス](docs/start/ai-services.md) · [Telegram](docs/start/telegram.ja.md) · [パソコン全体で](docs/start/whole-computer.md)
-- **自分のものを使う：** [VPN リンク](docs/start/i-have-a-key.ja.md) · [プロキシ](docs/start/own-proxy.md) · [サーバー](docs/start/own-server.ja.md)
-- **プロキシ：** [無料のものを探す](docs/start/find-free-proxies.ja.md) · [プロキシ経由で接続](docs/start/free-proxies-vpn.md) · [リストをチェック](docs/start/check-my-list.ja.md) · [プログラム用のひとつのアドレス](docs/start/one-address.ja.md) · [スクリプト、AI エージェント、n8n](docs/start/api-mcp-n8n.ja.md)
+- **サイトを開く：** [このパソコンで](docs/start/connect.ja.md) · [Android で](docs/start/phone-android.ja.md) · [iPhone で](docs/start/phone-iphone.ja.md) · [AI サービス](docs/start/ai-services.ja.md) · [Telegram](docs/start/telegram.ja.md) · [パソコン全体で](docs/start/whole-computer.ja.md)
+- **自分のものを使う：** [VPN リンク](docs/start/i-have-a-key.ja.md) · [プロキシ](docs/start/own-proxy.ja.md) · [サーバー](docs/start/own-server.ja.md)
+- **プロキシ：** [無料のものを探す](docs/start/find-free-proxies.ja.md) · [プロキシ経由で接続](docs/start/free-proxies-vpn.ja.md) · [リストをチェック](docs/start/check-my-list.ja.md) · [プログラム用のひとつのアドレス](docs/start/one-address.ja.md) · [スクリプト、AI エージェント、n8n](docs/start/api-mcp-n8n.ja.md)
 - **人を手伝う：** [インターネットを共有](docs/start/help-relatives.ja.md) · [インターネットなしでアプリを渡す](docs/start/without-internet.ja.md)
 - **困ったとき：** [うまくいかない](docs/start/it-does-not-work.ja.md) · [サイトが開かない](docs/start/site-does-not-open.ja.md) · [一部のサイトしか開かない](docs/start/allowed-sites-only.ja.md)
 

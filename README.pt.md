@@ -64,9 +64,9 @@ Uma VPN grátis para o computador e o celular.
 
 **3.** Espere aparecer **Conectado** e abra o site.
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="A página Abrir sites bloqueados: conectada, com o país e o grande botão redondo"></a>
+<a href="docs/start/connect.pt.md"><img src="docs/assets/screenshots/open/connected.png" alt="A página Abrir sites bloqueados: conectada, com o país e o grande botão redondo"></a>
 
-**[Como conectar, passo a passo →](docs/start/connect.md)**
+**[Como conectar, passo a passo →](docs/start/connect.pt.md)**
 
 </td>
 
@@ -101,28 +101,28 @@ O aplicativo é grátis de qualquer jeito. Você escolhe de quem são os servido
 | **Velocidade** | Muda a cada vez. O aplicativo escolhe o mais rápido que encontrar | Geralmente estável, depende do serviço | Estável, sem dividir com outras pessoas |
 | **Quem vê quais sites você abre** | A pessoa que mantém o servidor | O serviço | A empresa de hospedagem pode ver os endereços e sabe quem paga |
 | **Bom para** | Sites, notícias e vídeos. Evite senhas e o banco | Uso diário, um endereço estável, um país à sua escolha | Uso diário, e-mail e trabalho, compartilhar com a família |
-| **Como começar** | [Clique em um botão](docs/start/connect.md) | [Cole o link](docs/start/i-have-a-key.pt.md) ou [o proxy](docs/start/own-proxy.md) | [Deixe o aplicativo configurar](docs/start/own-server.pt.md) |
+| **Como começar** | [Clique em um botão](docs/start/connect.pt.md) | [Cole o link](docs/start/i-have-a-key.pt.md) ou [o proxy](docs/start/own-proxy.pt.md) | [Deixe o aplicativo configurar](docs/start/own-server.pt.md) |
 
 ## Tudo o que dá para fazer
 
 ### VPN no computador
 
-- **[Um botão](docs/start/connect.md).** O aplicativo testa seus servidores, uma forma sem servidor, servidores grátis, proxies grátis verificados e Tor.
-- **[País](docs/start/connect.md).** O mais rápido ou outro da lista.
-- **[Quando um servidor para](docs/start/connect.md),** o aplicativo passa para o próximo que funciona.
-- **[O computador inteiro ou só o navegador](docs/start/whole-computer.md).** Você escolhe quais programas usam a VPN.
-- **[Quais sites](docs/start/whole-computer.md).** Todos, só os da sua lista ou todos menos eles, como o banco.
-- **[Sites que precisam abrir](docs/start/connect.md).** Indique até oito. O aplicativo só conecta por um servidor que abre todos eles.
-- **[Ocultar meu endereço](docs/start/connect.md).** O aplicativo deixa de lado as formas que mostram seu endereço aos sites.
-- **[Ficar sem internet se a conexão cair](docs/start/whole-computer.md).** Os sites esperam pela VPN em vez de abrir sem ela. Fica desligado até você ativar.
-- **[Conectar de novo depois de reiniciar](docs/start/connect.md),** se você estava conectado antes.
-- **[Menu ao lado do relógio](docs/start/connect.md).** Mostra o estado e desconecta sem abrir o aplicativo.
+- **[Um botão](docs/start/connect.pt.md).** O aplicativo testa seus servidores, uma forma sem servidor, servidores grátis, proxies grátis verificados e Tor.
+- **[País](docs/start/connect.pt.md).** O mais rápido ou outro da lista.
+- **[Quando um servidor para](docs/start/connect.pt.md),** o aplicativo passa para o próximo que funciona.
+- **[O computador inteiro ou só o navegador](docs/start/whole-computer.pt.md).** Você escolhe quais programas usam a VPN.
+- **[Quais sites](docs/start/whole-computer.pt.md).** Todos, só os da sua lista ou todos menos eles, como o banco.
+- **[Sites que precisam abrir](docs/start/connect.pt.md).** Indique até oito. O aplicativo só conecta por um servidor que abre todos eles.
+- **[Ocultar meu endereço](docs/start/connect.pt.md).** O aplicativo deixa de lado as formas que mostram seu endereço aos sites.
+- **[Ficar sem internet se a conexão cair](docs/start/whole-computer.pt.md).** Os sites esperam pela VPN em vez de abrir sem ela. Fica desligado até você ativar.
+- **[Conectar de novo depois de reiniciar](docs/start/connect.pt.md),** se você estava conectado antes.
+- **[Menu ao lado do relógio](docs/start/connect.pt.md).** Mostra o estado e desconecta sem abrir o aplicativo.
 - **[Seu servidor ou proxy](docs/start/i-have-a-key.pt.md).** Links e assinaturas: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard e AmneziaWG.
 - **[Configurar um servidor novo de uma vez](docs/start/own-server.pt.md).** Alugue um com Debian ou Ubuntu. O aplicativo mostra cada mudança e faz a configuração.
 - **[Um site sem servidor](docs/start/site-does-not-open.pt.md).** O aplicativo envia o nome do site em partes, e alguns filtros não percebem.
 - **[Telegram](docs/start/telegram.pt.md).** As mensagens voltam a funcionar sem servidor e sem cadastro.
-- **[Tor](docs/start/connect.md).** Precisa do Tor Browser no computador. Tem pontes para redes que bloqueiam o Tor.
-- **[Cloudflare WARP](docs/start/connect.md).** O aplicativo consegue um link grátis para você depois que aceitar os termos da Cloudflare.
+- **[Tor](docs/start/connect.pt.md).** Precisa do Tor Browser no computador. Tem pontes para redes que bloqueiam o Tor.
+- **[Cloudflare WARP](docs/start/connect.pt.md).** O aplicativo consegue um link grátis para você depois que aceitar os termos da Cloudflare.
 - **[Psiphon](docs/manual.en.md#open).** Use o programa Psiphon que já tem como mais uma opção.
 - **[DNS criptografado](docs/manual.en.md#open).** A rede não consegue ler nem falsificar os endereços dos sites que você procura.
 - **[Outro endereço](docs/manual.en.md#open).** Use outro servidor ou peça um endereço novo para seu modem, proxy móvel ou servidor na nuvem.
@@ -150,8 +150,8 @@ Essas formas foram testadas sem um iPhone de verdade.
 
 ### Serviços de IA
 
-- **[Teste de verdade](docs/start/ai-services.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral: cada um aceita o seu endereço e o seu país?
-- **[Encontrar uma forma e conectar](docs/start/ai-services.md).** Marque os serviços de que precisa. O aplicativo procura um endereço aceito por todos eles.
+- **[Teste de verdade](docs/start/ai-services.pt.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral: cada um aceita o seu endereço e o seu país?
+- **[Encontrar uma forma e conectar](docs/start/ai-services.pt.md).** Marque os serviços de que precisa. O aplicativo procura um endereço aceito por todos eles.
 
 ### Redes que só abrem sites autorizados
 
@@ -173,12 +173,12 @@ Ninguém pode prometer uma saída dessa rede. Depende da operadora e da região 
 ### Proxies
 
 - **[Listas grátis](docs/start/find-free-proxies.pt.md).** 106 listas públicas já vêm ativadas, e você pode adicionar as suas.
-- **[Seus proxies em qualquer formato](docs/start/own-proxy.md).** Cole uma linha, tabela, mensagem do serviço ou link.
-- **[Uma VPN por proxies grátis](docs/start/free-proxies-vpn.md).** O aplicativo só conecta se seus sites abrirem pelo proxy.
+- **[Seus proxies em qualquer formato](docs/start/own-proxy.pt.md).** Cole uma linha, tabela, mensagem do serviço ou link.
+- **[Uma VPN por proxies grátis](docs/start/free-proxies-vpn.pt.md).** O aplicativo só conecta se seus sites abrirem pelo proxy.
 - **[Testes nos seus sites](docs/start/check-my-list.pt.md).** Faça pedidos de verdade quantas vezes quiser e confira se a resposta é a esperada.
 - **[País, velocidade e tempo de resposta](docs/speed-test.md)** de cada proxy.
 - **[Anonimato](docs/manual.en.md#check).** Veja se o proxy repassa seu endereço ao site.
-- **[Certificados falsos](docs/start/free-proxies-vpn.md).** O aplicativo descarta proxies que trocam o certificado de um site.
+- **[Certificados falsos](docs/start/free-proxies-vpn.pt.md).** O aplicativo descarta proxies que trocam o certificado de um site.
 - **[Motivos](docs/manual.en.md#check).** Cada falha vem explicada: sem resposta, senha incorreta, recusa do site e outros.
 - **[Histórico](docs/manual.en.md#check).** Os testes anteriores ficam salvos para você ver quais proxies duram mais.
 - **[Agendamentos](docs/schedule-cli.md).** O aplicativo testa de novo nos horários escolhidos, inclusive em um servidor doméstico.
@@ -219,11 +219,11 @@ Ninguém pode prometer uma saída dessa rede. Depende da operadora e da região 
 
 ## Guias para o que você precisa
 
-Não sabe por onde começar? [Quatro perguntas levam à página certa](docs/start/choose.md).
+Não sabe por onde começar? [Quatro perguntas levam à página certa](docs/start/choose.pt.md).
 
-- **Abrir sites:** [neste computador](docs/start/connect.md) · [no Android](docs/start/phone-android.pt.md) · [no iPhone](docs/start/phone-iphone.pt.md) · [serviços de IA](docs/start/ai-services.md) · [Telegram](docs/start/telegram.pt.md) · [no computador inteiro](docs/start/whole-computer.md)
-- **Com algo seu:** [um link de VPN](docs/start/i-have-a-key.pt.md) · [um proxy](docs/start/own-proxy.md) · [um servidor](docs/start/own-server.pt.md)
-- **Proxies:** [encontrar grátis](docs/start/find-free-proxies.pt.md) · [conectar por eles](docs/start/free-proxies-vpn.md) · [testar uma lista](docs/start/check-my-list.pt.md) · [um endereço para um programa](docs/start/one-address.pt.md) · [scripts, agentes de IA, n8n](docs/start/api-mcp-n8n.pt.md)
+- **Abrir sites:** [neste computador](docs/start/connect.pt.md) · [no Android](docs/start/phone-android.pt.md) · [no iPhone](docs/start/phone-iphone.pt.md) · [serviços de IA](docs/start/ai-services.pt.md) · [Telegram](docs/start/telegram.pt.md) · [no computador inteiro](docs/start/whole-computer.pt.md)
+- **Com algo seu:** [um link de VPN](docs/start/i-have-a-key.pt.md) · [um proxy](docs/start/own-proxy.pt.md) · [um servidor](docs/start/own-server.pt.md)
+- **Proxies:** [encontrar grátis](docs/start/find-free-proxies.pt.md) · [conectar por eles](docs/start/free-proxies-vpn.pt.md) · [testar uma lista](docs/start/check-my-list.pt.md) · [um endereço para um programa](docs/start/one-address.pt.md) · [scripts, agentes de IA, n8n](docs/start/api-mcp-n8n.pt.md)
 - **Ajudar alguém:** [compartilhar sua internet](docs/start/help-relatives.pt.md) · [passar o aplicativo sem internet](docs/start/without-internet.pt.md)
 - **Problemas:** [não funciona](docs/start/it-does-not-work.pt.md) · [um site não abre](docs/start/site-does-not-open.pt.md) · [só alguns sites abrem](docs/start/allowed-sites-only.pt.md)
 

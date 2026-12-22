@@ -97,6 +97,8 @@ vpn.tor: "**[Tor](@start_connect)。** パソコンに Tor Browser が必要で�
 vpn.warp: "**[Cloudflare WARP](@start_connect)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。"
 vpn.psiphon: "**[Psiphon](@manual_open)。** すでに使っている Psiphon アプリを、接続方法のひとつとして使えます。"
 vpn.dns: "**[暗号化 DNS](@manual_open)。** ネットワークから、調べたサイトのアドレスを読まれたり偽られたりしないようにします。"
+vpn.address: "**[別のアドレス](@manual_open)。** 別のサーバーを使うか、自分のモデム、モバイルプロキシ、クラウドサーバー用の新しいアドレスを取得できます。"
+vpn.last: "**[ほかの方法がすべて通じないとき](@manual_open)。** DNS経由のトンネルや通話用サーバー（TURN）を使います。詳しい方向けです。"
 vpn.why: "**[サイトが開かない理由](@start_site)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。"
 
 android.title: "Android"
