@@ -177,13 +177,24 @@ public final class TunnelService extends VpnService {
 
     private static String kind(OpenNodes nodes) { return nodes == null ? "pool" : nodes.mode == OpenNodes.Mode.ALONE ? "alone" : "key"; }
 
-    /** After a restart of the phone or an update of the app. Told once, and only when a session was on. */
-    static void restarted(Context context) {
+    /**
+     * After a restart of the phone or an update of the app, and only when a session was on. An update ends it without the person,
+     * often at night, so the same choice starts again: Android allows that to an app that was just replaced. After a restart,
+     * for the private pool, or when it is not allowed, a notice tells once that the VPN is off.
+     */
+    static void restarted(Context context, boolean updated) {
         SharedPreferences memory = memory(context);
         if (!memory.getBoolean("on", false) || active >= 0 || live != null || starting()) return; // always-on VPN was faster
         memory.edit().putBoolean("on", false).apply();
         Locales.load(context);
-        warn(context, Lang.t("note_off"), Lang.t("health_stopped_more"), !"pool".equals(memory.getString("last", null)));
+        boolean open = !"pool".equals(memory.getString("last", null)); // the pool needs a review for every start
+        if (updated && open && !"vpn".equals(Look.link(context))) {
+            try {
+                context.startForegroundService(new Intent(context, TunnelService.class).setAction(AGAIN));
+                return;
+            } catch (RuntimeException refused) { /* the notice below */ }
+        }
+        warn(context, Lang.t("note_off"), Lang.t("health_stopped_more"), open);
     }
 
     private Notification notification(String message) {

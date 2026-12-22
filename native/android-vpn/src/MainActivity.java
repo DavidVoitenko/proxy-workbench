@@ -62,6 +62,7 @@ public final class MainActivity extends Activity {
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Locales.wrap(base)); }
 
     @Override public void onCreate(Bundle state) {
+        Theme.apply(this);
         super.onCreate(state);
         Locales.load(this);
         // Keys, server names and passwords stay out of screenshots, recordings and the list of recent apps.
@@ -134,6 +135,7 @@ public final class MainActivity extends Activity {
         TunnelService.changed = this::refresh;
         TunnelService.look();
         ReserveKeeper.consider(this);
+        AutoUpdate.opened(this);
         if (!(top() instanceof HomeScreen)) top().resumed();
         if (interrupted) {
             interrupted = false;
@@ -620,6 +622,11 @@ public final class MainActivity extends Activity {
     private void handle(Intent intent) {
         setIntent(new Intent()); // the text of a key must not live on in the task
         if (intent == null || intent.getAction() == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if (AutoUpdate.OPEN.equals(intent.getAction())) { // the notice about a new version
+            home("", Ui.IDLE);
+            open(new UpdateScreen(true));
+            return;
+        }
         Uri file = null;
         String text = null;
         try {
