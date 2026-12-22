@@ -150,6 +150,43 @@ class ShieldTests(base.Desktop):
         expect(self.page.locator('#ob-guard-message')).to_contain_text('There is no other pair now')
         self.assertIn('shield.other', self.stub.actions())
 
+    def test_a_closed_connection_has_a_way_out(self):
+        from playwright.sync_api import expect
+        for device, text in ((False, 'The app looks for a new pair'), (True, 'press Disconnect, then Connect')):
+            self.shielded('two', 'two', options=dict(device=device, hide_address=True))
+            self.stub.state['session'].update(phase='blocked', way=None, code='no_pair', current=None, sites='closed', kill_switch=True)
+            self.stub.state['shield'].update(now=None, pair=None)
+            self.stub.state['auto'].update(code='no_pair')
+            self.open() if not device else self.page.reload()
+            expect(self.page.locator('#ob-note')).to_contain_text(text)
+            expect(self.page.locator('#ob-level-one')).to_be_hidden()
+        self.page.locator('#ob-level-off').click()
+        self.page.wait_for_function("() => document.querySelector('#ob-level-off').hidden")
+        self.assertIn('stop', self.stub.actions())
+
+    def test_a_single_own_server_is_refused_in_words(self):
+        from playwright.sync_api import expect
+        self.shielded('two', 'two')
+        self.stub.state['nodes'] = [dict(id='mine', name='My server', source='personal', enabled=True, type='trojan', country='DE', last=dict(ok=True, latency_ms=50, code=None))]
+        self.stub.replies['select'] = dict(ok=False, code='shield_on')
+        self.stub.replies['countries'] = dict(ok=True, countries=[], usual=['DE'])
+        self.open()
+        self.page.locator('#ob-tile-country').click()
+        self.page.locator('#ob-country-lists button', has_text='My server').click()
+        expect(self.page.locator('#ob-guard-message')).to_contain_text('A stronger protection is chosen')
+        expect(self.page.locator('#ob-guard-one')).to_be_visible()
+
+    def test_without_the_yes_the_page_says_what_is_missing(self):
+        from playwright.sync_api import expect
+        self.shielded('two', options=dict(allow_public=False))
+        self.stub.state['auto'].update(code='public_nodes_need_consent', steps=[dict(way='double', state='failed', code='public_nodes_need_consent')])
+        self.stub.state['session'].update(code='public_nodes_need_consent')
+        self.open()
+        expect(self.page.locator('#ob-note')).to_contain_text('Double protection needs two servers')
+        self.page.locator('#ob-again').click()
+        expect(self.page.locator('#ob-find')).to_be_visible()
+        self.assertNotIn('auto.start', self.stub.actions())
+
     @unittest.skipUnless(PICTURES, 'PROXY_WORKBENCH_TEST_PICTURES names a folder')
     def test_pictures(self):
         states = dict(home=('two', None, {}, None), pair=('two', 'two', {}, None), less=('two', 'one', {}, None), trouble=('two', None, {}, 'no_pair'))

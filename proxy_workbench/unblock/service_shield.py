@@ -50,6 +50,12 @@ PART, MOST = 48, 480
 REFILL, AWAY = 300.0, 1800.0
 #: Seconds after a start until the spare pairs must have answered.
 SETTLED = 30.0
+#: Nothing of the chosen level works now, which another network or another minute can change.
+LATER = ('no_pair', 'no_first_server', 'tor_failed', 'tor_bootstrap_timeout')
+#: What the person can do something about. Every other trouble of a search is "nothing of that level now", with its reason.
+_TOLD = (*LATER, 'public_nodes_need_consent', 'own_not_encrypted', 'second_server_seen', 'tor_missing')
+#: A busy computer did not start the core in time. That says nothing about the servers.
+_SLOW = ('core_timeout', 'listener_unverified', 'core_start_failed', 'controller_unavailable')
 _TAG = re.compile(r'(?:@|t\.me/)([A-Za-z0-9_]{4,32})')
 _SHARED = frozenset({'com', 'net', 'org', 'co', 'gov', 'edu', 'ac'})      # The part of a country before a name: co.uk.
 
@@ -490,7 +496,7 @@ class Double:
                             stopped=lambda: generation != self._generation, address=self._see(),
                             own_address=str(self._direct[1]) if self._direct else None)
             try:
-                pairs = await blocking(search.run, firsts, seconds)
+                pairs = await self._patiently(lambda: blocking(search.run, firsts, seconds))
             except UnblockError as exc:
                 if exc.code not in ('no_pair', 'no_first_server'):
                     raise
@@ -501,6 +507,21 @@ class Double:
             shield.keep(pairs)
             return self._through(pairs)
         raise errors[-1] if errors else UnblockError('no_pair')
+
+    async def _patiently(self, work):
+        """The work, and once more when only this computer was too slow for it. There is no other way to go on with."""
+        try:
+            return await work()
+        except UnblockError as exc:
+            if not self.shielded or exc.code not in _SLOW:
+                raise
+        await asyncio.sleep(2)
+        return await work()
+
+    def _vainly(self, code):
+        """Why a search at this level has found nothing: (code, reason)."""
+        known = code if code in _TOLD else 'no_pair' if self._settings['shield'] == 'two' else 'tor_failed'
+        return known, None if known == code else code
 
     def _few(self):
         return len(self._service.usable(True, only='public', country='')) < PART
@@ -524,7 +545,7 @@ class Double:
         return None
 
     def _roles(self, own):
-        """(possible first servers, possible second ones), the best choice first. One server never has both roles."""
+        """(possible first servers, possible second ones), the best choice first. No server of a stranger has both roles."""
         service, settings, shield = self._service, self._settings, self._service.shield
         service_countries._database(service, True)
         checks = {entry.node.key: entry.check for entry, _ in service.entries()}
@@ -564,8 +585,10 @@ class Double:
             entries = [node for node in own if not near or place(node) in (near, None)]
             as_first, as_second = (entries, seconds), (firsts, exits)
             rows = dict(entry=[as_first], exit=[as_second]).get(settings['own_place'], [as_first, as_second])
-            if len(own) > 1:                    # No stranger is needed then.
-                rows.insert(0, (entries[:1], [node for node in exits if node not in entries[:1]]))
+            # Two of them need no stranger. Each has its turn as the first one, for any may be down now. One that cannot
+            # be the second begins.
+            entries = sorted(entries, key=lambda node: (node in exits, order(node)))
+            rows[:0] = [([node], rest) for node in entries[:3] if (rest := [other for other in exits if other.key != node.key])]
         return [*rows, (firsts, seconds)]
 
     def _second_half(self, node):

@@ -215,9 +215,9 @@ def start(service, remember, without_server, only, **changes):
     changes = service_shield.checked(service.options(), changes)
     asked = {**service.options(), **changes, 'once': not remember}
     # Two servers or Tor are found by the search alone. A command for one server or none would undo that in silence.
-    strong = asked['shield'] != 'one' and not (asked['shield'] == 'two' and changes.get('chain'))
-    if strong and (without_server or only):
+    if asked['shield'] != 'one' and (without_server or only):
         raise UnblockError('shield_on')
+    strong = asked['shield'] != 'one' and not (asked['shield'] == 'two' and changes.get('chain'))
     service.loop.run(service.auto.leave())
     if strong or asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
@@ -232,6 +232,8 @@ def start(service, remember, without_server, only, **changes):
                                   'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
     settings = {**service.options(), **changes}
+    if settings['shield'] != 'one':             # An own chain at that level keeps what the level promises.
+        settings = service_auto._tuned(settings)
     service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember},
                              changes if remember else None)
 

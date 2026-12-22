@@ -9775,6 +9775,8 @@ export default {
     'workspace.unblock.shield.noneKept': "No double protection yet: two servers that work together were not found. Try again.",
     'workspace.unblock.shield.noTor': "Tor does not work here now, and nothing else was switched on instead.",
     'workspace.unblock.shield.closed': "No pair of servers works now, so the connection is closed. The app looks for a new pair.",
+    'workspace.unblock.shield.closedWhole': "No pair of servers works now, so the connection is closed. A new pair needs a fresh start: press Disconnect, then Connect. Sites see your address in between.",
+    'workspace.unblock.shield.consent': "Double protection needs two servers. You have not allowed free servers of other people, and there are no two of your own yet.",
     'workspace.unblock.shield.step.first': "Looking for the first server",
     'workspace.unblock.shield.step.second': "Looking for the second server",
     'workspace.unblock.auto.w.double': "Two servers",

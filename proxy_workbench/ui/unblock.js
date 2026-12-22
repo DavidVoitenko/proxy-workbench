@@ -4273,7 +4273,7 @@
     return askStrangers();
   }
   /** The last search has failed without the servers of strangers, because the person did not want them. */
-  const strangersOff = () => Boolean(auto().code) && !options().allow_public && list(auto().steps).some(row => row.code === 'consent_required');
+  const strangersOff = () => Boolean(auto().code) && !options().allow_public && list(auto().steps).some(row => ['consent_required', 'public_nodes_need_consent'].includes(row.code));
   /** Nothing is asked twice while the answer still helps. A country or a service (`needed`) takes a server, and so does
       a search that has failed without one: then the question comes again, or the same search would fail for ever. */
   function openAuto(needed = false) {
@@ -4603,7 +4603,13 @@
     // Servers of the person come first and are named as the person knows them.
     block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && fits(countryName(countryOf(item))))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
       small: item.last?.ok ? speedWord(item.last.latency_ms) : label(item.last ? 'countries.silent' : 'countries.new'), ms: item.last?.ok ? item.last.latency_ms : NaN,
-      chosen: options().strategy === 'manual' && view.session.selected === item.id, run: () => work('countries', async () => { goTo('', false, true); await useKey(item.id); })})));
+      chosen: options().strategy === 'manual' && view.session.selected === item.id, run: () => work('countries', async () => {
+        goTo('', false, true);
+        try { await useKey(item.id); } catch (error) {
+          if (error?.code !== 'shield_on' || !guard) throw error;
+          guard.refuse();
+        }
+      })})));
     const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => fits(item.title));
     block(own.length ? 'countries.title' : '', rows.map(item => ({code: item.country, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.country,
       small: item.working ? speedWord(item.latency_ms) : label('countries.new'), run: () => chooseCountry(item.country, item.own > 0)})));
@@ -6641,6 +6647,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('find-cancel', closeConsent);
   click('help-fastest', () => chooseCountry('', false));
   click('again', () => view?.recovery || view?.dns_recovery ? recover() : findsWay() ? openAuto() : connect({}, true));
+  click('level-off', mainButton);
   click('device-switch', async () => {
     deviceAsked = session().device !== true;
     await work('main', () => apply({device: deviceAsked, ...(!deviceAsked && {system_proxy: true})}));

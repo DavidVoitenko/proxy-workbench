@@ -225,6 +225,7 @@ class Service:
         After a login the network appears a little later than the application, so a few attempts follow.
         Any command of the person ends them.
         """
+        from .service_shield import LATER
         connection, self.returning = self.connection, self.private.get('resume')
         try:
             for pause in self.returns:
@@ -243,7 +244,7 @@ class Service:
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
                 if not reply['ok'] or connection.session is not None or connection.code not in (
-                        'no_working_node', 'nothing_worked', 'offline'):
+                        'no_working_node', 'nothing_worked', 'offline', *LATER):
                     return
         finally:
             self.returning = None
@@ -661,7 +662,8 @@ class Service:
         elif settings.get('once'):
             way = None
         elif settings.get('ladder'):
-            way = dict(action='auto.start') if self.options()['auto'] else None
+            options = self.options()
+            way = dict(action='auto.start') if options['auto'] or options['shield'] != 'one' else None
         elif settings.get('without_server'):
             way = dict(action='start', without_server=True)
         else:

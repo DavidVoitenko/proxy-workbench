@@ -33,7 +33,7 @@ from .model import UnblockError
 from .service_connection import broken_promise
 from .service_countries import clean
 from .service_jobs import Reported, blocking, code_of, job, report
-from .service_shield import Double, checked, kept
+from .service_shield import LATER, Double, checked, kept
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .service_tools import agreed, given
 
@@ -56,7 +56,7 @@ SILENCE = 8.0
 LEARN = (0, 5, 20)
 _NETWORKS = 20
 #: A search ended with one of these because of the network, so another network is worth a new one.
-_NO_WAY = ('nothing_worked', 'entry_needed', 'download_failed', 'download_timeout', 'no_pair', 'no_first_server')
+_NO_WAY = ('nothing_worked', 'entry_needed', 'download_failed', 'download_timeout', *LATER)
 
 
 class Address(str):
@@ -167,6 +167,7 @@ class Auto(Double, Steps):
                 raise asyncio.CancelledError
             strong, kept_state = self.shielded, (self.way, self._base, self._settings, self._consent)
             held = connection.steady() and self.way is not None and not connection.settings.get('without_server')
+            before = connection.settings
             self._hid, self.exposed = strong and held and self._hides, False
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
             # A press is the wish of the person, whatever was on before. Only a stronger way does not end unseen.
@@ -183,8 +184,10 @@ class Auto(Double, Steps):
                     raise asyncio.CancelledError
             except BaseException as exc:
                 self._quiet(exc)
-                if held and (strong or self.shielded) and connection.steady() and isinstance(exc, asyncio.CancelledError):
+                if held and (strong or self.shielded) and connection.steady() and connection.settings is before and (
+                        isinstance(exc, asyncio.CancelledError)):
                     self.way, self._base, self._settings, self._consent = kept_state
+                    self._last = None           # Or `tick` would end what goes on, as after a press at the last moment.
                     raise                       # The change was given up, and what ran before it still does.
                 await _surely(connection.stop())
                 raise
@@ -338,8 +341,9 @@ class Auto(Double, Steps):
                     code, reason, signing = 'nothing_worked', self._cause, True     # The page of the network stopped it.
             if not climb.cancelled() and not signing:
                 code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
-            if code is not None and not had:
-                await connection.stop()         # Nothing of a failed attempt stays on.
+            if code is not None and (not had or not self._consent and any(
+                    node.source != 'personal' for node in self._running_nodes())):
+                await connection.stop()         # Nothing of a failed attempt stays on, and no stranger without a yes.
             if not self._changed or signing:
                 break
             first = None
@@ -417,7 +421,7 @@ class Auto(Double, Steps):
                 self._note = 'already_open'
                 return await self._chosen('without_server', ())
         if self.shielded and self.network != 'offline':
-            return self.steps[0]['code'] or 'no_pair', None
+            return self._vainly(self.steps[0]['code'])
         if self.network == 'limited':
             return 'entry_needed', None
         failed = {row['code'] for row in self.steps if row['state'] == 'failed'}
@@ -508,7 +512,7 @@ class Auto(Double, Steps):
         while True:
             extra = await self._step(way)
             try:
-                return await self._connect(way, extra)
+                return await self._patiently(lambda: self._connect(way, extra))
             except UnblockError as exc:
                 if exc.code not in ('no_working_node', 'auth', 'sites_not_open', *_ONE):
                     raise

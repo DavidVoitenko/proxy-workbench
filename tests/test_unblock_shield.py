@@ -19,10 +19,11 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import system_proxy
-from proxy_workbench.unblock import (controller, profile, public_nodes, runtime, service, service_auto, service_shield,
-                                     service_sites)
+from proxy_workbench.unblock import (controller, profile, public_nodes, runtime, service, service_auto, service_programs,
+                                     service_shield, service_sites)
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_shield import Pair, Seen, signs
+from proxy_workbench.unblock.service_tools import Tool
 from tests import test_unblock_auto as auto_base, test_unblock_service as base
 from tests.test_unblock_auto import stranger
 from tests.test_unblock_proxies import certificate
@@ -266,6 +267,146 @@ class LevelTests(auto_base.Case):
     def test_only_the_tor_way_for_tor(self):
         self.assertEqual(self.start(allow_public=True, shield='tor')['code'], 'tor_missing')
         self.assertEqual(({*self.steps()}, self.sessions), ({'tor'}, []))
+
+    def tor(self):
+        """An imagined Tor. Returns the ports of its starts: every start gives it another one."""
+        ports, view = [], {}
+
+        def tor_start(found, **options):
+            if view.get('refuses'):
+                raise UnblockError('tor_failed')
+
+            async def close():
+                pass
+            ports.append(9000 + len(ports))
+            view['now'] = dict(status='ready')
+            tool = Tool(lambda: view['now'], close)
+            found.loop.run(found.hold('tor', tool))
+            tool.node = Node.build(dict(type='socks5', server='127.0.0.1', port=ports[-1]), f'Tor {ports[-1]}')
+        self.view_of_tor = view
+        self.opens |= {'Tor 9000', 'Tor 9001'}
+        self.exits.update({name: self.seen('198.18.9.9', 'SE') for name in ('Tor 9000', 'Tor 9001')})
+        self.enterContext(mock.patch.object(self.service, 'tor_available', return_value=True))
+        self.enterContext(mock.patch.object(service_programs, 'tor_start', tor_start))
+        return ports
+
+    def test_a_server_chosen_before_does_not_take_the_place_of_tor(self):
+        self.tor()
+        self.ok('add', text=link('Mine'))
+        self.opens.add('Mine')
+        self.ok('select', id=self.ident('Mine'))
+        self.assertEqual(self.start(allow_public=True, shield='tor')['result'], dict(way='tor'))
+        self.assertEqual(([node.name for node in self.sessions[-1].nodes], self.view()['current']['name']), (['Tor 9000'], 'Tor 9000'))
+        self.assertEqual(self.shield()['now'], 'tor')
+
+    def test_when_tor_ends_nothing_goes_past_it_until_it_is_back(self):
+        ports = self.tor()
+        self.start(allow_public=True, shield='tor')
+        self.view_of_tor['refuses'] = True
+        self.opens.discard('Tor 9000')
+        self.service.loop.run(self.service.drop('tor'))
+        self.sessions[0].settle()
+        until(lambda: self.ok('state')['auto']['code'] == 'tor_failed')
+        self.assertEqual((self.view()['phase'], self.view()['kill_switch']), ('blocked', True))
+        self.assertNotIn('stop', self.sessions[0].log)
+        self.view_of_tor['refuses'] = False
+        self.assertEqual(self.start(shield='tor')['result'], dict(way='tor'))
+        self.assertEqual((ports, self.view()['current']['name'], len(self.sessions)), ([9000, 9001], 'Tor 9001', 1))
+
+    def test_a_tor_whose_program_has_ended_is_started_again(self):
+        ports = self.tor()
+        self.start(allow_public=True, shield='tor')
+        self.view_of_tor['now'] = dict(status='failed')
+        self.opens.discard('Tor 9000')
+        self.sessions[0].settle()
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Tor 9001')
+        self.assertEqual((len(ports), self.shield()['now'], len(self.sessions)), (2, 'tor', 1))
+
+    def test_a_change_that_is_cancelled_leaves_the_old_way_on(self):
+        for before, after in (('one', 'two'), ('two', 'one')):
+            with self.subTest(before=before):
+                self.service.sites.clear()
+                self.start(allow_public=True, shield=before)
+                way, wait, real = self.view()['way'], threading.Event(), service_sites.Sites._look
+
+                def run(search, *_, **__):
+                    wait.wait(5)
+                    raise UnblockError('cancelled')
+
+                def look(*arguments, **options):
+                    wait.wait(5)
+                    return real(*arguments, **options)
+                self.service.sites.clear()
+                with mock.patch.object(service_shield.Search, 'run', run), mock.patch.object(service_sites.Sites, '_look', look):
+                    ident = self.ok('auto.start', shield=after, system_proxy=False)['job']
+                    until(lambda: self.steps() and any(state == 'trying' for state, _ in self.steps().values()))
+                    self.ok('cancel', job=ident)
+                    wait.set()
+                    until(lambda: not self.ok('state')['auto']['running'])
+                    time.sleep(.3)              # The watch looks at what became of the last press.
+                self.assertEqual((self.view()['phase'], self.view()['way']), ('connected', way))
+                self.assertNotIn('stop', self.sessions[-1].log)
+                self.assertEqual((self.shield()['level'], self.shield()['now']), (after, before), 'and the page says it')
+                self.ok('stop')
+                self.phase('stopped')
+
+    def test_a_consent_that_is_taken_back_ends_the_pair_of_strangers(self):
+        self.start(allow_public=True, shield='two')
+        self.ok('start', allow_public=False, system_proxy=False)
+        until(lambda: self.view()['code'] == 'public_nodes_need_consent')
+        self.phase('stopped')
+
+    def test_two_own_servers_need_nobody_else_whichever_was_added_first(self):
+        """The one that was added first has an encryption, and the other one can only be the first of a pair."""
+        def run(search, firsts, seconds, want=4):
+            self.searches.append(([node.name for node in firsts], [node.name for node in seconds]))
+            raise UnblockError('no_first_server')
+        self.ok('add', text=link('Mine') + '\nsocks5://203.0.113.9:1080#Plain\n' + link('Mine too', 445, host='192.0.2.40'))
+        with mock.patch.object(service_shield.Search, 'run', run):
+            self.assertEqual(self.start(allow_public=False, shield='two')['code'], 'no_first_server')
+        self.assertEqual([firsts for firsts, _ in self.searches], [['Plain'], ['Mine'], ['Mine too']], 'any of them may be down')
+        self.assertEqual([{*seconds} for _, seconds in self.searches], [{'Mine', 'Mine too'}, {'Mine too'}, {'Mine'}])
+
+    def test_a_slow_start_of_the_core_gets_a_second_chance(self):
+        real, asked = service_shield.Search.run, []
+
+        def run(search, *arguments, **options):
+            asked.append(1)
+            if len(asked) == 1:
+                raise UnblockError('core_timeout')
+            return real(search, *arguments, **options)
+        with mock.patch.object(service_shield.Search, 'run', run):
+            self.assertEqual(self.start(allow_public=True, shield='two')['result'], dict(way='double'))
+        self.ok('stop')
+        self.phase('stopped')
+        with mock.patch.object(service_shield.Search, 'run', side_effect=UnblockError('core_timeout')), \
+                mock.patch.object(service_shield.Double, '_patiently', lambda auto, work: work()):
+            row = self.start(allow_public=True, shield='two')
+        self.assertEqual((row['code'], row['reason']), ('no_pair', 'core_timeout'), 'the page has one answer to every such end')
+
+    def test_after_a_restart_it_is_tried_more_than_once(self):
+        self.service.application, self.service.returns = object(), (0, .1, .1)
+        self.ok('save_options', shield='two', allow_public=True, system_proxy=False)
+        self.service.private.set(resume=dict(action='auto.start'))
+        found, self.pairs = self.pairs, []
+        until(lambda: self.service.network())
+        work = self.service.loop.submit(self.service._come_back())
+        until(lambda: self.searches)
+        self.pairs = found
+        self.phase('connected')
+        self.assertEqual(self.view()['way'], 'double')
+        until(work.done)
+
+    def test_an_own_chain_at_this_level_keeps_its_promises(self):
+        self.ok('add', text=link('Mine') + '\n' + link('Mine too', 444, host='203.0.113.50'))
+        self.opens |= {'Mine', 'Mine too'}
+        chain = [self.ident('Mine'), self.ident('Mine too')]
+        self.ok('save_options', shield='two')
+        self.assertEqual(self.act('start', chain=chain, without_server=True, domains=['a.test'])['code'], 'shield_on')
+        self.ok('start', chain=chain, mode='blocked', domains=['a.test'], system_proxy=False)
+        self.phase('connected')
+        view = self.view()
+        self.assertEqual((view['way'], view['mode'], view['kill_switch'], view['address_hidden']), ('chain', 'all', True, True))
 
     def test_settings_that_cannot_be(self):
         self.assertEqual(self.act('save_options', shield='three')['code'], 'invalid_request')

@@ -263,6 +263,11 @@ class Connection:
             if any(node.source == 'personal' and node not in saved for node in self._allowed(settings)):
                 self._service.auto.lost()
             return False
+        if settings.get('only') == 'tor' and settings.get('shield') == 'tor' and not self._allowed(settings):
+            # Tor has ended. The session stays and lets nothing through until Tor is back: its end would open the address.
+            if not self._service.auto.running:
+                self._service.auto.lost()
+            return False
         if settings.get('ladder') and settings.get('without_server'):
             return False                        # `service_auto` decides what comes after it.
         if settings.get('without_server'):
@@ -462,8 +467,10 @@ class Connection:
     async def _pin(self, settings, first=False):
         """Apply the person's choice of a node to the session."""
         session, chosen = self.session, self._service.private.get('selected')
-        if session is None or settings['chain'] or settings.get('pairs') or settings.get('without_server'):
+        if session is None or settings['chain'] or settings.get('without_server'):
             return
+        if settings.get('shield', 'one') != 'one':
+            chosen = None                       # A server chosen for the usual level would be one instead of two or of Tor.
         state, self._pinned = session.state(), chosen
         if chosen is None:
             if state['selected'] != 'auto':

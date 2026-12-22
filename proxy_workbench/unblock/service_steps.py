@@ -292,6 +292,9 @@ class Steps:
         service = self._service
         if not service.tor_available():
             raise _Skip('tor_missing')
+        if self.shielded and (dead := service.tools.get('tor')) is not None and dead.node is not None and (
+                dead.view().get('status') in ('failed', 'off')):
+            await service.drop('tor')           # Its program has ended, and nothing else may take over at this level.
         mine, began, good = 'tor' not in service.tools, None, False
         if (country := self._settings['country'] or None) and not mine:
             raise _Skip('other_country')        # It runs already, and its exits are anywhere.

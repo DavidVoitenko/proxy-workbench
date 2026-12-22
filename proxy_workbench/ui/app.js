@@ -9796,6 +9796,8 @@ const messages = {
     'workspace.unblock.shield.noneKept': "No double protection yet: two servers that work together were not found. Try again.",
     'workspace.unblock.shield.noTor': "Tor does not work here now, and nothing else was switched on instead.",
     'workspace.unblock.shield.closed': "No pair of servers works now, so the connection is closed. The app looks for a new pair.",
+    'workspace.unblock.shield.closedWhole': "No pair of servers works now, so the connection is closed. A new pair needs a fresh start: press Disconnect, then Connect. Sites see your address in between.",
+    'workspace.unblock.shield.consent': "Double protection needs two servers. You have not allowed free servers of other people, and there are no two of your own yet.",
     'workspace.unblock.shield.step.first': "Looking for the first server",
     'workspace.unblock.shield.step.second': "Looking for the second server",
     'workspace.unblock.auto.w.double': "Two servers",
@@ -19695,6 +19697,8 @@ const messages = {
     'workspace.unblock.shield.noneKept': "Пока двойной защиты нет: не нашлись два сервера, которые работают вместе. Попробуйте ещё раз.",
     'workspace.unblock.shield.noTor': "Tor здесь сейчас не работает, и ничего другого вместо него не включено.",
     'workspace.unblock.shield.closed': "Ни одна пара серверов сейчас не работает, поэтому связь закрыта. Приложение ищет новую пару.",
+    'workspace.unblock.shield.closedWhole': "Ни одна пара серверов сейчас не работает, поэтому связь закрыта. Новую пару можно найти только заново: нажмите «Отключить», потом «Подключить». В промежутке сайты видят ваш адрес.",
+    'workspace.unblock.shield.consent': "Для двойной защиты нужны два сервера. Бесплатные серверы других людей вы не разрешили, а двух своих пока нет.",
     'workspace.unblock.shield.step.first': "Ищем первый сервер",
     'workspace.unblock.shield.step.second': "Ищем второй сервер",
     'workspace.unblock.auto.w.double': "Два сервера",
@@ -23424,6 +23428,8 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   };
   const lacking = () => level() !== 'one' && ['no_pair', 'no_first_server', 'second_server_seen', 'address_unknown', 'tor_missing', 'tor_failed', 'tor_bootstrap_timeout']
     .includes(state()?.auto?.code) && !state()?.auto?.running;
+  /** This level turns "stay offline" on by itself, so a closed connection always needs its way out in sight. */
+  const closed = () => running() && state()?.session?.phase === 'blocked';
   let places = null, wanted = null;
 
   /** The choice is saved first, so nothing can start with less than it in between. */
@@ -23470,7 +23476,11 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     if (found) drawShieldRoute(el('route'), [country(found.entry), country(found.exit)]);
     // One server is never taken in silence. Whoever always hides his address is not even asked.
     el('level-one').hidden = !lacking() || searching || on || options().hide_address === true;
-    return {routed: Boolean(found), note: problem && lacking() ? label(level() === 'tor' ? 'shield.noTor' : running() ? 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none') : ''};
+    el('level-off').hidden = !closed() || searching || on;
+    const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
+      // Inside a card for the whole computer a search would go into the closed connection itself.
+      running() ? options().device === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
+    return {routed: Boolean(found), note: problem && why ? label(why) : ''};
   }
 
   function fill(select, chosen, taken, behind = false) {
@@ -23527,7 +23537,9 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   el('guard-exit').addEventListener('change', event => change({country: event.target.value}));
   el('guard-own-place').addEventListener('change', event => change({own_place: event.target.value}));
   el('level-one').addEventListener('click', () => work('main', () => act('save_options', {shield: 'one'})).then(() => search()));
-  return {home, render, load, level};
+  /** A single server is no answer at this level. The page with the choice says so, where the choice can be changed. */
+  const refuse = () => { open('guard'); notice('guard', {key: 'err.shieldOn', tone: 'bad'}); };
+  return {home, render, load, level, refuse};
 }
 
 // The first launch asks once what the person came for. The answer chooses the page
