@@ -6582,6 +6582,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (sheet === 'countries') renderCountries();
     if (sheet === 'ai') renderAi();
     if (sheet === 'more-keys') renderOwn();
+    homeDevices.renderTile();
     if (opened('phone')) {
       fillPhone();
       renderPhoneRoad();

@@ -138,9 +138,6 @@
     function renderList() {
       const {running, asking, devices, refused} = wifi(), road = host.road();
       const known = running ? list(devices) : [], asks = open() ? list(asking) : [], denied = open() ? list(refused) : [];
-      // The start page says it too: a console asks again after its address has changed, and nobody looks in here then.
-      el('home-asking').hidden = !asks.length;
-      el('home-devices').hidden = asks.length > 0;
       const here = !road || road === 'tv' && tvWay === 'address' || road === 'ios' && host.iosWay() === 'wifi';
       el('home-list').hidden = !running || !here || !road && !known.length;
       // The rows are built again only after a change, so that a poll never takes a button from under the finger.
@@ -165,6 +162,12 @@
 
     // ---- What the page calls ------------------------------------------------------
 
+    /** The start page says it too: a console asks again after its address has changed, and nobody looks in here then. */
+    function renderTile() {
+      const asked = open() && list(wifi().asking).length > 0;
+      el('home-asking').hidden = !asked;
+      el('home-devices').hidden = asked;
+    }
     function render() {
       renderTv();
       renderRouter();
@@ -181,6 +184,6 @@
     for (const id of ['tv-router', 'tv-router-too']) el(id).addEventListener('click', () => host.takeRoad('router'));
     el('router-save').addEventListener('click', saveRouter);
     el('home-stop').addEventListener('click', stop);
-    return {render, leave, pause};
+    return {render, renderTile, leave, pause};
   };
 })();

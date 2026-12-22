@@ -22,7 +22,9 @@ Open **Internet → Other devices** on the computer and choose what you want to 
 3. In the network settings of the console choose your home network, turn on the proxy server and enter this address and port. Leave the name and the password empty.
 4. Start the internet check on the console. The computer asks: “The device 192.168.1.23 wants to connect. Is it your console or TV?” Press **Yes, allow** and repeat the check.
 
-Nobody gets in without this press. The page lists every allowed device, and **Remove** takes the access away at once. **Turn off for all** closes the port and forgets the devices.
+Nobody gets in without this press. The page lists every allowed device, and **Remove** takes the access away at once. **Turn off for all** closes the port and forgets the devices. Pressed **No** by mistake? The device stays in the list below: press **Allow** there. If you close the panel, the tile **Other devices** says when a device asks.
+
+After **Remove** or **Turn off for all**, turn the proxy off on the console or the TV too. Until then it has no internet.
 
 It stays on until you turn it off. After a restart of the computer it comes back with the same address and port as soon as the app is connected. If your router gives the computer another address, the page shows the new one: enter it on the console and let it in once more.
 
@@ -40,7 +42,7 @@ We checked this with programs on a computer. We have not yet tried it on real co
 
 ## Several iPhones without an app
 
-Choose **iPhone → Without apps, over this Wi‑Fi**. The first phone that opens the code owns it. Press **One more phone** for the next one: it gets a code of its own, and the earlier phones stay connected. Up to eight devices can use the computer at once. An unused code ends after 15 minutes.
+Choose **iPhone → Without apps, over this Wi‑Fi**. The first phone that opens the code owns it. Press **One more phone** for the next one: it gets a code of its own, and the earlier phones stay connected. Up to eight devices can use the computer at once. An unused code ends after 15 minutes. It then goes from the screen, and the same button shows a new one.
 
 If the camera does not open the page, type the address below the code into Safari. The computer then asks whether the phone is yours.
 
