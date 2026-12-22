@@ -161,8 +161,8 @@ first ones usually come within ten seconds.
 * The first row chooses a country and the buttons below it **HTTP** or **SOCKS5**. Countries with a number have working
   proxies now. For another one the app has to search, and it may find none.
 * Tap a proxy to copy its address or a link, to share it, to check it again or to **connect through it**. That opens the same
-  check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. **Copy all**
-  takes the whole list, one link on a line.
+  check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. In the list of your
+  servers its name says **Somebody else’s server**. **Copy all** takes the whole list, one link on a line.
 
 Strangers run these proxies. They see which sites you open and can read unprotected pages, so never enter passwords
 through them. The app asks once before the first search. On a network that may have a data limit it also says once that a
@@ -271,8 +271,9 @@ phone, and every control has a name for TalkBack.
 
 Нужен прокси для браузера или другой программы? **Ещё → Бесплатные прокси → Найти прокси**. Приложение прочитает 13
 открытых списков и покажет HTTP и SOCKS5, через которые дважды открылась защищённая страница: страна, адрес, время ответа.
-Нажмите на прокси, чтобы скопировать, отправить, проверить ещё раз или подключиться через него. **Скопировать все** берёт весь
-список. Поиск останавливается на 30 найденных, через четыре минуты или когда вы уходите со страницы, **Найти ещё** продолжает его.
+Нажмите на прокси, чтобы скопировать, отправить, проверить ещё раз или подключиться через него. Среди ваших серверов он
+называется **Сервер другого человека**. **Скопировать все** берёт весь список. Поиск останавливается на 30 найденных, через
+четыре минуты или когда вы уходите со страницы, **Найти ещё** продолжает его.
 Страну и тип можно выбрать сверху. Эти прокси держат незнакомые люди, поэтому не вводите через них пароли. Если включено
 **Всегда скрывать мой адрес**, сначала подключитесь: поиск пойдёт только через ваш сервер. Бесплатные прокси часто
 перестают работать через несколько часов, тогда поищите снова.

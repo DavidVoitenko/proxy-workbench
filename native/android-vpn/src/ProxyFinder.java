@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.text.Collator;
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -49,8 +51,12 @@ final class ProxyFinder {
 
         String url() { return kind + "://" + address; }
 
-        /** The same with the flag that it gets in the list of the person's own servers. */
-        String named() { return country == null ? url() : url() + "#" + Flag.draw(country); }
+        /** The same with the name that it gets beside the person's own servers, which says whose it is. */
+        String named() {
+            String name = (country == null ? "" : Flag.draw(country) + " ") + Lang.t("key_public") + " · " + address;
+            try { return url() + "#" + URLEncoder.encode(name, "UTF-8").replace("+", "%20"); }
+            catch (UnsupportedEncodingException impossible) { return url(); }
+        }
 
         String place() { return country == null ? Lang.t("proxies_unknown") : Countries.name(country); }
 
@@ -154,6 +160,9 @@ final class ProxyFinder {
         for (Proxy proxy : found) if (wanted(proxy)) rows.add(proxy);
         return rows;
     }
+
+    /** How many of them answered when they were asked last. */
+    static int working(List<Proxy> rows) { return (int) rows.stream().filter(proxy -> !proxy.silent).count(); }
 
     /** One line for each proxy that works, as any other program takes them. */
     String text() {

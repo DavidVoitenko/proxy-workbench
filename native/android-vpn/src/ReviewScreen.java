@@ -42,9 +42,9 @@ final class ReviewScreen extends Screen {
         }
         if (list.nodes.size() == 1) one(p, list.nodes.get(0));
         else many(p);
-        if (!list.strangers.isEmpty()) p.hint(page, "people", t("public_short"), Parts.AMBER);
+        if (!list.strangers.isEmpty() || alone) p.hint(page, "people", t("public_short"), Parts.AMBER);
         if (list.nodes.stream().anyMatch(OpenNodes.Node::open)) p.hint(page, "globe", t("proxy_open"), Parts.AMBER);
-        boolean nothing = known == list.nodes.size() && address == null;
+        boolean nothing = known == list.nodes.size() && address == null && !alone; // a proxy that was used before may be wanted again
         if (nothing) p.hint(page, "check", t("review_known"), Parts.GREEN);
         p.main(page, t(nothing ? "servers" : "review_add"), () -> { if (nothing) app.replace(new KeysScreen()); else add(); });
         LinearLayout more = p.details(page, false);

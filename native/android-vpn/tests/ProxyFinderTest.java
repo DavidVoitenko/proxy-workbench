@@ -71,6 +71,7 @@ public final class ProxyFinderTest {
         finder.sort();
         same(addresses(finder).get(3), "203.0.113.2:1080");
         same(finder.text().contains("203.0.113.2"), false);
+        same(ProxyFinder.working(finder.shown()) + " of " + finder.shown().size(), "3 of 4");
         // Later everything begins anew.
         same(finder.fresh(4000 + ProxyFinder.FRESH_MS - 1) + " " + finder.fresh(4000 + ProxyFinder.FRESH_MS), "true false");
         same(finder.search(catalog, false, 4000 + ProxyFinder.FRESH_MS).get("Skip"), "[]");
@@ -88,8 +89,18 @@ public final class ProxyFinderTest {
             Map<String, Object> raw = node.outbound();
             same(raw.get("type") + "://" + raw.get("server") + ":" + raw.get("port"), proxy.url());
             same(Flag.code(node.name), text[2].isEmpty() ? null : text[2]);
-            same(Flag.plain(node.name).contains("203.0.113.7"), true);
         }
+        // Beside the person's own servers its name says in every language that it is a stranger's, and names no country itself.
+        for (String language : Texts.LANGUAGES) {
+            Texts.use(language);
+            for (String country : new String[]{"NL", ""}) {
+                ProxyFinder.Proxy proxy = new ProxyFinder.Proxy(Json.read(row("socks5", "203.0.113.7:1080", country, "", 840)));
+                OpenNodes list = OpenNodes.EMPTY.add(OpenNodes.parse(proxy.named()));
+                same(list.nodes.size() + " " + Flag.code(list.nodes.get(0).name), "1 " + (country.isEmpty() ? null : country));
+                same(Flag.plain(list.nodes.get(0).name), Lang.t("key_public") + " · 203.0.113.7:1080");
+            }
+        }
+        Texts.use("en");
         ProxyFinder.Proxy proxy = new ProxyFinder.Proxy(Json.read(row("http", "203.0.113.7:3128", "XX", "", 840)));
         same(proxy.country, null); // no country has this code
         for (String[] pair : new String[][]{{"en", "0.8\u00A0s"}, {"ru", "0,8\u00A0с"}}) {

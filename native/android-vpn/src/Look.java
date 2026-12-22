@@ -337,6 +337,8 @@ final class Look {
             }
         } catch (IOException ended) {
             if (taken != null && !cancelled) return new LinkedHashMap<>(); // the lists that have come are enough
+            // Lost in the middle of a search for proxies. A download goes on at its next address instead.
+            if (news != null && !cancelled && !CoreSession.current(networks, network, false)) throw new OpenNodes.Failure("network_changed");
             throw ended;
         } catch (Exception unavailable) {
             throw new IOException();

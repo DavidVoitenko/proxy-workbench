@@ -100,6 +100,7 @@ final class ProxiesScreen extends Screen {
     // ---- The search ----
 
     private void start() {
+        if (exposed(carrier())) return; // before a question whose answer would lead nowhere
         SharedPreferences memory = app.getSharedPreferences("screen", Context.MODE_PRIVATE);
         boolean agreed = Model.others(app) || memory.getBoolean("proxies", false);
         boolean limited = ReserveKeeper.metered(app) && !memory.getBoolean("proxies_mobile", false);
@@ -200,7 +201,7 @@ final class ProxiesScreen extends Screen {
     private void tell() {
         if (working == null) return;
         boolean reading = FINDER.addresses == 0;
-        Ui.put(working, reading && FINDER.found.isEmpty() ? t("proxies_reading") : t("proxies_working", FINDER.shown().size()));
+        Ui.put(working, reading && FINDER.found.isEmpty() ? t("proxies_reading") : t("proxies_working", ProxyFinder.working(FINDER.shown())));
         Ui.put(progress, reading ? "" : t("proxies_checked", FINDER.checked, FINDER.addresses));
         progress.setVisibility(reading ? View.GONE : View.VISIBLE);
     }
@@ -211,9 +212,9 @@ final class ProxiesScreen extends Screen {
         List<ProxyFinder.Proxy> shown = FINDER.shown();
         if (!searching && !FINDER.found.isEmpty()) {
             long minutes = (SystemClock.elapsedRealtime() - FINDER.at) / 60_000;
-            if (!shown.isEmpty()) p.section(page, t("proxies_working", shown.stream().filter(proxy -> !proxy.silent).count()));
+            if (!shown.isEmpty()) p.section(page, t("proxies_working", ProxyFinder.working(shown)));
             else {
-                p.lead(page, t("proxies_other", FINDER.found.size()), true).setPadding(p.dp(10), p.dp(18), p.dp(10), 0);
+                p.lead(page, t("proxies_other", ProxyFinder.working(FINDER.found)), true).setPadding(p.dp(10), p.dp(18), p.dp(10), 0);
                 p.quiet(page, t("proxies_show"), () -> {
                     FINDER.country = null;
                     FINDER.kind = "";
