@@ -19,10 +19,10 @@ An AI service may show its page and still refuse your country or your address. T
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **For AI services: ChatGPT, Claude, Gemini**.
-3. Tick the services you need. Tick only those: the more you choose, the harder it is to find one address for all of them.
+3. Choose the services you need. ChatGPT, Claude and Gemini are already chosen: press one to leave it out. The more you choose, the harder it is to find one address for all of them.
 4. Press **Check from here**. If everything says **works**, the problem is not the network, and you need nothing else.
 5. Press **Find a way and connect**. The app tries your own servers first and asks before it uses servers of strangers.
-6. Wait until every service you chose says **works**, then open it and sign in as usual.
+6. Wait for **You are connected** or **On, without a server**. The app connects only when every service you chose lets you in. Then open the service and sign in as usual.
 
 <!-- screenshot: ../assets/screenshots/open/ai-services.png | alt: The list of AI services with the result of the check -->
 
@@ -38,7 +38,7 @@ An AI service may show its page and still refuse your country or your address. T
 
 ## If it did not work
 
-- **“These sites did not open through anything the app has.”** Tick fewer services and try again. The list shows which one refused.
+- **“These sites did not open through anything the app has.”** Choose fewer services and try again. The message names the ones that refused.
 - **The app says “works”, but the browser asks whether you are human.** Confirm it yourself in the browser. The app never does that for you.
 - **It worked and stopped.** The service has blocked the address. Press **Find a way and connect** again.
 - **It happens often.** These services block many free addresses. [Your own server or proxy](i-have-a-key.md) is steadier, and the address stays the same.
