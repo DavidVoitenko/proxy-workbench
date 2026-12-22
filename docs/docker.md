@@ -1,8 +1,48 @@
 # Docker deployment
 
-The [Compose example](../compose.yml) runs the checker, HTTP API and gateway from this checkout. It builds for the Docker host's architecture. It has no browser GUI. The checker fetches public source lists and tests their addresses when started. Run only the API and gateway if you want to serve an existing export without starting that checker.
+[На русском](docker.ru.md). One image, two files:
 
-## First start
+| You want | File |
+| --- | --- |
+| a VPN address for the devices of your home | [compose.vpn.yml](../compose.vpn.yml) |
+| checked proxies for programs: an API and a rotating port | [compose.yml](../compose.yml) |
+
+## A VPN for your home
+
+One container on a home server or any computer with Docker. Your key goes in, one address with a password comes out.
+A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
+
+1. Take [compose.vpn.yml](../compose.vpn.yml). The page of a home server (a project, a stack) accepts its text as it is: it
+   names the published image and builds nothing.
+2. Fill in the values, in the fields of that page or in a file `.env` beside the compose file:
+
+   | Variable | What to put there |
+   | --- | --- |
+   | `PROXY_WORKBENCH_VPN_PASSWORD` | A password for your devices, 12 Latin characters or more. Needed. |
+   | `PW_VPN_KEY` | Your key, the lines of your proxies or the address of your subscription. |
+   | `PW_BIND` | The address of this server in your home network, for example `192.168.1.10`. Without it only the server itself reaches the port. |
+   | `PW_VPN_PORT` | Another port instead of 7890. |
+   | `PW_VPN_STRANGERS` | `yes` if you have no key: a consent to free servers of strangers. Their owners see which sites you open. |
+
+3. Start it: `docker compose -f compose.vpn.yml up -d`. The first start downloads the Mihomo component, about 20 MB, and
+   compares its checksum. `docker compose -f compose.vpn.yml ps` says `healthy` when the connection works.
+4. On the device enter a proxy: the address of the server, port 7890, user `workbench` and your password.
+
+- **The password crosses your home network unencrypted.** Never open this port to the internet. The container also
+  refuses every address that is not a private one.
+- While no server of the VPN answers, the port is closed. Nothing goes out directly in its place.
+- It is a proxy for the devices and programs that you set up, not a VPN for the whole network by itself.
+- A reason why it does not connect: `docker compose -f compose.vpn.yml logs vpn`.
+- The keys stay in the volume. See them with `docker compose -f compose.vpn.yml exec vpn python -m proxy_workbench unblock list`
+  and delete one with `unblock remove ID` in the same way.
+
+The image runs both kinds of commands: `docker run --rm IMAGE preset list` and `docker run --rm IMAGE unblock --help`.
+
+## Checked proxies for programs
+
+The [Compose example](../compose.yml) runs the checker, HTTP API and gateway. It takes the published image, and with `--build` an image from this checkout for the Docker host's architecture. It has no browser GUI and gives proxies, not a VPN. The checker fetches public source lists and tests their addresses when started. Run only the API and gateway if you want to serve an existing export without starting that checker.
+
+### First start
 
 Create two different random strings in a password manager and keep them stable across restarts. Set `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` in the shell or a private `.env` file beside `compose.yml`. Use printable ASCII without surrounding whitespace. The SOCKS5 password must fit 255 bytes. On Unix, restrict `.env` to your account with `chmod 600 .env`. Keep it out of backups intended for sharing.
 
@@ -10,18 +50,20 @@ From the project directory, run
 
 ```sh
 docker compose config --quiet
-docker compose up -d --build
+docker compose up -d
 docker compose ps -a
 ```
 
-For an existing export without the periodic checker, start with `docker compose up -d --build api gateway`. The API can still process authorized jobs. On an empty installation there will be no proxies to serve until a check and export complete.
+Add `--build` to `up` to build the image from the checkout instead of taking the published one.
+
+For an existing export without the periodic checker, start with `docker compose up -d api gateway`. The API can still process authorized jobs. On an empty installation there will be no proxies to serve until a check and export complete.
 
 A successful `preflight` exits with code 0. This network-disabled service checks the two credentials and data directory permissions before starting the long-running services. The API receives only its own token, the gateway only its own password and the checker neither. Docker administrators can inspect environment values, including those of the stopped preflight container. Avoid sharing raw `docker inspect` or `docker compose config` output. After changing credentials, use `docker compose up -d --force-recreate` to refresh container environments.
 
 * The HTTP API is published on `127.0.0.1:8765`. Send the read token as an `Authorization: Bearer` header for the legacy read endpoints. The v1 control API has its own scoped keys. Version and health information are public.
 * The gateway is published on `127.0.0.1:8899`. Use HTTP or SOCKS5 TCP, username `workbench` and the separate gateway password. The Compose gateway requires authentication even from its own loopback interface. Its private statistics mode omits recent proxy samples from `/status`. In current source builds, sensitive destinations such as banking, mail, and sign-in services require a trusted personal route and are refused by this public-pool gateway.
 * Inside each container the service listens on all IPv4 interfaces so Docker can forward the host port. Keep the default network namespace and the host-side loopback bindings. Other containers on the same Compose network can reach the listeners.
-* Host ports are loopback-only. Do not expose these plaintext protocols directly to the internet. Use a protected tunnel for remote access.
+* Host ports are loopback-only by default. For other devices of your home set `PW_BIND` to the address of this computer in the home network, for example `192.168.1.10`. The passwords then cross that network unencrypted. Do not expose these plaintext protocols directly to the internet. Use a protected tunnel for remote access.
 
 For a local check from the host, run the following command and enter the gateway password at the prompt. Substitute your host port if customized. The request reads the gateway's own status without sending traffic through a proxy. A positive `available` count means the gateway has candidates for client traffic.
 
@@ -33,6 +75,8 @@ curl --noproxy '' --proxy http://127.0.0.1:8899 --proxy-basic --proxy-user workb
 
 | Variable | Default | Effect |
 | --- | --- | --- |
+| `PW_BIND` | 127.0.0.1 | Address of this computer that both ports use |
+| `PW_IMAGE` | `ghcr.io/davidvoitenko/proxy-workbench:latest` | Another image or a fixed version |
 | `PW_API_PORT` | 8765 | API port on the host |
 | `PW_GATEWAY_PORT` | 8899 | Gateway port on the host |
 | `PW_WANT` | 100 | Checker goal |
