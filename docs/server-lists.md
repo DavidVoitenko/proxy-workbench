@@ -9,10 +9,10 @@ This page is about versions newer than 4.0.0. You need none of it to [connect wi
 | When | What | Size |
 | --- | --- | --- |
 | You press **Connect** on a computer | 19 lists, 8 at a time, in the order of the catalog | about 0.5 MB |
-| You choose a country on a computer | These 19, 5 more lists and one small file for each of 45 countries | about 0.9 MB |
-| The Android app needs new servers | One list. The next one only if the first does not answer | usually under 0.05 MB, 0.25 MB at most |
+| You choose a country on a computer | These 19, 4 more lists and one small file for each of 45 countries | about 0.9 MB |
+| The Android app needs new servers | As few of the whole lists as it needs, in the same order | usually under 0.05 MB for a list, 0.25 MB at most |
 
-The numbers are compressed sizes on 22 December 2026. Lists marked `late` in the catalog wait until many servers are wanted, so the first connection is not slower than before. From every list the app takes one server in turn. A list of four thousand servers cannot push out a list of forty.
+The numbers are compressed sizes on 22 December 2026. Lists marked `late` in the catalog wait until many servers are wanted, so the first connection is not slower than before. If some country files do not arrive, the app uses the others and keeps the servers it already had. From every list the app takes one server in turn. A list of four thousand servers cannot push out a list of forty.
 
 A list is only a list. The app opens your sites through a server first and connects after that.
 
@@ -63,7 +63,7 @@ One list looks at the exit itself, and the app reads it by country: [Au1rxx/free
 | Ukraine | 7 → 13 | 7 → 11 |
 | Vietnam | 7 → 15 | 1 → 7 |
 
-All countries together: 5,454 different servers before, 6,078 after. In the 36 places we looked at, 222 working servers before, 350 after. No list had a working server in Armenia, Egypt, Georgia, Indonesia, Kenya or Serbia that day. In countries with hundreds of servers, such as the United States, Germany or the Netherlands, little has changed.
+All countries together: 5,488 different servers before, 6,071 after, counted again in the first minutes of 23 December. In the 36 places we looked at, 222 working servers before, 350 after. No list had a working server in Armenia, Egypt, Georgia, Indonesia, Kenya or Serbia that day. In countries with hundreds of servers, such as the United States, Germany or the Netherlands, little has changed.
 
 ## The new lists
 
@@ -71,12 +71,13 @@ All countries together: 5,454 different servers before, 6,078 after. In the 36 p
 
 | List | New servers | Opened a page |
 | --- | --- | --- |
-| [0xRadikal/Free-v2ray-Configs](https://github.com/0xRadikal/Free-v2ray-Configs), the checked part | 257 of 2,429 | 40 of 40, later 37 of 40 |
-| [HamoonSoleimani/Pr0xySh4rk](https://github.com/HamoonSoleimani/Pr0xySh4rk) | 57 of 168 | 38 of 40 |
-| [Mahdi0024/ProxyCollector](https://github.com/Mahdi0024/ProxyCollector) | 102 of 1,405 | 38 of 40, later 36 of 40 |
-| [chenzhihan1751-cyber/node-sub-zixf](https://github.com/chenzhihan1751-cyber/node-sub-zixf) | 163 of 1,344 | 22 of 40, twice |
+| [0xRadikal/Free-v2ray-Configs](https://github.com/0xRadikal/Free-v2ray-Configs), the checked part | 257 of 2,429 | 40 of 40, later 37 of 40 and 33 of 34 |
+| [Mahdi0024/ProxyCollector](https://github.com/Mahdi0024/ProxyCollector) | 102 of 1,405 | 38 of 40, later 36 of 40 and 26 of 34 |
+| [chenzhihan1751-cyber/node-sub-zixf](https://github.com/chenzhihan1751-cyber/node-sub-zixf) | 163 of 1,344 | 22 of 40, twice, later 11 of 34 |
 
 `fastnodes-hysteria2` opened a page through 4 of 98 servers, so it is now read last.
+
+One list was tried and left out: 50 of the 57 new servers of HamoonSoleimani/Pr0xySh4rk are entrances of Cloudflare WARP. Their titles say United States, but WARP comes out near you.
 
 ## Add a list
 
@@ -87,4 +88,4 @@ The catalog is `proxy_workbench/unblock/public_sources.json`. The computer and t
 - `countries` are lists with one file for each country. `{CC}` in the address is the two-letter code, `places` names the countries to read.
 - Every list needs a second address on another host.
 
-Before you add one, check that it was updated within three days, that it has servers the others lack, and that a page opens through a sample of them.
+Before you add one, check that it was updated within three days, that it has servers the others lack, that they are not entrances of Cloudflare WARP, and that a page opens through a sample of them.

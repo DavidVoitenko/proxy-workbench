@@ -285,21 +285,6 @@
       "late": true
     },
     {
-      "id": "pr0xysh4rk",
-      "url": "https://raw.githubusercontent.com/HamoonSoleimani/Pr0xySh4rk/main/Pr0xySh4rk_SubBase64.txt",
-      "format": "base64",
-      "homepage": "https://github.com/HamoonSoleimani/Pr0xySh4rk",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/HamoonSoleimani/Pr0xySh4rk/main/Pr0xySh4rk_SubBase64.txt",
-        "https://cdn.jsdelivr.net/gh/HamoonSoleimani/Pr0xySh4rk@main/Pr0xySh4rk_SubBase64.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 211,
-      "late": true
-    },
-    {
       "id": "proxycollector",
       "url": "https://raw.githubusercontent.com/Mahdi0024/ProxyCollector/master/sub/proxies.txt",
       "format": "links",
