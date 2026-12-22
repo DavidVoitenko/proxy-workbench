@@ -29,10 +29,11 @@ def main(argv=None):
     browser and headless paths keep working exactly as before.
     """
     from .desktop import (
-        CACHE_ENV, DATA_ENV, LOGS_ENV, DesktopHost, LayoutError, ensure_layout, resolve_layout, sys,
+        CACHE_ENV, DATA_ENV, LOGS_ENV, DesktopHost, LayoutError, ensure_layout, frozen, resolve_layout, sys,
     )
 
     argv = list(sys.argv[1:] if argv is None else argv)
+    given, environment = list(argv), dict(os.environ)
     # Resolve --data before taking the instance lock. Otherwise two folders
     # share one host, while its interface and journal point at different data.
     data_parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
@@ -67,8 +68,17 @@ def main(argv=None):
     except ValueError as exc:
         print(str(exc), file=sys.stderr, flush=True)
         return 2
+    from . import self_update
+    if self_update.wait_for_install(layout) and frozen():
+        # This is still the program from before the exchange.
+        return self_update.start_again(given, environment)
     if not host.claim() and (forwarded := host.forward()) >= 0:
         return forwarded
+    updater = host.keep_updated()
+    before = updater.before_start(quiet=host.background)
+    if before is not None:
+        host.release()
+        return before(given, environment)
     try:
         deferred = host.defer_to_interface()
         if deferred >= 0:
@@ -83,6 +93,8 @@ def main(argv=None):
         with host.gui_handle():
             from . import gui
             result = gui.main(['--data', str(layout.data), *passed])
+        if result in (None, 0) and host.quit_reason in ('menu', 'command', 'update'):
+            updater.hold()
     finally:
         host.release()
     # Only the normal return path reaches this point, after both listeners,
@@ -90,6 +102,9 @@ def main(argv=None):
     finish = getattr(host, '_finish_update', None)
     if finish is not None and result in (None, 0):
         return finish()
+    if updater.held:
+        # The page that asked for the update is still open and reloads itself.
+        return updater.finish([*(item for item in given if item != '--no-browser'), '--no-browser'], environment)
     return result
 
 
@@ -150,7 +165,7 @@ def _host_command(argv):
         print(json.dumps(answer, ensure_ascii=False, indent=2, default=str), flush=True)
         return 0 if answer.get('ok') else 2
     if command == '--quit':
-        return _quit_running(layout)
+        return _quit_running(layout, reason='uninstall' if argv[1:] == ['--uninstall'] else 'command')
     if command == '--new-gateway-password':
         return _new_gateway_password(layout)
     location = os.environ.get(UPDATE_MANIFEST_ENV)
@@ -174,7 +189,7 @@ def _host_command(argv):
     return 0
 
 
-def _quit_running(layout, *, timeout=QUIT_WAIT_S):
+def _quit_running(layout, *, timeout=QUIT_WAIT_S, reason='command'):
     """Ask the running instance to quit, and wait until it has let go of its folder.
 
     The menu bar's Quit item does the same over the same channel.  Windows has
@@ -189,13 +204,15 @@ def _quit_running(layout, *, timeout=QUIT_WAIT_S):
     if running is None:
         print(tr('Приложение не запущено.', 'The application is not running.'), flush=True)
         return 0
-    answer = control_request(running.control, running.token, dict(action='quit', reason='command'))
+    answer = control_request(running.control, running.token, dict(action='quit', reason=reason))
     if not answer.get('bye'):
         print(tr(f'Приложение не ответило на запрос выхода: {answer.get("error") or answer}',
                  f'The application did not accept the quit request: {answer.get("error") or answer}'),
               file=sys.stderr, flush=True)
         return 2
     if desktop_control.wait_for_release(layout, timeout=timeout, read=read_instance):
+        from .self_update import wait_for_install
+        wait_for_install(layout)        # A new version may be taking its place now.
         print(tr('Приложение закрыто.', 'The application has quit.'), flush=True)
         return 0
     print(tr(f'Приложение ещё не закрылось за {timeout:.0f} с.',

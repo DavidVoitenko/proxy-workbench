@@ -704,19 +704,36 @@ class DesktopUpdates(version_notice.VersionNotice):
     def __init__(self, data, *, clock=time.time, current_version=PRODUCT_VERSION, transport=None):
         super().__init__(data, clock=clock, current_version=current_version, transport=transport)
         self.catalog = _Catalog(data, clock=clock, current_version=current_version, transport=transport)
+        self.own = None
 
     def start(self):
         super().start()
         self.catalog.start()
 
+    def bind(self, updater):
+        """The installed application updates itself. Its own daily question replaces the one of the notice."""
+        with self._condition:
+            self.own, self._started = updater, False
+            self._state = dict(self._state, enabled=False)
+            self._generation += 1
+            self._condition.notify_all()
+        updater.confirm()
+        updater.run()
+
     def close(self):
+        if self.own is not None:
+            self.own.close()
         self.catalog.close()
         super().close()
 
     def status(self):
-        return dict(super().status(), catalog=self.catalog.status())
+        status = dict(super().status(), catalog=self.catalog.status())
+        return status if self.own is None else dict(status, own=self.own.status())
 
     def action(self, payload):
+        if self.own is not None and isinstance(payload, dict) and str(payload.get('action')).startswith('self-'):
+            self.own.action(payload)
+            return self.status()
         if isinstance(payload, dict) and payload.get('action') in (
                 'catalog-mirror-plan', 'catalog-mirror-fetch', 'catalog-mirror-check', 'catalog-mirror-stage'):
             self.catalog.request_mirror(payload)
