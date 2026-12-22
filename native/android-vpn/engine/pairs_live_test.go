@@ -37,7 +37,6 @@ func TestRealPairs(t *testing.T) {
 		t.Fatal(err)
 	}
 	swap(t, &traceURL, "https://1.1.1.1/cdn-cgi/trace")
-	swap(t, &secureDNS, []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"})
 	r := openRequest{Nodes: list.Nodes, Pick: -1}
 	r.install()
 	load := func(dial dialing) float64 {
