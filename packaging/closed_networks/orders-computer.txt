@@ -1,13 +1,5 @@
-computer:open:all
-computer:names-and-freeze:all
-computer:reassembling:all
-computer-with-core:reassembling:closed
+computer:names-and-freeze:packed
 computer:reassembling:packed
-computer:reassembling:own
-computer:reassembling:none
-computer-with-core:entropy-and-poison:closed
-computer:entropy-and-poison:own
-computer:entropy-and-poison:none
-computer-with-core:names-and-freeze-mobile:own
-computer-with-core:names-and-freeze-mobile:none
-computer-with-core:reassembling-hard:closed
+computer:entropy-and-poison:packed
+computer-with-core:names-and-freeze-mobile:all
+computer:names-and-freeze:closed
