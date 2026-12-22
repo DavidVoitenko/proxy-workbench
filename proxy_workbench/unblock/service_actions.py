@@ -125,6 +125,8 @@ def remove(service, ids, subscription):
     for name in ('names', 'promised', 'seen'):
         if values := service.private.get(name, {}):
             service.private.set(**{name: {ident: value for ident, value in values.items() if ident in kept}})
+    if ids and service.private.get('selected') in ids:
+        service.private.forget('selected')
     service.connection.renew()
     return dict(removed=count)
 

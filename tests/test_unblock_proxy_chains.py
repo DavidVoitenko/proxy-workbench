@@ -271,6 +271,35 @@ class OrderTests(base.Case):
                 self.ok('stop')
                 self.phase('stopped')
 
+    def test_a_constant_server_that_is_turned_off_has_no_deputy(self):
+        self.ok('add', text=link('One') + '\n' + link('Two', 444))
+        one, two = self.ident('One'), self.ident('Two')
+        self.ok('select', id=two)
+        self.ok('start', system_proxy=False, strategy='manual')
+        self.phase('connected')
+        self.ok('select', id=one)                                   # Another constant one, and back in a hurry.
+        self.ok('select', id=two)
+        until(lambda: not self.service.connection._turn.locked() and self.names() == ['Two'])
+        self.assertEqual(self.phase('connected')['selected'], two)
+        self.ok('enable', ids=[two], enabled=False)
+        view = self.phase('stopped')
+        self.assertEqual((view['code'], self.names()), ('node_unavailable', []))
+        self.ok('remove', ids=[two])                                # Nothing is left of the choice.
+        self.ok('start', system_proxy=False, strategy='manual')
+        self.assertEqual(self.phase('connected')['current']['name'], 'One')
+
+    def test_a_choice_during_the_start_counts(self):
+        self.ok('add', text=link('One') + '\n' + link('Two', 444))
+        base.Session.gate = threading.Event()
+        self.ok('select', id=self.ident('One'))
+        self.ok('start', system_proxy=False, strategy='manual')
+        until(lambda: self.sessions and self.sessions[0].nodes)
+        self.ok('select', id=self.ident('Two'))
+        base.Session.gate.set()
+        until(lambda: self.names() == ['Two'])
+        until(lambda: not self.service.connection.starting)
+        self.assertEqual(self.phase('connected')['current']['name'], 'Two')
+
     def test_a_failed_connection_names_the_exact_reason(self):
         base.Session.answer = 'unknown'
         self.ok('add', text='http://bob:very-secret@192.0.2.5:80\nhttp://bob:very-secret@192.0.2.6:80')

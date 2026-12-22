@@ -51,6 +51,7 @@ class Connection:
         self._service, self.session, self._turn = service, None, asyncio.Lock()
         self.generation, self.starting, self.stopping = 0, False, False
         self.settings, self.wants_system, self._retry = dict(OPTIONS), False, 0.0
+        self._wanted = self.settings                # What the last start asked for, while it is still in progress.
         self.code = self.reason = None              # Why the last start failed.
         self._refused = False                       # The system or the person said no to the proxy settings.
         self._helper = self._system = self._pinned = self._seen = None
@@ -198,6 +199,7 @@ class Connection:
         self._refused = self._spare = False
         if self.session is None:
             self.settings = dict(settings)
+        self._wanted = dict(settings)
         self.generation += 1
         self.starting = True
         self._service.loop.submit(self._start(self.generation, dict(settings)))
@@ -216,12 +218,11 @@ class Connection:
                 raise UnblockError('public_nodes_need_consent')     # `start` asks the same when nothing runs yet.
             self.settings = {**self.settings, 'allow_public': True}
         self._service.private.set(selected=ident)
-        if not running or self.starting:
-            return
-        if ident and self.settings['strategy'] == 'manual' and not self.settings['chain']:
+        settings = self._wanted if self.starting else self.settings
+        if ident and (running or self.starting) and settings['strategy'] == 'manual' and not settings['chain']:
             self.generation += 1                # A constant server is the only one in its session.
-            self._service.loop.submit(self._start(self.generation, dict(self.settings)))
-        else:
+            self._service.loop.submit(self._start(self.generation, dict(settings)))
+        elif running and not self.starting:
             self._service.loop.soon(self._choose())
 
     async def _choose(self):
@@ -324,7 +325,7 @@ class Connection:
                 self.code = self.reason = None
             except Exception as exc:
                 code, reason = code_of(exc, 'start')
-                if first or code in ('no_nodes', 'public_nodes_need_consent'):
+                if first or code in ('no_nodes', 'public_nodes_need_consent', 'node_unavailable'):
                     await self._end()
                 elif generation == self.generation:
                     self.settings = before          # A failed reload keeps the old ones.
@@ -348,7 +349,9 @@ class Connection:
             options = replace(options, interval=min(options.interval, 60))
         if settings['strategy'] == 'manual' and not settings['chain']:
             # The first answer opens the way, so nobody else may be there to give it.
-            nodes = [node for node in nodes if node.key[:16] == chosen] or nodes
+            nodes = [node for node in nodes if chosen in (None, node.key[:16])]
+            if not nodes:
+                raise UnblockError('node_unavailable')      # Turned off, or gone with its subscription.
         running = self.session is not None and self.session.state()['state'] != 'off'
         return await (self._reload(nodes, options) if running else self._open(nodes, options))
 
