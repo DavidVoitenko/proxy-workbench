@@ -40,6 +40,7 @@ Native clients, optional dependencies and system services have separate installa
 
 | Task | Guide |
 | --- | --- |
+| Rebuild the demo and the front page of the website | [Demo from the files of the app](../packaging/readme/demo/build.py) · [Front page from the README strings](../packaging/readme/build.py) |
 | Edit Desktop sources | [Rebuild the four main scripts, HTML and CSS](../frontend/README.md) · [Карта исходников](code-layout.ru.md#где-редактировать-интерфейс) |
 | Find the implementation | [CLI, API and Desktop modules](code-layout.ru.md) · [Regional update sources](region-presets.md#automatic-remote-updates) |
 | Stop an active session | [Desktop and GUI shutdown on macOS and Linux](guide.md#stop-a-running-desktop-on-macos-and-linux) |

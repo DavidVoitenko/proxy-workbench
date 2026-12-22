@@ -149,8 +149,9 @@ class SiteSources(unittest.TestCase):
             self.assertEqual(self.config['languages'], load(shared)['languages'])
 
     def test_nothing_is_loaded_from_another_site(self):
-        files = [*DOCS.glob('*.html'), *(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'),
-                 DOCS / 'site.css', DOCS / 'roadmap.css', DOCS / 'demo.css']
+        # demo.html and demo.css have their own check in test_offline_demo.py.
+        files = [*(path for path in DOCS.glob('*.html') if path.name != 'demo.html'), *(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'),
+                 DOCS / 'site.css', DOCS / 'roadmap.css']
         for path in files:
             with self.subTest(path=path.name):
                 self.assertNotRegex(path.read_text(encoding='utf-8'), OUTSIDE)

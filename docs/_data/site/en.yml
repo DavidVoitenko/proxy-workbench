@@ -338,8 +338,8 @@ download:
   older: "Older versions"
 
 try:
-  title: "Proxy checker demo: explore results in the browser · Proxy Workbench"
-  description: "Try the results screen of Proxy Workbench without installing anything. Filter, sort and compare sample proxy checks. The demo makes no network requests."
+  title: "Demo: try the app in your browser · Proxy Workbench"
+  description: "Press Connect, choose a country, look for proxies: the real pages of Proxy Workbench with invented data. Nothing to install, nothing is really connected."
 
 guides:
   title: "Guides: free VPN, phone, own server, free proxies · Proxy Workbench"

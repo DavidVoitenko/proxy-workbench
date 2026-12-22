@@ -189,6 +189,9 @@ figcaption { margin-top: .6rem; color: var(--pw-muted); font-size: .9375rem; }
 .closing .fold + .fold { margin-top: 2.5rem; }
 .choose { font-size: 1.125rem; }
 
+/* The demo fills the window below the header */
+.stage iframe { display: block; width: 100%; height: calc(100dvh - var(--head, 4.3rem)); min-height: 30rem; border: 0; background: var(--pw-bg); }
+
 /* Lists with a name on the left and an explanation on the right */
 .rows { margin: 0 0 1.25rem; padding: 0; border-bottom: 1px solid var(--pw-line); list-style: none; }
 .rows li { display: grid; grid-template-columns: 17rem 1fr; gap: .15rem 2rem; max-width: none; padding: .85rem 0; border-top: 1px solid var(--pw-line); }
