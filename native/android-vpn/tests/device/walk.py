@@ -472,8 +472,11 @@ class Walk:
             self.tap(*field.middle)
             time.sleep(.8)
             self.sh("input text '" + line.replace('%', '%%') + "'")
-            nodes = self.step(f'own proxy {name}: typed')
-            if not self.press('own_check', nodes=nodes):
+            self.step(f'own proxy {name}: typed')
+            if 'mInputShown=true' in self.sh('dumpsys input_method | grep mInputShown'):
+                self.back()  # puts the keyboard away, as a person does to see the button
+                time.sleep(.8)
+            if not self.press('own_check'):
                 continue
             self.step(f'own proxy {name}: pressed', wait=1.5)
             nodes = self.step(f'own proxy {name}: answer', wait=9)
@@ -490,11 +493,21 @@ class Walk:
             self.step(f'turned, tab {page}', wait=2)
             self.sh('settings put system user_rotation 0')
             self.step(f'turned back, tab {page}', wait=1.5)
-        for mode in ('no', 'yes'):
-            self.sh(f'cmd uimode night {mode}')
-            for page in (0, 1, 2):
-                self.tab(page)
-                self.step(f'night {mode}, tab {page}', wait=1.6)
+        for theme in ('theme_light', 'language_phone', 'theme_dark'):
+            self.go(['theme'])
+            if not self.press(theme):
+                continue
+            self.step(theme, wait=1.5)
+            for mode in ('no', 'yes') if theme == 'language_phone' else ('no',):
+                self.sh(f'cmd uimode night {mode}')
+                for page in (0, 1, 2):
+                    self.fresh() if page == 0 else None
+                    self.tab(page)
+                    self.step(f'{theme}, phone at night: {mode}, tab {page}', wait=1.6)
+            if theme == 'theme_light':
+                for name in ('share_title', 'more_apps', 'menu_sites', 'help_own_server', 'support_title', 'menu_update', 'expert_title'):
+                    self.page(name, ', light')
+        self.sh('cmd uimode night no')
         for scale in ('1.3', '1.0'):
             self.sh(f'settings put system font_scale {scale}')
             for page in (0, 2):
@@ -559,6 +572,7 @@ class Walk:
             self.sh(f'am start -W -n {MAIN} {args}', timeout=30)
             self.step('from outside: ' + name, wait=1.5)
             self.back()
+            time.sleep(1.5)
 
     def monkey(self, seeds, events):
         for seed in seeds:
