@@ -88,7 +88,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-to
 .site .site-footer ul a { display: inline-block; padding: .3rem 0; color: var(--pw-text); font-size: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: var(--pw-line-strong); text-underline-offset: .25em; }
 .site .site-footer ul a:hover { color: var(--pw-ink); text-decoration-color: currentColor; }
 
-.site .site-offer { margin: 0; padding: .55rem 1.25rem; border-bottom: 1px solid var(--pw-line); background: var(--pw-open-soft); text-align: center; }
+.site .site-offer { max-width: none; margin: 0; padding: .55rem 1.25rem; border-bottom: 1px solid var(--pw-line); background: var(--pw-open-soft); text-align: center; }
 .site .site-offer a { color: var(--pw-open); font-weight: 600; text-underline-offset: .22em; }
 
 /* Text */

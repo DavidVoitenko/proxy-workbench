@@ -271,6 +271,8 @@ class BuiltSite(unittest.TestCase):
         cls.pages = {path.relative_to(cls.folder).as_posix(): Page(path.read_text(encoding='utf-8'))
                      for path in cls.folder.rglob('*.html')}
         codes = [path.stem for path in TEXTS.glob('*.yml')]
+        # Until the checksums of this version are copied into _config.yml, the page can only show the steps by hand.
+        cls.sums = f'-{PRODUCT_VERSION}-' in config['release']['checksums'][0]
         cls.own = [f'{page}.html' if code == 'en' else f'{page}.{code}.html' for code in codes for page in PAGES]
 
     def local(self, page, link):
@@ -359,8 +361,9 @@ class BuiltSite(unittest.TestCase):
                     self.assertTrue(button.is_visible())
                     self.assertLess(notice['y'] + notice['height'], button.bounding_box()['y'])
                     # The page checks a file itself. Without JavaScript the steps by hand are open.
-                    self.assertEqual(page.locator('label[for=picked]').is_visible(), script)
-                    self.assertEqual(page.locator('.sums').is_visible(), not script)
+                    self.assertEqual(page.locator('label[for=picked]').is_visible(), script and self.sums)
+                    self.assertEqual(page.locator('.sums').is_visible(), self.sums and not script)
+                    self.assertEqual(page.locator('#by-hand').get_attribute('open') is None, script and self.sums)
             context.close()
         self.assertEqual(outside, [])
 
@@ -385,6 +388,8 @@ class BuiltSite(unittest.TestCase):
         self.assertEqual(page.locator('.site-offer a').get_attribute('href'), urlsplit(self.root).path + 'download.ru.html')
         page.goto(self.root + 'download.ru.html')
         self.assertEqual(page.locator('.site-offer').count(), 0)
+        if not self.sums:
+            self.skipTest(f'the checksums of {PRODUCT_VERSION} are not in docs/_config.yml yet')
         before = len(sent)
         content = b'a downloaded file'
         name = page.locator('[data-sum]').first.locator('th').text_content()
