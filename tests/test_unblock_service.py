@@ -1083,9 +1083,10 @@ class ReturnTests(Case):
         self.service.close()
         self.service = self.make()
         self.service.returns, self.service.application = (0, .3), SimpleNamespace()
+        self.service.network = lambda: 'home'       # It waits for a network, and a test run may have none.
         self.addCleanup(self.service.close)
         self.service.open()
-        until(lambda: self.ok('state')['session']['code'] == 'no_working_node', 40)
+        until(lambda: self.ok('state')['session']['code'] == 'no_working_node')
         self.ok('stop')
         count = len(self.sessions)
         time.sleep(.6)
