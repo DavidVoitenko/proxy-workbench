@@ -403,6 +403,8 @@ def serve(args):
     print(tr(f'API: {base}  (Ctrl+C — остановить)', f'API: {base}  (Ctrl+C to stop)'), flush=True)
     print(f'  {base}/proxies?protocol=socks5&country=DE&limit=10&format=txt', flush=True)
     print(f'  {base}/random?max_latency=1500', flush=True)
+    from .self_update import container_news
+    container_news()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

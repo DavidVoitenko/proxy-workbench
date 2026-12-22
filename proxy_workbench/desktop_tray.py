@@ -787,8 +787,11 @@ def tray_menu(status):
         lines.append(dict(label=notice['reason'], enabled=False))
     version = status.get('available_version')
     if version and status.get('url'):
-        lines.append(dict(label=tr(f'Доступна версия {version}', f'Version {version} available'),
-                          enabled=True, action='version'))
+        if status.get('update_ready'):
+            lines.append(dict(label=tr(f'Обновить до {version}', f'Update to {version}'), enabled=True, action='update'))
+        else:
+            lines.append(dict(label=tr(f'Доступна версия {version}', f'Version {version} available'),
+                              enabled=True, action='version'))
     menu = list(lines) + [dict(separator=True),
                           dict(label=tr('Открыть интерфейс', 'Open the interface'),
                                action='activate', enabled=bool(status.get('url')))]

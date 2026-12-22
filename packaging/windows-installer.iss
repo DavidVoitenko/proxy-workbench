@@ -110,7 +110,8 @@ Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait 
 [UninstallRun]
 ; A running application holds its executable open and it could not be removed.
 ; "--quit" waits until the instance has let go, and does nothing if none runs.
-Filename: "{app}\{#AppExeName}"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
+; "--uninstall" keeps it from installing a new version on its way out.
+Filename: "{app}\{#AppExeName}"; Parameters: "--quit --uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
 ; After a power cut the system proxy still points at the closed port. Once the
 ; program is gone, nothing else gives the settings back. Without a record of
 ; such a connection it changes nothing.

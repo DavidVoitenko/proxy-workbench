@@ -393,6 +393,7 @@ class DesktopHost:
                                    network=list(network_fingerprint()), network_changed_at=None,
                                    network_state='')
         self._quitting = False
+        self.quit_reason, self.updater = '', None
         self._network_reports = 0
         self._wake_lock = threading.Lock()
         self.tray_lock = threading.RLock()
@@ -515,6 +516,13 @@ class DesktopHost:
         self.lock.release()
         journal(self.layout, 'instance.released', pid=os.getpid())
 
+    def keep_updated(self):
+        """The part that keeps this application up to date. It asks nothing before the page is up."""
+        from .self_update import SelfUpdate, connection_port
+        self.updater = SelfUpdate(self.layout.data, self.layout.cache, port=lambda: connection_port(self.app),
+                                  leave=lambda: self.quit(reason='update'))
+        return self.updater
+
     # -- the interface -----------------------------------------------------
 
     @contextlib.contextmanager
@@ -620,6 +628,8 @@ class DesktopHost:
                 # explicit --no-gateway it permits a later manual local start.
                 from . import gateway
                 self.app.gateway_bind = dict(host='127.0.0.1', port=gateway.DEFAULT_PORT)
+        if self.updater is not None and self.app is not None:
+            self.app.version_notice.bind(self.updater)
         url = f'http://127.0.0.1:{server.server_port}/'
         self.url = url
         if self.instance is not None:
@@ -767,8 +777,11 @@ class DesktopHost:
         if notice is not None and self.url:
             with contextlib.suppress(Exception):
                 release = notice.status()
-                local = release.get('catalog') or {}
-                if local.get('available'):
+                local, own = release.get('catalog') or {}, release.get('own')
+                if own:
+                    result['available_version'] = own['version']
+                    result['update_ready'] = own['phase'] == 'ready'
+                elif local.get('available'):
                     result['available_version'] = local['version']
                 elif release.get('available'):
                     result['available_version'] = release['version']
@@ -801,6 +814,10 @@ class DesktopHost:
         if action == 'version':
             if self.url and self.app is not None:
                 self.open_interface(self.url + '?notice=version#help')
+            return self.status()
+        if action == 'update':
+            with contextlib.suppress(ValueError):       # The menu was out of date.
+                self.updater.install()
             return self.status()
         if action in ('pause', 'stop'):
             outcome = self.pause_run()
@@ -936,7 +953,9 @@ class DesktopHost:
         """
         if self._quitting:
             return False
-        self._quitting = True
+        self._quitting, self.quit_reason = True, reason
+        if self.updater is not None:
+            self.updater.close()
         clients = self.connected_clients()
         journal(self.layout, 'instance.quit', reason=reason, url=self.url, **clients)
         print(tr(f'Выход. Подключено клиентов: {clients["clients"]}. '
