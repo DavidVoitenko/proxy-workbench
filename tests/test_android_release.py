@@ -50,6 +50,18 @@ def make_aapt(badging, tree, expected_apk=None):
         if cmd[2] in ('badging', 'xmltree'): return badging if cmd[2] == 'badging' else tree
         raise AssertionError(f'Unexpected aapt command: {cmd}')
     return check_output
+#: The illustrations of the phone and their width in pixels.
+ILLUSTRATIONS = {**dict.fromkeys(('welcome', 'aurora', 'night', 'trouble'), 1080), 'art_heart': 220,
+                 **dict.fromkeys(('empty', 'gift', 'art_blocked', 'art_empty', 'art_gift', 'art_open', 'art_server', 'art_share'), 640)}
+
+def webp(data):
+    """The chunks of a WebP file."""
+    at = 12
+    while at < len(data):
+        size = int.from_bytes(data[at + 4:at + 8], 'little')
+        yield data[at:at + 4], data[at + 8:at + 8 + size]
+        at += 8 + size + size % 2
+
 def swap_entry(old, new): return {new if k == old else k: v for k, v in ENTRIES.items()}
 class VersionTests(unittest.TestCase):
     def test_valid_tags_and_boundaries(self):
@@ -136,9 +148,31 @@ class InspectAndSignTests(unittest.TestCase):
         self.assertIn(ART, release.PAYLOAD)
         self.assertIn('res/drawable-night-nodpi-v8/art_server.webp', release.PAYLOAD)
         self.assertEqual({re.sub(r'-v[48]/', '/', name) for name in release.PAYLOAD if name.startswith('res/')},
-                         {f'res/{path.relative_to(SOURCE)}' for path in SOURCE.rglob('*.*')
+                         {f'res/{path.relative_to(SOURCE).as_posix()}' for path in SOURCE.rglob('*.*')
                           if not path.parent.name.startswith('values') and not path.name.startswith('.')})
         self.assertEqual({path.suffix for path in release.PICTURES.values()}, {'.xml', '.webp'})
+
+    def test_illustrations_are_known_small_and_say_nothing_about_their_making(self):
+        # Every illustration has a form for the dark page and one for the light one. Vectors draw everything else.
+        found = {(path.parent.name, path.stem): path.read_bytes() for path in SOURCE.rglob('*.webp')}
+        self.assertEqual(set(found), {(folder, name) for folder in ('drawable-nodpi', 'drawable-night-nodpi') for name in ILLUSTRATIONS})
+        self.assertLess(sum(map(len, found.values())), 2_500_000)
+        for (folder, name), data in found.items():
+            with self.subTest(folder=folder, name=name):
+                self.assertLess(len(data), 350_000)
+                self.assertEqual((data[:4], data[8:12], int.from_bytes(data[4:8], 'little') + 8), (b'RIFF', b'WEBP', len(data)))
+                chunks = dict(webp(data))
+                self.assertLessEqual(set(chunks), {b'VP8X', b'ALPH', b'VP8 ', b'VP8L'})     # no EXIF, XMP or colour profile
+                extended = chunks.get(b'VP8X')
+                if extended is None:
+                    self.assertEqual(chunks[b'VP8 '][3:6], b'\x9d\x01\x2a')
+                    width, height = (int.from_bytes(chunks[b'VP8 '][at:at + 2], 'little') & 0x3fff for at in (6, 8))
+                else:
+                    self.assertEqual(extended[0], 0x10)     # transparency and nothing else
+                    width, height = (1 + int.from_bytes(extended[at:at + 3], 'little') for at in (4, 7))
+                self.assertEqual(width, ILLUSTRATIONS[name])
+                self.assertLessEqual(height, 2 * width)
+
     def test_inspect_rejects_tampered_apk_entries(self):
         cases = (('missing-entry', {k: v for k, v in ENTRIES.items() if k != 'assets/LICENSE'}, None, False),
                  ('extra-entry', {**ENTRIES, 'assets/extra.bin': b'extra'}, None, False),
