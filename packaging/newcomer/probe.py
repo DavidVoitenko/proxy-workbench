@@ -54,6 +54,18 @@ if '--gnome' in sys.argv:
         except Exception as exc:
             print('GNOME', name, 'FAILED', type(exc).__name__, exc)
             traceback.print_exc()
+    # The switch of an AppImage, which has no bindings: the same bytes as GLib, then one real change and the way back.
+    from gi.repository import GLib
+    target = {'/system/proxy/' + key.replace('.', '/'): value for key, value in gnome.DesktopGNOME.target(40123).items()}
+    for changes in (target, dict.fromkeys(target), {'/a': 'x'}, {'/a': True, '/b': None, '/c': -1}, {f'/key/{number}': 'x' * number for number in range(300)}):
+        theirs = GLib.Variant('a{smv}', {key: value if value is None else GLib.Variant({bool: 'b', int: 'i', str: 's'}[type(value)], value) for key, value in changes.items()})
+        print('GNOME changeset of', len(changes), 'keys as GLib packs it:', gnome._changeset(changes) == theirs.get_data_as_bytes().get_data())
+    commands = gnome.CommandOperations()
+    print('GNOME commands: supported', commands.write_supported)
+    before = commands.read()
+    print('GNOME commands: read', before, 'the bindings read', gnome.DesktopOperations().read())
+    print('GNOME commands: on', commands.compare_exchange(before, gnome.DesktopGNOME.target(40123)), gnome.DesktopOperations().read().fields)
+    print('GNOME commands: off', commands.compare_exchange(commands.read(), before.fields), gnome.DesktopOperations().read().fields)
     from proxy_workbench.unblock import runtime as open_internet
     manager = open_internet._Manager(None, runtime.default_dir(), *runtime.native())
     print('MANAGER', manager.status())

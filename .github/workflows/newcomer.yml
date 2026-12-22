@@ -163,3 +163,155 @@ jobs:
         with:
           name: newcomer-windows-installed
           path: ${{ runner.temp }}/newcomer
+
+  # Three versions of the real programs: 4.0.0, 4.0.1, and 4.0.2, which does not start. imitate.py says what differs.
+  versions-windows:
+    name: Three versions for Windows
+    if: contains(github.event.head_commit.message, '[update]')
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
+      - name: Build
+        shell: bash
+        run: |
+          python packaging/newcomer/imitate.py 4.0.0
+          python packaging/build_windows.py --dist dist/4.0.0 --installer
+          python packaging/newcomer/imitate.py 4.0.1
+          python packaging/build_windows.py --dist dist/4.0.1 --installer
+          python packaging/newcomer/imitate.py 4.0.2 --broken
+          python packaging/build_windows.py --dist dist/4.0.2 --installer --no-verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: versions-windows
+          path: |
+            dist/*/*-setup.exe
+            dist/*/*-portable.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  versions-linux:
+    name: Three versions for Linux
+    if: contains(github.event.head_commit.message, '[update]') || contains(github.event.head_commit.message, '[appimage]')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      NO_PROXY: 127.0.0.1,localhost
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the packaging tools
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
+      - name: Build
+        run: |
+          python packaging/newcomer/imitate.py 4.0.0
+          python packaging/build_appimage_release.py --dist dist/4.0.0
+          python packaging/newcomer/imitate.py 4.0.1
+          python packaging/build_appimage_release.py --dist dist/4.0.1
+          python packaging/newcomer/imitate.py 4.0.2 --broken
+          python packaging/newcomer/broken_appimage.py dist/4.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: versions-linux
+          path: dist/*/*.AppImage
+          if-no-files-found: error
+          retention-days: 3
+
+  update-windows:
+    name: Update on Windows, ${{ matrix.kind }}
+    needs: versions-windows
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [setup, portable]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install what the walk needs
+        run: python -m pip install playwright==1.66.0 psutil==7.2.2 Pillow==13.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: versions-windows
+          path: builds
+      - name: Update
+        timeout-minutes: 45
+        run: python packaging/newcomer/update.py --kind ${{ matrix.kind }} --builds builds --out "${{ runner.temp }}/newcomer"
+      - name: Keep the pictures and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: update-${{ matrix.kind }}
+          path: ${{ runner.temp }}/newcomer
+
+  update-linux:
+    name: ${{ matrix.walk }} with the AppImage
+    needs: versions-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        walk: [A newcomer, Update]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Nothing here gives the application the bindings of GNOME: it has to manage with what the image brings along.
+      - name: Prepare a GNOME session
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends dbus-user-session dconf-gsettings-backend dconf-cli dconf-service \
+            gsettings-desktop-schemas python3-gi python3-venv gir1.2-glib-2.0 glib-networking xvfb fuse3
+          sudo loginctl enable-linger "$USER"
+          for _ in $(seq 20); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep 1; done
+          /usr/bin/python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/python" -m pip install -q playwright==1.66.0 psutil==7.2.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: versions-linux
+          path: builds
+      - name: Walk in the GNOME session
+        timeout-minutes: 45
+        env:
+          WALK: ${{ matrix.walk }}
+        run: |
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)" XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=x11
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          if [ "$WALK" = Update ]; then
+            xvfb-run -a "$RUNNER_TEMP/python/bin/python" packaging/newcomer/update.py --kind appimage --builds builds --out "$RUNNER_TEMP/newcomer"
+          else
+            xvfb-run -a "$RUNNER_TEMP/python/bin/python" packaging/newcomer/walk.py --image "$(ls builds/4.0.0/*.AppImage)" --out "$RUNNER_TEMP/newcomer"
+          fi
+      - name: Keep the pictures and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: appimage-${{ matrix.walk }}
+          path: ${{ runner.temp }}/newcomer

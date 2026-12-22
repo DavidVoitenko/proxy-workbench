@@ -640,6 +640,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--setup', type=Path, help='the Windows installer: walk with the installed application')
+    parser.add_argument('--image', type=Path, help='the Linux AppImage: walk with it')
     args = parser.parse_args()
     if os.environ.get('GITHUB_ACTIONS') != 'true':
         parser.error('This changes the proxy settings of the user. Only for disposable GitHub machines.')
@@ -655,6 +656,12 @@ if __name__ == '__main__':
         programs(at_home, 'before the application')
         if args.setup:
             installed(args.setup)
+        elif args.image:
+            image = Path.home() / 'Applications' / args.image.name
+            image.parent.mkdir(exist_ok=True)
+            shutil.copyfile(args.image, image)
+            image.chmod(0o755)
+            walk(App([image], image.with_name(image.name + '.profile') / 'data'))
         else:
             say('sites as the application sees them without a server:', run(sys.executable, '-c', SITES, cwd=ROOT, env={**os.environ, 'PYTHONPATH': str(ROOT)}))
             data = OUT.parent / 'newcomer-data'
