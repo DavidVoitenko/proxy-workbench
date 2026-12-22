@@ -20,6 +20,7 @@ from proxy_workbench import (
     pools,
     profiles,
     scheduler,
+    source_catalog,
     source_management,
     workspace_plan_store,
 )
@@ -31,12 +32,12 @@ EXAMPLE_JSON = REPO_ROOT / 'examples' / 'workspace-plan.json'
 EXAMPLE_YAML = REPO_ROOT / 'examples' / 'workspace-plan.yaml'
 PRIVATE_DEST_MARKERS = ('admin.demo.invalid', '*.demo.invalid', 'blocked.demo.invalid')
 
-FULL_EXAMPLE_BLOCK_YAML = """\
+FULL_EXAMPLE_BLOCK_YAML = f"""\
 schema: 1
 name: Default New Workbench Workspace
 description: Declarative initial installation with catalog sources, verified profiles, named pools, disabled schedules, and stopped group ports.
 sources:
-  catalog_revision: 2026122201
+  catalog_revision: {source_catalog.load_bundled()['revision']}
   set: quick
   catalog_ids:
     - cur-01

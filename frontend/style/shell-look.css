@@ -37,8 +37,8 @@
   --shell-haze: rgb(16 185 129 / 16%);
 }
 
-/* The folded parts and the side panels of the simple pages stand on the same green-black as the cards. */
-:root[data-theme="dark"]:is([data-shell-layout="simple"], [data-shell-layout="narrow"]) {
+/* Tools, folded parts and side panels stand on the same green-black as the cards. */
+:root[data-theme="dark"] {
   --bg-card: #0c191b;
   --bg-card-hover: #112224;
   --bg-surface: #122426;
@@ -69,14 +69,14 @@
     background: linear-gradient(var(--bg-app) 18%, transparent) !important; opacity: .82 !important;
   }
   [data-shell-layout="simple"] :is(.breadcrumb, #tool-finder-shortcut, .local-badge, .sidebar-bottom p, .sidebar-status) { display: none !important; }
-  [data-shell-layout="simple"] main > header .button {
+  :is([data-shell-layout="simple"], [data-shell-layout="advanced"]) main > header .button {
     min-height: 44px !important; padding: 0 14px !important; border: 0 !important; border-radius: 13px !important;
     background: transparent !important; color: var(--ink-secondary) !important; font: 550 14px/1.2 var(--font) !important;
   }
-  [data-shell-layout="simple"] main > header .button:hover { background: var(--shell-edge) !important; color: var(--ink) !important; }
-  [data-shell-layout="simple"] main > header .button svg { width: 20px !important; height: 20px !important; }
+  :is([data-shell-layout="simple"], [data-shell-layout="advanced"]) main > header .button:hover { background: var(--shell-edge) !important; color: var(--ink) !important; }
+  :is([data-shell-layout="simple"], [data-shell-layout="advanced"]) main > header .button svg { width: 20px !important; height: 20px !important; }
   [data-shell-layout="simple"] #theme-toggle > span { display: none !important; }
-  [data-shell-layout="simple"] .sidebar-bottom { border: 0 !important; }
+  :is([data-shell-layout="simple"], [data-shell-layout="advanced"]) .sidebar-bottom { border: 0 !important; }
   /* Hidden at once, not only when the first state arrives. */
   [data-shell-layout="simple"] aside.sidebar .nav:is([data-tab="mobile"], [data-tab="pools"], [data-tab="keys"], [data-tab="help"]) { display: none !important; }
   [data-shell-layout="simple"] main { display: flex !important; flex-direction: column !important; }
@@ -93,7 +93,7 @@
     aside.sidebar nav button.nav { min-height: 54px !important; border-radius: 15px !important; }
     aside.sidebar nav button.nav > span[data-i18n] { font-size: 16px !important; }
     aside.sidebar nav button.nav svg { width: 24px !important; height: 24px !important; }
-    [data-shell-layout="simple"] aside.sidebar nav button.nav small { font-size: 12.5px !important; padding: 3px 9px !important; }
+    :is([data-shell-layout="simple"], [data-shell-layout="advanced"]) aside.sidebar nav button.nav small { font-size: 12.5px !important; padding: 3px 9px !important; }
   }
 
   /* ---------- Light behind the pages ---------- */
@@ -317,8 +317,12 @@
   :is(#shell-common, #shell-secondary) .tb-mini-field input { text-align: start !important; }
   #shell-downloads #export { min-height: 58px !important; height: auto !important; border-radius: 17px !important; font: 700 17px/1.2 var(--font) !important; }
   #shell-downloads .button:not(#export) { min-height: 52px !important; height: auto !important; border-radius: 15px !important; font: 600 15px/1.2 var(--font) !important; gap: 8px; }
+  #shell-downloads .button:not(#export) { padding-inline: 8px !important; white-space: nowrap !important; }
+  .shell-sheet #result-filter-summary > strong { flex: 1 0 100% !important; }
   #shell-downloads .button svg { width: 19px; height: 19px; }
+  :is(#shell-common, #shell-secondary) .field-with-mark { position: relative; }
   .shell-sheet .shell-fold:has(> #shell-tools:empty) { display: none; }
+  .shell-protocol.pw-proto-pill { font-size: 13px !important; letter-spacing: 0 !important; }
   .shell-state-slot { max-width: 620px; width: 100%; margin: 8px auto; padding: 34px 28px 32px !important; gap: 14px !important; height: auto !important; }
   .shell-state-slot .pw-state-art { width: min(100%, 420px) !important; height: 270px !important; }
   .shell-state-slot .pw-state-art svg { display: none; }
@@ -526,6 +530,8 @@
       border: 1px solid var(--shell-edge) !important; border-radius: 16px !important; background: var(--shell-glass) !important; color: var(--ink) !important; font: 550 16px/1.25 var(--font) !important;
     }
     .shell-state-slot { padding: 22px 18px !important; }
+    .shell-state-slot { box-sizing: border-box; max-width: 100%; }
+    .shell-state-slot .pw-btn { max-width: 100%; padding-inline: 18px !important; white-space: normal !important; }
     .shell-state-slot .pw-state-art { height: 200px; }
     .shell-state-slot .pw-state-title { font-size: 24px; }
   }
