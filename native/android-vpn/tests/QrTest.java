@@ -119,11 +119,11 @@ public final class QrTest {
         int right = 0, all = 0;
         long spent = 0;
         StringBuilder missed = new StringBuilder();
-        int kind = 0;
+        int round = 0;
         for (String text : new String[]{"pwb-entry://task/abc", key, part}) {
             boolean[][] code = Qr.draw(text);
             for (double angle : new double[]{0, 0.12, 0.8, 1.57, -2.6}) for (double tilt : new double[]{0, 0.18, -0.3}) {
-                kind = (kind + 1) % 3;
+                int kind = (round++ * 7 + round / 3) % 3;
                 int width = kind == 1 ? 960 : 720, height = kind == 1 ? 720 : 960;
                 // The whole code is in the frame: a turned one needs more room, and a tilted one comes nearer on one side.
                 double fill = (Math.abs(Math.sin(2 * angle)) > 0.3 ? 0.66 : 0.88) / (1 + 0.8 * Math.abs(tilt));

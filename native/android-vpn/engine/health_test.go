@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -97,6 +98,7 @@ type session struct {
 	t      *testing.T
 	conn   net.Conn
 	events chan any // report or byte
+	stop   func()   // ends the session as the app does
 }
 
 func start(t *testing.T, r openRequest) *session {
@@ -134,7 +136,7 @@ func start(t *testing.T, r openRequest) *session {
 		defer far.Close()
 		r.fly(far)
 	}()
-	t.Cleanup(func() {
+	s.stop = sync.OnceFunc(func() {
 		near.Close()
 		// The process ends with its parent. Here a question makes the pilot notice it.
 		for deadline := time.Now().Add(30 * time.Second); ; {
@@ -159,6 +161,7 @@ func start(t *testing.T, r openRequest) *session {
 		quiet, _ := openRequest{}.config(checkOnly, nil)
 		executor.ApplyConfig(quiet, true)
 	})
+	t.Cleanup(s.stop)
 	return s
 }
 
@@ -309,6 +312,8 @@ func TestSessionNoticesSilence(t *testing.T) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+	// The screen stops saying "connected" before the next node is found.
+	s.until("the loss", func(event any) bool { r, ok := event.(report); return ok && r.Now == -1 && r.Real == 0 })
 	s.until("the other node", working(1))
 	select {
 	case <-ended: // the app learns at once and connects again
@@ -333,6 +338,7 @@ func TestSessionAvoidsCutConnections(t *testing.T) {
 		t.Fatal(r)
 	}
 	// When every node is cut, the app says so instead of a plain success.
+	s.stop()
 	roads[1].mode.Store(halfWay)
 	s = start(t, openRequest{Nodes: list, Pick: 1, Everything: true})
 	s.until("the first answer", working(1))
@@ -356,6 +362,7 @@ func TestSessionWithoutWorkingNodes(t *testing.T) {
 		t.Fatal("traffic that must use a node was let out", event)
 	}
 	// Otherwise ordinary sites keep working, the state is honest, and a node that returns starts a new selection.
+	s.stop()
 	s = start(t, openRequest{Nodes: list, Pick: -1})
 	if r := s.next().(report); r.Now != -1 || r.Real != 0 || r.Why == "" {
 		t.Fatal(r)
@@ -383,6 +390,7 @@ func TestSessionWithoutServer(t *testing.T) {
 		if r := s.next().(report); r.Real != 0 || len(r.Sites) != 0 {
 			t.Fatal("a claim before the first request", r)
 		}
+		defer s.stop()
 		return s.next().(report)
 	}
 	swap(t, &pinnedNames, names)

@@ -693,6 +693,7 @@ class Session:
         with self._op:
             if self._stop.is_set():
                 return
+            self._keep_port()               # Windows can refuse it while connections of the old core are closing.
             try:
                 if self._barrier is None:
                     raise UnblockError('port_unavailable')

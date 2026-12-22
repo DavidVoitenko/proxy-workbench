@@ -29,6 +29,10 @@ public final class RecoveryTest extends Recovery<String> {
         if (!value) throw new AssertionError();
     }
 
+    private boolean hurried; // the open mode does not make a person wait for a minute
+    @Override long settleMs() { return hurried ? 1_000 : super.settleMs(); }
+    @Override long resumeLimitMs() { return hurried ? 5_000 : super.resumeLimitMs(); }
+
     @Override long now() { return time; }
     @Override void schedule(Runnable task, long delay) {
         expect(timer == null && worker == null && delay > 0);
@@ -542,7 +546,41 @@ public final class RecoveryTest extends Recovery<String> {
         expect(mobile.worker == null && mobile.timer == null);
     }
 
+    /** Home Wi-Fi goes, mobile data comes, and the screen can tell every step from the next. */
+    private static void leavingHome() {
+        RecoveryTest vpn = new RecoveryTest(0, false);
+        vpn.hurried = true;
+        expect(vpn.phase() == Phase.WAITING);
+        vpn.connect("wifi");
+        expect(vpn.phase() == Phase.CHECKING);
+        vpn.checked(vpn.worker);
+        expect(vpn.phase() == Phase.WORKS);
+        vpn.lost("wifi");
+        expect(vpn.phase() == Phase.WAITING && vpn.worker == null);
+        vpn.connect("mobile");
+        expect(vpn.phase() == Phase.SETTLING);
+        vpn.advance(999);
+        expect(vpn.worker == null);
+        vpn.advance(1);
+        expect(vpn.phase() == Phase.CHECKING && vpn.lastNetwork.equals("mobile"));
+        vpn.checked(vpn.worker);
+        // And back at once: a network that flickers waits five seconds, not a minute.
+        vpn.available("wifi");
+        expect(vpn.phase() == Phase.WAITING && vpn.worker == null);
+        vpn.connect("wifi");
+        vpn.advance(3_999);
+        expect(vpn.phase() == Phase.SETTLING);
+        vpn.advance(1_001);
+        expect(vpn.phase() == Phase.CHECKING && vpn.lastNetwork.equals("wifi"));
+        vpn.fail(true);
+        expect(vpn.phase() == Phase.FAILED);
+        vpn.stop();
+        vpn.connect("mobile");
+        expect(vpn.worker == null);
+    }
+
     public static void main(String[] args) throws Exception {
+        leavingHome();
         sameNetwork();
         findBackupAfterOutage();
         changeDuringCooldown();

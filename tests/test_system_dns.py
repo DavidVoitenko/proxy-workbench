@@ -7,6 +7,7 @@ import contextlib
 import datetime
 import io
 import ipaddress
+import itertools
 import json
 import os
 from pathlib import Path
@@ -422,8 +423,8 @@ class LocalResolverTest(unittest.TestCase):
         self.script.write_text(FAKE_CORE, 'utf-8')
         self.choice = dns.Choice.of(QUAD9, 'doq')
 
-    def core(self, mode):
-        return [sys.executable, str(self.script), str(self.log), mode]
+    def core(self, mode, log=None):
+        return [sys.executable, str(self.script), str(log or self.log), mode]
 
     def test_the_core_gets_a_pinned_loopback_configuration_and_leaves_nothing(self):
         with dns.LocalResolver(self.choice, None, core=self.core('honest')) as local:
@@ -492,16 +493,22 @@ class LocalResolverTest(unittest.TestCase):
         self.assertFalse(local.alive)
 
     def test_a_cancelled_doq_probe_stops_its_core(self):
-        real = dns.LocalResolver
-        with mock.patch.object(dns, 'LocalResolver', lambda *args, **options: real(*args, core=self.core('mute'), **options)):
+        real, numbers = dns.LocalResolver, itertools.count()
+
+        def resolver(*args, **options):
+            # Several cores start at once, and Windows appends in two steps: in one file a line overwrites another.
+            return real(*args, core=self.core('mute', self.log.with_name(f'log{next(numbers)}')), **options)
+        with mock.patch.object(dns, 'LocalResolver', resolver):
             catalog = dns.Catalog('', {'quad9': QUAD9}, {'default': ('quad9',)}, CATALOG.known, CATALOG.sensitive)
             started = time.monotonic()
             picked = asyncio.run(dns.pick(probe=dns.Prober('data'), protocols=('doq',), catalog=catalog, ipv6=False,
                                           timeout=0.6))
         self.assertEqual({item.code for item in picked.results}, {'timeout'})
         self.assertLess(time.monotonic() - started, 12)            # Without a stop, each start takes 15 seconds.
-        for line in self.log.read_text('utf-8').splitlines() if self.log.exists() else ():
-            self.assertFalse(running(json.loads(line)['pid']))
+        self.assertGreater(next(numbers), 1)
+        for log in self.log.parent.glob('log*'):
+            for line in log.read_text('utf-8').splitlines():
+                self.assertFalse(running(json.loads(line)['pid']))
 
     def test_an_endless_answer_is_a_bad_answer(self):
         with (mock.patch.object(dns_lab, '_exchange_udp', side_effect=dns_lab._Oversized),

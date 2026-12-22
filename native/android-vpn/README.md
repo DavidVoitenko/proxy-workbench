@@ -121,7 +121,7 @@ long downloads are cut.
 
 To find the reason the app greets `ya.ru`, `vk.com`, `max.ru`, `example.com`,
 `github.com`, `www.wikipedia.org`, `1.1.1.1` and `8.8.8.8` directly. It does so only
-after every node has failed. While you use the phone, one small request every five
+after every node, or without a server every test site, has failed. While you use the phone, one small request every five
 minutes confirms the connection. An idle phone makes one every half an hour.
 Opening the app checks at once.
 
@@ -136,8 +136,9 @@ Limits of this mode:
   handshake packet. This is possible when 148+S1, 92+S2 or 64+S3 equals 32+S4 plus
   a multiple of 16 and that S differs from S4. Such a tunnel connects, then some
   requests stall. Change that S by one on the server and in the file.
-* The subscription is downloaded outside the VPN. If its address is blocked,
-  open it elsewhere and paste the text.
+* The app does not use its own VPN. A subscription is therefore downloaded by the
+  core: directly, then with the bypass, then through the nodes that are already in
+  the list. If all of that fails, open the address elsewhere and paste the text.
 * In a network that allows only listed sites the mode without a server does not
   help. There you need a node that such a network lets through.
 

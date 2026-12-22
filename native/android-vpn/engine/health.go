@@ -165,6 +165,7 @@ type pilot struct {
 	used    bool // traffic since the last check
 	quiet   int  // glances in a row that saw only outgoing bytes
 	traffic map[string][2]int64
+	running bool                  // the app has been told that the session works
 	test    func(sample bool) int // one request through the node in use
 }
 
@@ -232,6 +233,10 @@ func (p *pilot) check() bool {
 			p.report(real)
 			return true
 		}
+		if p.running { // the search takes some seconds, and until then nothing is connected
+			p.now = p.view(-1, p.rows)
+			p.send()
+		}
 	}
 	p.rows = survey(context.Background(), nodeTimeout, p.members, func(int) string { return testURL }, 0, func([]tested) {})
 	for _, at := range p.ranked() {
@@ -255,7 +260,13 @@ func (p *pilot) report(real int) {
 func (p *pilot) sample() {
 	for range p.members {
 		at := p.chosen
-		if p.cut[at] || p.test(true) != halfway {
+		if p.cut[at] {
+			break
+		}
+		if result := p.test(true); result != halfway {
+			if result == 0 {
+				p.checked = time.Time{} // it has just stopped answering, so the next glance looks again
+			}
 			break
 		}
 		p.cut[at] = true
@@ -350,6 +361,7 @@ func (p *pilot) fly(names *ordered) {
 		if !p.send() || !p.say('+') {
 			return
 		}
+		p.running = true
 		p.sample()
 		if !p.send() {
 			return
@@ -360,6 +372,7 @@ func (p *pilot) fly(names *ordered) {
 			return
 		}
 	}
+	p.running = true
 	for {
 		asked := p.wait()
 		if !p.beat(&beat) {

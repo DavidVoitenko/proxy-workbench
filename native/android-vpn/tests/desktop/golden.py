@@ -13,10 +13,14 @@ import asyncio
 import base64
 from dataclasses import asdict
 from datetime import datetime, timezone
+import hashlib
+import io
 import json
 from pathlib import Path
 import random
 import sys
+import zipfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
@@ -308,9 +312,16 @@ def bundles():
     plain = handoff.bundle((), [guide], **clock)
     swapped = bytearray(whole)
     swapped[whole.index(b'Read me')] ^= 1
-    # Another file with a right sum in the manifest: only the seal can notice it.
     other = handoff.bundle((), [share.File('guide.txt', 'text/plain', b'Read me FIRST.\n')], password='x' * 16, **clock)
-    manifest = json.loads(whole[whole.index(b'{'):].split(b'PK', 1)[0])
+    with zipfile.ZipFile(io.BytesIO(whole)) as archive:
+        members = {name: archive.read(name) for name in archive.namelist()}
+    # Somebody replaces a file and corrects its sum. Only the seal can tell.
+    evil = b'Read them out\n\n'
+    members['files/guide.txt'], members['manifest.json'] = evil, members['manifest.json'].replace(
+        hashlib.sha256(members['files/guide.txt']).hexdigest().encode(), hashlib.sha256(evil).hexdigest().encode())
+    replaced = handoff._archive(list(members.items()))
+    table = int.from_bytes(plain[-6:-2], 'little')
+    hidden = plain[:table] + b'junk' + plain[table:-6] + (table + 4).to_bytes(4, 'little') + plain[-2:]
     newer = plain.replace(b'open/v1', b'open/v7')
     head = plain.index(b'{')
     old, new = plain[head:].split(b'PK', 1)[0], newer[head:].split(b'PK', 1)[0]
@@ -320,14 +331,13 @@ def bundles():
              ('only a file', plain, None, NOW), ('a broken byte', bytes(swapped), PASSWORD, NOW),
              ('cut', whole[:-30], PASSWORD, NOW), ('something before it', b'junk' + plain, None, NOW),
              ('newer', newer, None, NOW), ('other seal', other, 'x' * 16, NOW), ('empty', b'', None, NOW),
-             ('protection removed', plain, PASSWORD, NOW)]
-    assert manifest['sealed']
+             ('protection removed', plain, PASSWORD, NOW), ('a replaced file', replaced, PASSWORD, NOW),
+             ('something hidden', hidden, None, NOW)]
     return [dict(name=name, data=base64.b64encode(data).decode(), password=password or '', now=now, **opened(data, password, now))
             for name, data, password, now in cases]
 
 
 def _crc(raw):
-    import zlib
     return zlib.crc32(raw).to_bytes(4, 'little')
 
 

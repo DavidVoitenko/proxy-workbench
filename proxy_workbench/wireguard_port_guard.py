@@ -1,6 +1,7 @@
 """Private child supervisor. Accept only the staged Workbench core and anonymous pipes."""
 from __future__ import annotations
 
+from contextlib import suppress
 import hashlib
 import json
 import os
@@ -8,6 +9,7 @@ from pathlib import Path
 import platform
 import re
 import select
+import shutil
 import stat
 import subprocess
 import sys
@@ -86,8 +88,22 @@ def _staged_core(directory):
     return core
 
 
+def _discard(directory):
+    """Remove what a dead owner cannot: the files of this core and the staged copy of the program."""
+    stage = directory.parent
+    os.chdir('/')
+    shutil.rmtree(directory, ignore_errors=True)
+    with suppress(OSError):
+        if not any(stage.glob('member-*')):     # Another core of the same owner may still be stopping.
+            (stage / 'core').unlink()
+            stage.rmdir()
+
+
 def main(args):
-    """Run one verified non-elevated core. EOF on the owner's pipe stops it."""
+    """Run one verified non-elevated core. A byte or EOF on the owner's pipe stops it.
+
+    A living owner writes the byte and cleans up by itself. EOF alone means that it is gone.
+    """
     if sys.platform not in ('darwin', 'linux') or len(args) != 1 or not re.fullmatch('[0-9]{1,8}', args[0]):
         return 2
     try:
@@ -123,6 +139,8 @@ def main(args):
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(3)
+        if select.select([owner], [], [], 0)[0] and not os.read(owner, 1):
+            _discard(directory)
         return 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         return 2

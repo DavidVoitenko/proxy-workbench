@@ -45,26 +45,30 @@ final class QrReader {
     static String read(byte[] light, int width, int height, int stride) {
         if (width < 21 || height < 21 || stride < width || light.length < (long) stride * (height - 1) + width) return null;
         QrReader reader = new QrReader(light, width, height, stride);
-        // A window as large as a corner pattern follows shadows, a larger one keeps big modules whole.
-        for (int part : new int[]{8, 3, 16}) for (boolean inverted : new boolean[]{false, true}) {
-            reader.threshold(Math.max(width, height) / part, inverted);
+        // A window as large as a corner pattern follows shadows, a larger one keeps big modules whole. A soft
+        // picture has no speckles in bad light, a sharp one keeps small modules apart.
+        for (int[] way : new int[][]{{8, 1}, {8, 0}, {3, 1}, {16, 0}}) for (boolean inverted : new boolean[]{false, true}) {
+            reader.threshold(Math.max(width, height) / way[0], way[1], inverted);
             String text = reader.find();
             if (text != null) return text;
         }
         return null;
     }
 
-    private void threshold(int window, boolean inverted) {
+    private long sum(int left, int top, int right, int bottom) {
+        return sums[bottom * (width + 1) + right] - sums[top * (width + 1) + right] - sums[bottom * (width + 1) + left] + sums[top * (width + 1) + left];
+    }
+
+    private void threshold(int window, int soft, boolean inverted) {
         dark = new boolean[width * height];
         int half = Math.max(4, window / 2);
         for (int y = 0; y < height; y++) {
-            int top = Math.max(0, y - half), bottom = Math.min(height, y + half + 1);
+            int top = Math.max(0, y - half), bottom = Math.min(height, y + half + 1), near = Math.max(0, y - soft), end = Math.min(height, y + soft + 1);
             for (int x = 0; x < width; x++) {
-                int left = Math.max(0, x - half), right = Math.min(width, x + half + 1);
-                long sum = sums[bottom * (width + 1) + right] - sums[top * (width + 1) + right] - sums[bottom * (width + 1) + left]
-                    + sums[top * (width + 1) + left], value = (long) (light[y * stride + x] & 255) * (right - left) * (bottom - top);
+                int left = Math.max(0, x - half), right = Math.min(width, x + half + 1), from = Math.max(0, x - soft), to = Math.min(width, x + soft + 1);
+                long around = sum(left, top, right, bottom) * (to - from) * (end - near), value = sum(from, near, to, end) * (right - left) * (bottom - top);
                 // A flat surface is white, so its noise makes no patterns.
-                dark[y * width + x] = inverted ? value * 100 > sum * 107 : value * 100 < sum * 93;
+                dark[y * width + x] = inverted ? value * 100 > around * 107 : value * 100 < around * 93;
             }
         }
     }

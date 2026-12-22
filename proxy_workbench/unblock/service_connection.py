@@ -210,7 +210,8 @@ class Connection:
                 if status['state'] in ('active', 'starting'):
                     return
                 if status['state'] == 'off' and not status['available']:
-                    raise UnblockError('system_proxy_unsupported')
+                    # Another part of the application may be using the proxy settings now.
+                    raise UnblockError(status['code'] or 'system_proxy_unsupported')
                 if status['state'] == 'recovery':
                     # The record of an earlier connection would refuse this one and every later one.
                     await self._service.give_back(quiet=True)
@@ -330,6 +331,10 @@ class Connection:
         # a code is not of this connection.
         ours = system['state'] in ('active', 'stopping') or (
             system['state'] == 'recovery' and system['code'] not in ('', *_FOREIGN))
+        # The system may be asking for a password now. That is neither a success nor a refusal.
+        if not ours and running and (system['state'] == 'starting' or self.starting and not self._refused
+                                     and settings['system_proxy']):
+            ours = None
         return dict(
             running=running, phase=phase, code=self.code, reason=self.reason, mode=settings['mode'],
             strategy=settings['strategy'],

@@ -176,7 +176,8 @@ class ExportTests(unittest.TestCase):
                     'enable': True, 'server-url': 'https://meet.example', 'realm-id': 'r'}), 'unsupported_transport')
                   for name in ('happ', 'v2rayng', 'nekobox', 'hiddify')),
                 ('nekobox', node('hysteria2', password='p', obfs='gecko', obfs_password='q'), 'unsupported_obfs'),
-                *((name, hysteria(protocol='wechat-video'), 'unsupported_transport') for name in ('nekobox', 'hiddify')),
+                *((name, hysteria(protocol='wechat-video'), 'unsupported_transport')
+                  for name in ('nekobox', 'hiddify')),
                 *((name, item, 'unsupported_protocol') for name in ('happ', 'v2rayng', 'streisand', 'v2raytun')
                   for item in (hysteria(), mieru(), node('ssr'), node('snell'))),
                 *((name, item, 'unsupported_protocol') for name in ('karing', 'sing-box')

@@ -73,7 +73,8 @@ final class Health {
         else if (!report.why.isEmpty()) state = reason(report.why);
         else if (works && report.real > 0 && (alone || report.now >= 0 && report.now < nodes.nodes.size()))
             state = alone ? State.BYPASS : State.CONNECTED;
-        else state = works ? State.STARTING : State.UNCLEAR;
+        else state = !works ? State.UNCLEAR
+            : !alone && (before.good() || before.state == State.SEARCHING) ? State.SEARCHING : State.STARTING;
         if (state == State.CONNECTED) {
             server = nodes.nodes.get(report.now).name;
             stranger = nodes.strangers.contains(nodes.nodes.get(report.now).key);

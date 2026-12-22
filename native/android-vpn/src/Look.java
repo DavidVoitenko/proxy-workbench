@@ -109,13 +109,15 @@ final class Look {
         private final Context context;
         private final OpenNodes keys;
         private final LongConsumer progress;
+        private final long limitMs;
         private volatile Look running;
         private volatile boolean cancelled;
 
         /** `progress` receives the bytes so far on the main thread, or is null. */
-        Download(Context context, OpenNodes keys, LongConsumer progress) {
+        Download(Context context, OpenNodes keys, long limitMs, LongConsumer progress) {
             this.context = context;
             this.keys = keys;
+            this.limitMs = limitMs;
             this.progress = progress;
         }
 
@@ -139,7 +141,7 @@ final class Look {
             look.progress = progress;
             running = look;
             if (cancelled) throw new IOException();
-            try { return look.ask(30 * 60_000L); }
+            try { return look.ask(limitMs); }
             catch (OpenNodes.Failure failure) { throw new IOException(failure.code); }
             finally { running = null; }
         }
@@ -151,7 +153,9 @@ final class Look {
 
         @Override public void download(String address, long limit, OutputStream target) throws IOException {
             Map<String, Object> result = fetch(address, limit, true, target);
-            if (!Long.valueOf(200).equals(result.get("status")) || !"".equals(result.get("code"))) throw new IOException();
+            if ("too_large".equals(result.get("code"))) throw new OpenNodes.Failure("too_large");
+            if (!"".equals(result.get("code"))) throw new IOException();
+            if (!Long.valueOf(200).equals(result.get("status"))) throw new OpenNodes.Failure("subscription_refused");
         }
     }
 

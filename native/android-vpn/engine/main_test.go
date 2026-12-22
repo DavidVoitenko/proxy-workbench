@@ -199,6 +199,67 @@ func TestCellularApproval(t *testing.T) {
 	}
 }
 
+// The app may ask at any time, and more than one question is not kept.
+func TestNudge(t *testing.T) {
+	parent, child := controlPair(t)
+	ended := make(chan struct{})
+	go func() {
+		watchParent(child, nil, nil)
+		close(ended)
+	}()
+	parent.Write([]byte("CCC"))
+	select {
+	case <-nudge:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the request was lost")
+	}
+	parent.Write([]byte{'D'}) // answers belong to a question about the network
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("an unknown message was accepted")
+	}
+	select {
+	case <-nudge:
+	default:
+	}
+}
+
+// Only literal addresses of the app are used, whatever it sends.
+func TestDesk(t *testing.T) {
+	near, far := net.Pipe()
+	d := &desk{conn: near, waiting: map[int]chan answers{}}
+	reply := func(text string) answers {
+		found := make(chan answers)
+		go func() { found <- d.ask(t.Context(), "example.org") }()
+		var size [5]byte
+		io.ReadFull(far, size[:])
+		body := make([]byte, binary.BigEndian.Uint32(size[1:]))
+		io.ReadFull(far, body)
+		var question struct{ ID int }
+		json.Unmarshal(body, &question)
+		if !d.answer(bytes.NewReader(frame('D', map[string]any{"id": question.ID, "outcome": "ok", "addresses": strings.Fields(text)})[1:])) {
+			t.Fatal("refused")
+		}
+		return <-found
+	}
+	if got := reply("1.1.1.1 evil.example 1.1.1.1 ::1"); fmt.Sprint(got) != "{ok [1.1.1.1 ::1]}" {
+		t.Fatal(got)
+	}
+	if got := reply("evil.example"); got.Outcome != "no_data" || len(got.Addresses) != 0 {
+		t.Fatal(got)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer cancel()
+	go io.Copy(io.Discard, far)
+	if got := d.ask(ctx, "example.org"); got.Outcome != "timeout" || len(d.waiting) != 0 {
+		t.Fatal(got)
+	}
+	if d.answer(strings.NewReader("\x00\x00\x00\x02{]")) {
+		t.Fatal("broken answer accepted")
+	}
+}
+
 // Parse the actual TLS-protected Trojan wire header, then answer only the
 // expected TCP DNS request on this same connection. No packets leave loopback.
 func serve(conn net.Conn) {
@@ -1825,6 +1886,29 @@ func TestOpenCheckProcess(t *testing.T) {
 	}
 	if f, _ = check(openRequest{Nodes: list[working:], Pick: -1}); f.result != '!' {
 		t.Fatal("dead nodes passed", f)
+	}
+	// A node of a stranger is asked only when no own one answers, however fast it is.
+	mixed := []map[string]any{list[0], list[2], list[working]}
+	for _, tc := range []struct {
+		spare []int
+		first int
+		rows  string
+	}{{[]int{1, 2}, 0, "0"}, {[]int{0}, 1, "12"}, {[]int{0, 1}, 0, "012"}} {
+		f, _ = ask(openRequest{Nodes: mixed, Pick: -1, Spare: tc.spare}, true)
+		tested := ""
+		last = f.reports[len(f.reports)-1]
+		for at := range 3 {
+			if slices.ContainsFunc(last.Rows, func(row [2]int) bool { return row[0] == at }) {
+				tested += fmt.Sprint(at)
+			}
+		}
+		if slices.Contains(tc.spare, 0) && slices.Contains(tc.spare, 1) {
+			if last.Now == 2 || last.Now < 0 || tested != tc.rows {
+				t.Fatal("the reserve was not used", tc, last)
+			}
+		} else if last.Now != tc.first || tested != tc.rows {
+			t.Fatal("a stranger came first", tc, last)
+		}
 	}
 	// Without nodes the check looks at sites through the direct outbound. The first one needs no bypass.
 	f, _ = check(openRequest{Pick: -1})

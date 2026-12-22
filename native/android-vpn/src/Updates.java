@@ -187,7 +187,7 @@ final class Updates {
                     return apk;
                 }
                 strange |= verdict == Verdict.OTHER_PUBLISHER || verdict == Verdict.OTHER_APP;
-            } catch (IOException unreachable) {
+            } catch (IOException | OpenNodes.Failure unreachable) {
                 // The next mirror may work.
             } finally {
                 if (!kept) target.delete();

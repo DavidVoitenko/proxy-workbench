@@ -922,6 +922,25 @@ class SessionTests(SessionCase):
         names = self.names(session)
         self.assertLess(names.index('core_stopped'), names.index('core_restarted'))
 
+    def test_a_port_that_the_old_core_releases_late_costs_no_second_restart(self):
+        # Windows refuses an exclusive bind until the last connection of the port has ended.
+        self.health(a=1)
+        session = self.session()
+        port = session.start([node('a')], Options())['port']
+        hold, tries = runtime.Barrier, []
+
+        def late(*args, **options):
+            tries.append(args)
+            if len(tries) == 1:
+                raise UnblockError('port_unavailable')
+            return hold(*args, **options)
+
+        with mock.patch.object(runtime, 'Barrier', late):
+            kill(self.pid())
+            self.wait(lambda: session.state()['restarts'] == 1 and session.state()['state'] == 'on')
+        self.assertEqual((tries, request(port)), ([(port,)] * 2, 'a'))
+        self.assertNotIn('restart_failed', self.names(session))
+
     def test_deaf_core_is_replaced(self):
         self.health(a=1)
         session = self.session()
@@ -1333,7 +1352,9 @@ class SessionTests(SessionCase):
         profile = SimpleNamespace(Options=Options, build=lambda *args, **more: dict(_build(*args, **more), tun=tun),
                                   encode=lambda config: seen.append(config) or json.dumps(config).encode())
         with mock.patch.object(runtime, '_privileged', return_value=True):
-            self.session(profile=profile).start([node('a')], Options(tun=True))
+            session = self.session(profile=profile)
+            session.start([node('a')], Options(tun=True))
+        session.stop()                      # Its control requests would be counted below.
         outside = [ipaddress.ip_network(item) for item in seen[0]['tun']['route-exclude-address']]
         self.assertIn(ipaddress.ip_network('198.51.100.7/32'), outside)
         self.assertEqual(tun['route-exclude-address'], ['198.51.100.7/32'])
