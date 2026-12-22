@@ -109,7 +109,7 @@ class Service:
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
-        self._list, self._core, self._tor = (None, ()), (None, None), (0.0, False)
+        self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._giving = asyncio.Lock()
 
     # Life
@@ -379,12 +379,15 @@ class Service:
                 self._bridge = Volunteer(self.data)
             return self._bridge
 
-    @staticmethod
-    def network():
+    def network(self):
         """A private name of the current network. The store keeps only its salted hash."""
-        from ..local_network import route_addresses
-        # The host part of an IPv6 address changes every day.
-        return ' '.join(':'.join(item.split(':')[:4]) if ':' in item else item for item in route_addresses())
+        at, name = self._network
+        if time.monotonic() - at > .5:          # A long list asks once for each of its nodes.
+            from ..local_network import route_addresses
+            # The host part of an IPv6 address changes every day.
+            name = ' '.join(':'.join(item.split(':')[:4]) if ':' in item else item for item in route_addresses())
+            self._network = time.monotonic(), name
+        return name
 
     def entries(self):
         """Saved nodes under the names the person gave them. Read again only after a change."""

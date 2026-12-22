@@ -295,6 +295,26 @@ class SystemSignalTests(unittest.TestCase):
         self.assertEqual(signal.battery_percent, 42)
         self.assertEqual(signal.source, 'pmset')
 
+    def test_the_battery_is_read_only_for_a_schedule(self):
+        reader = mock.Mock(return_value=sch.PowerSignal())
+        engine = sch.Scheduler(sch.InMemoryScheduleStore(), power_reader=reader)
+        engine.tick(at(2026, 5, 4))
+        engine.add(sch.ScheduleSpec(id='off', interval_minutes=30, enabled=False))
+        engine.tick(at(2026, 5, 4, 1))
+        reader.assert_not_called()
+        engine.add(sch.ScheduleSpec(id='on', interval_minutes=30))
+        engine.tick(at(2026, 5, 4, 2))
+        reader.assert_called_once_with()
+
+    def test_macos_starts_no_program_every_second(self):
+        reply = mock.Mock(returncode=0, stdout="Now drawing from 'AC Power'\n")
+        with (mock.patch.object(sch, '_macos_reading', (float('-inf'), sch.PowerSignal())),
+              mock.patch.object(sch.subprocess, 'run', return_value=reply) as run):
+            with mock.patch.object(sch.read_system_signal, '__defaults__',
+                                   (*sch.read_system_signal.__defaults__[:2], run)):
+                self.assertEqual([sch.read_system_signal('darwin').on_battery for _ in range(5)], [False] * 5)
+        run.assert_called_once()
+
     def test_a_broken_probe_returns_no_signal_instead_of_raising(self):
         def runner(*args, **kwargs):
             raise FileNotFoundError('pmset')

@@ -17,6 +17,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Подключается сама после перезапуска.** Если компьютер перезагрузился или программа закрылась, пока вы были подключены, при следующем запуске она вернёт подключение. Состояние и кнопка отключения есть и в меню у часов.
 - **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку «Логин: … Пароль: …» или ссылку Telegram.
 - **Компонент скачивается и в плохой сети:** видно, сколько осталось, обрыв не начинает всё сначала, а блокировку GitHub программа пробует обойти.
+- **Быстрее:** следующие страницы рабочих прокси в списке на 100 000 адресов открываются почти сразу, приложение в покое почти не занимает процессор, проверка 200 ключей заняла 7 секунд вместо 11. Поиск бесплатных прокси больше не заканчивается теми, через которые нельзя подключиться.
 - **Исправлено:** защита банков и почты в шлюзе Docker, системный прокси на macOS и Windows, несколько ошибок Windows.
 
 Новая часть проверена на настоящем ядре, настоящей Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками и на физическом телефоне её ещё никто не пробовал.
@@ -32,6 +33,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Connects again after a restart.** If the computer restarted or the app was closed while you were connected, the next start brings the connection back. Its state and the button to disconnect are also in the menu next to the clock.
 - **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card with “Login: … Password: …” or a Telegram link.
 - **The component downloads in a bad network too:** you see how much is left, a break does not start it all over, and the app tries to get around a block of GitHub.
+- **Faster:** the next pages of working proxies in a list of 100,000 results open almost at once, an idle app hardly uses the processor, and checking 200 keys took 7 seconds instead of 11. The search for free proxies no longer ends with ones that cannot be used to connect.
 - **Fixed:** protection of banking and mail sites in the Docker gateway, the system proxy on macOS and Windows, several Windows failures.
 
 The new part was tested with a real core, a real Ubuntu and the real Tor network. Nobody has yet tried it in a network with real blocking or on a physical phone.

@@ -172,7 +172,7 @@ async def test(service, job, ids):
         service.remember(rows)
 
     options = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
-    task = asyncio.ensure_future(blocking(controller.check, service.data, nodes, on_result=found,
+    task = asyncio.ensure_future(blocking(controller.check, service.data, nodes, parallel=96, on_result=found,
                                           cancelled=job.stopped, **options))
     try:
         while not (await asyncio.wait({task}, timeout=1))[0]:
