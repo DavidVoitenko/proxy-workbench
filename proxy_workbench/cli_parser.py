@@ -366,9 +366,11 @@ def parser(*, defaults=True):
     p.add_argument('--prioritize-sources', action='store_true',
                    help=tr('run — сначала источники с большим числом уникальных совпадений за секунду',
                            'run — prefer sources with more unique matches per second'))
-    p.add_argument('--check-as-collected', action='store_true',
-                   help=tr('run — проверять сохранённые адреса, пока загружаются следующие списки',
-                           'run — check committed addresses while the next lists are loading'))
+    p.add_argument('--check-as-collected', action=argparse.BooleanOptionalAction, default=None,
+                   help=tr('run — проверять сохранённые адреса, пока загружаются следующие списки; '
+                           'с --want включено само',
+                           'run — check committed addresses while the next lists are loading; '
+                           'on by itself with --want'))
     p.add_argument('--max-items', '--collect-max-items', dest='collect_max_items', type=int,
                    help=tr('collect/run: сколько новых адресов добавить в выбранную коллекцию',
                            'collect/run: maximum new members to add to the selected collection'))

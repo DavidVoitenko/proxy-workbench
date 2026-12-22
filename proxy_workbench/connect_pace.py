@@ -18,14 +18,17 @@ import time
 from collections import deque
 
 START_RATE = 30.0
-LEAST_RATE = 5.0
+#: Nothing is won below this. A jam that lasts at this pace is somebody else's.
+LEAST_RATE = 15.0
 #: Wait this long between two looks at the network.
 ROUND_S = 0.7
 #: How long one proxy that has already answered may take to answer again.
 WITNESS_TIMEOUT_S = 2.0
-WITNESSES = 4
+#: Ask this many at once, and judge only with a few more to choose from.
+ASKED = 4
+WITNESSES = 6
 #: Give up on witnesses that stay silent with no new connections at all.
-RECOVERY_S = 8.0
+RECOVERY_S = 5.0
 RETRIES = 3
 
 
@@ -113,6 +116,9 @@ class ConnectPace:
             self._limited = False
             return
         self.losses += 1
+        self._bad_until = self._ended
+        if self.rate <= LEAST_RATE:
+            return
         self._knee = self.rate
         self.rate = max(LEAST_RATE, self.rate / 2)
         self._open.clear()
@@ -130,7 +136,7 @@ class ConnectPace:
             self._open.set()
 
     async def _try_recent(self):
-        names = [self._recent.popleft() for _ in range(min(WITNESSES, len(self._recent)))]
+        names = [self._recent.popleft() for _ in range(min(ASKED, len(self._recent)))]
         for name, alive in zip(names, await asyncio.gather(*map(self._ask, names))):
             if alive:
                 self._witnesses.append(name)
@@ -139,11 +145,11 @@ class ConnectPace:
         """Whether the witnesses answer as usual. Too few of them prove nothing."""
         if len(self._witnesses) < WITNESSES:
             return True
-        names = random.sample(tuple(self._witnesses), min(2 * WITNESSES, len(self._witnesses)))
+        names = random.sample(tuple(self._witnesses), min(2 * ASKED, len(self._witnesses)))
         asked = answered = 0
         silent = []
         while names:
-            part, names = names[:WITNESSES], names[WITNESSES:]
+            part, names = names[:ASKED], names[ASKED:]
             for name, alive in zip(part, await asyncio.gather(*map(self._ask, part))):
                 asked += 1
                 answered += alive

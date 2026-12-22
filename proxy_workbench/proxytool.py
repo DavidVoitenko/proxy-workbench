@@ -675,6 +675,9 @@ def _dispatch(p, args, resources=None):
                    '--cancel-on-goal requires a positive --want in test, scan or run.'))
     if args.check_as_collected and args.command != 'run':
         p.reject(tr('--check-as-collected доступен только для run.', '--check-as-collected requires run.'))
+    if args.check_as_collected is None:
+        # Somebody who needs N proxies need not wait for every list first.
+        args.check_as_collected = args.command == 'run' and args.want > 0
     if args.prioritize_sources and args.command != 'run':
         p.reject(tr('--prioritize-sources доступен только для run.', '--prioritize-sources requires run.'))
     if (args.adaptive_timeout or args.confirm_passed) and args.command not in ('test', 'scan', 'run'):

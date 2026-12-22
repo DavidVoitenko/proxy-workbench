@@ -204,6 +204,9 @@ class WorkerMixin:
                 # The full form retains its selected sources, goal, pacing,
                 # watch interval and protocol. Only overlap the two stages.
                 command.append('--check-as-collected')
+            elif action == 'run' and 'check_as_collected' in payload:
+                # The person cleared the box: every list first, then the check.
+                command.append('--no-check-as-collected')
             if selection is not None:
                 command.extend(['--selection-file', str(selection_path)])
             if scope_collection and action in ('collect', 'run', 'scan', 'recheck', 'recheck_passing'):
