@@ -162,8 +162,9 @@ def decode_address_expression(value):
         return None
 
 
-_SCRIPT = re.compile(r'<script\b[^>]*>(.*?)</script\s*>', re.I | re.S)
-_PRINT = re.compile(r'^\s*(document\.write|Proxy)\((.*)\)\s*;?\s*$', re.S)
+_SCRIPT = re.compile(r'<script\b(?:[^<>]|<(?!script\b))*>(.*?)</script\s*>', re.I | re.S)
+_SCRIPT_END = re.compile(r'</script\s*>', re.I)
+_PRINT = re.compile(r'^\s*(document\.write|Proxy)\((.*)\)\s*+(?:;\s*+)?$', re.S)
 
 
 def decode_html_literals(body):
@@ -177,4 +178,6 @@ def decode_html_literals(body):
         expression = 'atob(' + printed[2] + ')' if printed[1] == 'Proxy' else printed[2]
         return decode_address_expression(expression) or match[0]
 
-    return _SCRIPT.sub(replace, text).encode('utf-8')
+    # Behind the last end every other beginning would be read to the end of the page.
+    end = max((found.end() for found in _SCRIPT_END.finditer(text)), default=0)
+    return (_SCRIPT.sub(replace, text[:end]) + text[end:]).encode('utf-8')

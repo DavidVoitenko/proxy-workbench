@@ -8555,7 +8555,10 @@ const messages = {
     'gateway.showPassword': "Show password",
     'gateway.access': "Login and password:",
     'gateway.accessAbove': "next to the address above",
-    'gateway.accessHint': "Enter both in your app, otherwise it gets the error HTTP 407. The password changes at every start. To keep your own, start Workbench with --gateway-token PASSWORD or set the variable PROXY_WORKBENCH_GATEWAY_TOKEN.",
+    'gateway.accessHint': "Enter both in your app, otherwise it gets the error HTTP 407. The password stays the same after a restart. If somebody else knows it, make a new one. While access from the network (LAN) is on, another password applies. To set your own, start Workbench with --gateway-token PASSWORD or set the variable PROXY_WORKBENCH_GATEWAY_TOKEN.",
+    'gateway.newPassword': "New password",
+    'gateway.newPasswordConfirm': "Make a new password? Programs with the old one stop working until you enter the new one in them.",
+    'gateway.newPasswordDone': "The rotating proxy has a new password. Copy it into your programs.",
     'results.connectComputer': "Connect the computer through these",
     'nav.unblock': "Internet",
     'workspace.unblock.eyebrow': "Access without blocks",
@@ -18330,7 +18333,10 @@ const messages = {
     'gateway.showPassword': "Показать пароль",
     'gateway.access': "Логин и пароль:",
     'gateway.accessAbove': "рядом с адресом выше",
-    'gateway.accessHint': "Укажите в программе и логин, и пароль, иначе она получит ошибку HTTP 407. Пароль меняется при каждом запуске. Чтобы оставить свой, запускайте Workbench с параметром --gateway-token ПАРОЛЬ или задайте переменную PROXY_WORKBENCH_GATEWAY_TOKEN.",
+    'gateway.accessHint': "Укажите в программе и логин, и пароль, иначе она получит ошибку HTTP 407. После перезапуска пароль остаётся прежним. Если его узнал кто-то ещё, создайте новый. Пока включён доступ из сети (LAN), действует другой пароль. Чтобы задать свой, запускайте Workbench с параметром --gateway-token ПАРОЛЬ или задайте переменную PROXY_WORKBENCH_GATEWAY_TOKEN.",
+    'gateway.newPassword': "Новый пароль",
+    'gateway.newPasswordConfirm': "Создать новый пароль? Программы со старым паролем перестанут работать, пока вы не укажете в них новый.",
+    'gateway.newPasswordDone': "У ротирующего прокси новый пароль. Скопируйте его в свои программы.",
     'results.connectComputer': "Подключить компьютер через эти прокси",
     'nav.unblock': "Интернет",
     'workspace.unblock.eyebrow': "Доступ без блокировок",
@@ -30213,7 +30219,7 @@ function renderGatewayAccess(gateway) {
   const password = gateway?.password || '';
   box.hidden = !password;
   if ($('connect-access')) $('connect-access').hidden = !password;
-  // A new start brings a new password, and it is hidden again.
+  // A new password is hidden again.
   if (gatewayPasswordShown !== password) gatewayPasswordShown = '';
   const shown = Boolean(password) && gatewayPasswordShown === password;
   setTextOnce($('gateway-login'), gateway?.username || 'workbench');
@@ -30222,6 +30228,7 @@ function renderGatewayAccess(gateway) {
   toggle.setAttribute('aria-pressed', String(shown));
   toggle.dataset.i18n = shown ? 'workspace.wireguardPort.hide' : 'gateway.showPassword';
   setTextOnce(toggle, t(toggle.dataset.i18n));
+  $('new-gateway-password').hidden = Boolean(gateway?.lan);     // The network has a password of its own.
 }
 
 function setupGatewayAccess() {
@@ -30241,6 +30248,20 @@ function setupGatewayAccess() {
       }
     };
   }
+  $('new-gateway-password').onclick = async event => {
+    if (!confirm(t('gateway.newPasswordConfirm'))) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await api('/api/gateway/password', {});
+      toast(t('gateway.newPasswordDone'));
+      poll();
+    } catch (error) {
+      toast(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  };
   $('connect-access-link').onclick = event => {
     event.preventDefault();     // The address bar names the page, not a part of it.
     $('show-gateway-password').focus();
@@ -30884,7 +30905,7 @@ function catalogRowHtml(row) {
       <div class="catalog-publisher">${esc(row.publisher.name || row.publisher.id || '—')} · ${esc(row.category)}</div>
       ${row.custom ? `<span class="badge subtle">${esc(t('cat.state.custom'))}</span>` : ''}
       ${row.retired ? `<div class="text-muted-warn">${esc(t('cat.retiredNote'))}</div>` : ''}
-      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(set => `<span class="badge subtle">${esc(set)}</span>`).join('')}</div>` : ''}
+      ${(row.sets || []).length ? `<div class="catalog-sets-inline">${row.sets.map(id => `<span class="badge subtle">${esc(catalogData?.sets?.find(set => set.id === id)?.name || id)}</span>`).join('')}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-format">
       <span class="badge subtle">${esc(row.adapter)}</span>
@@ -34182,7 +34203,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (activeMode === 'advanced' || !activeMode || currentTab !== 'sources') return;
     const request = ++catalogRequest;
     try {
-      const view = await api('/api/source-catalog?limit=500');
+      const view = await api('/api/source-catalog?limit=500&state=collectable');
       if (request !== catalogRequest) return;
       shellCatalog = Array.isArray(view?.sources) ? view.sources : [];
     } catch {

@@ -182,7 +182,7 @@ class SavedViewsMixin:
                           view['query'].get('tag', '')):
                 if (apikeys.redact(value) != value or diagnostics.redact_value('?' + value) != '?' + value
                         or ('@' in value and ':' in value.partition('@')[0])
-                        or self.token in value or self.gateway_token in value):
+                        or self.token in value or any(password in value for password in self.gateway_passwords())):
                     raise ValueError('Проверьте названия и фильтры представлений на наличие учётных данных.')
 
     def _checked_view_id(self, identifier):

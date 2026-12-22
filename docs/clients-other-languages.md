@@ -233,5 +233,5 @@ Expected output: `200 OK`.
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
-- **407 Proxy Authentication Required:** check that `PROXY_WORKBENCH_GATEWAY_TOKEN` matches the current gateway password. The desktop app creates a new password on each run unless you set this variable before launch.
+- **407 Proxy Authentication Required:** check that `PROXY_WORKBENCH_GATEWAY_TOKEN` matches the current gateway password. The desktop app keeps one password between starts. It changes only when you choose **New password** on the gateway page or set this variable before launch.
 - **Timeout:** open `http://127.0.0.1:8899/status` and check that the pool is not empty and that one of its proxies can reach the site.

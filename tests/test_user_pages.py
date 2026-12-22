@@ -70,7 +70,7 @@ class Browser(unittest.TestCase):
         ws.unfold(page, 'gateway')
         hint = page.locator('[data-i18n="gateway.accessHint"]')
         expect(hint).to_be_visible()
-        for words in ('HTTP 407', 'changes at every start', '--gateway-token'):
+        for words in ('HTTP 407', 'stays the same after a restart', '--gateway-token'):
             expect(hint).to_contain_text(words)
         expect(page.locator('#gateway-login')).to_have_text('workbench')
         expect(page.locator('#connect-access')).to_be_visible()
@@ -88,11 +88,18 @@ class Browser(unittest.TestCase):
             self.assertEqual(client.get('http://shop.example/').status_code, 200)
         with httpx.Client(proxy=f'http://{address}', trust_env=False) as client:
             self.assertEqual(client.get('http://shop.example/').status_code, 407)
+        page.once('dialog', lambda dialog: dialog.accept())
+        self.button(access, 'New password').click()
+        expect(page.locator('#gateway-password')).to_have_text('••••••••')
+        self.button(access, 'Show password').click()
+        expect(page.locator('#gateway-password')).not_to_contain_text(token)
+        token = self.server.app.gateway.token
+        expect(page.locator('#gateway-password')).to_have_text(token)
         self.button(access, 'Hide password').click()
         expect(page.locator('#gateway-password')).not_to_contain_text(token)
         self.assertIn('workbench:PASSWORD@', page.locator('#gw-curl-code').text_content())
         self.assertIn(f'workbench:{token}@{address}', page.locator('#gw-copy-curl').get_attribute('data-copy-text'))
-        page.locator('#shell-gateway-switch-row button').click()
+        page.locator('#shell-gateway-switch-row button:visible, #connect-disconnect:visible').click()
         expect(page.locator('.gateway-status-badge')).to_have_text('Offline')
         expect(page.locator('#gw-pool-size')).to_have_text('0')
         expect(access).to_be_hidden()

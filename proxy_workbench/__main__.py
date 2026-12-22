@@ -27,7 +27,7 @@ import sys
 DESKTOP_ARGS = frozenset({
     # host commands, answered without ever opening the interface
     '--print-paths', '--portable', '--status', '--quit', '--update-notice',
-    '--autostart', '--autostart-status', '--migrate-preview',
+    '--autostart', '--autostart-status', '--migrate-preview', '--new-gateway-password',
     # host flags
     '--background', '--no-tray', '--platform-tray', '--tray-icon',
     # interface flags, forwarded to proxy_workbench.gui

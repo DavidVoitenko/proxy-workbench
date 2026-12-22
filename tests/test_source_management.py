@@ -321,7 +321,8 @@ class SourceGuiTests(unittest.TestCase):
             rows = self.client.get('/api/source-catalog?limit=500').json()['sources']
             return {row['id']: (row['selected'], row['download_disabled']) for row in rows}
 
-        self.assertEqual(self.client.post('/api/sources/select', json={'id': 'cur-04', 'selected': False}).status_code, 200)
+        for source, selected in (('cur-01', True), ('cur-02', True), ('cur-04', False)):
+            self.assertEqual(self.client.post('/api/sources/select', json={'id': source, 'selected': selected}).status_code, 200)
         before = states()
         self.assertEqual(group(['cur-01', 'cur-02', 'cur-04'], True).status_code, 200)
         # Pausing does not take a list into the set, and the others stay as they were.

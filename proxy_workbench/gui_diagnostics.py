@@ -295,7 +295,7 @@ class DiagnosticsMixin:
         so the finished payload is swept for these strings and refused if any
         of them survives.  The check is mechanical and runs on every save.
         """
-        needles = {str(self.token), str(self.gateway_token)}
+        needles = {str(self.token), *map(str, self.gateway_passwords())}
         conn = self.read_connection()
         if conn is not None:
             try:
