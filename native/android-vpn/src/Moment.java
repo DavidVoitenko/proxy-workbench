@@ -44,6 +44,8 @@ class Moment {
         final boolean cut;              // the network cuts long downloads
         final int calls;                // whether calls get through the server, for Calls.text(). 0 while nobody knows
 
+        final List<Services.Row> services; // the ticked AI services with their answers, only in CONNECTED
+
         // FAILED. Also in CONNECTED after the choice of a country that does not answer: the previous connection goes on.
         final Trouble.Reason reason;
         final List<Trouble.Help> help;  // up to three buttons, the most useful first
@@ -67,8 +69,9 @@ class Moment {
             others = server && health.stranger;
             cut = on && health.cut;
             calls = server ? health.calls : 0;
+            services = on ? facts.services : Collections.emptyList();
             this.reason = reason;
-            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.MISSED
+            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? reason == Trouble.Reason.SERVICES_SILENT ? Trouble.UNMET : Trouble.MISSED
                 : Trouble.help(reason, facts.wanted != null, facts.others, facts.locked);
         }
     }
@@ -81,6 +84,8 @@ class Moment {
         Exit exit;
         Progress progress = new Progress();
         String wanted;          // the chosen country, or null
+        boolean unmet;          // no server serves the ticked services, and another connection goes on
+        List<Services.Row> services = Collections.emptyList(); // the ticked ones with their last answers
         String missed;          // a country that was chosen in vain while another connection goes on, or null
         boolean others;         // servers of other people are allowed
         boolean readable = true; // the saved servers
@@ -108,14 +113,15 @@ class Moment {
         }
         if (search.running() && !search.recovering() && !facts.quiet) return new Now(State.SEARCHING, facts, null, null);
         if (facts.on && health.good())
-            return new Now(State.CONNECTED, facts, health, facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
+            return new Now(State.CONNECTED, facts, health, facts.unmet ? Trouble.Reason.SERVICES_SILENT : facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
         if (facts.changing || search.recovering() || facts.on && health.worked && health.busy()) return new Now(State.WEAK, facts, null, null);
         if (facts.starting || facts.on && (health.busy() || health.state == Health.State.OFF)) return new Now(State.SEARCHING, facts, null, null);
         // The country explains more than the last server of it that was tried.
-        if (facts.on) return failed(facts, search.reason().equals("country_silent") ? "country_silent" : health.state.name().toLowerCase(Locale.ROOT));
+        boolean wish = search.reason().equals("country_silent") || search.reason().equals(AutoWay.SERVICES);
+        if (facts.on) return failed(facts, wish ? search.reason() : health.state.name().toLowerCase(Locale.ROOT));
         if (!facts.readable) return failed(facts, "unreadable");
         if (facts.refused) return failed(facts, "refused");
-        if (facts.ended) return failed(facts, "stopped");
+        if (facts.ended && !search.failed()) return failed(facts, "stopped"); // a search after that end says more
         return search.failed() ? failed(facts, search.reason()) : new Now(State.OFF, facts, null, null);
     }
 }

@@ -196,8 +196,10 @@ type openRequest struct {
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
-	Slow         bool // a check in this network a moment ago needed the patient pace
-	Whole        bool // of a check: a server that answers also has to carry more than the first kilobytes
+	Slow         bool   // a check in this network a moment ago needed the patient pace
+	Whole        bool   // of a check: a server that answers also has to carry more than the first kilobytes
+	Services     []need // AI services that have to work through the node
+	Trace        string // the page that names the country of an exit, for their published lists
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -218,6 +220,9 @@ type report struct {
 	Calls int      `json:"calls,omitempty"` // whether datagrams come back through it: milliseconds, -1 when none does
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool `json:"silent,omitempty"`
+	// Of a check with AI services: the nodes through which all of them work, and how many have been asked.
+	Passed []int `json:"passed,omitempty"`
+	Asked  int   `json:"asked,omitempty"`
 }
 
 func (r report) send(conn io.Writer) error {
@@ -467,7 +472,7 @@ func framed(conn io.Reader, request any) bool {
 
 func (r openRequest) valid() bool {
 	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains) &&
-		len(r.Direct) <= 256 && validDomains(r.Direct)
+		len(r.Direct) <= 256 && validDomains(r.Direct) && validNeeds(r.Services, r.Trace)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {

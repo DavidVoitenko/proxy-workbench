@@ -19,7 +19,7 @@ final class MoreScreen extends Screen {
         p.row(page, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen()));
         ads(p);
         int own = Model.ownServers(app);
-        p.row(page, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? String.valueOf(own) : "", () -> app.open(new AddScreen()));
+        p.row(page, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen()));
         p.row(page, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
         p.row(page, "language", Parts.PINK, t("language"), "", LanguageScreen.name(Locales.chosen(app), t("language_code")), () -> app.open(new LanguageScreen()));
         p.row(page, "theme", Parts.PURPLE, t("theme"), "", ThemeScreen.name(Theme.chosen(app)), () -> app.open(new ThemeScreen()));
@@ -56,7 +56,7 @@ final class MoreScreen extends Screen {
         words.setOrientation(LinearLayout.VERTICAL);
         card.addView(words, stack ? Ui.wide(0) : Ui.share());
         TextView title = p.words(words, t("share_title"), app.getResources().getConfiguration().screenWidthDp < 380 ? 21 : 24, 700, 0xFFFFFFFF);
-        title.setLetterSpacing(-.012f);
+        title.setLetterSpacing(Lang.spacing(-.012f));
         title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         TextView hint = p.words(words, t("share_hint"), 16, 400, 0xFFD5F7E8);
         hint.setPadding(0, p.dp(9), 0, 0);

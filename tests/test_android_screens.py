@@ -180,20 +180,24 @@ class Texts(unittest.TestCase):
     #: Words that belong to one country: its state services, operators, shops and the names of the country itself.
     ONE_COUNTRY = re.compile(
         r'госуслуг|держпослуг|\bросси|\bрф\b|\bсбер|яндекс|мтс\b|мегафон|билайн|теле2|rustore|вконтакте|russia|russland|rusia|russie|rosj|rusya|\bросі|ロシア|俄罗斯'
-        r'|\biran|іран|иран|china\b|китай|türkiye|turkey', re.I)
+        r'|\biran|іран|иран|china\b|китай|türkiye|turkey|ایران|إيران|روسیه|روسيا|چین|الصين|ईरान|रूस|चीन|이란|러시아|중국|\btiongkok\b|trung quốc', re.I)
 
     def test_no_text_is_about_one_country(self):
-        for language in self.languages():
+        for language in self.languages() + self.PHONE_ONLY:
             for name, text in texts(language).items():
                 if not name.startswith('region_'):      # answers of a report, shown only after the person has chosen the country
                     self.assertNotRegex(text, self.ONE_COUNTRY, f'{language} {name}')
 
+    #: Languages that only the phone speaks. "in" is Indonesian, as Android calls the folder.
+    PHONE_ONLY = ['ar', 'fa', 'hi', 'in', 'ko', 'vi']
+
     def languages(self):
+        """Those of the computer, for the words that both must share."""
         return ['en', 'ru'] + sorted(path.stem for path in (UI / 'i18n').glob('*.js'))
 
-    def test_languages_of_the_desktop(self):
+    def test_languages_of_the_desktop_and_six_more(self):
         phone = sorted(path.parent.name.partition('-')[2] or 'en' for path in (PHONE / 'res').glob('values*/strings.xml'))
-        self.assertEqual(phone, sorted(self.languages()))
+        self.assertEqual(phone, sorted(self.languages() + self.PHONE_ONLY))
         codes = re.search(r'CODES = Arrays\.asList\(([^)]*)\)', (PHONE / 'src/Locales.java').read_text(encoding='utf-8'))[1]
         self.assertEqual(sorted(re.findall(r'"(\w+)"', codes)), phone)
 

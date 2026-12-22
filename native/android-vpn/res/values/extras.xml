@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Off</string>
+    <string name="tile_search">Finding a server…</string>
+    <string name="tile_failed">Couldn’t connect</string>
+    <string name="tile_add">Add a quick settings button</string>
+    <string name="tile_hint">One tap turns the VPN on and off, without opening the app.</string>
+    <string name="tile_added">The button is in quick settings.</string>
+    <string name="tile_step_open">Open quick settings and tap the pencil</string>
+    <string name="tile_step_drag">Drag Workbench VPN up</string>
+    <string name="routes_direct">Without the VPN, directly</string>
+    <string name="routes_direct_hint">For sites that refuse visitors from abroad, such as your bank. They will see your address.</string>
+    <string name="routes_direct_waits">This list is waiting: “Always hide my address” is on.</string>
+    <string name="exit_but">Sites see %1$s instead of you, except the ones you chose</string>
+    <string name="address_hidden_but">Your address is hidden, except from the sites you chose</string>
+    <string name="site_past">Open it without the VPN</string>
+    <string name="site_past_added">%1$s now opens without the VPN and sees your address. Reload the page of the site.</string>
+    <string name="ads_title">Block ads and trackers</string>
+    <string name="ads_hint">Works while the VPN is on. Ads inside videos may stay.</string>
+    <string name="ads_on">Works while the VPN is on. A site looks broken? Turn this off and reload it.</string>
+    <string name="calls_good">Good for calls and games · %1$s ms response</string>
+    <string name="calls_slow">Calls may lag · %1$s ms response</string>
+    <string name="calls_none">Calls and games may not work here</string>
+    <string name="calls_vain">None of the servers checked fits.</string>
+    <string name="calls_find">Find a server for calls</string>
+</resources>
