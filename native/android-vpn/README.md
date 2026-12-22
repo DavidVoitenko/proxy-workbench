@@ -137,8 +137,8 @@ the window calls it when it opens, at most once an hour. The file lies in the pr
 
 * **The network.** `Look.Download.through` names the server that carries the session, so GitHub sees that server. With
   **Always hide my address** the core must not try another way, and without a session nothing is asked.
-* **The release.** The workflow attaches `SHA256SUMS` some minutes after the files. A release on GitHub without it is not complete, so
-  the phone waits for the next look. Another address may have no list.
+* **The release.** A release becomes the latest one only when all its files are there, `SHA256SUMS` too. One on GitHub without
+  that list is not complete, so the phone waits for the next look. Another address may have no list.
 * **The installation.** One `PackageInstaller` session. Since Android 12 it carries `USER_ACTION_NOT_REQUIRED`, which counts for an app that replaces
   itself, and runs in a job that needs an idle phone. After two days without such an hour, on older phones and when Android
   wants an answer, one notification leads to the page. `Installed` receives the answer of Android.
