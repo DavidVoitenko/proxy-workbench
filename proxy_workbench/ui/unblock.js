@@ -266,6 +266,9 @@
   function report(area, error) {
     const code = error?.code;
     if (code === 'cancelled') return notice(area, {key: 'err.cancelled'});
+    // The person has named this site, so it stays required. No other server would help, and no other network.
+    if (code === 'sites_not_open' && error.reason === 'site_refuses_all') return notice(area, {key: 'err.siteRefusesAll', values: () => ({sites: siteNames(refusingSites())}), tone: 'bad', code: error.reason,
+      buttons: [['must.title', () => openSection('must')], ['own.link', openAdd]]});
     if (code === 'sites_not_open') return notice(area, {key: 'err.sitesNotOpen', values: () => ({sites: siteNames(failedSites().length ? failedSites() : mustOpen())}), tone: 'bad', code, buttons: nextWays(error.reason)});
     // Refusing the password is an answer, not a failure: the choice without a password is back.
     if (/^(device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
@@ -3591,12 +3594,15 @@
   }
   let ring = null;
 
+  /** The network itself is in the way, and what to do about it is known. */
+  const networkWants = () => auto().code === 'nothing_worked' && {sign_in_first: 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
+
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
     const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
     const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad;
-    const searching = !failed && !reconnecting && !offline && (busy || ['starting', 'checking'].includes(phase) || (auto().running && !on));
+    const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
     if (el('hero').dataset.lens !== lensMode) el('hero').dataset.lens = lensMode;
     page.dataset.lens = lensMode;
@@ -3623,7 +3629,7 @@
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
@@ -3800,7 +3806,7 @@
       renderDesktopBits(session().phase === 'connected');
     }
   }
-  const active = () => running() || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
+  const active = () => running() || view?.restoring || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
     ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
 
   async function read() {
@@ -3999,6 +4005,10 @@
   }
   const siteReasons = {site_captcha: 'must.captcha', site_refused: 'must.refused', site_rate_limited: 'must.refused', block_page: 'must.blocked',
     tls_intercepted: 'must.blocked', throttled: 'must.cut'};
+  const refusingSites = () => {
+    const rows = list(session().checks).filter(row => /^site_(refused|captcha|rate_limited)$/.test(row.code || '')).map(row => row.site);
+    return rows.length ? rows : mustOpen();
+  };
   const failedSites = () => list(session().checks).filter(item => item?.ok === false).map(item => item.site);
   function renderMust() {
     const known = 'must_open' in options(), sites = mustOpen();

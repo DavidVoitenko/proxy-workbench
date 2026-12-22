@@ -116,6 +116,7 @@ TEXT = {
     'site_unreachable': ('не открывается', 'does not open'), 'site_captcha': ('просит подтвердить, что вы не робот', 'asks for a captcha'),
     'site_error': ('отвечает ошибкой', 'answers with an error'), 'block_page': ('открывается заглушка блокировки', 'shows a block page'),
     'tls_intercepted': ('соединение подменяют: чужой сертификат', 'somebody interferes: a foreign certificate'),
+    'site_refuses_all': ('сайт отказывает всем серверам, сеть в порядке', 'the site refuses every server, the network is fine'),
     'throttled': ('загрузка замирает', 'the download stalls'), 'site_refused': ('сайт отказывает этому адресу', 'the site refuses this address'),
     'site_rate_limited': ('сайт просит подождать', 'the site asks to wait'),
     'site_country': ('не работает в стране этого адреса', 'does not work in the country of this address'),
@@ -201,6 +202,15 @@ TEXT = {
                      'Sites see your real address again.'),
     'no_server_there': ('В этой стране сейчас нет работающего сервера. Выберите другую страну или самую быструю.',
                         'No server works in this country now. Choose another country or the fastest one.'),
+    'sign_in_first': ('Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: '
+                      'поиск продолжится сам.',
+                      'This network wants a sign-in or a payment first. Open any site in the browser and do that: '
+                      'the search goes on by itself.'),
+    'names_only': ('Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. '
+                   'Подключитесь к другой сети, и поиск начнётся сам. Или возьмите ключ у того, у кого всё работает.',
+                   'The network answers, but lets no site through. Perhaps only approved sites open here. '
+                   'Join another network, and the search starts by itself. Or take a key from somebody whose '
+                   'connection works.'),
     'local_only': ('Этот ключ работает только на этом компьютере. Выберите другой.',
                    'This key works only on this computer. Choose another one.'),
     'nothing_to_share': ('Выберите ключи или файлы.', 'Choose keys or files.'),

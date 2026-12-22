@@ -1571,6 +1571,11 @@ class Desktop(unittest.TestCase):
         expect(checks.nth(1)).to_have_class('ob-failed')
         error.get_by_role('button', name='Ways without my own server').click()
         expect(self.page.locator('#ob-free > summary')).to_be_focused()
+        # A site that refuses every server is no fault of the network, and another network would not help.
+        self.stub.state['session'].update(checks=[dict(site='news.test', ok=False, code='site_unreachable'), dict(site='mail.test', ok=False, code='site_refused')])
+        self.stub.replies['start'] = dict(ok=False, code='sites_not_open', reason='site_refuses_all')
+        self.page.locator('#ob-connect').click()
+        expect(error).to_contain_text('This site refuses every server: \u2068mail.test\u2069. The network is fine')
 
     def test_a_site_that_stopped_opening_is_checked_again(self):
         from playwright.sync_api import expect
@@ -2107,6 +2112,16 @@ class Desktop(unittest.TestCase):
         self.page.wait_for_timeout(400)
         self.assertEqual(self.last('save_options')['country'], '')
 
+    def test_a_network_that_wants_something_first_is_named(self):
+        from playwright.sync_api import expect
+        self.home()
+        for reason, words in (('sign_in_first', 'wants a sign-in or a payment first'), ('names_only', 'lets no site through')):
+            self.stub.state['auto'].update(asked=True, code='nothing_worked')
+            self.stub.state['session'].update(code='nothing_worked', reason=reason)
+            self.page.reload()
+            expect(self.page.locator('#ob-note')).to_contain_text(words)
+            expect(self.page.locator('#ob-note')).not_to_contain_text('has closed every server')
+
     def test_one_door_leads_to_one_field_for_an_own_proxy(self):
         from playwright.sync_api import expect
         self.home()
@@ -2167,9 +2182,13 @@ class Desktop(unittest.TestCase):
 
     def test_after_a_crash_the_settings_of_the_computer_come_first(self):
         from playwright.sync_api import expect
-        self.stub.state['recovery'] = True
+        self.stub.state.update(recovery=False, restoring=True)
         self.stub.replies['recover'] = dict(ok=False, code='system_proxy_failed', reason='settings_changed')
         self.home()
+        # For its first seconds the application does this alone. Real computers were told of a failure meanwhile.
+        expect(self.page.locator('#ob-headline')).to_have_text('One moment, please')
+        self.assertNotIn('network settings are not back', self.page.locator('#ob-hero').inner_text())
+        self.stub.state.update(recovery=True, restoring=False)
         expect(self.page.locator('#ob-note')).to_contain_text('network settings are not back')
         # Neither another network nor a proxy helps here, so neither is offered.
         expect(self.page.locator('#ob-helps')).to_be_hidden()

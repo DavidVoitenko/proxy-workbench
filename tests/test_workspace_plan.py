@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import tempfile
 import unittest
@@ -100,6 +101,17 @@ class WorkspacePlanTests(unittest.TestCase):
         with redirect_stdout(out), redirect_stderr(err):
             rc = workspace_plan.main(argv)
         return rc, out.getvalue(), err.getvalue()
+
+    def test_everything_that_names_the_revision_of_the_catalog_names_the_present_one(self):
+        """A new list of sources refuses every plan that was written for an older one, our examples too."""
+        root, revision = EXAMPLE_PLAN.parent.parent, source_catalog.load_bundled()['revision']
+        for name, place in (('examples/workspace-plan.json', r'"catalog_revision": (\d+)'),
+                            ('examples/workspace-plan.yaml', r'catalog_revision: (\d+)'),
+                            ('proxy_workbench/source_catalog.py', r'DEFAULT_REVISION = (\d+)')):
+            with self.subTest(name):
+                self.assertEqual(re.findall(place, (root / name).read_text(encoding='utf-8')), [str(revision)],
+                                 f'proxy_workbench/source-catalog.json has another revision now. '
+                                 f'Write {revision} into {name} too.')
 
     def test_example_plan_end_to_end_create_noop_and_real_readers(self):
         report = workspace_plan.check(EXAMPLE_PLAN)

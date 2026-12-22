@@ -2,7 +2,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import json
+from pathlib import Path
 import ssl
+import tempfile
 import threading
 import time
 from types import SimpleNamespace
@@ -176,6 +178,18 @@ class DesktopControl(_Private):
         self.request(self.preview, 409)
         self.get.assert_not_called()
         self.lookup.assert_called_once()
+
+    def test_a_check_made_below_a_linked_folder_is_the_same_check(self):
+        link = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'home'
+        try:
+            link.symlink_to(self.home.parent, target_is_directory=True)
+        except OSError:
+            self.skipTest('This account may not create links.')
+        self.options[1] = link / self.home.name
+        saved = self.cli(*self.approve(self.cli(*self.options)))
+        seen = self.review()
+        self.assertEqual((seen['finding'], seen['direct_status']), (saved['finding'], saved['direct_status']))
+        self.assertEqual(saved['finding'], 'same_response')
 
     def test_owner_lost_after_dns_and_older_receipt_without_dispatch_permission(self):
         run = self.confirm()

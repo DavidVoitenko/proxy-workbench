@@ -24,6 +24,18 @@ class _Manager(system_proxy_runtime.Manager):
             thread.join(timeout)
 
 
+def _native():
+    """The switch of this system, also for a connection through servers of strangers.
+
+    On GNOME the gateway page offers only its personal listener. Here the person has agreed to free servers for this very
+    connection, and with that rule no GNOME desktop would ever have followed it.
+    """
+    adapter, operations = system_proxy_runtime.native()
+    if getattr(operations, 'personal_only', False):
+        operations.personal_only = False
+    return adapter, operations
+
+
 class SystemProxy:
     """Points the operating system at the session. Only explicit calls change settings.
 
@@ -34,7 +46,7 @@ class SystemProxy:
     def __init__(self, session, manager=None):
         self.session = session
         self._promised = False              # Only personal nodes were promised to the owner.
-        self._manager = manager or _Manager(None, system_proxy_runtime.default_dir(), *system_proxy_runtime.native())
+        self._manager = manager or _Manager(None, system_proxy_runtime.default_dir(), *_native())
 
     def status(self):
         return self._manager.status()
