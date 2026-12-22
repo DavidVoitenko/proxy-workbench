@@ -125,7 +125,7 @@ final class Parts {
         float wide = app.getResources().getDisplayMetrics().widthPixels - dp(52), widest = 0;
         for (String word : text.split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
         if (widest > wide) view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, view.getTextSize() * wide / widest);
-        view.setLetterSpacing(-.025f);
+        view.setLetterSpacing(Lang.spacing(-.025f));
         view.setLineSpacing(0, 1.04f);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
@@ -530,7 +530,7 @@ final class Parts {
     void step(LinearLayout parent, int number, String text) {
         LinearLayout row = bare(parent, null);
         row.setMinimumHeight(dp(58));
-        TextView sign = plain(String.valueOf(number), 19, 700, tints()[GREEN][2]);
+        TextView sign = plain(Lang.number(number), 19, 700, tints()[GREEN][2]);
         sign.setGravity(Gravity.CENTER);
         sign.setBackground(new Pane(this, Pane.TILE, 19, tints()[GREEN]));
         int side = dp(large() ? 46 : 38);
@@ -738,6 +738,9 @@ final class Parts {
             edit.setMinimumHeight(dp(48));
             edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | (lines
                 ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_URI));
+            // A link or an address runs from left to right also in a language that does not, and stands where a text begins.
+            edit.setTextDirection(View.TEXT_DIRECTION_LTR);
+            edit.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             if (lines) {
                 edit.setMaxLines(6);
                 edit.setTextSize(17);
@@ -764,7 +767,7 @@ final class Parts {
             });
         }
 
-        String text() { return edit.getText().toString().trim(); }
+        String text() { return Lang.latin(edit.getText().toString().trim()); }
 
         /** While the field is empty, the place of the cross has a sign that takes what was copied. */
         void paste(Runnable action) {
@@ -790,6 +793,7 @@ final class Parts {
 
         /** The lower form above a list. */
         void search() {
+            edit.setTextDirection(View.TEXT_DIRECTION_LOCALE); // names in the language of the person
             row.setMinimumHeight(dp(52));
             row.setPadding(dp(16), dp(2), dp(6), dp(2));
             edit.setTextSize(18);
@@ -970,6 +974,17 @@ final class Parts {
 
         @Override public void draw(Canvas canvas) {
             if (box.isEmpty()) return;
+            // The bright side of this card lies behind the picture, which stands on the other side in Arabic and Persian.
+            boolean mirrored = kind == PROMO && getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            if (mirrored) {
+                canvas.save();
+                canvas.scale(-1, 1, box.centerX(), 0);
+            }
+            paint(canvas);
+            if (mirrored) canvas.restore();
+        }
+
+        private void paint(Canvas canvas) {
             if (!pressed) canvas.drawRoundRect(box, radius, radius, glow);
             brush.setStyle(Paint.Style.FILL);
             for (Shader shader : new Shader[]{base, light, gloss}) {
@@ -1008,7 +1023,7 @@ final class Parts {
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
         private final Path upper = new Path(), lower = new Path();
         private final RectF place = new RectF();
-        private final boolean dark;
+        private final boolean dark, rtl;
         private final float unit;
         private final int ground;
         // Pages with the bar of tabs and those without it take turns, so both pictures are kept.
@@ -1020,6 +1035,7 @@ final class Parts {
 
         Backdrop(Ui ui) {
             dark = ui.dark;
+            rtl = ui.rtl();
             ground = ui.background();
             unit = ui.dp(100) / 100f;
         }
@@ -1125,8 +1141,9 @@ final class Parts {
                 canvas.drawRect(getBounds(), brush);
                 return;
             }
-            canvas.drawBitmap(light, null, place, brush);
             canvas.save();
+            if (rtl) canvas.scale(-1, 1, place.centerX(), 0); // the ribbon above stays away from the headline
+            canvas.drawBitmap(light, null, place, brush);
             canvas.translate(place.left, place.top + (to > from ? from : 0));
             edge(canvas, upper, spark);
             edge(canvas, lower, shore);
