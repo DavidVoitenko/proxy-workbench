@@ -1772,7 +1772,7 @@ class Desktop(unittest.TestCase):
         sheet.locator('#ob-find-agree').click()
         expect(self.page.locator('#ob-public-mark')).to_be_visible(timeout=20000)
         self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, hide_address=True))
-        expect(shield).to_have_text('Your address is hidden')
+        expect(shield).to_have_text('Sites in the browser do not see your address')
         expect(button).to_be_hidden()
         self.page.locator('#ob-home-ways').click()
         self.page.locator('#ob-ways button[data-ob-open="routes"]').click()

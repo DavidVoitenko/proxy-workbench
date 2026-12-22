@@ -159,8 +159,7 @@ class NightTests(auto.Case):
         self.opens.clear()
         self.sessions[-1].phase = 'no_node'
         until(lambda: 'address_open' in self.codes(), 20)
-        until(lambda: not self.adapter.fields)
-        self.assertEqual(self.view()['sites'], 'direct')
+        until(lambda: not self.adapter.fields and self.view()['sites'] == 'direct')
 
 
 class MeasuredTests(base.Case):
