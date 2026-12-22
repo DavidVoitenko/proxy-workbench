@@ -30,6 +30,8 @@ TEXTS = dict(
     internetFailed=('Не удалось подключиться. Причина указана в приложении.', 'Could not connect. The app tells why.'),
     internetConnect=('Интернет: подключить', 'Internet: connect'),
     internetDisconnect=('Интернет: отключить', 'Internet: disconnect'),
+    noticePartly=('Защищён только браузер. Для всех программ откройте приложение и включите «Весь компьютер».',
+                  'Only the browser is protected. For all programs, open the app and turn on “Entire computer”.'),
     systemProxyPersonal=('Системный прокси включён · личный шлюз', 'System proxy is on · personal gateway'),
     systemProxyShared=('Системный прокси включён · общий шлюз', 'System proxy is on · shared gateway'),
     port=('порт {port}', 'port {port}'),

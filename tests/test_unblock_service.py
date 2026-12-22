@@ -176,7 +176,8 @@ class Case(unittest.TestCase):
             found = self.truths.passes
             return found(self.sessions[-1].now) if callable(found) else found
         for name, value in dict(clock_wrong=clock, datagrams=datagrams,
-                                _other_vpn=lambda: self.truths.other_vpn).items():
+                                _other_vpn=lambda: self.truths.other_vpn,
+                                _notice=lambda kind, language=None: self.truths.asked.append(kind)).items():
             self.enterContext(mock.patch.object(service_truth, name, value))
         self.enterContext(mock.patch.object(service_auto, 'exit_address', address))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
@@ -379,7 +380,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve', 'truth'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -1115,15 +1116,28 @@ class ReturnTests(Case):
         until(self.connected)
         self.assertFalse(self.again())
 
-    def test_a_terminal_and_a_card_that_asks_for_a_password_do_not(self):
+    def test_after_a_card_that_asks_for_a_password_the_browser_is_protected_and_that_is_said(self):
+        self.connect(device=True)
+        until(lambda: self.view()['device'])
+        for _ in range(2):                      # Also after the next restart: the note is kept.
+            self.assertTrue(self.again())
+            until(self.connected)
+            until(lambda: self.ok('state')['truth']['partly'])
+            self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+            self.assertTrue(self.ok('state')['options']['device'], 'the choice of the person stays')
+            self.assertIn('noticePartly', self.truths.asked)
+            self.assertIn('only_browser', self.codes())
+        self.ok('start', device=True)           # The switch on the main page asks for the password.
+        until(lambda: self.view()['device'])
+        until(lambda: not self.ok('state')['truth']['partly'])
+
+    def test_a_terminal_does_not(self):
         self.connect()
         self.again()
         self.service.application = None
         self.assertFalse(self.service.waiting())
         self.service.application = SimpleNamespace()
         self.assertTrue(self.service.waiting())
-        self.service.private.set(options=dict(device=True))
-        self.assertFalse(self.service.waiting())
 
     def test_not_when_it_was_no_longer_connected(self):
         self.connect()

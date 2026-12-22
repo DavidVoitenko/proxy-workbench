@@ -236,10 +236,10 @@ class Service:
                 partly = self.options()['device']
                 reply = await blocking(self.act, {**self.returning, **(
                     dict(remember=False, device=False, system_proxy=True) if partly else {})})
-                self.truth.came_back(partly)
                 job = self.jobs.get(reply['job']) if 'job' in reply else None
                 while connection.starting or job is not None and job.state == 'running':
                     await asyncio.sleep(.2)
+                self.truth.came_back(partly)
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
                 if not reply['ok'] or connection.session is not None or connection.code not in (

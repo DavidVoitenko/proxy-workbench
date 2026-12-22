@@ -460,7 +460,7 @@ class AddressTests(Case):
         self.ok('start', system_proxy=False)
         self.phase('connected')
         self.assertIsNone(self.hidden())
-        self.assertEqual(self.ok('state')['truth']['address'], 'checking')
+        until(lambda: self.ok('state')['truth']['address'] == 'checking')
         with mock.patch.object(service_truth, 'PATIENCE', 0):
             self.assertEqual(self.ok('state')['truth']['address'], 'unknown')
         # What may be expected of a server decides something, but it is never shown.

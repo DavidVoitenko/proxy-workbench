@@ -856,6 +856,7 @@ class Auto(Steps):
             return
         if self._vain is not None and not self.running:
             self._service.finding, self.running = None, True
+            self._service.sites.clear()         # What was seen through a wrong clock or a closed door is no result.
             self._again_with_core()
             await self._search()
 

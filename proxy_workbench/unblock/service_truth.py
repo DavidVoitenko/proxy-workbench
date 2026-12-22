@@ -185,6 +185,14 @@ def _other_vpn():
     return bool(elevated.other_vpn())
 
 
+def _notice(kind, language=None):
+    """A message of the system, because nobody looks at the page right after the computer has started."""
+    from .. import i18n, native_alerts
+    from ..tray_texts import words
+    if program := native_alerts.executable():
+        native_alerts.show(program, native_alerts.APP_NAME, words(language or i18n.LANG)(kind))
+
+
 # -- what the page shows ------------------------------------------------------------
 
 class Truth:
@@ -219,6 +227,8 @@ class Truth:
         self.partly = partly and self._service.connection.session is not None
         if self.partly:
             self._service.event('only_browser')
+            language = getattr(self._service, 'language', None)
+            self._service.loop.submit(blocking(_notice, 'noticePartly', language and language()))
 
     def forget(self):
         self._seen, self.calls, self._rounds = None, None, []
@@ -350,8 +360,7 @@ async def calls_server(service, job):
 
 async def _use(service, ident):
     connection = service.connection
-    connection.select(ident)
-    await asyncio.sleep(0)
+    await blocking(connection.select, ident)    # It waits for the loop, so it must not run on it.
     while connection.starting or connection._turn.locked():
         await asyncio.sleep(.05)
     if connection.session is None:
