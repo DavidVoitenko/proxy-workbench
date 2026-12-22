@@ -153,6 +153,7 @@ class Reserve:
         if not found.nodes:
             raise UnblockError('public_sources_unavailable')
         nodes = service.shield.unseen(await _pinned(found.nodes))
+        await blocking(service.shield.met.ask, nodes)
         if job is not None:
             job.progress(0, len(nodes))
         url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}

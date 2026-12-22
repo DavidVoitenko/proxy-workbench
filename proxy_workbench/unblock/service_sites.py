@@ -516,6 +516,7 @@ class Sites:
         self.done, self.total = 0, len(nodes)
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
+        self._service.shield.met.ask(nodes)     # Any of them may get a connection from here now.
         with controller.Cores(self._service.data) as cores:
             if len(nodes) > MANY:
                 url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}

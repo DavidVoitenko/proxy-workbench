@@ -72,6 +72,7 @@ class Connection:
         self._used = frozenset()
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
+        self._alone = None                          # The stranger that was last seen carrying everything.
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
 
     # What a person asked for, checked before anything starts
@@ -416,11 +417,35 @@ class Connection:
         others = [node for node in nodes if node.source != 'personal']
         if not self.captured():                 # Inside a whole-computer VPN a test would measure that VPN.
             url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
+            await blocking(self._service.shield.met.ask, others)
             rows = await blocking(controller.check, self._service.data, others, want=20, cancelled=stopped, **url)
             others = [row.node for row in controller.rank(rows) if row.ok] or others
         return [*own, *others][:_LIVE]
 
+    async def _met(self, nodes):
+        """The session asks all of these from here, so a stranger among them knows this address now. Of a pair only the
+        first server is asked, and `service_shield` has noted that itself.
+        """
+        if not self.settings.get('pairs'):
+            await blocking(self._service.shield.met.ask, nodes)
+
+    async def note(self, rows):
+        """Keep the results of the session for the list. The servers of a pair were asked one through the other, and that
+        says little about each of them.
+        """
+        if not self.settings.get('pairs'):
+            await blocking(self._service.remember, rows)
+
+    async def point(self, settings):
+        """Send the programs of this computer into the connection now, when `settings` ask for it."""
+        async with self._turn:
+            if self.session is not None and not self.stopping:
+                self.settings = {**self.settings, 'system_proxy': settings['system_proxy']}
+                self.wants_system = settings['system_proxy'] and not settings['device'] and not self._refused
+                await self._switch()
+
     async def _open(self, nodes, options):
+        await self._met(nodes)
         self.session = self._service.session(self.settings)
         return await blocking(self.session.start, nodes, options)
 
@@ -429,6 +454,7 @@ class Connection:
         if system is not None and system.personal and public:
             await blocking(system.disable)      # It was turned on for the owner's nodes only.
         self.session.kill_switch = self.settings['kill_switch']
+        await self._met(nodes)
         return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
 
     def _may_finish(self):
@@ -457,7 +483,7 @@ class Connection:
                 if not self.captured():         # Else the question would go through the very connection that failed.
                     from .service_proxies import explain
                     rows = await explain(self._service, rows, lambda: self.stopping)
-                await blocking(self._service.remember, rows)
+                await self.note(rows)
         codes = {row.code for row in rows}
         return codes.pop() if len(codes) == 1 else None
 
@@ -513,7 +539,7 @@ class Connection:
         """A new result of one node of the session, or None when it cannot be asked now."""
         with suppress(UnblockError):
             for row in await blocking(self.session.test, [ident]):
-                await blocking(self._service.remember, [row])
+                await self.note([row])
         return next((row for row in self.session.state()['nodes'] if row['id'] == ident), None)
 
     async def _unavailable(self, name):
@@ -617,6 +643,12 @@ class Connection:
             return
         if state['state'] == 'off' and not self.starting:
             return await self._ended(state.get('code'))
+        alone = state['current'] if state['state'] == 'on' and not (self.settings.get('pairs') or self.settings['chain']) else None
+        if alone and alone['source'] != 'personal' and alone['id'] != self._alone:
+            self._alone = alone['id']           # It sees the address and the sites, so it is no second server later.
+            await blocking(self._service.shield.carried, alone['id'])
+            if self.session is None or self._turn.locked():
+                return
         if entries is not self._seen:
             self._seen = entries
             nodes = self.candidates(self.settings)
@@ -675,7 +707,7 @@ class Connection:
         self.starting, self.stopping, self.code, self.reason = False, True, None, None
         try:
             if (session := self.session) is not None:
-                await blocking(self._service.remember, session.state()['nodes'])
+                await self.note(session.state()['nodes'])
                 await blocking(session.stop)            # Also ends a start that is still in progress.
             async with self._turn:
                 await self._end()
@@ -690,7 +722,7 @@ class Connection:
             await self._settled()
             if self._service.options()['strategy'] != 'manual':
                 self._service.private.forget('selected')
-        self.session = self._helper = self._system = self._pinned = None
+        self.session = self._helper = self._system = self._pinned = self._alone = None
         self._left_out, self._spare, self._opening = frozenset(), False, False
         if helper is not None:
             await helper[0].close()
@@ -757,6 +789,8 @@ class Connection:
             return None
         if (measured := self._service.auto.hidden(current['id'])) is not None:
             return measured
+        if settings.get('pairs'):
+            return None                             # Two servers have promised more than one, so only a measurement counts.
         if tool:
             return True
         from . import public_nodes

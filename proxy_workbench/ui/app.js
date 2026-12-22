@@ -9798,6 +9798,9 @@ const messages = {
     'workspace.unblock.shield.closed': "No pair of servers works now, so the connection is closed. The app looks for a new pair.",
     'workspace.unblock.shield.closedWhole': "No pair of servers works now, so the connection is closed. A new pair needs a fresh start: press Disconnect, then Connect. Sites see your address in between.",
     'workspace.unblock.shield.consent': "Double protection needs two servers. You have not allowed free servers of other people, and there are no two of your own yet.",
+    'workspace.unblock.shield.now.chain': "Through your own chain of servers. The app has not checked it as a pair",
+    'workspace.unblock.shield.proving': "Checking this pair of servers…",
+    'workspace.unblock.shield.met': "The second server may have seen your address in an earlier check, but not your sites. Others were hardly left.",
     'workspace.unblock.shield.step.first': "Looking for the first server",
     'workspace.unblock.shield.step.second': "Looking for the second server",
     'workspace.unblock.auto.w.double': "Two servers",
@@ -19699,6 +19702,9 @@ const messages = {
     'workspace.unblock.shield.closed': "Ни одна пара серверов сейчас не работает, поэтому связь закрыта. Приложение ищет новую пару.",
     'workspace.unblock.shield.closedWhole': "Ни одна пара серверов сейчас не работает, поэтому связь закрыта. Новую пару можно найти только заново: нажмите «Отключить», потом «Подключить». В промежутке сайты видят ваш адрес.",
     'workspace.unblock.shield.consent': "Для двойной защиты нужны два сервера. Бесплатные серверы других людей вы не разрешили, а двух своих пока нет.",
+    'workspace.unblock.shield.now.chain': "Через вашу цепочку серверов. Как пару приложение её не проверяло",
+    'workspace.unblock.shield.proving': "Проверяем эту пару серверов…",
+    'workspace.unblock.shield.met': "Второй сервер мог узнать ваш адрес при прошлой проверке, но не ваши сайты. Других почти не осталось.",
     'workspace.unblock.shield.step.first': "Ищем первый сервер",
     'workspace.unblock.shield.step.second': "Ищем второй сервер",
     'workspace.unblock.auto.w.double': "Два сервера",
@@ -23464,11 +23470,13 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
 
   /** The line under the round button. It says what is on now, and what was chosen when that is something else. */
   function home({on, searching, problem}) {
-    const line = el('level'), found = on ? pair() : null, now = shield()?.now, less = on && now && now !== level();
+    const line = el('level'), found = on ? pair() : null, now = shield()?.now, proving = on && shield()?.proving === true;
+    // A chain by hand is what the person has chosen, but at a stronger level it is not what that level promises.
+    const less = on && now && now !== level() && (now !== 'chain' || level() !== 'one');
     line.hidden = !known() || searching;
     if (known()) {
       line.classList.toggle('ob-open', Boolean(less));
-      write(el('level-text'), less ? label('shield.less.' + now) : found ? label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}) :
+      write(el('level-text'), proving ? label('shield.proving') : on && now === 'chain' ? label('shield.now.chain') : less ? label('shield.less.' + now) : found ? label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}) :
         label((on && now ? 'shield.now.' : 'shield.line.') + (on && now ? now : level())));
     }
     el('route').hidden = !found;
@@ -23480,7 +23488,8 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
       // Inside a card for the whole computer a search would go into the closed connection itself.
       running() ? options().device === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
-    return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole'};
+    return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole',
+      proving, told: found?.met === true ? label('shield.met') : ''};
   }
 
   function fill(select, chosen, taken, behind = false) {
@@ -23511,7 +23520,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     if (found) {
       write(el('guard-now-text'), label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}));
       write(el('guard-spare'), [found.entry.own ? label('shield.ownIsFirst') : found.exit.own ? label('shield.ownIsLast') : '',
-        label(now.spare > 0 ? 'shield.spare' : 'shield.noSpare', {count: now.spare})].filter(Boolean).join(' '));
+        found.met === true ? label('shield.met') : '', label(now.spare > 0 ? 'shield.spare' : 'shield.noSpare', {count: now.spare})].filter(Boolean).join(' '));
     }
     fill(el('guard-entry'), now.entry_country, options().country);
     fill(el('guard-exit'), options().country, now.entry_country, true);

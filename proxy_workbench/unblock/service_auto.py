@@ -108,7 +108,7 @@ class Auto(Double, Steps):
         self._detour = self._single = False     # The present way was chosen under limits. The own entry is left out.
         self._hid = self.exposed = False        # The way that has died hid the address, and the present one does not.
         self._plain = self._country = None      # Settings without anything where nothing is closed. The exit's country.
-        self._doubting, self._learn = False, []
+        self._doubting, self._learn, self._proving = False, [], None
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
         self._early = asyncio.Event()           # The servers of the first lists are saved, others are on their way.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
@@ -634,7 +634,11 @@ class Auto(Double, Steps):
             connection._helper[0].use(None if extra.get('plain') else self._service.strategy())
         switched = connection.session is not None
         before, nodes = connection.settings, self._running_nodes()
-        connection.begin(settings)
+        held = bool(settings.get('pairs')) and not switched and settings['system_proxy']
+        if settings.get('pairs'):
+            self._service.shield.proved = None
+        # No program is sent into two servers before they are proved in use.
+        connection.begin({**settings, 'system_proxy': False} if held else settings)
         while connection.starting or connection._turn.locked():
             await asyncio.sleep(.05)
         if connection.code or connection.session is None:
@@ -647,7 +651,8 @@ class Auto(Double, Steps):
             raise UnblockError('sites_not_open')    # Two servers can only be tried together. A start does it itself.
         if settings.get('pairs'):
             try:
-                return await self._proved()
+                await self._proved()
+                return await connection.point(settings) if held else None
             except UnblockError as exc:
                 await (connection.without(exc.detail, before, nodes) if switched else connection.stop())
                 raise
@@ -708,13 +713,7 @@ class Auto(Double, Steps):
     async def _follow(self):
         """The connection has moved to another node. It has to hide the address as well, if that was asked for."""
         if self.way == 'double':
-            try:
-                return await self._proved()
-            except UnblockError as exc:
-                if (pair := self._service.shield.current()) is not None:
-                    self._service.shield.send_away(pair.ident)
-                self._service.event(exc.code)
-                return await self._search('double')
+            return await self._take_over()
         code = 'address_visible' if await self._measure() is False and self._settings['hide_address'] else None
         if code or self._elsewhere():
             with suppress(UnblockError):
@@ -784,8 +783,16 @@ class Auto(Double, Steps):
             return self._hope(now)
         if self.running or not self.active and not self._again:
             return
+        if self._unproved():                    # Before anything else: its traffic is on the way already.
+            if self._proving is None or self._proving.done():
+                if self._task is not None and not self._task.done():
+                    self._task.cancel()         # It looks for spare pairs, and that can wait.
+                    self._generation += 1
+                self._spawn(self._take_over)
+                self._proving = self._task
+            return
         if self._again:
-            if now >= self._again:
+            if now >= self._again and not (self._settings['shield'] == 'two' and self._walled()):
                 self._again = 0.0
                 self._resume()
             return
@@ -876,6 +883,7 @@ class Auto(Double, Steps):
         self._service.sites.clear()             # What passed before may be exactly what has died.
         self._service.finding = None            # The network itself may have changed a minute ago.
         self._hid = self._hid or self._hides
+        self._service.shield.proved = None      # A pair that comes back has to show again what it does.
         self.running, self._dead = True, 0.0
         self._service.connection.code = None
         self._service.event('looking_for_another_way')

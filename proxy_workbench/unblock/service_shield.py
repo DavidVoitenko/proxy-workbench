@@ -4,6 +4,10 @@ With two servers the first one knows the address of the person and not the sites
 not the person. That is true only while three things are: the two have different owners, nothing on this computer
 speaks to the second one directly, not even a test, and nothing falls back to one server in silence.
 
+That holds across the days too. A server that has carried a connection alone has seen the address together with the
+sites, so nothing of its owner becomes a second server later. One that was only asked in a test has seen the address
+and no site: it is taken when hardly any others are left, and then the page says so. See `Met`.
+
 The second one also needs an encryption of its own that the first one cannot open: through a plain proxy, or one whose
 certificate nobody checks, the first server would read the names of the sites. The passwords of public servers are
 published, so for them only a key or a checked certificate of the server itself counts.
@@ -48,6 +52,12 @@ FIRST, WHOLE, FIRSTS = 20.0, 80.0, 8
 PART, MOST = 48, 480
 #: Seconds until spare pairs are looked for again, and how long a pair stays away that the person did not want.
 REFILL, AWAY = 300.0, 1800.0
+#: Servers that were asked from here, the marks of those that carried a connection alone, and the days until they count no more.
+ASKED, ALONE, DAYS = 6000, 1500, 30
+#: Seconds until a site or an address that did not answer in use is asked once more.
+ONCE_MORE = 1.0
+#: Pauses before the questions whether the whole computer comes out at the second server.
+CARD = 0, 1, 3
 #: Seconds after a start until the spare pairs must have answered.
 SETTLED = 30.0
 #: Nothing of the chosen level works now, which another network or another minute can change.
@@ -143,6 +153,61 @@ def mixed(pairs, asn=None):
     return bool(firsts & seconds)
 
 
+def quiet(node):
+    """Whether the core finds the way to this server without a question to anybody about its name.
+
+    For ECH without its keys the core asks a DNS server from here, and that one learns who wants to go where.
+    """
+    download = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
+    return not any((ech or {}).get('enable') and not ech.get('config')
+                   for ech in (node.options.get('ech-opts'), download.get('ech-opts')))
+
+
+class Met:
+    """Which servers of strangers know the address of this person already. Only salted hashes, in a file of its own."""
+
+    def __init__(self, path):
+        from .service import Private
+        self._file, self._lock, self._last = Private(path), threading.RLock(), None
+
+    def _hash(self, mark):
+        with self._lock:
+            if not (salt := self._file.get('salt', '')):
+                salt = secrets.token_hex(16)
+                self._file.set(salt=salt)
+        return hmac.new(salt.encode(), '\0'.join(map(str, mark)).encode(), hashlib.sha256).hexdigest()[:12]
+
+    def ask(self, nodes):
+        """These get a connection from this computer itself, as in every ordinary test. Blocks."""
+        fresh = [self._hash(('server', node.server)) for node in nodes if node.source != 'personal']
+        with self._lock, suppress(UnblockError):            # A full disk must not end a search.
+            before = self._file.get('asked', [])
+            if {*fresh} - {*before}:
+                fresh = dict.fromkeys(fresh)
+                self._file.set(asked=[*(item for item in before if item not in fresh), *fresh][-ASKED:])
+
+    def carry(self, node, asn=None):
+        """This one carries everything alone: it sees the address and the sites. Blocks."""
+        with self._lock, suppress(UnblockError):
+            now = int(time.time())
+            if node.source == 'personal' or self._last and self._last[0] == node.key and 0 <= now - self._last[1] < 3600:
+                return
+            rows = {mark: at for mark, at in self._file.get('alone', {}).items() if now - at < DAYS * 86400}
+            rows.update((self._hash(mark), now) for mark in owners(signs(node, asn)))
+            self._file.set(alone=dict(sorted(rows.items(), key=lambda row: row[1])[-ALONE:]))
+            self._last = node.key, now
+
+    def split(self, nodes, marks):
+        """(never spoken to from here, only asked in a test). Whoever has carried a connection alone is in neither."""
+        with self._lock:
+            asked, alone = {*self._file.get('asked', [])}, {*self._file.get('alone', {})}
+        fresh, tested = [], []
+        for node in nodes:
+            if not alone or not alone & {self._hash(mark) for mark in owners(marks(node))}:
+                (tested if self._hash(('server', node.server)) in asked else fresh).append(node)
+        return fresh, tested
+
+
 # The search ----------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -166,7 +231,7 @@ class _Look(controller._Scan):
 
     def __init__(self, cores, *, via, sites, network, address, judge, seconds=None, **options):
         super().__init__(cores, **options)
-        self.seconds, self.began = seconds, None
+        self.seconds, self.began, self.spoken = seconds, None, {}
         self.via, self.sites, self.network, self.address, self.judge = via, sites, network, address, judge
 
     def stopped(self):
@@ -192,6 +257,8 @@ class _Look(controller._Scan):
 
         def work(user):
             node = named[user]
+            direct = self.via.get(node.key) or node
+            self.spoken[direct.key] = direct    # It sees who asks now, whether it answers or not.
             try:
                 delay = core.controller.delay(user, self.url, self.timeout, expected)
             except UnblockError as exc:
@@ -224,6 +291,7 @@ class _Look(controller._Scan):
 class Pair:
     first: Seen
     second: Seen
+    met: bool = False                   # The second one has seen the address before, in a test.
 
     @property
     def ident(self):
@@ -231,7 +299,7 @@ class Pair:
 
     def public(self):
         """For the page: the measured countries, and whose servers these are. No address and no name of a stranger."""
-        return dict(id=self.ident, latency_ms=self.second.delay, **{
+        return dict(id=self.ident, latency_ms=self.second.delay, met=self.met, **{
             name: dict(country=seen.country, own=seen.node.source == 'personal',
                        name=seen.node.name if seen.node.source == 'personal' else None)
             for name, seen in (('entry', self.first), ('exit', self.second))})
@@ -240,8 +308,8 @@ class Pair:
 class Search:
     """One search for pairs. Blocks: it belongs into a thread."""
 
-    def __init__(self, shield, settings, *, dns, stopped, address, own_address):
-        self.shield, self.service, self.settings = shield, shield._service, settings
+    def __init__(self, shield, settings, *, dns, stopped, address, own_address, met=False):
+        self.shield, self.service, self.settings, self.met = shield, shield._service, settings, met
         self.dns, self.stopped, self.address, self.own_address = dns, stopped, address, own_address
         self.asn = shield.asn()
         self._signs, self._places = {}, {}
@@ -275,15 +343,20 @@ class Search:
             self.shield.tell('first', 0, len(firsts))
             look = _Look(cores, via={}, sites=(), judge=self._first, timeout=5.0, want=FIRSTS, parallel=32,
                          seconds=FIRST, cancelled=late(end), on_result=self.shield.step, **options)
-            for start in range(0, len(firsts), PART):
-                if look.stopped():
-                    break
-                look.run(firsts[start:start + PART])
+            try:
+                for start in range(0, len(firsts), PART):
+                    if look.stopped():
+                        break
+                    look.run(firsts[start:start + PART])
+            finally:
+                self.shield.met.ask(look.spoken.values())
             ready = sorted((row for row in look.results.values() if row.ok), key=lambda row: row.delay)
             if not ready:
                 raise UnblockError('cancelled' if self.stopped() else 'no_first_server')
-            # All of these have seen the address now, so none of their owners gets a second server in any pair.
-            taken = {mark for row in ready for mark in owners(self.signs(row.node) | of_address(row.address, self.asn))}
+            # All that were asked have seen the address now, also those that are too slow, in another country or silent.
+            # So none of their owners gets a second server in any pair.
+            taken = {mark for node in look.spoken.values() if node.source != 'personal' for mark in owners(self.signs(node))}
+            taken |= {mark for row in ready for mark in owners(self.signs(row.node) | of_address(row.address, self.asn))}
             seconds = [node for node in seconds if not taken & self.signs(node)]
             self.shield.tell('second', 0, len(seconds))
             found, rest = {}, seconds
@@ -309,7 +382,7 @@ class Search:
                 look.run(part)
                 for key, row in look.results.items():
                     if row.ok and not owners(of_address(row.address, self.asn)) & taken:
-                        found[key] = Pair(via[key], row)
+                        found[key] = Pair(via[key], row, self.met and row.node.source != 'personal')
         if self.stopped():
             raise UnblockError('cancelled')
         if not found:
@@ -344,6 +417,8 @@ class Shield:
         self._pairs, self._asn = {}, ()
         self.stage, self.done, self.total = None, 0, 0
         self._away = {}                         # Key of a second server the person did not want -> until when.
+        self.met = Met(service.folder / 'met.json')
+        self.proved = None                      # The pair that has kept its promises in use. Only that one is called so.
 
     def asn(self):
         """The offline list of providers, when it is on this computer."""
@@ -399,6 +474,15 @@ class Shield:
         now = session.state()['current'] if session is not None and pairs else None
         return next((self.pair(ident) for ident in pairs if now and ident.endswith(':' + now['id'])), None)
 
+    def carried(self, ident):
+        """This server of a stranger carries a connection alone. Blocks."""
+        with suppress(UnblockError):
+            self.met.carry(self._service.find(ident), self.asn())
+
+    def unproved(self):
+        """Whether a pair carries the traffic that nobody has looked at in use: it has just taken over, or is back."""
+        return (now := self.current()) is not None and now.ident != self.proved
+
     def ready(self):
         """The pairs of the session whose second server answered at its last test, without the present one."""
         connection = self._service.connection
@@ -439,10 +523,14 @@ class Shield:
         view, settings, now = connection.view(), connection.settings, None
         pair = None
         if view['phase'] == 'connected' and view['way'] not in (None, 'without_server'):
-            now = ('two' if settings.get('pairs') or settings['chain'] else
+            # Nobody has compared the servers of a chain by hand or looked at the way through them, so it is no pair.
+            now = ('chain' if settings['chain'] else 'two' if settings.get('pairs') else
                    'tor' if (view['current'] or {}).get('tool') == 'tor' else 'one')
             pair = self.current() if settings.get('pairs') else None
+            if now == 'two' and (pair is None or pair.ident != self.proved):
+                now = pair = None               # Not yet proved in use, so nothing is claimed.
         return dict(level=options['shield'], now=now, pair=pair and pair.public(),
+                    proving=bool(settings.get('pairs')) and view['phase'] == 'connected' and pair is None,
                     spare=len(self.ready()) if pair else 0, stage=self.stage, done=self.done, total=self.total,
                     entry_country=options['entry_country'], own_place=options['own_place'],
                     own=len(own_servers(service)), tor=service.tor_available())
@@ -500,10 +588,12 @@ class Double:
             with suppress(Exception):
                 await asyncio.shield(task)
         generation, errors = self._generation, []
-        for firsts, seconds in await blocking(self._roles, own):
+        if self._walled():
+            raise UnblockError('no_pair')
+        for firsts, seconds, met in await blocking(self._roles, own):
             if not firsts or not seconds:
                 continue
-            search = Search(shield, settings, dns=await blocking(self._names, firsts + seconds),
+            search = Search(shield, settings, met=met, dns=await blocking(self._names, firsts + seconds),
                             stopped=lambda: generation != self._generation, address=self._see(),
                             own_address=str(self._direct[1]) if self._direct else None)
             try:
@@ -518,6 +608,13 @@ class Double:
             shield.keep(pairs)
             return self._through(pairs)
         raise errors[-1] if errors else UnblockError('no_pair')
+
+    def _walled(self):
+        """Whether no search can work here: the connection of the whole computer is closed, and the kill switch lets only
+        the core of the administrator out. Not even one that is tied to the real network card gets past it.
+        """
+        connection = self._service.connection
+        return connection.captured() and connection.session.state()['state'] != 'on'
 
     async def _patiently(self, work):
         """The work, and once more when only this computer was too slow for it. There is no other way to go on with."""
@@ -556,7 +653,10 @@ class Double:
         return None
 
     def _roles(self, own):
-        """(possible first servers, possible second ones), the best choice first. No server of a stranger has both roles."""
+        """(possible first servers, possible second ones, whether these have met the person), the best choice first.
+
+        No server of a stranger has both roles, not even in another pair that runs now or on another day.
+        """
         service, settings, shield = self._service, self._settings, self._service.shield
         service_countries._database(service, True)
         checks = {entry.node.key: entry.check for entry, _ in service.entries()}
@@ -572,11 +672,22 @@ class Double:
             node for node in service.usable(True, only='public', country='')
             # A name would have to be asked for here. An address is known, and so is who else has it.
             if literal(node.server) is not None and not needs_udp(node)), key=order)
-        behind = [node for node in strangers if encrypted(node, True)]
+        asn, known = shield.asn(), {}
+
+        def marks(node):
+            if node.key not in known:
+                known[node.key] = signs(node, asn)
+            return known[node.key]
+        pairs = [pair for ident in service.connection.settings.get('pairs') or () if (pair := shield.pair(ident)) is not None
+                 ] if service.connection.session is not None else []
+        used = [{mark for pair in pairs if (seen := getattr(pair, side)).node.source != 'personal'
+                 for mark in owners(marks(seen.node) | of_address(seen.address, asn))} for side in ('first', 'second')]
+        behind = [node for node in strangers if encrypted(node, True) and quiet(node) and not (used[0] and used[0] & marks(node))]
+        strangers = [node for node in strangers if not (used[1] and used[1] & marks(node))]
         seconds = [node for node in behind if place(node) == wanted] if wanted else []
         # Half of all networks is only ever asked to be a first server: it has seen the address, so it should not see the
         # sites on another day. In a chosen country there may be too few of the others.
-        half = {node.key: self._second_half(node) for node in strangers}
+        half = {node.key: self._second_half(node) for node in (*strangers, *behind)}
         firsts = [node for node in strangers if not half[node.key] and place(node) != wanted]
         if wanted:
             seconds.sort(key=lambda node: not half[node.key])
@@ -585,22 +696,31 @@ class Double:
         if near:
             firsts = [node for node in firsts if place(node) == near]
             seconds = [node for node in seconds if place(node) != near]
-        fresh = [node for node in seconds if not shield.away(node)]
-        firsts, seconds = firsts[:5 * PART], (fresh or seconds)[:MOST]
-        rows = []
+        if service.connection.session is not None and not pairs:
+            now = (service.connection.session.state()['current'] or {}).get('id')
+            for node in self._running_nodes():
+                if node.key[:16] == now:
+                    shield.met.carry(node, asn)
+        fresh, tested = shield.met.split(seconds, marks)
+        # Those that know the address from a test have their turn only when hardly any others are left.
+        firsts, groups = firsts[:5 * PART], [(fresh, False), *([(tested, True)] if len(fresh) < PART else [])]
+        groups = [([node for node in group if not shield.away(node)] or group)[:MOST] for group, _ in groups]
+        seconds, rows = groups[0], []
         if own:
             here = [node for node in own if not wanted or place(node) in (wanted, None)]
             exits = [node for node in here if not is_local(node.server) and encrypted(node)]
             if settings['own_place'] == 'exit' and not exits:
                 raise UnblockError('own_not_encrypted')
             entries = [node for node in own if not near or place(node) in (near, None)]
-            as_first, as_second = (entries, seconds), (firsts, exits)
+            as_first, as_second = (entries, seconds, False), (firsts, exits, False)
             rows = dict(entry=[as_first], exit=[as_second]).get(settings['own_place'], [as_first, as_second])
             # Two of them need no stranger. Each has its turn as the first one, for any may be down now. One that cannot
             # be the second begins.
             entries = sorted(entries, key=lambda node: (node in exits, order(node)))
-            rows[:0] = [([node], rest) for node in entries[:3] if (rest := [other for other in exits if other.key != node.key])]
-        return [*rows, (firsts, seconds)]
+            rows[:0] = [([node], rest, False) for node in entries[:3] if (rest := [other for other in exits if other.key != node.key])]
+            if len(groups) > 1 and settings['own_place'] != 'exit':
+                rows.append((entries, groups[1], True))
+        return [*rows, (firsts, seconds, False), *((firsts, group, True) for group in groups[1:])]
 
     def _second_half(self, node):
         salt = self._service.private.get('shield_salt')
@@ -625,6 +745,52 @@ class Double:
         apart = await self._separate()
         if not apart:
             raise UnblockError('no_working_node' if apart is None else 'second_server_seen', ident)
+        if connection.captured():
+            await self._through_the_card(ident)
+        if (now := shield.current()) is None or now.ident != pair.ident:
+            raise UnblockError('no_working_node', ident)        # Another one took over during the questions.
+        shield.proved = pair.ident
+
+    async def _through_the_card(self, ident):
+        """The whole computer: a question without any proxy settings has to come out at the second server as well."""
+        found = None
+        for pause in CARD:                      # The network card of the core may have appeared a moment ago.
+            await asyncio.sleep(pause)
+            if (found := await self._see()()) is not None:
+                break
+        own = self._direct[1] if self._direct else None
+        if found is not None and found == own:
+            raise UnblockError('address_visible', ident)
+        # A server may leave through several addresses, but not in several countries.
+        if found is None or found != self._address and (own is None or getattr(found, 'country', None) != self._country):
+            raise UnblockError('no_working_node', ident)
+
+    async def _take_over(self):
+        """Another pair of the session carries the traffic now. One that breaks its promise in use leaves at once, and
+        the next one is asked. When none is left, nothing goes out until a search has found others.
+        """
+        shield, connection = self._service.shield, self._service.connection
+        while (pair := shield.current()) is not None:
+            try:
+                try:
+                    if pair.ident != shield.proved:     # Else somebody has asked already while this waited.
+                        await self._proved()
+                except UnblockError as exc:
+                    if exc.code not in ('sites_not_open', 'no_working_node') and self._address is not None:
+                        raise
+                    await asyncio.sleep(ONCE_MORE)      # One lost answer says little about a pair.
+                    await self._proved()
+            except UnblockError as exc:
+                if (now := shield.current()) is not None and now.ident != pair.ident:
+                    continue                    # It has gone by itself meanwhile.
+                shield.send_away(pair.ident)
+                self._service.event(exc.code)
+                await connection.without(pair.second.node.key[:16], connection.settings, ())
+            else:
+                self.way, self._again, self._dead, self._failures = 'double', 0.0, 0.0, 0
+                self.code = connection.code = connection.reason = None
+                return
+        await self._search('double')
 
     async def _separate(self):
         """`Shield.separate` while a site is open through the pair, so that there is something to see."""
@@ -646,6 +812,10 @@ class Double:
         finally:
             if writer is not None:
                 writer.close()
+
+    def _unproved(self):
+        connection = self._service.connection
+        return bool(connection.settings.get('pairs')) and connection.steady() and self._service.shield.unproved()
 
     def _spare_wanted(self, now):
         """Whether the last pair is in use, so that others have to be found while it still works."""

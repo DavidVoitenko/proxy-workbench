@@ -3608,6 +3608,7 @@
   const networkWants = () => auto().code === 'nothing_worked' && {sign_in_first: 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
+    if (auto().running && view?.shield?.proving === true) on = false;       // Two servers are not a connection before they are proved in use.
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
     const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
@@ -3619,7 +3620,7 @@
     el('home').dataset.searching = String(searching);
     // The picture takes the place of the button only when there is something to do instead of pressing it again.
     const pictured = lensMode === 'trouble' && !on;
-    const shield = guard?.home({on, searching, problem: Boolean(problem)}) || {routed: false, note: '', stuck: false};
+    const shield = guard?.home({on, searching, problem: Boolean(problem)}) || {routed: false, note: '', stuck: false, proving: false, told: ''};
     show('scene-night', 'night', !on);
     show('scene-aurora', 'aurora', on || searching);
     el('scene-aurora').dataset.on = on ? 'yes' : '';
@@ -3645,7 +3646,7 @@
     else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
-    else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
+    else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = shield.told;
     else if (on) text = full;
     else text = label('home.helloHint');
     write(el('note'), text);
@@ -3661,7 +3662,7 @@
     el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
     // Where the connection comes out, and how fast it is, in words.
-    el('place').hidden = !(on && current) || shield.routed;        // The way through two servers says more.
+    el('place').hidden = !(on && current) || shield.routed || shield.proving;        // The way through two servers says more.
     if (on && current) {
       putFlag(el('flag'), code || '');
       el('flag').classList.toggle('ob-globe', !code);

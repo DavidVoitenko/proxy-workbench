@@ -158,6 +158,7 @@ async def test(service, job, ids):
     if not (nodes := service.shield.unseen(nodes)):
         raise UnblockError('shield_on')
     job.progress(0, len(nodes))
+    await blocking(service.shield.met.ask, nodes)
     lock, fresh = threading.Lock(), []
 
     def found(row):

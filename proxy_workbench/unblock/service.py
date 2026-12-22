@@ -641,7 +641,7 @@ class Service:
             with suppress(UnblockError):        # Programs keep the address, so the next start asks for it again.
                 self.private.set(port=port)
             self._keep_way(self.connection.settings)
-            await blocking(self.remember, self.connection.health().values())
+            await self.connection.note(self.connection.health().values())
             current = self.connection.view()['current']
             if current and self.connection.settings['chain']:
                 self.tried('chain', True, latency=current['latency_ms'], target=current['id'])
