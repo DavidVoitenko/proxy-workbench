@@ -138,6 +138,11 @@ class BatchDelivery(unittest.TestCase):
         checkpoints = self.checkpoints(*keys)
         for headers in (PAGE, STARTUP):
             self.assertEqual(self.remote.get(url, headers=headers).status_code, 200)
+        # HTTP body receipt can precede recording the write. Wait for the
+        # handoff before starting the deadline for the unrelated batch.
+        files = self.devices()[first]['handoff']['files']
+        self.assertEqual(set(files), {'page_profile', 'startup'})
+        self.assertTrue(all(entry['full']['current'] for entry in files.values()))
         with patch.object(self.subs, 'wait_for_profile', side_effect=AssertionError):
             start = time.monotonic()
             reply = self.wait(checkpoints, 1)
