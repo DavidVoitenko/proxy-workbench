@@ -840,10 +840,10 @@
     el.classList.add('pw-timer');
     const formatSeconds = (total) => {
       const s = Math.max(0, Math.floor(total));
-      const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+      const hours = Math.floor(s / 3600), hh = hours ? hours + ':' : '';
       const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
       const ss = String(s % 60).padStart(2, '0');
-      return `${hh}:${mm}:${ss}`;
+      return `${hh}${mm}:${ss}`;
     };
     const roller = createRollingNumber(el, { initial: opts.initialSeconds ?? 0, format: formatSeconds, duration: DUR.base });
     let baseSeconds = opts.initialSeconds ?? 0, running = false, startedAt = 0, timeoutId = 0;
@@ -888,7 +888,7 @@
   const CANVAS_BLEED_RATIO = 1.85;
   const GLASS_RADIUS_RATIO = 0.295;
   const ORBIT_RATIOS = [1.22, 1.44, 1.66];
-  const PROGRESS_RADIUS_RATIO = 1.075;
+  const PROGRESS_RADIUS_RATIO = 1.12;
   const MAX_DPR = 2;
 
   const DUR_FAST = 120;    // ms: hover in, rim flare rise, ripple ramp
@@ -948,24 +948,24 @@
       off: {
         ambientA: [16, 185, 129, 0.055],
         ambientB: [20, 184, 166, 0.025],
-        shadow: [0, 0, 0, 0.55],
-        dome0: [30, 44, 62, 1],       // upper-left refractive dome
-        dome1: [12, 20, 31, 1],       // deep obsidian core
-        dome2: [8, 14, 22, 1],        // lower cavity
-        dome3: [23, 58, 62, 1],       // bottom-right internal refraction
+        shadow: [0, 10, 10, 0.34],
+        dome0: [150, 196, 184, 0.50],       // upper-left refractive dome
+        dome1: [34, 74, 72, 0.52],       // deep obsidian core
+        dome2: [14, 44, 46, 0.62],        // lower cavity
+        dome3: [70, 160, 134, 0.62],       // bottom-right internal refraction
         caustic: [52, 211, 153, 0.34],
         causticCore: [167, 243, 208, 0.22],
-        innerWall: [4, 7, 12, 0.62],
-        innerRimTop: [186, 216, 232, 0.28],
-        innerRimBot: [52, 211, 153, 0.42],
-        outerRimTop: [180, 210, 226, 0.36],
-        outerRimMid: [96, 130, 148, 0.14],
-        outerRimBot: [52, 211, 153, 0.58],
-        specWash: [226, 244, 255, 0.14],
-        specArc: [236, 248, 255, 0.44],
-        orbit: [148, 184, 198, 0.13],
+        innerWall: [6, 26, 28, 0.42],
+        innerRimTop: [226, 255, 244, 0.46],
+        innerRimBot: [110, 231, 183, 0.55],
+        outerRimTop: [236, 255, 248, 0.86],
+        outerRimMid: [176, 226, 210, 0.44],
+        outerRimBot: [110, 231, 183, 0.80],
+        specWash: [232, 255, 248, 0.26],
+        specArc: [244, 255, 251, 0.62],
+        orbit: [190, 232, 220, 0.20],
         orbitCaustic: [52, 211, 153, 0.24],
-        icon: [226, 236, 244, 0.90],
+        icon: [255, 255, 255, 0.98],
         iconGlow: [52, 211, 153, 0.0],
         iconShadow: [0, 0, 0, 0.55],
         ring: [52, 211, 153, 0.58],
@@ -978,24 +978,24 @@
       searching: {
         ambientA: [16, 185, 129, 0.16],
         ambientB: [52, 211, 153, 0.08],
-        shadow: [0, 0, 0, 0.52],
-        dome0: [36, 74, 76, 1],
-        dome1: [12, 28, 34, 1],
-        dome2: [8, 18, 24, 1],
-        dome3: [18, 76, 68, 1],
+        shadow: [0, 10, 10, 0.34],
+        dome0: [150, 196, 184, 0.50],
+        dome1: [34, 74, 72, 0.52],
+        dome2: [14, 44, 46, 0.62],
+        dome3: [70, 160, 134, 0.62],
         caustic: [52, 211, 153, 0.56],
         causticCore: [167, 243, 208, 0.36],
-        innerWall: [3, 9, 12, 0.58],
-        innerRimTop: [200, 240, 236, 0.36],
-        innerRimBot: [52, 211, 153, 0.62],
-        outerRimTop: [206, 244, 238, 0.44],
-        outerRimMid: [52, 190, 148, 0.22],
-        outerRimBot: [52, 211, 153, 0.78],
-        specWash: [226, 255, 246, 0.18],
-        specArc: [236, 255, 250, 0.52],
-        orbit: [110, 210, 180, 0.20],
+        innerWall: [6, 26, 28, 0.42],
+        innerRimTop: [226, 255, 244, 0.46],
+        innerRimBot: [110, 231, 183, 0.55],
+        outerRimTop: [236, 255, 248, 0.86],
+        outerRimMid: [176, 226, 210, 0.44],
+        outerRimBot: [110, 231, 183, 0.80],
+        specWash: [232, 255, 248, 0.26],
+        specArc: [244, 255, 251, 0.62],
+        orbit: [190, 232, 220, 0.20],
         orbitCaustic: [52, 211, 153, 0.42],
-        icon: [241, 248, 249, 0.96],
+        icon: [255, 255, 255, 0.98],
         iconGlow: [52, 211, 153, 0.26],
         iconShadow: [0, 8, 6, 0.55],
         ring: [52, 211, 153, 0.68],
@@ -2973,17 +2973,34 @@
       const stemTop = -R * 0.32;
       const stemBot = -R * 0.02;
 
+      const looking = this._weights.searching.value;
       const strokeGlyph = () => {
-        ctx.beginPath();
-        ctx.arc(0, 0, iconR, startA, endA);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(0, stemTop);
-        ctx.lineTo(0, stemBot);
-        ctx.stroke();
+        const alpha = ctx.globalAlpha;
+        if (looking < 0.99) {
+          ctx.globalAlpha = alpha * (1 - looking);
+          ctx.beginPath();
+          ctx.arc(0, 0, iconR, startA, endA);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, stemTop);
+          ctx.lineTo(0, stemBot);
+          ctx.stroke();
+        }
+        if (looking > 0.01) {
+          ctx.globalAlpha = alpha * looking;
+          ctx.beginPath();
+          ctx.arc(-iconR * 0.16, -iconR * 0.16, iconR * 0.78, 0, TAU);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(iconR * 0.42, iconR * 0.42);
+          ctx.lineTo(iconR * 0.98, iconR * 0.98);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = alpha;
       };
 
       ctx.save();
+      ctx.translate(0, -R * 0.24);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
@@ -3021,7 +3038,7 @@
       const pAlpha = this._progressAlpha.value;
       const val = clamp(this._progressValue.value, 0, 1);
       const pr = R * PROGRESS_RADIUS_RATIO;
-      const pw = Math.max(1.8, 0.026 * R);
+      const pw = Math.max(4, 0.062 * R);
       const startA = -HALF_PI;
       const endA = startA + val * TAU;
 
@@ -3194,10 +3211,9 @@
     el('main').classList.remove('card');
     const connect = el('connect');
     connect.className = 'ob-lens';
-    el('connect-label').classList.add('ob-sr');
-    el('hero').prepend(el('hero').querySelector('.ob-sky'), connect, el('cue'));
     el('hero').after(el('tip'));
-    el('next').before(el('find-steps'), el('core-note'), el('main').querySelector('[data-ob-job]'));
+    el('next').before(el('core-note'));
+    el('connection').append(el('find-steps'), el('main').querySelector('[data-ob-job]'));
     el('next').hidden = false;
     el('connect').setAttribute('aria-describedby', 'ob-state ob-note');
     el('note').setAttribute('aria-live', 'polite');
@@ -3217,6 +3233,7 @@
     write(el('text-hint'), label('home.paste'));
     el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
     deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
+    el('hero').querySelector('h2').after(el('public-mark'));
     connTimer = createTimer(el('timer'), {initialSeconds: 0, autoStart: false});
 
     // Keep references and form state intact. Navigation rows replace only the
@@ -3335,7 +3352,7 @@
     const trouble = !inWays && !sheet && Boolean(notices.get('main')) && !el('hero').hidden;
     const host = sheet === 'more-keys' ? el('more-keys') : trouble ? el('hero').querySelector('.ob-hero-text') : el('alerts');
     if (!host || host.contains(msg)) return;
-    if (trouble) el('next').before(msg);
+    if (trouble) el('again').before(msg);
     else host.append(msg);
   }
   function closeConsent() {
@@ -3395,19 +3412,177 @@
     });
   });
 
+  // ---- Round flags. Windows draws no flag signs, so the page brings simple ones of its own ----
+
+  const flagColors = {w: '#f5f7f8', r: '#d8232f', b: '#1d3f94', g: '#128a4a', y: '#f7c325', k: '#17191c', l: '#6fb7e8', o: '#f08a24', n: '#0d2350', m: '#8a1538'};
+  // Stripes: `h` across, `v` upright, with the share of each. `x` is a Nordic cross: ground, cross, inner cross.
+  const flagTable = 'NL:h:rwb RU:h:wbr DE:h:kry PL:h:wr UA:h:by AT:h:rwr HU:h:rwg BG:h:wgr EE:h:bkw LT:h:ygr LV:h:mwm:212 LU:h:rwl AM:h:rbo ID:h:rw MC:h:rw SI:h:wbr SK:h:wbr RS:h:rbw ' +
+    'HR:h:rwb AZ:h:lrg IR:h:gwr IN:h:owg TH:h:rwbwr:11211 CO:h:ybr:211 EC:h:ybr:211 BO:h:ryg AR:h:lwl ES:h:ryr:121 EG:h:rwk VE:h:ybr YE:h:rwk UZ:h:lwg BY:h:rg:21 LI:h:br SG:h:rw SY:h:rwk IQ:h:rwk ' +
+    'FR:v:bwr IT:v:gwr IE:v:gwo BE:v:kyr RO:v:byr MD:v:byr MX:v:gwr PE:v:rwr NG:v:gwg CA:v:rwr:121 MT:v:wr PT:v:gr:23 PK:v:wg:13 GT:v:lwl ' +
+    'SE:x:by FI:x:wb DK:x:rw NO:x:rwb IS:x:bwr CH:c:rw GE:c:wr JP:d:wr KR:d:wr KZ:d:ly PW:d:ly BD:d:gr TR:s:rw TN:s:rw VN:s:ry CN:s:ry MA:s:rg HK:s:rw AL:s:rk SA:s:gw';
+  const flagRows = new Map(flagTable.split(' ').map(row => {
+    const [code, kind, colors, shares] = row.split(':');
+    return [code, {kind, colors: [...colors].map(sign => flagColors[sign]), shares: shares ? [...shares].map(Number) : null}];
+  }));
+  function star(x, y, r, fill) {
+    const points = Array.from({length: 10}, (_, at) => {
+      const angle = -Math.PI / 2 + at * Math.PI / 5, far = at % 2 ? r * 0.4 : r;
+      return `${(x + Math.cos(angle) * far).toFixed(2)},${(y + Math.sin(angle) * far).toFixed(2)}`;
+    }).join(' ');
+    return elSvg('polygon', {points, fill});
+  }
+  /** A flag in a circle of the size of its box. A country without a drawing shows its letters. */
+  function drawFlag(code) {
+    const svg = elSvg('svg', {viewBox: '0 0 32 32', 'aria-hidden': 'true'}), add = (tag, attrs) => svg.append(elSvg(tag, attrs));
+    const {w, r, b, y, n, g} = flagColors, row = flagRows.get(code);
+    const bar = (x, top, width, height, fill) => add('rect', {x, y: top, width, height, fill});
+    if (row && 'hv'.includes(row.kind)) {
+      const shares = row.shares || row.colors.map(() => 1), sum = shares.reduce((a, c) => a + c, 0);
+      let at = 0;
+      row.colors.forEach((fill, index) => {
+        const part = shares[index] * 32 / sum;
+        if (row.kind === 'h') bar(0, at, 32, part + .3, fill); else bar(at, 0, part + .3, 32, fill);
+        at += part;
+      });
+      if (code === 'CA') add('path', {d: 'M16 8.5l1.6 3.2 1.9-.9-.7 4 2.3-1.9.5 1.3 2.3-.4-1 2.3 1 .7-4.2 3.2.4 1.5-3.4-.5V24h-1.4v-3.5l-3.4.5.4-1.5-4.2-3.2 1-.7-1-2.3 2.3.4.5-1.3 2.3 1.9-.7-4 1.9.9z', fill: r});
+      if (code === 'SG') { add('circle', {cx: 9, cy: 8, r: 4.2, fill: w}); add('circle', {cx: 10.8, cy: 8, r: 4, fill: r}); }
+      if (code === 'PT') add('circle', {cx: 12.8, cy: 16, r: 5, fill: y});
+      if (code === 'IN') add('circle', {cx: 16, cy: 16, r: 3.6, fill: 'none', stroke: b, 'stroke-width': 1.4});
+      if (code === 'PK') { add('circle', {cx: 20, cy: 16, r: 6.4, fill: w}); add('circle', {cx: 22, cy: 14.6, r: 5.6, fill: g}); }
+    } else if (row?.kind === 'x') {
+      const [ground, cross, inner] = row.colors;
+      bar(0, 0, 32, 32, ground); bar(9, 0, 7, 32, cross); bar(0, 12.5, 32, 7, cross);
+      if (inner) { bar(11, 0, 3, 32, inner); bar(0, 14.5, 32, 3, inner); }
+    } else if (row?.kind === 'c') { bar(0, 0, 32, 32, row.colors[0]); bar(13, 6, 6, 20, row.colors[1]); bar(6, 13, 20, 6, row.colors[1]); }
+    else if (row?.kind === 'd') {
+      bar(0, 0, 32, 32, row.colors[0]); add('circle', {cx: 16, cy: 16, r: 7.4, fill: row.colors[1]});
+      if (code === 'KR') add('path', {d: 'M8.6 16a7.4 7.4 0 0 0 14.8 0 3.7 3.7 0 0 0-7.4 0 3.7 3.7 0 0 1-7.4 0z', fill: b});
+    } else if (row?.kind === 's') {
+      bar(0, 0, 32, 32, row.colors[0]);
+      if (code === 'TR' || code === 'TN') { add('circle', {cx: 13.5, cy: 16, r: 7, fill: w}); add('circle', {cx: 15.4, cy: 16, r: 5.6, fill: r}); svg.append(star(21, 16, 3.4, w)); }
+      else if (code === 'CN') svg.append(star(11, 13, 5.6, y), star(19.5, 7.6, 1.9, y), star(22.6, 11, 1.9, y), star(22.4, 15.6, 1.9, y), star(19.2, 19, 1.9, y));
+      else svg.append(star(16, 16.6, 8, row.colors[1]));
+    } else if (code === 'US') {
+      for (let at = 0; at < 7; at++) bar(0, at * 32 / 7, 32, 32 / 7 + .2, at % 2 ? w : r);
+      bar(0, 0, 17, 18.3, n);
+      for (const [x, top] of [[6, 7], [12.5, 7], [6, 13], [12.5, 13]]) svg.append(star(x, top, 1.9, w));
+    } else if (code === 'GB' || code === 'AU' || code === 'NZ') {
+      bar(0, 0, 32, 32, n);
+      const part = elSvg('g', code === 'GB' ? {} : {transform: 'scale(.56)'}), line = (d, stroke, width) => part.append(elSvg('path', {d, stroke, 'stroke-width': width}));
+      line('M0 0 32 32M32 0 0 32', w, 6); line('M0 0 32 32M32 0 0 32', r, 2.2); line('M16 0v32M0 16h32', w, 10); line('M16 0v32M0 16h32', r, 5.6);
+      svg.append(part);
+      if (code !== 'GB') svg.append(star(9, 25, 3, w), star(24, 9, 2, w), star(24, 25, 2, w), star(20, 16, 2, w), star(28, 15, 2, w));
+    } else if (code === 'BR') { bar(0, 0, 32, 32, g); add('path', {d: 'M16 5 29 16 16 27 3 16z', fill: y}); add('circle', {cx: 16, cy: 16, r: 5.4, fill: b}); }
+    else if (code === 'CZ' || code === 'PH') { bar(0, 0, 32, 16, code === 'CZ' ? w : b); bar(0, 16, 32, 16, r); add('path', {d: 'M0 0v32l17-16z', fill: code === 'CZ' ? b : w}); }
+    else if (code === 'IL') { bar(0, 0, 32, 32, w); bar(0, 5, 32, 4, b); bar(0, 23, 32, 4, b); add('path', {d: 'M16 10.6l4.7 8.1h-9.4zM16 21.4l-4.7-8.1h9.4z', fill: 'none', stroke: b, 'stroke-width': 1.3}); }
+    else if (code === 'GR') { for (let at = 0; at < 9; at++) bar(0, at * 32 / 9, 32, 32 / 9 + .2, at % 2 ? w : b); bar(0, 0, 17.8, 17.8, b); bar(7, 0, 3.6, 17.8, w); bar(0, 7.1, 17.8, 3.6, w); }
+    else if (code === 'AE') { bar(0, 0, 32, 10.7, g); bar(0, 10.7, 32, 10.7, w); bar(0, 21.4, 32, 10.7, flagColors.k); bar(0, 0, 9, 32, r); }
+    else if (code === 'TW') { bar(0, 0, 32, 32, r); bar(0, 0, 17, 16, b); add('circle', {cx: 8.6, cy: 8.4, r: 4, fill: w}); }
+    else if (code === 'CY') { bar(0, 0, 32, 32, w); add('path', {d: 'M7 17q3-4 9-4l8-3-4 6q-3 4-8 3z', fill: flagColors.o}); }
+    else if (code === 'MY') { for (let at = 0; at < 8; at++) bar(0, at * 4, 32, 4.1, at % 2 ? w : r); bar(0, 0, 17, 16, n); add('circle', {cx: 8, cy: 8, r: 4, fill: y}); add('circle', {cx: 9.4, cy: 8, r: 3.4, fill: n}); }
+    else if (code === 'ZA') { bar(0, 0, 32, 16, r); bar(0, 16, 32, 16, b); add('path', {d: 'M0 4l14 12L0 28M12 16h20', stroke: w, 'stroke-width': 9, fill: 'none'}); add('path', {d: 'M0 4l14 12L0 28M12 16h20', stroke: g, 'stroke-width': 5.6, fill: flagColors.k}); }
+    else if (code === 'CL') { bar(0, 0, 32, 16, w); bar(0, 16, 32, 16, r); bar(0, 0, 13, 16, b); svg.append(star(6.5, 8, 3.6, w)); }
+    else {
+      bar(0, 0, 32, 32, '#24594b');
+      const text = elSvg('text', {x: 16, y: 21, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#d9fbea'});
+      text.textContent = code.slice(0, 2);
+      svg.append(text);
+    }
+    return svg;
+  }
+  function putFlag(box, code) {
+    if (box.dataset.code === code) return;
+    box.dataset.code = code;
+    box.replaceChildren(...(code ? [drawFlag(code)] : []));
+  }
+
+  // ---- Traffic as two small graphs ---------------------------------------------
+
+  const flowRows = {down: [], up: []};
+  let flowSeen = null;
+  /** Megabits per second between two answers of the service. The first answer has nothing to compare with. */
+  function countFlow() {
+    const {up, down, since} = session(), now = performance.now();
+    if (!Number.isFinite(up) || session().phase !== 'connected') {
+      flowSeen = null;
+      flowRows.up.length = flowRows.down.length = 0;
+      return;
+    }
+    if (flowSeen && flowSeen.since === since && now - flowSeen.at > 400) {
+      const seconds = (now - flowSeen.at) / 1000;
+      for (const name of ['down', 'up']) {
+        flowRows[name].push(Math.max(0, session()[name] - flowSeen[name]) * 8 / 1e6 / seconds);
+        if (flowRows[name].length > 40) flowRows[name].shift();
+      }
+      flowStarted = now;
+    } else if (flowSeen?.since === since) return;
+    flowSeen = {up, down, since, at: now};
+  }
+  let flowStarted = 0, flowTask = null;
+  const rate = value => new Intl.NumberFormat(lang, {maximumFractionDigits: value < 10 ? 1 : 0}).format(value);
+  function drawFlow() {
+    const slide = isReducedMotion() ? 1 : clamp((performance.now() - flowStarted) / POLL_MS, 0, 1);
+    const accent = getComputedStyle(page).getPropertyValue('--pw-accent').trim() || '#34d399';
+    for (const name of ['down', 'up']) {
+      const canvas = el('graph-' + name), width = canvas.clientWidth, height = canvas.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (!width) continue;
+      if (canvas.width !== Math.round(width * dpr)) { canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); }
+      const ctx = canvas.getContext('2d'), rows = flowRows[name].slice(-16), step = width / 13, top = Math.max(.4, ...rows) * 1.18;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      // Newest at the right edge; the line glides to the left until the next answer comes.
+      const points = Array.from({length: 16}, (_, at) => [width + (at - 14 - slide) * step, height - 5 - (rows[rows.length - 16 + at] || 0) / top * (height - 12)]);
+      const line = () => {
+        ctx.beginPath();
+        ctx.moveTo(...points[0]);
+        for (let at = 1; at < points.length; at++) {
+          const [x0, y0] = points[at - 1], [x1, y1] = points[at], middle = (x0 + x1) / 2;
+          ctx.bezierCurveTo(middle, y0, middle, y1, x1, y1);
+        }
+      };
+      line();
+      ctx.lineTo(points.at(-1)[0], height); ctx.lineTo(points[0][0], height);
+      const fill = ctx.createLinearGradient(0, 0, 0, height);
+      ctx.globalAlpha = .34; fill.addColorStop(0, accent); fill.addColorStop(1, 'transparent'); ctx.fillStyle = fill; ctx.fill();
+      ctx.globalAlpha = 1; line(); ctx.strokeStyle = accent; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.stroke();
+    }
+  }
+  function renderFlow(on) {
+    const show = on && session().sites !== 'direct' && Number.isFinite(session().down);
+    el('flow').hidden = !show;
+    if (!show) { flowTask?.(); flowTask = null; return; }
+    for (const name of ['down', 'up']) write(el('flow-' + name), rate(flowRows[name].at(-1) || 0));
+    if (isReducedMotion()) return drawFlow();
+    flowTask ??= scheduleTask(() => { drawFlow(); return true; });
+  }
+
+  // ---- Pictures. One is loaded only when its state is shown --------------------
+
+  const pictureName = name => `/art/${name}-${name !== 'trouble' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}.webp`;
+  function show(id, name, visible) {
+    const image = el(id), source = pictureName(name);
+    if (visible && image.getAttribute('src') !== source) {
+      image.dataset.ready = '';
+      image.onload = () => { image.dataset.ready = 'yes'; };
+      image.src = source;
+      image.hidden = false;
+    }
+    image.dataset.on = visible ? 'yes' : '';
+  }
+
   let deviceAsked = null;
   let lens, stateText, stepList, stepOrder = '', lensWays = '', lensMode = 'off';
   function syncLens() {
     if (!homeReady) return;
     const visible = present() && !inWays && !page.hasAttribute('data-ob-disabled') && !el('hero').hidden;
-    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
     if (!lens) {
       if (!visible) return;
-      lens = new Lens(el('connect'), {theme, state: lensMode});
+      // The scene behind the button is a night in both themes, so the glass is always the dark one.
+      lens = new Lens(el('connect'), {theme: 'dark', state: lensMode});
     }
     lens.setVisible(visible);
     if (!visible) return;
-    const rows = list(auto().steps), active = rows.find(row => row.state === 'trying');
+    const rows = list(auto().steps);
     const showWays = lensMode === 'searching' || (lensMode === 'connected' && lens.state() === 'searching');
     const ways = showWays ? rows.map(({way, state}) => ({id: way, state})) : [];
     const signature = JSON.stringify(ways);
@@ -3415,14 +3590,13 @@
       lens.ways(ways);
       lensWays = signature;
     }
-    lens.theme(theme);
     lens.state(lensMode);
-    lens.progress(lensMode === 'searching' && active?.total > 0 ? (active.done || 0) / active.total : null);
+    lens.progress(lensMode === 'searching' ? ring : null);
   }
   window.addEventListener('pagehide', event => {
     if (!event.persisted) lens?.destroy();
   });
-  new MutationObserver(syncLens).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+  new MutationObserver(() => { if (homeReady && view) renderHero(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 
   const countryOf = item => {
     const code = item?.country || nodes().find(row => row.id === item?.id)?.country;
@@ -3433,67 +3607,114 @@
   /** Without a list of the person the service opens about eighty names. Their number says enough. */
   const bypassText = () => listedSites().length > 3 ? label('home.bypassMany', {count: listedSites().length}) : label('note.bypass', {sites: siteNames(listedSites())});
 
+  // Russian and Ukrainian names change their ending in "sites see ...". Abbreviations such as США do not.
+  const seenName = name => !['ru', 'uk'].includes(lang) ? name : name.split(/([\s-]+)/).map(word =>
+    word.length < 3 || word === word.toUpperCase() ? word : word.replace(/ая$/, 'ую').replace(/(?<=[^у])я$/, 'ю').replace(/а$/, 'у')).join('');
+  /** Three steps that everybody understands. The exact ways are in the details. */
+  function searchSteps() {
+    const rows = list(auto().steps), trying = rows.find(row => row.state === 'trying'), chosen = rows.some(row => row.state === 'chosen');
+    const ended = row => ['failed', 'skipped', 'chosen'].includes(row.state);
+    const first = !trying || trying.way === 'without_server' || (trying.way === 'own' && !auto().network && !trying.total);
+    const network = first && !chosen ? 'active' : 'done', serving = network === 'done' && !chosen ? 'active' : chosen ? 'done' : 'waiting';
+    const counted = serving === 'active' && trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
+    const items = [{id: 'network', status: network, label: label('step.network')},
+      {id: 'servers', status: serving, label: label('step.servers'), statusText: counted ? label('progress', counted) : '', progress: counted ? counted.done / counted.total : null},
+      {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
+    if (auto().installing || (auto().running && !view.core?.installed)) {
+      const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
+      items.splice(1, 0, {id: 'component', status: 'active', label: label('step.component'), progress: job ? job.done / job.total : null,
+        statusText: job ? label('progress', {done: size(job.done || 0), total: size(job.total)}) : downloadSize()});
+    }
+    // The ring never runs back: each way that has ended counts as a whole one.
+    const ways = rows.filter(row => row.way !== 'without_server' && row.state !== 'skipped'), over = ways.filter(ended).length;
+    const share = ways.length ? (over + (counted ? counted.done / counted.total : 0)) / ways.length : 0;
+    return {items, ring: chosen ? .96 : network === 'active' ? .06 : .1 + .8 * Math.min(1, share)};
+  }
+  let friendly, friendlyOrder = '';
+  function renderSteps(searching) {
+    el('progress').hidden = !searching || !list(auto().steps).length;
+    if (el('progress').hidden) return null;
+    const {items, ring} = searchSteps(), order = items.map(item => item.id).join();
+    if (friendly && friendlyOrder === order) items.forEach(item => friendly.update(item.id, {prefix: '', ...item}));
+    else {
+      friendly?.destroy();
+      friendly = createSearchSteps(el('progress'), items);
+      friendlyOrder = order;
+    }
+    return ring;
+  }
+  let ring = null;
+
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
-    const place = () => !current ? '' : countryOf(current) ? countryName(countryOf(current)) : quoted(routeName(current));
-    const offline = isOfflineNow();
+    const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
-    const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery ||
-      (!on && !reconnecting && (notices.get('main')?.tone === 'bad' || (auto().code && auto().code !== 'cancelled')));
+    const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
+    const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad;
     const searching = !failed && !reconnecting && !offline && (busy || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
     if (el('hero').dataset.lens !== lensMode) el('hero').dataset.lens = lensMode;
+    page.dataset.lens = lensMode;
     el('home').dataset.searching = String(searching);
-    const headline = offline && !on ? label('home.offline') :
-      reconnecting ? label('home.reconnecting') :
-      title === 'auto' || (busy && title === 'stopped' && findsWay()) ? label('home.search') :
-      busy && title === 'stopped' ? label('phase.starting') :
-      title === 'connected' ? label('home.on') :
-      problem && phase === 'stopped' ? label('home.trouble') : label('phase.' + title);
+    // The picture takes the place of the button only when there is something to do instead of pressing it again.
+    const pictured = lensMode === 'trouble' && !on;
+    show('scene-night', 'night', !on);
+    show('scene-aurora', 'aurora', on || searching);
+    el('scene-aurora').dataset.on = on ? 'yes' : '';
+    show('picture', 'trouble', pictured);
+    el('connect').inert = pictured;
+    const headline = offline && !on ? label('home.offline') : reconnecting ? label('home.reconnecting') :
+      searching ? label(title === 'download' ? 'phase.download' : 'home.moment') :
+      on ? label(title === 'connected' ? 'home.on' : 'phase.' + title) : problem ? label('home.trouble') : label('home.hello');
     stateText.set(headline);
-    el('headline').classList.toggle('ob-long', headline.length > 18);
-    const note = el('note');
+    el('headline').classList.toggle('ob-long', headline.length > 20);
+    write(el('pill-text'), label(searching ? 'home.search' : on ? 'home.pillOn' : reconnecting ? 'home.pillWeak' : 'home.pillOff'));
+    el('pill').hidden = on || pictured || searching;
     write(el('summary'), full || label('phase.' + title));
     const message = el('main-message').querySelector('p')?.textContent;
-    const download = downloadSize();
     const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
-    const details = (problem && !offline) || (message && notices.get('main')?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available ||
-      !el('core-file').hidden || !el('must-checks').hidden;
-    let text = full;
-    let flag = '';
-    if (offline && !on) {
-      text = label('home.offlineHint');
-    } else if (reconnecting) {
-      text = nowText || label('note.reconnecting');
-    } else if (problem && !searching) {
-      text = view?.recovery || view?.dns_recovery ? label('recover') :
-        notices.get('main')?.key === 'err.nothingWorked' ? '' : message || full;
-    } else if (searching && (title === 'auto' || title === 'stopped')) {
-      text = nowText || '';
-    } else if (on && addressHidden() === false) {
-      const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
-      text = nothingClosed ? label('auto.open') : title === 'bypass' ? bypassText() : [place(), speedPlain(current?.latency_ms)].filter(Boolean).join(', ');
-    } else if (on && title === 'bypass' && !session().code && !list(auto().steps).some(item => item.code === 'already_open')) {
-      text = bypassText();
-    } else if (on && stranger && !fewProxies() && !session().code && title === 'connected' && addressHidden() !== false) {
-      flag = countryFlag(current);
-      text = [flag ? place() : '', speedPlain(current?.latency_ms)].filter(Boolean).join(', ');
-    } else if (phase === 'stopped' && !searching) {
-      text = download ? withSize('connect')() : (findsWay() ? label('home.tap') : full);
-    } else if (on && current && title === 'connected' && !stranger && !fewProxies() && !session().code &&
-      session().mode !== 'except' && addressHidden() !== false) {
-      flag = countryFlag(current);
-      text = [place(), speedPlain(current.latency_ms)].filter(Boolean).join(', ');
-    }
-    // Keep steps visible right on the hero both while searching and after a failed search.
-    const steps = el('find-steps');
-    const stepsOnHero = searching || (problem && !on && !steps.hidden);
-    if (stepsOnHero) {
-      if (steps.parentElement !== el('hero').querySelector('.ob-hero-text')) el('next').before(steps);
-    } else if (!steps.hidden && steps.parentElement !== el('connection')) {
-      el('alerts').after(steps);
-    }
+    const code = countryOf(current), name = !current ? '' : code ? countryName(code) : stranger ? label('home.freeServer') : quoted(routeName(current));
+    const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
+    let text = '';
+    if (offline && !on) text = label('home.offlineHint');
+    else if (reconnecting) text = nowText || label('note.reconnecting');
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? label('home.troubleWhy') : message ? '' : full;
+    else if (searching) text = label('home.momentHint');
+    else if (on && nothingClosed) text = label('auto.open');
+    else if (on && title === 'bypass') text = session().code ? full : bypassText();
+    else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
+    else if (on) text = full;
+    else text = label('home.helloHint');
+    write(el('note'), text);
+    page.toggleAttribute('data-ob-told', pictured && Boolean(text));
     placeMainMessage();
-    // Rolling timer when connected
+    ring = renderSteps(searching);
+    el('helps').hidden = !pictured || offline;
+    const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
+    el('help-list').hidden = !limitedHere;
+    el('help-network').hidden = limitedHere;
+
+    // Where the connection comes out, and how fast it is, in words.
+    el('place').hidden = !(on && current);
+    if (on && current) {
+      putFlag(el('flag'), code || '');
+      el('flag').classList.toggle('ob-globe', !code);
+      write(el('place-name'), name);
+      write(el('place-speed'), label(current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow'));
+      el('place').title = [speed(current.latency_ms), nameOf(current)].filter(Boolean).join(' · ');
+    }
+    renderFlow(on);
+    const seen = on ? addressHidden() : null;
+    el('shield').hidden = seen === null;
+    el('shield').classList.toggle('ob-open', seen === false);
+    el('shield-mark').setAttribute('d', seen === false ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
+    write(el('address-state'), seen === null ? '' : seen === false ? label('home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
+    write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
+    // While connected the card above already names the country, so its tile makes room for something else.
+    const swap = on && Boolean(current) && sheets.has('ai');
+    el('tile-country').hidden = swap;
+    el('tile-ai').hidden = !swap;
+    write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
+
     if (connTimer) {
       const since = Number(session().since) || 0;
       const elapsedSec = since ? Math.floor(Date.now() / 1000 - since) : 0;
@@ -3510,20 +3731,13 @@
         connTimerSince = 0;
       }
     }
-    // Clear action cue under idle / connected state
-    const cue = el('cue');
-    // On wide screens the words for switching off appear only under a pointer or the keyboard, see the styles.
-    const cueKey = busy ? '' : on ? 'home.disconnectCue' : reconnecting ? '' : problem ? 'home.again' : 'home.turnOn';
-    cue.hidden = !cueKey;
-    if (cueKey) write(cue, label(cueKey));
-    // Who sees the address, in the same place whatever the way is.
-    const seen = on ? addressHidden() : null;
-    el('shield').hidden = seen === null;
-    el('shield').classList.toggle('ob-open', seen === false);
-    el('shield-mark').setAttribute('d', seen === false ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
-    write(el('address-state'), seen === null ? '' : label(seen ? 'home.hidden' : 'home.visible'));
-    el('stranger').hidden = !(on && stranger);
-    // Device-wide toggle row
+    // The button carries its own word, and the size of a download that it would start.
+    const download = !on && !busy && !searching ? downloadSize() : '';
+    write(el('connect-word'), label(searching ? 'home.search' : on || reconnecting || running() ? 'disconnect' : 'connect'));
+    write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
+    write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
+    el('again').hidden = !pictured;
+    write(el('again'), label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -3534,11 +3748,9 @@
       el('device-switch').disabled = working.has('main');
       deviceSubText?.set(label(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : 'home.deviceOff'));
     }
-    write(note, text);
-    write(el('flag'), flag);
-    el('cancel').hidden = !busy;
-    el('switch-server').hidden = !(on && !busy && Boolean(nextAddress()));
-    el('review').hidden = busy || !details || (problem && Boolean(el('main-message').closest('#ob-hero')));
+    el('cancel').hidden = !searching;
+    const details = (message && news?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available || !el('core-file').hidden || !el('must-checks').hidden || (view?.recovery || view?.dns_recovery);
+    el('review').hidden = busy || !details;
     if (!busy && !problem && !message && available) {
       const action = ['whole', 'all-sites', 'more-proxies'].find(id => !el(id).hidden);
       write(el('review'), el(action).textContent);
@@ -3550,6 +3762,8 @@
     renderDesktopBits(on);
     syncLens();
   }
+  /** The country that the person has chosen, or nothing for the fastest one. */
+  const wantedCountry = () => /^[A-Z]{2}$/.test(options().country || '') ? options().country : '';
 
   /** A row counts as open only together with every group around it. */
   function opened(id) {
@@ -3676,6 +3890,7 @@
       newcomer = !reply.session?.running && !reply.auto?.asked && !list(reply.nodes).some(item => item.last?.ok);
     }
     view = reply;
+    countFlow();
     if (!homeReady && 'auto' in view) prepareHome();
     failed = false;
     page.removeAttribute('data-ob-disabled');
@@ -3782,6 +3997,7 @@
     if (Array.isArray(saved.must_open)) result.must_open = saved.must_open.filter(item => typeof item === 'string');
     if (typeof saved.device === 'boolean') result.device = saved.device;
     if (typeof saved.hide_address === 'boolean') result.hide_address = saved.hide_address;
+    if (typeof saved.country === 'string') result.country = saved.country;
     if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
     return result;
   }
@@ -4090,6 +4306,7 @@
   function askStrangers() {
     if (panel.open) goTo('', false, true);
     el('find-private').hidden = hiding && !enabledKeys().some(item => item.source !== 'public');
+    show('gift', 'gift', true);
     consent.hidden = false;
     consent.showModal();
     render();
@@ -4119,7 +4336,7 @@
     // The question also stays while a connection without another address is on.
     if (!first && !(hiding && session().phase === 'connected' && !flow && !looking)) el('find').hidden = true;
     if (consent.hidden && consent.open) consent.close();
-    write(el('find-hint'), label(hiding ? 'auto.hide' : 'home.choose'));
+    write(el('find-hint'), label(hiding ? 'auto.hide' : 'free.ask'));
     el('hide-address').hidden = !(session().phase === 'connected' && addressHidden() === false && !flow && !looking && el('find').hidden);
     // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
     el('better').hidden = homeReady || !first || !el('find').hidden || Boolean(auto().code);
@@ -4257,11 +4474,15 @@
     el('public-mark').hidden = !(on && stranger);
     const button = el('connect'), download = downloadSize();
     const busy = Boolean(flow) || Boolean(looking);
-    write(el('connect-label'), busy ? t('common.cancel') : failed ? label('why.again') : running() ? label('disconnect') : withSize('connect')());
+    const says = busy ? t('common.cancel') : failed ? label('why.again') : running() ? label('disconnect') : withSize('connect')();
+    if (!homeReady) write(el('connect-label'), says);
     if (!homeReady) {
       button.classList.toggle('primary', !running() && !busy);
       button.classList.toggle('light', running() || busy);
-    } else button.title = el('connect-label').textContent;
+    } else {
+      button.title = says;
+      button.setAttribute('aria-label', says);
+    }
     button.setAttribute('aria-busy', String(busy));
     el('core-note').hidden = !download || busy || el('hero').hidden || !el('find').hidden;
     write(el('core-note'), download ? label('coreNote', {size: download}) : '');
@@ -6257,20 +6478,13 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('find-agree', () => findWay(true));
   click('find-private', () => findWay(false));
   click('find-cancel', closeConsent);
+  click('help-network', () => el('help-network').setAttribute('aria-expanded', String(el('help-network').getAttribute('aria-expanded') !== 'true')));
+  click('again', () => findsWay() ? openAuto() : connect({}, true));
   click('device-switch', async () => {
     deviceAsked = session().device !== true;
     await work('main', () => apply({device: deviceAsked, ...(!deviceAsked && {system_proxy: true})}));
     deviceAsked = null;
     render();
-  });
-  click('switch-server', () => {
-    const next = nextAddress();
-    if (!next) return;
-    work('main', async () => {
-      if (session().current?.id) visited.push(session().current.id);
-      await act('select', {id: next.id});
-      visited.push(next.id);
-    });
   });
   el('autostart').addEventListener('change', toggleAutostart);
   click('tip-autostart', async () => {

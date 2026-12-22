@@ -772,7 +772,7 @@ class Handler(
                 return self.respond(200, content.encode(), 'text/html; charset=utf-8')
             if path.path in UI_ASSETS:
                 source, mime = UI_ASSETS[path.path]
-                return self.serve_static(source, mime + '; charset=utf-8')
+                return self.serve_static(source, mime if mime.startswith('image/') else mime + '; charset=utf-8')
             if path.path.startswith('/i18n/'):
                 # Lazy-loaded UI language packs: ui/i18n/<code>.js.
                 # The code is validated strictly, so no path parts can escape ui/i18n.

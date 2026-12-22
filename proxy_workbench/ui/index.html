@@ -279,34 +279,24 @@
           <div id="ob-must-message" role="status"></div>
         </details>
         <div class="ob-hero" id="ob-hero" data-phase="loading" hidden>
-          <div class="ob-sky" aria-hidden="true">
-            <svg viewBox="0 0 1240 640" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <linearGradient id="ob-sky-a" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset=".55" stop-color="currentColor" stop-opacity=".95"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
-                <linearGradient id="ob-sky-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset=".5" stop-color="currentColor" stop-opacity=".8"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
-                <filter id="ob-sky-soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
-                <filter id="ob-sky-far" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="26"/></filter>
-              </defs>
-              <g class="ob-sky-one">
-                <path fill="url(#ob-sky-a)" filter="url(#ob-sky-soft)" d="M392 214C500 206 590 176 668 112 712 76 742 40 772 6 768 70 734 132 668 172 588 220 486 236 392 214z"/>
-                <path fill="url(#ob-sky-b)" filter="url(#ob-sky-soft)" d="M206 60C120 150 66 246 84 336 98 402 146 444 214 470 158 424 128 372 128 318 130 232 164 142 206 60z"/>
-                <path fill="url(#ob-sky-a)" filter="url(#ob-sky-far)" d="M760 250C880 238 986 196 1096 96 1072 176 996 252 896 276 846 288 800 278 760 250z" opacity=".5"/>
-              </g>
-              <g class="ob-sky-two">
-                <path fill="url(#ob-sky-a)" filter="url(#ob-sky-soft)" d="M452 590C574 584 690 548 820 470 768 552 664 616 560 618 520 618 484 610 452 590z"/>
-                <path fill="url(#ob-sky-a)" filter="url(#ob-sky-far)" d="M804 566C942 550 1066 490 1200 386 1146 486 1032 574 912 590 872 594 834 586 804 566z" opacity=".7"/>
-                <path fill="url(#ob-sky-b)" filter="url(#ob-sky-far)" d="M60 452C120 520 200 566 312 590 250 604 178 594 126 556 92 530 70 492 60 452z" opacity=".75"/>
-              </g>
-            </svg>
-          </div>
           <span class="ob-light" aria-hidden="true"></span>
+          <div class="ob-scene" aria-hidden="true"><img id="ob-scene-night" alt="" hidden><img id="ob-scene-aurora" alt="" hidden></div>
+          <div class="ob-stage">
+            <button type="button" class="button primary large" id="ob-connect"><span id="ob-connect-label"><b id="ob-connect-word" data-i18n="workspace.unblock.connect">Connect</b><small id="ob-connect-size"></small></span></button>
+            <img id="ob-picture" alt="" hidden>
+          </div>
           <div class="ob-hero-text">
-            <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state" role="status" aria-live="polite"></span> <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.keys.public">Public</span></h2>
-            <div class="ob-caption"><span id="ob-flag" aria-hidden="true"></span><p id="ob-note"></p></div>
-            <div class="ob-meta-row" id="ob-meta-row">
-              <span class="ob-shield" id="ob-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state"></span></span>
-              <span class="ob-timer" id="ob-timer" hidden aria-live="off"></span>
+            <p class="ob-pill" id="ob-pill"><i aria-hidden="true"></i><span id="ob-pill-text"></span></p>
+            <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state" role="status" aria-live="polite"></span></h2>
+            <span class="ob-timer" id="ob-timer" hidden aria-live="off"></span>
+            <p id="ob-note"></p>
+            <ul id="ob-progress" class="ob-glass" hidden aria-live="polite"></ul>
+            <button type="button" class="ob-place ob-glass" id="ob-place" data-ob-open="countries" hidden><span class="ob-flag" id="ob-flag" aria-hidden="true"></span><span class="ob-place-text"><b id="ob-place-name"></b><small id="ob-place-speed"></small></span></button>
+            <div class="ob-flow" id="ob-flow" hidden>
+              <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg><span data-i18n="workspace.unblock.flow.down">Download</span></span><span class="ob-flow-value"><b id="ob-flow-down">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-down" aria-hidden="true"></canvas></div>
+              <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
             </div>
+            <p class="ob-shield" id="ob-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state"></span></p>
             <div class="ob-device-row" id="ob-device-row" hidden>
               <button type="button" class="pw-switch" id="ob-device-switch" role="switch" aria-checked="false" aria-labelledby="ob-device-label" aria-describedby="ob-device-sub"><span class="pw-switch-thumb" aria-hidden="true"></span></button>
               <span class="ob-device-text">
@@ -314,20 +304,23 @@
                 <small id="ob-device-sub"></small>
               </span>
             </div>
-            <p class="ob-stranger" id="ob-stranger" hidden data-i18n="workspace.unblock.home.stranger">Strangers run this server. Do not enter passwords or open your bank.</p>
+            <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
+            <div class="ob-helps" id="ob-helps" hidden>
+              <button type="button" class="ob-glass ob-place" id="ob-help-network" aria-expanded="false"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0m-8.6 3.4a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.6" r=".7"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.network">Switch to another network</b><small data-i18n="workspace.unblock.help.networkHow">Turn on the hotspot of your phone, choose it in the Wi‑Fi list of this computer and try again.</small></span></button>
+              <button type="button" class="ob-glass ob-place" id="ob-help-friend" data-ob-open="invite"><span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20v-.6a6.4 5.6 0 0 1 12.8 0v.6M16 4.7a3.6 3.6 0 0 1 0 6.7m2.2 2.9q3.2 1 3.2 5"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.friend">Ask somebody close to share</b></span></button>
+              <button type="button" class="ob-glass ob-place" id="ob-help-list" data-ob-open="entry"><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><path d="m16 17.4 1.8 1.8 3.4-3.6"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.list">Only a few sites open here</b></span></button>
+            </div>
             <div id="ob-next" hidden>
               <button type="button" id="ob-cancel" class="button light" data-i18n="workspace.unblock.home.cancelSearch" hidden>Cancel search</button>
-              <button type="button" id="ob-switch-server" class="ob-link" data-i18n="workspace.unblock.home.tryAnother" hidden>Another server</button>
               <button type="button" id="ob-review" class="button light" data-ob-open="connection" data-i18n="workspace.unblock.details" hidden>Details</button>
             </div>
           </div>
-          <span class="ob-cue" id="ob-cue" hidden aria-hidden="true"></span>
           <div class="ob-tip" id="ob-tip" hidden role="status">
             <p><span id="ob-tray-note" data-i18n="workspace.unblock.trayNote">You can close this page, the connection stays. Disconnect in the menu next to the clock.</span> <button type="button" class="ob-link" id="ob-tip-autostart" data-i18n="workspace.unblock.autostart">Connect when the computer starts</button></p>
             <button type="button" class="ob-icon" id="ob-tip-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
           </div>
-          <button type="button" class="button primary large" id="ob-connect"><span id="ob-connect-label" data-i18n="workspace.unblock.connect">Connect</span></button>
         </div>
+        <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.keys.public">Public</span>
         <ul id="ob-find-steps" class="ob-tried" hidden aria-live="polite"></ul>
         <ul id="ob-must-checks" class="ob-tried" hidden aria-live="polite"></ul>
         <p class="hint" id="ob-core-note" hidden></p>
@@ -370,21 +363,25 @@
 
       <div id="ob-home" hidden>
         <div class="ob-tiles">
-          <button type="button" data-ob-open="more-keys">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 12.1a6.6 6.6 0 1 1 2.2 2.2l-2.6 2.6H7v2.4H4.6V22H2v-3z"/><circle cx="17" cy="7" r=".65"/></svg>
-            <span data-i18n="workspace.unblock.home.key">I have a key or a proxy</span>
+          <button type="button" class="ob-glass" id="ob-tile-country" data-ob-open="countries">
+            <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
+            <span class="ob-tile-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now">The fastest one</small></span>
           </button>
-          <button type="button" data-ob-open="phone">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19.2h4"/></svg>
-            <span data-i18n="workspace.unblock.phone.title">Connect a phone</span>
+          <button type="button" class="ob-glass" id="ob-tile-ai" data-ob-open="ai" hidden>
+            <span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span>
+            <span class="ob-tile-text"><b data-i18n="workspace.unblock.ai.title">For AI services</b><small>ChatGPT, Claude, Gemini</small></span>
           </button>
-          <button type="button" data-ob-open="why">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4"/><path d="M9 9a3 3 0 1 1 4.6 2.5Q12 12.4 12 14m0 3h.01"/></svg>
-            <span data-i18n="workspace.unblock.home.site">A site does not open?</span>
+          <button type="button" class="ob-glass" data-ob-open="phone">
+            <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg></span>
+            <span class="ob-tile-text"><b data-i18n="workspace.unblock.phone.title">Connect a phone</b><small data-i18n="workspace.unblock.home.phoneSub">Android or iPhone</small></span>
+          </button>
+          <button type="button" class="ob-glass" data-ob-open="why">
+            <span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.6 15.6 5.4 5.4M8.6 8.9a2 2 0 1 1 2.9 1.8q-1 .6-1 1.6m0 1.9h.01"/></svg></span>
+            <span class="ob-tile-text"><b data-i18n="workspace.unblock.home.site">A site does not open?</b><small data-i18n="workspace.unblock.home.siteSub">Check it and open it</small></span>
           </button>
         </div>
         <div class="ob-home-links">
-          <button type="button" class="ob-link" id="ob-home-file" data-ob-open="receive" data-i18n="workspace.unblock.receive.title">I was given a file</button>
+          <button type="button" class="ob-link" id="ob-home-own" data-ob-open="more-keys" data-i18n="workspace.unblock.own.link">My own server or proxy (optional)</button>
           <a class="ob-link" id="ob-home-ways" href="?ob=ways#unblock" data-ob-open="ways" data-i18n="workspace.unblock.home.ways">All ways and settings</a>
         </div>
       </div>
@@ -470,26 +467,12 @@
       </dialog>
 
       <dialog id="ob-find" aria-labelledby="ob-find-hint" hidden>
-        <div class="ob-bar">
-          <h2 id="ob-find-hint" tabindex="-1" data-i18n="workspace.unblock.home.choose">How should we connect?</h2>
-          <button type="button" id="ob-find-cancel" class="ob-icon" aria-label="Cancel" data-i18n-aria-label="common.cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-        </div>
-        <div id="ob-find-form">
-          <button type="button" class="ob-choice-card" id="ob-find-agree" aria-describedby="ob-find-risk">
-            <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
-            <span class="ob-choice-copy">
-              <b data-i18n="workspace.unblock.home.fast">Fast, including other people’s servers</b>
-              <small id="ob-find-risk" data-i18n="workspace.unblock.home.risk">Owners see which sites you open. Do not enter passwords or open your bank through them.</small>
-            </span>
-          </button>
-          <button type="button" class="ob-choice-card" id="ob-find-private">
-            <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 2.5 2.5M14 9l2 2"/></svg></span>
-            <span class="ob-choice-copy">
-              <b data-i18n="workspace.unblock.home.private">Only my keys and ways without a server</b>
-              <small data-i18n="workspace.unblock.home.privateHint">No strangers’ servers</small>
-            </span>
-          </button>
-        </div>
+        <button type="button" id="ob-find-cancel" class="ob-icon" aria-label="Cancel" data-i18n-aria-label="common.cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        <img id="ob-gift" alt="">
+        <h2 id="ob-find-hint" tabindex="-1" data-i18n="workspace.unblock.free.ask">Free servers</h2>
+        <p id="ob-find-risk" data-i18n="workspace.unblock.free.askText">Other people opened them. Sites and videos are fine. Passwords and the bank are better without them.</p>
+        <button type="button" class="ob-go" id="ob-find-agree" aria-describedby="ob-find-risk"><span data-i18n="workspace.unblock.free.yes">Fine, connect</span><small id="ob-find-size"></small></button>
+        <button type="button" class="ob-quiet" id="ob-find-private" data-i18n="workspace.unblock.free.no">Only without other people’s servers</button>
       </dialog>
 
       <details class="card ob-group" id="ob-why">
