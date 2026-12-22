@@ -461,3 +461,11 @@ def make_qr(payload, source=None):
     function = text[start:end]
     script = function + '\nprocess.stdout.write(makeQR(' + json.dumps(payload) + '));'
     return node_ok(script)
+
+
+def unfold(page, tab):
+    """Open "More settings": the simple view keeps the further tools of a page one step behind it."""
+    fold = page.locator(dict(scan='#shell-check-options', results='#shell-results-more',
+                             gateway='#shell-gateway-more', sources='#shell-sources-more')[tab])
+    if fold.get_attribute('open') is None:
+        fold.locator('> summary').click()

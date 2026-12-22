@@ -97,6 +97,7 @@ class Browser(unittest.TestCase):
 
     def test_catalog_heading_stays_inside_its_card(self):
         page = self.page
+        ws.unfold(page, 'sources')
         page.wait_for_selector('#catalog-list .catalog-row')
         for width in (1280, 1100, 1440):
             page.set_viewport_size(dict(width=width, height=900))

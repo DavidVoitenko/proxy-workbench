@@ -7,6 +7,7 @@ from tests import test_personal_browser as browser
 from tests.gateway_support import export_row, write_export
 from tests.test_antidetect import Browser as Vendor
 from tests.test_rotation_settings import Case
+from tests.web_support import unfold
 
 SHOTS = os.environ.get('PROXY_WORKBENCH_TEST_SHOTS')
 
@@ -103,6 +104,7 @@ class WiredBrowser(unittest.TestCase):
         self.addCleanup(vendor.close)
         self.own()
         self.page.reload()
+        unfold(self.page, 'scan')
         area = self.page.locator('#personal-proxies')
         self.button(area, 'My proxies').click()
         opener = area.locator('#personal-antidetect')
@@ -127,6 +129,7 @@ class WiredBrowser(unittest.TestCase):
     def test_group_ports_open_the_same_dialog(self):
         from playwright.sync_api import expect
         self.tab('gateway')
+        unfold(self.page, 'gateway')
         self.page.locator('#groups-antidetect').click()
         dialog = self.page.locator('#antidetect-dialog')
         expect(dialog.get_by_label('Which proxies')).to_have_value('groups')
@@ -163,6 +166,7 @@ class WiredBrowser(unittest.TestCase):
         self.page.evaluate("localStorage.setItem(LANG_KEY, 'ru')")
         self.page.reload()
         self.tab('gateway')
+        unfold(self.page, 'gateway')
         area = self.page.locator('#exit-rotation')
         expect(area.locator('h2')).to_have_text('Менять выход автоматически')
         expect(self.button(area, 'Сменить сейчас')).to_be_visible()

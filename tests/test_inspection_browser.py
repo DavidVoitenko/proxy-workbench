@@ -10,7 +10,7 @@ import httpx
 
 from proxy_workbench import version_notice
 from tests import test_provider_usage as usage, test_service_result_acceptance as services
-from tests.web_support import ServerFixture, datetime_input
+from tests.web_support import ServerFixture, datetime_input, unfold
 
 
 def chrome(case, tab):
@@ -283,6 +283,7 @@ class UsageBrowser(unittest.TestCase):
         self.disconnect()
         self.desk.close()
         page = chrome(self, 'sources')
+        unfold(page, 'sources')
         area = page.locator('#provider-comparison')
         area.get_by_role('button',name='Check provider usage').click()
         area.locator('select').select_option('system')
