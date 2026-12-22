@@ -563,7 +563,7 @@ def second(app, page):
 def notes(app):
     """What the application has written down for its next start."""
     found = {}
-    for name in ('private.json', 'marks.json'):
+    for name in ('service.json', 'running.json'):
         for path in app.data.rglob(name):
             with contextlib.suppress(OSError, ValueError):
                 row = json.loads(path.read_text('utf-8'))
