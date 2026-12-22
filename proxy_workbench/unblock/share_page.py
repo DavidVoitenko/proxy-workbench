@@ -33,6 +33,7 @@ from urllib.parse import quote
 
 from . import share
 from .model import UnblockError
+from .share_words import WORDS
 
 
 MINUTES = 10
@@ -303,13 +304,16 @@ class SharePage:
 
     `settings` is `vpn_share_tls.Settings` with the owner's certificate. Only then can an
     application fetch the subscription by address. `device` limits the page to one address.
+    `strangers` says on the page whose servers these are. `feed` is the address of a list that
+    renews itself, see `share_home.Feed`; the application then takes that instead of the keys.
     """
 
     def __init__(self, export=None, *, files=(), title=share.TITLE, host=None, network=None, port=0,
-                 minutes=MINUTES, device=None, settings=None, clock=time.monotonic):
+                 minutes=MINUTES, device=None, settings=None, strangers=False, feed=None, clock=time.monotonic):
         if type(minutes) is not int or not 1 <= minutes <= 60:
             raise UnblockError('invalid_lifetime')
         self._export, self._title, self._clock, self._settings = export, title, clock, settings
+        self._strangers, self._feed = strangers, feed
         # The text on the page is enough for clients that take links, so there is nothing to fetch later.
         self._files = [*([export.file] if export is not None and export.file and not export.links else []), *files]
         if (not self._files and not (export and export.links)) or len(self._files) > 8:
@@ -435,17 +439,20 @@ class SharePage:
             entry = dict(name=file.name, url=f'/f/{self._token}/{index}/{quote(file.name, safe="")}')
             files.append(entry)
         result = dict(title=self._title, token=self._token, files=files, links=[], deeplink=None, client=None,
-                      install=[])
+                      install=[], strangers=self._strangers, updates=self._feed is not None)
         if export is not None:
             item = export.client
             result.update(client=item.name, links=list(export.links), install=[list(row) for row in item.install])
-            if export.deeplink:
+            if self._feed is not None:
+                result['deeplink'] = dict(url=share.deeplink(item.id, self._feed, self._title), systems=None)
+            elif export.deeplink:
                 result['deeplink'] = dict(url=export.deeplink, systems=item.direct_systems)
             elif self._settings is not None and item.subscribe:
                 result['deeplink'] = dict(url=share.deeplink(item.id, f'{self.address}/s/{self._token}', self._title),
                                           systems=None)
         # Nothing left to fetch: the listener may close as soon as the phone confirms this answer.
-        result['last'] = not files and not (self._settings and result['deeplink'] and not export.deeplink)
+        result['last'] = not files and not (self._settings and result['deeplink'] and not export.deeplink
+                                            and self._feed is None)
         return result
 
     def _fetch(self, path, peer, count):
@@ -533,13 +540,13 @@ _PAGE = """<!doctype html>
 <body>
 <main>
 <h1 id="title">Proxy Workbench</h1>
-<p id="status" role="status"></p>
 <form id="ask" hidden>
 <label for="code" id="ask-label"></label>
 <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16">
 <button id="send"></button>
 </form>
 <section id="result" hidden></section>
+<p id="status" role="status"></p>
 <noscript>JavaScript is required to receive the keys.</noscript>
 </main>
 <script src="/page.js"></script>
@@ -547,47 +554,85 @@ _PAGE = """<!doctype html>
 </html>
 """
 
-_STYLE = """:root { color-scheme: light dark; font: 17px/1.45 system-ui, sans-serif; }
+_STYLE = """:root { color-scheme: light dark; font: 18px/1.45 system-ui, sans-serif; }
 body { margin: 0; }
-main { max-width: 34rem; margin: 0 auto; padding: 1.25rem; }
+main { max-width: 34rem; margin: 0 auto; padding: 1rem 1.1rem 3rem; }
 h1 { font-size: 1.4rem; margin: .5rem 0 1rem; }
-h2 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; }
+h2 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
 p { margin: .5rem 0; }
+ol { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+li { counter-increment: step; position: relative; padding: 0 0 1.1rem 2.6rem; }
+li::before { content: counter(step); position: absolute; left: 0; top: .1rem; width: 1.8rem; height: 1.8rem;
+  border-radius: 50%; background: #8883; text-align: center; line-height: 1.8rem; font-weight: 600; }
 input { font: inherit; width: 100%; box-sizing: border-box; padding: .7rem; margin: .5rem 0; letter-spacing: .1em; }
-button, .button { font: inherit; display: block; width: 100%; box-sizing: border-box; padding: .8rem 1rem;
-  margin: .5rem 0; border: 1px solid #8886; border-radius: .6rem; background: #8882; color: inherit;
+button, .button { font: inherit; display: block; width: 100%; box-sizing: border-box; padding: .85rem 1rem;
+  min-height: 3.4rem; margin: .4rem 0; border: 1px solid #8886; border-radius: .8rem; background: #8882; color: inherit;
   text-align: center; text-decoration: none; overflow-wrap: anywhere; }
-.main { background: #1664d9; border-color: #1664d9; color: #fff; }
-textarea { font: 12px/1.4 ui-monospace, monospace; width: 100%; box-sizing: border-box; height: 6.5rem; }
+.main { background: #1664d9; border-color: #1664d9; color: #fff; font-weight: 600; }
+.warn { border-left: .25rem solid #d98a16; padding-left: .7rem; }
+#status:not(:empty) { position: sticky; bottom: .5rem; padding: .7rem 1rem; border-radius: .8rem; background: Canvas;
+  border: 1px solid #8886; }
+textarea { font: 12px/1.4 ui-monospace, monospace; width: 100%; box-sizing: border-box; height: 4.5rem; }
 [hidden] { display: none; }
 """
 
-_SCRIPT = r"""'use strict';
-const TEXT = {
-  en: {ask: 'Enter the code from the computer', send: 'Receive', wait: 'Receiving…', ready: 'Received.',
-    expired: 'The time is over. Create a new code on the computer.', wrong_code: 'Wrong code. Try again.',
-    too_many_attempts: 'Too many wrong codes. Create a new page on the computer.',
-    already_used: 'Another device or tab has already used this code. Create a new one on the computer.',
-    failed: 'The computer does not answer. Check that the phone is on the same Wi-Fi.',
-    install: 'Install the app', step1: '1. Install', step2: '2. Add the keys', add: 'Open in',
-    copy: 'Copy the keys', copied: 'Copied. Open the app and paste from the clipboard.', file: 'Download',
-    manual: 'Select the text and copy it yourself.', done: 'Finish', closed: 'Finished. The page is closed.',
-    keep: 'The keys open your access. Do not send a screenshot of this page to anyone.'},
-  ru: {ask: 'Введите код с компьютера', send: 'Получить', wait: 'Получаем…', ready: 'Получено.',
-    expired: 'Время вышло. Создайте новый код на компьютере.', wrong_code: 'Код не подошёл. Попробуйте ещё раз.',
-    too_many_attempts: 'Слишком много неверных кодов. Создайте новую страницу на компьютере.',
-    already_used: 'Этот код уже использован другим устройством или вкладкой. Создайте новый на компьютере.',
-    failed: 'Компьютер не отвечает. Проверьте, что телефон в той же сети Wi-Fi.',
-    install: 'Установить приложение', step1: '1. Установите', step2: '2. Добавьте ключи', add: 'Открыть в',
-    copy: 'Скопировать ключи', copied: 'Скопировано. Откройте приложение и вставьте из буфера обмена.',
-    file: 'Скачать', manual: 'Выделите текст и скопируйте его вручную.', done: 'Готово',
-    closed: 'Готово. Страница закрыта.',
-    keep: 'Ключи открывают ваш доступ. Никому не отправляйте снимок этой страницы.'}
-};
-const lang = /^ru/i.test(navigator.language || '') ? 'ru' : 'en';
-const say = TEXT[lang];
+#: Shared with the page of `share_home`.
+_TOOLS = r"""'use strict';
+const TEXT = WORDS;
+const lang = (navigator.languages || [navigator.language || '']).map(item => item.slice(0, 2).toLowerCase())
+  .map(item => ({be: 'ru', kk: 'ru', ky: 'ru'})[item] || item).find(item => TEXT[item]) || 'en';
+const say = {...TEXT.en, ...TEXT[lang]};
 document.documentElement.lang = lang;
 const at = id => document.getElementById(id);
+
+function element(tag, text, kind) {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  if (kind) item.className = kind;
+  return item;
+}
+
+function link(text, url, kind) {
+  const item = element('a', text, 'button' + (kind ? ' ' + kind : ''));
+  item.href = url;
+  item.rel = 'noreferrer';
+  return item;
+}
+
+function button(text, action, kind) {
+  const item = element('button', text, kind);
+  item.type = 'button';
+  item.addEventListener('click', action);
+  return item;
+}
+
+function step(text, ...items) {
+  const item = element('li', '');
+  if (text) item.append(element('p', text));
+  item.append(...items);
+  return item;
+}
+
+function area(text) {
+  const item = element('textarea', text);
+  item.readOnly = true;
+  return item;
+}
+
+async function copy(area) {
+  try {
+    await navigator.clipboard.writeText(area.value);
+    return true;
+  } catch (error) {                 // a page without TLS has no clipboard, and an iPhone needs the range
+    area.focus();
+    area.select();
+    if (area.setSelectionRange) area.setSelectionRange(0, area.value.length);
+    try { return document.execCommand('copy'); } catch (failure) { return false; }
+  }
+}
+""".replace('WORDS', json.dumps(WORDS, ensure_ascii=False))
+
+_SCRIPT = _TOOLS + r"""
 const system = /iPhone|iPad|iPod/.test(navigator.userAgent)
   || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ios'
   : /Android/.test(navigator.userAgent) ? 'android' : 'desktop';
@@ -616,66 +661,58 @@ async function post(path, body) {
   return data;
 }
 
-function element(tag, text, kind) {
-  const item = document.createElement(tag);
-  item.textContent = text;
-  if (kind) item.className = kind;
-  return item;
-}
-
-function link(text, url, kind) {
-  const item = element('a', text, 'button' + (kind ? ' ' + kind : ''));
-  item.href = url;
-  item.rel = 'noreferrer';
-  return item;
-}
-
-async function copy(area) {
-  try {
-    await navigator.clipboard.writeText(area.value);
-    return true;
-  } catch (error) {
-    area.focus();
-    area.select();
-    try { return document.execCommand('copy'); } catch (failure) { return false; }
+// The ways to put the keys into the application, the shortest first.
+function ways(data, words) {
+  const found = [];
+  if (data.deeplink && (!data.deeplink.systems || data.deeplink.systems.includes(system)))
+    found.push([link(words(say.add), data.deeplink.url)]);
+  if (data.links.length) {
+    const keys = area(data.links.join('\n'));
+    found.push([button(say.copy, async () => status(await copy(keys) ? words(say.copied) : say.manual)), keys]);
   }
+  for (const file of data.files) {
+    const profile = file.name.endsWith('.mobileconfig');
+    found.push([link(profile ? say.profile_get : say.file + ' ' + file.name, file.url),
+      ...(profile || !data.client ? [] : [element('p', words(say.open_file))])]);
+  }
+  return found;
 }
 
 function show(data) {
-  const box = at('result');
-  box.replaceChildren();
-  at('title').textContent = data.client || data.title;
+  const box = at('result'), steps = element('ol', '');
+  const words = text => text.replaceAll('{app}', data.client || '');
+  const profile = data.files.some(file => file.name.endsWith('.mobileconfig'));
   const store = data.install.find(row => row[0] === system);
-  if (store) box.append(element('h2', say.step1), link(say.install + ' ' + data.client, store[1]),
-                        element('h2', say.step2));
-  if (data.deeplink && (!data.deeplink.systems || data.deeplink.systems.includes(system)))
-    box.append(link(say.add + ' ' + data.client, data.deeplink.url, 'main'));
-  if (data.links.length) {
-    const area = element('textarea', data.links.join('\n'));
-    area.readOnly = true;
-    const button = element('button', say.copy);
-    button.type = 'button';
-    button.addEventListener('click', async () => status(await copy(area) ? say.copied : say.manual));
-    box.append(button, area);
+  const [first, ...others] = ways(data, words);
+  at('title').textContent = data.client || data.title;
+  if (store) steps.append(step('', link(words(say.install), store[1], 'main')));
+  if (first) {
+    first[0].className += ' main';
+    steps.append(step('', ...first));
   }
-  for (const file of data.files) box.append(link(say.file + ' ' + file.name, file.url));
-  if (data.client) box.append(element('p', say.keep));
+  if (profile) steps.append(step(say.profile_set));
+  if (data.client) steps.append(step(words(say.connect)));
+  box.replaceChildren(steps);
+  if (data.strangers) box.append(element('p', say.strangers, 'warn'));
+  if (data.updates) box.append(element('p', words(say.updates)));
+  if (profile) box.append(element('p', say.profile_note));
+  if (others.length) box.append(...(data.client ? [element('h2', say.other)] : []), ...others.flat());
+  if (data.client && !data.strangers) box.append(element('p', say.keep));
   const finish = () => post('/done', {token: data.token}).then(() => true, () => false);
-  if (data.last) {
+  // A visit to the store takes a while, and the browser may load this page anew when the person comes back.
+  if (data.last && !store) {
     finish();
   } else {
-    const button = element('button', say.done);
-    button.type = 'button';
-    button.addEventListener('click', async () => {
-      button.disabled = true;
+    const done = button(say.done, async () => {
+      done.disabled = true;
       await finish();
-      button.remove();
+      done.remove();
       status(say.closed);
     });
-    box.append(button);
+    box.append(done);
   }
   box.hidden = false;
-  status(say.ready);
+  status('');
 }
 
 async function receive(code) {
