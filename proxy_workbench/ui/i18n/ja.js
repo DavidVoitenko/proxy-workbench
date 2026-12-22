@@ -9506,7 +9506,7 @@
     'shell.gatewayIsOn': "オン",
     'shell.gatewayIsOff': "オフ",
     'shell.moreDetails': "詳しく見る",
-    'workspace.unblock.programs.linux': "Works for the program whose file you have chosen. It does not work for Snap, Flatpak and AppImage. After an update of a program that runs, it counts from its next start. A program that is not recognised goes through the VPN: your address stays hidden.",
+    'workspace.unblock.programs.linux': "Works for the program whose own file you have chosen. It does not work for Snap, Flatpak and AppImage. Restart the program after an update. Without “Entire computer” only programs of your own user are recognised. A program that is not recognised goes through the VPN: your address stays hidden.",
     'workspace.unblock.programs.starter': "This file only starts the program. Choose the program itself, usually in /usr/lib or /opt.",
     'alltools.devices.title': "TV and console",
     'alltools.undo.title': "Remove everything from this computer",

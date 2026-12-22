@@ -119,11 +119,13 @@ class ProgramTests(Case):
         (home / 'fox').write_text('#!/bin/sh\nexec /usr/lib/fox/fox "$@"\n')
         (home / 'fox.desktop').write_text('[Desktop Entry]\nExec=fox\n')
         (home / 'tool.py').write_text('print(1)\n')
-        (home / 'snap').write_bytes(b'\x7fELF' + bytes(12))                         # A real program, and behind every /snap/bin/<name>.
-        (home / 'editor').symlink_to(home / 'snap')
+        (home / 'snapd').write_bytes(b'\x7fELF' + bytes(12))                        # A real program, and behind every /snap/bin/<name>.
+        (home / 'editor').symlink_to(home / 'snapd')
+        (home / 'snap').mkdir()
+        (home / 'snap' / 'curl').write_bytes(b'\x7fELF' + bytes(12))               # Its path changes with each update.
         (home / 'app.AppImage').write_bytes(b'\x7fELF\x02\x01\x01\x00AI\x02' + bytes(12))
         with patch.object(sys, 'platform', 'linux'):
-            for name in ('fox', 'fox.desktop', 'tool.py', 'editor', 'app.AppImage', '.'):
+            for name in ('fox', 'fox.desktop', 'tool.py', 'editor', 'snap/curl', 'app.AppImage', '.'):
                 self.assertEqual(self.act('save_options', direct_apps=[str(home / name)])['code'], 'app_only_starts', name)
             self.assertEqual(self.ok('state')['options']['direct_apps'], [])
             # An update turned a saved one into a script: any other choice still goes through, and so does its removal.

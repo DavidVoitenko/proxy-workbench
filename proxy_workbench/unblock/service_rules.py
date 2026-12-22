@@ -39,13 +39,17 @@ def told_apart():
     return sees_programs()
 
 
-def _starter(path):
-    """Whether this Linux file only starts another one. The core sees the other one, so a rule would do nothing.
+_BOXES = ('/snap/', '/var/lib/snapd/', '/flatpak/app/', '/flatpak/exports/')
 
-    That holds for scripts and `.desktop` files, for snap, whose links all lead to `snap` itself, and for an AppImage,
-    which is a real program but runs from a folder with a new name each time.
+
+def _starter(path):
+    """Whether a rule for this Linux file would do nothing, because another file runs or because it runs from elsewhere.
+
+    Scripts and `.desktop` files start another one, and so does snap: all its links lead to `snapd`. The core was asked
+    on Ubuntu 24.04. A program of a snap has the number of its revision in its path, one of Flatpak another path inside
+    than outside, and an AppImage runs from a folder with a new name each time.
     """
-    if os.path.basename(path) in ('snap', 'flatpak'):
+    if os.path.basename(path) in ('snap', 'snapd', 'flatpak') or any(folder in path + '/' for folder in _BOXES):
         return True
     try:
         with open(path, 'rb') as handle:

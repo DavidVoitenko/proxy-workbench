@@ -34,7 +34,7 @@ These programs go online directly, so sites see your address. That also holds wh
 
 - A program is known by its file. If it starts another one, such as a game from a launcher, add that one too.
 - **not found** means that the file is gone, often after an update into another folder. Remove the row and choose the program again.
-- On Linux it works for the program whose file you have chosen, usually in `/usr/lib` or `/opt`. A file that only starts another one, such as the script `/usr/bin/firefox`, is refused. Snap, Flatpak and AppImage do not work this way. After an update of a program that runs, the choice counts from its next start. A program that is not recognised goes through the VPN, so your address stays hidden.
+- On Linux it works for the program whose file you have chosen, usually in `/usr/lib` or `/opt`. A file that only starts another one, such as the script `/usr/bin/firefox`, is refused. Snap, Flatpak and AppImage do not work this way. Restart a program after its update. Without **Entire computer** only programs of your own user are recognised. Python itself can be chosen, but then the choice covers every Python program. A program that is not recognised goes through the VPN, so your address stays hidden.
 - The list waits while **Always hide my address** or **Double protection** is on. The page says so. What these programs have open past the connection ends at once.
 - There is room for 50 programs.
 
