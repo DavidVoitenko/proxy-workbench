@@ -287,7 +287,10 @@ positions of strangers (`Strangers`), and own servers never meet any of this.
   `Safety` stores a part of its hash for good after `forged`, or for this run of the app after `doubt`, and `AutoRun.betrayed` begins
   the next search without the usual 15 seconds.
 * `Safety.asks` keeps strangers (and the way without a server) out while an own server exists and the person has not answered. The
-  request then lists all strangers as `Bad`, so the core cannot take a spare one by itself.
+  request then lists all strangers as `Bad`, so the core cannot take a spare one by itself. The answer lasts for one search and the
+  connection that it finds. The next search asks the own servers first, also when they were silent in the last one.
+* The main page speaks of a stopped page only when a browser has asked for it (`text/html` in the request). What apps ask in the
+  background is only counted. Bytes on port 80 that are no HTTP, such as those of messengers, end the connection at once.
 * `Safety.lines` is the list "What is protected now". A tick needs a report of this connection. "Pages without encryption are stopped" comes
   from a request to `stop.invalid` that has to be answered by this very process.
 
