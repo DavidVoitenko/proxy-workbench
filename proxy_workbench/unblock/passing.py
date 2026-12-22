@@ -21,7 +21,7 @@ KINDS = dict(reality=.30, tls=.28, web=.26, quic=.24, amnezia=.20, other=.16, ss
 #: Filters know these by their shape: random bytes from the first one on, or a plain handshake.
 BARE = ('ss', 'vmess', 'wireguard')
 #: Servers of one kind in the first look, and all of them together.
-EACH, FIRST, NEXT = 6, 48, 128
+EACH, FIRST, NEXT = 9, 64, 96
 _WEIGHT, _FULL = 4, 60                  # how many tests the first guess counts for, and when old tests fade
 _AGE, _NETWORKS = 14 * 86400, 20
 

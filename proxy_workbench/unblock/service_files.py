@@ -612,7 +612,7 @@ async def core_install(service, job, confirm, archive, upload, password):
 
 
 @contextmanager
-def _detours(service):
+def _detours(service, forms=None):
     """Ways to a download where the network blocks its host by name: the bypass that opens sites without a server."""
     from . import desync
     started = []
@@ -627,7 +627,7 @@ def _detours(service):
             return started[0].port
         return port
     try:
-        yield [way(item) for item in dict.fromkeys((service.strategy(), *desync.DEFAULTS[::2]))][:4]
+        yield [way(item) for item in forms or list(dict.fromkeys((service.strategy(), *desync.DEFAULTS[::2])))[:4]]
     finally:
         for proxy in started:
             with suppress(UnblockError):

@@ -6,7 +6,7 @@ silent only later is left out by a quick second start, which goes on with everyt
 """
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import suppress
 import socket
 import threading
@@ -26,6 +26,7 @@ LOADING, LOADING_STALL = 45, 65.0
 #: Seconds of silence in the directory after which the bridges that have never answered are left out.
 SPLIT = 4.0
 KNOCK, TOGETHER = 5.0, 4                # seconds for one knock, and bridges for one start
+LATE = 1.0                              # seconds for the others after the first open door
 
 
 def grouped(bridges):
@@ -78,10 +79,20 @@ def _knock(bridge):
 
 
 def answering(bridges, knock=_knock):
-    """The bridges behind an open door, the quickest first. Asks all of them at once."""
-    with ThreadPoolExecutor(min(12, max(1, len(bridges))), thread_name_prefix='tor-knock') as pool:
-        found = list(zip(bridges, pool.map(knock, bridges), strict=True))
-    return [bridge for bridge, seconds in sorted((row for row in found if row[1] is not None), key=lambda row: row[1])]
+    """The bridges behind an open door, the quickest first. Asks all of them at once and waits for no late one."""
+    pool, found = ThreadPoolExecutor(min(12, max(1, len(bridges))), thread_name_prefix='tor-knock'), []
+    waiting, end = {pool.submit(knock, bridge): bridge for bridge in bridges}, None
+    try:
+        while waiting and len(found) < TOGETHER and (end is None or time.monotonic() < end):
+            done, _ = wait(waiting, None if end is None else max(0, end - time.monotonic()), FIRST_COMPLETED)
+            for task in done:
+                bridge = waiting.pop(task)
+                if task.result() is not None:
+                    found.append((task.result(), bridge))
+                    end = end or time.monotonic() + LATE
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    return [bridge for _, bridge in sorted(found, key=lambda row: row[0])]
 
 
 class Climb:

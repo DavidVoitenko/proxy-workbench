@@ -15,7 +15,8 @@ from .service_jobs import blocking, report
 
 
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
-BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=45.0, tor=60.0)
+BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, warp=45.0, proxies=60.0, reserve=45.0,
+              tor=240.0)
 #: Seconds of a search for proxies. What has been found by then is used.
 SEARCH = 45
 #: Under limits a step that needs a foreign address gets this long: somebody may be waiting at a bus stop.
@@ -264,7 +265,7 @@ class Steps:
             raise UnblockError('whitelist_only' if self.network == 'limited' else 'no_nodes')
         try:
             async with asyncio.timeout(seconds):
-                await asyncio.shield(task)
+                return await asyncio.shield(task)
         except TimeoutError:
             raise UnblockError('timeout') from None
 
@@ -277,39 +278,3 @@ class Steps:
         # The app knows the approved sites of one country. Elsewhere such a network looks as if there were none.
         return await self._test('reserve', LIMITED if self.network == 'offline' else BUDGET['reserve'],
                                 allow_public=True)
-
-    async def _step_tor(self):
-        """The installed Tor. It is not started in advance: a connection to Tor can be noticed."""
-        from .service_programs import tor_start
-        service = self._service
-        if not service.tor_available():
-            raise _Skip('tor_missing')
-        mine, began, good = 'tor' not in service.tools, None, False
-        if (country := self._settings['country'] or None) and not mine:
-            raise _Skip('other_country')        # It runs already, and its exits are anywhere.
-        try:
-            if mine:
-                began = asyncio.ensure_future(blocking(
-                    tor_start, service, country=country, path=None, approve=False,
-                    bridges='saved' if service.private.get('bridges') else None))
-                await asyncio.shield(began)
-            # Without bridges Tor has no chance under limits. With them it needs its time.
-            hopeless = self.network == 'limited' and not service.private.get('bridges')
-            async with asyncio.timeout(LIMITED if hopeless else BUDGET['tor']):
-                while (tool := service.tools.get('tor')) is not None and tool.node is None:
-                    await asyncio.sleep(.2)
-            if tool is None:
-                raise UnblockError('tor_failed')
-            found = await self._test('tor', 30.0)
-            good = True
-            return found
-        except TimeoutError:
-            raise UnblockError('tor_bootstrap_timeout') from None
-        finally:
-            if mine and not good:               # Also after a cancellation, and when the start was still under way.
-                await _surely(self._end_tor(began))
-
-    async def _end_tor(self, began):
-        await asyncio.wait({began}, timeout=30)
-        began.cancelled() or not began.done() or began.exception()
-        await self._service.drop('tor')

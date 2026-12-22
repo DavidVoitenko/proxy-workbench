@@ -135,6 +135,7 @@ class Service:
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._giving = asyncio.Lock()
+        self.fetching = asyncio.Lock()  # One download of Tor at a time, whether a search needs it or a quiet hour.
 
     # Life
 
@@ -169,6 +170,8 @@ class Service:
         if self._want_control:
             self.loop.submit(self._look_at_dns())
             self.loop.submit(self.reserve.keep())
+            from . import service_ways
+            self.loop.submit(service_ways.keep(self))
         return self
 
     async def _look_at_dns(self):
@@ -814,10 +817,18 @@ class Service:
         return sorted({*self._cloud_environment, *self.private.get('cloud_keys', {})})
 
     def tor_available(self):
-        from . import tor
+        """Whether a Tor can be started here: the one of the person or our own component."""
+        from . import tor, tor_bundle
         if time.monotonic() >= self._tor[0]:
-            self._tor = time.monotonic() + 30, bool(tor.find())
+            self._tor = time.monotonic() + 30, bool(tor_bundle.installed(self.data) or tor.find())
         return self._tor[1]
+
+    @staticmethod
+    def _tor_size():
+        from . import tor_bundle
+        with suppress(Exception):               # An unknown computer has no such component.
+            return tor_bundle.pin().archive_size
+        return 0
 
     def rows(self):
         from . import service_countries
@@ -855,7 +866,7 @@ class Service:
     def state(self):
         """Everything the page shows. No keys, passwords, links or subscription addresses."""
         tools = {name: dict(values) for name, values in _TOOLS.items()}
-        tools['tor']['available'] = self.tor_available()
+        tools['tor'].update(available=self.tor_available(), download_bytes=0 if self.tor_available() else self._tor_size())
         tools['proxies'] = self.proxies.view()
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),

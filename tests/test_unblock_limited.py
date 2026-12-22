@@ -285,7 +285,7 @@ class Flapping(Case):
             found.loop.run(found.hold('tor', Tool(lambda: dict(progress=5), close)))
         with mock.patch.object(self.service, 'tor_available', return_value=True), \
                 mock.patch.object(service_programs, 'tor_start', tor_start), \
-                mock.patch.object(service_steps, 'LIMITED', .2), mock.patch.dict(service_auto.BUDGET, tor=1.0):
+                mock.patch.object(service_ways, 'LIMITED', .2), mock.patch.dict(service_auto.BUDGET, tor=1.0):
             for bridges in (None, ['bridge']):
                 self.service.private.set(bridges=bridges)
                 begun = time.monotonic()

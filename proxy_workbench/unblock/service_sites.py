@@ -334,6 +334,10 @@ class Sites:
         """Forget everything: another network, or a way that has just died."""
         self._known = {}
 
+    def again(self, node):
+        """This node leaves from another address now, so what its sites have said is old."""
+        self._known.pop((self._service.network(), node.key), None)
+
     def drop(self, nodes, code='site_unreachable'):
         """These nodes have passed and must not be chosen any more."""
         for node in nodes:
