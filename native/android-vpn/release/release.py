@@ -60,7 +60,8 @@ def manifest(tag, target):
 
 def seeded(data):
     """Where no list can be downloaded, the servers in the package are the only ones. A release without them is a broken build."""
-    if not json.loads(data).get('open'):
+    packed = json.loads(data)
+    if not packed.get('open') and not packed.get('nodes'):  # the file of seeds.py, or that of the desktop
         raise ValueError('The app has no servers for the first press: set SEEDS to a file of release/seeds.py')
 
 
