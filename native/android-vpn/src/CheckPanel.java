@@ -98,10 +98,8 @@ final class CheckPanel {
             int padV = dp(16);
             content.setPadding(padH, padV, padH, padV);
             message.setTextSize(16);
-            message.setText("Серверов в пуле: " + sessions.length + ". Через каждый отправим один запрос DNS "
-                + "по TCP к " + account.dns + ". Одновременно проверяем до двух серверов. "
-                + (cellularOnly ? "Только через мобильную сеть. " : "Через текущую сеть. ")
-                + "Возможна плата за трафик. VPN останется выключен. Выбор резерва не изменится.");
+            message.setText(Lang.join(Lang.t("pool_check_about", sessions.length, account.dns),
+                Lang.t(cellularOnly ? "pool_mode_mobile" : "pool_mode_any"), Lang.t("pool_check_cost")));
             message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             rows.setSaveFromParentEnabled(false);
             rows.setVisibility(View.GONE);
@@ -111,8 +109,8 @@ final class CheckPanel {
             content.addView(message);
             content.addView(rows, rowsParams);
             scroll.addView(content);
-            window = new AlertDialog.Builder(activity).setTitle("Проверка пула без VPN")
-                .setView(scroll).setNegativeButton("Отмена", null).setPositiveButton("Проверить все", null).create();
+            window = new AlertDialog.Builder(activity).setTitle(Lang.t("pool_check"))
+                .setView(scroll).setNegativeButton(Lang.t("cancel"), null).setPositiveButton(Lang.t("pool_check_all"), null).create();
             window.setOnDismissListener(d -> { if (current == this) stop(); });
             window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             window.show();
@@ -163,7 +161,7 @@ final class CheckPanel {
                 return false;
             }
             if (!account.unchanged(activity)) {
-                finish("Пул изменился или недоступен. Повторите проверку");
+                finish(Lang.t("pool_check_changed"));
                 return false;
             }
             return true;
@@ -172,27 +170,26 @@ final class CheckPanel {
         private void begin() {
             if (checks != null || !reviewing()) return;
             approve.setEnabled(false);
-            status("Ожидание подтверждения сети…");
+            status(Lang.t("pool_check_waiting"));
             try {
                 network = networks.getActiveNetwork();
                 if (!CoreSession.current(networks, network, cellularOnly)) {
-                    finish(cellularOnly ? "Нужна основная мобильная сеть с доступом в интернет без VPN"
-                        : "Нужна доступная сеть без VPN");
+                    finish(Lang.t(cellularOnly ? "pool_need_mobile" : "pool_need_network"));
                     return;
                 }
                 checks = new Pool.Checks(sessions.length, SystemClock.elapsedRealtime());
-                main.postDelayed(() -> finish("Время проверки истекло"), Pool.Checks.LIMIT_MS);
+                main.postDelayed(() -> finish(Lang.t("pool_check_expired")), Pool.Checks.LIMIT_MS);
                 main.postDelayed(() -> {
-                    if (!started) finish("Не удалось подтвердить сеть");
+                    if (!started) finish(Lang.t("pool_check_no_network"));
                 }, 10_000);
                 networks.registerDefaultNetworkCallback(this, main);
                 registered = true;
             } catch (RuntimeException unavailable) {
-                finish("Не удалось начать проверку");
+                finish(Lang.t("test_failed"));
             }
         }
 
-        private void changed() { finish("Сеть изменилась. Повторите проверку"); }
+        private void changed() { finish(Lang.t("pool_check_network")); }
 
         @Override public void onAvailable(Network other) {
             if (!network.equals(other)) changed();
@@ -231,7 +228,7 @@ final class CheckPanel {
         private boolean valid() {
             if (!reviewing()) return false;
             if (!checks.valid(SystemClock.elapsedRealtime())) {
-                finish("Время проверки истекло");
+                finish(Lang.t("pool_check_expired"));
                 return false;
             }
             try {
@@ -256,7 +253,7 @@ final class CheckPanel {
                     WORKERS.execute(sessions[index]);
                 }
             } catch (RuntimeException unavailable) {
-                finish("Не удалось запустить проверку");
+                finish(Lang.t("test_failed"));
                 return;
             }
             long now = SystemClock.elapsedRealtime();
@@ -270,22 +267,22 @@ final class CheckPanel {
                 any |= selectable;
             }
             if (!checks.complete()) {
-                status("Проверяем DNS. Время каждой проверки указано в миллисекундах.");
+                status(Lang.t("pool_check_running"));
                 return;
             }
-            cancel.setText("Закрыть");
+            cancel.setText(Lang.t("close"));
             if (!any) {
-                status("Нет подтверждённых серверов. Выбор не изменён.");
+                status(Lang.t("pool_check_none"));
                 approve.setVisibility(View.GONE);
                 return;
             }
-            status("Отметьте сервер с ответом DNS и подтвердите выбор. VPN останется выключен.");
-            approve.setText("Выбрать");
+            status(Lang.t("pool_check_choose"));
+            approve.setText(Lang.t("pool_choose"));
             rows.setOnCheckedChangeListener((group, id) -> {
                 if (!valid()) return;
                 boolean selectable = id > 0 && checks.selectable(id - 1, SystemClock.elapsedRealtime());
                 approve.setEnabled(selectable);
-                approve.setText(selectable ? "Выбрать №" + id : "Выбрать");
+                approve.setText(selectable ? Lang.t("pool_choose_number", id) : Lang.t("pool_choose"));
             });
             approve.setOnClickListener(v -> {
                 int index = rows.getCheckedRadioButtonId() - 1;

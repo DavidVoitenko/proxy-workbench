@@ -389,7 +389,7 @@ For a [pinned HTTPS subscription](personal-nodes.md#check-and-resume-a-pinned-su
 
 For one of your HTTPS services, [choose 2–8 personal nodes in order](personal-nodes.md#choose-an-available-node-before-opening-one-port). The first available node must pass HTTPS before the local port opens. In the CLI, [open a port from an in-memory subscription](personal-nodes.md#open-a-local-port-from-a-subscription-without-saving-the-list) with two separate download approvals. With a fresh check receipt, [`--from-check RECEIPT --serve N`](personal-nodes.md#open-one-passed-row-from-a-fresh-cli-check) rechecks only the chosen row on every approved service. You can also [import a Clash YAML list](personal-nodes.md#import-a-clash-or-mihomo-yaml-list) containing only the approved proxies.
 
-In the full form, **Find and check** now [checks addresses while lists are loading](run-stream-recovery.md#обычный-поиск-из-desktop). To resume collection after a stop, use **Find and check** again with the same settings. **Continue** only checks the database.
+In the full form, **Find and check** now [checks addresses while lists are loading](run-stream-recovery.md#обычный-поиск-из-desktop). To resume collection after a stop, use **Find and check** again with the same settings. **Continue** only checks the database. With your own list selected and sources off, **Find and check** checks that list. Addresses that failed are in **Results → Failed** with the reason.
 
 Add `--checkpoint morning` to the preview and confirmation for [a saved SSH batch](ssh-port.md#resume-an-interrupted-cli-batch). Use `--resume morning` and a new confirmation to retry only outstanding checks. Earlier successes retain their original timestamps. Use [`--exact`](ssh-port.md#keep-completed-failures-when-resuming-from-the-cli) from the start to keep failures too. Set `--workers` to 1 or 2.
 
@@ -534,7 +534,7 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 ## Connect an application
 
-Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. The copied address already contains the login `workbench` and a password. If your application has separate fields, take both from that address: without them the gateway answers HTTP 407. The password changes at every start. To keep one, start the app with `--gateway-token` or set `PROXY_WORKBENCH_GATEWAY_TOKEN`. Keep LAN access off unless you explicitly intend to share access.
+Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. The copied address already contains the login `workbench` and a password. If your application has separate fields, copy the login and the password next to the address on this page: without them the gateway answers HTTP 407. The password changes at every start. To keep one, start the app with `--gateway-token` or set `PROXY_WORKBENCH_GATEWAY_TOKEN`. Keep LAN access off unless you explicitly intend to share access.
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 

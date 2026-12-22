@@ -16,7 +16,7 @@ function showTab(name) {
 
 function tabFromLocation() {
   const name = window.location.hash.slice(1);
-  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === name) ? name : savedStartTab() || 'scan';
+  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === name && !('unavailable' in node.dataset)) ? name : savedStartTab() || 'scan';
 }
 
 function restoreTabFromLocation() {
@@ -83,7 +83,7 @@ function toolSearchScore(entry, terms) {
 
 function findToolDestinations() {
   const entries = [];
-  for (const nav of document.querySelectorAll('.nav[data-tab]')) {
+  for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
     const page = t('nav.' + tab);
     for (const target of $('page-' + tab).querySelectorAll('h1, h2, h3, summary, [data-tool-destination]')) {

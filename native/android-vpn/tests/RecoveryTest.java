@@ -48,8 +48,8 @@ public final class RecoveryTest extends Recovery<String> {
         if (scope != null) scope.checkApps(packages);
     }
     @Override boolean current(String network) { return current; }
-    @Override void status(int index, String message) {
-        lastStatus = message;
+    @Override void status(int index, String... notes) {
+        lastStatus = String.join(" ", notes);
         updates++;
     }
     @Override void probe(Pool.Selection selection, String network) {
@@ -250,7 +250,7 @@ public final class RecoveryTest extends Recovery<String> {
         vpn.connect("ethernet");
         vpn.advance(RETRY_MS);
         vpn.order();
-        expect(vpn.lastStatus.contains("мобильного") && vpn.timer == null);
+        expect(vpn.lastStatus.contains("note_wait_mobile") && vpn.timer == null);
 
         vpn.available("sim1");
         vpn.capabilities("sim1", true, true, true);
@@ -282,7 +282,7 @@ public final class RecoveryTest extends Recovery<String> {
         vpn.blocked("sim1", false);
         vpn.advance(SETTLE_MS);
         expect(vpn.updates == before && vpn.worker == null && vpn.timer == null);
-        expect(vpn.lastStatus.contains("Пауза"));
+        expect(vpn.lastStatus.contains("note_wait_mobile"));
 
         vpn.mobile("sim2");
         vpn.advance(RESUME_LIMIT_MS - SETTLE_MS - 1);
@@ -365,7 +365,7 @@ public final class RecoveryTest extends Recovery<String> {
             expect(vpn.confirm(vpn.review(0)));
             Pool.Selection interrupted = vpn.worker;
             vpn.fail(dns);
-            expect(vpn.lastStatus.contains("вручную"));
+            expect(vpn.lastStatus.contains("note_manual"));
             retry.run();
             vpn.checked(interrupted);
             vpn.failed(interrupted, true);
@@ -455,7 +455,7 @@ public final class RecoveryTest extends Recovery<String> {
         vpn.packages = pkg -> null;
         vpn.connect("wifi");
         vpn.advance(RESUME_LIMIT_MS);
-        expect(vpn.lastStatus.contains("устарел") && !vpn.confirm(old) && !vpn.canSelect());
+        expect(vpn.lastStatus.equals("note_apps_stale") && !vpn.confirm(old) && !vpn.canSelect());
         vpn.packages = pkg -> new VpnRequest.Installed(10200, 1, 1);
         vpn.connect("cell");
         vpn.advance(RETRY_MS);
@@ -579,8 +579,36 @@ public final class RecoveryTest extends Recovery<String> {
         expect(vpn.worker == null);
     }
 
+    /** Another key was chosen while the VPN runs. */
+    private static void newKeys() {
+        RecoveryTest vpn = new RecoveryTest(0, false);
+        vpn.hurried = true;
+        vpn.renew(); // before any network has come
+        expect(vpn.worker == null && vpn.timer == null && vpn.phase() == Phase.WAITING);
+        vpn.connect("wifi");
+        Pool.Selection old = vpn.worker;
+        vpn.checked(old);
+        vpn.renew();
+        expect(vpn.worker != null && vpn.worker != old && vpn.phase() == Phase.CHECKING);
+        vpn.checked(old); // an answer about the old keys proves nothing about the new ones
+        expect(vpn.phase() == Phase.CHECKING);
+        vpn.fail(true);
+        expect(vpn.phase() == Phase.FAILED && vpn.timer != null);
+        vpn.renew(); // the person does not wait for the next attempt
+        expect(vpn.phase() == Phase.CHECKING && vpn.timer == null && vpn.worker != null);
+        vpn.lost("wifi");
+        vpn.connect("mobile");
+        expect(vpn.phase() == Phase.SETTLING);
+        vpn.renew();
+        expect(vpn.phase() == Phase.CHECKING && vpn.lastNetwork.equals("mobile") && vpn.timer == null);
+        vpn.stop();
+        vpn.renew();
+        expect(vpn.worker == null && vpn.timer == null);
+    }
+
     public static void main(String[] args) throws Exception {
         leavingHome();
+        newKeys();
         sameNetwork();
         findBackupAfterOutage();
         changeDuringCooldown();

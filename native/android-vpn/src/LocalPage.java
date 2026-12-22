@@ -199,7 +199,7 @@ final class LocalPage implements Closeable {
     }
 
     private String page() {
-        StringBuilder text = new StringBuilder("<!doctype html><html lang=\"").append(Lang.t("ru", "en"))
+        StringBuilder text = new StringBuilder("<!doctype html><html lang=\"").append(Lang.t("language_code"))
             .append("\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Workbench VPN</title><style>"
                 + "body{font:18px/1.5 sans-serif;margin:auto;max-width:34em;padding:1em;color:#141923;background:#f3f5f8}"
                 + "a{display:block;margin:.6em 0;padding:.9em;border-radius:10px;background:#0b57d0;color:#fff;text-align:center;overflow-wrap:anywhere}"
@@ -208,18 +208,11 @@ final class LocalPage implements Closeable {
         for (Item item : items) {
             boolean app = item.type.equals(APK);
             text.append("<p>").append(step++).append(". ").append(app
-                ? Lang.t("Скачайте приложение и откройте файл. Android спросит, можно ли ставить приложения из браузера. Нужен телефон arm64 с Android 10 или новее.",
-                    "Download the app and open the file. Android asks whether the browser may install apps. It needs an arm64 phone with Android 10 or later.")
-                : Lang.t("Скачайте ключи. Откройте этот файл в приложении и введите пароль, который вам назовёт хозяин телефона.",
-                    "Download the keys. Open this file in the app and enter the password that the owner of the phone tells you."))
-                .append("</p><a href=\"").append(item.name).append("\">").append(app ? Lang.t("Приложение", "The app") : Lang.t("Ключи", "The keys"))
-                .append(" · ").append(size(item.size)).append("</a>");
+                ? Lang.t("page_app") : Lang.t("page_keys"))
+                .append("</p><a href=\"").append(item.name).append("\">").append(Lang.t(app ? "page_app_button" : "page_keys_button"))
+                .append(" · ").append(Lang.size(item.size)).append("</a>");
         }
         return text.append("</html>").toString();
-    }
-
-    private static String size(long bytes) {
-        return bytes < 1 << 20 ? Math.max(1, bytes >> 10) + Lang.t(" КБ", " KB") : (bytes >> 20) + Lang.t(" МБ", " MB");
     }
 
     @Override public void close() {

@@ -30,11 +30,11 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
 # Classes without Android run on the JVM. The first import of an Android class takes a file off this list.
 plain=
 for file in src/*.java; do
-  if ! grep -Eq '^import android|android\.os\.|Context context' "$file"; then plain="$plain $file"; fi
+  if ! grep -Eq '^import android|android\.os\.|Context context|extends Screen' "$file"; then plain="$plain $file"; fi
 done
 # shellcheck disable=SC2086  # The names have no spaces.
-javac -encoding UTF-8 -d "$out/jvm" $plain tests/*Test.java
-for name in PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest PhoneTest QrTest; do
+javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
+for name in TextsTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest PhoneTest QrTest; do
   java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
@@ -111,7 +111,9 @@ elif [ "$mode" = release ]; then
   manifest="$out/AndroidManifest.xml"
   apk="$out/release-input.apk"
 fi
-"$out/aapt2" link -I "$out/android.jar" --manifest "$manifest" -o "$apk"
+# Only values: every text and colour ends in resources.arsc, and the APK gets no other new file.
+"$out/aapt2" compile --dir res -o "$out/res.zip"
+"$out/aapt2" link -I "$out/android.jar" --manifest "$manifest" -o "$apk" "$out/res.zip"
 python3 - "$apk" <<'PY'
 import hashlib, pathlib, struct, sys, zipfile
 apk = pathlib.Path(sys.argv[1])

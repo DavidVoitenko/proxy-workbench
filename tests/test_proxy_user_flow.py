@@ -3,7 +3,9 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
+from proxy_workbench.gui_panels import OwnerPanelsMixin
 from proxy_workbench.maintenance import exclusive_lock
 from tests import web_support as ws
 from tests.offline_guard import offline_network
@@ -37,6 +39,25 @@ class Pages(unittest.TestCase):
         self.page = chrome.new_page(locale='ru-RU', service_workers='block', viewport=dict(width=1280, height=900))
         self.page.set_default_timeout(20000)
 
+    def test_only_an_untouched_folder_is_asked_what_the_person_came_for(self):
+        from playwright.sync_api import expect
+        # Without the desktop host there is no connection to offer, and so no question.
+        self.enterContext(mock.patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True))
+        fixture = ws.ServerFixture(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        self.addCleanup(fixture.close)
+        page, url = self.page, f'http://127.0.0.1:{fixture.server.server_port}/'
+        page.goto(url)
+        expect(page.locator('#first-run')).to_be_visible()
+        settings = fixture.client.get('/api/settings').json()
+        settings['targets'][0]['url'] = 'https://health.example/ready'
+        self.assertEqual(fixture.client.post('/api/settings', json=settings).status_code, 200)
+        page.goto('about:blank')
+        with page.expect_response('**/api/defaults'):
+            page.goto(url)
+        page.wait_for_timeout(300)
+        expect(page.locator('#quick-start')).to_have_attribute('open', '')
+        expect(page.locator('#first-run')).to_be_hidden()
+
     def test_a_finished_check_and_its_controls_are_readable(self):
         from playwright.sync_api import expect
         page = self.page
@@ -49,6 +70,7 @@ class Pages(unittest.TestCase):
                                            {id: 'a'}, {}, {})""")
         self.assertEqual(page.locator('#candidates').inner_text(), '8')
         self.assertEqual(page.locator('#percent').inner_text(), '100.0%')
+        self.assertEqual(page.locator('#workspace-mode').get_attribute('title'), 'Расширенный режим')
         for width in (1280, 768, 360):
             with self.subTest(width=width):
                 page.set_viewport_size(dict(width=width, height=900))

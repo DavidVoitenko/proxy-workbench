@@ -93,13 +93,17 @@ class ServiceResults(unittest.TestCase):
                 self.assertEqual(row['outcomes'], {outcome:1})
                 self.assertEqual(row['samples'][0]['outcome'], outcome)
                 self.assertEqual(row['is_working'], outcome == 'passed')
-        # A published selection is limited to accepted addresses. Exercise the
-        # exact same persisted measurements in a second, local-only workspace.
+        # An export is limited to accepted addresses. The table adds the ones that
+        # failed. Exercise the same measurements in a second, local-only workspace.
         published = self.desktop(self.home)
         public = published.get('/api/results', params=dict(view='all')).json()
         self.assertTrue(public['published'])
-        self.assertCountEqual([row['proxy'] for row in public['rows']], [address(7), address(8)])
-        self.assertEqual(published.get('/api/results?view=all&quick=blocked').json()['total'], 0)
+        self.assertCountEqual([row['proxy'] for row in public['rows'] if row['freshness'] == 'fresh'],
+                              [address(7), address(8)])
+        self.assertCountEqual([row['proxy'] for row in public['rows'] if row['freshness'] == 'failed'],
+                              [address(i) for i in range(1, 7)])
+        self.assertEqual(published.get('/api/results?view=fresh&quick=blocked').json()['total'], 0)
+        self.assertEqual(published.get('/api/results?view=failed&quick=blocked').json()['total'], 2)
         with closing(sqlite3.connect((self.home / 'proxies.sqlite3').as_uri() + '?mode=ro', uri=True)) as reader:
             reader.execute('BEGIN')
             job, = local_failures.recent(reader)['jobs']

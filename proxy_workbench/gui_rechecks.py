@@ -4,6 +4,7 @@ import hashlib
 import json
 
 from . import proxytool as core
+from .gui_result_pages import in_results
 
 
 def _identity(app, conn, plan, config, row):
@@ -78,12 +79,11 @@ class PendingRechecks:
         plan = app.result_plan(app.query_of(dict(view='all', collection=collection, sort='quality')))
         if plan['profile'] != profile or self.cancelled:
             return 0
-        visible = self.items.keys()
-        if plan['visible'] is not None:
-            visible = visible & plan['visible']
+        with closing(app.read_connection()) as conn:
+            visible = {proxy for proxy in self.items if in_results(conn, plan, [proxy])}
         if not visible:
             return 0
-        plan['visible'] = frozenset(visible)
+        plan['only'] = frozenset(visible)
         page, _, _, cfg = app.scoped_rows(plan, limit=maximum, detail_tokens=True)
         rules = core.load_local_denylist(app.data)
         if rules.error:

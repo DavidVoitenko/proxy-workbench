@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 from tests import web_support
 from tests.offline_guard import offline_network
@@ -94,7 +95,7 @@ class Stub:
         self.finish = {}
         self.wizard = self.dns = None
         self.public_network = self.blocked = False
-        self.records = []
+        self.records, self.gone = [], None
         self.files, self.sizes, self.refused = {}, {}, []
         self.state = dict(
             ok=True, core=dict(installed=True, version='v1.19.35', download_bytes=14_200_000, platform='darwin-arm64'),
@@ -146,10 +147,11 @@ class Stub:
 
     def connected(self):
         usable = [row for row in self.state['nodes'] if row['enabled']]
-        current = next((row for row in usable if row['id'] == getattr(self, 'chosen', None)), usable[0] if usable else node(0))
-        self.state['session'].update(running=True, phase='connected', port=17890, since=time.time() - 300, up=1_200_000,
-                                     down=84_000_000, current=dict(id=current['id'], name=current['name'], latency_ms=84))
-        self.state['events'].append(dict(at=1790000001, code='connected', name=current['name']))
+        # The listed sites can also open without any server: then no node is in use.
+        current = next((row for row in usable if row['id'] == getattr(self, 'chosen', None)), usable[0] if usable else None)
+        self.state['session'].update(running=True, phase='connected', port=17890, since=time.time() - 300, up=1_200_000, down=84_000_000,
+                                     current=current and dict(id=current['id'], name=current['name'], latency_ms=84))
+        self.state['events'].append(dict(at=1790000001, code='connected', name=current and current['name']))
 
     def do_add(self, body):
         lines = [line for line in body['text'].splitlines() if line.strip()]
@@ -187,7 +189,8 @@ class Stub:
         return dict(ok=True, received=len(self.files[ident]))
 
     def do_start(self, body):
-        self.state['options'] = {key: value for key, value in body.items() if key != 'action'}
+        if body.get('remember') is not False:
+            self.state['options'] = {key: value for key, value in body.items() if key not in ('action', 'remember')}
         self.state['session'].update(running=True, phase='starting', mode=body['mode'], strategy=body['strategy'],
                                      system_proxy=body['system_proxy'], kill_switch=body['kill_switch'])
 
@@ -450,7 +453,7 @@ class Source(unittest.TestCase):
                     'whitelist_only site_refused site_rate_limited offline unknown').split()
         advice = ('encrypted_dns desync use_node use_tcp_node use_reality cdn_front chain dns_tunnel turn_relay '
                   'change_exit_ip wait_retry_after').split()
-        phases = 'stopped starting checking connected reconnecting blocked'.split()
+        phases = 'stopped starting checking connected reconnecting blocked bypass limited apps'.split()
         keys = ([f'why.{code}' for code in findings] + [f'a.{code}' for code in advice] + [f'phase.{code}' for code in phases] +
                 [f'routes.{mode}' for mode in ('all', 'blocked', 'except')] +
                 [f'strategy.{name}' for name in ('auto', 'fallback', 'balance', 'manual')])
@@ -460,11 +463,15 @@ class Source(unittest.TestCase):
         keys += ['err.' + (first or second) for first, second in names] + ['err.generic', 'err.keyFailed']
         # Text keys used directly by the script and by its page section.
         keys += re.findall(r"label\('([\w.]+[a-zA-Z])'[,)]", source) + re.findall(r"key: '([\w.]+\w)'", source)
+        # Buttons and lines get their keys through helpers as well.
+        keys += re.findall(r"(?:copyLine\([^\n]*?, |button\(|withSize\()'([\w.]+)'", source) + re.findall(r"\['([a-z]\w*(?:\.\w+)*)', (?:\(\) =>|open|allSites|refresh)", source)
         # Names that the script puts together from a code of the service.
         parts = {'renew': 'changed unchanged unverified wait busy refused unreachable', 'cloud.n': 'restarts drops setup noReturn stays',
                  'cloud': 'monthPrice hourPrice idlePrice noPrice left now', 'handoff.why': 'open_wifi managed_network large_network marked_public',
                  'volunteer.n': 'sees strangers_traffic encrypted_not_readable not_an_exit upload_is_used starts_with_application',
-                 'volunteer.p': 'running battery metered schedule daily_limit waiting', 'phone.s': 'send copyThere karing karingName karingFile paste any connect'}
+                 'must': 'title any hint tooMany used ok failed wait recheck allOpen', 'reach': 'use onSystem onDevice refused',
+                 'proxies': 'run reuse checked through low s.search s.check s.counted s.connect', 'name': 'guest friend friendUdp tunnel public', 'note': 'wait waitBare offline lost limited except public limitedReady bareReady bypass server',
+                 'now': 'closed direct apps', 'volunteer.p': 'running battery metered schedule daily_limit waiting', 'phone.s': 'send copyThere karing karingName karingFile paste any connect'}
         keys += [f'{name}.{part}' for name, listed in parts.items() for part in listed.split()]
         page = (web_support.ROOT / 'frontend' / 'index' / 'unblock.html').read_text(encoding='utf-8')
         used = set(re.findall(r'data-i18n(?:-[a-z-]+)?="workspace\.unblock\.([\w.]+)"', page))
@@ -513,6 +520,9 @@ class Desktop(unittest.TestCase):
         from playwright.sync_api import sync_playwright
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])
+        # Without the desktop host the menu leaves this tab out, see gui.py.
+        from proxy_workbench.gui_panels import OwnerPanelsMixin
+        self.enterContext(mock.patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True))
         self.server = web_support.ServerFixture(Path(self.enterContext(tempfile.TemporaryDirectory())))
         self.addCleanup(self.server.close)
         self.url = f'http://127.0.0.1:{self.server.server.server_port}/'
@@ -535,7 +545,7 @@ class Desktop(unittest.TestCase):
         self.page.set_default_timeout(8000)
         failures = []
         self.page.on('pageerror', lambda error: failures.append(str(error)))
-        self.page.on('response', lambda reply: failures.append(reply.url) if reply.status >= 400 else None)
+        self.page.on('response', lambda reply: failures.append(reply.url) if reply.status >= 400 and not self.stub.gone else None)
         self.addCleanup(self.assertEqual, failures, [])
 
     def route(self, route):
@@ -544,6 +554,10 @@ class Desktop(unittest.TestCase):
             return route.abort()
         if request.url != self.url + 'api/unblock':
             return route.continue_()
+        if self.stub.gone == 'closed':
+            return route.abort()
+        if self.stub.gone == 'restarted':
+            return route.fulfill(status=403, json=dict(code='session_required'))
         body = request.post_data_json
         route.fulfill(json=self.stub.handle(body))
 
@@ -657,7 +671,7 @@ class Desktop(unittest.TestCase):
         self.page.locator('#ob-no-key').click()
         ways = self.page.locator('#ob-free > details')
         self.assertEqual(ways.evaluate_all('rows => rows.map(row => row.id)'),
-                         ['ob-desync', 'ob-telegram', 'ob-invite', 'ob-tor', 'ob-public', 'ob-psiphon'])
+                         ['ob-desync', 'ob-telegram', 'ob-mine-proxy', 'ob-proxies', 'ob-invite', 'ob-tor', 'ob-public', 'ob-psiphon'])
         expect(ways.first).to_be_visible()
         invite = self.section('invite')
         invite.locator('textarea').fill(INVITE)
@@ -718,6 +732,13 @@ class Desktop(unittest.TestCase):
         body.get_by_role('checkbox').check()
         go.click()
         expect(body).to_contain_text('That is only a hint')
+        expect(body.get_by_role('button', name='Copy the key')).to_be_visible()
+        entry.locator('input[name=address]').fill('no address')
+        entry.locator('input[name=price]').fill('250')
+        press('Continue')
+        expect(body.locator('.ob-bad')).to_be_visible()
+        # A refused form keeps the answers.
+        self.assertEqual((entry.locator('input[name=address]').input_value(), entry.locator('input[name=price]').input_value()), ('no address', '250'))
         entry.locator('input[name=address]').fill('51.250.10.7')
         press('Continue')
         # A published list and a check in this network never look alike.
@@ -812,7 +833,8 @@ class Desktop(unittest.TestCase):
         expect(box).to_be_hidden()
         self.page.locator('#ob-connect').click()
         expect(message).to_contain_text('did not download')
-        expect(box).to_contain_text('mihomo-darwin-arm64')
+        expect(box).to_contain_text('mihomo-darwin-arm64-v1.19.35.gz')
+        self.assertEqual(box.locator('#ob-core-file-link').get_attribute('href'), 'https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35')
         chosen, take = box.locator('input'), box.get_by_role('button', name='Take it from a file')
         chosen.set_input_files(dict(name='other.pwopen', mimeType='application/octet-stream', buffer=b'something else'))
         take.click()
@@ -1009,7 +1031,8 @@ class Desktop(unittest.TestCase):
             area.get_by_role('button', name='Check').click()
             self.until(f'!document.querySelector("#ob-entry-help").hasAttribute("data-ob-busy")')
             self.assertEqual(self.stub.actions().count('entry.answer_task'), sent)
-        self.assertIn('ya.ru', questions[0])
+        # The address that is really contacted comes first: anybody can write a well-known name.
+        self.assertIn('203.0.113.4:443 (under the name ya.ru)', questions[0])
         expect(area.locator('#ob-entry-help-message')).to_contain_text('The answer is ready')
 
         def refuse(body):
@@ -1022,6 +1045,599 @@ class Desktop(unittest.TestCase):
         tor.get_by_role('button', name='Yes, use the new one').click()
         expect(tor.locator('#ob-tor-message')).to_be_empty()
         self.assertIs(self.last('tor.start')['approve'], True)
+
+    def turn_on_without_a_server(self):
+        self.stub.replies['desync.find'] = dict(ok=True, code='found', strategy='split-first')
+        self.stub.state['tools']['desync'] = dict(running=True, port=5555, strategy='split-first')
+        area = self.section('desync')
+        area.locator('#ob-desync-host').fill('https://www.blocked.test/page')
+        area.get_by_role('button', name='Find a way').click()
+        return area
+
+    def test_a_key_added_after_the_way_without_a_server_serves_every_site(self):
+        from playwright.sync_api import expect
+        self.open()
+        area = self.turn_on_without_a_server()
+        area.locator('#ob-desync-message').get_by_role('button', name='Use for the browser and most programs').click()
+        state, note, button = (self.page.locator('#ob-' + name) for name in ('state', 'note', 'connect'))
+        expect(state).to_have_text('On, without a server')
+        expect(note).to_contain_text('blocked.test')
+        expect(note).to_contain_text('your own address')
+        expect(area.locator('#ob-desync-message')).to_have_text('On for the browser and most programs. Nothing has to be set in the browser.')
+        saved, start = self.last('save_options'), self.last('start')
+        self.assertEqual((saved['mode'], saved['use_desync'], saved['domains']), ('all', True, ['blocked.test']))
+        self.assertEqual((start['mode'], start['remember'], start['system_proxy']), ('blocked', False, True))
+        # Off and on again from the main card, also after a restart.
+        button.click()
+        expect(state).to_have_text('Not connected')
+        self.page.reload()
+        expect(note).to_contain_text('Can open without a server')
+        self.stub.calls.clear()
+        button.click()
+        expect(state).to_have_text('On, without a server')
+        self.assertEqual((self.last('start')['mode'], self.last('start')['remember']), ('blocked', False))
+        invite = self.section('invite')
+        invite.locator('textarea').fill('Hello! Here is the invitation:\n' + INVITE + '\nhugs')
+        invite.get_by_role('button', name='Add').click()
+        message = invite.locator('#ob-invite-message')
+        expect(message).to_contain_text('Keys added: 1. Lines not recognized: 2.')
+        expect(message).to_contain_text('keys are used only for')
+        message.get_by_role('button', name='Use the keys for all sites').click()
+        expect(state).to_have_text('Connected. You can open sites')
+        expect(note).to_contain_text('Through \u2068Mine')
+        self.assertEqual(self.last('start')['mode'], 'all')
+        self.assertNotIn('remember', self.last('start'))
+
+    def test_a_saved_list_of_sites_is_named_on_the_main_card(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.state['options'] = dict(mode='blocked', domains=['a.test', 'b.test', 'c.test', 'd.test'])
+        self.open()
+        note = self.page.locator('#ob-note')
+        expect(note).to_contain_text('They will be used only for \u2068a.test, b.test, c.test + 1')
+        self.page.locator('#ob-connect').click()
+        expect(self.page.locator('#ob-state')).to_have_text('Connected, but only for the chosen sites')
+        expect(note).to_contain_text('Everything else opens directly')
+        self.page.locator('#ob-all-sites').click()
+        expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites')
+        expect(self.page.locator('#ob-all-sites')).to_be_hidden()
+
+    def test_no_download_starts_without_its_size_on_the_button(self):
+        from playwright.sync_api import expect
+        self.stub.state['core'].update(installed=False)
+        self.stub.blocked = True
+        self.open()
+        area = self.turn_on_without_a_server()
+        area.locator('#ob-desync-message').get_by_role('button', name='Use for the browser and most programs · download 14 MB').click()
+        message = self.page.locator('#ob-main-message')
+        expect(message.get_by_role('button', name='Download and connect (14 MB)')).to_be_visible()
+        expect(self.page.locator('#ob-core-file')).to_be_visible()
+        # A file from somebody else continues what was started, also without a key.
+        self.page.locator('#ob-core-file-input').set_input_files(dict(name='core.gz', mimeType='application/gzip', buffer=CORE))
+        self.page.locator('#ob-core-file-form button').click()
+        expect(self.page.locator('#ob-state')).to_have_text('On, without a server')
+
+        self.stub.state['core'].update(installed=False)
+        self.stub.state['session'].update(running=False, phase='stopped', current=None)
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.blocked = False
+        self.page.reload()
+        self.stub.calls.clear()
+        self.section('keys').get_by_role('button', name='Use · Mine').click()
+        expect(message).to_contain_text('needs a component of 14 MB')
+        self.assertNotIn('core.install', self.stub.actions())
+        message.get_by_role('button', name='Download and connect (14 MB)').click()
+        expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites')
+        self.assertEqual(self.last('start')['strategy'], 'manual')
+
+    def test_a_lost_connection_says_what_happens_to_sites(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.connected()
+        self.open()
+        note, add, why = (self.page.locator('#ob-' + name) for name in ('note', 'lost-add', 'lost-why'))
+        expect(add).to_be_hidden()
+        self.stub.state['session'].update(phase='reconnecting', current=None, system_proxy=False)
+        expect(note).to_contain_text('No key answers now')
+        expect(note).to_contain_text('sites open directly, without protection')
+        expect(why).to_be_visible()
+        self.stub.state['session'].update(system_proxy=True)
+        expect(note).to_contain_text('sites do not open')
+        # The emergency stop promises nothing once somebody else has taken the settings away.
+        self.stub.state['session'].update(phase='blocked', kill_switch=True)
+        expect(self.page.locator('#ob-state')).to_have_text('Internet is paused')
+        self.stub.state['session'].update(system_proxy=False)
+        expect(self.page.locator('#ob-state')).to_contain_text('Connection lost')
+        expect(note).to_contain_text('without protection')
+        self.stub.state['session'].update(phase='reconnecting')
+        self.stub.state['events'].append(dict(at=1790000400, code='offline', name=None))
+        expect(note).to_contain_text('no internet right now')
+        expect(add).to_be_hidden()
+
+    def test_advice_without_a_key_leads_to_ways_without_a_key(self):
+        from playwright.sync_api import expect
+        everything = ('use_node use_tcp_node use_reality cdn_front chain dns_tunnel turn_relay desync encrypted_dns').split()
+        self.stub.replies['diagnose'] = dict(ok=True, code='ip_blocked', confidence='high', evidence=[], advice=[dict(action=name) for name in everything])
+        self.open()
+        area = self.section('why')
+
+        def ask(host):
+            area.locator('#ob-host').fill(host)
+            area.locator('#ob-why-run').click()
+            return area.locator('#ob-why-result')
+        result = ask('news.test')
+        # Two suggestions that end at the same button are one for the reader.
+        expect(result.locator('.ob-fix')).to_have_count(2)
+        self.assertEqual(result.locator('.ob-fix button').evaluate_all('rows => rows.map(row => row.textContent)'),
+                         ['Ways without your own key', 'Open a site without a server'])
+        result.locator('.ob-fix button').first.click()
+        expect(self.page.locator('#ob-free > summary')).to_be_focused()
+        self.stub.replies['diagnose'] = dict(ok=True, code='site_refused', confidence='high', evidence=[], advice=[dict(action='change_exit_ip')])
+        expect(ask('country.test').locator('.ob-fix')).to_contain_text('does not like your address')
+        found = [dict(probe='system', stage='dns', outcome='not_found'), dict(probe='doh', stage='dns', outcome='nxdomain')]
+        self.stub.replies['diagnose'] = dict(ok=True, code='unknown', confidence='low', evidence=found, advice=[dict(action='use_node')])
+        result = ask('newss.test')
+        expect(result).to_contain_text('probably misspelled')
+        expect(result.locator('.ob-fix')).to_have_count(0)
+        self.stub.replies['desync.find'] = dict(ok=False, code='dns_not_found')
+        desync = self.section('desync')
+        desync.locator('#ob-desync-host').fill('newss.test')
+        desync.get_by_role('button', name='Find a way').click()
+        expect(desync.locator('#ob-desync-message')).to_contain_text('probably misspelled')
+        address = self.section('ip')
+        address.locator('#ob-ip-run').click()
+        expect(address.locator('#ob-ip-message')).to_contain_text('sites see your own address')
+        address.get_by_role('button', name='Ways without your own key').click()
+        expect(self.page.locator('#ob-free > summary')).to_be_focused()
+
+    def test_a_public_server_is_marked_and_has_no_name_of_its_own(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='My safe server', source='public', last=passed(20))]
+        self.stub.state['options'] = dict(allow_public=True)
+        self.stub.connected()
+        self.open()
+        expect(self.page.locator('#ob-public-mark')).to_be_visible()
+        expect(self.page.locator('#ob-note')).to_contain_text('Through \u2068a public server')
+        expect(self.page.locator('#ob-note')).to_contain_text('do not enter passwords')
+        self.assertNotIn('My safe server', self.page.locator('#ob-hero').inner_text())
+        self.section('ip')
+        self.assertNotIn('My safe server', self.page.locator('#ob-ip-now').inner_text())
+
+    def test_a_revoked_invitation_cannot_be_copied(self):
+        from playwright.sync_api import expect
+        guests = [dict(id='g1', name='Guest 1', used=0, expires=None, status='active', outdated=False),
+                  dict(id='g2', name='Guest 2', used=0, expires=None, status='active', outdated=True)]
+        self.stub.replies['sharing.preview'] = dict(ok=True, ports=['8443/tcp'], warnings=[], sees=[], blocked=[], confirm='c')
+
+        def start(body):
+            self.stub.state['tools']['sharing'] = dict(running=True, guests=len(guests), used=0, list=guests)
+            return dict(ok=True, invite='both links', invites=[dict(id=row['id'], name=row['name'], links=[]) for row in guests])
+
+        def revoke(body):
+            guests[:] = [row for row in guests if row['id'] != body['guest']]
+            self.stub.state['tools']['sharing'].update(guests=len(guests))
+            return dict(ok=True)
+
+        def stop(body):
+            self.stub.state['tools']['sharing'] = dict(running=False, guests=0, used=0)
+            return dict(ok=True)
+        self.stub.replies.update({'sharing.start': start, 'sharing.revoke': revoke, 'sharing.stop': stop})
+        self.open()
+        area, copy = self.section('help'), self.page.locator('#ob-help-copy')
+        area.locator('#ob-help-preview').click()
+        expect(area.locator('#ob-help-ports')).to_contain_text('on this computer and on your router: 8443/tcp')
+        area.locator('#ob-help-agree').check()
+        area.locator('#ob-help-start').click()
+        expect(copy).to_be_visible()
+        expect(area.locator('#ob-help-list')).to_contain_text('earlier invitation no longer works')
+        area.get_by_role('button', name='Turn off · Guest 1').click()
+        expect(copy).to_be_hidden()
+        area.get_by_role('button', name='Turn off · Guest 2').click()
+        expect(area.locator('#ob-help-now')).to_contain_text('Nobody is invited now')
+        area.get_by_role('button', name='Invite somebody new').click()
+        expect(area.locator('#ob-help-review')).to_be_visible()
+        self.assertEqual(self.stub.actions()[-2:], ['sharing.stop', 'sharing.preview'])
+
+    def test_names_reasons_and_full_stops_in_other_languages(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Friend UDP', last=dict(ok=False, latency_ms=None, code='auth', at=1790000000))]
+        self.stub.replies['start'] = dict(ok=False, code='no_working_node')
+        self.stub.replies['diagnose'] = dict(ok=True, code='site_rate_limited', confidence='high', evidence=[],
+                                             advice=[dict(action='wait_retry_after', seconds=90)])
+        self.page.add_init_script("localStorage.setItem('proxy-workbench-lang', 'de')")
+        self.open()
+        expect(self.section('keys').locator('.ob-node').first).to_contain_text('Freund (UDP)')
+        self.page.locator('#ob-connect').click()
+        # Every server refused the key, so the network is not to blame.
+        words = self.page.evaluate("uiLabel('unblock.err.auth')")
+        expect(self.page.locator('#ob-main-message')).to_contain_text(words)
+        area = self.section('why')
+        area.locator('#ob-host').fill('news.test')
+        area.locator('#ob-why-run').click()
+        expect(area.locator('.ob-fix p').first).to_contain_text('2 Min.')
+        self.assertNotIn('..', area.locator('.ob-fix p').first.inner_text())
+
+    def test_a_closed_or_restarted_app_is_not_called_connected(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.connected()
+        self.open()
+        state, message = self.page.locator('#ob-state'), self.page.locator('#ob-main-message')
+        expect(state).to_have_text('Connected. You can open sites')
+        self.stub.gone = 'closed'
+        expect(state).to_have_text('Could not get the state')
+        expect(self.page.locator('#ob-note')).to_contain_text('not known whether the connection works')
+        self.assertEqual(self.page.locator('#ob-hero').get_attribute('data-phase'), 'error')
+        self.stub.gone = 'restarted'
+        expect(message).to_contain_text('Reload the page.')
+        expect(state).to_have_text('Could not get the state')
+        self.stub.gone = None
+        message.get_by_role('button', name='Reload the page').click()
+        expect(state).to_have_text('Connected. You can open sites')
+
+    def test_text_that_is_no_key_does_not_block_the_saved_keys(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', kind='ss', security='none', last=passed(20))]
+        self.stub.state['events'] = [dict(at=1790000000, code='system_proxy_restored', name=None)]
+        self.open()
+        self.page.locator('#ob-more-keys-summary').click()
+        self.page.locator('#ob-text').fill('my key')
+        self.page.locator('#ob-add-run').click()
+        expect(self.page.locator('#ob-main-message')).not_to_be_empty()
+        self.page.locator('#ob-connect').click()
+        expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites')
+        self.page.locator('#ob-facts > summary').click()
+        # Shadowsocks has no TLS around it and still encrypts everything.
+        expect(self.page.locator('#ob-facts-list')).to_contain_text('built into the key')
+        expect(self.section('log')).to_contain_text('previous settings are back')
+        expect(self.section('routes')).to_contain_text('Only sites from my list')
+
+    def test_download_has_one_cancel_and_a_true_headline(self):
+        from playwright.sync_api import expect
+        self.stub.state['core'].update(installed=False)
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.steps = 5
+        self.open()
+        self.page.locator('#ob-connect').click()
+        expect(self.page.locator('#ob-state')).to_have_text('Downloading the component…')
+        expect(self.page.locator('#ob-main').get_by_role('button', name='Cancel')).to_have_count(1)
+        expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites', timeout=20000)
+        self.stub.state['session'].update(running=False, phase='stopped', current=None)
+        self.stub.replies['start'] = dict(ok=False, code='core_timeout')
+        self.page.reload()
+        self.page.locator('#ob-connect').click()
+        expect(self.page.locator('#ob-main-message')).to_contain_text('started too slowly')
+
+    def test_the_card_follows_what_the_service_says_about_sites(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.state['without_server'] = dict(domains=['blocked.test'])
+        self.stub.state['options'] = dict(system_proxy=True)
+        self.stub.connected()
+        session = self.stub.state['session']
+        session.update(way='without_server', mode='blocked', domains=['blocked.test'], sites='connection', current=None, code='auth')
+        self.open()
+        state, note = self.page.locator('#ob-state'), self.page.locator('#ob-note')
+        # A key is there and was refused, so the sites go on without a server.
+        expect(state).to_have_text('On, without a server')
+        expect(note).to_contain_text('The server did not accept the key')
+        session.update(way='key', mode='blocked', domains=['one.test'], code=None, current=dict(id='n1', name='Mine', latency_ms=20, source='personal', tool=None))
+        expect(state).to_have_text('Connected, but only for the chosen sites')
+        expect(note).to_contain_text('one.test')
+        session.update(way='public', mode='all', current=dict(id='x', name='Free VIP', latency_ms=20, source='public', tool=None))
+        expect(self.page.locator('#ob-public-mark')).to_be_visible()
+        expect(note).not_to_contain_text('Free VIP')
+        session.update(way='key', current=dict(id='t', name='DNS tunnel', latency_ms=20, source='personal', tool='tunnel'), sites='direct', system_proxy=False,
+                       system_proxy_holder='gateway')
+        expect(state).to_have_text('Connected, but only for programs you set up yourself')
+        expect(note).to_contain_text('Another part of this app')
+        session.update(way=None, phase='reconnecting', current=None, sites='closed', code='auth', system_proxy=True, system_proxy_holder=None)
+        expect(note).to_contain_text('The server did not accept the key')
+        expect(note).to_contain_text('sites do not open')
+        session.update(sites='direct', system_proxy=False)
+        expect(note).to_contain_text('without protection')
+
+    def test_saved_things_and_programs_are_remembered_by_the_service(self):
+        from playwright.sync_api import expect
+        from proxy_workbench.unblock import service_actions, service_jobs  # noqa: F401
+        if 'programs.choose' not in service_jobs.ACTIONS:
+            self.skipTest('the service does not have these actions yet')
+        self.stub.state['saved'] = dict(address_link=True, cloud=['hetzner'], programs=dict(psiphon=None, tunnel=None, volunteer=dict(path='/opt/snowflake')))
+        found = {'psiphon': ['/opt/ConsoleClient']}
+        self.stub.replies['programs.find'] = lambda body: dict(ok=True, found=found.get(body['program'], []))
+        self.stub.replies['programs.choose'] = dict(ok=True, path='/opt/psiphon.json')
+        self.stub.replies['cloud.servers'] = dict(ok=True, servers=[dict(id='7', name='my-server', location='fsn1', running=True, addresses=['203.0.113.5'])])
+        self.stub.replies['sharing.preview'] = dict(ok=True, ports=['443/tcp', '8443/tcp'], router=['443/tcp'], computer=['8443/tcp'], warnings=[], sees=[],
+                                                    blocked=[], confirm='c')
+        self.open()
+        psiphon = self.section('psiphon')
+        expect(psiphon.locator('#ob-psiphon-program')).to_have_value('/opt/ConsoleClient')
+        psiphon.locator('#ob-psiphon-config-choose').click()
+        expect(psiphon.locator('#ob-psiphon-config')).to_have_value('/opt/psiphon.json')
+        self.assertEqual(self.last('programs.choose')['program'], 'psiphon_config')
+        expect(psiphon.locator('#ob-psiphon-start')).to_be_enabled()
+        mobile = self.fold('ip', 'mobile')
+        expect(mobile).to_contain_text('The link is saved')
+        mobile.get_by_role('button', name='Forget the link').click()
+        self.page.locator('#ob-cloud > summary').click()
+        cloud = self.page.locator('#ob-cloud')
+        expect(cloud).to_contain_text('access key of this provider is saved')
+        cloud.get_by_role('button', name='Show my servers').click()
+        expect(cloud.locator('#ob-cloud-message')).to_contain_text('Servers found: 1')
+        self.assertEqual(cloud.locator('#ob-cloud-servers option').evaluate_all('rows => rows.map(row => row.value)'), ['my-server'])
+        self.assertIn('address.forget_link', self.stub.actions())
+        area = self.section('help')
+        area.locator('#ob-help-preview').click()
+        expect(area.locator('#ob-help-ports')).to_have_text('Ports that will open on this computer: 8443/tcp. On the router: 443/tcp.')
+        self.assertEqual((self.last('sharing.preview')['title'], self.last('sharing.preview')['names']), ('Friend', ['Guest 1']))
+        self.stub.state['tools']['sharing'] = dict(running=True, guests=0, used=0, list=[], revoked=[dict(id='g1', name='Guest 1')])
+        self.stub.replies['sharing.add_guest'] = dict(ok=True, guest='g2', name='Guest 2', invite='new link', expires=None)
+        self.page.reload()
+        area = self.section('help')
+        area.get_by_role('button', name='Invite somebody new').click()
+        expect(area.locator('#ob-help-message')).to_contain_text('Copy the invitation')
+        self.assertEqual(self.last('sharing.add_guest')['name'], 'Guest 2')
+        self.assertNotIn('sharing.stop', self.stub.actions())
+
+    def needs(self, action, *fields):
+        """Skip while the service of this tree does not take these requests of the page yet."""
+        from proxy_workbench.unblock import service_actions, service_jobs  # noqa: F401
+        known = service_jobs.ACTIONS.get(action)
+        if known is None or set(fields) - set(known.fields):
+            self.skipTest(f'the service does not have {action} {" ".join(fields)} yet')
+
+    def test_encrypted_dns_is_not_off_before_the_profile_is_gone(self):
+        from playwright.sync_api import expect
+        state = dict(ok=True, state='on', method='profile', choice=None, removing=False)
+        self.stub.replies['dns.status'] = lambda body: state
+
+        def restore(body):
+            state.update(state='waiting_for_user', removing=True)
+            return dict(ok=True, state='waiting_for_user', kept=[])
+        self.stub.replies['dns.restore'] = restore
+        self.open()
+        area = self.section('dns')
+        switch, message = area.get_by_role('switch'), area.locator('#ob-dns-message')
+        expect(switch).to_be_checked()
+        for _ in range(2):
+            switch.click() if _ == 0 else self.page.reload()
+            area = self.section('dns') if _ else area
+            expect(message).to_contain_text('remove the profile in System Settings')
+            expect(message).not_to_contain_text('Off.')
+            expect(switch).to_be_checked()
+        state.update(state='off', removing=None)
+        self.page.reload()
+        self.section('dns')
+        expect(switch).not_to_be_checked()
+        expect(message).to_be_empty()
+        # A profile that still has to be installed is not on either.
+        state.update(state='waiting_for_user', removing=False)
+        self.page.reload()
+        self.section('dns')
+        expect(message).to_contain_text('find the new profile and install it')
+        expect(switch).not_to_be_checked()
+        self.stub.replies['dns.preview'] = dict(ok=False, code='write_failed')
+        switch.click()
+        expect(message).to_contain_text('The DNS settings of the computer did not change')
+
+    def test_a_received_file_a_wrong_task_and_other_apps_are_explained(self):
+        from playwright.sync_api import expect
+        self.open()
+        self.page.locator('#ob-have-file').click()
+        expect(self.page.locator('#ob-receive-file')).to_be_focused()
+        self.page.locator('#ob-receive-file').set_input_files(dict(name='gift.pwopen', mimeType='application/octet-stream', buffer=b'gift'))
+        self.stub.replies['handoff.open'] = dict(ok=False, code='password_required')
+        self.page.locator('#ob-receive-form button').click()
+        expect(self.page.locator('#ob-receive-message')).to_contain_text('Enter the password you were told')
+        self.stub.replies['entry.state'] = dict(ok=True, entry=dict(step=None))
+        self.stub.replies['entry.task'] = dict(ok=False, code='invalid_task')
+        task = self.fold('entry', 'entry-help')
+        task.locator('#ob-entry-task').fill('hello')
+        task.get_by_role('button', name='Check').click()
+        expect(task.locator('#ob-entry-help-message')).to_contain_text('This is not a task')
+
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.replies['share.clients'] = dict(ok=True, clients=[
+            dict(id='karing@ios', name='Karing', platform='ios', install_url='https://apps.apple.com/app/id1'),
+            dict(id='happ@desktop', name='Happ', platform='desktop', install_url='https://github.com/x')])
+        self.stub.replies['share'] = lambda body: (dict(ok=False, code='unsupported_by_client') if body['client'] == 'karing@ios' else
+                                                   dict(ok=True, links=[SECRET], qr_svg=QR, file=None, deeplink=None, skipped=[]))
+        self.page.reload()
+        phone = self.section('phone')
+        phone.locator('#ob-phone-run').click()
+        expect(phone.locator('#ob-phone-message')).to_contain_text('Choose another app')
+        phone.locator('#ob-phone-app').select_option('happ@desktop')
+        phone.locator('#ob-phone-run').click()
+        expect(phone.locator('#ob-phone-step')).to_contain_text('nothing to scan')
+        expect(phone.locator('#ob-phone-qr')).to_be_hidden()
+        expect(phone.locator('#ob-phone-steps li')).to_have_count(2)
+        expect(phone.locator('#ob-phone-copy')).to_be_visible()
+
+    def test_the_interface_alone_offers_no_connection(self):
+        from playwright.sync_api import expect
+        self.stub.replies['state'] = dict(ok=False, code='disabled')
+        self.page.goto(self.url + '#unblock')
+        expect(self.page.locator('#ob-main-message')).to_contain_text('not available in the current mode')
+        for name in ('hero', 'first', 'why', 'free'):
+            expect(self.page.locator('#ob-' + name)).to_be_hidden()
+
+    def test_free_proxies_are_found_checked_and_connected(self):
+        from playwright.sync_api import expect
+        self.needs('proxies.find', 'site')
+        self.stub.steps = 3
+        tools = self.stub.state['tools']
+        tools['proxies'] = dict(fresh=0, usable=0, checked_at=None, used=0, finding=False)
+
+        def find(body):
+            return self.stub.job('proxies.find', lambda: None, dict(found=40))
+
+        def use(body):
+            def done():
+                self.stub.state['nodes'] = [node(50, name='VIP', server='203.0.113.77', source='public', last=passed(300))]
+                tools['proxies'].update(fresh=5, usable=5, checked_at=1790000000, used=5)
+            return self.stub.job('proxies.use', done, dict(added=5, tested=40, working=5))
+        self.stub.replies.update({'proxies.find': find, 'proxies.use': use})
+        self.open()
+        area = self.section('proxies')
+        run, steps = area.locator('#ob-proxies-run'), area.locator('#ob-proxies-steps')
+        expect(run).to_be_disabled()
+        area.locator('#ob-proxies-agree').check()
+        area.locator('#ob-proxies-site').fill('news.test')
+        run.click()
+        expect(steps.locator('.ob-now')).to_contain_text('Checking which ones work: ')
+        expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites', timeout=20000)
+        self.assertEqual([name for name in self.stub.actions() if name in ('proxies.find', 'proxies.use', 'start')], ['proxies.find', 'proxies.use', 'start'])
+        self.assertEqual(self.last('proxies.find'), dict(action='proxies.find', consent=True, site='news.test'))
+        self.assertEqual((self.last('start')['allow_public'], self.last('start')['only']), (True, 'found'))
+        expect(area.locator('#ob-proxies-now')).to_contain_text('203.0.113.77')
+        expect(self.page.locator('#ob-public-mark')).to_be_visible()
+        expect(steps).to_be_hidden()
+        tools['proxies']['low'] = True
+        expect(self.page.locator('#ob-note')).to_contain_text('Few checked proxies are left')
+        expect(self.page.locator('#ob-more-proxies')).to_be_visible()
+        self.page.locator('#ob-connect').click()
+        self.stub.calls.clear()
+        area.get_by_role('button', name='Connect through the 5 already checked').click()
+        expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites', timeout=20000)
+        self.assertNotIn('proxies.find', self.stub.actions())
+        self.stub.replies['proxies.use'] = dict(ok=True, added=0, tested=3, working=0)
+        self.page.locator('#ob-connect').click()
+        run.click()
+        expect(area.locator('#ob-proxies-message')).to_contain_text('No free proxy that works was found', timeout=20000)
+
+    def test_chosen_sites_decide_whether_the_connection_is_made(self):
+        from playwright.sync_api import expect
+        self.needs('start', 'must_open')
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.state['options'] = dict(must_open=[])
+        self.open()
+        must, message = self.page.locator('#ob-must'), self.page.locator('#ob-must-message')
+        must.locator('summary').click()
+        must.locator('textarea').fill('\n'.join(f's{number}.test' for number in range(9)))
+        must.get_by_role('button', name='Save').click()
+        expect(message).to_contain_text('at most 8')
+        # What is typed counts without a separate press on "Save".
+        must.locator('textarea').fill('https://news.test/a\nmail.test')
+        self.stub.replies['start'] = lambda body: self.stub.state['session'].update(
+            running=True, phase='starting', checks=[dict(site='news.test', ok=True, code=None), dict(site='mail.test', ok=None, code=None)]) or dict(ok=True)
+        self.stub.connected = lambda: None
+        self.page.locator('#ob-connect').click()
+        checks = self.page.locator('#ob-must-checks li')
+        expect(checks).to_have_text(['news.testopens', 'mail.testchecking…'])
+        self.assertEqual(self.last('start')['must_open'], ['news.test', 'mail.test'])
+        self.stub.state['session'].update(running=False, phase='stopped', code='sites_not_open',
+                                          checks=[dict(site='news.test', ok=True, code=None), dict(site='mail.test', ok=False, code='timeout')])
+        error = self.page.locator('#ob-main-message')
+        expect(error).to_contain_text('did not open through anything the app has: \u2068mail.test')
+        expect(checks.nth(1)).to_have_class('ob-failed')
+        error.get_by_role('button', name='Ways without your own key').click()
+        expect(self.page.locator('#ob-free > summary')).to_be_focused()
+
+    def test_a_site_that_stopped_opening_is_checked_again(self):
+        from playwright.sync_api import expect
+        self.needs('recheck')
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.state['options'] = dict(must_open=['news.test'])
+        self.stub.connected()
+        self.open()
+        again, message = self.page.get_by_role('button', name='A site stopped opening'), self.page.locator('#ob-main-message')
+        self.stub.replies['recheck'] = dict(ok=True, checks=[dict(site='news.test', ok=False, code='timeout')])
+        again.click()
+        expect(message).to_contain_text('news.test')
+        self.stub.replies['recheck'] = dict(ok=True, checks=[dict(site='news.test', ok=True, code=None)])
+        again.click()
+        expect(message).to_contain_text('All your sites open now')
+        # The service looks every few minutes. There was no other server, so the connection stays and says so.
+        self.stub.state['session'].update(code='sites_not_open', checks=[dict(site='news.test', ok=False, code='site_captcha')])
+        self.stub.state['events'].append(dict(at=1790000100, code='site_stopped_opening', name='Mine', site='news.test', reason='site_captcha'))
+        expect(self.page.locator('#ob-note')).to_contain_text('did not open through anything')
+        expect(self.page.locator('#ob-must-checks')).to_contain_text('prove that you are human')
+        expect(self.section('log')).to_contain_text('A site stopped opening')
+        # In a network with an approved list the way out is an address on that list.
+        self.stub.replies['recheck'] = dict(ok=False, code='sites_not_open', reason='whitelist_only')
+        again.click()
+        message.get_by_role('button', name='Only a few sites open here').click()
+        expect(self.page.locator('#ob-entry > summary')).to_be_focused()
+
+    def test_the_person_chooses_where_the_connection_applies(self):
+        from playwright.sync_api import expect
+        self.needs('start', 'device')
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.state['options'] = dict(device=False)
+        self.stub.state['capabilities'] = dict(device=True)
+        self.open()
+        routes = self.section('routes')
+        expect(routes.locator('#ob-reach-best')).to_be_visible()
+        routes.locator('input[name=ob-reach][value=device]').check()
+        routes.get_by_role('button', name='Save').click()
+        expect(routes.locator('#ob-routes-message')).to_contain_text('Saved')
+        self.assertIs(self.last('save_options')['device'], True)
+        plain = self.stub.do_start
+        self.stub.replies['start'] = dict(ok=False, code='device_refused')
+        self.page.locator('#ob-connect').click()
+        message = self.page.locator('#ob-main-message')
+        expect(message).to_contain_text('The permission was not given, so nothing changed')
+        self.assertEqual((self.last('save_options')['device'], self.last('save_options')['system_proxy']), (False, True))
+        self.stub.replies['start'] = lambda body: plain(body) or dict(ok=True)
+        message.get_by_role('button', name='Connect').click()
+        expect(self.page.locator('#ob-note')).to_contain_text('Works for the browser and most programs')
+        self.stub.state['session'].update(device=True)
+        expect(self.page.locator('#ob-note')).to_contain_text('Works for every program on this computer')
+
+    def test_an_own_proxy_is_added_from_the_choice_without_a_key(self):
+        from playwright.sync_api import expect
+        self.open()
+        self.page.locator('#ob-no-key').click()
+        area = self.section('mine-proxy')
+        self.stub.replies['add'] = lambda body: self.stub.state['nodes'].append(node(1, name='Proxy')) or dict(ok=True, added=1, duplicates=0, skipped=[])
+        area.locator('textarea').fill('203.0.113.5:8080:login:secret-pass')
+        area.get_by_role('button', name='Add').click()
+        expect(area.locator('#ob-mine-proxy-message').get_by_role('button', name='Connect')).to_be_visible()
+        self.assertEqual(self.last('add')['text'], '203.0.113.5:8080:login:secret-pass')
+        self.assertNotIn('secret-pass', self.page.content())
+
+    def test_pasted_proxies_get_their_kind_and_own_ones_are_checked_first(self):
+        from playwright.sync_api import expect
+        self.needs('proxies.own')
+        self.needs('add', 'kind')
+        self.stub.state['tools']['proxies'] = dict(fresh=0, usable=0, checked_at=None, used=0, finding=False, low=False)
+        self.stub.replies['proxies.own'] = dict(ok=True, rows=[dict(id='17', proxy='198.51.100.7:1080', login=True, status='active')])
+
+        def add(body):
+            if 'kind' in body:
+                self.stub.state['nodes'].append(node(1, name='Proxy'))
+                return dict(ok=True, added=1, duplicates=0, subscriptions=[], skipped=[], detecting=None)
+            job = self.stub.job('proxies.detect', lambda: None, dict(added=0, unknown=[dict(line=1, code='proxy_kind_needed')]))
+            return dict(ok=True, added=0, duplicates=0, subscriptions=[], skipped=[], detecting=job['job'])
+        self.stub.replies['add'] = add
+        self.open()
+        area, message = self.section('mine-proxy'), self.page.locator('#ob-mine-proxy-message')
+        area.locator('textarea').fill('203.0.113.5:8080:login:secret-pass')
+        area.get_by_role('button', name='Add').click()
+        expect(message).to_contain_text('What kind of proxies are these')
+        self.assertNotIn('secret-pass', self.page.content())
+        message.get_by_role('button', name='SOCKS5').click()
+        expect(message.get_by_role('button', name='Connect')).to_be_visible()
+        self.assertEqual(self.last('add'), dict(action='add', text='203.0.113.5:8080:login:secret-pass', kind='socks5'))
+        self.stub.replies['proxies.use'] = lambda body: self.stub.job('proxies.use', lambda: None, dict(added=1, tested=1, working=1, skipped={}))
+        area.locator('#ob-mine-use').click()
+        expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites', timeout=20000)
+        self.assertEqual(self.last('proxies.use'), dict(action='proxies.use', consent=True, source='own', ids=['17']))
+        self.assertEqual(self.last('start')['only'], 'own')
+
+    def test_tor_can_be_found_when_its_site_is_blocked(self):
+        from playwright.sync_api import expect
+        self.open()
+        area = self.section('tor')
+        expect(area.locator('#ob-tor-missing')).to_contain_text('gettor@torproject.org')
+        links = area.locator('#ob-tor-missing a').evaluate_all('rows => rows.map(row => [row.href, row.rel, row.target])')
+        self.assertEqual([row[0] for row in links], ['https://github.com/torproject/torbrowser-releases/releases', 'https://archive.org/details/@gettor', 'https://tor.eff.org/'])
+        self.assertEqual({(rel, target) for _, rel, target in links}, {('noopener noreferrer', '_blank')})
+        self.assertIn('After you start the app again', self.section('telegram').inner_text())
+        # Another part of the application holds the proxy settings of the computer.
+        self.stub.replies['telegram.start'] = dict(ok=False, code='session_busy')
+        self.page.locator('#ob-tg-open').click()
+        expect(self.page.locator('#ob-tg-message')).to_contain_text('Another part of this app')
 
     def test_helping_strangers_is_off_until_the_consent(self):
         from playwright.sync_api import expect
@@ -1199,7 +1815,7 @@ class Desktop(unittest.TestCase):
         expect(message).to_contain_text('127.0.0.1:18080')
         self.assertEqual(self.last('desync.start')['strategy'], 'split-2')
         # Without any key the same way can serve every program on the computer.
-        message.get_by_role('button', name='Use for the whole computer').click()
+        message.get_by_role('button', name='Use for the browser and most programs').click()
         self.until("document.querySelector('#ob-hero').dataset.phase === 'connected'")
         start = self.last('start')
         self.assertEqual((start['mode'], start['domains'], start['use_desync'], start['system_proxy']),
@@ -1268,7 +1884,7 @@ class Desktop(unittest.TestCase):
         self.stub.state['nodes'] = [node(1), node(2)]
         self.open()
         routes = self.section('routes')
-        routes.get_by_label('Only blocked sites').check()
+        routes.get_by_label('Only sites from my list').check()
         routes.locator('#ob-routes-save').click()
         expect(routes.locator('#ob-routes-message')).to_contain_text('Add at least one site')
         routes.locator('#ob-domains').fill('https://www.News.example/today\nvideo.example')

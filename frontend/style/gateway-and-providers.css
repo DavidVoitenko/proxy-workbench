@@ -845,3 +845,36 @@
 }
 
 #ipv6-prefix-plan strong { display: block; margin-top: 16px; }
+
+/* Login and password of the running gateway, next to its address. */
+.gw-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.gw-access[hidden] { display: none; }
+
+.gw-access > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gw-access code {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.gw-access .hint {
+  flex-basis: 100%;
+  margin: 0;
+}

@@ -727,6 +727,10 @@ class Handler(
                 if self._linux_tun_enabled():
                     content = content.replace('<section class="card" id="personal-providers">',
                                               '<section class="card" id="personal-providers" data-linux-tun="1">')
+                if not self._unblock_enabled():
+                    # Only the desktop host can run a connection, so without it the menu does not offer one.
+                    content = content.replace('<button class="nav" data-tab="unblock"',
+                                              '<button class="nav" data-tab="unblock" data-unavailable hidden', 1)
                 if self.app.vpn_preview is not None:
                     content = content.replace('</head>', '<script src="/device-invite.js" defer></script>'
                                               '<script src="/rtc-review.js" defer></script>'

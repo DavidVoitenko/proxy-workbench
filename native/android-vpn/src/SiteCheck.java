@@ -4,7 +4,6 @@ package org.proxyworkbench.vpn;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -49,19 +48,12 @@ final class SiteCheck {
             silent = Collections.unmodifiableList(Json.strings(answer, "blocked"));
         }
 
-        String title() {
-            return active == null ? Lang.t("Определить не удалось", "This could not be determined")
-                : active ? Lang.t("Сеть открывает только разрешённые сайты", "The network opens only approved sites")
-                : Lang.t("Белого списка сейчас нет", "There is no list of approved sites now");
-        }
+        String title() { return Lang.t(active == null ? "allowed_unclear" : active ? "allowed_yes" : "allowed_no"); }
 
+        /** The proof, for those who want it. */
         String detail() {
-            if (active == null) return Lang.t("Часть проверочных адресов ответила, часть нет. Повторите через несколько минут.",
-                "Some test addresses answered and some did not. Try again in a few minutes.");
-            if (!active) return Lang.t("Открылся хотя бы один независимый зарубежный сайт. Ограничения могут включиться позже.",
-                "At least one independent foreign site opened. The limits may come back later.");
-            return Lang.t("Открылись: ", "These opened: ") + String.join(", ", opened) + Lang.t(". Не ответили: ", ". No answer from: ")
-                + String.join(", ", silent) + ".";
+            return Lang.join(opened.isEmpty() ? "" : Lang.t("allowed_opened", String.join(", ", opened)),
+                silent.isEmpty() ? "" : Lang.t("allowed_silent", String.join(", ", silent)));
         }
     }
 
@@ -128,78 +120,34 @@ final class SiteCheck {
         return steps;
     }
 
-    String title() { return texts(code)[0]; }
+    /** One or two sentences with the reason. */
+    String title() { return Lang.t("why_" + code); }
 
-    /** One or two sentences. A weak result never sounds like a fact. */
+    /** What weakens or completes it. A weak result never sounds like a fact. */
     String detail() {
-        String text = texts(code)[1];
-        if (code.equals("whitelist_only") && allowed != null) text = allowed.detail();
-        if (redirect != null) text = Lang.t("Сайт переводит на ", "The site leads to ") + redirect + ". " + text;
-        return (text + " " + certainty()).trim();
+        return Lang.join(redirect == null ? "" : Lang.t("why_redirect", redirect), certainty(),
+            code.equals("whitelist_only") && allowed != null ? allowed.detail() : "");
     }
 
     String certainty() {
         if (code.equals("ok") || code.equals("unknown") || confidence.equals("high")) return "";
-        return confidence.equals("medium") ? Lang.t("Скорее всего, это так.", "This is likely.")
-            : Lang.t("Это предположение: проверка его не доказала.", "This is a guess, the check did not prove it.");
+        return Lang.t(confidence.equals("medium") ? "why_likely" : "why_unsure");
     }
 
-    private static final Map<String, String[]> TEXTS = new LinkedHashMap<>();
-    private static void text(String code, String... words) { TEXTS.put(code, words); }
-    static {
-        text("ok", "Сайт открывается", "The site opens",
-            "Сеть его не закрывает. Если в браузере он не работает, обновите страницу или проверьте сам браузер.",
-            "The network does not close it. If it fails in your browser, reload the page or check the browser itself.");
-        text("dns_poisoned", "Сеть даёт неверный адрес сайта", "The network gives a wrong address for the site",
-            "Настоящий адрес известен, его можно спросить по защищённому каналу.",
-            "The real address is known and can be asked for over an encrypted channel.");
-        text("ip_blocked", "Адрес сайта не отвечает", "The address of the site does not answer",
-            "Так выглядит блокировка по адресу. Но сервер мог и просто сломаться: с одного телефона это не отличить.",
-            "A block by address looks like this. The server may also be down: one phone cannot tell the difference.");
-        text("sni_blocked", "Сеть обрывает связь из-за имени сайта", "The network cuts the connection because of the site name",
-            "Тот же сервер отвечает, если назвать другое имя.", "The same server answers to another name.");
-        text("throttled", "Сайт начинает открываться и замирает", "The site starts to open and freezes",
-            "Соединение останавливается после первых килобайт. Обычный обход тут не помогает, нужен ключ.",
-            "The connection stops after the first kilobytes. The usual bypass does not help here, you need a key.");
-        text("tls_intercepted", "Сертификат сайта подменён или неизвестен", "The certificate of the site is replaced or unknown",
-            "Не вводите на этом сайте пароли и данные карт: их может читать посторонний.",
-            "Do not enter passwords or card details on this site: a stranger may read them.");
-        text("block_page", "Оператор показывает страницу блокировки", "The operator shows a block page",
-            "Вместо сайта открывается сообщение о запрете.", "A notice about the ban opens instead of the site.");
-        text("quic_blocked", "Сайт открывается, но часть связи закрыта", "The site opens, but a part of the traffic is closed",
-            "Сеть не пропускает быстрый протокол QUIC. Браузер перейдёт на обычный, видео и звонки могут начинаться дольше.",
-            "The network does not pass the fast QUIC protocol. The browser falls back, videos and calls may start slower.");
-        text("whitelist_only", "Сеть открывает только разрешённые сайты", "The network opens only approved sites",
-            "Зарубежные сайты молчат, а сайты из списка оператора открываются.",
-            "Foreign sites are silent while sites of the operator’s list open.");
-        text("site_refused", "Сайт сам отказывает в доступе", "The site itself refuses access",
-            "Связь с сайтом есть. Он не пускает посетителей с этого адреса, например из этой страны.",
-            "The connection works. The site turns away visitors from this address, for example from this country.");
-        text("site_rate_limited", "Сайт просит подождать", "The site asks you to wait",
-            "С этого адреса пришло слишком много запросов.", "Too many requests came from this address.");
-        text("offline", "Интернета нет", "There is no internet",
-            "Не ответил ни один сайт, в том числе из этой страны. Проверьте связь и счёт.",
-            "No site answered, including those of this country. Check the network and your balance.");
-        text("unknown", "Причина не ясна", "The reason is not clear",
-            "Проверка не нашла известного вида блокировки. Попробуйте ещё раз позже.",
-            "The check found no known kind of block. Try again later.");
-    }
+    /** Why a step helps, and for the steps that lead away from this phone what to ask for. */
+    static String advice(String action) { return Lang.t("advice_" + action); }
 
-    static String[] texts(String code) {
-        String[] words = TEXTS.get(code);
-        return new String[]{Lang.t(words[0], words[1]), Lang.t(words[2], words[3])};
-    }
-
-    static String button(Step step, int waitSeconds) {
+    static String button(Step step) {
         switch (step) {
-            case TURN_ON_BYPASS: return Lang.t("Включить обход", "Turn on the bypass");
-            case CONNECT: return Lang.t("Подключить", "Connect");
-            case ADD_KEY: return Lang.t("Добавить ключ", "Add a key");
-            case OTHER_KEY: return Lang.t("Выбрать другой ключ", "Choose another key");
-            case WAIT: return waitSeconds < 0 ? Lang.t("Подождите и повторите", "Wait and try again")
-                : Lang.t("Повторите через ", "Try again in ") + (waitSeconds < 90 ? waitSeconds + Lang.t(" с", " s")
-                    : (waitSeconds + 59) / 60 + Lang.t(" мин", " min"));
-            default: return Lang.t("Нужен свой сервер", "You need your own server");
+            case TURN_ON_BYPASS: return Lang.t("bypass_title");
+            case CONNECT: return Lang.t("connect");
+            case ADD_KEY: return Lang.t("add_key");
+            case OTHER_KEY: return Lang.t("other_address");
+            default: throw new IllegalArgumentException(); // words, not a button
         }
+    }
+
+    static String pause(int seconds) {
+        return seconds < 0 ? advice("wait_retry_after") : Lang.t("wait_time", seconds < 90 ? Lang.t("seconds", seconds) : Lang.t("minutes", (seconds + 59) / 60));
     }
 }

@@ -44,16 +44,17 @@ abstract class Recovery<N> {
     abstract boolean current(N network);
     abstract void checkApps() throws Exception;
     abstract void probe(Pool.Selection attempt, N network);
-    abstract void status(int index, String message);
+    /** `notes` are names of texts, so the screen shows them in the language it has then. */
+    abstract void status(int index, String... notes);
 
     /** What the tunnel does now, for a screen that must not compare texts. Set before status() is called. */
     enum Phase { WAITING, SETTLING, CHECKING, WORKS, FAILED, HELD, HALTED }
     private Phase phase = Phase.WAITING;
     final Phase phase() { return phase; }
 
-    private void tell(Phase next, String message) {
+    private void tell(Phase next, String... notes) {
         phase = next;
-        status(choice.index, message);
+        status(choice.index, notes);
     }
 
     /** A new network must settle, and one that comes and goes must not start a check every time. */
@@ -84,11 +85,25 @@ abstract class Recovery<N> {
         return startProbe();
     }
 
+    /**
+     * The person changed the keys or the rules. The Android interface stays, old connections close and the
+     * new choice is checked at once, so nothing goes out directly in between.
+     */
+    final void renew() {
+        if (stopped) return;
+        manual = Manual.NONE;
+        cancel();
+        choice = choice.restart();
+        verified = false;
+        if (online()) startProbe();
+        else waiting();
+    }
+
     // Stop all transfers and retries while retaining the original Android interface.
     final void invalidateApps() {
         if (stopped) return;
         stop();
-        tell(Phase.HALTED, "Выбор приложений устарел. Туннель приостановлен. Отключите VPN и повторите выбор");
+        tell(Phase.HALTED, "note_apps_stale");
     }
 
     final boolean appsCurrent() {
@@ -110,14 +125,14 @@ abstract class Recovery<N> {
     }
 
     final void cancelManual() {
-        if (!stopped && checkingManually()) hold("Переход отменён");
+        if (!stopped && checkingManually()) hold("note_switch_cancelled");
     }
 
     private void hold(String reason) {
         choice = choice.restart();
         manual = Manual.HELD;
         cancel();
-        tell(Phase.HELD, reason + ". Трафик заблокирован. Повторите вручную или отключите VPN");
+        tell(Phase.HELD, reason, "note_blocked", "note_manual");
     }
 
     // A default callback may describe this app's own VPN even when its
@@ -218,20 +233,20 @@ abstract class Recovery<N> {
         if (!online()) {
             pause();
         } else if (manual == Manual.HELD) {
-            tell(Phase.HELD, "Сеть доступна. Трафик заблокирован до ручного подключения");
+            tell(Phase.HELD, "note_network_back", "note_blocked_manual");
         } else if (immediateStart) {
             // Initial connection, including a request made while offline.
             startProbe();
             immediateStart = false;
         } else {
             later(Math.max(settleMs(), nextResume - now()), true);
-            tell(Phase.SETTLING, "Сеть доступна. Трафик заблокирован до проверки DNS");
+            tell(Phase.SETTLING, "note_network_back", "note_blocked_dns");
         }
     }
 
     private void pause() {
         if (manual != Manual.NONE) {
-            hold(cellularOnly ? "Пауза. Нужен мобильный интернет" : "Сеть изменилась");
+            hold(cellularOnly ? "note_need_mobile" : "note_network_changed");
             return;
         }
         cancel();
@@ -242,9 +257,7 @@ abstract class Recovery<N> {
     }
 
     final void waiting() {
-        tell(Phase.WAITING, cellularOnly
-            ? "Пауза до появления мобильного интернета. Трафик заблокирован"
-            : "Ожидание сети. Трафик заблокирован");
+        tell(Phase.WAITING, cellularOnly ? "note_wait_mobile" : "note_wait_network", "note_blocked");
     }
 
     private void cancel() {
@@ -284,20 +297,20 @@ abstract class Recovery<N> {
         }
         manual = Manual.NONE;
         verified = true;
-        tell(Phase.WORKS, "DNS через туннель работает");
+        tell(Phase.WORKS, "note_dns_works");
     }
 
     final void failed(Pool.Selection attempt, boolean pathFailed) {
         if (stopped || choice != attempt || manual == Manual.HELD) return;
         if (checkingManually()) {
-            hold(pathFailed ? "DNS не подтверждён" : "Ошибка проверки");
+            hold(pathFailed ? "note_dns_failed" : "note_check_failed");
             return;
         }
         choice = choice.afterFailure(pathFailed, verified);
         verified = false;
         if (choice.waitBeforeRetry) {
             later(RETRY_MS, false);
-            tell(Phase.FAILED, "Соединение не подтверждено. Трафик заблокирован, повтор через 15 мин");
+            tell(Phase.FAILED, "note_unconfirmed", "note_blocked_retry");
         } else {
             startProbe();
         }

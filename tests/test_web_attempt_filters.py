@@ -78,10 +78,11 @@ class AttemptFilters(unittest.TestCase):
     def test_scope_and_exact_matrix_match_for_large_legacy_rows(self):
         query = dict(quick='blocked', view='all', sort='recommended')
         page = self.table(**query, explain=1)
-        self.assertEqual(page['counts'], dict(all=3, fresh=1, stale=1, failed=1, unknown=0, rejected=0))
+        self.assertEqual(page['counts'], dict(all=4, fresh=1, stale=1, failed=2, unknown=0, rejected=0))
         self.assertEqual(page['filter_stats']['hidden']['quick'], 5)
         addresses = [r['proxy'] for r in page['rows']]
-        self.assertCountEqual(addresses, [proxy(i) for i in (1, 2, 3)])
+        # The ninth address failed, so no export holds it. It is still listed among the failures.
+        self.assertCountEqual(addresses, [proxy(i) for i in (1, 2, 3, 9)])
         self.assertTrue(all('samples' not in row for row in page['rows']))
         matrix = self.table(**query, matrix=1, detail_tokens=1)
         self.assertEqual([r['proxy'] for r in matrix['rows']], addresses)
@@ -92,7 +93,7 @@ class AttemptFilters(unittest.TestCase):
         self.assertEqual(self.app.resolve_scope(dict(body, scope='page', query=dict(query, offset=1, limit=1))),
                          addresses[1:2])
         health = self.app.results_target_health(dict(query=query, scope_digest=page['scope_digest'], mode='view'))
-        self.assertEqual(health['rows'], 3)
+        self.assertEqual(health['rows'], 4)
         changed = dict(body, query=dict(query, quick='transport_error'))
         self.assertEqual(self.client.post('/api/results/bulk', json=changed).status_code, 400)
         with patch.object(self.app, 'start', return_value={'id': 'fixture'}) as start:
@@ -100,7 +101,7 @@ class AttemptFilters(unittest.TestCase):
             self.assertEqual(start.call_args.args[0]['selection'], addresses)
             self.assertEqual(start.call_args.args[0]['quick'], 'blocked')
 
-    def test_filters_are_saved_and_do_not_expand_the_publication(self):
+    def test_filters_are_saved_and_add_only_failures_to_the_publication(self):
         for quick, i in [('transport_error', 5), ('proxy_auth', 6), ('hash_mismatch', 7),
                          ('rate_limit', 3), ('http_5xx', 8)]:
             with self.subTest(quick=quick):
@@ -111,7 +112,7 @@ class AttemptFilters(unittest.TestCase):
                 self.assertEqual(self.app.export_views()['views'][-1]['query'], saved['query'])
         self.assertEqual(self.client.get('/api/results?quick=blocked&quick=http').status_code, 400)
         self.assertEqual(self.client.get('/api/results?quick=bogus').status_code, 400)
-        self.assertEqual(self.table(quick='blocked', view='failed')['total'], 1)
+        self.assertEqual(self.table(quick='blocked', view='failed')['total'], 2)
         # Full profile diagnostics count the unpublished failure too.
         self.assertEqual(self.app.diagnostics_view()['sampled'], 9)
 

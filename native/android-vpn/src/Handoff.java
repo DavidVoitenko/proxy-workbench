@@ -29,7 +29,7 @@ import java.util.zip.CRC32;
  * Sums inside the bundle prove nothing about their author. Only the signature of an APK does, see
  * Updates.judge. Nothing here installs or starts a file.
  */
-final class Handoff {
+final class Handoff implements java.io.Closeable {
     static final String SUFFIX = ".pwopen";
     private static final String FORMAT = "proxy-workbench/open/v1", MANIFEST = "manifest.json", SEAL = "seal.pwb",
         KEYS = "pool.pwb", FILES = "files/";
@@ -239,6 +239,8 @@ final class Handoff {
             Arrays.fill(password, '\0');
         }
     }
+
+    @Override public void close() throws IOException { source.close(); }
 
     private static String open(byte[] box, char[] password) throws IOException {
         PoolFile file;

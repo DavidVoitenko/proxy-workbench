@@ -4361,6 +4361,39 @@ tbody tr:hover td.td-num {
 
 #ipv6-prefix-plan strong { display: block; margin-top: 16px; }
 
+/* Login and password of the running gateway, next to its address. */
+.gw-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.gw-access[hidden] { display: none; }
+
+.gw-access > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gw-access code {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.gw-access .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* ==========================================================================
    10. PAGE 6: HOW IT WORKS / HELP & STORAGE MAINTENANCE
    ========================================================================== */
@@ -9292,7 +9325,8 @@ td.empty {
 .catalog-head,
 .catalog-row {
   display: grid;
-  grid-template-columns: minmax(200px, 2.2fr) minmax(150px, 1.4fr) minmax(140px, 1.2fr) minmax(150px, 1.2fr) minmax(200px, 2fr) minmax(210px, 1.6fr);
+  /* Shares only. Fixed widths added up to more than the card at 1280 px and cut the last heading off. */
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1.25fr) minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 1.8fr);
   gap: 10px;
 }
 
@@ -9331,6 +9365,18 @@ td.empty {
   gap: 4px;
   min-width: 0;
   color: var(--ink-secondary);
+}
+
+/* A long label takes two lines instead of leaving its column. */
+#catalog-list .catalog-cell { overflow-wrap: anywhere; }
+
+#catalog-list .catalog-cell :is(.badge, .button) {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  padding-block: 4px !important;
+  line-height: 1.3 !important;
+  white-space: normal !important;
 }
 
 .catalog-link {
@@ -25063,6 +25109,20 @@ html[data-theme="light"] :is(.score.med, .badge.warn, .text-muted-warn) {
 #page-unblock label > small { margin-top: 6px; font-size: 13px !important; line-height: 1.45; color: var(--ink-secondary) !important; }
 #page-unblock .ob-fold > :not(summary) { margin-top: 12px; }
 .ob-risk > p + .ob-actions { margin-top: 8px; }
+/* Only the explanation is left where the interface runs without the application. */
+[data-ob-disabled] :is(#ob-hero, #ob-first, #ob-more-keys, .ob-group) { display: none !important; }
+#ob-proxies-steps { padding-left: 22px; font-size: 14px; line-height: 1.7; color: var(--ink-secondary); }
+#ob-proxies-steps .ob-now { color: var(--ink); font-weight: 600; }
+#ob-proxies-steps .ob-done { color: var(--accent-text); }
+#ob-must-form { margin-top: 12px; }
+#ob-must-checks { display: flex; flex-direction: column; gap: 4px; padding: 0; list-style: none; font-size: 14px; }
+#ob-must-checks li { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+#ob-must-checks li::before { content: "·"; width: 14px; color: var(--ink-secondary); }
+#ob-must-checks .ob-done::before { content: "✓"; color: var(--accent-text); }
+#ob-must-checks .ob-failed::before { content: "✗"; color: var(--rose); }
+.ob-path { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.ob-path > label { width: 100%; }
+#ob-state + .badge { vertical-align: middle; font-size: 12px; }
 #ob-core-file-form { display: flex; flex-direction: column; gap: 14px; }
 #page-unblock input[type="file"] { display: block; max-width: 100%; margin-top: 6px; font-size: 13px; color: var(--ink-secondary); }
 #page-unblock input[type="file"]::file-selector-button {
@@ -25317,4 +25377,16 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 /* The button that adds a service lay under the first service. */
 @media (max-width: 680px) {
   #step-targets-card .targets-header-actions { height: auto !important; max-height: none !important; }
+}
+
+/* The address of the gateway stands on a dark plate in both themes, so its button keeps light text. */
+[data-theme="light"] #page-gateway .gw-endpoint-box #copy-gateway-hero,
+[data-theme="light"] #page-gateway .gw-endpoint-box #copy-gateway-hero * { color: #e2e8f0 !important; }
+/* The steps are narrow, and in most languages the Stop button needs a second line. */
+#page-gateway .connect-step #connect-disconnect {
+  height: auto !important; max-height: none !important; padding-block: 8px !important; line-height: 1.25 !important; white-space: normal !important;
+}
+/* In a column the width of the search box became its height. */
+@media (max-width: 1100px) {
+  #page-results .results-tb-row-1 .results-tb-search { flex: 0 0 auto !important; width: 100%; max-width: 100%; }
 }

@@ -16,11 +16,14 @@ function splitGatewayAddress(address) {
 // A recipe that names 127.0.0.1:8899 is wrong the moment --gateway-port picks
 // another port, and it is copied verbatim into a terminal.  Both recipes and
 // their copy buttons are built from the live listener instead.
-function renderGatewayRecipes(parts) {
+function renderGatewayRecipes(parts, access) {
   const placeholder = '127.0.0.1';
   const host = parts ? (parts.host.includes(':') ? `[${parts.host}]` : parts.host) : placeholder;
   const port = parts ? parts.port : '8899';
-  const endpoint = `${host}:${port}`;
+  // Without the login every recipe ends with HTTP 407. The page shows a word instead of the password,
+  // the copy button takes the real one, like the address button above.
+  const endpoint = `${access ? 'workbench:PASSWORD@' : ''}${host}:${port}`;
+  const real = access ? `workbench:${encodeURIComponent(access)}@${host}:${port}` : endpoint;
   const curl = `# SOCKS5 rotation\ncurl -x socks5h://${endpoint} https://api.ipify.org\n\n`
     + `# HTTP rotation\ncurl -x http://${endpoint} https://api.ipify.org`;
   const python = 'import httpx\n\n'
@@ -32,10 +35,10 @@ function renderGatewayRecipes(parts) {
   const pythonCode = $('gw-python-code');
   setTextOnce(pythonCode, python);
   const curlCopy = $('gw-copy-curl');
-  if (curlCopy) curlCopy.dataset.copyText = `curl -x socks5h://${endpoint} https://api.ipify.org`;
+  if (curlCopy) curlCopy.dataset.copyText = `curl -x socks5h://${real} https://api.ipify.org`;
   const pythonCopy = $('gw-copy-python');
   if (pythonCopy) {
-    pythonCopy.dataset.copyText = `import httpx\nwith httpx.Client(proxy="socks5://${endpoint}") as client:\n`
+    pythonCopy.dataset.copyText = `import httpx\nwith httpx.Client(proxy="socks5://${real}") as client:\n`
       + '    print(client.get("https://api.ipify.org").text)';
   }
 }
@@ -46,6 +49,49 @@ function renderGatewayRecipes(parts) {
 function setTextOnce(node, value) {
   if (node && node.textContent !== value) node.textContent = value;
 }
+
+// The listener asks for a login. An address alone is not enough to set an app up.
+let gatewayPasswordShown = '';
+function renderGatewayAccess(gateway) {
+  const box = $('gateway-access');
+  if (!box) return;
+  const password = gateway?.password || '';
+  box.hidden = !password;
+  if ($('connect-access')) $('connect-access').hidden = !password;
+  // A new start brings a new password, and it is hidden again.
+  if (gatewayPasswordShown !== password) gatewayPasswordShown = '';
+  const shown = Boolean(password) && gatewayPasswordShown === password;
+  setTextOnce($('gateway-login'), gateway?.username || 'workbench');
+  setTextOnce($('gateway-password'), shown ? password : '••••••••');
+  const toggle = $('show-gateway-password');
+  toggle.setAttribute('aria-pressed', String(shown));
+  toggle.dataset.i18n = shown ? 'workspace.wireguardPort.hide' : 'gateway.showPassword';
+  setTextOnce(toggle, t(toggle.dataset.i18n));
+}
+
+function setupGatewayAccess() {
+  if (!$('gateway-access')) return;
+  $('show-gateway-password').onclick = () => {
+    gatewayPasswordShown = gatewayPasswordShown ? '' : state.gateway?.password || '';
+    renderGatewayAccess(state.gateway);
+  };
+  for (const [id, field] of [['copy-gateway-login', 'username'], ['copy-gateway-password', 'password']]) {
+    $(id).onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(state.gateway[field]);
+        toast(t('results.copied'));
+      } catch {
+        gatewayPasswordShown = state.gateway?.password || '';
+        renderGatewayAccess(state.gateway);
+      }
+    };
+  }
+  $('connect-access-link').onclick = event => {
+    event.preventDefault();     // The address bar names the page, not a part of it.
+    $('show-gateway-password').focus();
+  };
+}
+setupGatewayAccess();
 
 function renderConnectPath(value) {
   const gateway = value && value.gateway;
@@ -81,7 +127,8 @@ function renderConnectPath(value) {
   if (browserPort) browserPort.textContent = parts.port || '—';
   const browserProtocol = $('gw-browser-protocol');
   if (browserProtocol) browserProtocol.textContent = online ? t('connect.protocols') : '—';
-  renderGatewayRecipes(online ? parts : null);
+  renderGatewayRecipes(online ? parts : null, online ? gateway.password : null);
+  renderGatewayAccess(online ? gateway : null);
   for (const kind of ['pac', 'clash']) {
     const button = $('gw-local-' + kind);
     if (!button) continue;

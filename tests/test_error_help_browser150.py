@@ -175,8 +175,12 @@ class ErrorHelpBrowser(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
     def test_a_mistyped_key_is_explained_on_its_page_and_not_here(self):
-        from playwright.sync_api import expect
+        from unittest import mock
 
+        from playwright.sync_api import expect
+        from proxy_workbench.gui_panels import OwnerPanelsMixin
+
+        self.enterContext(mock.patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True))
         self.open_desk('chrome')
         state = dict(ok=True, core=dict(installed=True), session=dict(running=False, phase='stopped'), nodes=[],
                      subscriptions=[], tools={}, jobs=[], events=[], options={})

@@ -7,11 +7,12 @@ import copy
 import hmac
 import re
 import sqlite3
+from contextlib import closing, nullcontext
 
 from . import db as schema
 from . import http_outcomes
 from . import proxytool as core
-from .gui_result_pages import PAGE_SIZE_MAX, FRESHNESS_FRESH
+from .gui_result_pages import PAGE_SIZE_MAX, FRESHNESS_FRESH, in_results
 from .gui_result_scope import PAGE_SIZE
 from .gui_settings import _settings_lock, _write_imported_settings
 from .i18n import tr
@@ -55,9 +56,11 @@ class ResultActionsMixin:
         if batch and scope == 'selected':
             # Explicit selections can span pages. Never widen publication
             # visibility or fetch an unbounded page just to verify 50 rows.
-            if plan['visible'] is not None and not selected.keys() <= plan['visible']:
-                raise ValueError(changed)
-            plan = dict(plan, visible=frozenset(selected))
+            conn = self.read_connection()
+            with closing(conn) if conn is not None else nullcontext():
+                if not in_results(conn, plan, selected):
+                    raise ValueError(changed)
+            plan = dict(plan, only=frozenset(selected))
             offset, limit = 0, PAGE_SIZE_MAX
         elif scope == 'all_matching':
             offset, limit = 0, PAGE_SIZE

@@ -228,8 +228,8 @@ A root that somebody installed on the phone is therefore noticed.
 The engine: `main.go` has the handoff and the private pool, `policy.go` the request,
 the accepted fields and the rules, `hello.go` the divided first bytes, `names.go`
 the resolvers, `session.go` the choice of nodes, `health.go` the proof of a
-connection, `probes.go` single measurements, `diagnose.go` the conclusions and
-`look.go` the questions.
+connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
+`reasons.go` and `advice.go` the conclusions, and `look.go` the questions.
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),

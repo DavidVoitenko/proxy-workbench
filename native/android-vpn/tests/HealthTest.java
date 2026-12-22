@@ -13,16 +13,15 @@ public final class HealthTest {
     private static Health now = Health.OFF;
     private static long clock;
 
-    private static Health.State step(OpenNodes nodes, Recovery.Phase phase, String report) {
+    private static Health.State step(OpenNodes nodes, Recovery.Phase phase, String report) throws Exception {
         now = Health.of(nodes, phase, report == null ? null : new OpenNodes.Report(report), now, ++clock);
-        // Whatever happened, there are words for it in both languages, and no raw code in them.
-        for (boolean english : new boolean[]{false, true}) {
-            Lang.english = english;
+        // Whatever happened, there are words for it in every language, and no raw code in them.
+        for (String language : Texts.LANGUAGES) {
+            Texts.use(language);
             String text = now.title() + now.detail() + now.line();
-            expect(!now.title().isEmpty() && !text.contains("null") && !text.contains("_"));
-            expect(english != text.matches("(?s).*[А-Яа-я].*") || !english);
+            if (now.title().isEmpty() || text.matches("(?s).*\\bnull\\b.*") || text.contains("_") || text.contains("%")) throw new AssertionError(language + ": " + text);
         }
-        Lang.english = false;
+        Texts.use("ru");
         return now.state;
     }
 
@@ -41,7 +40,7 @@ public final class HealthTest {
         same(step(AUTO, works, "{\"now\":9,\"rows\":null,\"real\":80}"), "STARTING"); // no such key
         same(step(AUTO, works, "{\"now\":1,\"rows\":[[0,0],[1,120]],\"real\":150}"), "CONNECTED");
         expect(now.good() && now.server.equals("Office") && now.ms == 150 && !now.cut && !now.stranger);
-        same(now.line(), "Подключено · Office · 150 мс");
+        same(now.line(), "Подключено · \u2068Office\u2069 · 150 мс");
         same(now.detail(), "Можно открывать сайты.");
         long since = now.since;
         step(AUTO, works, "{\"now\":1,\"rows\":[[1,120]],\"real\":170}");
@@ -83,7 +82,8 @@ public final class HealthTest {
         same(step(OpenNodes.EMPTY, works, "{\"now\":-1,\"rows\":null}"), "STARTING");
         same(step(OpenNodes.EMPTY, works, "{\"now\":-1,\"rows\":null,\"real\":210,\"sites\":[[0,210],[1,0],[2,-2]]}"), "BYPASS");
         same(now.sites, "[YouTube]");
-        same(now.line(), "Обход включён · YouTube");
+        same(now.line(), "Включено, без сервера · YouTube");
+        expect(now.detail().contains("видят ваш адрес")); // the bypass hides nobody
         same(step(OpenNodes.EMPTY, works, "{\"now\":-1,\"rows\":null,\"sites\":[[0,0],[1,0],[2,0]],\"why\":\"blocked\"}"), "BYPASS_FAILS");
         expect(now.line().contains("Нужен ключ"));
         same(step(OpenNodes.EMPTY, checking, null), "STARTING"); // there is no key to look for
@@ -92,7 +92,7 @@ public final class HealthTest {
         step(strange, works, "{\"now\":0,\"rows\":[[0,40]],\"real\":44}");
         expect(now.stranger && now.line().contains("незнакомца") && now.detail().contains("пароли"));
         same(Health.stopped(5).state, "STOPPED");
-        expect(Health.OFF.ordinary && Health.OFF.title().equals("Отключено"));
+        expect(Health.OFF.ordinary && Health.OFF.title().equals("Не подключено"));
         for (Health.State state : Health.State.values()) if (state != Health.State.OFF && state != Health.State.STOPPED) expect(state.name().length() > 0);
         System.out.println("Connection states OK");
     }

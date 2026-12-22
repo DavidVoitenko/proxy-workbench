@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.text.Editable;
+import android.widget.EditText;
+
+/** Opens protected keys from a file or from a series of codes. */
+final class PasswordScreen extends Screen {
+    private final PoolFile file;
+    private EditText password;
+
+    PasswordScreen(PoolFile file) { this.file = file; }
+
+    @Override String title() { return t("password_title"); }
+
+    @Override void build() {
+        ui.label(page, t("password_hint"), 16);
+        password = ui.password(page, t("password"));
+        ui.button(page, t("password_open"), Ui.PRIMARY, this::open);
+    }
+
+    /** The characters without a String that would stay in memory. The field is emptied. */
+    static char[] take(EditText field) {
+        Editable text = field.getText();
+        char[] chars = new char[text.length()];
+        text.getChars(0, chars.length, chars, 0);
+        text.clear();
+        return chars;
+    }
+
+    private void open() {
+        if (working() || password.length() == 0) return;
+        char[] typed = take(password);
+        password.setEnabled(false);
+        app.say(t("password_checking"), Ui.IDLE);
+        run(() -> {
+            // A printed password may come with other spaces, dashes or similar letters.
+            for (char[] spelling : Handoff.spellings(typed)) {
+                try { return OpenNodes.parse(file.version == 2 ? file.unlockOpen(spelling) : file.unlock(spelling).text); }
+                catch (java.security.GeneralSecurityException wrong) { /* The next spelling. */ }
+                catch (IllegalArgumentException broken) {
+                    if (broken instanceof OpenNodes.Failure) throw broken;
+                }
+            }
+            throw new OpenNodes.Failure("wrong_password");
+        }, null, new Look.Answer<OpenNodes.Import>() {
+            @Override public void done(OpenNodes.Import list) { app.replace(new ReviewScreen(list, null)); }
+            @Override public void failed(String code) {
+                redraw();
+                app.say(Problem.text(code), Ui.BAD);
+            }
+        });
+    }
+
+    @Override void leave() {
+        super.leave();
+        if (password != null) password.setEnabled(true);
+    }
+}

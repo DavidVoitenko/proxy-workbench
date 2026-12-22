@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from proxy_workbench import desktop, gateway, gui
+from proxy_workbench import desktop, gateway, gateway_recovery, gui
 
 
 PORT, FREE = 18898, 18899
@@ -128,6 +128,7 @@ class GatewayRecoveryRaces(unittest.TestCase):
         self.assertEqual(self.app.gateway.token, 'fixture-local')
         self.assertEqual([host for host, _, _ in self.opened], [LOCAL, LAN, LOCAL])
 
+    @patch.object(gateway_recovery, 'REBIND_SECONDS', 0)
     def test_repeated_wake_and_failed_lan_recovery_never_restore_sharing(self):
         self.app.start_gateway()
         self.wake()

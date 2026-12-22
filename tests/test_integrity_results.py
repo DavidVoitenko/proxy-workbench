@@ -35,7 +35,10 @@ class IntegrityResults(unittest.TestCase):
         client = self.desktop(self.home)
         for state, job, reason in [('changed', changed, 'hash_mismatch'), ('unverified', missing, 'other')]:
             quick = 'reference_' + state
-            self.assertEqual(client.get('/api/results', params=dict(view='all', quick=quick)).json()['total'], 0)
+            # The address is not in the export. It failed, so the table shows it only among the failures.
+            self.assertEqual(client.get('/api/results', params=dict(view='fresh', quick=quick)).json()['total'], 0)
+            shown = client.get('/api/results', params=dict(view='all', quick=quick)).json()
+            self.assertLessEqual({row['freshness'] for row in shown['rows']}, {'failed'}, state)
             report = client.post('/api/results/local-failures', json=dict(
                 job_id=job, quick=quick, include_attempts=True)).json()
             self.assertEqual(report['counts'][quick], 1)
