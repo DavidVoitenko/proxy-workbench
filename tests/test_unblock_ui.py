@@ -2259,7 +2259,8 @@ class Desktop(unittest.TestCase):
 
     def lend(self, **changes):
         """The connection of this computer as `share_home.WifiProxy` shows it."""
-        row = dict(running=True, state='waiting', seconds=None, host='192.168.1.2', port=8888, devices=[], asking=[])
+        row = dict(running=True, state='waiting', seconds=None, host='192.168.1.2', port=8888, devices=[], asking=[],
+                   refused=[], invited=False, moved=False)
         self.stub.state['tools']['wifi'] = row | changes
         self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
 
@@ -2311,6 +2312,22 @@ class Desktop(unittest.TestCase):
         area.locator('#ob-home-members').get_by_role('button', name='Remove').click()
         self.until("!document.querySelector('#ob-phone').hasAttribute('data-ob-busy')")
         self.assertEqual('192.168.1.23', self.last('share.forget')['address'])
+        expect(area.locator('#ob-phone-message')).to_contain_text('Turn the proxy off on the device too')
+        # A second device does not count as working because the first one does, and a no by mistake can be taken back.
+        self.stub.replies['share.allow'] = dict(ok=True)
+        self.lend(devices=[dict(address='192.168.1.23', state='working', by='hand', says='PlayStation'),
+                           dict(address='192.168.1.24', state='opened', by='hand', says=None)],
+                  refused=[dict(address='192.168.1.25', says='LG TV')])
+        expect(area.locator('#ob-tv-state')).to_contain_text('Start the internet check')
+        denied = area.locator('#ob-home-members li').last
+        expect(denied).to_contain_text('you said no')
+        denied.get_by_role('button', name='Allow').click()
+        self.until("!document.querySelector('#ob-phone').hasAttribute('data-ob-busy')")
+        self.assertEqual('192.168.1.25', self.last('share.allow')['address'])
+        # Behind a new address nothing comes back by itself.
+        self.lend(state='paused', moved=True)
+        expect(area.locator('#ob-tv-state')).to_contain_text('The address of this computer has changed')
+        expect(area.locator('#ob-tv-start')).to_be_visible()
         # What cannot take a proxy is told so, and led to the router.
         area.get_by_role('button', name='Another way').click()
         area.locator('#ob-tv-screen').click()
@@ -2345,9 +2362,33 @@ class Desktop(unittest.TestCase):
         expect(area.locator('#ob-ios-state')).to_contain_text('Waiting for the phone')
         expect(area.locator('#ob-home-count')).to_have_text('Devices allowed: 1')
         self.assertEqual(2, len(count))
+        # Nobody opened the second code in time: it goes from the screen, and the button makes the next one.
+        here = [dict(address='192.168.1.20', state='working', by='code', says='iPhone')]
+        self.lend(invited=True, devices=here)
+        expect(area.locator('#ob-home-count')).to_have_text('Devices allowed: 1')
+        expect(area.locator('#ob-ios-code')).to_be_visible()
+        self.until("document.querySelector('#ob-ios-more').hidden")
+        self.lend(invited=False, devices=here)
+        expect(area.locator('#ob-ios-state')).to_contain_text('This code no longer works')
+        expect(area.locator('#ob-ios-code')).to_be_hidden()
+        area.get_by_role('button', name='One more phone').click()
+        expect(area.locator('#ob-ios-code')).to_be_visible()
+        self.assertEqual(3, len(count))
         area.get_by_role('button', name='Turn off for all').click()
         expect(area.locator('#ob-home-list')).to_be_hidden()
         self.assertIn('share.wifi_stop', self.stub.actions())
+
+    def test_the_start_page_says_that_a_device_asks(self):
+        from playwright.sync_api import expect
+        self.stub.connected()
+        self.home()
+        tile = self.page.get_by_role('button', name='Other devices')
+        expect(tile).to_contain_text('Phone, TV, console, router')
+        self.lend(asking=[dict(address='192.168.1.23', says=None)])
+        expect(tile).to_contain_text('A device asks for access')
+        expect(tile).not_to_contain_text('Phone, TV')
+        tile.click()
+        expect(self.page.locator('#ob-home-asks')).to_contain_text('Is it yours?')
 
     def test_a_router_gets_a_file_and_three_steps(self):
         from playwright.sync_api import expect

@@ -165,6 +165,29 @@ class WifiTests(Case):
         await self.proxy.remove('127.0.0.1')
         self.assertIn(b' 403 ', await self.say(port, tunnel))
         self.assertEqual([], self.proxy.view()['asking'])
+        # But a no by mistake is not the end: the page still shows the device, and one press lets it in.
+        self.assertEqual([dict(address='127.0.0.1', says='PlayStation')], self.proxy.view()['refused'])
+        self.proxy.allow('127.0.0.1')
+        self.assertEqual(([], ['PlayStation']), (self.proxy.view()['refused'], [row['says'] for row in self.proxy.view()['devices']]))
+        self.assertIn(b' 200 ', (await self.say(port, tunnel, size=39, more=b'x'))[0])
+
+    async def test_the_page_knows_when_a_code_or_the_address_is_over(self):
+        self.assertTrue(self.proxy.view()['invited'])
+        self.now += share_home.INVITE + 1
+        self.assertFalse(self.proxy.view()['invited'])
+        self.proxy.invite()
+        await self.open()
+        self.assertEqual((False, 'opened'), (self.proxy.view()['invited'], self.proxy.view()['state']))
+        # The computer has another address now. The devices would call the old one for ever.
+        proxy = share_home.WifiProxy(lambda: self.up, minutes=None, clock=lambda: self.now, **HERE)
+        with mock.patch.object(share_home.WifiProxy, '_here', return_value=False):
+            await proxy.start(wait=True)
+            self.addAsyncCleanup(proxy.close)
+            for _ in range(30):
+                await asyncio.sleep(.1)
+                if proxy.view()['moved']:
+                    break
+        self.assertEqual((True, 'paused', False), (proxy.view()['moved'], proxy.view()['state'], proxy.open))
 
     async def test_a_phone_without_a_camera_types_the_address(self):
         port = self.proxy.port

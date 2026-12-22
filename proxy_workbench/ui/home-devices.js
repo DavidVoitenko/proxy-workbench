@@ -11,6 +11,8 @@
     const list = value => Array.isArray(value) ? value : [];
     const wifi = () => host.wifi() || {};
     const open = () => wifi().running === true && wifi().state !== 'paused';
+    /** Why nobody gets through now. Behind a new address the devices would wait for ever, so that is said. */
+    const pause = () => wifi().moved && host.connected() ? 'devices.moved' : 'devices.paused';
 
     // ---- Television and console -------------------------------------------------
 
@@ -41,16 +43,17 @@
       }
       el('road-tv').classList.toggle('ob-picked', Boolean(tvWay));
       el('tv-other').hidden = !tvWay;
-      const {host: address, port, devices} = wifi(), on = open(), moved = wifi().running && !on;
+      const {host: address, port, devices} = wifi(), on = open(), paused = wifi().running && !on;
       el('tv-start').hidden = on;
       el('tv-start').disabled = host.busy();
       el('tv-on').hidden = !on;
       write(el('tv-host'), on ? String(address ?? '') : '');
       write(el('tv-port'), on ? String(port ?? '') : '');
-      const mine = list(devices).filter(item => item.by === 'hand');
+      // The line speaks about the device that was let in last. The list below names each of them.
+      const mine = list(devices).filter(item => item.by === 'hand'), last = mine.at(-1);
       el('tv-silent').hidden = !on || mine.length > 0 || list(wifi().asking).length > 0;
-      write(el('tv-state'), moved ? label('devices.paused') : !on ? '' :
-        mine.some(item => item.state === 'working') ? label('devices.tvWorks') : mine.length ? label('devices.tvAgain') : label('devices.tvWait'));
+      write(el('tv-state'), paused ? label(pause()) : !on ? '' :
+        !last ? label('devices.tvWait') : label(last.state === 'working' ? 'devices.tvWorks' : 'devices.tvAgain'));
     }
 
     // ---- Router -----------------------------------------------------------------
@@ -96,7 +99,8 @@
           throw host.fault(code || 'unsupported_node');
         }
         host.saveFile(reply.file);
-        host.notice({key: 'devices.saved', values: {file: quoted(reply.file.name)}});
+        const left = list(reply.skipped).length;
+        host.notice({text: [label('devices.saved', {file: quoted(reply.file.name)}), left ? label('phone.skipped', {count: left}) : ''].filter(Boolean).join(' ')});
       });
     }
 
@@ -117,26 +121,46 @@
       const row = node('li'), text = node('span');
       text.append(node('b', '', says(item) || label(item.by === 'code' ? 'devices.aPhone' : 'devices.aDevice')),
         node('small', '', [quoted(item.address), label(item.state === 'working' ? 'devices.works' : 'devices.idle')].join(' · ')));
-      row.append(text, button('devices.remove', () => work(async () => { await act('share.forget', {address: item.address}); await refresh(); }), 'button light compact'));
+      row.append(text, button('devices.remove', () => work(async () => {
+        await act('share.forget', {address: item.address});
+        await refresh();
+        host.notice({key: 'devices.removed'});
+      }), 'button light compact'));
+      return row;
+    }
+    /** A no by mistake must not be the end: such a device is not asked about again, but it can still be let in. */
+    function refusal(item) {
+      const row = node('li'), text = node('span');
+      text.append(node('b', '', says(item) || label('devices.aDevice')), node('small', '', [quoted(item.address), label('devices.refused')].join(' · ')));
+      row.append(text, button('devices.allow', () => work(async () => { await act('share.allow', {address: item.address}); await refresh(); }), 'button light compact'));
       return row;
     }
     function renderList() {
-      const {running, asking, devices} = wifi(), road = host.road();
-      const known = running ? list(devices) : [], asks = open() ? list(asking) : [];
+      const {running, asking, devices, refused} = wifi(), road = host.road();
+      const known = running ? list(devices) : [], asks = open() ? list(asking) : [], denied = open() ? list(refused) : [];
+      // The start page says it too: a console asks again after its address has changed, and nobody looks in here then.
+      el('home-asking').hidden = !asks.length;
+      el('home-devices').hidden = asks.length > 0;
       const here = !road || road === 'tv' && tvWay === 'address' || road === 'ios' && host.iosWay() === 'wifi';
       el('home-list').hidden = !running || !here || !road && !known.length;
       // The rows are built again only after a change, so that a poll never takes a button from under the finger.
-      const mark = JSON.stringify([asks, known, road, lang]);
+      const mark = JSON.stringify([asks, known, denied, road, lang]);
       if (mark === listed) return;
       listed = mark;
       const before = el('home-asks').childElementCount;
       el('home-asks').replaceChildren(...asks.map(question));
       if (asks.length > before) el('home-asks').scrollIntoView({block: 'nearest', behavior: 'instant'});
-      el('home-members').replaceChildren(...known.map(member));
+      el('home-members').replaceChildren(...known.map(member), ...denied.map(refusal));
       write(el('home-count'), known.length ? label('devices.count', {count: known.length}) : '');
     }
     function stop() {
-      return work(async () => { await act('share.wifi_stop'); host.forgetIos(); await refresh(); });
+      const some = list(wifi().devices).length > 0;
+      return work(async () => {
+        await act('share.wifi_stop');
+        host.forgetIos();
+        await refresh();
+        if (some) host.notice({key: 'devices.stopped'});
+      });
     }
 
     // ---- What the page calls ------------------------------------------------------
@@ -157,6 +181,6 @@
     for (const id of ['tv-router', 'tv-router-too']) el(id).addEventListener('click', () => host.takeRoad('router'));
     el('router-save').addEventListener('click', saveRouter);
     el('home-stop').addEventListener('click', stop);
-    return {render, leave};
+    return {render, leave, pause};
   };
 })();

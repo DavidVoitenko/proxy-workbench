@@ -255,9 +255,10 @@ class WifiProxy(_Port):
         self._changed, self._fits = changed or (lambda: None), fits or (lambda: True)
         self._ports, self._check = ports or self._ports, f'check-{secrets.token_hex(8)}.invalid'
         #: address -> its state, and whether a code or a hand let it in
-        self.devices, self.asking, self._refused = {}, {}, set()
+        self.devices, self.asking, self._refused = {}, {}, {}
         self._codes, self.token, self._made = {}, None, 0.0     # code -> the address of the phone that opened it
         self.state, self._deadline, self._seen, self._life = 'ready', None, 0.0, None
+        self._moved = False             # the devices know an address that this computer no longer has
         for address in (saved or {}).get('devices', ()):
             self.devices[address] = dict(state='opened', by='hand', says=None)
         for code, address in (saved or {}).get('codes', {}).items():
@@ -298,6 +299,7 @@ class WifiProxy(_Port):
             now = self._clock()
             if here is None or turn % 10 == 0:              # asking the system for its addresses is not free
                 here = await asyncio.to_thread(self._here)
+                self._moved = not here
             turn += 1
             if here and self._upstream() is not None:
                 self._seen = now
@@ -312,10 +314,11 @@ class WifiProxy(_Port):
 
     async def _again(self):
         """Open under the old number, which the devices know. While somebody else has it, the next second tries."""
+        self._moved = True
         if await asyncio.to_thread(self._fits):
             with suppress(OSError):
                 await self._listen(self.port)
-                self.state = 'waiting'
+                self.state, self._moved = 'waiting', False
 
     # Who may use it
 
@@ -334,12 +337,13 @@ class WifiProxy(_Port):
             raise UnblockError('too_many_devices', str(DEVICES))
 
     def allow(self, address):
-        """Let in a device that has asked. Nobody can let in an address that nobody has seen."""
-        row = self.asking.get(address)
+        """Let in a device that has asked, also after a no. Nobody can let in an address that nobody has seen."""
+        row = self.asking.get(address) or self._refused.get(address)
         if row is None:
             raise UnblockError('unknown_device')
         self._full()
-        del self.asking[address]
+        self.asking.pop(address, None)
+        self._refused.pop(address, None)
         self.devices[address] = dict(state='opened', by='hand', says=row['says'])
         self._changed()
 
@@ -350,7 +354,7 @@ class WifiProxy(_Port):
             raise UnblockError('unknown_device')
         self._codes = {code: owner for code, owner in self._codes.items() if owner != address}
         if asked is not None:
-            self._refused.add(address)
+            self._refused[address] = asked
         if known is not None:
             await self._end(address)
             self._changed()
@@ -379,13 +383,18 @@ class WifiProxy(_Port):
         return f'{self.address}/{self.token}'
 
     def view(self):
-        """`state` speaks about the phone of the last code, `devices` about everybody. No code is in here."""
+        """`state` speaks about the phone of the last code, `devices` about everybody. No code is in here.
+
+        `invited` says whether that code still waits for its phone, `moved` that the old address no longer leads here.
+        """
         now, last = self._clock(), self.devices.get(self._codes.get(self.token))
         forever = self._deadline is None
         return dict(running=self.open or forever and self.state == 'paused',
                     state=last['state'] if self.open and last else self.state,
                     seconds=None if forever else max(0, round(self._deadline - now)) if self.open else 0,
-                    host=self.host, port=self.port,
+                    host=self.host, port=self.port, moved=self._moved and not self.open,
+                    invited=self.token in self._codes and self._codes[self.token] is None and now - self._made <= INVITE,
+                    refused=[dict(address=address, says=row['says']) for address, row in self._refused.items()],
                     devices=[dict(row, address=address) for address, row in self.devices.items()],
                     asking=[dict(address=address, says=row['says']) for address, row in self.asking.items()
                             if now - row['at'] < ASKING])
@@ -487,7 +496,7 @@ class WifiProxy(_Port):
             return
         self._codes[code] = peer
         self.asking.pop(peer, None)
-        self._refused.discard(peer)
+        self._refused.pop(peer, None)
         self.devices.setdefault(peer, dict(state='opened', by='code', says=None))
         self.devices[peer]['says'] = _named(headers) or self.devices[peer]['says']
         self._changed()

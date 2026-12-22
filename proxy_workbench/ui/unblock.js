@@ -5384,6 +5384,7 @@
   function connectFirst(key) {
     notice('phone', {key, buttons: [['connect', () => { goTo('', false, true); mainButton(); }]]});
   }
+  let codeFresh = false;                // whether the state has already known the code on the screen as unused
   function renderPhoneRoad() {
     for (const name of ['android', 'ios', 'tv', 'router']) {
       el('phone-os-' + name).setAttribute('aria-pressed', String(road === name));
@@ -5403,8 +5404,12 @@
     const {feed, wifi} = tools(), shown = iosWay === 'wifi' ? wifi : iosWay === 'free' ? feed : null;
     // Turning off the connection of this computer concerns every device, so that button stands under their list.
     el('ios-stop').hidden = !shown?.running || shown === wifi;
-    el('ios-more').hidden = iosWay !== 'wifi' || !wifi?.running || !['opened', 'working'].includes(wifi.state);
-    write(el('ios-state'), iosWay === 'wifi' && wifi ? (wifi.running ? label(wifi.state === 'paused' ? 'devices.paused' : 'devices.w.' + (['opened', 'working'].includes(wifi.state) ? wifi.state : 'waiting')) + ' ' + label('devices.direct') : label('phone.w.closed')) :
+    // A code that nobody opened in time leads nowhere, so it goes, and the button makes the next one.
+    if (wifi?.invited) codeFresh = true;
+    const over = iosWay === 'wifi' && codeFresh && wifi?.running && wifi.state === 'waiting' && wifi.invited === false;
+    if (over) { el('ios-code').replaceChildren(); el('ios-code').hidden = true; }
+    el('ios-more').hidden = iosWay !== 'wifi' || !wifi?.running || !over && !['opened', 'working'].includes(wifi.state);
+    write(el('ios-state'), iosWay === 'wifi' && wifi ? (wifi.running ? label(wifi.state === 'paused' ? homeDevices.pause() : over ? 'devices.w.over' : 'devices.w.' + (['opened', 'working'].includes(wifi.state) ? wifi.state : 'waiting')) + ' ' + label('devices.direct') : label('phone.w.closed')) :
       iosWay === 'free' && feed?.running ? label(feed.asked ? 'phone.feedTaken' : 'phone.feed') : '');
     write(el('ios-find'), downloadSize() ? label('phone.find') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('phone.find'));
     el('ios-find').disabled = working.has('phone');
@@ -5512,6 +5517,7 @@
     return work('phone', async () => {
       const page = await inThisNetwork('share.wifi', accepted ? {accept_public: true} : {}, () => iosWifi(true));
       if (!page) return;
+      codeFresh = false;
       showCodeIn('ios-code', page.qr_svg, label('phone.pageAlt'));
       el('ios-code').hidden = false;
       write(el('ios-how'), label('phone.iWifi'));

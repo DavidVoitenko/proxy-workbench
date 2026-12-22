@@ -988,6 +988,15 @@ class PageTests(unittest.TestCase):
         if os.name == 'posix':
             self.assertEqual(0o600, mode)
 
+    def test_during_a_vpn_the_home_network_comes_before_those_of_virtual_machines(self):
+        from proxy_workbench import gateway_lan, local_network
+        rows = {'172.17.0.1': ('docker0', '172.17.0.0/16'), '10.211.55.2': ('bridge100', '10.211.55.0/24'),
+                '192.168.1.5': ('en0', '192.168.1.0/24')}
+        found = {host: gateway_lan.Interface(name, network, 0) for host, (name, network) in rows.items()}
+        with mock.patch.object(gateway_lan, 'interfaces', return_value=found), \
+                mock.patch.object(local_network, 'route_addresses', return_value=('198.18.0.1',)):
+            self.assertEqual('192.168.1.5', share_page.addresses()[0]['host'])
+
     def test_addresses_skip_tunnels_and_prefer_the_route(self):
         from proxy_workbench.gateway_lan import Interface
 
