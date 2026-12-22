@@ -148,6 +148,47 @@ $response = Invoke-WebRequest @params
 
 Expected output: `200 OK`.
 
+## Rust
+
+Add `reqwest` with the `blocking` feature to `Cargo.toml`:
+
+```toml
+[dependencies]
+reqwest = { version = "0.12", features = ["blocking"] }
+```
+
+Save as `src/main.rs` and run `cargo run`. The example reads the gateway password from `PROXY_WORKBENCH_GATEWAY_TOKEN` and passes it via `.basic_auth("workbench", &password)`:
+
+```rust
+use std::env;
+use std::time::Duration;
+
+use reqwest::blocking::Client;
+use reqwest::Proxy;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let port = env::var("PROXY_WORKBENCH_GATEWAY_PORT").unwrap_or_else(|_| "8899".to_string());
+    let mut proxy = Proxy::all(format!("http://127.0.0.1:{port}"))?;
+
+    if let Ok(password) = env::var("PROXY_WORKBENCH_GATEWAY_TOKEN") {
+        if !password.is_empty() {
+            proxy = proxy.basic_auth("workbench", &password);
+        }
+    }
+
+    let client = Client::builder()
+        .proxy(proxy)
+        .timeout(Duration::from_secs(15))
+        .build()?;
+
+    let response = client.get("https://example.org/").send()?;
+    println!("{}", response.status());
+    Ok(())
+}
+```
+
+Expected output: `200 OK`.
+
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
