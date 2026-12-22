@@ -18,6 +18,8 @@ public final class TextsTest {
         CYRILLIC = Pattern.compile("[А-Яа-яЁёІіЇїЄєҐґ]");
     private static final Pattern HELPER = Pattern.compile("(?<![\\w.])(?:main|more|also|row|choice)\\(\"(\\w+)\"");
     private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ|schlüssel|clave|\\bclés?\\b|chiav|キー|klucz|chave|anahtar|密钥");
+    /** The pool and the USB proxy are for people who know keys. The rest belongs to the main page and to the notification, which still have them. */
+    private static final String OLD_WORDS = "(?:pool|usb|health|home|fail|way|route)_.*";
     /** Texts of buttons, which must stay readable in three lines of a button on a screen of 320 dp. */
     private static final int BUTTON = 70, HEADING = 60;
 
@@ -121,7 +123,7 @@ public final class TextsTest {
         }
         // A newcomer has never heard of a key.
         for (String language : Texts.LANGUAGES) for (java.util.Map.Entry<String, String> row : Texts.load(language).entrySet())
-            expect(!row.getKey().matches("(?:trouble|help|step)_.*") || !KEY.matcher(row.getValue()).find(), "A key in " + language + " " + row.getKey());
+            expect(row.getKey().matches(OLD_WORDS) || !KEY.matcher(row.getValue()).find(), "A key in " + language + " " + row.getKey());
         for (String name : new String[]{"home_retry", "home_key", "give_hotspot", "menu_always"}) shown(name, BUTTON);
         for (String code : SiteCheck.CODES) expect(english.containsKey("why_" + code), "No text for " + code);
         for (String action : SiteCheck.ACTIONS) expect(english.containsKey("advice_" + action), "No text for " + action);

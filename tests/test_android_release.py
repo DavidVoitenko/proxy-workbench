@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Standard-library unit tests for native/android-vpn/release/release.py."""
-import contextlib, hashlib, importlib.util, os, tempfile, unittest, warnings, zipfile
+import contextlib, hashlib, importlib.util, os, re, tempfile, unittest, warnings, zipfile
 from pathlib import Path
 from unittest import mock
 import xml.etree.ElementTree as ET
@@ -15,7 +15,8 @@ ENTRIES = {'AndroidManifest.xml': b'manifest-payload-data', 'classes.dex': b'cla
            'assets/whitelist_data.json': b'{"sources":[1]}'}
 PICTURE = b'\x03\x00\x08\x00compiled-picture-payload'
 SOURCE = ROOT / 'native/android-vpn/res'
-ENTRIES.update({f'res/{path.parent.name}/{path.name}': PICTURE for path in SOURCE.glob('*/*.xml') if not path.parent.name.startswith('values')})
+ENTRIES.update({name: PICTURE if path.suffix == '.xml' else path.read_bytes() for name, path in release.PICTURES.items()})
+ART = 'res/drawable-nodpi-v4/art_server.webp'
 ENV = {'PWB_ANDROID_KEYSTORE_BASE64': 'not-decoded', 'PWB_ANDROID_STORE_PASSWORD': 'not-used'}
 DEBUG = 'A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff'
 
@@ -132,8 +133,12 @@ class InspectAndSignTests(unittest.TestCase):
     def test_pictures_are_those_of_the_source(self):
         self.assertIn('res/drawable/ic_layers.xml', release.PAYLOAD)
         self.assertFalse([name for name in release.PAYLOAD if name.startswith('res/values')])
-        self.assertEqual({name for name in release.PAYLOAD if name.startswith('res/')},
-                         {f'res/{path.relative_to(SOURCE)}' for path in SOURCE.rglob('*.xml') if not path.parent.name.startswith('values')})
+        self.assertIn(ART, release.PAYLOAD)
+        self.assertIn('res/drawable-night-nodpi-v8/art_server.webp', release.PAYLOAD)
+        self.assertEqual({re.sub(r'-v[48]/', '/', name) for name in release.PAYLOAD if name.startswith('res/')},
+                         {f'res/{path.relative_to(SOURCE)}' for path in SOURCE.rglob('*.*')
+                          if not path.parent.name.startswith('values') and not path.name.startswith('.')})
+        self.assertEqual({path.suffix for path in release.PICTURES.values()}, {'.xml', '.webp'})
     def test_inspect_rejects_tampered_apk_entries(self):
         cases = (('missing-entry', {k: v for k, v in ENTRIES.items() if k != 'assets/LICENSE'}, None, False),
                  ('extra-entry', {**ENTRIES, 'assets/extra.bin': b'extra'}, None, False),
@@ -143,6 +148,7 @@ class InspectAndSignTests(unittest.TestCase):
                  ('file-of-another-kind', {**ENTRIES, 'res/raw/ic_layers.xml': PICTURE}, None, False),
                  ('text-of-the-source', {**ENTRIES, 'res/values/strings.xml': PICTURE}, None, False),
                  ('missing-picture', {k: v for k, v in ENTRIES.items() if k != 'res/drawable/ic_layers.xml'}, None, False),
+                 ('another-illustration', {**ENTRIES, ART: b'RIFF----WEBP'}, None, False),
                  ('picture-that-nobody-compiled', {**ENTRIES, 'res/drawable/ic_layers.xml': b'<vector/>'}, None, False),
                  ('duplicate-entry', ENTRIES, 'classes.dex', False), ('corrupt-crc', ENTRIES, None, True))
         for label, entries, duplicate, corrupt in cases:

@@ -73,13 +73,22 @@ final class Parts {
         drawn = System.identityHashCode(screen);
         page.setClipChildren(false);
         page.setClipToPadding(false);
+        edges(app.getResources().getDisplayMetrics().widthPixels);
+        // The phone is turned without a new page, and what was typed stays.
+        page.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> { if (oldR > oldL && r - l != oldR - oldL) page.post(() -> edges(r - l)); });
+    }
+
+    /** No endless rows on a wide screen. */
+    private void edges(int width) {
+        int edge = Math.max(dp(16), (width - dp(560)) / 2);
+        if (edge != page.getPaddingLeft()) page.setPadding(edge, page.getPaddingTop(), edge, page.getPaddingBottom());
     }
 
     int dp(float value) { return Math.round(value * app.getResources().getDisplayMetrics().density); }
 
     boolean large() { return scale > 1.35f; }
     boolean narrow() { return app.getResources().getConfiguration().screenWidthDp < 350; }
-    boolean flat() { return app.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE; }
+    boolean flat() { return app.getResources().getConfiguration().screenHeightDp < 520; }
 
     // ---- The top of a page ----
 
@@ -114,6 +123,7 @@ final class Parts {
 
         TextView head = headline(title, narrow() ? 28 : 32);
         head.setGravity(centred ? Gravity.CENTER_HORIZONTAL : Gravity.START);
+        if (!centred) head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         head.setPadding(dp(4), dp(18), dp(4), dp(centred ? 6 : 10));
         page.addView(head, from + 1, Ui.wide(0));
         return head;
@@ -398,17 +408,19 @@ final class Parts {
         TextView head = words(text, title, narrow() ? 18 : 19, 600, ui.text());
         head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL);
         head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); // a foreign name stands where the others stand
         if (hint.isEmpty()) return text;
         TextView more = words(text, hint, 16, 400, ui.muted());
         more.setPadding(0, dp(4), 0, 0);
         more.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        more.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         return text;
     }
 
     LinearLayout row(LinearLayout parent, String icon, int tint, String title, String hint, String value, Runnable action) {
         LinearLayout row = bare(parent, action);
         tile(row, icon, tint, narrow() ? 42 : 44);
-        LinearLayout text = text(row, title, value.isEmpty() || !large() ? hint : value);
+        LinearLayout text = text(row, title, value.isEmpty() || !large() ? hint : hint.isEmpty() ? value : hint + " · " + value);
         if (!value.isEmpty() && !large()) {
             TextView now = words(row, value, 17, 400, ui.muted());
             LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-2, -2);
@@ -976,8 +988,11 @@ final class Parts {
             upper.moveTo(first[0], first[1]);
             upper.cubicTo(first[2], first[3], first[4], first[5], first[6], first[7]);
             lower.reset();
-            lower.moveTo(second[0], second[1]);
-            lower.cubicTo(second[2], second[3], second[4], second[5], second[6], second[7]);
+            boolean low = h < 520 * unit;   // in landscape the lower ribbon would lie behind the words
+            if (!low) {
+                lower.moveTo(second[0], second[1]);
+                lower.cubicTo(second[2], second[3], second[4], second[5], second[6], second[7]);
+            }
             int bright = dark ? 0x36F1B0 : 0x3BDDA4;
             Shader.TileMode clamp = Shader.TileMode.CLAMP;
             spark = new LinearGradient(left + wide * .62f, 0, w, 0, new int[]{with(0, bright), with(0x99, bright), with(dark ? 0xB3 : 0x99, bright), with(0x40, bright)}, new float[]{0, .4f, .72f, 1}, clamp);
@@ -993,7 +1008,7 @@ final class Parts {
                 float haze = fade(1 - (float) Math.hypot(columns * .98f - x, y - 96 * ground) / (far * .95f)) * (dark ? .2f : .34f);
                 float down = y - over[x], up = y - under[x];
                 float fold = down < 0 ? 0 : fade(down / 2) * (float) Math.exp(-down / (34 * ground)) * fade((x - columns + far * .38f) / (far * .3f)) * (dark ? .34f : .5f);
-                float tide = up < 0 ? 0 : fade(up / 2) * (float) Math.exp(-up / (38 * ground)) * fade((columns * .78f - x) / (columns * .4f)) * (dark ? .24f : .42f);
+                float tide = low || up < 0 ? 0 : fade(up / 2) * (float) Math.exp(-up / (38 * ground)) * fade((columns * .78f - x) / (columns * .4f)) * (dark ? .24f : .42f);
                 float all = Math.min(1, haze + fold + tide), dust = grain.nextFloat() - .5f; // without it large even areas show steps
                 points[y * columns + x] = 0xFF000000 | Math.max(0, Math.min(255, Math.round(r0 + (r1 - r0) * all + dust))) << 16
                     | Math.max(0, Math.min(255, Math.round(g0 + (g1 - g0) * all + dust))) << 8 | Math.max(0, Math.min(255, Math.round(b0 + (b1 - b0) * all + dust)));
@@ -1230,6 +1245,7 @@ final class Parts {
         private final boolean dark;
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
         private ValueAnimator move;
+        private Shader shine;
 
         Toggle(Parts parts, boolean on) {
             super(parts.app);
@@ -1263,8 +1279,11 @@ final class Parts {
             brush.setStyle(Paint.Style.FILL);
             brush.setColor(blend(dark ? 0xFF2A383B : 0xFFC3D5CD, dark ? 0xFF14B97C : 0xFF10B981, place));
             canvas.drawRoundRect(0, 0, w, h, r, r, brush);
-            brush.setColor((Math.round(70 * place) << 24) | 0xFFFFFF);
-            canvas.drawRoundRect(h * .06f, h * .05f, w - h * .06f, h * .5f, r, r, brush);
+            if (shine == null) shine = new LinearGradient(0, 0, 0, h * .62f, 0x52FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
+            brush.setShader(shine); // the light has the shape of the track, so nothing of it lies outside
+            brush.setAlpha(Math.round(255 * place));
+            canvas.drawRoundRect(0, 0, w, h, r, r, brush);
+            brush.setShader(null);
             float x = r + (w - h) * (getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 - place : place);
             brush.setColor(0x33000000);
             canvas.drawCircle(x, r + h * .04f, r * .8f, brush);

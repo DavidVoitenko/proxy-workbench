@@ -17,11 +17,21 @@ NS = 'http://schemas.android.com/apk/res/android'
 PACKAGE = 'org.proxyworkbench.vpn'
 APKSIG = 'c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89'
 COMPILED = b'\x03\x00\x08\x00'         # the head of an XML file that aapt2 has compiled
+
+
+def packed(folder):
+    """The folder in the APK: aapt2 adds the first Android version that knows a qualifier, unless the folder names one."""
+    words = folder.split('-')
+    if re.fullmatch(r'v\d+', words[-1]):
+        return folder
+    return folder + ('-v8' if 'night' in words else '-v4' if 'nodpi' in words else '')
+
+
 #: The pictures of the source tree under the names that aapt2 gives them. Texts and colours are in resources.arsc.
-PICTURES = {f'res/{path.parent.name}/{path.name}' for path in (HERE.parent / 'res').glob('*/*')
+PICTURES = {f'res/{packed(path.parent.name)}/{path.name}': path for path in (HERE.parent / 'res').glob('*/*')
             if not path.parent.name.startswith('values') and not path.name.startswith('.')}
 PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'resources.arsc', 'assets/LICENSE',
-           'assets/public_sources.json', 'assets/whitelist_data.json'} | PICTURES
+           'assets/public_sources.json', 'assets/whitelist_data.json'} | set(PICTURES)
 
 
 def version(tag):
@@ -58,7 +68,8 @@ def inspect(apk, aapt, tag):
         raise ValueError('Unexpected Android manifest')
     with zipfile.ZipFile(apk) as z:
         if (set(z.namelist()) != PAYLOAD or len(z.namelist()) != len(PAYLOAD) or z.testzip() or
-                any(not z.read(name).startswith(COMPILED) for name in PICTURES if name.endswith('.xml'))):
+                any(not z.read(name).startswith(COMPILED) if name.endswith('.xml') else z.read(name) != source.read_bytes()
+                    for name, source in PICTURES.items())):
             raise ValueError('Unexpected release APK contents')
         return {key: hashlib.sha256(z.read(key)).digest() for key in PAYLOAD}
 

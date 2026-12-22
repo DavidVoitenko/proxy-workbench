@@ -42,6 +42,7 @@ final class MoreScreen extends Screen {
         card.addView(words, stack ? Ui.wide(0) : Ui.share());
         TextView title = p.words(words, t("share_title"), p.narrow() ? 21 : 24, 700, 0xFFFFFFFF);
         title.setLetterSpacing(-.012f);
+        title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         TextView hint = p.words(words, t("share_hint"), 16, 400, 0xFFD5F7E8);
         hint.setPadding(0, p.dp(9), 0, 0);
         hint.setLineSpacing(0, 1.12f);

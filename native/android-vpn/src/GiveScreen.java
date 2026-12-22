@@ -54,7 +54,9 @@ final class GiveScreen extends Screen {
     }
 
     private void menu(Parts p) {
-        p.code(page, Updates.PROJECT + "/releases/latest", t("share_code"), t("share_scan"), true);
+        TextView needs = p.note(p.code(page, Updates.PROJECT + "/releases/latest", t("share_code"), t("share_scan"), true), t("share_scan_hint"));
+        needs.setTextSize(15);
+        needs.setGravity(Gravity.CENTER_HORIZONTAL);
         boolean servers = !chosen.isEmpty();
         p.row(page, "file", Parts.GREEN, t("share_file"), () -> { if (servers) seal(Way.FILE); else sendApp(); });
         p.row(page, "wifi", Parts.GREEN, t("give_page"), t("share_wifi_hint"), "", this::page);

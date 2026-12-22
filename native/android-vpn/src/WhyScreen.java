@@ -55,7 +55,6 @@ final class WhyScreen extends Screen {
                 leave();
                 redraw();
             });
-            p.calm();
             return;
         }
         if (site != null) {
