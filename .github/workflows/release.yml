@@ -855,7 +855,7 @@ jobs:
               timeout 1080 python native/android-vpn/release/seeds.py "$RUNNER_TEMP/seed_servers.json" --engine "$RUNNER_TEMP/engine"
           }
           if ! choose; then
-            echo '::warning::No servers for the first press in this release'
+            echo '::warning::No fresh servers for the first press. The build takes those of the desktop package, and fails without any'
             python native/android-vpn/release/seeds.py "$RUNNER_TEMP/seed_servers.json" --empty
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
