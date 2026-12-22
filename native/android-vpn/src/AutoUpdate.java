@@ -352,7 +352,7 @@ final class AutoUpdate {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel("update", Lang.t("menu_update"), NotificationManager.IMPORTANCE_DEFAULT));
         manager.notify(NOTE, new Notification.Builder(context, "update")
-            .setSmallIcon(context.getResources().getIdentifier("ic_layers", "drawable", context.getPackageName())).setAutoCancel(true)
+            .setSmallIcon(TunnelService.icon(context)).setAutoCancel(true)
             .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
             .setContentIntent(PendingIntent.getActivity(context, 2, new Intent(context, MainActivity.class).setAction(OPEN),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
