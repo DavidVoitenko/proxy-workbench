@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -376,7 +377,7 @@ final class OpenNodes {
     enum Mode { ALONE, AUTO, PICKED }
 
     static final OpenNodes EMPTY = new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null,
-        false, false, Collections.emptyList(), "", Collections.emptySet());
+        true, false, false, Collections.emptyList(), "", Collections.emptySet());
 
     final List<Node> nodes;
     private final Set<String> own; // keys of the nodes that a refreshed subscription must not remove
@@ -384,18 +385,20 @@ final class OpenNodes {
     final Mode mode;               // without a server, the fastest node, one chosen node
     final String picked;           // key of the chosen node
     final boolean everything;      // false sends only blocked sites through the nodes
+    final boolean hide;            // sites must never see the address of this phone, so nothing works without a node
     final boolean quic;            // false closes UDP 443
     final List<String> sites;      // more sites for the nodes
     final String outside;          // packages that never use this VPN
     final Set<String> strangers;   // keys of nodes from public lists, used only when the others do not answer
 
     private OpenNodes(List<Node> nodes, Set<String> own, String subscription, Mode mode, String picked, boolean everything,
-                      boolean quic, List<String> sites, String outside, Set<String> strangers) {
+                      boolean hide, boolean quic, List<String> sites, String outside, Set<String> strangers) {
         this.nodes = nodes;
         this.own = own;
         this.subscription = subscription;
         this.picked = mode == Mode.PICKED ? picked : null;
         this.everything = everything;
+        this.hide = hide;
         this.quic = quic;
         this.sites = Collections.unmodifiableList(new ArrayList<>(sites));
         this.outside = outside;
@@ -431,14 +434,20 @@ final class OpenNodes {
     }
 
     /** Without one node. Its place in the mode goes to the automatic choice. */
-    OpenNodes remove(String key) {
-        List<Node> rest = new ArrayList<>(nodes);
-        rest.removeIf(node -> node.key.equals(key));
+    OpenNodes remove(String key) { return only(node -> !node.key.equals(key)); }
+
+    /** With these nodes and no others. */
+    OpenNodes only(Predicate<Node> wanted) {
+        List<Node> rest = new ArrayList<>();
         Set<String> keys = new HashSet<>(own);
-        keys.remove(key);
+        for (Node node : nodes) {
+            if (wanted.test(node)) rest.add(node);
+            else keys.remove(node.key);
+        }
         if (rest.isEmpty()) return withoutNodes();
-        return new OpenNodes(rest, keys, subscription, mode == Mode.PICKED && key.equals(picked) ? Mode.AUTO : mode, picked,
-            everything, quic, sites, outside, strangers);
+        boolean kept = mode != Mode.PICKED || rest.stream().anyMatch(node -> node.key.equals(picked));
+        return new OpenNodes(rest, keys, subscription, kept ? mode : Mode.AUTO, picked,
+            everything, hide, quic, sites, outside, strangers);
     }
 
     /** A subscription replaces its previous nodes and keeps those added by hand. */
@@ -454,15 +463,20 @@ final class OpenNodes {
         boolean kept = mode == Mode.PICKED && merged.stream().anyMatch(node -> node.key.equals(picked));
         // The first import should use the nodes that were just added.
         Mode next = kept ? Mode.PICKED : mode == Mode.ALONE && !nodes.isEmpty() ? Mode.ALONE : Mode.AUTO;
-        return new OpenNodes(merged, keys, address, next, picked, everything, quic, sites, outside, marks);
+        return new OpenNodes(merged, keys, address, next, picked, everything, hide, quic, sites, outside, marks);
     }
 
     OpenNodes choose(Mode next, String key) {
-        return new OpenNodes(nodes, own, subscription, next, key, everything, quic, sites, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, next, key, everything, hide, quic, sites, outside, strangers);
     }
 
     OpenNodes rules(boolean all, boolean allowQuic) {
-        return new OpenNodes(nodes, own, subscription, mode, picked, all, allowQuic, sites, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, mode, picked, all, all && hide, allowQuic, sites, outside, strangers);
+    }
+
+    /** The promise that no site sees the address of this phone. Then all of them go through a node, or nothing opens. */
+    OpenNodes hide(boolean on) {
+        return new OpenNodes(nodes, own, subscription, mode, picked, on || everything, on, quic, sites, outside, strangers);
     }
 
     /** Sites as typed, separated by spaces, commas or lines. A full address is reduced to its host. */
@@ -477,20 +491,20 @@ final class OpenNodes {
             if (!clean.contains(site)) clean.add(site);
         }
         require(clean.size() <= 200, "invalid_site");
-        return new OpenNodes(nodes, own, subscription, mode, picked, everything, quic, clean, packages, strangers);
+        return new OpenNodes(nodes, own, subscription, mode, picked, everything, hide, quic, clean, packages, strangers);
     }
 
     /**
      * Whether a session with this choice would show the person's address by going on with the next one. The key
-     * is gone, or every site was promised to see the key. Only the choice to do without a server is a consent.
+     * is gone, or the person never wants to show the address. Only the choice to do without a server is a consent.
      */
     boolean exposed(OpenNodes next) {
-        return mode != Mode.ALONE && next.mode == Mode.ALONE && (next.nodes.isEmpty() || everything);
+        return mode != Mode.ALONE && next.mode == Mode.ALONE && (next.nodes.isEmpty() || hide || next.hide);
     }
 
     OpenNodes withoutNodes() {
-        return new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null, everything, quic,
-            sites, outside, Collections.emptySet());
+        return new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null, everything, hide,
+            quic, sites, outside, Collections.emptySet());
     }
 
     private Map<String, Object> document(boolean settings) {
@@ -505,6 +519,7 @@ final class OpenNodes {
         document.put("mode", mode.name());
         document.put("picked", picked);
         document.put("everything", everything);
+        document.put("hide", hide);
         document.put("quic", quic);
         document.put("sites", sites);
         document.put("outside", outside);
@@ -550,7 +565,8 @@ final class OpenNodes {
         for (Object key : (List<?>) document.get("own")) own.add((String) key);
         return new OpenNodes(Collections.unmodifiableList(nodes), own, (String) document.get("subscription"),
             Mode.valueOf((String) document.get("mode")), (String) document.get("picked"),
-            (Boolean) document.get("everything"), (Boolean) document.get("quic"), sites, (String) document.get("outside"),
+            // A file without "hide" comes from a test version, where nobody had chosen "only blocked sites".
+            !document.containsKey("hide") || Json.flag(document, "everything"), Json.flag(document, "hide"), (Boolean) document.get("quic"), sites, (String) document.get("outside"),
             new HashSet<>(Json.strings(document, "strangers")));
     }
 
@@ -575,7 +591,7 @@ final class OpenNodes {
         List<Object> spare = new ArrayList<>();
         for (int i = 0; mode == Mode.AUTO && i < nodes.size(); i++) if (strangers.contains(nodes.get(i).key)) spare.add((long) i);
         if (!spare.isEmpty()) request.put("Spare", spare);
-        request.put("Everything", everything);
+        request.put("Everything", everything && !check && mode != Mode.ALONE);
         request.put("BlockQUIC", !quic);
         request.put("Domains", sites);
         request.put("Resolvers", resolvers);

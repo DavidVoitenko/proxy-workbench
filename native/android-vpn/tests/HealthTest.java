@@ -69,7 +69,7 @@ public final class HealthTest {
         // The four reasons are different advice for the person.
         String[][] reasons = {{"keys", "NO_KEY"}, {"offline", "NO_INTERNET"}, {"allowed_only", "ALLOWED_ONLY"}, {"unclear", "UNCLEAR"}, {"later", "UNCLEAR"}};
         for (String[] row : reasons) {
-            same(step(AUTO, works, "{\"now\":-1,\"rows\":[[0,0]],\"why\":\"" + row[0] + "\"}"), row[1]);
+            same(step(AUTO.rules(false, false), works, "{\"now\":-1,\"rows\":[[0,0]],\"why\":\"" + row[0] + "\"}"), row[1]);
             expect(!now.good() && now.ordinary); // sites without a block stay open in this mode
             same(step(AUTO.rules(true, false), Recovery.Phase.FAILED, "{\"now\":-1,\"rows\":[[0,0]],\"why\":\"" + row[0] + "\"}"), row[1]);
             expect(!now.good() && !now.ordinary);

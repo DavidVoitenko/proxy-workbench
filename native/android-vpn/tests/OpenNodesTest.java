@@ -415,7 +415,7 @@ public final class OpenNodesTest {
         refuse("no_nodes", () -> OpenNodes.EMPTY.choose(OpenNodes.Mode.AUTO, null));
         String address = "https://sub.example/x";
         OpenNodes state = OpenNodes.EMPTY.subscribe(OpenNodes.parse(a + "\n" + b), address);
-        expect(state.mode == OpenNodes.Mode.AUTO && !state.everything && !state.quic && state.subscription.equals(address));
+        expect(state.mode == OpenNodes.Mode.AUTO && state.everything && !state.hide && !state.quic && state.subscription.equals(address));
         String key = state.nodes.get(1).key;
         refuse("no_nodes", () -> state.choose(OpenNodes.Mode.PICKED, "other"));
         OpenNodes picked = state.choose(OpenNodes.Mode.PICKED, key).rules(true, false).details(
@@ -435,6 +435,16 @@ public final class OpenNodesTest {
         OpenNodes refreshed = both.subscribe(OpenNodes.parse(a), address + "2");
         expect(refreshed.nodes.size() == 2 && refreshed.nodes.get(0).name.equals("c") && refreshed.nodes.get(1).name.equals("a")
             && refreshed.subscription.equals(address + "2"));
+        // Only what the person wants of the list, with everything else as it was.
+        OpenNodes some = both.only(node -> !node.name.equals("a"));
+        expect(some.nodes.size() == 2 && some.mode == OpenNodes.Mode.PICKED && some.picked.equals(key) && some.subscription.equals(address));
+        expect(both.only(node -> node.name.equals("a")).mode == OpenNodes.Mode.AUTO && both.only(node -> false).nodes.isEmpty());
+        // "Always hide my address" needs all sites on the server, and gives way when only the blocked ones go there.
+        OpenNodes hidden = state.rules(false, true).hide(true);
+        expect(hidden.everything && hidden.hide && hidden.quic && !hidden.rules(false, true).hide && hidden.rules(true, false).hide);
+        expect(OpenNodes.restore(hidden.save()).hide && !hidden.hide(false).hide && hidden.hide(false).everything);
+        String test = state.rules(false, false).save().replace("\"hide\":false,", "");
+        expect(!test.contains("hide") && OpenNodes.restore(test).everything && !OpenNodes.restore(test).hide);
         OpenNodes alone = picked.choose(OpenNodes.Mode.ALONE, key);
         expect(alone.picked == null && alone.add(OpenNodes.parse(c)).mode == OpenNodes.Mode.ALONE);
         expect(alone.withoutNodes().nodes.isEmpty() && alone.withoutNodes().everything && alone.withoutNodes().subscription == null);
@@ -472,7 +482,7 @@ public final class OpenNodesTest {
             "trojan://Example-Key1@t.example:443?type=grpc&serviceName=svc", "ss://" + encode("aes-256-gcm:pa:ss") + "@s.example:8388",
             "hy2://letmein@h.example:443,5000-6000?obfs=salamander&obfs-password=g&insecure=1",
             "tuic://" + ID + ":pass@t.example:443?congestion_control=bbr&alpn=h3", "anytls://pw@a.example:8443?sni=x.example");
-        OpenNodes state = with(all).add(OpenNodes.parse(CONF)).details("Mine.example", "");
+        OpenNodes state = with(all).add(OpenNodes.parse(CONF)).rules(false, false).details("Mine.example", "");
         String request = body(state.choose(OpenNodes.Mode.PICKED, state.nodes.get(7).key)
             .request(false, Arrays.asList("192.168.1.1", "2001:db8::53")));
         // engine/policy_test.go feeds this exact text to the core.
@@ -581,14 +591,14 @@ public final class OpenNodesTest {
 
     /** A session that uses a key never goes on without one, unless the person has chosen exactly that. */
     private static void keyLost() {
-        OpenNodes one = OpenNodes.EMPTY.add(OpenNodes.parse(REALITY)), all = one.rules(true, false);
+        OpenNodes one = OpenNodes.EMPTY.add(OpenNodes.parse(REALITY)), all = one.rules(true, false).hide(true);
         String key = one.nodes.get(0).key;
         expect(one.exposed(one.remove(key)) && one.exposed(one.withoutNodes()) && one.exposed(OpenNodes.EMPTY));
-        // With every site through the key even the chosen change would show the address to all of them.
+        // Whoever hides the address does not want the way without a server either, not even for a moment.
         expect(all.exposed(all.choose(OpenNodes.Mode.ALONE, null)) && !one.exposed(one.choose(OpenNodes.Mode.ALONE, null)));
         expect(!one.exposed(all) && !all.exposed(one) && !one.exposed(one.choose(OpenNodes.Mode.PICKED, key)));
         // Nothing was hidden before, so nothing is lost.
-        expect(!OpenNodes.EMPTY.exposed(OpenNodes.EMPTY.rules(true, true)) && !one.choose(OpenNodes.Mode.ALONE, null).exposed(OpenNodes.EMPTY));
+        expect(!OpenNodes.EMPTY.exposed(OpenNodes.EMPTY.hide(true)) && !one.choose(OpenNodes.Mode.ALONE, null).exposed(OpenNodes.EMPTY));
     }
 
     public static void main(String[] args) throws Exception {
