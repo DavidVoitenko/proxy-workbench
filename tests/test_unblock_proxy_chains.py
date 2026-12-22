@@ -703,6 +703,7 @@ class ChainTests(Trusting, Live):
         self.lab.proxy('mine', 'http', int(mine.rpartition(':')[2]))       # It is back, and it is still the slower one.
         until(lambda: (found := self.view())['phase'] == 'connected' and found['way'] == 'key', 40)
 
+    @unittest.skipIf(os.name == 'nt', 'the list of processes is read with ps')
     def test_no_login_in_lists_logs_errors_and_arguments(self):
         lines, handler = [], logging.Handler()
         handler.emit = lambda record: lines.append(handler.format(record))

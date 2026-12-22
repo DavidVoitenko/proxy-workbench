@@ -185,7 +185,8 @@ def _socks5(sock, user, word):
 def _http(sock, user, word, again):
     login = ''
     if user:
-        login = f'Proxy-Authorization: Basic {base64.b64encode(f"{user}:{word or ""}".encode()).decode()}\r\n'
+        token = base64.b64encode(f'{user}:{word or ""}'.encode()).decode()
+        login = f'Proxy-Authorization: Basic {token}\r\n'
     sock.sendall(_head(TARGET, login))
     text = b''
     try:
