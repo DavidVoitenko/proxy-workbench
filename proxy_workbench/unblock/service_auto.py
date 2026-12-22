@@ -9,8 +9,11 @@ A network that lets only approved sites through cannot download anything. The re
 public servers, collected while the network is still open. Whether one gets through is only known in that network.
 
 A mobile operator turns such limits on and off several times a day, in one and the same network. So every search
-looks at the network again, each state has its own memory, and when the limits end the ordinary way takes over
+looks at the network again, each state has its own memory, and when the limits end a better server takes over
 while the present one still works.
+
+Nobody is shown to the sites behind his back. While connected, a way that hides the address gives way by itself only
+to another one that hides it. The way without a server comes after all of them, and then `address_open` says so.
 """
 from __future__ import annotations
 
@@ -270,6 +273,7 @@ class Auto:
         self._direct, self._exit = None, (None, None)       # (network, address), (node id, whether it hides)
         self._installing, self._halt, self._waited = None, threading.Event(), 0.0   # The download of the component.
         self._detour = self._single = False     # The present way was chosen under limits. The own entry is left out.
+        self._hid = self.exposed = False        # The way that has died hid the address, and the present one does not.
         self._plain = self._country = None      # Settings without anything where nothing is closed. The exit's country.
         self._doubting = False
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
@@ -283,7 +287,8 @@ class Auto:
                 if row['state'] == 'trying':    # An honest count: how many servers have been looked at.
                     row.update(done=self._service.sites.done, total=self._service.sites.total)
         return dict(asked=bool(self._service.private.get('auto_asked')), running=self.running, steps=steps,
-                    code=self.code, network=self.network, installing=self.running and self._downloading)
+                    code=self.code, network=self.network, installing=self.running and self._downloading,
+                    address_open=self.exposed and self.way == 'without_server')
 
     @property
     def _downloading(self):
@@ -319,6 +324,7 @@ class Auto:
                 raise asyncio.CancelledError
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
             self._last, self._failures, self.running, self.way = job, 0, True, None
+            self._hid = self.exposed = False    # A press is the wish of the person, whatever was on before.
             self.code, self.steps = None, _rows(self._order())
             connection.code = connection.reason = None
             service.sites.clear()
@@ -402,8 +408,9 @@ class Auto:
             if self._climbing is not None:
                 self._climbing.cancel()
             return
-        if self._settings['hide_address'] and self._service.connection.view()['address_hidden']:
-            return
+        if self._service.connection.view()['address_hidden'] and (
+                self._settings['hide_address'] or self._service.connection.steady()):
+            return                              # It hides already, and to need it no more is no reason to end it.
         if self._task is not None:
             self._task.cancel()
         self.running = True
@@ -480,7 +487,7 @@ class Auto:
         self._ready['network'] = look
         self._ready['direct'] = asyncio.ensure_future(self._ask_direct())
         remembered, left = self._remembered(), list(self._order())
-        if self._consent:                       # The way without a server is a fallback here, however well it worked.
+        if self._consent or self._hid:          # The way without a server is a fallback here, however well it worked.
             remembered, first = (None if way == 'without_server' else way for way in (remembered, first))
         own = self._keys()
         self._own = frozenset(node.key for node in own)
@@ -539,6 +546,9 @@ class Auto:
         for item in left:
             self._mark(item, 'skipped')
         self.way, self._place = way, service.network()
+        self.exposed, self._hid = way == 'without_server' and self._hid, False
+        if self.exposed:
+            service.event('address_open')       # The sites see who asks from now on, and nobody has pressed anything.
         if self.network is None and look is not None and look.done():
             self.network = look.result()
         self._remember(way)
@@ -548,7 +558,19 @@ class Auto:
         return None, None
 
     def _order(self):
-        return WITH_SERVERS if self._consent else WAYS
+        order = WITH_SERVERS if self._consent else WAYS
+        # After a way that hid the address every other one of that kind has its turn first.
+        return (*(way for way in order if way != 'without_server'), 'without_server') if self._hid else order
+
+    @property
+    def _hides(self):
+        """Whether the sites see another address than that of the person now."""
+        return self.way not in (None, 'without_server') and self._exit[1] is not False
+
+    def _at_home(self, node):
+        """Whether a server certainly shows the address of the person: it stands beside him."""
+        from .public_nodes import public_host
+        return not public_host(node.server) or self._direct is not None and node.server == self._direct[1]
 
     def _under_limits(self, left):
         """The order where only approved sites open. Whatever else is on the list has to be reached from abroad."""
@@ -1069,6 +1091,7 @@ class Auto:
             self._generation += 1
         self._service.sites.clear()             # What passed before may be exactly what has died.
         self._service.finding = None            # The network itself may have changed a minute ago.
+        self._hid = self._hid or self._hides
         self.running, self._dead = True, 0.0
         self._service.connection.code = None
         self._service.event('looking_for_another_way')
@@ -1097,7 +1120,7 @@ class Auto:
         return True
 
     async def _go_back(self):
-        """The limits may be over. Two looks have to agree, then the ordinary way takes over from the detour.
+        """The limits may be over. Two looks have to agree, then a better server takes over from the detour.
 
         The present way carries the traffic until the other one has opened everything, and stays when none does.
         The core cuts what is open at the moment of the change, and for some milliseconds new connections too.
@@ -1113,8 +1136,9 @@ class Auto:
             return
         self._single = True                     # The way back leads to one server or to none, not to the pair.
         try:
-            for way in self._order()[:3 if self._consent else 2]:
-                if await self._prefer(way):
+            # Not the way without a server: the present one hides the address and works.
+            for way in ('own', 'public') if self._consent else ('own',):
+                if way != self.way and await self._prefer(way):
                     self._detour = False
                     return self._service.event('whitelist_off')
         finally:
@@ -1125,11 +1149,15 @@ class Auto:
 
     async def _prefer(self, way):
         """Change over to a better way while the present one works. False when it does not open everything."""
-        connection = self._service.connection
+        connection, hid = self._service.connection, self._hides
         before = connection.settings
+        if hid and way == 'own' and all(map(self._at_home, self._keys())):
+            return False                        # It would open the address of the person to every site.
         try:
             with self._service.sites.aside():
                 await self._connect(way, await getattr(self, '_step_' + way)())
+                if hid and await self._measure() is False:
+                    raise UnblockError('address_visible')
         except (UnblockError, _Skip):
             connection.code = None
             if connection.settings is not before and connection.settings != before:

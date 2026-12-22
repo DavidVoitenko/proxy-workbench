@@ -140,6 +140,25 @@ class LadderTests(Case):
         self.start(allow_public=True)
         self.assertEqual(self.steps()['without_server'], ('chosen', 'already_open'))
 
+    def test_after_the_yes_to_servers_the_way_without_one_is_a_fallback(self):
+        self.bypass.add(desync.DEFAULTS[0].name)
+        self.opens.add('Public')
+        for _ in range(2):                                      # Also when the other way has worked here before.
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+            self.ok('stop')
+            self.phase('stopped')
+        self.opens.clear()
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='without_server'))
+        self.assertEqual(self.steps()['public'][0], 'failed')
+        self.ok('stop')
+        self.phase('stopped')
+        self.opens.add('Public')
+        self.service.sites.clear()
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), 'a fallback is not remembered')
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertEqual(self.start(allow_public=False)['result'], dict(way='without_server'))
+
     def test_public_servers_only_with_a_consent(self):
         self.opens.add('Public')
         row = self.start(allow_public=False)
@@ -282,16 +301,26 @@ class AddressTests(Case):
         self.bypass |= {None, desync.DEFAULTS[0].name}
         self.opens.add('Public')
         self.assertIsNone(self.hidden())
-        self.start(allow_public=True)
+        self.start()
         self.assertEqual((self.view()['way'], self.hidden()), ('without_server', False))
         self.ok('stop')
         self.phase('stopped')
-        self.assertEqual(self.start(hide_address=True)['result'], dict(way='public'))
+        self.assertEqual(self.start(allow_public=True, hide_address=True)['result'], dict(way='public'))
         self.assertEqual(self.steps()['without_server'], ('skipped', 'address_visible'))
         self.assertEqual((self.hidden(), self.ok('state')['options']['hide_address']), (True, True))
         self.ok('stop')
         self.phase('stopped')
-        self.assertEqual(self.start(hide_address=False)['result'], dict(way='without_server'))     # Two memories.
+        # Two memories, and who has agreed to servers expects one, however open the network is.
+        self.assertEqual(self.start(hide_address=False)['result'], dict(way='public'))
+
+    def test_where_nothing_is_closed_and_no_server_works_it_is_no_failure(self):
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='without_server'))
+        steps = self.steps()
+        self.assertEqual(list(steps), list(service_auto.WITH_SERVERS))
+        self.assertEqual((steps['without_server'], steps['public'][0], steps['proxies'][0], steps['tor'][0]),
+                         (('chosen', 'already_open'), 'failed', 'failed', 'skipped'))
+        self.assertFalse(self.ok('state')['auto']['address_open'], 'the person has just pressed the button')
 
     def test_without_another_way_nothing_stays_on(self):
         self.bypass |= {None, desync.DEFAULTS[0].name}
@@ -301,8 +330,10 @@ class AddressTests(Case):
 
     def test_a_change_while_connected_looks_again(self):
         self.bypass |= {None, desync.DEFAULTS[0].name}
-        self.opens.add('Public')
         self.start(allow_public=True)
+        self.assertEqual(self.view()['way'], 'without_server')
+        self.opens.add('Public')
+        self.service.sites.clear()
         port = self.view()['port']
         self.ok('save_options', hide_address=True)
         until(lambda: self.view()['way'] == 'public' and not self.ok('state')['auto']['running'])
@@ -312,8 +343,8 @@ class AddressTests(Case):
         time.sleep(.2)
         self.assertNotIn('network', self.asked, 'the same value is not a change')
         self.ok('save_options', hide_address=False)
-        until(lambda: self.view()['way'] == 'without_server')
-        self.assertFalse(self.hidden())
+        time.sleep(.3)
+        self.assertEqual((self.view()['way'], self.hidden()), ('public', True), 'what hides and works is not taken away')
 
     def test_a_change_during_the_search_does_not_end_the_job(self):
         self.slow = .5
@@ -482,6 +513,42 @@ class WatchTests(Case):
         self.ok('add', text=link('Mine'))
         until(lambda: self.view()['way'] == 'key')
         until(lambda: self.steps()['own'] == ('chosen', None))
+
+
+class CountryTests(Case):
+    def setUp(self):
+        super().setUp()
+        self.lists = [stranger('🇳🇱 One', 444), stranger('🇩🇪 Two', 445), stranger('🇳🇱 Three', 446)]
+        self.opens |= {'🇳🇱 One', '🇩🇪 Two', '🇳🇱 Three', 'Berlin'}
+
+    def seen(self, name, country, address='198.51.100.200'):
+        self.exits[name] = service_auto.Address(address)
+        self.exits[name].country = country
+
+    def test_only_servers_of_the_country_and_never_silently_another_one(self):
+        self.ok('add', text=link('Berlin'))
+        self.seen('🇳🇱 One', 'FR')                              # Its title is wrong: sites see it in France.
+        self.seen('🇳🇱 Three', 'NL')
+        self.assertEqual(self.start(allow_public=True, country='nl')['result'], dict(way='public'))
+        self.assertEqual(self.view()['current']['name'], '🇳🇱 Three')
+        looked = {name for item in self.asked if type(item) is list for name in item}
+        self.assertEqual(looked, {'🇳🇱 One', '🇳🇱 Three'})
+        self.assertEqual(self.steps()['without_server'][0], 'skipped')
+        self.assertEqual(self.ok('state')['options']['country'], 'NL')
+
+    def test_a_country_where_nothing_works_says_so(self):
+        self.seen('🇳🇱 One', 'FR')
+        self.seen('🇳🇱 Three', 'DE')
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        row = self.start(allow_public=True, country='NL')
+        self.assertEqual((row['code'], row['reason']), ('nothing_worked', 'no_server_there'))
+        self.assertIn(self.steps()['public'], (('failed', 'other_country'), ('failed', 'no_nodes')))
+        self.assertFalse(self.view()['running'])
+
+    def test_own_servers_of_the_country_come_first(self):
+        self.ok('add', text=link('Berlin'))
+        self.seen('Berlin', 'DE')
+        self.assertEqual(self.start(allow_public=True, country='DE')['result'], dict(way='own'))
 
 
 class ReserveTests(Case):

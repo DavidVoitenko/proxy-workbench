@@ -50,7 +50,7 @@ ALIASES = {
 # name goes to the log. tests/test_unblock_service.py compares the list with the modules.
 CODES = frozenset('''
 account_failed account_required activation_callback_failed address_ambiguous address_attached address_changed
-address_lost_after_switch address_not_allowed address_not_found address_required address_slot_taken
+address_lost_after_switch address_not_allowed address_not_found address_open address_required address_slot_taken
 address_unreachable address_visible admin admin_required administrator_required airplane allocation_unknown
 allow_public already_on already_open already_running already_started already_used altered ambiguous_proxy api_missing
 archive_mismatch at auth auth_not_enforced auth_unconfirmed authorization_denied auto autostart bad_key bad_request

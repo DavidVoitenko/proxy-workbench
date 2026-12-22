@@ -185,6 +185,9 @@ TEXT = {
     'invalid_strategy': ('Такого способа нет. Найдите его: proxy-workbench unblock desync find САЙТ',
                          'There is no such way. Find one: proxy-workbench unblock desync find SITE'),
     'invalid_country': ('Страна пишется двумя буквами, например DE.', 'A country is two letters, for example DE.'),
+    'address_open': ('Скрывающего способа больше нет, поэтому включён обход без сервера. Сайты снова видят ваш настоящий адрес.',
+                     'No way that hides you works any more, so the way without a server is on. '
+                     'Sites see your real address again.'),
     'no_server_there': ('В этой стране сейчас нет работающего сервера. Выберите другую страну или самую быструю.',
                         'No server works in this country now. Choose another country or the fastest one.'),
     'local_only': ('Этот ключ работает только на этом компьютере. Выберите другой.',

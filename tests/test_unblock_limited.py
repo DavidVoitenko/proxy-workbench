@@ -163,21 +163,6 @@ class Flapping(Case):
             self.assertEqual(self.start(allow_public=True)['result'], dict(way='reserve'))
         self.assertLess(time.monotonic() - begun, 3)
 
-    def test_it_returns_to_the_ordinary_way_when_the_limits_end(self):
-        self.active = True
-        self.reserve('Kept')
-        self.bypass.add(desync.DEFAULTS[0].name)
-        self.opens.add('Kept')
-        self.assertEqual(self.start(allow_public=True)['result'], dict(way='reserve'))
-        time.sleep(.6)
-        self.assertEqual(self.view()['way'], 'public', 'the limits are still there')
-        self.active = False
-        until(lambda: self.view()['way'] == 'without_server', 20)
-        self.assertEqual(self.sessions[0].log.count('stop'), 0, 'there was no gap')
-        self.assertEqual(self.ok('state')['auto']['network'], 'open')
-        until(lambda: self.steps()['without_server'][0] == 'chosen')
-        self.assertIn('whitelist_off', self.codes())
-
     def test_without_an_ordinary_way_nothing_changes(self):
         self.active = True
         self.reserve('Kept')
@@ -305,6 +290,125 @@ class Flapping(Case):
                 self.assertEqual(self.start()['code'], 'entry_needed')
         self.assertLess(waited[0], .9)
         self.assertGreaterEqual(waited[1], 1)
+
+
+class Hiding(Case):
+    """While connected, a way that hides the address gives way by itself only to another one that hides it."""
+
+    def limited(self, consent=True, **options):
+        """Connected through the reserve, or without a consent through a Tor with bridges, in a network with limits."""
+        self.active = True
+        self.bypass |= {None, desync.DEFAULTS[0].name}          # The way without a server would work all the time.
+        if consent:
+            self.reserve('Kept')
+            self.opens.add('Kept')
+            way = 'reserve'
+        else:
+            self.own_entry()
+            way = 'own'
+        self.assertEqual(self.start(allow_public=consent, **options)['result'], dict(way=way))
+        time.sleep(.4)
+        self.asked.clear()
+
+    def after(self, seconds=1.2):
+        """The limits end. What carries the traffic some time later, and whether the connection was ever cut."""
+        self.active = False
+        until(lambda: self.asked.count('network') >= 2)
+        time.sleep(seconds)
+        view = self.view()
+        self.assertEqual(self.sessions[0].log.count('stop'), 0, 'there was no gap')
+        self.assertNotIn('address_open', self.codes())
+        self.assertNotEqual(view['way'], 'without_server')
+        self.assertIsNot(view['address_hidden'], False)
+        return view['current']['name']
+
+    def test_the_limits_end_with_an_own_server(self):
+        for options in ({}, dict(hide_address=True)):
+            with self.subTest(**options):
+                self.limited(**options)
+                self.ok('add', text=link('Mine'))
+                self.service.auto._own = frozenset(node.key for node in self.service.usable(False))     # Known already.
+                self.opens.add('Mine')
+                self.assertEqual(self.after(), 'Mine')
+                self.assertIn('whitelist_off', self.codes())
+                self.stop()
+                self.ok('remove', ids=[self.ident('Mine')])
+                self.sessions.clear()
+
+    def test_the_limits_end_and_fresh_public_servers_take_over(self):
+        for options in ({}, dict(hide_address=True)):
+            with self.subTest(**options):
+                self.limited(**options)
+                self.opens.add('Public')
+                self.assertEqual(self.after(), 'Public')
+                self.assertEqual(self.steps()['public'], ('chosen', None))
+                self.stop()
+                self.opens.discard('Public')
+                self.sessions.clear()
+
+    def test_the_limits_end_and_nothing_better_hides(self):
+        for options in ({}, dict(hide_address=True)):
+            with self.subTest(**options):
+                self.limited(**options)
+                self.assertEqual(self.after(), 'Kept', 'the way without a server works, and it would show who asks')
+                self.stop()
+                self.sessions.clear()
+
+    def test_the_limits_end_without_a_consent(self):
+        self.limited(consent=False)
+        self.opens.add('Public')
+        self.after()
+        self.assertEqual(self.view()['way'], 'chain')
+        self.assertFalse([item for item in self.asked if item[:1] == ('collect',)], 'nobody has agreed to strangers')
+        self.assertNotIn('whitelist_off', self.codes())
+
+    def test_an_own_server_at_home_does_not_take_over(self):
+        self.limited()
+        self.ok('add', text=link('Near', host='192.168.1.5'))
+        self.opens.add('Near')
+        self.assertEqual(self.after(), 'Kept')
+
+    def dies(self):
+        self.opens.clear()
+        self.sessions[-1].phase = 'no_node'
+
+    def test_the_last_hiding_way_dies(self):
+        self.opens.add('Public')
+        self.bypass.add(desync.DEFAULTS[0].name)
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+        self.assertFalse(self.ok('state')['auto']['address_open'])
+        self.dies()
+        until(lambda: self.view()['way'] == 'without_server', 20)
+        until(lambda: not self.ok('state')['auto']['running'])
+        steps = self.steps()
+        self.assertEqual(list(steps)[-1], 'without_server')     # After every way that hides, and not before Tor.
+        self.assertEqual({name: steps[name][0] for name in ('public', 'proxies', 'without_server')},
+                         dict(public='failed', proxies='failed', without_server='chosen'))
+        self.assertIn('address_open', self.codes())
+        self.assertEqual((self.ok('state')['auto']['address_open'], self.view()['address_hidden']), (True, False))
+        self.stop()
+        self.assertFalse(self.ok('state')['auto']['address_open'])
+        self.start(allow_public=True)                           # The same way after a press is the wish of the person.
+        self.assertEqual((self.view()['way'], self.ok('state')['auto']['address_open']), ('without_server', False))
+
+    def test_the_last_hiding_way_dies_and_the_address_has_to_stay_hidden(self):
+        self.opens.add('Public')
+        self.bypass |= {None, desync.DEFAULTS[0].name}
+        self.assertEqual(self.start(allow_public=True, hide_address=True)['result'], dict(way='public'))
+        self.dies()
+        until(lambda: 'nothing_worked' in self.codes(), 20)
+        time.sleep(.3)
+        self.assertNotEqual(self.view()['way'], 'without_server')
+        self.assertNotIn('address_open', self.codes())
+
+    def test_a_dead_way_without_a_server_is_replaced_in_the_ordinary_order(self):
+        self.bypass.add(desync.DEFAULTS[0].name)
+        self.start()
+        self.service.auto.lost()
+        until(lambda: 'looking_for_another_way' in self.codes())
+        until(lambda: not self.ok('state')['auto']['running'])
+        self.assertEqual((self.view()['way'], list(self.steps())), ('without_server', list(service_auto.WAYS)))
+        self.assertNotIn('address_open', self.codes())          # The sites have seen the address before, too.
 
 
 class Bypass(Case):
