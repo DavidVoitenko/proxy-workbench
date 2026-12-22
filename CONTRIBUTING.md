@@ -1,6 +1,6 @@
 # Contributing to Proxy Workbench
 
-**English** · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md)
+**English** · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
 
 Thanks for helping. Bug reports, new public proxy sources, translations, documentation and code are all welcome.
 

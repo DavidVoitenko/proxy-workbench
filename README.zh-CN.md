@@ -127,7 +127,7 @@ Linux · `sha256sum 'FILE'`
 
 ## 参与项目
 
-第一次来？可以挑一个带 [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) 标签的任务。每个任务都写明了涉及的文件和检查结果的方法。欢迎在 [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) 中用英文或俄文提出问题和想法。具体步骤见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+第一次来？可以挑一个带 [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) 标签的任务。每个任务都写明了涉及的文件和检查结果的方法。欢迎在 [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) 中用英文或俄文提出问题和想法。具体步骤见 [CONTRIBUTING.md](CONTRIBUTING.zh-CN.md)。
 
 感谢每一位帮助过我们的人：
 
@@ -137,4 +137,4 @@ Linux · `sha256sum 'FILE'`
 
 [MIT](LICENSE)。Android 应用有自己的许可证：[GPL-3.0](native/android-vpn/LICENSE)。
 
-[更新记录](CHANGELOG.md) · [计划](docs/next.md#en)
+[更新记录](CHANGELOG.md) · [计划](docs/next.zh-CN.md)
