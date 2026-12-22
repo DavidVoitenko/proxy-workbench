@@ -6,6 +6,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [4.0.0] — 2026-12-22
 
+- **Одна кнопка, ключ не нужен.** Нажмите **Подключиться**. Программа сама найдёт способ, который открывает нужные сайты: ваши ключи, обход без сервера, публичные серверы, проверенные бесплатные прокси или Tor. Если способ перестал работать, она перейдёт к следующему. Чужие серверы включаются только с вашего согласия.
+- **Запас для сетей, где открываются только некоторые сайты.** Там уже нельзя ничего скачать, поэтому программа заранее хранит до 200 живых серверов и пробует их, когда остальное закрыто. Сработают ли они у вашего оператора, заранее сказать нельзя.
 - **Открыть заблокированные сайты.** Новая вкладка **Открытый интернет**: вставьте ключ и нажмите **Подключить**. Программа сама выберет рабочий сервер и перейдёт на другой, если он перестанет отвечать. [С чего начать](docs/start/i-have-a-key.ru.md).
 - **Нет ключа?** Откройте сайт или Telegram без сервера, примите приглашение близкого человека, включите Tor или публичные серверы. [Что выбрать](docs/start/no-key.ru.md).
 - **Найти прокси и подключиться через них.** Укажите нужные сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит, что эти сайты через них открываются, и только тогда подключится. Прокси с поддельным сертификатом она отбрасывает.
@@ -16,6 +18,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 Новая часть проверена на настоящем ядре, настоящей Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками и на физическом телефоне её ещё никто не пробовал.
 
+- **One button, no key needed.** Press **Connect**. The app finds a way that opens the sites you need by itself: your keys, a bypass without a server, public servers, checked free proxies or Tor. When a way stops working, it moves to the next one. Strangers’ servers are used only if you agree.
+- **A reserve for networks where only some sites open.** Nothing can be downloaded there any more, so the app keeps up to 200 live servers in advance and tries them when everything else is closed. Nobody can say beforehand whether they work with your operator.
 - **Open blocked sites.** The new **Open internet** tab: paste a key, press **Connect**. The app picks a working server and moves to another one if it dies. [Start here](docs/start/i-have-a-key.md).
 - **No key?** Open a site or Telegram without a server, accept an invitation from someone close, use Tor or public servers. [What to choose](docs/start/no-key.md).
 - **Find proxies and connect through them.** Name the sites you need. The app finds free proxies or takes yours, checks that these sites open through them, and only then connects. It drops proxies with a forged certificate.
