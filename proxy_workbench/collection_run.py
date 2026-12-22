@@ -460,12 +460,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             seen['duplicate'] += 1
             return 'accepted'
         if seen is not None and seen.get('defer'):
-            # A streamed response can break after thousands of complete lines.
-            # Keep its candidates aside until the HTTP body finishes; a retry
-            # may return a different list and must not leave the broken prefix
-            # in the collection or its source provenance.
-            # One insertion-ordered map supplies deduplication, publication
-            # order and optional country claims while the response is open.
+            # Stage candidates until the body completes: a retry can return a different list,
+            # so a broken prefix must not leak into results or provenance. The ordered map
+            # deduplicates candidates while preserving their order and optional country claims.
             seen['values'][proxy] = country
             return 'accepted'
         outcome = queue_candidate(proxy, country, source, seen)
@@ -836,14 +833,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             nonlocal total_rows
             plan = plan or SourcePlan(source_key(url), url, kind, custom=True)
             if kind in CATALOG_ADAPTER_KINDS and not plan.profile:
-                # The string named a catalog format but carried no profile.
-                # ``source_adapters`` ships a documented ``generic-v1`` profile
-                # for each of the four, so the format is readable and the only
-                # thing missing was a name; refusing here made
-                # ``source add --source-format json-records`` produce a source
-                # the collector then declined to fetch.  A format the adapters
-                # do not know still ends up here with no profile, because
-                # ``source_spec`` refuses unknown kinds earlier.
+                # Known catalog formats can omit the profile: use their documented generic-v1.
+                # source_spec rejects unknown kinds; do not invent a profile for them.
                 plan.profile = {'kind': kind, 'profile': 'generic-v1', 'config': {}}
             if record_provenance:
                 # The identity a previous flat run wrote under the spec hash
@@ -1016,13 +1007,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 elif kind in SCHEMES:
                     outcome = add(line, kind, source=key, seen=seen)
                 elif kind == 'line':
-                    # The catalog's `line` adapter means a plain list of
-                    # addresses, and its own record says how to read one: the
-                    # protocol the list publishes, whether the address is only
-                    # the first token of a line that also carries a note, and
-                    # whether the list is unlabelled.  Reading the record
-                    # instead of assuming HTTP is what makes a SOCKS5 list
-                    # arrive as SOCKS5 rather than as 5000 unusable HTTP rows.
+                    # A line adapter declares its protocol, first-token parsing and unlabelled mode.
+                    # Defaulting to HTTP here would misclassify SOCKS addresses.
                     config = line_config
                     if config.get('line_address') == 'first-token':
                         # "address<tab>free-form note" is the one shape a line
@@ -1080,15 +1066,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         candidates, country = [record], None
                         declared = {}
                     elif isinstance(record, dict):
-                        # `source_adapters` returns a normalized record: `values`
-                        # are the addresses it read and `value` is the same
-                        # address without its protocol.  Only `values` are
-                        # stored.  Adding `value` as well would invent an HTTP
-                        # proxy in front of every SOCKS record, so a SOCKS-only
-                        # list would deliver twice its size and half of it would
-                        # not exist.  `declared` is what the *publisher* claimed;
-                        # a claim is stored as a claim
-                        # (`country_source='source'`), never as a measurement.
+                        # Store only normalized values: the protocol-free value would add a spurious HTTP
+                        # entry for SOCKS records. The publisher's country claim is not a measurement.
                         candidates = [item for item in (record.get('values') or ()) if item]
                         if not candidates and record.get('value'):
                             candidates = [record['value']]
@@ -1563,13 +1542,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 if not not_modified:
                     parse_state, http_state = 'partial', 'http_2xx_nonempty'
             if served is not None:
-                # 304 is an answer, not the absence of one.  The source still
-                # offers everything its last good generation holds, so the run
-                # reports that set, with its age and an explicit marker, instead
-                # of counting zero rows and leaving the operator to wonder why a
-                # source that was fine yesterday delivered nothing today.  The
-                # counters this run measured stay at zero on purpose: nothing
-                # was read, and only what was read may be counted.
+                # A 304 reports the last good generation with its age and a reuse marker.
+                # Keep this run's measured counters at zero: no body was read.
                 count = served['rows']
                 total_rows += served['rows']
                 parse_state = 'not_modified'
