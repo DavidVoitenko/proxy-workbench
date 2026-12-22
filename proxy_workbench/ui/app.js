@@ -9766,6 +9766,61 @@ const messages = {
     'workspace.unblock.ways.shareHint': "Give it even without internet",
     'workspace.unblock.why.here': "Your network blocks this site",
     'workspace.unblock.ev.addressOpen': "Sites now see your real address",
+    'workspace.unblock.guard.title': "Protection from strangers’ servers",
+    'workspace.unblock.guard.hint': "What the owner of a server cannot do",
+    'workspace.unblock.guard.now': "What is protected now",
+    'workspace.unblock.guard.off': "Connect first. Then only what has been checked appears here.",
+    'workspace.unblock.guard.at': "checked at {time}",
+    'workspace.unblock.guard.look': "Check again",
+    'workspace.unblock.guard.looking': "Checking…",
+    'workspace.unblock.guard.failed': "It did not work. Try again.",
+    'workspace.unblock.guard.open': "Open until I disconnect",
+    'workspace.unblock.guard.address.yes': "Sites do not see your address",
+    'workspace.unblock.guard.address.no': "Sites see your address",
+    'workspace.unblock.guard.address.unknown': "Not checked yet which address sites see",
+    'workspace.unblock.guard.sites.yes': "The server does not forge sites",
+    'workspace.unblock.guard.sites.no': "Sites are being forged. Enter no passwords",
+    'workspace.unblock.guard.sites.unknown': "Not checked yet whether the server forges sites",
+    'workspace.unblock.guard.plain.yes': "Pages and mail without encryption are stopped",
+    'workspace.unblock.guard.plain.no': "Could not check that pages without encryption are stopped",
+    'workspace.unblock.guard.plain.wait': "Not checked yet whether pages without encryption are stopped",
+    'workspace.unblock.guard.server.yes': "Nobody on the way can pretend to be this server",
+    'workspace.unblock.guard.server.no': "Somebody on the way could pretend to be this server",
+    'workspace.unblock.guard.pages.title': "Pages without encryption",
+    'workspace.unblock.guard.pages.text': "They do not open through a stranger’s server: its owner could read and change them. The same goes for mail and files.",
+    'workspace.unblock.guard.pages.count': "Stopped since you connected: {count}",
+    'workspace.unblock.guard.pages.opened': "Open until you disconnect: {sites}",
+    'workspace.unblock.guard.pages.limit': "The owner still sees which sites you open.",
+    'workspace.unblock.guard.forged.title': "Forged sites",
+    'workspace.unblock.guard.forged.text': "Every few minutes we open two well-known sites. If the server forges them, we leave it and never take it again.",
+    'workspace.unblock.guard.forged.count': "Servers we no longer take: {count}",
+    'workspace.unblock.guard.forged.limit': "If only one other site is forged, your browser will warn you. Do not open it.",
+    'workspace.unblock.guard.own.title': "Ask before a stranger’s server",
+    'workspace.unblock.guard.own.text': "If your own server stops answering, a stranger’s server does not take over by itself.",
+    'workspace.unblock.guard.calls.title': "Calls in the browser",
+    'workspace.unblock.guard.calls.text': "Your address is hidden on pages. Calls in the browser and some programs go past the connection.",
+    'workspace.unblock.guard.calls.run': "Protect the entire computer",
+    'workspace.unblock.guard.wifi.title': "Stay offline without VPN",
+    'workspace.unblock.guard.wifi.text': "Then a strange Wi-Fi cannot lead your traffic around the connection.",
+    'workspace.unblock.guard.ask.title': "Your server does not answer",
+    'workspace.unblock.guard.ask.named': "Your server does not answer: {name}",
+    'workspace.unblock.guard.ask.waiting': "Waiting for your server",
+    'workspace.unblock.guard.ask.closed': "Until then no site opens.",
+    'workspace.unblock.guard.ask.risk': "A free server of strangers can take over. Its owner sees which sites you open. Do not enter passwords or open your bank.",
+    'workspace.unblock.guard.ask.always': "Do not ask again",
+    'workspace.unblock.guard.ask.connect': "Connect a free one",
+    'workspace.unblock.guard.ask.wait': "Wait for mine",
+    'workspace.unblock.guard.page.title': "Page stopped: {site}",
+    'workspace.unblock.guard.page.text': "It has no encryption. The owner of the stranger’s server could read and change it.",
+    'workspace.unblock.guard.page.close': "Close",
+    'workspace.unblock.guard.left.title': "We left a server that forged sites",
+    'workspace.unblock.guard.left.text': "If you entered a password in the last few minutes, change it.",
+    'workspace.unblock.ev.serverForged': "A server forged sites. We left it",
+    'workspace.unblock.ev.ownForges': "Your own server or its network forges sites. Enter no passwords",
+    'workspace.unblock.ev.ownSilent': "Your server stopped answering",
+    'workspace.unblock.err.addressUnknown': "Could not check which address sites see, so nothing was connected. Try again or allow it in “Which sites go through the connection”.",
+    'workspace.unblock.err.ownSilent': "Your server does not answer.",
+    'workspace.unblock.auto.r.unknown': "address not checked",
     'workspace.unblock.home.findServer': "Find a server",
     'workspace.unblock.phone.iSafari': "Safari warns that the page is not private. That is expected, because the page is on your own computer: open the details in the warning and go on to the page.",
     'workspace.unblock.phone.iDirect': "After that, or if the computer loses its connection, the iPhone goes online directly without telling you, and sites see your own address.",
@@ -19578,6 +19633,61 @@ const messages = {
     'workspace.unblock.ways.shareHint': "Передайте её даже без интернета",
     'workspace.unblock.why.here': "Ваша сеть блокирует этот сайт",
     'workspace.unblock.ev.addressOpen': "Сайты сейчас видят ваш настоящий адрес",
+    'workspace.unblock.guard.title': "Защита от чужих серверов",
+    'workspace.unblock.guard.hint': "Чего не сможет владелец сервера",
+    'workspace.unblock.guard.now': "Что защищено сейчас",
+    'workspace.unblock.guard.off': "Сначала подключитесь. Здесь появится только то, что проверено.",
+    'workspace.unblock.guard.at': "проверено в {time}",
+    'workspace.unblock.guard.look': "Проверить ещё раз",
+    'workspace.unblock.guard.looking': "Проверяем…",
+    'workspace.unblock.guard.failed': "Не получилось. Попробуйте ещё раз.",
+    'workspace.unblock.guard.open': "Открыть до отключения",
+    'workspace.unblock.guard.address.yes': "Сайты не видят ваш адрес",
+    'workspace.unblock.guard.address.no': "Сайты видят ваш адрес",
+    'workspace.unblock.guard.address.unknown': "Пока не проверено, какой адрес видят сайты",
+    'workspace.unblock.guard.sites.yes': "Сервер не подменяет сайты",
+    'workspace.unblock.guard.sites.no': "Сайты подменяются. Не вводите пароли",
+    'workspace.unblock.guard.sites.unknown': "Пока не проверено, подменяет ли сервер сайты",
+    'workspace.unblock.guard.plain.yes': "Страницы и почта без шифрования остановлены",
+    'workspace.unblock.guard.plain.no': "Не удалось проверить, остановлены ли страницы без шифрования",
+    'workspace.unblock.guard.plain.wait': "Пока не проверено, остановлены ли страницы без шифрования",
+    'workspace.unblock.guard.server.yes': "Никто по пути не выдаст себя за этот сервер",
+    'workspace.unblock.guard.server.no': "Кто-то по пути мог бы выдать себя за этот сервер",
+    'workspace.unblock.guard.pages.title': "Страницы без шифрования",
+    'workspace.unblock.guard.pages.text': "Через чужой сервер они не открываются: владелец мог бы их прочитать и изменить. То же с почтой и файлами.",
+    'workspace.unblock.guard.pages.count': "Остановлено с момента подключения: {count}",
+    'workspace.unblock.guard.pages.opened': "Открыто до отключения: {sites}",
+    'workspace.unblock.guard.pages.limit': "Какие сайты вы открываете, владелец всё равно видит.",
+    'workspace.unblock.guard.forged.title': "Подмена сайтов",
+    'workspace.unblock.guard.forged.text': "Каждые несколько минут открываем два известных сайта. Если сервер их подменил, уходим и больше его не берём.",
+    'workspace.unblock.guard.forged.count': "Серверов, которые больше не берём: {count}",
+    'workspace.unblock.guard.forged.limit': "Если подменён один другой сайт, предупредит браузер. Не открывайте такую страницу.",
+    'workspace.unblock.guard.own.title': "Спрашивать перед чужим сервером",
+    'workspace.unblock.guard.own.text': "Если ваш сервер перестанет отвечать, чужой не включится сам.",
+    'workspace.unblock.guard.calls.title': "Звонки в браузере",
+    'workspace.unblock.guard.calls.text': "Адрес скрыт на страницах браузера. Звонки в браузере и часть программ идут мимо.",
+    'workspace.unblock.guard.calls.run': "Защитить весь компьютер",
+    'workspace.unblock.guard.wifi.title': "Без VPN нет интернета",
+    'workspace.unblock.guard.wifi.text': "Так чужой Wi-Fi не уведёт соединение в обход.",
+    'workspace.unblock.guard.ask.title': "Ваш сервер не отвечает",
+    'workspace.unblock.guard.ask.named': "Ваш сервер не отвечает: {name}",
+    'workspace.unblock.guard.ask.waiting': "Ждём ваш сервер",
+    'workspace.unblock.guard.ask.closed': "Пока сайты не открываются.",
+    'workspace.unblock.guard.ask.risk': "Можно подключить бесплатный сервер незнакомых людей. Владелец видит, какие сайты вы открываете. Не вводите пароли и не открывайте банк.",
+    'workspace.unblock.guard.ask.always': "Больше не спрашивать",
+    'workspace.unblock.guard.ask.connect': "Подключить бесплатный",
+    'workspace.unblock.guard.ask.wait': "Ждать свой",
+    'workspace.unblock.guard.page.title': "Страница остановлена: {site}",
+    'workspace.unblock.guard.page.text': "Она без шифрования. Владелец чужого сервера мог бы её прочитать и изменить.",
+    'workspace.unblock.guard.page.close': "Закрыть",
+    'workspace.unblock.guard.left.title': "Ушли с сервера, который подменял сайты",
+    'workspace.unblock.guard.left.text': "Если вы вводили пароль в последние минуты, смените его.",
+    'workspace.unblock.ev.serverForged': "Сервер подменял сайты. Мы ушли с него",
+    'workspace.unblock.ev.ownForges': "Ваш сервер или его сеть подменяет сайты. Не вводите пароли",
+    'workspace.unblock.ev.ownSilent': "Ваш сервер перестал отвечать",
+    'workspace.unblock.err.addressUnknown': "Не удалось проверить, какой адрес видят сайты, поэтому мы не подключились. Попробуйте ещё раз или разрешите это в разделе «Какие сайты идут через подключение».",
+    'workspace.unblock.err.ownSilent': "Ваш сервер не отвечает.",
+    'workspace.unblock.auto.r.unknown': "адрес не проверен",
     'workspace.unblock.home.findServer': "Найти сервер",
     'workspace.unblock.phone.iSafari': "Safari предупредит, что страница не защищена. Так и должно быть: страница находится на вашем компьютере. Откройте подробности в предупреждении и перейдите на страницу.",
     'workspace.unblock.phone.iDirect': "Потом, или если компьютер потеряет подключение, iPhone без предупреждения перейдёт на обычный интернет, и сайты увидят ваш адрес.",
@@ -33779,6 +33889,226 @@ function setupDiagnosticsListeners() {
     }
   };
 }
+// Protection from strangers' servers: what is measured now, what was stopped, and the question before strangers
+// replace the person's own server. unblock.js hands every new state to `pwbGuardState`. A page that has a place for
+// the rows calls `pwbGuardRows(box)`. Names of sites and servers reach the page only as text.
+(() => {
+  const label = (key, values) => uiLabel('unblock.guard.' + key, values);
+  const quoted = name => '\u2068' + name + '\u2069';
+  const time = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
+  const boxes = new Set();
+  let state = null, busy = '', failed = '', always = false, dismissed = 0, drawn = '';
+
+  function make(tag, cls = '', text = '') {
+    const item = document.createElement(tag);
+    if (cls) item.className = cls;
+    if (text) item.textContent = text;
+    return item;
+  }
+  function press(key, cls, run, values) {
+    const item = make('button', cls, label(key, values));
+    item.type = 'button';
+    item.disabled = Boolean(busy);
+    item.dataset.guard = key + (values?.site || '');
+    item.addEventListener('click', run);
+    return item;
+  }
+  async function send(name, fields = {}) {
+    if (busy) return;
+    busy = name;
+    failed = '';
+    draw();
+    try {
+      const reply = await api('/api/unblock', {action: name, ...fields}, {timeoutMs: 60000});
+      if (reply?.ok !== true) failed = name;
+      const now = await api('/api/unblock', {action: 'state'});
+      if (now?.ok === true) state = now;
+    } catch {
+      failed = name;
+    }
+    busy = '';
+    draw();
+  }
+
+  // ---- What is protected now ----------------------------------------------------
+
+  const on = () => state?.session?.phase === 'connected';
+  const answers = {
+    address: {yes: 'address.yes', no: 'address.no', unknown: 'address.unknown'},
+    sites: {yes: 'sites.yes', no: 'sites.no', unknown: 'sites.unknown'},
+    plain: {yes: 'plain.yes', no: 'plain.no', unknown: 'plain.no'},
+    server: {yes: 'server.yes', no: 'server.no', unknown: 'server.no'}
+  };
+  const marks = {yes: 'm5 12.5 4.5 4.5L19 7.5', no: 'M12 6v8m0 4h.01', unknown: 'M7 12h10'};
+  function mark(kind) {
+    const item = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    item.setAttribute('viewBox', '0 0 24 24');
+    item.setAttribute('aria-hidden', 'true');
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    line.setAttribute('d', marks[kind]);
+    item.append(line);
+    return item;
+  }
+  function now() {
+    const card = make('section', 'pw-guard-now'), seen = state.guard?.seen || {};
+    card.append(make('h3', '', label('now')));
+    if (!on()) {
+      card.append(make('p', '', label('off')));
+      return card;
+    }
+    const list = make('ul');
+    for (const name of Object.keys(answers)) {
+      const row = seen[name];
+      if (name === 'plain' && !state.guard?.guards || name === 'server' && !row) continue;
+      const kind = !row || row.ok === null ? 'unknown' : row.ok ? 'yes' : 'no';
+      // Traffic without encryption is refused by a rule. Until that was tried, nothing is promised.
+      const key = name === 'plain' && !row ? 'plain.wait' : answers[name][kind];
+      const item = make('li'), text = make('span');
+      item.dataset.kind = kind;
+      text.append(make('b', '', label(key)));
+      if (row) text.append(make('small', '', label('at', {time: time(row.at)})));
+      item.append(mark(kind), text);
+      list.append(item);
+    }
+    card.append(list, press(busy === 'guard.look' ? 'looking' : 'look', 'ob-quiet', () => send('guard.look')));
+    return card;
+  }
+
+  // ---- One row for each protection ------------------------------------------------
+
+  function row(name, {values, more = [], toggle} = {}) {
+    const item = make('section', 'pw-guard-row'), text = make('div');
+    const title = make('b', '', label(name + '.title')), about = make('p', '', label(name + '.text', values));
+    text.append(title, about, ...more);
+    item.append(text);
+    if (toggle) {
+      const button = make('button', 'pw-switch');
+      button.type = 'button';
+      button.setAttribute('role', 'switch');
+      button.setAttribute('aria-checked', String(toggle.on));
+      button.setAttribute('aria-label', title.textContent);
+      button.disabled = Boolean(busy);
+      button.dataset.guard = name;
+      const thumb = make('span', 'pw-switch-thumb');
+      thumb.setAttribute('aria-hidden', 'true');
+      button.append(thumb);
+      button.addEventListener('click', toggle.run);
+      item.append(button);
+    }
+    return item;
+  }
+  const small = (key, values) => make('small', '', label(key, values));
+  function stopped() {
+    const more = [], found = state.guard?.stopped, opened = state.guard?.opened || [];
+    if (found?.total) more.push(small('pages.count', {count: found.total}));
+    for (const {site} of found?.pages || []) {
+      const line = make('div', 'pw-guard-line');
+      line.append(make('span', '', quoted(site)), press('open', 'ob-quiet', () => send('guard.open', {site}), {site}));
+      more.push(line);
+    }
+    if (opened.length) more.push(small('pages.opened', {sites: quoted(opened.join(', '))}));
+    if (failed === 'guard.open') more.push(small('failed'));
+    more.push(small('pages.limit'));
+    return row('pages', {more});
+  }
+  function rows() {
+    const {session = {}, options = {}, guard = {}, capabilities = {}} = state, found = [];
+    if (on() && session.way !== 'without_server' && !session.device && session.sites !== 'closed') {
+      const more = capabilities.device ? [press('calls.run', 'ob-quiet', () => send('start', {device: true}))] : [];
+      if (failed === 'start') more.push(small('failed'));
+      found.push(row('calls', {more}));
+    }
+    if (options.device && !options.kill_switch) {
+      found.push(row('wifi', {toggle: {on: false, run: () => send(session.running ? 'start' : 'save_options', {kill_switch: true})}}));
+    }
+    found.push(stopped());
+    found.push(row('forged', {more: [guard.forged && small('forged.count', {count: guard.forged}), small('forged.limit')].filter(Boolean)}));
+    found.push(row('own', {toggle: {on: !guard.helpers, run: () => send('guard.save', {helpers: !guard.helpers})}}));
+    return found;
+  }
+
+  // ---- The question and the news on the main page -----------------------------------
+
+  function question() {
+    const guard = state?.guard, card = make('div', 'pw-guard-ask ob-glass');
+    if (guard?.silent) {
+      const {name, waiting} = guard.silent, closed = state.session?.sites === 'closed';
+      card.append(make('b', '', label(waiting ? 'ask.waiting' : name ? 'ask.named' : 'ask.title', {name: quoted(name || '')})));
+      card.append(make('p', '', [closed && label('ask.closed'), label('ask.risk')].filter(Boolean).join(' ')));
+      const agree = make('label', 'pw-guard-always'), box = make('input');
+      box.type = 'checkbox';
+      box.checked = always;
+      box.addEventListener('change', () => { always = box.checked; });
+      agree.append(box, make('span', '', label('ask.always')));
+      const line = make('div', 'pw-guard-line');
+      line.append(press('ask.connect', 'ob-go', () => send('guard.answer', {connect: true, always})));
+      if (!waiting) line.append(press('ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
+      card.append(line, agree);
+      return card;
+    }
+    const last = on() && guard?.stopped?.pages?.[0];
+    if (last && last.at > dismissed && Date.now() / 1000 - last.at < 300) {
+      card.append(make('b', '', label('page.title', {site: quoted(last.site)})), make('p', '', label('page.text')));
+      const line = make('div', 'pw-guard-line');
+      line.append(press('open', 'ob-quiet', () => send('guard.open', {site: last.site})),
+        press('page.close', 'ob-quiet', () => { dismissed = last.at; draw(); }));
+      card.append(line);
+      if (failed === 'guard.open') card.append(small('failed'));
+      return card;
+    }
+    if (guard?.left && guard.left > dismissed && Date.now() / 1000 - guard.left < 600) {
+      const line = make('div', 'pw-guard-line');
+      line.append(press('page.close', 'ob-quiet', () => { dismissed = guard.left; draw(); }));
+      card.append(make('b', '', label('left.title')), make('p', '', label('left.text')), line);
+      return card;
+    }
+    return null;
+  }
+
+  function fill(box, parts) {
+    const focused = box.contains(document.activeElement) ? document.activeElement.dataset.guard : null;
+    box.replaceChildren(...parts);
+    if (focused) [...box.querySelectorAll('[data-guard]')].find(item => item.dataset.guard === focused)?.focus({preventScroll: true});
+  }
+  function draw() {
+    if (!state) return;
+    const {session = {}, options = {}, guard, capabilities} = state;
+    // Only a change is drawn. A poll must not take the focus or speak to a screen reader again.
+    const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.way, session.device,
+      session.sites, session.running, options.device, options.kill_switch, boxes.size, Math.floor(Date.now() / 60000)]);
+    if (key === drawn) return;
+    drawn = key;
+    for (const box of boxes) {
+      if (box.isConnected) fill(box, [now(), ...rows()]);
+      else boxes.delete(box);
+    }
+    const hero = document.querySelector('#ob-hero .ob-hero-text');
+    if (!hero) return;
+    let place = $('ob-guard-ask');
+    if (!place) {
+      place = make('div');
+      place.id = 'ob-guard-ask';
+      place.setAttribute('role', 'status');
+      hero.querySelector('#ob-next').before(place);
+    }
+    const card = question();
+    place.hidden = !card;
+    fill(place, card ? [card] : []);
+  }
+
+  globalThis.pwbGuardState = found => {
+    state = found;
+    draw();
+  };
+  globalThis.pwbGuardRows = box => {
+    box.classList.add('pw-guard');
+    if (!boxes.has(box)) drawn = '';
+    boxes.add(box);
+    draw();
+  };
+  const own = $('ob-guard-rows');
+  if (own) globalThis.pwbGuardRows(own);
+})();
 
 // ---------------------------------------------------------------------------
 // The background layer

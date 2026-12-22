@@ -13,7 +13,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock import (blocked_sites, controller, desync, diagnose, handoff, public_nodes, service,
-                                     service_auto, service_files, service_proxies, service_programs,
+                                     service_auto, service_files, service_guard, service_proxies, service_programs,
                                      service_reserve, service_sites, service_texts, share, whitelist)
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
@@ -73,6 +73,8 @@ class Case(base.Case):
         async def exit_address(proxy=None):
             self.asked.append('address')
             session = self.sessions[-1] if proxy else None
+            if not self.exits:
+                return '203.0.113.200' if proxy else '203.0.113.5'
             return self.exits.get(session.now.name if session else None)
 
         self.real_look, self.real_whitelist = service_sites.Sites._look, diagnose.whitelist
@@ -426,9 +428,9 @@ class AddressTests(Case):
         self.ok('start', mode='blocked', domains=['needed.test'], system_proxy=False)
         self.phase('connected')
         self.assertIs(self.hidden(), False)
-        self.ok('start', mode='all', system_proxy=False)
-        until(lambda: self.hidden() is True)
-        self.assertNotIn('address', self.asked, 'an ordinary connection asks nobody')
+        with mock.patch.object(service_guard, 'FIRST', .05):
+            self.ok('start', mode='all', system_proxy=False)
+            until(lambda: self.hidden() is True)
         self.ok('stop')
         self.phase('stopped')
         self.start(hide_address=True)
@@ -436,18 +438,34 @@ class AddressTests(Case):
         self.start(hide_address=True)
         self.assertEqual((self.view()['mode'], self.hidden()), ('all', True))
 
-    def test_what_nobody_can_know(self):
-        self.ok('add', text=link('Near', host='192.168.1.5'))
-        self.opens.add('Near')
+    def test_nothing_is_said_before_somebody_has_looked(self):
+        self.ok('add', text=link('Abroad', host='198.51.100.9'))
+        self.opens.add('Abroad')
         self.ok('start', system_proxy=False)
         self.phase('connected')
+        self.assertIsNone(self.hidden(), 'a public address of the server is no proof')
+
+    def test_an_unknown_answer_is_no_yes(self):
+        self.ok('add', text='\n'.join((link('Silent'), link('Abroad', 444))))
+        self.opens |= {'Silent', 'Abroad'}
+        self.exits = {None: '203.0.113.5', 'Abroad': '203.0.113.99'}
+        self.assertEqual(self.start(hide_address=True)['result'], dict(way='own'))
+        self.assertEqual((self.view()['current']['name'], self.hidden()), ('Abroad', True))
+        self.ok('stop')
+        self.phase('stopped')
+        del self.exits['Abroad']
+        self.assertEqual(self.start(hide_address=True)['state'], 'failed')
+        self.assertFalse(self.view()['running'])
+        checks = {node['name']: node['checks'][0]['code'] for node in self.ok('state')['nodes']}
+        self.assertEqual(checks, dict(Silent='address_unknown', Abroad='address_unknown'))
+        self.assertEqual(self.start(hide_address=False)['result'], dict(way='own'))
         self.assertIsNone(self.hidden())
-        for server, known in (('162.159.193.7', None), ('engage.cloudflareclient.com', None), ('198.51.100.9', True)):
-            node = Node('Tunnel', parse_link('wireguard://'
-                        'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE%3D@' + server + ':2408?publickey='
-                        'YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI%3D&address=172.16.0.2/32#Tunnel').options, 'personal')
-            with mock.patch.object(self.service, 'find', return_value=node):
-                self.assertIs(self.hidden(), known, server)
+
+    def test_the_address_of_a_strangers_server_is_proof_enough(self):
+        self.opens.add('Public')
+        self.exits = {'Public': '198.51.100.7'}                 # Nothing tells the own address in this network.
+        self.assertEqual(self.start(allow_public=True, hide_address=True)['result'], dict(way='public'))
+        self.assertTrue(self.hidden())
 
 
 class ExitAddressTests(unittest.TestCase):
@@ -468,7 +486,8 @@ class ExitAddressTests(unittest.TestCase):
         asked = []
         with mock.patch('httpx.AsyncClient', Client):
             found = asyncio.run(service_auto.exit_address('http://127.0.0.1:1'))
-        self.assertEqual(asked, [('https://1.1.1.1/cdn-cgi/trace', 'http://127.0.0.1:1', False)])
+        self.assertEqual(asked[0], ('https://1.1.1.1/cdn-cgi/trace', 'http://127.0.0.1:1', False))
+        self.assertEqual(len(asked), 1 if 'fl=' in text or 'warp=on' in text else 2)
         return found
 
     def test_the_answer(self):

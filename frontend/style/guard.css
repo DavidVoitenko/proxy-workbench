@@ -1,0 +1,32 @@
+/* Protection from strangers' servers: measured ticks, one row for each protection, and the question on the main page. */
+.pw-guard { display: grid; gap: 14px; }
+.pw-guard-now, .pw-guard-row {
+  padding: 18px 20px; border: 1px solid var(--pw-border); border-radius: 22px; background: var(--ob-tile, var(--bg-card));
+  color: var(--ink); min-width: 0;
+}
+.pw-guard h3 { margin: 0 0 12px; font-size: 19px; font-weight: 640; }
+.pw-guard p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--ink-secondary); }
+.pw-guard small { display: block; font-size: 14.5px; line-height: 1.4; color: var(--ink-secondary); }
+.pw-guard-now ul { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+.pw-guard-now li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; }
+.pw-guard-now li b { display: block; font-size: 16.5px; font-weight: 560; line-height: 1.35; }
+.pw-guard-now svg {
+  width: 26px; height: 26px; padding: 4px; border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 2.6;
+  stroke-linecap: round; stroke-linejoin: round; color: var(--ink-secondary); background: var(--pw-accent-soft);
+}
+.pw-guard-now [data-kind="yes"] svg { color: var(--pw-accent); }
+.pw-guard-now [data-kind="no"] svg { color: var(--rose); background: color-mix(in srgb, var(--rose) 16%, transparent); }
+.pw-guard-row { display: flex; gap: 18px; align-items: center; justify-content: space-between; }
+.pw-guard-row > div { display: grid; gap: 8px; min-width: 0; flex: 1; }
+.pw-guard-row > div > b { font-size: 17.5px; font-weight: 620; line-height: 1.3; }
+.pw-guard-row .pw-switch { flex: none; }
+.pw-guard-row > div > .ob-quiet { justify-self: start; }
+.pw-guard-line { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.pw-guard-line span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 560; }
+#ob-guard-ask { width: min(100%, 520px); }
+#ob-guard-ask[hidden] { display: none; }
+.pw-guard-ask { display: grid; gap: 12px; padding: 18px 20px; text-align: start; }
+#page-unblock .pw-guard-ask b { font-size: 19px; font-weight: 640; line-height: 1.3; overflow-wrap: anywhere; }
+#page-unblock .pw-guard-ask p, #page-unblock .pw-guard-ask small { margin: 0; font-size: 16px; line-height: 1.45; color: var(--ob-soft); }
+.pw-guard-always { display: flex; gap: 10px; align-items: center; font-size: 15.5px; color: var(--ob-soft); cursor: pointer; }
+.pw-guard-always input { width: 20px; height: 20px; flex: none; }

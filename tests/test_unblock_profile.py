@@ -102,7 +102,7 @@ def matches(config, rule, packet):
     if kind in ('IP-CIDR', 'IP-CIDR6'):
         assert 'no-resolve' in rest
         return address is not None and address in ipaddress.ip_network(value)
-    return {'MATCH': lambda: True, 'DST-PORT': lambda: packet['port'] == int(value),
+    return {'MATCH': lambda: True, 'DST-PORT': lambda: str(packet['port']) in value.split('/'),
             'NETWORK': lambda: packet['network'] == value.lower(),
             'SRC-IP-CIDR': lambda: ipaddress.ip_address(packet['source']) in ipaddress.ip_network(value)}[kind]()
 
@@ -724,8 +724,8 @@ class SingBoxTest(unittest.TestCase):
         package = {'package_name': ['org.telegram.messenger']}
         self.assertEqual(rules[-8:], [
             {'domain_suffix': ['d.example'], 'outbound': 'DIRECT'},
-            dict(listed, port=80, action='reject'), dict(listed, outbound='Open'),
-            dict(package, port=80, action='reject'), dict(package, outbound='Open'),
+            dict(listed, port=list(profile.PLAIN_PORTS), action='reject'), dict(listed, outbound='Open'),
+            dict(package, port=list(profile.PLAIN_PORTS), action='reject'), dict(package, outbound='Open'),
             {'network': 'udp', 'port': 443, 'action': 'reject'}, {'network': 'tcp', 'action': 'sniff'},
             {'network': 'tcp', 'protocol': 'tls', 'outbound': 'DIRECT', 'tls_record_fragment': True}])
         self.assertEqual(config['route']['final'], 'DIRECT')

@@ -580,10 +580,10 @@ class Auto(Steps):
         if switched and settings['chain'] and any(
                 (await self._service.sites.live(settings['needed'], connection.session.port)).values()):
             raise UnblockError('sites_not_open')    # Two servers can only be tried together. A start does it itself.
-        if settings['hide_address'] and (hides := await self._service.guard.proved(self._measure)) is not True:
+        if settings['hide_address'] and (code := self._refused(await self._service.guard.proved(self._measure))):
             ident = self._exit[0]               # It works, but not for what the person has asked for.
             await (connection.without(ident, before, nodes) if switched else connection.stop())
-            raise UnblockError('address_visible' if hides is False else 'address_unknown', ident)
+            raise UnblockError(code, ident)
         if self._elsewhere():
             raise UnblockError('other_country', self._exit[0])
 
@@ -630,6 +630,14 @@ class Auto(Steps):
                     await blocking(self._service.private.merge, 'seen', **{ident: self._country})
         return self._exit[1]
 
+    def _refused(self, hides):
+        """Why the present server does not keep the wish for another address, or None. Not to know is no proof."""
+        if hides or not self._settings['hide_address']:
+            return None
+        if hides is None and not self._base['hide_address'] and self._country is not None:
+            return None                         # Only a country was chosen, and that one has been measured.
+        return 'address_unknown' if hides is None else 'address_visible'
+
     def _elsewhere(self):
         """Whether the sites see the present server in another country than the chosen one."""
         wanted = self._settings['country']
@@ -641,9 +649,9 @@ class Auto(Steps):
 
     async def _follow(self):
         """The connection has moved to another node. It has to hide the address as well, if that was asked for."""
-        code, hides = None, await self._measure()
-        if self._settings['hide_address'] and (hides is False or hides is None and not self._learn):
-            code = 'address_visible' if hides is False else 'address_unknown'   # The last of three questions.
+        code = self._refused(await self._measure())
+        if code == 'address_unknown' and self._learn:
+            code = None                         # The last of three questions decides.
         if code or self._elsewhere():
             with suppress(UnblockError):
                 self._service.sites.drop([self._service.find(self._exit[0])], code or 'other_country')

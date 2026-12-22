@@ -622,6 +622,7 @@ class Service:
             from .service_network import entry_follow
             await entry_follow(self)
         else:
+            self.guard.over()
             self._keep_way(None)
             await self.drop('entry')
 

@@ -13,7 +13,7 @@ Four things are looked at while a connection runs, and each keeps the time of it
 A person with a server of his own is asked before strangers replace it. Until he answers, the connection stays closed.
 
 Points of contact: `Connection` takes `options`, `ready`, `may`, `helps` and `closed` of this object, `Auto` takes `may`,
-`helps`, `note` and `proved`, `Service` takes `bad`, `completed`, `tick`, `view` and `close`.
+`helps`, `note` and `proved`, `Service` takes `bad`, `completed`, `tick`, `over`, `view` and `close`.
 """
 from __future__ import annotations
 
@@ -121,9 +121,10 @@ class Guard:
         """Once a second."""
         connection, now = self._service.connection, time.monotonic()
         session = connection.session
-        if session is not self._session:
-            self._stop()
-            self._reset(session)
+        if self._session is None:
+            self._session = session             # What the start has measured already stays.
+        elif session is not self._session:
+            self.over()
         if session is None:
             if self.gate.port and not connection.starting and not connection._turn.locked():
                 asyncio.ensure_future(self.gate.close())
@@ -144,6 +145,11 @@ class Guard:
         if now >= self._due and (self._task is None or self._task.done()):
             self._due = now + PERIOD
             self._task = asyncio.ensure_future(self._look(self._ident))
+
+    def over(self):
+        """The connection has ended, and with it everything that was allowed until then."""
+        self._stop()
+        self._reset(None)
 
     def _stop(self):
         if self._task is not None:

@@ -30,7 +30,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, server, service, service_jobs
+from proxy_workbench.unblock import controller, runtime, server, service, service_guard, service_jobs
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -160,6 +160,9 @@ class Case(unittest.TestCase):
         self.adapter = Adapter()
         self.sessions = []
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
+        quiet = mock.patch.object(service_guard, 'FIRST', 1000.0)       # Its own tests look at the connection.
+        quiet.start()
+        self.addCleanup(quiet.stop)
         self.service = self.make()
         self.addCleanup(self.service.close)
 
@@ -170,6 +173,7 @@ class Case(unittest.TestCase):
         found = service.Service(self.data, manager=self.manager(), **options)
         found.tick, found.patience = .02, .2
         found.core = lambda: dict(installed=True, version='v1', download_bytes=5)
+        found.guard.known = ()              # Nothing here asks a real site.
         found.tor_available = lambda: False
 
         def session(settings):
@@ -358,7 +362,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
