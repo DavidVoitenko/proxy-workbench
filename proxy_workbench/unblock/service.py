@@ -789,6 +789,23 @@ class Panel:
         with suppress(UnblockError):
             self.service.open()
 
+    def brief(self):
+        """For the menu of the computer: the phase, and whether one click there is enough to connect."""
+        if self.service is None or self.closed:
+            return None
+        service, view = self.service, self.service.connection.view()
+        return dict(phase=view['phase'], stopping=view['stopping'], failed=view['code'] is not None, ready=bool(
+            service.options()['auto'] or service.usable(True) or service.private.get('without_server')))
+
+    def switch(self, on):
+        """Connect as the last time, or stop. Returns the reply of the service."""
+        service = self.service
+        if not on:
+            return service.act(dict(action='stop'))
+        if service.options()['auto']:
+            return service.act(dict(action='auto.start'))
+        return service.act(dict(action='start', without_server=not service.usable(True)))
+
     def close(self):
         self.closed = True
         if self.service is not None:
