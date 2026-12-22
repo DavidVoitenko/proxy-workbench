@@ -675,9 +675,10 @@ def _dispatch(p, args, resources=None):
                    '--cancel-on-goal requires a positive --want in test, scan or run.'))
     if args.check_as_collected and args.command != 'run':
         p.reject(tr('--check-as-collected доступен только для run.', '--check-as-collected requires run.'))
-    args.more_ports = 0
+    # Not a field of args: they name an interrupted run, also one of an older version.
+    more_ports = 0
     if args.max_per_host is None:
-        args.max_per_host, args.more_ports = 1, 3
+        args.max_per_host, more_ports = 1, 3
     if args.check_as_collected is None:
         # Somebody who needs N proxies need not wait for every list first.
         args.check_as_collected = args.command == 'run' and args.want > 0
@@ -1100,7 +1101,7 @@ def _dispatch(p, args, resources=None):
                                deadline_s=limits.get('deadline_s'),
                                max_requests=limits.get('max_requests'),
                                max_bytes=limits.get('max_bytes'),
-                               max_per_host=args.max_per_host, more_ports=args.more_ports,
+                               max_per_host=args.max_per_host, more_ports=more_ports,
                                settle_s=SETTLE_S,
                                min_host_interval_s=args.min_host_interval,
                                target_inflight=args.judge_concurrency,
