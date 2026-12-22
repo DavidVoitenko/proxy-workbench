@@ -338,7 +338,8 @@ class Page:
         while time.time() - begun < seconds:
             now = self.card()
             if now != last:
-                say('     ', now[:300])
+                state = self.state
+                say('     ', now[:300], '~', *(f'{key}={state.get(key)}' for key in ('restoring', 'returning', 'recovery') if state.get(key)), state.get('session', {}).get('phase'))
                 last = now
             if self.lens() in until:
                 break
