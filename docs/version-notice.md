@@ -1,5 +1,7 @@
 # Version notifications
 
+The app now [updates itself](auto-update.md), and its section is called **Updates**. The notifications below remain where the page runs without the desktop app, for example after `proxy-workbench gui`.
+
 Open **How it works → Version notifications** to see your installed version.
 
 - **Check now** asks GitHub once for the latest stable release. It leaves the daily setting unchanged.
@@ -16,6 +18,8 @@ The data folder's `version-notice.json` stores the daily preference, last attemp
 [Privacy and responsible use](privacy.md)
 
 ## Уведомления о версиях
+
+Теперь программа [обновляется сама](auto-update.ru.md), и раздел называется **Обновления**. Уведомления ниже остались там, где страница работает без настольной программы, например после `proxy-workbench gui`.
 
 В разделе **Как это работает → Уведомления о версиях** указан номер установленной версии.
 

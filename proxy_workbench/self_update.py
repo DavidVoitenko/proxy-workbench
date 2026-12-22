@@ -1,0 +1,481 @@
+"""The application keeps itself up to date.
+
+Shortly after a start and then once a day it asks GitHub for the newest release, fetches the file for this
+system in the background and checks it. The exchange waits for the end of the application or for one press.
+A connection that was on returns by itself, because the service of the connection remembers it.
+
+Where another tool owns the program, such as pip or Docker, there is only the news with the command to type.
+"""
+from __future__ import annotations
+
+from contextlib import ExitStack, suppress
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import threading
+import time
+from types import SimpleNamespace
+
+from . import desktop, self_update_install as install, self_update_release as release, version_notice
+from .branding import PRODUCT_VERSION, PROJECT_URL
+from .i18n import tr
+from .maintenance import DataBusy, exclusive_lock
+from .self_update_release import Problem
+
+STATE = 'self-update.json'
+FOLDER = 'self-update'
+LOCK = 'install.lock'
+SWITCH = 'PROXY_WORKBENCH_UPDATES'
+FIRST, HOUR, DAY = 20, 3600, version_notice.DAY
+COMES_UP = 90                           # seconds for the new version to show its page
+STARTS = 2                              # how often it may start in vain before the old one returns
+SOON = frozenset(('offline', 'not_ready', 'cut'))       # a download with one of these goes on in an hour
+PASSING = frozenset(('in_use', 'no_space', 'backup_failed', 'not_writable'))
+_FIELDS = dict(auto=(bool, type(None)), checked_at=(int, type(None)), version=str, notes=str, code=str,
+               ready=(dict, type(None)), failed=(dict, type(None)), installed=(dict, type(None)))
+_EMPTY = dict(auto=None, checked_at=None, version='', notes='', code='', ready=None, failed=None, installed=None)
+
+
+def _load(path):
+    try:
+        if path.is_symlink() or path.stat().st_size > 128 * 1024:
+            return dict(_EMPTY)
+        state = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError, RecursionError):
+        return dict(_EMPTY)
+    if (not isinstance(state, dict) or state.keys() != _FIELDS.keys()
+            or not all(isinstance(state[key], kind) for key, kind in _FIELDS.items())
+            or state['version'] and not release.VERSION.fullmatch(state['version'])):
+        return dict(_EMPTY)
+    for name, keys in (('ready', ('version', 'file', 'digest')), ('failed', ('version', 'code')),
+                       ('installed', ('version', 'before', 'backup'))):
+        row = state[name]
+        if row is not None and not all(isinstance(row.get(key), str) for key in keys):
+            state[name] = None
+    return state
+
+
+def _newer(left, right):
+    return desktop.compare_versions(left, right) > 0
+
+
+class SelfUpdate:
+    """One application, one thread that asks, one install at the very end of the process."""
+
+    def __init__(self, data, cache, *, place=None, source=None, clock=time.time, current=PRODUCT_VERSION,
+                 port=lambda: None, leave=lambda: False, start=None):
+        self.data, self.folder = Path(data), Path(cache) / FOLDER
+        self.place = install.detect() if place is None else place
+        self.source = release.Release() if source is None else source
+        self.current, self.clock, self.port, self.leave = current, clock, port, leave
+        self.start_program = start or start_program
+        self._path = self.data / STATE
+        self._state = _load(self._path)
+        self._wake = threading.Condition(threading.RLock())
+        self._worker, self._busy, self._asked, self._closed = None, '', '', False
+        self._share, self._now, self._lock, self.held = 0.0, False, None, False
+        self._tidy()
+
+    # What is known
+
+    def _tidy(self):
+        state = self._state
+        if state['version'] and not _newer(state['version'], self.current):
+            state.update(version='', notes='', code='')
+        if state['ready'] and not _newer(state['ready']['version'], self.current):
+            state['ready'] = None
+        if state['failed'] and not _newer(state['failed']['version'], self.current):
+            state['failed'] = None
+
+    def _save(self, **changes):
+        with self._wake:
+            self._state.update(changes)
+            with suppress(OSError):     # On a full disk the state lives as long as the process.
+                desktop._write_json(self._path, self._state)
+                if os.name == 'posix':
+                    os.chmod(self._path, 0o600)
+
+    @property
+    def auto(self):
+        """The switch. On from the beginning, except for the sources and for a person who had said no before."""
+        if os.environ.get(SWITCH, '').strip().lower() in ('0', 'off', 'no', 'false'):
+            return False
+        chosen = self._state['auto']
+        if chosen is None:
+            old = self.data / version_notice.STATE_NAME
+            chosen = version_notice._load(old)['enabled'] if old.is_file() else self.place.kind != 'source'
+        return chosen
+
+    def status(self):
+        """For the page and the menu. Nothing is asked here."""
+        with self._wake:
+            state, ready, failed = self._state, self._state['ready'], self._state['failed']
+            version = ready['version'] if ready else state['version']
+            if self._busy:
+                phase = self._busy
+            elif ready:
+                phase = 'by_hand' if ready.get('by_hand') else 'ready'
+            elif version:
+                phase = 'available'
+            else:
+                phase = 'current' if state['checked_at'] is not None and not state['code'] else 'unchecked'
+            updated = state['installed']
+            return dict(
+                kind=self.place.kind, can_install=self.place.target is not None, auto=self.auto, phase=phase,
+                current=self.current, version=version, notes=state['notes'] if version else '',
+                url=f'{PROJECT_URL}/releases/tag/v{version}' if version else '',
+                command=self.place.command(version) if version else '', checked_at=state['checked_at'],
+                progress=round(self._share * 100) if phase == 'downloading' else None,
+                code=(failed or {}).get('code') or state['code'], file=ready['file'] if ready else '',
+                updated=updated['before'] if updated and updated.get('confirmed') and updated['version'] == self.current
+                and self.clock() - updated.get('at', 0) < DAY else '')
+
+    def available(self):
+        """The version for the menu near the clock, and whether one click there is enough."""
+        status = self.status()
+        return status['version'], status['phase'] == 'ready'
+
+    # Asking and fetching
+
+    def run(self):
+        with self._wake:
+            if self._worker is None and not self._closed:
+                self._worker = threading.Thread(target=self._loop, name='self-update', daemon=True)
+                self._worker.start()
+
+    def _due(self, fresh):
+        """A start asks when the last question is more than an hour old, a running application once a day."""
+        checked = self._state['checked_at']
+        if not self.auto or checked is None:
+            return self.auto
+        age = self.clock() - checked
+        if age < 0:                     # The clock went backwards. That brings no additional questions.
+            self._save(checked_at=int(self.clock()))
+            return False
+        return age >= (HOUR if fresh or self._state['code'] in SOON else DAY)
+
+    def _loop(self):
+        first, fresh = time.monotonic() + FIRST, True
+        while True:
+            with self._wake:
+                while not (self._closed or self._asked or time.monotonic() >= first and self._due(fresh)):
+                    fresh = fresh and time.monotonic() < first
+                    self._wake.wait(max(.05, min(60, first - time.monotonic() if fresh else 60)))
+                if self._closed:
+                    return
+                asked, self._asked, fresh = self._asked, '', False
+            self.look(fetch=asked == 'install' or not asked)
+            if asked == 'install' and self._usable(self._state['ready']):
+                self._finish_or_open()
+
+    def _still(self):
+        if self._closed:
+            raise Problem('stopped')
+
+    def _step(self, name, share=0.0):
+        with self._wake:
+            self._busy, self._share = name, share
+
+    def _progress(self, share):
+        self._share = share
+
+    def look(self, *, fetch=True):
+        """Ask for the newest version, and fetch it when it is wanted. The outcome is in `status`."""
+        self._step('looking')
+        try:
+            self._still()
+            port = self.port()
+            proxy = f'http://127.0.0.1:{port}' if port else None
+            version, notes = self.source.latest(proxy)
+            self._still()
+            ready = self._state['ready']
+            if ready and ready['version'] != version:
+                ready = None            # It was replaced or taken back.
+            newer = _newer(version, self.current)
+            self._save(checked_at=int(self.clock()), code='', version=version if newer else '',
+                       notes=notes if newer else '', ready=ready if newer else None)
+            if not newer:
+                self._clear()
+            elif fetch and self.place.target is not None and not self._usable(ready):
+                self._fetch(version, proxy)
+        except Problem as exc:
+            if exc.code != 'stopped':
+                self._save(checked_at=int(self.clock()), code=exc.code)
+        except Exception:               # The rest of the application goes on, whatever happened here.
+            self._save(checked_at=int(self.clock()), code='offline')
+        finally:
+            self._step('')
+
+    def _usable(self, ready):
+        return bool(ready) and (self.folder / ready['file']).is_file()
+
+    def _fetch(self, version, proxy):
+        name = self.place.file(version)
+        self._step('downloading')
+        self._clear(keep=(name, name + '.part'))
+        digest = self.source.digests(version, proxy).get(name)
+        if digest is None:
+            raise Problem('not_ready')
+        self.source.signed(version, name, digest, proxy)
+        file = self.source.fetch(version, name, digest, self.folder, proxy=proxy, active=self._still,
+                                 progress=self._progress)
+        by_hand = not os.access(self.place.target.parent, os.W_OK | os.X_OK)
+        if self.place.kind == 'macos-app':
+            install.quarantine(file)
+            by_hand = not install.mac_ready(file, self.place, version)
+        self._still()
+        failed = self._state['failed']
+        self._save(ready=dict(version=version, file=name, digest=digest, by_hand=by_hand),
+                   failed=failed if failed and failed['version'] == version else None)
+
+    def _clear(self, keep=()):
+        with suppress(OSError):
+            for item in self.folder.iterdir():
+                if item.name not in (*keep, LOCK) and item.is_file():
+                    item.unlink(missing_ok=True)
+
+    # The page and the menu
+
+    def action(self, payload):
+        """One request of the page. Raises ValueError when it is not one of these."""
+        name = payload.get('action')
+        if set(payload) == {'action', 'enabled'} and name == 'self-configure' and type(payload['enabled']) is bool:
+            self._save(auto=payload['enabled'])
+            with self._wake:
+                self._wake.notify_all()
+        elif payload == {'action': 'self-check'}:
+            self._ask('check')
+        elif payload == {'action': 'self-install'}:
+            self.install()
+        else:
+            raise ValueError('invalid update action')
+
+    def _ask(self, what):
+        with self._wake:
+            if not self._closed and not self._busy:
+                self._asked = what
+                self._busy = 'looking'
+                self._wake.notify_all()
+        self.run()
+
+    def install(self):
+        """The one press. What is still missing is fetched first."""
+        with self._wake:
+            if self.place.target is None or self._closed or self._busy:
+                raise ValueError('nothing to install')
+            if not self._usable(self._state['ready']):
+                self._ask('install')
+                return
+        self._finish_or_open()
+
+    def _finish_or_open(self):
+        if self._state['ready'].get('by_hand'):
+            open_file(self.folder / self._state['ready']['file'])
+            return
+        self._step('installing')
+        self._now = True
+        if not self.leave():
+            self._now = False
+            self._step('')
+
+    def close(self):
+        with self._wake:
+            self._closed = True
+            self._wake.notify_all()
+
+    # The end of the process, after the ports and the data folder are free
+
+    def wanted(self):
+        """Whether this end of the application installs something."""
+        ready, failed = self._state['ready'], self._state['failed']
+        if not self._usable(ready) or ready.get('by_hand') or self.place.target is None:
+            return False
+        if self._now or not self.auto:
+            return self._now
+        # A version that failed once is not tried in silence again, unless the reason was the computer of that day.
+        return not failed or failed['version'] != ready['version'] or (
+            failed['code'] in PASSING and self.clock() - failed.get('at', 0) > DAY)
+
+    def hold(self):
+        """From here on another start waits. Taken before the data folder is free, so that none slips between."""
+        if not self.held and self.wanted():
+            with suppress(DataBusy, OSError), ExitStack() as stack:
+                stack.enter_context(exclusive_lock(self.folder / LOCK))
+                self._lock, self.held = stack.pop_all(), True
+        return self.held
+
+    def finish(self, arguments=(), environment=None):
+        """Install, and start the program again after a press. Whatever goes wrong, the old version stays."""
+        exchange = install.Exchange(self.place, self._state['ready']['version'])
+        installed = self._install(exchange)
+        self._lock.close()              # The program that starts now must not wait for this one.
+        if self._now:
+            child = self.start_program(self.place, arguments, environment)
+            if installed and not self._came_up(child):
+                self._give_back(exchange)
+                self.start_program(self.place, arguments, environment)
+        return 0
+
+    def _install(self, exchange):
+        ready = self._state['ready']
+        file = self.folder / ready['file']
+        try:
+            if not _newer(ready['version'], self.current) or release.file_digest(file) != ready['digest']:
+                file.unlink(missing_ok=True)
+                raise Problem('wrong_checksum')
+            backup = install.copy_data(self.data, self.current)
+            exchange.apply(file)
+        except (Problem, OSError) as exc:
+            code = exc.code if isinstance(exc, Problem) else 'no_space' if release._full(exc) else 'in_use'
+            self._save(failed=dict(version=ready['version'], code=code, at=int(self.clock())),
+                       ready=ready if file.is_file() else None)
+            return False
+        self._save(ready=None, failed=None, version='', notes='', code='', installed=dict(
+            version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0))
+        self._clear()
+        return True
+
+    def _came_up(self, child):
+        end = time.monotonic() + COMES_UP
+        while time.monotonic() < end:
+            row = _load(self._path)['installed']
+            if row is None or row.get('confirmed'):
+                return True
+            if child is not None and child.poll() not in (None, 0):
+                return False
+            time.sleep(.25)
+        # Slow, but alive.
+        return child is not None and child.poll() is None or desktop.interface_holder(SimpleNamespace(data=self.data))
+
+    def _give_back(self, exchange):
+        """The new version did not start. The old one returns, and with it the data it can read."""
+        row = _load(self._path)['installed'] or {}
+        if exchange.restore():
+            exchange.forget()
+            install.give_data_back(self.data, row.get('backup'))
+            self._state = _load(self._path)
+            self._save(installed=None, failed=dict(version=exchange.version, code='does_not_start', at=int(self.clock())))
+            return True
+        return False
+
+    # The start of the process
+
+    def confirm(self):
+        """The page of this version is up, so the old program is not needed any more."""
+        row = self._state['installed']
+        if row and row['version'] == self.current and not row.get('confirmed'):
+            self._save(installed=dict(row, confirmed=True))
+        if self.place.target is not None:
+            install.Exchange(self.place, self.current).forget()
+
+    def before_start(self, *, quiet):
+        """What comes before the application itself, or None.
+
+        A new version that ended twice without showing its page gives the place back to the old one. A quiet start
+        after a login installs what is ready: many computers are switched off without an end of the application.
+        """
+        if desktop.interface_holder(SimpleNamespace(data=self.data)):
+            return None
+        if self._crashed():
+            return lambda arguments, environment: start_again(arguments, environment, self.place)
+        if quiet and self.wanted() and self.hold():
+            self._now = True
+            return self.finish
+        return None
+
+    def _crashed(self):
+        row = self._state['installed']
+        if not row or row['version'] != self.current or row.get('confirmed') or self.place.target is None:
+            return False
+        starts = row.get('starts') if type(row.get('starts')) is int else 0
+        if starts < STARTS:
+            self._save(installed=dict(row, starts=starts + 1))
+            return False
+        return self._give_back(install.Exchange(self.place, self.current))
+
+
+# -- the program itself ----------------------------------------------------
+
+def start_program(place, arguments=(), environment=None):
+    """Start the installed program as a person does, free from this process. Returns it, or None."""
+    env = install.clean_environment(environment)
+    if place.kind == 'macos-app':
+        command = ['/usr/bin/open', '-n', place.target]
+        if env.get(desktop.DATA_ENV) and '--data' not in arguments:     # `open` does not pass variables on.
+            arguments = [*arguments, '--data', env[desktop.DATA_ENV]]
+        command += ['--args', *arguments] if arguments else []
+    else:
+        command = [place.target, *arguments]
+    flags = 0x00000200 | 0x00000008 if sys.platform == 'win32' else 0       # A group of its own, without a console.
+    try:
+        child = subprocess.Popen([str(item) for item in command], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, env=env, cwd=str(Path.home()), creationflags=flags,
+                                 start_new_session=os.name == 'posix')
+    except OSError:
+        return None
+    return child
+
+
+def start_again(arguments, environment, place=None):
+    start_program(install.detect() if place is None else place, arguments, environment)
+    return 0
+
+
+def open_file(path):
+    """Show the checked file with the program that the system has for it."""
+    with suppress(OSError):
+        if sys.platform == 'win32':
+            os.startfile(path if path.suffix == '.exe' else path.parent)
+        elif sys.platform == 'darwin':
+            subprocess.run(['/usr/bin/open', str(path)], stdin=subprocess.DEVNULL, check=False, timeout=30)
+        else:
+            subprocess.Popen(['xdg-open', str(path.parent)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, env=install.clean_environment(), start_new_session=True)
+
+
+def wait_for_install(layout):
+    """Wait for an exchange that is going on now. False when there was none."""
+    lock = Path(layout.cache) / FOLDER / LOCK
+    waited, end = False, time.monotonic() + install.SETUP_SECONDS
+    while lock.is_file() and time.monotonic() < end:
+        with suppress(DataBusy, OSError), exclusive_lock(lock):
+            return waited
+        waited = True
+        time.sleep(.2)
+    return waited
+
+
+def connection_port(app):
+    """The local port of the connection, None without one. A connection that is broken now is not gone around."""
+    panel = getattr(app, '_unblock', None)
+    service = getattr(panel, 'service', None)
+    if service is None:
+        return None
+    view = service.connection.view()
+    if view['phase'] == 'stopped':
+        return None
+    if view['phase'] != 'connected' or not view['port']:
+        raise Problem('offline')
+    return view['port']
+
+
+def container_news():
+    """For the log of a container: one line when there is a newer image. Everybody else gets the news on the page."""
+    place = install.detect()
+    if place.kind != 'docker' or os.environ.get(SWITCH, '').strip().lower() in ('0', 'off', 'no', 'false'):
+        return None
+
+    def look():
+        while True:
+            with suppress(Problem):
+                version, _ = release.Release().latest()
+                if _newer(version, PRODUCT_VERSION):
+                    print(tr(f'Вышла версия {version}. Обновить: {place.command(version)}',
+                             f'Version {version} is out. To update: {place.command(version)}'), flush=True)
+            time.sleep(DAY)
+
+    thread = threading.Thread(target=look, name='release-news', daemon=True)
+    thread.start()
+    return thread

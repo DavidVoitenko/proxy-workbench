@@ -90,6 +90,8 @@ lock.release()
         # A normal launch has no approved installer callback. MagicMock
         # would otherwise create one on the first getattr during shutdown.
         host._finish_update = None
+        # Neither has it a new version to install.
+        host.keep_updated.return_value = mock.Mock(held=False, before_start=mock.Mock(return_value=None))
         # Bind the actual method before replacing DesktopHost with its fixture.
         host.gui_arguments.side_effect = desktop.DesktopHost.gui_arguments.__get__(host)
         with mock.patch.dict(os.environ, {'HOME': str(self.root), 'USERPROFILE': str(self.root)}, clear=True), \
