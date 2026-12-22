@@ -435,9 +435,9 @@ func visited(dial dialing, address string) bool {
 	return page.Status > 0 && page.Status < 400 && !page.BlockPage && !page.Captcha && (page.Outcome == "complete" || page.Outcome == "sample")
 }
 
-// opens tells whether pages really come through a server, before anybody is connected to it. The small test page alone
+// carries tells whether pages really come through a server, before anybody is connected to it. The small test page alone
 // proves little, so one of the well-known sites has to open too. The second one is for a site that refuses this address.
-func opens(dial dialing, address string) bool {
+func carries(dial dialing, address string) bool {
 	if trip(dial, address, nodeTimeout, true) == halfway {
 		return false
 	}
@@ -506,7 +506,7 @@ func (p *pilot) learn(found finding) {
 			p.request.Proven = append(p.request.Proven, site)
 		}
 	}
-	told := &shown{found.at, found.word, found.sites, found.opened, found.first, found.closed}
+	told := &attested{found.at, found.word, found.sites, found.opened, found.first, found.closed}
 	if found.word != "forged" && found.word != "doubt" {
 		p.now.Proof = told
 		p.send()
@@ -530,8 +530,8 @@ func (p *pilot) learn(found finding) {
 	p.send()
 }
 
-// shown is a proof for the parent.
-type shown struct {
+// attested is a proof for the parent.
+type attested struct {
 	At     int    `json:"at"`
 	Word   string `json:"word"`
 	Sites  []int  `json:"sites,omitempty"`

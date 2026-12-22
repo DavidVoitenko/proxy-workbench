@@ -650,7 +650,7 @@
     <string name="safe_left_more">We left it and will never use it again.</string>
     <string name="safe_left_doubt">A server showed sites that were not genuine</string>
     <string name="safe_own">Ask before another person’s server</string>
-    <string name="safe_own_hint">If your server does not answer, everything stays closed until you decide.</string>
+    <string name="safe_own_hint">If your server stops answering, everything stays closed until you decide.</string>
     <string name="safe_own_silent">Your server does not answer</string>
     <string name="safe_own_silent_more">Everything is closed and waits for it. In the app you can connect a free server of strangers.</string>
     <string name="safe_ask">Your server does not answer. Connect a free server of strangers? Its owner sees which sites you open. Do not enter passwords or open your bank.</string>

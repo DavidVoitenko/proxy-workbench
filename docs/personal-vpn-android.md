@@ -96,8 +96,9 @@ The rest works by itself, for servers of strangers only. Your own server is neve
 * **Before the first connection** a server has to open YouTube, Discord or Instagram, not only a small test page. One through
   which none of them opens is used only when nothing better answers within ten seconds.
 * **Ask before another person's server.** If you have a server of your own and it stops answering, everything stays closed. The
-  app keeps trying it and asks whether to connect a free server of strangers. When your server is back, it is used again.
-  Turn the switch off if the app may change over without asking.
+  app keeps trying it and asks whether to connect a free server of strangers. Your answer counts for this connection. The next
+  time you connect, your own server is tried first again. The question also comes when the AI services that you have
+  ticked do not work through it. For a country in which you have no server the app takes a free one without asking. Turn the switch off if the app may change over without asking.
 * **If Android closes the app**, sites open without protection until the VPN is back. Only the setting **Block connections without VPN**
   of Android prevents that. The page shows whether it is on and opens the right place. Apps that you left outside the VPN, such as a
   bank, have no internet under this setting.
@@ -323,8 +324,9 @@ phone, and every control has a name for TalkBack.
 * **До первого подключения** через сервер должен открыться YouTube, Discord или Instagram, а не только маленькая проверочная
   страница. Если не открылся ни один, такой сервер берётся, только когда за десять секунд не ответил никто лучше.
 * **Спрашивать перед чужим сервером.** Если у вас есть свой сервер и он перестал отвечать, всё остаётся закрытым. Приложение
-  продолжает его пробовать и спрашивает, подключить ли бесплатный сервер незнакомых людей. Когда ваш вернётся, снова
-  работает он. Выключите переключатель, если спрашивать не нужно.
+  продолжает его пробовать и спрашивает, подключить ли бесплатный сервер незнакомых людей. Ответ действует на это
+  подключение, а в следующий раз первым снова проверяется ваш сервер. Вопрос появляется и тогда, когда через ваш
+  сервер не работают отмеченные вами AI-сервисы. Для страны, где у вас нет сервера, приложение берёт бесплатный без вопроса. Выключите переключатель, если спрашивать не нужно.
 * **Если Android закроет приложение**, сайты откроются без защиты, пока VPN не вернётся. От этого спасает только настройка Android
   **Блокировать соединения без VPN**. Страница показывает, включена ли она, и открывает нужное место. Приложения вне VPN, например
   банк, с этой настройкой остаются без интернета.

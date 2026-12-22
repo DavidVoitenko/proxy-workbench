@@ -172,7 +172,7 @@ func (w whole) URLTest(ctx context.Context, address string, expected utils.IntRa
 	if err != nil || delay == 0 {
 		return delay, err
 	}
-	w.cut.Store(!opens(via(w.Proxy), address))
+	w.cut.Store(!carries(via(w.Proxy), address))
 	return delay, nil
 }
 

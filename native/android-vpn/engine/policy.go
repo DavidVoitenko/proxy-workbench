@@ -224,7 +224,7 @@ type report struct {
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
 	// Of a session through a stranger: a look at the certificates, once, and how many connections without encryption
 	// have been stopped here and sent to the encrypted page so far, and how many of the stopped ones were pages in a browser.
-	Proof *shown    `json:"proof,omitempty"`
+	Proof *attested `json:"proof,omitempty"`
 	Plain *[3]int32 `json:"plain,omitempty"`
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool `json:"silent,omitempty"`
