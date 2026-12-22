@@ -601,7 +601,8 @@ class PromiseTests(Case):
         self.asked.clear()
         self.ok('save_options', kill_switch=False)              # The server stays, whatever is ticked now.
         time.sleep(.3)
-        self.assertEqual((self.view()['way'], self.asked), ('public', []))
+        self.assertEqual(self.view()['way'], 'public')
+        self.assertNotIn('network', self.asked, 'no new search')     # The address of a new server is looked at anyway.
 
     def test_one_click_in_the_tray_keeps_them_too(self):
         sent = []
